@@ -73,7 +73,7 @@ G.Spawner = (() => {
   function rollShiny(dex) {
     if (!G.Sprites.hasShiny(dex)) return false;
     if (forceShiny > 0) { forceShiny--; return true; }
-    return Math.random() < SHINY_RATE;
+    return Math.random() < SHINY_RATE + ((G.Trainer.run && G.Trainer.run.shinyBonus) || 0);
   }
 
   function spawnOne(pl, t, angle) {

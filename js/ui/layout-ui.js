@@ -3,7 +3,7 @@
  * objeto), la pausa y, si es fijo, el joystick, y se arrastran a donde se
  * quiera. Se guarda el centro de cada cosa en proporción a la pantalla
  * (G.Settings 'pad'); lo que no se mueve se queda en su sitio de siempre.
- * El HUD (hud.js) y el joystick (touch.js) leen esas posiciones.
+ * El HUD (hud.js) y los joysticks (touch.js) leen esas posiciones.
  * Las medidas copian las del HUD: si cambian allí, cambiarlas aquí.
  */
 G.LayoutUI = (() => {
@@ -15,6 +15,7 @@ G.LayoutUI = (() => {
   function current(k, w, h) {
     const p = G.Touch.spot(k);
     if (k === 'stick') { const b = G.Touch.stickBase(w, h); return [b.x, b.y]; }
+    if (k === 'aim') { const b = G.Touch.aimBase(w, h); return [b.x, b.y]; }
     const sa = G.Touch.safeArea();
     if (k === 'bar') {
       if (p) return [p[0] * w, p[1] * h];
@@ -43,13 +44,14 @@ G.LayoutUI = (() => {
       <div class="lay-thing lay-bar" data-k="bar"><div class="lay-slot item"></div>${slots}<span class="lay-tag">Ataques</span></div>
       <div class="lay-thing lay-pause" data-k="pause"><b></b><b></b></div>
       <div class="lay-thing lay-stick" data-k="stick"><div class="knob"></div><span class="lay-tag">Joystick</span></div>
+      <div class="lay-thing lay-stick lay-aim" data-k="aim"><div class="knob"></div><span class="lay-tag">Mira</span></div>
       <div class="box lay-panel">
         <h3>Arrastra los botones a donde quieras</h3>
         <p class="lay-turn">Gira el móvil: se juega en horizontal.</p>
         <div class="chips set-chips" id="lay-mode"><b>Joystick</b>
           <button class="chip" data-m="float">Flotante</button><button class="chip" data-m="fixed">Fijo</button>
         </div>
-        <small class="lay-help">Flotante: aparece donde pones el dedo. Fijo: siempre en el mismo sitio.</small>
+        <small class="lay-help">Flotante: aparece donde pones el dedo. Fijo: siempre en el mismo sitio. El joystick cian es la mira (mira manual).</small>
         <div class="row wrap lay-btns">
           <button class="btn small ghost" id="lay-cancel">Cancelar</button>
           <button class="btn small" id="lay-reset">Restablecer</button>
@@ -66,7 +68,8 @@ G.LayoutUI = (() => {
       const totalW = N * S + (N - 1) * GAP;
       pos = { bar: [(w - totalW) / 2 - S - ITEM_GAP + BAR_W / 2, h - S - 18 - Math.min(28, sa.bottom) + S / 2],
               pause: [w - 52 - Math.min(44, sa.right) + 20, 12 + Math.min(20, sa.top) + 20],
-              stick: [G.Touch.STICK_DEF[0] * w, G.Touch.STICK_DEF[1] * h] };
+              stick: [G.Touch.STICK_DEF[0] * w, G.Touch.STICK_DEF[1] * h],
+              aim: [G.Touch.AIM_DEF[0] * w, G.Touch.AIM_DEF[1] * h] };
       for (const k in pos) pos[k] = fit(k, pos[k][0], pos[k][1], w, h);
       paint();
     };
@@ -97,7 +100,7 @@ G.LayoutUI = (() => {
   function load() {
     const w = innerWidth, h = innerHeight;
     pos = {}; moved = {};
-    for (const k of ['bar', 'pause', 'stick']) {
+    for (const k of ['bar', 'pause', 'stick', 'aim']) {
       const c = current(k, w, h);
       pos[k] = fit(k, c[0], c[1], w, h);
       moved[k] = !!G.Touch.spot(k);
@@ -115,6 +118,7 @@ G.LayoutUI = (() => {
     place('bar', BAR_W, S);
     place('pause', 40, 40);
     place('stick', r * 2, r * 2).classList.toggle('hidden', mode !== 'fixed');
+    place('aim', r * 2, r * 2);
     el.querySelectorAll('#lay-mode .chip').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
     el.querySelector('.lay-turn').classList.toggle('hidden', innerWidth >= innerHeight);
   }

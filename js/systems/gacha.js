@@ -42,10 +42,19 @@ G.Gacha = (() => {
     { gen: 9, name: 'Paldea',  color: ['#6a2a1a', '#4a1a5a', '#1a4a6a'] }
   ];
 
-  function inBanner(p, gen) { return p.gen === gen && !!G.SPRITE_META[p.dex]; }
+  function inBanner(p, gen) {
+    return p.gen === gen && !!G.SPRITE_META[p.dex] && (!G.Evo || G.Evo.isRoot(p.dex));
+  }
 
-  /** Pokémon de una rareza en un banner. */
-  function pool(rarity, gen) { return G.DEX.filter(p => inBanner(p, gen) && p.rarity === rarity); }
+  /** Formas que realmente salen en el banner (iniciales, con sprite). */
+  function bannerList(gen) {
+    return G.DEX.filter(p => inBanner(p, gen));
+  }
+
+  /** Pokémon de una rareza en un banner (la rareza de la línea, no de la cría). */
+  function pool(rarity, gen) {
+    return G.DEX.filter(p => inBanner(p, gen) && (G.Evo ? G.Evo.gachaRarity(p) : p.rarity) === rarity);
+  }
 
   /** Pool no vacío más cercano (algunas generaciones tienen rarezas casi vacías). */
   function poolNear(rarity, gen) {
@@ -68,7 +77,7 @@ G.Gacha = (() => {
 
   /** Los 3 más fuertes de la generación, para el cartel del banner. */
   function featured(gen) {
-    return G.DEX.filter(p => inBanner(p, gen) && p.rarity === 5)
+    return G.DEX.filter(p => inBanner(p, gen) && (G.Evo ? G.Evo.gachaRarity(p) : p.rarity) === 5)
       .sort((a, b) => b.bst - a.bst).slice(0, 3).map(p => p.dex);
   }
 
@@ -126,5 +135,5 @@ G.Gacha = (() => {
 
   return { debugForceShiny(n = 1) { forceShiny = n; },
            costOf, RATES, PITY_5, SHINY_RATE, REFUND, RARITY_NAME, RARITY_COLOR, BANNERS,
-           pool, featured, pull };
+           inBanner, bannerList, pool, featured, pull };
 })();

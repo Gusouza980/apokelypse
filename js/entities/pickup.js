@@ -86,7 +86,8 @@ G.Pickups = (() => {
       return;
     }
     push(orb(value >= 20 ? 'xpBig' : 'xp', x, y, value));
-    if (Math.random() < TICKET_RATE) push(orb('ticket', x + G.U.rand(-6, 6), y, 1));
+    const ticketRate = TICKET_RATE * ((G.Trainer.run && G.Trainer.run.ticketMul) || 1);
+    if (Math.random() < ticketRate) push(orb('ticket', x + G.U.rand(-6, 6), y, 1));
 
     // Drops ocasionales.
     const r = Math.random();
@@ -128,7 +129,10 @@ G.Pickups = (() => {
       }
       if (!pl) continue;
       const dx = pl.x - p.x, dy = pl.y - p.y;
-      const mag2 = pl.magnet * pl.magnet;
+      const mag = (p.kind === 'ticket' || p.kind === 'ticket10')
+        ? pl.magnet * ((G.Trainer.run && G.Trainer.run.ticketMagnet) || 1)
+        : pl.magnet;
+      const mag2 = mag * mag;
 
       if (p.pulled || d2 < mag2) {
         p.pulled = true;

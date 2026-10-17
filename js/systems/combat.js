@@ -29,8 +29,11 @@ G.Combat = (() => {
 
     m.t -= dt;
     if (m.t > 0) return;
-    // Los ataques que necesitan blanco esperan a tenerlo (no gastes animación al aire).
-    if (needsTarget(m) && !(pl.target && G.U.dist(pl.x, pl.y, pl.target.x, pl.target.y) <= reach(m))) {
+    // Automática: los ataques que necesitan blanco esperan a tenerlo.
+    // Manual: se lanzan hacia donde mira (la cadena sí espera a alguien en el cono).
+    if (G.Settings.get('aim') === 'manual') {
+      if (m.kind === 'chain' && !alongAim(pl, reach(m))) { m.t = 0.05; return; }
+    } else if (needsTarget(m) && !(pl.target && G.U.dist(pl.x, pl.y, pl.target.x, pl.target.y) <= reach(m))) {
       m.t = 0.05;
       return;
     }
@@ -123,6 +126,18 @@ G.Combat = (() => {
   function inArc(px, py, x, y, aim, half) {
     const a = Math.atan2(y - py, x - px);
     return Math.abs(((a - aim + Math.PI * 3) % 6.2832) - Math.PI) <= half;
+  }
+
+  /** Enemigo más cercano en el cono de mira (mira manual / cadena). */
+  function alongAim(pl, maxR, half = 0.7) {
+    let best = null, bd = maxR * maxR;
+    for (const e of G.EnemyMgr.queryCircle(pl.x, pl.y, maxR)) {
+      if (e.dead) continue;
+      if (!inArc(pl.x, pl.y, e.x, e.y, pl.aim, half)) continue;
+      const d = G.U.dist2(pl.x, pl.y, e.x, e.y);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
   }
 
   function melee(pl, m) {
@@ -226,7 +241,9 @@ G.Combat = (() => {
   /** Cadena: golpea a un enemigo y salta a los siguientes más cercanos (cada salto, algo menos). */
   function chain(pl, m) {
     const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
-    let cur = pl.target && !pl.target.dead && pl.target.hurt ? pl.target : G.Projectiles.nearest(G.EnemyMgr.all(), pl.x, pl.y, reach(m));
+    let cur = G.Settings.get('aim') === 'manual'
+      ? alongAim(pl, reach(m))
+      : (pl.target && !pl.target.dead && pl.target.hurt ? pl.target : G.Projectiles.nearest(G.EnemyMgr.all(), pl.x, pl.y, reach(m)));
     if (!cur) return;
     let fx = pl.x, fy = pl.y - G.LIFT, k = 1;
     const done = new Set();
@@ -271,6 +288,16 @@ G.Combat = (() => {
   function meteors(pl, m) {
     const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
     const n = Math.max(1, m.count | 0);
+    if (G.Settings.get('aim') === 'manual') {
+      const dist = 160;
+      for (let i = 0; i < n; i++) {
+        const a = pl.aim + G.U.rand(-0.18, 0.18), d = dist + G.U.rand(-24, 36);
+        fields.push({ kind: 'meteor', owner: pl, ghost, m, col, vis,
+                      x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d,
+                      t: -i * 0.09, fall: 0.5, r: m.radius, dmg: m.dmg * pl.atk });
+      }
+      return;
+    }
     const near = G.EnemyMgr.queryCircle(pl.x, pl.y, reach(m)).filter(e => !e.dead);
     G.U.shuffle ? G.U.shuffle(near) : near.sort(() => Math.random() - 0.5);
     for (let i = 0; i < n; i++) {

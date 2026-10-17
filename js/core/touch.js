@@ -9,24 +9,36 @@
  *
  * Joystick fijo (Ajustes > Controles > Colocar los botones): siempre en el
  * mismo sitio; sólo se coge tocando cerca de él.
+ *
+ * Mira manual: un segundo joystick (siempre fijo, a la derecha) apunta.
  */
 G.Touch = (() => {
-  let cv = null, stick = null;
+  let cv = null, stick = null, aimStick = null;
   let active = G.Settings.touch;      // ¿se está usando táctil?
   let buttons = [];
 
   const R = () => 56 * (G.Settings.get('stick') || 1);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  /** Dónde ha colocado el jugador una cosa ('bar', 'pause', 'stick'): [x, y] en 0..1, o null. */
+  /** Dónde ha colocado el jugador una cosa ('bar', 'pause', 'stick', 'aim'): [x, y] en 0..1, o null. */
   function spot(k) { const p = G.Settings.get('pad'); return p && Array.isArray(p[k]) ? p[k] : null; }
   const STICK_DEF = [0.14, 0.72];
+  const AIM_DEF = [0.86, 0.72];
   const fixed = () => G.Settings.get('stickMode') === 'fixed';
+  const wantAim = () => G.Settings.get('aim') === 'manual' && G.Game && G.Game.state === 'playing';
+  function cssSize() { return { w: cv ? cv.clientWidth : innerWidth, h: cv ? cv.clientHeight : innerHeight }; }
   /** Centro del joystick fijo, en px de pantalla. */
-  function stickBase(w = cv.clientWidth, h = cv.clientHeight) {
+  function stickBase(w, h) {
+    if (w == null) ({ w, h } = cssSize());
     const p = spot('stick') || STICK_DEF, r = R();
     return { x: clamp(p[0] * w, r + 4, w - r - 4), y: clamp(p[1] * h, r + 4, h - r - 4) };
   }
+  function aimBase(w, h) {
+    if (w == null) ({ w, h } = cssSize());
+    const p = spot('aim') || AIM_DEF, r = R();
+    return { x: clamp(p[0] * w, r + 4, w - r - 4), y: clamp(p[1] * h, r + 4, h - r - 4) };
+  }
+  function near(base, x, y) { return Math.hypot(x - base.x, y - base.y) <= R() * 2.2; }
 
   function init(canvas) {
     cv = canvas;
@@ -71,45 +83,64 @@ G.Touch = (() => {
     b.fn();
   }
 
+  function grab(e, ox, oy, isFixed) {
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
+    return { id: e.pointerId, ox, oy, x: e.clientX, y: e.clientY, fixed: !!isFixed };
+  }
+
   function down(e) {
     const touchy = e.pointerType !== 'mouse';
     if (touchy && !active) { active = true; document.body.classList.add('touch'); }
     const b = hit(e.clientX, e.clientY);
     if (b) { e.preventDefault(); press(b); return; }
-    if (!touchy || stick || !G.Game || G.Game.state !== 'playing') return;
-    if (fixed()) {
-      // Fijo: sólo si el dedo cae cerca del joystick (si no, no hace nada).
-      const b0 = stickBase();
-      if (Math.hypot(e.clientX - b0.x, e.clientY - b0.y) > R() * 2.2) return;
-      e.preventDefault();
-      stick = { id: e.pointerId, fixed: true, ox: b0.x, oy: b0.y, x: e.clientX, y: e.clientY };
-    } else {
-      e.preventDefault();
-      stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
+    if (!touchy || !G.Game || G.Game.state !== 'playing') return;
+
+    if (wantAim() && !aimStick && near(aimBase(), e.clientX, e.clientY)) {
+      const b0 = aimBase();
+      aimStick = grab(e, b0.x, b0.y, true);
+      return;
     }
-    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* nada */ }
+    if (stick) return;
+    if (fixed()) {
+      const b0 = stickBase();
+      if (!near(b0, e.clientX, e.clientY)) return;
+      stick = grab(e, b0.x, b0.y, true);
+    } else {
+      if (wantAim() && near(aimBase(), e.clientX, e.clientY)) return;
+      stick = grab(e, e.clientX, e.clientY, false);
+    }
+  }
+
+  function drag(s, e) {
+    s.x = e.clientX; s.y = e.clientY;
+    if (s.fixed) return;
+    const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy), r = R();
+    if (d > r) { s.ox = s.x - dx / d * r; s.oy = s.y - dy / d * r; }
   }
 
   function move(e) {
-    if (!stick || e.pointerId !== stick.id) return;
-    stick.x = e.clientX; stick.y = e.clientY;
-    if (stick.fixed) return;
-    const dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = Math.hypot(dx, dy), r = R();
-    if (d > r) { stick.ox = stick.x - dx / d * r; stick.oy = stick.y - dy / d * r; }
+    if (aimStick && e.pointerId === aimStick.id) { drag(aimStick, e); return; }
+    if (stick && e.pointerId === stick.id) drag(stick, e);
   }
 
-  function up(e) { if (stick && e.pointerId === stick.id) stick = null; }
-  function reset() { stick = null; }
+  function up(e) {
+    if (aimStick && e.pointerId === aimStick.id) aimStick = null;
+    if (stick && e.pointerId === stick.id) stick = null;
+  }
+  function reset() { stick = null; aimStick = null; }
 
   /** Dirección del joystick (con fuerza 0..1), o null si no se usa. */
-  function vector() {
-    if (!stick) return null;
-    const dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = Math.hypot(dx, dy);
+  function dirOf(s) {
+    if (!s) return null;
+    const dx = s.x - s.ox, dy = s.y - s.oy, d = Math.hypot(dx, dy);
     if (d < 7) return [0, 0];
     // A partir de medio radio ya va a toda velocidad.
     const k = Math.min(1, (d - 7) / (R() * 0.5 - 7));
     return [dx / d * k, dy / d * k];
   }
+  function vector() { return dirOf(stick); }
+  function aimVector() { return dirOf(aimStick); }
 
   /** Márgenes del iPhone (barra de inicio abajo, muesca a los lados), en px. */
   let safe = null;
@@ -134,29 +165,38 @@ G.Touch = (() => {
 
   /** Dibuja el joystick (coordenadas de pantalla, CSS px). */
   function draw(ctx) {
+    if (!G.Game || G.Game.state !== 'playing') return;
+    const r = R();
+    if (wantAim() && active) {
+      const b0 = aimBase();
+      const s = aimStick || { ox: b0.x, oy: b0.y, x: b0.x, y: b0.y };
+      drawStick(ctx, s, r, aimStick ? 1 : 0.55, true);
+    }
     // El fijo se ve siempre (más tenue sin tocarlo), para saber dónde está.
     const base = !stick && fixed() && active ? stickBase() : null;
-    if (!stick && !base) return;
-    const s = stick || { ox: base.x, oy: base.y, x: base.x, y: base.y };
-    drawStick(ctx, s, R(), base ? 0.55 : 1);
+    if (stick || base) {
+      const s = stick || { ox: base.x, oy: base.y, x: base.x, y: base.y };
+      drawStick(ctx, s, r, base ? 0.55 : 1, false);
+    }
   }
   /** Dibuja un joystick (también lo usa el editor de botones); k: opacidad. */
-  function drawStick(ctx, stick, r, k = 1) {
+  function drawStick(ctx, stick, r, k = 1, aim = false) {
     const dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = Math.hypot(dx, dy);
     const kx = stick.ox + (d > r ? dx / d * r : dx), ky = stick.oy + (d > r ? dy / d * r : dy);
     ctx.save();
     ctx.globalAlpha = 0.5 * k;
     ctx.fillStyle = 'rgba(10,20,48,.55)';
     ctx.beginPath(); ctx.arc(stick.ox, stick.oy, r, 0, 6.2832); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = '#f4f8ff';
+    ctx.lineWidth = 3; ctx.strokeStyle = aim ? '#7fe0ff' : '#f4f8ff';
     ctx.stroke();
     ctx.globalAlpha = 0.85 * k;
-    ctx.fillStyle = '#ffd23f';
+    ctx.fillStyle = aim ? '#7fe0ff' : '#ffd23f';
     ctx.beginPath(); ctx.arc(kx, ky, r * 0.42, 0, 6.2832); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = '#a55f00'; ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = aim ? '#1a6a8a' : '#a55f00'; ctx.stroke();
     ctx.restore();
   }
 
-  return { init, vector, draw, drawStick, clearButtons, addButton, reset, safeArea, spot, stickBase, R, STICK_DEF,
+  return { init, vector, aimVector, draw, drawStick, clearButtons, addButton, reset, safeArea, spot,
+           stickBase, aimBase, R, STICK_DEF, AIM_DEF,
            get active() { return active; }, get stick() { return stick; } };
 })();

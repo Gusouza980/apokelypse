@@ -56,6 +56,13 @@ G.HUD = (() => {
     ctx.fillStyle = 'rgba(255,255,255,.95)';
     ctx.textAlign = 'center';
     ctx.fillText(Math.ceil(pl.hp) + ' / ' + Math.round(pl.maxHp), px + 48 + 84, py + 26);
+    const evoAt = G.Evo && G.Evo.nextAt(pl.dex);
+    if (evoAt) {
+      ctx.textAlign = 'left';
+      ctx.font = F(700, 10);
+      ctx.fillStyle = '#e8c86a';
+      ctx.fillText('Evo Nv.' + evoAt, px + 226, py + 26);
+    }
 
     // buffs activos
     const COL = { atk: '#ff6b4d', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };
@@ -112,23 +119,60 @@ G.HUD = (() => {
     // ---------- aviso ----------
     // ---------- shinies fuera de pantalla: destello en el borde ----------
     const cam = G.Camera, pulse = 0.6 + Math.sin(performance.now() / 160) * 0.4;
+    const eye = (G.Trainer.run && G.Trainer.run.shinyPad) || 0;
     for (const e of G.EnemyMgr.shinies()) {
       const sx = (e.x - cam.left()) * cam.scale, sy = (e.y - cam.top()) * cam.scale;
       if (sx > 0 && sx < w && sy > 0 && sy < h) continue;
-      const M = 34;
+      const M = eye ? 42 : 34;
       const ex = G.U.clamp(sx, M, w - M), ey = G.U.clamp(sy, M + 60, h - M - 70);
       const a = Math.atan2(sy - ey, sx - ex);
+      const k = eye ? 1.25 : 1;
       ctx.save();
       ctx.globalAlpha = pulse;
       ctx.translate(ex, ey);
       ctx.fillStyle = '#9ae6ff';
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 24, Math.sin(a) * 24);
-      ctx.lineTo(Math.cos(a + 2.5) * 12, Math.sin(a + 2.5) * 12);
-      ctx.lineTo(Math.cos(a - 2.5) * 12, Math.sin(a - 2.5) * 12);
+      ctx.moveTo(Math.cos(a) * 24 * k, Math.sin(a) * 24 * k);
+      ctx.lineTo(Math.cos(a + 2.5) * 12 * k, Math.sin(a + 2.5) * 12 * k);
+      ctx.lineTo(Math.cos(a - 2.5) * 12 * k, Math.sin(a - 2.5) * 12 * k);
       ctx.fill();
       ctx.globalAlpha = 1;
-      G.Icons.draw(ctx, 'shiny', -12, -12, 24);
+      const ic = eye ? 30 : 24;
+      G.Icons.draw(ctx, 'shiny', -ic / 2, -ic / 2, ic);
+      if (eye) {
+        const metres = Math.round(G.U.dist(pl.x, pl.y, e.x, e.y) / 32);
+        ctx.font = F(800, 11);
+        ctx.textAlign = Math.cos(a) > 0.3 ? 'right' : Math.cos(a) < -0.3 ? 'left' : 'center';
+        const lx = -Math.cos(a) * 28, ly = -Math.sin(a) * 24 + 4;
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)';
+        ctx.strokeText(metres + ' m', lx, ly);
+        ctx.fillStyle = '#9ae6ff';
+        ctx.fillText(metres + ' m', lx, ly);
+      }
+      ctx.restore();
+    }
+
+    // Radar de baúles (perk Mapa del tesoro).
+    const mapR = (G.Trainer.run && G.Trainer.run.mapRange) || 0;
+    if (mapR > 0) {
+      const rad = 44, cx = px + rad, cy = py + 58 + rad;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.2832);
+      ctx.fillStyle = 'rgba(10,16,28,.62)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,210,63,.55)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, rad * 0.5, 0, 6.2832);
+      ctx.strokeStyle = 'rgba(255,210,63,.18)'; ctx.lineWidth = 1; ctx.stroke();
+      for (const c of G.World.chestsNear(pl.x, pl.y, mapR)) {
+        const nx = (c.x - pl.x) / mapR, ny = (c.y - pl.y) / mapR;
+        const d = Math.hypot(nx, ny) || 1;
+        const k = d > 1 ? 1 / d : 1;
+        ctx.fillStyle = '#ffd23f';
+        ctx.beginPath();
+        ctx.arc(cx + nx * k * (rad - 7), cy + ny * k * (rad - 7), 3.2, 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#eaf2ff';
+      ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 6.2832); ctx.fill();
       ctx.restore();
     }
 
@@ -383,7 +427,7 @@ G.HUD = (() => {
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(180,200,230,.55)';
       ctx.fillText(touch ? 'Arrastra el dedo para moverte  ·  toca un ataque para cambiarlo'
-                         : 'WASD moverse  ·  1-4 / Q / E o clic en un ataque para cambiarlo  ·  Esc pausa', w / 2, h - 4);
+                         : 'WASD moverse  ·  1-4 / Q / E o clic en un ataque para cambiarlo  ·  F mira  ·  Esc pausa', w / 2, h - 4);
     }
 
     ctx.restore();

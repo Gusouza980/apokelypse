@@ -2,39 +2,57 @@
 G.RunUI = (() => {
   const $ = G.UI.$;
   let offers = null, offerCb = null, coopMode = false;
+  let needSecond = false, firstIdx = -1;
+
+  function hintKeys(n) {
+    const ks = [1, 2, 3, 4].slice(0, n).map(i => '<kbd>' + i + '</kbd>').join(' ');
+    $('lvl-hint').innerHTML = 'Elige una recompensa · ' + ks;
+  }
 
   /** @param coop  en grupo: tras elegir, se queda esperando a los demás */
+  function restoreLvlTitle() {
+    const h = document.querySelector('#scr-levelup h2');
+    if (h) h.innerHTML = '¡Nivel <span id="lvl-num">2</span>!';
+  }
+
   function showLevelUp(level, list, cb, coop = false) {
+    restoreLvlTitle();
     offerCb = cb; coopMode = coop;
+    firstIdx = -1;
+    needSecond = Math.random() < ((G.Trainer.run && G.Trainer.run.double) || 0) && list.length >= 2;
     $('lvl-num').textContent = level;
     $('lvl-wait').textContent = '';
     $('lvl-wait').classList.toggle('hidden', !coop);
+    $('lvl-second').classList.add('hidden');
     $('cards').classList.remove('done');
+    hintKeys(list.length);
     renderCards(list);
     $('lvl-reroll').onclick = reroll;
     G.UI.show('scr-levelup');
   }
 
-  /**
-   * Cambiar las cartas: 1 vez gratis por partida y 1 más por cada jefe
-   * derrotado (en grupo cuentan los jefes del equipo; cada uno tiene los suyos).
-   */
+  /** Cambiar las cartas: 1 gratis por run + los de Mejoras (Pokémon y entrenador). */
   function rerollsLeft() {
     const p = G.Game.player;
-    // 1 gratis + los comprados en Mejoras (antes, 1 más por cada jefe).
-    return p ? Math.max(0, 1 + (p.rerollBonus || 0) - (p.rerolls || 0)) : 0;
+    // 1 gratis + los del Pokémon + los del entrenador.
+    const extra = (p && p.rerollBonus || 0) + ((G.Trainer.run && G.Trainer.run.rerolls) || 0);
+    return p ? Math.max(0, 1 + extra - (p.rerolls || 0)) : 0;
   }
 
   function reroll() {
-    if (!offers || rerollsLeft() <= 0) return;
+    if (!offers || firstIdx >= 0 || rerollsLeft() <= 0) return;
     const p = G.Game.player;
     p.rerolls = (p.rerolls || 0) + 1;
     G.Audio.sfx('select');
-    renderCards(G.LevelUp.offer(p));
+    const list = G.LevelUp.offer(p, G.Trainer.cardCount());
+    needSecond = Math.random() < ((G.Trainer.run && G.Trainer.run.double) || 0) && list.length >= 2;
+    hintKeys(list.length);
+    renderCards(list);
   }
 
   function renderCards(list) {
     offers = list;
+    $('cards').classList.remove('evo-pick');
     const left = rerollsLeft();
     $('lvl-rr-n').textContent = left;
     $('lvl-reroll').classList.toggle('hidden', left <= 0);
@@ -60,16 +78,26 @@ G.RunUI = (() => {
   }
 
   function pick(i) {
-    if (!offers || !offers[i]) return;
-    const c = offers[i], cb = offerCb;
+    if (!offers || !offers[i] || i === firstIdx) return;
+    const c = offers[i];
+    if (needSecond && firstIdx < 0) {
+      firstIdx = i;
+      $('cards').querySelectorAll('.card').forEach((el, j) => { if (j === i) el.classList.add('picked'); });
+      $('lvl-reroll').classList.add('hidden');
+      $('lvl-second').classList.remove('hidden');
+      offerCb(c, false);
+      return;
+    }
+    const cb = offerCb;
     offers = null; offerCb = null;
     $('lvl-reroll').classList.add('hidden');
+    $('lvl-second').classList.add('hidden');
     if (coopMode) {
       // Se queda la carta elegida a la vista mientras eligen los demás.
-      $('cards').querySelectorAll('.card').forEach((el, j) => el.classList.toggle('picked', j === i));
+      $('cards').querySelectorAll('.card').forEach((el, j) => el.classList.toggle('picked', j === i || j === firstIdx));
       $('cards').classList.add('done');
     } else G.UI.hide('scr-levelup');
-    cb(c);
+    cb(c, true);
   }
 
   /** Cooperativo: quién falta por elegir. */
@@ -85,8 +113,45 @@ G.RunUI = (() => {
 
   function closeLevelUp() {
     offers = null; offerCb = null;
-    $('cards').classList.remove('done');
+    firstIdx = -1; needSecond = false;
+    $('cards').classList.remove('done', 'evo-pick');
+    $('lvl-second').classList.add('hidden');
+    restoreLvlTitle();
     G.UI.hide('scr-levelup');
+  }
+
+  /** Ramal de evolución: elige forma (Eevee, Kirlia…). */
+  function showEvoPick(fromName, dexes, cb) {
+    restoreLvlTitle();
+    const h = document.querySelector('#scr-levelup h2');
+    if (h) h.textContent = '¡Evolución!';
+    offerCb = (c, done) => { if (done !== false) cb(c.dex); };
+    coopMode = false;
+    firstIdx = -1;
+    needSecond = false;
+    $('lvl-hint').textContent = '¿En qué evoluciona ' + fromName + '?';
+    $('lvl-reroll').classList.add('hidden');
+    $('lvl-wait').classList.add('hidden');
+    $('lvl-second').classList.add('hidden');
+    offers = dexes.map(d => {
+      const p = G.DEX_BY[d];
+      return { dex: d, type: 'poke', title: p.name, desc: G.UI.typeChips(p.types), color: G.U.TYPE_COLOR[p.types[0]] };
+    });
+    const box = $('cards');
+    box.innerHTML = '';
+    box.classList.toggle('evo-pick', offers.length > 4);
+    offers.forEach((c, i) => {
+      const el = document.createElement('div');
+      el.className = 'card evo';
+      el.innerHTML =
+        `<div class="ico" style="background:${c.color}33"></div>
+         <div class="txt"><div class="nm">${c.title}</div><div class="ds">${c.desc}</div></div>
+         <div class="key">${i + 1}</div>`;
+      el.querySelector('.ico').appendChild(G.UI.spriteCanvas(c.dex, 46, 40, { scale: 1, lively: true }));
+      el.onclick = () => pick(i);
+      box.appendChild(el);
+    });
+    G.UI.show('scr-levelup');
   }
 
   /**
@@ -233,5 +298,5 @@ G.RunUI = (() => {
     $('btn-quit').onclick = onQuit;
   }
 
-  return { showLevelUp, reroll, showItemChoice, showBond, pickBond, bondBack, pick, setWaiting, closeLevelUp, showOver, wirePause, showPause };
+  return { showLevelUp, showEvoPick, reroll, showItemChoice, showBond, pickBond, bondBack, pick, setWaiting, closeLevelUp, showOver, wirePause, showPause };
 })();

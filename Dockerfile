@@ -1,10 +1,12 @@
 # syntax=docker/dockerfile:1
-# PokéSurvivor — imagen para jugar sin internet.
-#   web       nginx + juego + SDK de Firebase local
-#   firebase  emuladores Auth / Firestore / Realtime Database
+# PokéSurvivor
+#   web         nginx + juego (docker compose local; target: web)
+#   firebase    emuladores Auth / Firestore / Realtime Database (target: firebase)
+#   production  nginx + Firebase en la nube — último estadio, el que construye
+#               EasyPanel / `docker build` sin --target. Puerto 80. Config en .env.
 #
-# La primera construcción necesita red (baja las bases y los emuladores).
-# Después, `docker compose up` funciona sin conexión.
+# Local: docker compose up web --build --no-deps -d
+# Producción (EasyPanel): Dockerfile en la raíz, puerto 80, sin build target.
 
 FROM alpine:3.21 AS firebase-sdk
 RUN apk add --no-cache curl
@@ -20,12 +22,13 @@ RUN curl -fsSL -O "https://www.gstatic.com/firebasejs/${FIREBASE_JS}/firebase-ap
 FROM nginx:1.27-alpine AS web
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/web-entrypoint.sh /web-entrypoint.sh
-COPY docker/offline.emu.js docker/offline.local.js /opt/offline/
+COPY docker/offline.emu.js docker/offline.local.js docker/offline.cloud.js /opt/offline/
 COPY --from=firebase-sdk /sdk /usr/share/nginx/html/vendor/firebase
 COPY . /usr/share/nginx/html
 RUN chmod +x /web-entrypoint.sh \
  && rm -rf /usr/share/nginx/html/docker /usr/share/nginx/html/Dockerfile \
-           /usr/share/nginx/html/docker-compose.yml /usr/share/nginx/html/.git
+           /usr/share/nginx/html/docker-compose.yml /usr/share/nginx/html/.git \
+           /usr/share/nginx/html/.env /usr/share/nginx/html/.env.example
 ENV PS_MODE=emu
 EXPOSE 80
 ENTRYPOINT ["/web-entrypoint.sh"]
@@ -51,3 +54,9 @@ ENV JAVA_TOOL_OPTIONS="-Xmx512m"
 EXPOSE 4000 8080 9000 9099
 VOLUME /data
 ENTRYPOINT ["/firebase-entrypoint.sh"]
+
+# ---------------------------------------------------------------------------
+# Producción (EasyPanel / Digital Ocean): último estadio = imagen por defecto.
+FROM web AS production
+ENV PS_MODE=cloud
+EXPOSE 80

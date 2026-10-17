@@ -134,12 +134,12 @@ G.Coop = (() => {
     const m = g.find(x => x.kind === 'orbit') || g[0];
     return [r1(local.x), r1(local.y), r2(local.moveAngle), local.walking ? 1 : 0, r1(local.hp), r1(local.maxHp),
             local.dead ? 1 : 0, m ? m.id : '', m ? m.lvl : 1, r1(local.magnet), r2(local.aim), r2(local.xpMul),
-            r2(local.reviveT || 0), api.choosing && api.choosing() ? 1 : 0, doneSeq];
+            r2(local.reviveT || 0), api.choosing && api.choosing() ? 1 : 0, doneSeq, local.dex];
   }
 
   function readState(a) {
     return { x: a[0], y: a[1], ang: a[2], walk: a[3], hp: a[4], maxHp: a[5], dead: a[6], mv: a[7], ml: a[8],
-             mag: a[9], aim: a[10], xpMul: a[11], rev: a[12], ch: a[13], ld: a[14] };
+             mag: a[9], aim: a[10], xpMul: a[11], rev: a[12], ch: a[13], ld: a[14], dex: a[15] };
   }
 
   // ---------------- envío ----------------
@@ -279,6 +279,7 @@ G.Coop = (() => {
           break;
         case 'lp': picked(from); break;
         case 'hs': holdOn(from); break;
+        case 'pe': applyMateEvo(from, ev[2]); emit(['pe', from, ev[2]], from); break;
         case 'he': holdOff(from); break;
         case 're': G.Rift.enterRequest(); break;
         case 'bye': mateGone(from); break;
@@ -372,6 +373,7 @@ G.Coop = (() => {
       case 'hp': lastHo = (ev[1] || []).join('|'); api.hold && api.hold(ev[1]); break;
       case 'ha': hostAway = !!ev[1]; updateAway(); break;
       case 'sh': api.shiny(ev[1]); break;
+      case 'pe': applyMateEvo(ev[1], ev[2]); break;
       case 'ov': { const cb = api.over; const d = ev[1]; end(); cb(d); break; }
       case 'rift': case 'riftx': case 'arena': case 'aw': case 'al': G.Rift.onEvent(ev); break;
       case 'jd': case 'jk': G.Judgment.onEvent(ev); break;
@@ -423,6 +425,21 @@ G.Coop = (() => {
   }
 
   function shinyCaught(e) { emit(['sh', e.dex]); }
+
+  function applyMateEvo(uid, dex) {
+    const m = mates.get(uid);
+    if (!m || !m.pl || m.pl.dex === dex || !G.DEX_BY[dex]) return;
+    m.pl.evolveTo(dex);
+    G.Sprites.preload([dex], 4000, m.pl.shiny);
+    G.FX.ring(m.pl.x, m.pl.y, 10, 140, '#ffe14d', 0.6, 6);
+    G.FX.burst(m.pl.x, m.pl.y - m.pl.bodyH * 0.5, '#fff8dc', 28, 220);
+  }
+
+  /** Tú has evolucionado: avisa a los demás (y el anfitrión reenvía). */
+  function partnerEvo(dex) {
+    if (host) { emit(['pe', me, dex]); flushAll(); }
+    else { outEv.push(['pe', me, dex]); flushClient(true); }
+  }
 
   // ---------------- subida de nivel compartida ----------------
 
@@ -493,7 +510,7 @@ G.Coop = (() => {
   return {
     ANIMS, COLORS, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,
     cast, hit, status, hurtShown, enemyAdded, enemyGone, enemyShot, pickupAdded, pickupGone, say,
-    propBroken, collected, shinyCaught, levelStart, localPicked, over, holdStart, holdEnd,
+    propBroken, collected, shinyCaught, partnerEvo, levelStart, localPicked, over, holdStart, holdEnd,
     /** Anfitrión: evento para todos. Invitado: evento para el anfitrión. */
     broadcast(ev) { emit(ev); },
     toHost(ev) { if (active && !host) { outEv.push(ev); flushClient(true); } },

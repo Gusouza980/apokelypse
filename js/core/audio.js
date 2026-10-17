@@ -407,6 +407,7 @@ G.Audio = (() => {
     coin:    () => { tone('square', 1320, 1320, 0.05, 0.035); tone('square', 1760, 1760, 0.14, 0.035, 0.05); },
     heal:    () => arp('triangle', [523, 659, 784, 1047], 0.06, 0.18, 0.06),
     levelup: () => { arp('square', [523, 659, 784, 1047], 0.07, 0.14, 0.05); arp('triangle', [1047, 1319, 1568], 0.07, 0.3, 0.05); },
+    evolve:  () => { arp('square', [392, 523, 659, 784, 988, 1175, 1568], 0.09, 0.22, 0.055); arp('triangle', [784, 988, 1319, 1760], 0.1, 0.4, 0.045); hiss(0.55, 0.08, 'bandpass', 900, 2800, 0, 1.2); },
     hurt:    () => { tone('square', 150, 70, 0.14, 0.06); hiss(0.1, 0.06, 'lowpass', 900); },
     boss:    () => { [82, 123, 165].forEach(f => tone('sawtooth', f, f * 0.98, 1.3, 0.05)); INST.kick(ctx.currentTime, 1, sfxBus); },
     surge:   () => hiss(0.7, 0.12, 'lowpass', 500, 120),

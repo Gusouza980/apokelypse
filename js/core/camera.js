@@ -51,6 +51,14 @@ G.Camera = {
   left() { return this.x - this.w / 2; },
   top() { return this.y - this.h / 2; },
 
+  /** Píxel de pantalla (clientX/Y) → mundo. */
+  toWorld(clientX, clientY) {
+    const cv = document.getElementById('game');
+    const r = cv ? cv.getBoundingClientRect() : { left: 0, top: 0 };
+    return [this.left() - this._sx + (clientX - r.left) / this.scale,
+            this.top() - this._sy + (clientY - r.top) / this.scale];
+  },
+
   /** ¿Está el punto dentro de la vista (con margen)? */
   sees(x, y, pad = 60) {
     return x > this.left() - pad && x < this.left() + this.w + pad &&

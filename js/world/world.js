@@ -156,7 +156,7 @@ G.World = (() => {
       if (type) { /* ya elegido */ }
       else if (open && h < (grove ? 0.07 : 0.006)) type = 'tree';
       else if (open && h > 0.992) type = 'rock';
-      else if (open && h > 0.985 && h <= 0.992 && H(tx, ty, seed + 606) < 0.07) type = 'chest';
+      else if (open && h > 0.985 && h <= 0.992 && H(tx, ty, seed + 606) < 0.07 * ((G.Trainer.run && G.Trainer.run.chestMul) || 1)) type = 'chest';
       else if (fbm(tx / 5, ty / 5, seed + 707) > 0.66 && H(tx, ty, seed + 808) < 0.75) type = 'grass';
       if (!type) continue;
 
@@ -255,6 +255,19 @@ G.World = (() => {
       for (const p of c.props) {
         if (!p.destructible || p.hp <= 0) continue;
         if (G.U.dist2(x, y, p.x, p.y) <= (r + p.r) ** 2) out.push(p);
+      }
+    }
+    return out;
+  }
+
+  /** Baúles pequeños intactos cerca (radar del entrenador; no el cofre con candado). */
+  function chestsNear(x, y, r) {
+    const out = [];
+    const c0x = Math.floor((x - r) / CW), c1x = Math.floor((x + r) / CW);
+    const c0y = Math.floor((y - r) / CW), c1y = Math.floor((y + r) / CW);
+    for (let cy = c0y; cy <= c1y; cy++) for (let cx = c0x; cx <= c1x; cx++) {
+      for (const p of chunkData(cx, cy).props) {
+        if (p.type === 'chest' && p.hp > 0 && G.U.dist2(x, y, p.x, p.y) <= (r + p.r) ** 2) out.push(p);
       }
     }
     return out;
@@ -587,7 +600,7 @@ G.World = (() => {
 
   return {
     TS, CW, reset, setBiome, biomeName, liquidKind, liquidEffect, walkable,
-    kindAt, isWall, isLiquid, isFree, collide, projectileBlock, propsInCircle, nearestBreakable,
+    kindAt, isWall, isLiquid, isFree, collide, projectileBlock, propsInCircle, nearestBreakable, chestsNear,
     damageProp, breakAt, specialsNear, update,
     breakProp(p) { if (!broken.has(p.tx + ',' + p.ty)) destroyProp(p); },
     /** Arena de la grieta: { tx, ty, r } (en tiles) o null. */

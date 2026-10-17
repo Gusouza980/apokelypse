@@ -950,8 +950,9 @@
     /** Lo que hay que dibujar ordenado por Y junto al resto de la escena. */
     function drawables(cam) {
       const out = [];
+      const pad = 80, shinyPad = pad + ((G.Trainer.run && G.Trainer.run.shinyPad) || 0);
       for (const e of corpses) if (cam.sees(e.x, e.y, 80)) out.push(e);
-      for (const e of list) if (cam.sees(e.x, e.y, 80)) out.push(e);
+      for (const e of list) if (cam.sees(e.x, e.y, e.shiny ? shinyPad : pad)) out.push(e);
       return out;
     }
 

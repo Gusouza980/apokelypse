@@ -13,3 +13,4 @@ desktop.ini
 docs/CONTACTOS_CREADORES.md
 Dockerfile
 docker-compose.yml
+.env

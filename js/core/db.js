@@ -81,6 +81,7 @@ G.DB = (() => {
       personality: null,      // { trait, scores }
       upgrades: {},           // (antiguo) mejoras de la cuenta; ahora van por Pokémon
       pupg: {},               // dex -> { id -> nivel }: mejoras de cada Pokémon
+      tupg: {},               // id -> nivel: mejoras del entrenador (todas las runs)
       tickets: { t1: 0, t10: 0 },   // tickets del gacha (x1 y x10)
       pity: {},               // generación del banner -> tiradas sin ★5
       legends: {},            // dex -> fecha: legendarios vencidos en grietas
@@ -111,8 +112,53 @@ G.DB = (() => {
     }
     s.tickets = Object.assign({ t1: 0, t10: 0 }, s.tickets);
     sanitize(s);
+    migrateEvoRoots(s);
     s.v = VERSION;
     return s;
+  }
+
+  /** El compañero se juega desde la forma inicial: concede la raíz y junta mejoras. */
+  function migrateEvoRoots(s) {
+    if (!G.Evo || !s) return;
+    const rootOf = d => G.Evo.rootOf(+d);
+    for (const d of Object.keys(s.owned || {})) {
+      const r = rootOf(d);
+      if (r && !s.owned[r]) s.owned[r] = Object.assign({}, s.owned[d], { from: s.owned[d].from || 'evo' });
+    }
+    if (s.partner && G.DEX_BY[s.partner] && !G.Evo.isRoot(s.partner)) {
+      s.partner = rootOf(s.partner);
+    }
+    if (s.partner && !s.owned[s.partner] && G.DEX_BY[s.partner]) {
+      s.owned[s.partner] = { at: Date.now(), from: 'evo' };
+    }
+    // Si jugabas la forma final shiny, la cría también cuenta como shiny.
+    if (s.partner && s.partnerShiny && s.shiny) {
+      const fam = G.Evo.family(s.partner);
+      if (fam.some(d => s.shiny[d]) && !s.shiny[s.partner]) {
+        s.shiny[s.partner] = { at: Date.now(), from: 'evo' };
+      }
+    }
+    const fold = (bag, merge) => {
+      if (!bag || typeof bag !== 'object') return;
+      const seen = {};
+      for (const d of Object.keys(bag)) {
+        const r = String(rootOf(d));
+        if (r === d) continue;
+        merge(bag, r, d);
+        delete bag[d];
+        seen[r] = 1;
+      }
+    };
+    fold(s.pupg, (bag, r, d) => {
+      const src = bag[d]; if (!src) return;
+      const dst = bag[r] = bag[r] || {};
+      for (const k in src) dst[k] = Math.max(dst[k] || 0, src[k] || 0);
+    });
+    fold(s.pbind, (bag, r, d) => { if (!bag[r]) bag[r] = bag[d]; });
+    fold(s.pban, (bag, r, d) => {
+      const a = bag[r] || [], b = bag[d] || [];
+      bag[r] = [...new Set(a.concat(b))].slice(0, 3);
+    });
   }
 
   /**
@@ -164,6 +210,17 @@ G.DB = (() => {
       for (const id of Object.keys(u)) {
         if (!G.Upgrades.BY[id]) delete u[id];
         else u[id] = Math.min(G.Upgrades.BY[id].max, n(u[id]));
+      }
+    }
+    migrateEvoRoots(s);
+    if (G.Trainer) {
+      const t = s.tupg;
+      if (!t || typeof t !== 'object') s.tupg = {};
+      else {
+        for (const id of Object.keys(t)) {
+          if (!G.Trainer.BY[id]) delete t[id];
+          else t[id] = Math.min(G.Trainer.BY[id].max, n(t[id]));
+        }
       }
     }
   }
@@ -258,6 +315,8 @@ G.DB = (() => {
       for (const k in older.pupg[d]) mine[k] = Math.max(mine[k] || 0, older.pupg[d][k]);
     }
     r.pupgDone = r.pupgDone || older.pupgDone;
+    r.tupg = r.tupg || {};
+    for (const k in older.tupg || {}) r.tupg[k] = Math.max(r.tupg[k] || 0, older.tupg[k]);
     // Lo conseguido nunca se pierde: unión de legendarios, arenas, objetos, logros...
     for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach']) {
       r[coll] = r[coll] || {};
@@ -426,7 +485,8 @@ G.DB = (() => {
    * con window.PS_FIREBASE_OVERRIDE (incluso null = forzar modo local, sin
    * tocar la CDN). En la web publicada esa variable no existe.
    */
-  const HOSTS = ['pokesurvivor.com', 'www.pokesurvivor.com', 'jpter78.github.io', 'localhost', '127.0.0.1'];
+  const HOSTS = ['pokesurvivor.com', 'www.pokesurvivor.com', 'jpter78.github.io', 'localhost', '127.0.0.1']
+    .concat(typeof window !== 'undefined' && Array.isArray(window.PS_ALLOWED_HOSTS) ? window.PS_ALLOWED_HOSTS : []);
 
   function cloudConfig() {
     if (Object.prototype.hasOwnProperty.call(window, 'PS_FIREBASE_OVERRIDE')) return window.PS_FIREBASE_OVERRIDE;
@@ -854,7 +914,15 @@ G.DB = (() => {
   function upgradesOf(dex) {
     if (!save) return {};
     save.pupg = save.pupg || {};
-    return save.pupg[dex] || (save.pupg[dex] = {});
+    const d = G.Evo ? G.Evo.rootOf(+dex) : dex;
+    return save.pupg[d] || (save.pupg[d] = {});
+  }
+
+  /** Mejoras del entrenador: { id -> nivel }. */
+  function trainerOf() {
+    if (!save) return {};
+    save.tupg = save.tupg || {};
+    return save.tupg;
   }
 
   /** Da la versión shiny (y la normal, si no la tenía). Devuelve true si es nueva. */
@@ -867,7 +935,7 @@ G.DB = (() => {
 
   return {
     ready, register, login, loginWithGoogle, playAsGuest, logout, commit, deleteAccount, flush: pushNow,
-    owns, grant, ownsShiny, grantShiny, merge, setName, upgradesOf,
+    owns, grant, ownsShiny, grantShiny, merge, setName, upgradesOf, trainerOf,
     onSync(fn) { listeners.add(fn); },
     onLeave(fn) { leaveHooks.push(fn); },
     /** Acceso de bajo nivel para los módulos de red (sólo en modo nube). */

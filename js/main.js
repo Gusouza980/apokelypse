@@ -19,7 +19,7 @@
   // Mantenimiento (mudanza a servidores nuevos): no se entra ni se inicia
   // sesión, así no se escribe nada mientras se copian las cuentas y partidas.
   // Para probar en local: añade ?dev a la dirección.
-  const MAINTENANCE = false;
+  const MAINTENANCE = window.PS_MAINTENANCE === true || window.PS_MAINTENANCE === 'true' || window.PS_MAINTENANCE === '1';
   function maintenance() {
     if (!MAINTENANCE || /[?&]dev\b/.test(location.search)) return false;
     const en = typeof G === 'object' && G.I18n ? G.I18n.lang === 'en' : !/^es/i.test(navigator.language || '');

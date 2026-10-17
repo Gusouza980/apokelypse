@@ -67,6 +67,9 @@ G.Icons = (() => {
     coin: { pal: { y: '#ffd23f', o: '#c08a10', w: '#fff4b0' }, rows: [
       '....kkkk....', '..kkyyyykk..', '.kyywwyyyyk.', '.kywyyyyyok.', 'kyyyyooyyyok', 'kywyoyyoyyok',
       'kyyyoyyoyyok', 'kyyyyooyyyok', '.kyyyyyyyok.', '.kooyyyyook.', '..kkooookk..', '....kkkk....'] },
+    chest: { pal: { y: '#ffd23f', o: '#c08a10', w: '#fff4b0', b: '#8a5a2b', d: '#5a3a18' }, rows: [
+      '............', '...kkkkkk...', '..kbbbbbbk..', '.kbbbbbbbbk.', 'kkkkkkkkkkkk', 'kyyyyyyyyyyk',
+      'kyyywowyyyyk', 'kbbbbbbbbbbk', 'kbbbbbbbbbbk', 'kddddddddddk', '.kkkkkkkkkk.', '............'] },
     cards: { pal: { a: '#ffd23f', b: '#4fb4ff', w: '#e6f4ff' }, rows: [
       '............', '.kkkkkk.....', '.kaaaaakkkk.', '.kaaaakbbbbk', '.kaaaakbwwbk', '.kaaaakbwwbk',
       '.kaaaakbbbbk', '.kaaaakbwwbk', '.kkkkkkbwwbk', '......kbbbbk', '......kkkkkk', '............'] },

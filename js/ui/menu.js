@@ -42,7 +42,7 @@ G.MenuUI = (() => {
     $('menu-partner').style.setProperty('--stage-c', shiny ? '#9ae6ff' : G.U.TYPE_COLOR[mon.types[0]]);
     $('menu-partner').classList.toggle('shiny', shiny);
     $('menu-partner-name').innerHTML = mon.name + (shiny ? ' ' + G.Icons.html('shiny', 24) : '');
-    $('menu-partner-info').innerHTML = G.UI.typeChips(mon.types) + ' ' + G.UI.stars(mon.rarity);
+    $('menu-partner-info').innerHTML = G.UI.typeChips(mon.types) + ' ' + G.UI.stars(G.Evo ? G.Evo.gachaRarity(mon) : mon.rarity);
     // Normal / shiny a mano, aquí mismo (en el móvil no se encontraba en la ficha).
     const seg = $('menu-shiny');
     seg.classList.toggle('hidden', !G.DB.ownsShiny(mon.dex));
@@ -148,7 +148,7 @@ G.MenuUI = (() => {
       if (dexFilter === 'own' && !own) continue;
       if (dexFilter === 'miss' && own) continue;
       if (dexFilter === 'shiny' && !sh) continue;
-      if (/^\d$/.test(dexFilter) && p.rarity !== +dexFilter) continue;
+      if (/^\d$/.test(dexFilter) && (G.Evo ? G.Evo.gachaRarity(p) : p.rarity) !== +dexFilter) continue;
 
       const cell = document.createElement('div');
       cell.className = 'cell' + (own ? '' : ' locked') + (p.dex === dexSel ? ' on' : '');
@@ -157,7 +157,7 @@ G.MenuUI = (() => {
       else if (sh) cell.insertAdjacentHTML('beforeend', `<span class="badge-r" title="Tienes su shiny">${G.Icons.html('shiny', 12)}</span>`);
       const useShiny = sh && p.dex === s.partner && s.partnerShiny;
       cell.appendChild(G.UI.spriteCanvas(p.dex, 92, 80, { scale: 2, silhouette: !own, shadow: own, shiny: useShiny }));
-      cell.insertAdjacentHTML('beforeend', `<b>${own ? p.name : '???'}</b>${G.UI.stars(p.rarity, 9)}`);
+      cell.insertAdjacentHTML('beforeend', `<b>${own ? p.name : '???'}</b>${G.UI.stars(G.Evo ? G.Evo.gachaRarity(p) : p.rarity, 9)}`);
       cell.onclick = () => {
         dexSel = p.dex;
         grid.querySelectorAll('.cell').forEach(c => c.classList.remove('on'));
@@ -182,8 +182,12 @@ G.MenuUI = (() => {
     else if (isPartner && dex !== showDetail.last) viewShiny = !!s.partnerShiny;
     showDetail.last = dex;
 
-    const max = { hp: 183, atk: 1.55, spd: 137 };
-    const st = G.U.monStats(p, viewShiny);
+    const max = { hp: 200, atk: 1.95, spd: 160 };
+    const st = G.U.playStats(p, viewShiny);
+    const rare = G.Evo ? G.Evo.gachaRarity(p) : p.rarity;
+    const root = G.Evo ? G.Evo.isRoot(dex) : true;
+    const hint = G.Evo ? G.Evo.playHint(dex) : '';
+    const line = G.Evo && G.Evo.of(dex).len > 1 ? G.Evo.lineLabel(dex) : '';
     const bar = (label, v, m, txt) =>
       `<div class="stat${viewShiny ? ' boost' : ''}"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><span>${txt}</span></div>`;
     const usingThis = isPartner && (!hasSh || !!s.partnerShiny === viewShiny);
@@ -197,7 +201,7 @@ G.MenuUI = (() => {
       <div class="center">
         <div style="color:var(--muted);font-size:13px">Nº ${String(p.dex).padStart(3, '0')} · ${GEN_NAMES[p.gen - 1]}</div>
         <h3>${own ? p.name : '???'}</h3>
-        <div style="color:${G.Gacha.RARITY_COLOR[p.rarity]}">${G.UI.stars(p.rarity, 24)} ${G.Gacha.RARITY_NAME[p.rarity]}</div>
+        <div style="color:${G.Gacha.RARITY_COLOR[rare]}">${G.UI.stars(rare, 24)} ${G.Gacha.RARITY_NAME[rare]}</div>
         <div style="margin:6px 0">${own ? G.UI.typeChips(p.types) : ''}</div>
       </div>
       ${own ? `
@@ -208,11 +212,15 @@ G.MenuUI = (() => {
         <p style="font-size:14px;margin:10px 0 4px">Empieza con <b class="gold">${G.Moves.BY_ID[G.startMoveOf(dex)].name}</b></p>
         <p class="move-icons" title="Movimientos que puede aprender">
           ${G.Moves.poolFor(p).map(id => `<span title="${G.Moves.BY_ID[id].name}">${G.Icons.html('move:' + id, 16)}</span>`).join('')}</p>
+        ${line ? `<p class="sub" style="margin:8px 0 0">${line}</p>` : ''}
         ${usingThis
           ? '<button class="btn grow" disabled style="width:100%">Es tu compañero</button>'
+          : !root
+            ? `<p class="sub" style="margin:10px 0 0">${hint}</p>`
           : `<button id="dex-pick" class="btn gold" data-sfx="confirm" style="width:100%">Elegir de compañero${viewShiny ? ' (shiny)' : ''}</button>`}
-      ` : `<p class="center" style="color:var(--muted)">Aún no lo tienes.<br>Consíguelo en el banner de <b class="gold">${GEN_NAMES[p.gen - 1]}</b>
-            o derrotándolo cuando salga shiny.</p>`}
+      ` : `<p class="center" style="color:var(--muted)">${!root && hint
+            ? hint + '<br>Evoluciona en la partida, o derrótalo cuando salga shiny.'
+            : 'Aún no lo tienes.<br>Consíguelo en el banner de <b class="gold">' + GEN_NAMES[p.gen - 1] + '</b> o derrotándolo cuando salga shiny.'}</p>`}
     `;
     $('dex-big').style.setProperty('--stage-c', !own ? '#5b83d6' : viewShiny ? '#9ae6ff' : G.U.TYPE_COLOR[p.types[0]]);
     $('dex-big').classList.toggle('shiny', own && viewShiny);
@@ -232,21 +240,65 @@ G.MenuUI = (() => {
 
   // ---------------- mejoras ----------------
 
-  let upgDex = null;
+  let upgDex = null, upgTab = 'poke';
 
   function openUpgrades() {
     G.UI.show('scr-upgrades', true);
     const s = G.DB.save;
-    if (!upgDex || !s.owned[upgDex]) upgDex = s.partner;
+    if (!upgDex || !s.owned[upgDex] || (G.Evo && !G.Evo.isRoot(upgDex))) upgDex = s.partner;
+    document.querySelectorAll('#upg-tabs [data-upg]').forEach(b => {
+      b.classList.toggle('on', b.dataset.upg === upgTab);
+      b.onclick = () => { if (b.dataset.upg === upgTab) return; upgTab = b.dataset.upg; G.Audio.sfx('select'); openUpgrades(); };
+    });
+    $('upg-poke-head').classList.toggle('hidden', upgTab !== 'poke');
+    $('upg-trainer-note').classList.toggle('hidden', upgTab !== 'trainer');
+    if (upgTab === 'trainer') { renderTrainer(); return; }
     // Selector con tus Pokémon: el compañero primero, luego los que ya tienen mejoras.
     const sel = $('upg-mon');
     const lv = d => Object.values(s.pupg[d] || {}).reduce((a, b) => a + b, 0);
-    const mons = Object.keys(s.owned).map(Number).filter(d => G.DEX_BY[d])
+    const mons = Object.keys(s.owned).map(Number).filter(d => G.DEX_BY[d] && (!G.Evo || G.Evo.isRoot(d)))
       .sort((a, b) => (b === s.partner) - (a === s.partner) || lv(b) - lv(a) || a - b);
     sel.innerHTML = mons.map(d => `<option value="${d}">${G.DEX_BY[d].name}${d === s.partner ? ' (compañero)' : ''}${lv(d) ? ' · ' + lv(d) + ' niveles' : ''}</option>`).join('');
     sel.value = upgDex;
     sel.onchange = () => { upgDex = +sel.value; G.Audio.sfx('select'); renderUpgrades(); };
     renderUpgrades();
+  }
+
+  function renderTrainer() {
+    const s = G.DB.save;
+    const levels = G.DB.trainerOf();
+    const box = $('upg-list');
+    box.innerHTML = '';
+    for (const u of G.Trainer.LIST) {
+      const lvl = levels[u.id] || 0;
+      const maxed = lvl >= u.max;
+      const cost = maxed ? 0 : G.Trainer.cost(u.id, lvl);
+      const el = document.createElement('div');
+      el.className = 'panel upg-item';
+      el.innerHTML = `
+        <div class="ic">${G.Icons.html(u.icon, 32)}</div>
+        <div>
+          <b>${u.name}</b> <span style="color:var(--muted);font-size:13px">${u.unit}</span>
+          <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
+        </div>
+        <div class="upg-btns">
+          <button class="btn small ${maxed ? '' : 'gold'}" data-buy data-sfx="none" ${maxed || s.coins < cost ? 'disabled' : ''}>
+          ${maxed ? 'Máx.' : `<span class="coin"></span> ${cost}`}</button></div>`;
+      el.querySelector('[data-buy]').onclick = () => {
+        const sv = G.DB.save, lv = G.DB.trainerOf(), now = lv[u.id] || 0;
+        if (now >= u.max) { renderTrainer(); return; }
+        const price = G.Trainer.cost(u.id, now);
+        if (sv.coins < price) { renderTrainer(); return; }
+        sv.coins -= price;
+        lv[u.id] = now + 1;
+        G.DB.commit(true);
+        G.Audio.sfx('buy');
+        G.UI.refreshCoins();
+        G.UI.toast('Entrenador · ' + u.name + ': nivel ' + (now + 1));
+        renderTrainer();
+      };
+      box.appendChild(el);
+    }
   }
 
   function renderUpgrades() {

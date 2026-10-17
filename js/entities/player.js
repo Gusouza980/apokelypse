@@ -11,11 +11,13 @@ G.Player = class Player {
   constructor(mon, perks = {}, shiny = false) {
     this.mon = mon;
     this.dex = mon.dex;
+    this.shinyWanted = !!shiny;
     this.shiny = shiny && G.Sprites.hasShiny(mon.dex);
     this.anim = new G.Sprites.Animator(mon.dex, 1, this.shiny);
     this.x = 0; this.y = 0;
     this.r = G.Sprites.bodyRadius(mon.dex);
     this.bodyH = G.Sprites.bodyHeight(mon.dex);
+    this.evoDone = {};
 
     this.atkMul = perks.atkMul || 1;
     this.spdMul = perks.spdMul || 1;
@@ -26,7 +28,7 @@ G.Player = class Player {
     this.xpMul = perks.xpMul || 1;
     this.coinMul = perks.coinMul || 1;
 
-    const st = G.U.monStats(mon, this.shiny);
+    const st = G.U.playStats(mon, this.shinyWanted);
     this.maxHp = st.hp + (perks.hp || 0);
     this.hp = this.maxHp;
     this.baseSpd = st.spd;
@@ -269,6 +271,27 @@ G.Player = class Player {
 
   addMaxHp(amount) { this.maxHp += amount; this.hp += amount; }
 
+  /** Cambia de forma en la run (stats de la nueva, rácio de vida, sprite). */
+  evolveTo(dex) {
+    const next = G.DEX_BY[dex];
+    if (!next || next.dex === this.dex) return;
+    const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
+    const oldBase = G.U.playStats(this.mon, this.shinyWanted).hp;
+    this.mon = next;
+    this.dex = next.dex;
+    this.shiny = this.shinyWanted && G.Sprites.hasShiny(next.dex);
+    const st = G.U.playStats(next, this.shinyWanted);
+    this.maxHp += st.hp - oldBase;
+    this.hp = Math.max(1, hpRatio * this.maxHp);
+    this.baseAtk = st.atk;
+    this.baseSpd = st.spd;
+    this.r = G.Sprites.bodyRadius(next.dex);
+    this.bodyH = G.Sprites.bodyHeight(next.dex);
+    const dir = this.anim ? this.anim.dir : 0;
+    this.anim = new G.Sprites.Animator(next.dex, 1, this.shiny);
+    this.anim.dir = dir;
+  }
+
   /** Devuelve cuántos niveles ha subido (pueden ser varios de golpe). */
   gainXp(amount) {
     this.xp += amount * this.xpMul;
@@ -359,13 +382,9 @@ G.Player = class Player {
       }
     }
 
-    // --- apuntado: enemigo más cercano; si no hay, hacia donde caminas ---
-    // Prioridad de blanco según el ataque activo:
-    //   a distancia (proyectil, rayo): el jefe si está a tiro > lo que te toca > el más cercano
-    //   cuerpo a cuerpo y el resto:   lo que te toca > el jefe > el más cercano
-    // Con una horda encima casi siempre te toca algo; si eso ganara siempre,
-    // los ataques a distancia no le darían nunca al jefe.
-    // Sin enemigos, apunta a la roca o cofre más cercano.
+    // --- apuntado ---
+    // Automática: enemigo más cercano (o jefe a distancia); si no hay, hacia donde caminas.
+    // Manual: dirección del ratón (PC) o del joystick de mira (móvil).
     const all = G.EnemyMgr.all();
     const m = this.activeMove();
     const ranged = !!m && (m.kind === 'projectile' || m.kind === 'beam');
@@ -375,13 +394,27 @@ G.Player = class Player {
             || G.Projectiles.nearest(all, this.x, this.y, 520)
             || G.World.nearestBreakable(this.x, this.y, 200);
     this.target = tg;
-    if (tg) this.aim = Math.atan2(tg.y - this.y, tg.x - this.x);
+    const manual = G.Settings.get('aim') === 'manual';
+    if (manual) this.applyManualAim();
+    else if (tg) this.aim = Math.atan2(tg.y - this.y, tg.x - this.x);
     else if (this.walking) this.aim = this.moveAngle;
 
-    // --- animación: mira al objetivo al atacar, si no a donde camina ---
-    const face = this.attackFace > 0 || !this.walking ? this.aim : this.moveAngle;
+    // Automática: mira al objetivo al atacar, si no a donde camina.
+    // Manual: siempre hacia donde apuntas.
+    const face = manual || this.attackFace > 0 || !this.walking ? this.aim : this.moveAngle;
     this.anim.dir = G.Sprites.dirFromAngle(face);
     this.anim.loop(this.walking ? 'Walk' : 'Idle', this.walking ? s / 110 : 1);
+  }
+
+  /** Mira manual: joystick de mira si está desviado; si no, el ratón (PC). */
+  applyManualAim() {
+    const t = G.Touch && G.Touch.aimVector && G.Touch.aimVector();
+    if (t && (t[0] || t[1])) { this.aim = Math.atan2(t[1], t[0]); return; }
+    if (G.Touch && G.Touch.active) return;   // stick de mira en reposo: se queda mirando
+    const mouse = G.Input.mouse();
+    const [wx, wy] = G.Camera.toWorld(mouse.x, mouse.y);
+    const dx = wx - this.x, dy = wy - this.y;
+    if (dx * dx + dy * dy > 4) this.aim = Math.atan2(dy, dx);
   }
 
   /** Vuelve a levantarse (lo revive un compañero en cooperativo). */
@@ -415,6 +448,7 @@ G.Player = class Player {
     this.hp = n.hp; this.maxHp = n.maxHp;
     this.magnet = n.mag || this.magnet;
     this.reviveT = n.rev || 0;
+    if (n.dex && n.dex !== this.dex && G.DEX_BY[n.dex]) this.evolveTo(n.dex);
     if (n.dead && !this.dead) { this.dead = true; this.anim.play('Faint', { hold: true }); G.Projectiles.clearOrbs(this); }
     else if (!n.dead && this.dead) this.revive(n.hp / (n.maxHp || 1));
     // Movimiento activo (para el halo, el HUD y los orbes).
@@ -456,6 +490,21 @@ G.Player = class Player {
 
     const alpha = this.invuln > 0 && !this.dead ? (Math.floor(this.invuln * 18) % 2 ? 0.45 : 1) : 1;
     this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });
+    if (G.Settings.get('aim') === 'manual' && !this.dead) {
+      const ca = Math.cos(this.aim), sa = Math.sin(this.aim);
+      const d = this.r + 12;
+      const x = this.x + ca * d, y = this.y + sa * d;
+      ctx.save();
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = '#7fe0ff';
+      ctx.beginPath();
+      ctx.moveTo(x + ca * 7, y + sa * 7);
+      ctx.lineTo(x - ca * 4 - sa * 5, y - sa * 4 + ca * 5);
+      ctx.lineTo(x - ca * 4 + sa * 5, y - sa * 4 - ca * 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Arcos de buff alrededor de los pies.
     const COL = { atk: '#ff6b4d', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };

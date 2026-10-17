@@ -394,6 +394,7 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 
 /* ---------- cartas de nivel ---------- */
 .cards { display: flex; flex-direction: column; gap: 10px; width: min(560px, 100%); }
+.cards.evo-pick { max-height: min(62vh, 520px); overflow: auto; padding-right: 4px; }
 .card {
   display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer;
   background: rgba(0,0,0,.2); border: 2px solid rgba(244,248,255,.3); border-radius: 12px;
@@ -458,6 +459,7 @@ img.pix { image-rendering: pixelated; image-rendering: crisp-edges; vertical-ali
 .gen-tab:hover { border-color: var(--edge); }
 .gen-tab.on { border-color: var(--gold); background: rgba(255,210,63,.14); }
 .gen-tab.on b { color: var(--gold); }
+.gen-tab.done small { color: #5fe08a; }
 
 /* ============ normal / shiny ============ */
 .seg { display: flex; justify-content: center; gap: 0; margin: 2px auto 8px; width: max-content;
@@ -563,6 +565,8 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 
 .cards.done .card { pointer-events: none; opacity: .45; }
 .cards.done .card.picked { opacity: 1; border-color: var(--gold); }
+.card.picked { border-color: var(--gold); pointer-events: none; opacity: .7; }
+#upg-tabs { margin: 0 0 8px; }
 #lvl-wait { color: var(--gold); font-size: 15px; }
 
 @media (max-width: 760px) {
@@ -687,6 +691,9 @@ body.touch kbd, body.touch .card .key, body.touch .kbd-hint { display: none !imp
 .lay-pause b:first-child { left: 11px; } .lay-pause b:last-child { left: 20px; }
 .lay-stick { border-radius: 50%; background: rgba(10,20,48,.3); border: 3px solid rgba(244,248,255,.6); box-sizing: border-box; }
 .lay-stick .knob { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(255,210,63,.85); border: 3px solid #a55f00; box-sizing: border-box; }
+.lay-aim { border-color: rgba(127,224,255,.7); }
+.lay-aim .knob { background: rgba(127,224,255,.9); border-color: #1a6a8a; }
+#game.aim-manual { cursor: crosshair; }
 .lay-panel { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 32px)); padding: 10px 14px; text-align: center; opacity: .95; }
 .lay-panel h3 { margin: 0 0 6px; font-size: 14px; }
 #lay-mode { justify-content: center; align-items: center; gap: 6px; margin: 0; }

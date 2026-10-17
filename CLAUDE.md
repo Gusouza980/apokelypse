@@ -23,9 +23,9 @@ Cada cambio de juego o arreglo de fallos va también en `js/data/changelog.js`
 servidores, base de datos o costes NO van ahí.
 
 ## Servidores
-- Firebase: proyecto **pokesurvivor-free** (autenticación normal: cuentas gratis sin límite).
+- Firebase: proyecto **pokesurvivor-c1c62** (fork, autenticación normal: cuentas gratis sin límite).
   **Nunca** activar "Identity Platform" ni nada que lo active (funciones de bloqueo, MFA,
-  "Actualizar para habilitar"): cobra por usuario. El proyecto viejo pokesurvivor-jpter se borró el 13-10-2026 (con su facturación).
+  "Actualizar para habilitar"): cobra por usuario. No uses el proyecto pokesurvivor-free (es del juego original).
 - Cloudflare: SÓLO el dominio pokesurvivor.com (comprado allí, DNS gratis). El Worker y el TURN
   (Cloudflare Realtime) se quitaron el 15-10-2026: el cooperativo va sólo con conexión directa
   (STUN gratis de Google). No volver a añadir nada de pago.

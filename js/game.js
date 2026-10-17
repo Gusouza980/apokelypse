@@ -88,8 +88,16 @@ G.Game = (() => {
   function startRun(coop = null) {
     holdBy = []; awayBy = null;
     const save = G.DB.save;
+    if (G.Evo && save.partner && !G.Evo.isRoot(save.partner)) {
+      const root = G.DEX_BY[G.Evo.rootOf(save.partner)];
+      if (root) { save.partner = root.dex; G.DB.commit(); }
+    }
     const mon = G.DEX_BY[save.partner];
     const perks = G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
+    const mine = G.Trainer.current();
+    G.Trainer.run = coop
+      ? Object.assign({}, mine, { chestMul: coop.chestMul || mine.chestMul })
+      : mine;
 
     G.UI.hideAll();
     G.UI.chrome(false);
@@ -126,6 +134,11 @@ G.Game = (() => {
       if (pool.length) pl.addMove(G.U.pick(pool));
       pl.setActive(0);
     }
+    const startCoins = (G.Trainer.run && G.Trainer.run.startCoins) || 0;
+    if (startCoins) {
+      pl.coins += startCoins;
+      G.UI.toast('Arranque: +' + startCoins + ' Pokémonedas', 2600);
+    }
 
     if (coop) {
       G.Coop.begin(coop, pl, coopApi);
@@ -133,7 +146,7 @@ G.Game = (() => {
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y; G.Camera.shake = 0;
     // Hojas de sprites locales: el compañero y los primeros enemigos.
-    G.Sprites.preload([mon.dex], 8000, pl.shiny);
+    G.Sprites.preload(G.Evo ? G.Evo.family(mon.dex) : [mon.dex], 8000, pl.shiny);
     G.Audio.music(G.BIOME_MUSIC[0]);
     // Para el ranking: el servidor apunta cuándo empieza la partida (anti-trampas).
     if (!coop || G.Coop.isHost) G.Ranking.runStarted(coop ? 'g' : 's');
@@ -198,16 +211,23 @@ G.Game = (() => {
       bankTickets();
     },
     levelStart(level) {
+      // El reloj del equipo llega a veces después de este aviso: el nivel
+      // tiene que estar ya puesto para saber si te toca evolucionar.
+      if (level > pl.level) pl.level = level;
       // (Si tenías abierta la elección de objeto, vuelve al terminar: afterLevelUp.)
       if (state === 'choice' && openItem && G.Coop.active) G.Coop.holdEnd();
-      state = 'levelup';
-      G.UI.hide('scr-pause');
-      G.Audio.sfx('levelup');
-      G.RunUI.showLevelUp(level, G.LevelUp.offer(pl), card => {
-        G.Audio.sfx('confirm');
-        card.apply(pl);
-        G.Coop.localPicked();
-      }, true);
+      const go = () => {
+        state = 'levelup';
+        G.UI.hide('scr-pause');
+        G.Audio.sfx('levelup');
+        G.RunUI.showLevelUp(level, G.LevelUp.offer(pl, G.Trainer.cardCount()), (card, done) => {
+          G.Audio.sfx('confirm');
+          card.apply(pl);
+          if (done !== false) G.Coop.localPicked();
+        }, true);
+      };
+      if (G.Evo && G.Evo.pending(pl)) tryEvolve(go);
+      else go();
     },
     waiting(names) { G.RunUI.setWaiting(names); },
     resume() {
@@ -281,6 +301,7 @@ G.Game = (() => {
   };
 
   function endRun(dead = true) {
+    G.Trainer.run = null;
     if (state === 'over' || !pl) return;
     const coop = !!pl.uid;                    // sólo las partidas en grupo le ponen uid
     const wasHost = !!pl.coopHost;
@@ -356,8 +377,20 @@ G.Game = (() => {
 
   // ---------------- subida de nivel ----------------
 
+  function tryEvolve(then) {
+    if (!pl || !G.Evo || !G.Evo.pending(pl) || G.Evolve.busy) { then(); return; }
+    state = 'evolve';
+    G.Evolve.start(pl, () => {
+      if (state === 'evolve') state = holdBy.length ? 'held' : 'playing';
+      then();
+    });
+  }
+
   function maybeLevelUp() {
     if (pendingLevels <= 0 || state !== 'playing') return;
+    if (pl.dead && !G.Coop.active) return;
+    if (G.Evolve.busy) return;
+    if (G.Evo && G.Evo.pending(pl)) { tryEvolve(maybeLevelUp); return; }
     if (G.Coop.active) {
       // En grupo, las cartas salen a la vez para todos y se espera a que elijan.
       if (G.Coop.players().every(p => p.dead)) return;
@@ -370,10 +403,10 @@ G.Game = (() => {
     pendingLevels--;
     state = 'levelup';
     G.Audio.sfx('levelup');
-    G.RunUI.showLevelUp(pl.level, G.LevelUp.offer(pl), card => {
+    G.RunUI.showLevelUp(pl.level, G.LevelUp.offer(pl, G.Trainer.cardCount()), (card, done) => {
       G.Audio.sfx('confirm');
       card.apply(pl);
-      state = 'playing';
+      if (done !== false) state = 'playing';
     });
   }
 
@@ -523,13 +556,14 @@ G.Game = (() => {
       if (['space', 'enter', 'escape'].some(k => G.Input.tap(k))) G.Judgment.skip();
       return;
     }
-    if (state === 'levelup') {
-      for (let i = 0; i < 3; i++) {
+    if (state === 'levelup' || (state === 'evolve' && G.UI.isOpen('scr-levelup'))) {
+      for (let i = 0; i < 8; i++) {
         if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pick(i);
       }
-      if (G.Input.tap('keyr')) G.RunUI.reroll();
+      if (state === 'levelup' && G.Input.tap('keyr')) G.RunUI.reroll();
       return;
     }
+    if (state === 'evolve') return;
     if (G.UI.isOpen('scr-bond')) {
       for (let i = 0; i < 4; i++) {
         if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pickBond(i);
@@ -555,6 +589,11 @@ G.Game = (() => {
     }
     if (G.Input.tap('keyq')) pl.cycle(-1);
     if (G.Input.tap('keye') || G.Input.tap('tab')) pl.cycle(1);
+    if (G.Input.tap('keyf')) {
+      const next = G.Settings.get('aim') === 'manual' ? 'auto' : 'manual';
+      G.Settings.set('aim', next);
+      G.UI.toast(next === 'manual' ? 'Mira: manual' : 'Mira: automática', 1600);
+    }
   }
 
   // ---------------- bucle ----------------
@@ -598,7 +637,12 @@ G.Game = (() => {
     handleKeys();
 
     if (state === 'playing') update(dt);
-    else if (pl && state !== 'ui') { G.FX.update(dt * 0.25); pl.anim.update(dt * 0.25); }
+    else if (state === 'evolve' && pl) {
+      if (flashT > 0) flashT -= dt;
+      G.Evolve.tick(dt);
+      G.FX.update(dt);
+      G.Camera.follow(pl.x, pl.y, dt);
+    } else if (pl && state !== 'ui') { G.FX.update(dt * 0.25); pl.anim.update(dt * 0.25); }
     // La red se atiende siempre (también con las cartas de nivel abiertas).
     if (G.Coop.active && pl && state !== 'ui' && state !== 'over') G.Coop.tick(dt);
 
@@ -748,8 +792,10 @@ G.Game = (() => {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
-    if (!G.Judgment.cinematic) G.HUD.draw(ctx, w, h, pl, st);
+    cv.classList.toggle('aim-manual', state === 'playing' && G.Settings.get('aim') === 'manual' && !(G.Touch && G.Touch.active));
+    if (!G.Judgment.cinematic && !(G.Evolve && G.Evolve.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
     G.Judgment.drawOverlay(ctx, w, h);
+    if (G.Evolve) G.Evolve.drawOverlay(ctx, w, h);
     G.Touch.draw(ctx);
     if (G.Settings.get('fps')) {
       ctx.save();

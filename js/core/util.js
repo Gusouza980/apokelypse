@@ -52,6 +52,18 @@ G.U = {
     };
   },
 
+  /** Stats del compañero en una run: shiny + el multiplicador de su papel evolutivo. */
+  playStats(mon, shiny) {
+    const st = this.monStats(mon, shiny);
+    const k = G.Evo && G.Evo.playMul ? G.Evo.playMul(mon.dex) : 1;
+    if (k === 1) return st;
+    return {
+      hp: Math.round(st.hp * k),
+      atk: Math.round(st.atk * k * 100) / 100,
+      spd: Math.round(st.spd * k)
+    };
+  },
+
   /** "3:07" a partir de segundos. */
   mmss(s) {
     const m = Math.floor(s / 60);
