@@ -65,6 +65,7 @@
         if (r.ok) $('fr-name').value = '';
       };
       $('fr-room').onclick = () => G.LobbyUI.open();
+      $('fr-refresh').onclick = () => refreshNow();
       G.Social.on(() => { if (G.UI.isOpen('scr-friends')) render(); });
     }
 
@@ -72,6 +73,14 @@
       $('fr-msg').textContent = t || '';
       $('fr-msg').style.color = bad ? '#ffb0b8' : '';
       if (t) G.Audio.sfx(bad ? 'error' : 'confirm');
+    }
+
+    async function refreshNow() {
+      const b = $('fr-refresh');
+      if (b) b.disabled = true;
+      try { await G.Social.refreshPresence(true); }
+      finally { if (b) b.disabled = false; }
+      if (G.UI.isOpen('scr-friends')) render();
     }
 
     function open() {
@@ -136,14 +145,6 @@
         } else if (f.status === 'out') {
           btn('Cancelar', 'ghost', () => G.Social.remove(f.uid));
         } else {
-          if (f.play && f.watch && !f.room && !inRoom) {
-            const b = btn('Ver', 'gold', async () => {
-              msg('');
-              const r = await G.Watch.request(f.uid, f.name);
-              if (!r.ok && r.error) msg(r.error, true);
-            });
-            if (G.Watch.viewing || G.Watch.hosting) b.disabled = true;
-          }
           if (f.online && !f.play && !inRoom && (!room || room.isHost)) {
             btn('Invitar', 'gold', async () => {
               const r = await G.Social.invite(f.uid);
@@ -346,7 +347,7 @@
   })();
 
   G.SocialUI = {
-    init() { G.NickUI.init(); G.FriendsUI.init(); G.LobbyUI.init(); G.InvitePop.init(); if (G.Watch) G.Watch.init(); },
+    init() { G.NickUI.init(); G.FriendsUI.init(); G.LobbyUI.init(); G.InvitePop.init(); },
     withNick, needOnline
   };
 })();

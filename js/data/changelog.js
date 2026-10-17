@@ -23,8 +23,8 @@ G.CHANGELOG = [
      'In Upgrades you can redistribute a Pokémon’s points: we refund the PokéCoins. The first time for each one is free; after that it costs 5000.'],
     ['Modo PvP (todos contra todos, 2 a 4) en la sala: 15 min en el mapa sin fuego amigo, experiencia y botín personales, y la grieta sólo para el primero. Luego arena: el último en pie gana. Morir a un enemigo te elimina.',
      'PvP mode (free-for-all, 2 to 4) in the room: 15 min on the map with no friendly fire, personal XP and loot, and the rift only for the first player in. Then an arena: last one standing wins. Dying to an enemy eliminates you.'],
-    ['Puedes ver la partida solo de un amigo (un espectador): en Amigos, si está jugando, pulsa Ver. Lo apagas en Ajustes → Cuenta.',
-     'You can watch a friend’s solo run (one spectator): in Friends, if they are playing, tap Watch. Turn it off in Settings → Account.']
+    ['En Amigos ves si un amigo está jugando, con qué Pokémon y desde hace cuánto. El botón Actualizar refresca su estado y el tiempo.',
+     'In Friends you see if a friend is playing, which Pokémon and for how long. Refresh updates their status and the timer.']
   ], chg: [
     ['En el gacha y al elegir compañero ya no salen las evoluciones (Charizard, etc.): tiras y juegas la cría, y evoluciona en la run. La Pokédex sigue teniendo las 966 especies.',
      'The gacha and partner picker no longer offer fully evolved Pokémon (Charizard and so on): you pull and play the first form, and it evolves in the run. The Pokédex still has all 966 species.'],

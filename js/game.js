@@ -143,7 +143,6 @@ G.Game = (() => {
       G.Social.setPlaying(true, { dex: pl.dex });
     } else {
       G.Social.setPlaying(true, { dex: pl.dex });
-      if (G.Watch) G.Watch.listen();
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y; G.Camera.shake = 0;
     // Hojas de sprites locales: el compañero y los primeros enemigos.
