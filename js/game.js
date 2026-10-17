@@ -20,7 +20,7 @@ G.Game = (() => {
   let time = 0, last = 0, pendingLevels = 0;
   let pl = null;
   let caught = [];          // shinies conseguidos en esta run
-  let biome = -1;
+  let biome = -1, runSeed = 1;
 
   const st = { get time() { return time; } };
 
@@ -94,10 +94,7 @@ G.Game = (() => {
     }
     const mon = G.DEX_BY[save.partner];
     const perks = G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
-    const mine = G.Trainer.current();
-    G.Trainer.run = coop
-      ? Object.assign({}, mine, { chestMul: coop.chestMul || mine.chestMul })
-      : mine;
+    G.Trainer.run = G.Trainer.snapshot(coop);
 
     G.UI.hideAll();
     G.UI.chrome(false);
@@ -113,7 +110,8 @@ G.Game = (() => {
     G.Weather.reset();
     G.Path.clear();
     G.Hazards.clear();
-    G.World.reset(coop ? coop.seed : Math.floor(Math.random() * 1e6));
+    runSeed = coop ? coop.seed : Math.floor(Math.random() * 1e6);
+    G.World.reset(runSeed);
     G.World.setBiome(0, true);
     biome = 0;
     time = 0; pendingLevels = 0;
@@ -142,7 +140,10 @@ G.Game = (() => {
 
     if (coop) {
       G.Coop.begin(coop, pl, coopApi);
-      G.Social.setPlaying(true);
+      G.Social.setPlaying(true, { dex: pl.dex });
+    } else {
+      G.Social.setPlaying(true, { dex: pl.dex });
+      if (G.Watch) G.Watch.listen();
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y; G.Camera.shake = 0;
     // Hojas de sprites locales: el compañero y los primeros enemigos.
@@ -310,8 +311,9 @@ G.Game = (() => {
     const coop = !!pl.uid;                    // sólo las partidas en grupo le ponen uid
     const wasHost = !!pl.coopHost;
     const team = coop ? G.Coop.members.slice() : [];
+    if (G.Watch) { G.Watch.stopListen(); G.Watch.endHost(); }
     if (G.Coop.active) G.Coop.end();
-    if (coop) G.Social.setPlaying(false);
+    G.Social.setPlaying(false);
     state = 'over';
     G.Audio.music(null);
     G.Audio.sfx(dead ? 'gameover' : 'back');
@@ -590,6 +592,10 @@ G.Game = (() => {
           && document.getElementById('pull-fx').classList.contains('hidden')) G.MenuUI.open();
       return;
     }
+    if (state === 'watch') {
+      if (G.Input.tap('escape')) G.Watch.leaveView();
+      return;
+    }
     if (G.Input.tap('escape') || G.Input.tap('keyp')) { togglePause(); return; }
     if (state !== 'playing' || !pl) return;
     for (let i = 0; i < 4; i++) {
@@ -624,7 +630,7 @@ G.Game = (() => {
     catch (e) {
       if (loopErrs++ < 5) console.error('[Game] fallo en un fotograma:', e);
       G.Input.endFrame();
-      if (++errRun === 180 && pl && state !== 'ui' && state !== 'over') {
+      if (++errRun === 180 && pl && state !== 'ui' && state !== 'over' && state !== 'watch') {
         try {
           G.UI.hideAll();
           quitRun();
@@ -646,6 +652,7 @@ G.Game = (() => {
     handleKeys();
 
     if (state === 'playing' || (G.Coop.pvp && pl && (state === 'levelup' || state === 'choice'))) update(dt);
+    else if (state === 'watch' && pl) watchTick(dt);
     else if (state === 'evolve' && pl) {
       if (flashT > 0) flashT -= dt;
       G.Evolve.tick(dt);
@@ -654,6 +661,7 @@ G.Game = (() => {
     } else if (pl && state !== 'ui') { G.FX.update(dt * 0.25); pl.anim.update(dt * 0.25); }
     // La red se atiende siempre (también con las cartas de nivel abiertas).
     if (G.Coop.active && pl && state !== 'ui' && state !== 'over') G.Coop.tick(dt);
+    if (G.Watch && G.Watch.hosting && state !== 'ui' && state !== 'over') G.Watch.tickHost(dt);
 
     if (pl && state !== 'ui') render(); else Backdrop.render(ctx, w, h, dpr, dt);
     G.UI.tick(dt);
@@ -835,7 +843,7 @@ G.Game = (() => {
     if (!G.Judgment.cinematic && !(G.Evolve && G.Evolve.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
     G.Judgment.drawOverlay(ctx, w, h);
     if (G.Evolve) G.Evolve.drawOverlay(ctx, w, h);
-    G.Touch.draw(ctx);
+    if (state !== 'watch') G.Touch.draw(ctx);
     if (G.Settings.get('fps')) {
       ctx.save();
       ctx.font = '700 11px Pixelify, monospace';
@@ -852,6 +860,95 @@ G.Game = (() => {
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
+  }
+
+  function watchTick(dt) {
+    if (flashT > 0) flashT -= dt;
+    time = G.Watch.viewTime;
+    const sub = document.getElementById('watch-sub');
+    if (sub) sub.textContent = G.U.mmss(time);
+    G.Spawner.tickBanner(dt);
+    const b = Math.floor(time / 240);
+    if (b !== biome && !G.Rift.inArena && !G.Judgment.active) {
+      biome = b;
+      G.World.setBiome(b);
+    }
+    if (G.Judgment.cinematic) {
+      G.Judgment.cineTick(dt);
+      if (pl) pl.anim.update(dt);
+      G.World.update(dt, G.Camera);
+      G.FX.update(dt);
+      G.Audio.music(G.Judgment.music);
+      return;
+    }
+    if (pl) {
+      if (pl.net) pl.netUpdate(dt);
+      else pl.anim.update(dt);
+      G.Camera.follow(pl.x, pl.y, dt);
+    }
+    G.World.update(dt, G.Camera);
+    G.EnemyMgr.update(dt, pl);
+    G.EnemyMgr.rebuildGrid();
+    G.Projectiles.update(dt, pl, G.EnemyMgr.all());
+    G.FX.update(dt);
+    G.Hazards.update(dt);
+    G.Events.update(dt, pl ? [pl] : [], time);
+    G.Rift.update(dt, pl, time);
+    G.Judgment.update(dt, pl, time);
+    G.Weather.update(dt, time, pl);
+    G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+  }
+
+  function startWatch(cfg) {
+    G.UI.hideAll();
+    G.UI.chrome(false);
+    G.FX.clear();
+    G.Projectiles.clear();
+    G.Combat.clearFields();
+    G.EnemyMgr.clear();
+    G.Pickups.clear();
+    G.Spawner.reset();
+    G.Rift.reset();
+    G.Judgment.reset();
+    G.Events.reset();
+    G.Weather.reset();
+    G.Path.clear();
+    G.Hazards.clear();
+    runSeed = cfg.seed | 0;
+    G.Trainer.run = Object.assign({}, G.Trainer.perks({}), { chestMul: cfg.chestMul || 1 });
+    G.World.reset(runSeed);
+    biome = cfg.biome | 0;
+    G.World.setBiome(biome, true);
+    time = 0;
+    const mon = G.DEX_BY[cfg.dex] || G.DEX_BY[25];
+    pl = new G.Player(mon, {}, !!cfg.shiny);
+    pl.remote = true;
+    pl.tag = cfg.name || '';
+    pl.net = { x: 0, y: 0, ang: Math.PI / 2, walk: 0, hp: pl.maxHp, maxHp: pl.maxHp, dead: 0, mv: '', ml: 1, mag: 78, aim: Math.PI / 2, rev: 0 };
+    G.Sprites.preload(G.Evo ? G.Evo.family(mon.dex) : [mon.dex], 8000, pl.shiny);
+    G.Camera.x = 0; G.Camera.y = 0;
+    G.Audio.music(G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+    state = 'watch';
+  }
+
+  function endWatch() {
+    G.Trainer.run = null;
+    pl = null;
+    state = 'ui';
+    Backdrop.restore();
+    G.UI.chrome(true);
+  }
+
+  function syncWatch(msg) {
+    time = msg.t || time;
+    if (!pl) return;
+    pl.level = msg.lv || pl.level;
+    pl.xp = msg.xp || 0;
+    pl.xpNext = msg.xn || pl.xpNext;
+    pl.kills = msg.ki || 0;
+    pl.bosses = msg.bo || 0;
+    pl.coins = msg.co || 0;
+    if (msg.tk) { pl.t1 = msg.tk[0] || 0; pl.t10 = msg.tk[1] || 0; }
   }
 
   // ---------------- fondo de los menús ----------------
@@ -953,13 +1050,18 @@ G.Game = (() => {
     debugTime(t) { tampered = true; time = t; },
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */
     debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },
+    startWatch, endWatch, syncWatch,
     togglePause,
     /** Abandona la partida en curso (p. ej. al cerrar sesión desde Ajustes). */
-    quit() { if (state !== 'ui' && state !== 'over') quitRun(); },
+    quit() {
+      if (state === 'watch') { G.Watch.leaveView(); return; }
+      if (state !== 'ui' && state !== 'over') quitRun();
+    },
     /** Para grabar vídeos: abre las cartas de subir de nivel. */
     debugLevelUp() { tampered = true; pl.level++; pendingLevels++; },
     toUI() { state = 'ui'; Backdrop.restore(); },
-    get state() { return state; }, get player() { return pl; }, st
+    get state() { return state; }, get player() { return pl; },
+    get runSeed() { return runSeed; }, get biome() { return biome; }, st
   };
 })();
 

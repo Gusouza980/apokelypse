@@ -563,6 +563,7 @@
           vis: G.VFX.forType(type)
         });
         if (G.Coop.isHost) G.Coop.enemyShot(shot, type);
+        if (G.Watch && G.Watch.hosting) G.Watch.note(['es', Math.round(shot.x), Math.round(shot.y), Math.round(shot.vx), Math.round(shot.vy), Math.round(shot.dmg * 100) / 100, shot.r, shot.life, type]);
       }
       this.anim.play('Shoot');
       G.FX.ring(this.x, this.y - G.LIFT, 4, 14, '#ff7a9e', 0.2, 2);
@@ -610,7 +611,7 @@
       }
       this.anim.play('Charge');
       G.FX.ring(this.x, this.y, 8, 150, '#5fe08a', 0.5, 3);
-      if (G.Coop.isHost) G.Coop.broadcast(['fxr', Math.round(this.x), Math.round(this.y), 150, '#5fe08a']);
+      if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['fxr', Math.round(this.x), Math.round(this.y), 150, '#5fe08a']);
       if (n && G.Camera.sees(this.x, this.y, 0)) G.Audio.sfx('heal');
     }
 
@@ -620,7 +621,7 @@
       for (const e of near) { e.shield = Math.max(e.shield, e.maxHp * 0.35); e.shieldT = 8; }
       this.anim.play('Charge');
       G.FX.ring(this.x, this.y, 8, 160, '#7fc8ff', 0.5, 3);
-      if (G.Coop.isHost) G.Coop.broadcast(['fxr', Math.round(this.x), Math.round(this.y), 160, '#7fc8ff']);
+      if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['fxr', Math.round(this.x), Math.round(this.y), 160, '#7fc8ff']);
     }
 
     summon() {
@@ -912,7 +913,7 @@
         if (e.remote) e.netUpdate(dt);
         else e.update(dt, nearestPlayer(players, e.x, e.y) || pl);
       }
-      if (!G.Coop.active || G.Coop.isHost) separate(dt);
+      if (!(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost)) separate(dt);
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         if (e.remote) continue;

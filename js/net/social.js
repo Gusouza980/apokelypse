@@ -6,8 +6,9 @@
  *     profiles/{uid}               { name, lower, at }   apodo público
  *     friendships/{uidA_uidB}      { users, from, to, status: 'pending'|'ok', names, at }
  *
- *     pres/{uid}                   { on, at, room, play } en línea (aproximado)
+ *     pres/{uid}                   { on, at, room, play, watch, dex, playAt }
  *     inv/{para_de}                { to, from, room, name, at } invitaciones
+ *     wreq/{uid}                   pedido para ver la partida solo de ese jugador
  *
  *   Realtime Database: SÓLO mientras estás en una sala o partida en grupo
  *     rooms/{id}          { host, open, at, m: { uid: { name, dex, shiny } }, q: ... }
@@ -148,16 +149,34 @@ G.Social = (() => {
     }, e => console.warn('[Social] invitaciones:', e.code || e.message));
   }
 
-  let playing = false, lastBeat = 0;
+  let playing = false, lastBeat = 0, playAtMs = 0, playDex = 0;
   /** ¿Hay alguien que pueda leer tu "en línea"? (sólo los amigos confirmados) */
   const hasFriends = () => [...friends.values()].some(f => f.status === 'ok');
+  function watchOk() { return !G.DB.save || G.DB.save.watchOk !== false; }
   function writeStatus(on = true) {
     // Sin amigos nadie lo lee: no se gasta una escritura (cupo diario de Firebase).
     if (!fb || !me || !hasFriends()) return;
     lastBeat = Date.now();
-    fb.fs.collection('pres').doc(uid).set({ on, at: fts(), room: room ? room.id : '', play: playing }).catch(() => {});
+    fb.fs.collection('pres').doc(uid).set({
+      on: !!on, at: fts(), room: room ? room.id : '', play: playing,
+      watch: watchOk(), dex: playing ? (playDex | 0) : 0, playAt: playing ? playAtMs : 0
+    }).catch(() => {});
   }
-  function setPlaying(p) { if (playing !== !!p) { playing = !!p; writeStatus(); } }
+  function setPlaying(p, info) {
+    const on = !!p;
+    if (on) {
+      if (!playing) playAtMs = now();
+      if (info && info.dex) playDex = info.dex | 0;
+      else if (!playDex && G.Game && G.Game.player) playDex = G.Game.player.dex | 0;
+    } else { playAtMs = 0; playDex = 0; }
+    playing = on;
+    writeStatus();
+  }
+  function setPlayDex(dex) {
+    playDex = dex | 0;
+    if (playing) writeStatus();
+  }
+  function pokeStatus() { writeStatus(); }
   // Al volver a la pestaña tras un rato, un latido; al cerrarla, "desconectado".
   function onVisible() { if (document.visibilityState === 'visible' && Date.now() - lastBeat > BEAT) writeStatus(); }
   function onHide() { writeStatus(false); }
@@ -176,7 +195,7 @@ G.Social = (() => {
       await deleteAll().catch(e => console.warn('[Social] borrar:', e));
     }
     friends.clear(); invites.clear(); sentInv.clear(); pres.clear(); presAt = 0;
-    me = null; started = false; fb = null; uid = null; playing = false;
+    me = null; started = false; fb = null; uid = null; playing = false; playAtMs = 0; playDex = 0;
     emit('stop');
   }
 
@@ -190,6 +209,7 @@ G.Social = (() => {
     await step('invitaciones', () => del(fb.fs.collection('inv').where('to', '==', uid)));
     await step('marcas', () => del(fb.fs.collectionGroup('e').where('uids', 'array-contains', uid)));
     await step('partida en curso', () => fb.fs.collection('runs').doc(uid).delete());
+    await step('ver partida', () => fb.fs.collection('wreq').doc(uid).delete());
     await step('apodo', async () => {
       const prof = await fb.fs.collection('profiles').doc(uid).get();
       const lower = prof.exists ? prof.data().lower : me && me.name.toLowerCase();
@@ -209,7 +229,7 @@ G.Social = (() => {
         next.set(other, Object.assign({
           uid: other, pid: d.id, name: (f.names && f.names[other]) || '???',
           status: f.status === 'ok' ? 'ok' : f.to === uid ? 'in' : 'out',
-          online: false, play: false, room: '', seen: 0
+          online: false, play: false, room: '', seen: 0, dex: 0, playAt: 0, watch: false
         }, pres.get(other) || {}));
       });
       // Un amigo nuevo (o recién aceptado): se mira si está en línea.
@@ -239,7 +259,13 @@ G.Social = (() => {
     ok.forEach((f, i) => {
       const v = docs[i] && docs[i].exists ? docs[i].data() : null;
       const on = !!(v && v.on && t - msOf(v.at) < ONLINE);
-      const p = { online: on, play: !!(on && v.play), room: on ? v.room : '', seen: v ? msOf(v.at) : 0 };
+      const p = {
+        online: on, play: !!(on && v.play), room: on ? (v.room || '') : '',
+        seen: v ? msOf(v.at) : 0,
+        dex: on && v.play ? (v.dex | 0) : 0,
+        playAt: on && v.play ? (+v.playAt || 0) : 0,
+        watch: !!(on && v.play && v.watch)
+      };
       pres.set(f.uid, p);
       // La lista de amigos puede haberse renovado mientras se leía: se aplica a la actual.
       const cur = friends.get(f.uid);
@@ -306,7 +332,7 @@ G.Social = (() => {
    * conectada; se quitó por eso.)
    */
   function rtOn() { if (fb.rtdb) fb.rtdb.goOnline(); }
-  function rtOff() { if (fb && fb.rtdb && !room) fb.rtdb.goOffline(); }
+  function rtOff() { if (fb && fb.rtdb && !room && !(G.Watch && G.Watch.usingRt)) fb.rtdb.goOffline(); }
 
   async function createRoom(mode) {
     if (room) return room;
@@ -539,7 +565,8 @@ G.Social = (() => {
 
   return {
     start, stop, claimNick, request, accept, remove, publishProfile, getProfile, profileData,
-    createRoom, joinRoom, leaveRoom, setOpen, setMode, refreshMember, setPlaying, refreshPresence,
+    createRoom, joinRoom, leaveRoom, setOpen, setMode, refreshMember, setPlaying, setPlayDex, pokeStatus, refreshPresence,
+    rtOn, rtOff,
     invite, acceptInvite, declineInvite,
     on(fn) { listeners.add(fn); }, off(fn) { listeners.delete(fn); },
     get me() { return me; },

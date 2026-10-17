@@ -511,11 +511,27 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 /* ---------- amigos, sala, invitaciones y ranking ---------- */
 .fr-list { display: flex; flex-direction: column; gap: 6px; max-height: 52vh; overflow-y: auto; padding-right: 4px; }
 .fr-row {
-  display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 12px; border-radius: 8px;
   background: rgba(0,0,0,.22); border: 2px solid rgba(244,248,255,.14);
 }
 .fr-row b { font-size: 17px; }
-.fr-row .st { color: var(--muted); font-size: 13px; }
+.fr-row .st { color: var(--muted); font-size: 13px; flex: 1 1 120px; }
+
+/* Ver la partida de un amigo: barra encima del canvas, sin tapar toques. */
+#scr-watch.watch-hud {
+  z-index: 22; align-items: flex-start; justify-content: stretch;
+  pointer-events: none; background: none; padding: 10px 14px;
+}
+#scr-watch .watch-bar {
+  pointer-events: auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; max-width: 720px; margin: 0 auto;
+  padding: 8px 12px; border-radius: 10px;
+  background: rgba(10, 16, 32, .72); border: 2px solid rgba(244,248,255,.2);
+  text-shadow: 2px 2px 0 var(--shadow);
+}
+#scr-watch .watch-bar b { font-size: 16px; }
+#scr-watch .watch-bar span { color: var(--muted); margin-left: 10px; font-size: 14px; }
 .dot { width: 10px; height: 10px; border-radius: 2px; background: #6b7a94; flex: 0 0 10px; }
 .dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
 .dot.play { background: var(--gold); }

@@ -25,6 +25,8 @@ COPY docker/web-entrypoint.sh /web-entrypoint.sh
 COPY docker/offline.emu.js docker/offline.local.js docker/offline.cloud.js /opt/offline/
 COPY --from=firebase-sdk /sdk /usr/share/nginx/html/vendor/firebase
 COPY . /usr/share/nginx/html
+COPY index.html version.json /usr/share/nginx/html/
+COPY js /usr/share/nginx/html/js
 RUN chmod +x /web-entrypoint.sh \
  && rm -rf /usr/share/nginx/html/docker /usr/share/nginx/html/Dockerfile \
            /usr/share/nginx/html/docker-compose.yml /usr/share/nginx/html/.git \

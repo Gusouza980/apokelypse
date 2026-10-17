@@ -192,11 +192,43 @@ service cloud.firestore {
     match /pres/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && me() == uid
-        && request.resource.data.keys().hasOnly(['at', 'room', 'play', 'on'])
+        && request.resource.data.keys().hasOnly(['at', 'room', 'play', 'on', 'watch', 'dex', 'playAt'])
         && request.resource.data.at == request.time
         && request.resource.data.room is string && request.resource.data.room.size() <= 40
-        && request.resource.data.play is bool && request.resource.data.on is bool;
+        && request.resource.data.play is bool && request.resource.data.on is bool
+        && request.resource.data.watch is bool
+        && request.resource.data.dex is int && request.resource.data.dex >= 0 && request.resource.data.dex <= 2000
+        && request.resource.data.playAt is number && request.resource.data.playAt >= 0;
       allow delete: if signedIn() && me() == uid;
+    }
+
+    // Pedido para ver la partida solo de un amigo. Un documento por jugador visto.
+    function friendsOk(a, b) {
+      return get(/databases/$(database)/documents/friendships/$(a < b ? a + '_' + b : b + '_' + a)).data.status == 'ok';
+    }
+    match /wreq/{uid} {
+      allow read: if signedIn() && (me() == uid || (resource != null && me() == resource.data.from));
+      allow create: if signedIn() && me() != uid
+        && request.resource.data.keys().hasOnly(['from', 'name', 'at', 'st'])
+        && request.resource.data.from == me()
+        && request.resource.data.name is string && request.resource.data.name.size() <= 16
+        && request.resource.data.at == request.time
+        && request.resource.data.st == 'ask'
+        && friendsOk(me(), uid);
+      allow update: if signedIn() && (
+        (me() == uid
+          && resource.data.st == 'ask'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
+          && request.resource.data.st in ['ok', 'busy', 'no'])
+        ||
+        (me() == request.resource.data.from && me() != uid
+          && request.resource.data.keys().hasOnly(['from', 'name', 'at', 'st'])
+          && request.resource.data.from == me()
+          && request.resource.data.st == 'ask'
+          && request.resource.data.at == request.time
+          && friendsOk(me(), uid))
+      );
+      allow delete: if signedIn() && (me() == uid || me() == resource.data.from);
     }
 
     // Invitaciones a una sala: id "para_de". Sólo entre amigos confirmados.

@@ -145,10 +145,13 @@ G.SettingsUI = (() => {
     }
     const nick = G.Social.me ? G.Social.me.name : (G.DB.user || '');
     const kind = G.DB.mode === 'local' ? 'Cuenta de este navegador' : G.DB.nameAccount ? 'Nombre y contraseña' : 'Google';
+    const watchOn = !G.DB.save || G.DB.save.watchOk !== false;
     box.innerHTML = section('Cuenta')
       + `<div class="set-row"><div class="grow"><b>Apodo</b><small>Es único y no se puede cambiar.</small></div><span class="gold" translate="no">${esc(nick)}</span></div>`
       + `<div class="set-row"><div class="grow"><b>Tipo de cuenta</b></div><span>${esc(kind)}</span></div>`
       + `<div class="set-row"><div class="grow"><b>Partida</b></div><span>${esc(SYNC[st] || st)}</span></div>`
+      + (G.DB.online ? `<div class="set-row"><div class="grow"><b>Permitir que mis amigos vean mis partidas</b><small>Si lo apagas, seguirán viendo que estás jugando, pero no podrán entrar a ver.</small></div>
+      <button class="btn small switch ${watchOn ? 'gold' : ''}" id="set-watchok">${watchOn ? 'Sí' : 'No'}</button></div>` : '')
       + `<div class="row wrap" style="gap:8px;margin-top:12px">
            <button class="btn" id="set-logout">Cerrar sesión</button>
            <button class="btn danger" id="set-delete">Borrar cuenta</button>
@@ -163,6 +166,18 @@ G.SettingsUI = (() => {
     const full = $('set-full'); if (full) full.onclick = toggleFull;
     const lay = $('set-layout'); if (lay) lay.onclick = () => G.LayoutUI.open();
     box.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => { if (b.dataset.lang !== G.I18n.lang) G.I18n.set(b.dataset.lang); }; });
+    const wo = $('set-watchok');
+    if (wo) wo.onclick = () => {
+      if (!G.DB.save) return;
+      G.DB.save.watchOk = G.DB.save.watchOk === false;
+      G.DB.commit(true);
+      if (G.Social.pokeStatus) G.Social.pokeStatus();
+      if (G.DB.save.watchOk === false && G.Watch) {
+        G.Watch.stopListen();
+        G.Watch.endHost();
+      } else if (G.Watch && G.Game.state === 'playing' && !G.Coop.active) G.Watch.listen();
+      render();
+    };
     const lo = $('set-login'); if (lo) lo.onclick = () => { close(); leave(); };
     const out = $('set-logout'); if (out) out.onclick = () => { close(); leave(); };
     const del = $('set-delete');

@@ -27,6 +27,28 @@
           }
         }
       }
+    },
+    "watch": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || data.child('m').child(auth.uid).exists())",
+        ".write": "auth != null && ((!data.exists() && newData.child('host').val() === auth.uid && auth.uid === $uid) || data.child('host').val() === auth.uid)",
+        "host": { ".read": "auth != null" },
+        "open": { ".read": "auth != null" },
+        "m": {
+          "$mid": {
+            ".write": "auth != null && auth.uid === $mid && (!newData.exists() || data.exists() || root.child('watch').child($uid).child('open').val() === true)"
+          }
+        },
+        "q": {
+          "$to": {
+            ".read": "auth != null && auth.uid === $to",
+            "$msg": {
+              ".write": "auth != null && (auth.uid === $to || root.child('watch').child($uid).child('m').child(auth.uid).exists())",
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().length < 200000)"
+            }
+          }
+        }
+      }
     }
   }
 }

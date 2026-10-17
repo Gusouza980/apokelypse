@@ -21,7 +21,7 @@
 G.Events = (() => {
   const EVERY = [240, 300], DUR = 30, LOST_TIME = 120;
   const THIEF_FIRST = [120, 240], THIEF_NEXT = [240, 360], THIEF_LIFE = 15;
-  const authority = () => !G.Coop.active || G.Coop.isHost;
+  const authority = () => !(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost);
 
   let nextT = 0, cur = null, last = null, thiefT = 0, thieves = 0;
   let lost = null;      // { dex, name, x, y, hp, maxHp, state, follow, tx, ty, t, anim, r, hitCd, netT, grant }
@@ -77,7 +77,7 @@ G.Events = (() => {
       cur = { id, t: 0, dur: Infinity };
     }
     announce();
-    if (G.Coop.isHost) G.Coop.broadcast(['ev', 's', id, cur.type || '']);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['ev', 's', id, cur.type || '']);
   }
 
   function announce() {
@@ -93,7 +93,7 @@ G.Events = (() => {
   function end() {
     if (!cur) return;
     cur = null;
-    if (G.Coop.isHost) G.Coop.broadcast(['ev', 'e']);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['ev', 'e']);
   }
 
   /** Lo que sale durante una horda (lo usa G.Enemies.bagAt). */
@@ -194,7 +194,7 @@ G.Events = (() => {
     if (L.flash > 0) L.flash -= dt;
     if (L.t > LOST_TIME) return gone(L.name + ' se ha cansado de esperar y se ha ido…');
 
-    if (G.Coop.isHost && (L.netT -= dt) <= 0) {
+    if ((G.Coop.isHost || (G.Watch && G.Watch.hosting)) && (L.netT -= dt) <= 0) {
       L.netT = 0.1;
       G.Coop.broadcast(['ev', 'lp', L.dex, Math.round(L.x), Math.round(L.y), Math.round(L.hp), L.state === 'follow' ? 1 : 0,
                         Math.round(L.tx), Math.round(L.ty), L.anim.dir, L.moving ? 1 : 0]);
@@ -205,7 +205,7 @@ G.Events = (() => {
     const L = lost;
     for (let i = 0; i < 12; i++) G.Pickups.drop('coin', L.tx + G.U.rand(-40, 40), L.ty + G.U.rand(-30, 30), 5);
     G.Pickups.drop('ticket', L.tx, L.ty - 12, 1);
-    if (G.Coop.isHost) G.Coop.broadcast(['ev', 'rw', L.dex, L.grant ? 1 : 0]);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['ev', 'rw', L.dex, L.grant ? 1 : 0]);
     reward(L.dex, L.grant);
     lost = null;
     end();
@@ -213,6 +213,7 @@ G.Events = (() => {
 
   /** En cada ordenador: cura, y si toca, el Pokémon se une a tu colección. */
   function reward(dex, grant) {
+    if (G.Watch && G.Watch.viewing) return;
     const pl = G.Game.player;
     if (pl && !pl.dead) { pl.heal(pl.maxHp * 0.5); G.FX.ring(pl.x, pl.y, 6, 70, '#5fe08a', 0.5, 3); }
     const name = (G.DEX_BY[dex] || {}).name || '';
@@ -223,7 +224,7 @@ G.Events = (() => {
   }
 
   function gone(msg) {
-    if (G.Coop.isHost) G.Coop.broadcast(['ev', 'lx', msg]);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['ev', 'lx', msg]);
     say(msg, 3);
     lost = null;
     end();

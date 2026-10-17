@@ -42,6 +42,7 @@ G.Updater = (() => {
   /** ¿Se puede recargar ahora sin cortar nada? */
   function safe() {
     if (!G.Game || G.Game.state !== 'ui') return false;                   // en partida o en el resumen
+    if (G.Watch && (G.Watch.viewing || G.Watch.hosting)) return false;     // viendo o te están viendo
     if (['scr-gacha', 'scr-upgrades', 'scr-settings'].some(id => document.getElementById(id) && G.UI.isOpen(id))) return false;
     const fx = document.getElementById('pull-fx');
     if (fx && !fx.classList.contains('hidden')) return false;             // tirada del gacha en marcha
@@ -71,7 +72,10 @@ G.Updater = (() => {
   }
 
   /** ¿Está jugando una partida (que una versión obligatoria debe cerrar)? */
-  function inRun() { return G.Game && G.Game.state !== 'ui' && G.Game.state !== 'over'; }
+  function inRun() {
+    return (G.Game && G.Game.state !== 'ui' && G.Game.state !== 'over')
+      || !!(G.Watch && (G.Watch.viewing || G.Watch.hosting));
+  }
 
   /** Versión obligatoria en partida: aviso, se termina la partida (se guarda todo) y se recarga. */
   function forceEnd() {

@@ -18,7 +18,7 @@ G.Hazards = (() => {
   function add(h, fromNet = false) {
     const o = Object.assign({ t: 0, hit: false, end: 0.3 }, h);
     list.push(o);
-    if (!fromNet && G.Coop.isHost) {
+    if (!fromNet && (G.Coop.isHost || (G.Watch && G.Watch.hosting))) {
       G.Coop.broadcast(['hz', { kind: o.kind, x: Math.round(o.x), y: Math.round(o.y), r: o.r, angle: o.angle, len: o.len, w: o.w,
                                 delay: o.delay, dmg: Math.round(o.dmg), type: o.type, color: o.color, pct: o.pct, pure: o.pure, vis: o.vis }]);
     }
@@ -44,7 +44,7 @@ G.Hazards = (() => {
       if (!h.hit && h.t >= h.delay) {
         h.hit = true;
         detonate(h);
-        if (pl && !pl.dead && inside(h, pl.x, pl.y, pl.r)) {
+        if (pl && !pl.dead && !(G.Watch && G.Watch.viewing) && inside(h, pl.x, pl.y, pl.r)) {
           pl.invuln = 0;
           pl.hurt(h.pct ? Math.max(h.dmg, pl.maxHp * h.pct) : h.dmg, h.type, !!h.pure);
         }

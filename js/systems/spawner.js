@@ -173,6 +173,7 @@ G.Spawner = (() => {
   function say(text, secs = 2.6, local = false) {
     announce = text; announceT = secs;
     if (G.Coop.isHost && !local) G.Coop.say(text, secs);
+    if (G.Watch && G.Watch.hosting && !local) G.Watch.note(['say', text, secs]);
   }
 
   function banner() { return announceT > 0 ? { text: announce, t: announceT } : null; }

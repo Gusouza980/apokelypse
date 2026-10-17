@@ -22,7 +22,9 @@ G.CHANGELOG = [
     ['En Mejoras puedes redistribuir los puntos de un Pokémon: te devolvemos las Pokémonedas. La primera vez de cada uno es gratis; después cuesta 5000.',
      'In Upgrades you can redistribute a Pokémon’s points: we refund the PokéCoins. The first time for each one is free; after that it costs 5000.'],
     ['Modo PvP (todos contra todos, 2 a 4) en la sala: 15 min en el mapa sin fuego amigo, experiencia y botín personales, y la grieta sólo para el primero. Luego arena: el último en pie gana. Morir a un enemigo te elimina.',
-     'PvP mode (free-for-all, 2 to 4) in the room: 15 min on the map with no friendly fire, personal XP and loot, and the rift only for the first player in. Then an arena: last one standing wins. Dying to an enemy eliminates you.']
+     'PvP mode (free-for-all, 2 to 4) in the room: 15 min on the map with no friendly fire, personal XP and loot, and the rift only for the first player in. Then an arena: last one standing wins. Dying to an enemy eliminates you.'],
+    ['Puedes ver la partida solo de un amigo (un espectador): en Amigos, si está jugando, pulsa Ver. Lo apagas en Ajustes → Cuenta.',
+     'You can watch a friend’s solo run (one spectator): in Friends, if they are playing, tap Watch. Turn it off in Settings → Account.']
   ], chg: [
     ['En el gacha y al elegir compañero ya no salen las evoluciones (Charizard, etc.): tiras y juegas la cría, y evoluciona en la run. La Pokédex sigue teniendo las 966 especies.',
      'The gacha and partner picker no longer offer fully evolved Pokémon (Charizard and so on): you pull and play the first form, and it evolves in the run. The Pokédex still has all 966 species.'],
@@ -31,7 +33,9 @@ G.CHANGELOG = [
     ['Cada Pokémon puede tener como mucho 60 niveles de mejoras en total: eliges en qué gastarlos. Si ya tenías más, se quedan; no se pueden comprar más.',
      'Each Pokémon can have at most 60 upgrade levels in total: you choose where to spend them. If you already had more, they stay; you just cannot buy more.'],
     ['En el gacha, las rarezas de cada región vuelven a ser una pirámide: la mayoría comunes, luego poco comunes, raras, épicas y legendarias. Antes, como sólo salen las crías, en Kanto casi todas las tiradas comunes eran Ditto.',
-     'In the gacha, each region’s rarities are a pyramid again: most commons, then uncommons, rares, epics and legendaries. Before, because only first forms drop, almost every common pull in Kanto was Ditto.']
+     'In the gacha, each region’s rarities are a pyramid again: most commons, then uncommons, rares, epics and legendaries. Before, because only first forms drop, almost every common pull in Kanto was Ditto.'],
+    ['En PvP las mejoras de entrenador no cuentan: ni más baúles, ni radar, ni suerte extra. Así no gana quien más ha invertido fuera de la partida.',
+     'In PvP, trainer upgrades do not apply: no extra chests, radar or luck. Spending outside the match does not decide the fight.']
   ], fix: [
     ['En Mejoras, el botón de elegir movimientos vetados ya no aplasta el texto de Veto.',
      'In Upgrades, the button to pick banned moves no longer crushes Ban’s description.']

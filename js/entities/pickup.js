@@ -34,6 +34,7 @@ G.Pickups = (() => {
   function push(o) {
     // En cooperativo sólo el anfitrión crea objetos (las copias llegan por la red).
     if (G.Coop.active && !G.Coop.isHost) return;
+    if (G.Watch && G.Watch.viewing) return;
     o.id = nextId++;
     list.push(o);
     if (G.Coop.isHost) G.Coop.pickupAdded(o);

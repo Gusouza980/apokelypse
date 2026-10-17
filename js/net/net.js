@@ -35,6 +35,7 @@ G.Net = (() => {
 
 
   let rtdb = null, uid = null, roomId = null, isHost = false, hostUid = null;
+  let netRoot = 'rooms';
   let qref = null;
   const peers = new Map();         // uid -> { pc, dc, mode, timer }
   const handlers = new Set(), peerHandlers = new Set();
@@ -47,13 +48,15 @@ G.Net = (() => {
 
   // ---------------- apertura ----------------
 
-  function open(id, host, hostId) {
-    if (roomId === id) return;
+  function open(id, host, hostId, root) {
+    const nextRoot = root || 'rooms';
+    if (roomId === id && netRoot === nextRoot) return;
     close();
     const fb = G.DB.fb;
     rtdb = fb.rtdb; uid = fb.uid;
     roomId = id; isHost = host; hostUid = hostId;
-    qref = rtdb.ref('rooms/' + id + '/q/' + uid);
+    netRoot = nextRoot;
+    qref = rtdb.ref(netRoot + '/' + id + '/q/' + uid);
     qref.on('child_added', s => {
       const raw = s.val();
       s.ref.remove().catch(() => {});
@@ -76,6 +79,7 @@ G.Net = (() => {
     for (const u of [...peers.keys()]) drop(u);
     if (qref) { qref.off(); qref = null; }
     roomId = null; isHost = false; hostUid = null;
+    netRoot = 'rooms';
   }
 
   /** El anfitrión llama a esto cuando cambian los miembros de la sala. */
@@ -190,7 +194,7 @@ G.Net = (() => {
 
   function relayPush(to, env) {
     if (!rtdb || !roomId) return;
-    rtdb.ref('rooms/' + roomId + '/q/' + to).push(JSON.stringify(env)).catch(e => console.warn('[Net] relé:', e.code || e.message));
+    rtdb.ref(netRoot + '/' + roomId + '/q/' + to).push(JSON.stringify(env)).catch(e => console.warn('[Net] relé:', e.code || e.message));
   }
 
   function send(to, msg) {
@@ -218,7 +222,7 @@ G.Net = (() => {
   return {
     open, close, syncMembers, send, toHost, broadcast,
     on(fn) { handlers.add(fn); }, off(fn) { handlers.delete(fn); },
-    onPeer(fn) { peerHandlers.add(fn); },
+    onPeer(fn) { peerHandlers.add(fn); }, offPeer(fn) { peerHandlers.delete(fn); },
     mode(u) { const p = peers.get(u); return p ? p.mode : 'closed'; },
     /** ¿Va por el relé (o no hay conexión)? Entonces se manda menos a menudo. */
     slow(u) { const p = peers.get(u); return !p || p.mode !== 'direct'; },

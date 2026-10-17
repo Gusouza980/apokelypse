@@ -3,6 +3,7 @@
  * partidas, con cualquier compañero (a diferencia de data/upgrades.js).
  * `run` es la foto de las perks al empezar la run (el mapa en cooperativo
  * usa el chestMul del anfitrión para que todos vean los mismos baúles).
+ * En PvP no cuentan: todos juegan como si no tuvieran ninguna.
  */
 G.Trainer = (() => {
   const LIST = [
@@ -45,13 +46,21 @@ G.Trainer = (() => {
 
   function current() { return perks((G.DB.save && G.DB.save.tupg) || {}); }
 
+  /** Foto al empezar la run. En PvP, ninguna perk de entrenador. */
+  function snapshot(coop) {
+    if (coop && coop.pvp) return perks({});
+    const mine = current();
+    if (!coop) return mine;
+    return Object.assign({}, mine, { chestMul: coop.chestMul || mine.chestMul });
+  }
+
   /** 3 cartas, o 4 si salta la perk de oferta extra. */
   function cardCount() {
     return Math.random() < ((run && run.cards4) || 0) ? 4 : 3;
   }
 
   return {
-    LIST, BY, cost, perks, current, cardCount,
+    LIST, BY, cost, perks, current, snapshot, cardCount,
     get run() { return run; },
     set run(v) { run = v; }
   };

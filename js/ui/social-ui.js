@@ -54,6 +54,7 @@
   // ======================= AMIGOS =======================
 
   G.FriendsUI = (() => {
+    let tick = 0;
     function init() {
       $('fr-add').onsubmit = async e => {
         e.preventDefault();
@@ -73,7 +74,13 @@
       if (t) G.Audio.sfx(bad ? 'error' : 'confirm');
     }
 
-    function open() { withNick(() => { G.UI.show('scr-friends', true); msg(''); render(); G.Social.refreshPresence(); }); }
+    function open() {
+      withNick(() => {
+        G.UI.show('scr-friends', true); msg(''); render(); G.Social.refreshPresence();
+        clearInterval(tick);
+        tick = setInterval(() => { if (G.UI.isOpen('scr-friends')) render(); }, 15000);
+      });
+    }
 
     /** "hace 5 min", "hace 2 h", "hace 3 días". */
     function ago(t) {
@@ -88,7 +95,13 @@
       if (f.status === 'in') return 'Quiere ser tu amigo';
       if (f.status === 'out') return 'Solicitud enviada';
       if (!f.online) return f.seen ? 'Visto ' + ago(f.seen) : 'Desconectado';
-      return f.play ? 'Jugando' : 'En línea';
+      if (f.play) {
+        const mon = f.dex && G.DEX_BY[f.dex];
+        const mins = f.playAt ? Math.max(1, Math.round((G.Social.now() - f.playAt) / 60000)) : 0;
+        const who = mon ? mon.name : '';
+        return (who ? 'Jugando ' + who : 'Jugando') + (mins ? ' · ' + mins + ' min' : '');
+      }
+      return 'En línea';
     }
 
     function render() {
@@ -123,6 +136,14 @@
         } else if (f.status === 'out') {
           btn('Cancelar', 'ghost', () => G.Social.remove(f.uid));
         } else {
+          if (f.play && f.watch && !f.room && !inRoom) {
+            const b = btn('Ver', 'gold', async () => {
+              msg('');
+              const r = await G.Watch.request(f.uid, f.name);
+              if (!r.ok && r.error) msg(r.error, true);
+            });
+            if (G.Watch.viewing || G.Watch.hosting) b.disabled = true;
+          }
           if (f.online && !f.play && !inRoom && (!room || room.isHost)) {
             btn('Invitar', 'gold', async () => {
               const r = await G.Social.invite(f.uid);
@@ -166,7 +187,7 @@
         if (room) {
           G.Net.open(room.id, room.isHost, room.host);
           G.Net.syncMembers(room.members.map(m => m.uid));
-        } else if (G.Net.open_) G.Net.close();
+        } else if (G.Net.open_ && !(G.Watch && G.Watch.usingRt)) G.Net.close();
         if (what === 'room-closed') {
           G.UI.toast('La sala se ha cerrado', 2600);
           if (G.UI.isOpen('scr-lobby')) G.MenuUI.open();
@@ -208,7 +229,7 @@
       });
       const note = $('lobby-mode-note');
       note.textContent = pvp
-        ? 'PvP: 15 min en el mapa (experiencia y botín personales, sin revivir). Luego arena: el último en pie gana.'
+        ? 'PvP: 15 min en el mapa (experiencia y botín personales, sin revivir). Luego arena: el último en pie gana. Las mejoras de entrenador no cuentan.'
         : 'Cooperativo: sobrevivís juntos, os revive un compañero y compartís la experiencia.';
       note.classList.toggle('hidden', !room.isHost && !pvp);
 
@@ -276,7 +297,7 @@
       if (!room || !room.isHost || room.members.length < 2) return;
       const cfg = {
         k: 'start', seed: Math.floor(Math.random() * 1e6), host: room.host,
-        chestMul: G.Trainer.current().chestMul,
+        chestMul: room.mode === 'pvp' ? 1 : G.Trainer.current().chestMul,
         pvp: room.mode === 'pvp',
         members: room.members.map(m => ({ uid: m.uid, name: m.name, dex: m.dex, shiny: !!m.shiny }))
       };
@@ -325,7 +346,7 @@
   })();
 
   G.SocialUI = {
-    init() { G.NickUI.init(); G.FriendsUI.init(); G.LobbyUI.init(); G.InvitePop.init(); },
+    init() { G.NickUI.init(); G.FriendsUI.init(); G.LobbyUI.init(); G.InvitePop.init(); if (G.Watch) G.Watch.init(); },
     withNick, needOnline
   };
 })();

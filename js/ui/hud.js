@@ -29,7 +29,8 @@ G.HUD = (() => {
     ctx.save();
     ctx.textBaseline = 'alphabetic';
     G.Touch.clearButtons();
-    const touch = G.Touch.active;
+    const watching = G.Watch && G.Watch.viewing;
+    const touch = G.Touch.active && !watching;
 
     // ---------- barra de experiencia (borde superior) ----------
     const xpF = pl.xp / pl.xpNext;
@@ -290,6 +291,8 @@ G.HUD = (() => {
       ctx.fillText(ban.text, w / 2, h * 0.3);
       ctx.restore();
     }
+
+    if (watching) { ctx.restore(); return; }
 
     // ---------- ranura de movimientos ----------
     const S = 54, GAP = 9;

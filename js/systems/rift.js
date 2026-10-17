@@ -27,7 +27,7 @@ G.Rift = (() => {
   let rift = null;          // { x, y, ttl, t }
   let arena = null;         // { tx, ty, r, dex, shiny, x, y, back, biome, t, phase, endT, bossId }
   let checkT = CHECK, asked = false, downT = 0, misses = 0;
-  const authority = () => !G.Coop.active || G.Coop.isHost;
+  const authority = () => !(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost);
   const TS = () => G.Tiles.T * G.Sprites.PX;
 
   function reset() { rift = null; arena = null; checkT = CHECK; asked = false; downT = 0; misses = 0; }
@@ -39,7 +39,7 @@ G.Rift = (() => {
       rift.t += dt;
       rift.ttl -= dt;
       if (rift.ttl <= 0) { rift = null; return; }
-      if (!arena && !pl.dead && !pl.eliminated && G.U.dist2(pl.x, pl.y, rift.x, rift.y - 10) < 30 * 30) enter();
+      if (!arena && !(G.Watch && G.Watch.viewing) && !pl.dead && !pl.eliminated && G.U.dist2(pl.x, pl.y, rift.x, rift.y - 10) < 30 * 30) enter();
     } else if (!arena && authority() && time > FROM && time < G.Judgment.AT - 120) {
       checkT -= dt;
       if (checkT <= 0) {
@@ -60,7 +60,7 @@ G.Rift = (() => {
       const x = near.x + Math.cos(a) * d, y = near.y + Math.sin(a) * d * 0.85;
       if (!G.World.isFree(x, y, 22)) continue;
       show(x, y, TTL);
-      if (G.Coop.isHost) G.Coop.broadcast(['rift', Math.round(x), Math.round(y), TTL]);
+      if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['rift', Math.round(x), Math.round(y), TTL]);
       return;
     }
   }
@@ -105,7 +105,7 @@ G.Rift = (() => {
       // La arena es la de uno de sus tipos, al azar.
       type: forceType || G.U.pick(mon.types)
     };
-    if (G.Coop.isHost) G.Coop.broadcast(['arena', cfg]);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['arena', cfg]);
     begin(cfg);
     spawnLegend();
   }
@@ -128,7 +128,7 @@ G.Rift = (() => {
       dex: mon.dex, shiny: G.Sprites.hasShiny(mon.dex) && Math.random() < 1 / 512,
       type: G.U.pick(mon.types), uid, exclusive: 1
     };
-    if (G.Coop.isHost) G.Coop.broadcast(['arena', cfg]);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['arena', cfg]);
     begin(cfg);
     spawnLegend();
   }
@@ -199,7 +199,7 @@ G.Rift = (() => {
       tx: 5000 + Math.floor(Math.random() * 3000), ty: 5000 + Math.floor(Math.random() * 3000),
       r: ARENA_R, type: 'fighting', pvp: 1
     };
-    if (G.Coop.isHost) G.Coop.broadcast(['pva', cfg]);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['pva', cfg]);
     begin(cfg);
   }
 
@@ -258,16 +258,16 @@ G.Rift = (() => {
       if (arena.exclusive) {
         const boss = G.EnemyMgr.get(arena.bossId);
         const occ = occupantOf(arena.uid);
-        if (!boss || boss.dead) { G.Coop.isHost && G.Coop.broadcast(['aw']); won(); return; }
+        if (!boss || boss.dead) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['aw']); won(); return; }
         downT = (occ && occ.dead) ? downT + dt : 0;
-        if (downT > 1.4 || arena.t > ARENA_TIME) { G.Coop.isHost && G.Coop.broadcast(['al']); lost(); }
+        if (downT > 1.4 || arena.t > ARENA_TIME) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['al']); lost(); }
         return;
       }
       const boss = G.EnemyMgr.get(arena.bossId);
-      if (!boss || boss.dead) { G.Coop.isHost && G.Coop.broadcast(['aw']); won(); return; }
+      if (!boss || boss.dead) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['aw']); won(); return; }
       const allDown = G.Game.everyone().every(p => p.dead);
       downT = allDown ? downT + dt : 0;
-      if (downT > 1.4 || arena.t > ARENA_TIME) { G.Coop.isHost && G.Coop.broadcast(['al']); lost(); }
+      if (downT > 1.4 || arena.t > ARENA_TIME) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['al']); lost(); }
       return;
     }
     arena.endT -= dt;

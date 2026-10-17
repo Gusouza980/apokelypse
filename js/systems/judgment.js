@@ -37,7 +37,7 @@ G.Judgment = (() => {
   // Línea de tiempo de la animación (segundos).
   const T_TITLE = 1.3, T_FLASH = 4.7, T_PORT = 5.1, T_DESC = 5.7, T_LAND = 7.9, T_BACK = 9.1, T_END = 10.1;
   const GOLD = '#ffd25e';
-  const authority = () => !G.Coop.active || G.Coop.isHost;
+  const authority = () => !(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost);
   const TS = () => G.Tiles.T * G.Sprites.PX;
 
   let phase = null;                   // null | 'cine' | 'fight'
@@ -85,7 +85,7 @@ G.Judgment = (() => {
     const q = [];
     for (let i = 0; i < 40; i++) q.push(G.U.pick(pool).dex);
     const c = { tx: -6000 - Math.floor(Math.random() * 2000), ty: -6000 - Math.floor(Math.random() * 2000), q };
-    if (G.Coop.isHost) G.Coop.broadcast(['jd', c]);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['jd', c]);
     begin(c);
   }
 
@@ -106,7 +106,7 @@ G.Judgment = (() => {
   /** Salta la animación (tecla o toque; en grupo, el anfitrión). */
   function skip() {
     if (phase !== 'cine' || !canSkip || ct >= T_BACK) return;
-    if (G.Coop.isHost) G.Coop.broadcast(['jk']);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['jk']);
     doSkip();
   }
   function doSkip() {
@@ -323,7 +323,7 @@ G.Judgment = (() => {
 
   /** Tocar a Arceus (cada uno mira el suyo). */
   function touch(pl) {
-    if (!pl || pl.dead || A.touchCd > 0) return;
+    if (!pl || pl.dead || A.touchCd > 0 || (G.Watch && G.Watch.viewing)) return;
     const rr = A.r + pl.r;
     if (G.U.dist2(A.x, A.y, pl.x, pl.y) > rr * rr) return;
     A.touchCd = 0.9;
