@@ -183,8 +183,9 @@ G.MenuUI = (() => {
     showDetail.last = dex;
 
     const max = { hp: 183, atk: 1.55, spd: 137 };
+    const st = G.U.monStats(p, viewShiny);
     const bar = (label, v, m, txt) =>
-      `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><span>${txt}</span></div>`;
+      `<div class="stat${viewShiny ? ' boost' : ''}"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><span>${txt}</span></div>`;
     const usingThis = isPartner && (!hasSh || !!s.partnerShiny === viewShiny);
 
     const box = $('dex-detail');
@@ -200,9 +201,10 @@ G.MenuUI = (() => {
         <div style="margin:6px 0">${own ? G.UI.typeChips(p.types) : ''}</div>
       </div>
       ${own ? `
-        ${bar('Vida', p.hp, max.hp, p.hp)}
-        ${bar('Ataque', p.atk, max.atk, '×' + p.atk.toFixed(2))}
-        ${bar('Velocidad', p.spd, max.spd, p.spd)}
+        ${viewShiny ? `<p class="shiny-bonus">${G.Icons.html('shiny', 14)} +15% a los atributos</p>` : ''}
+        ${bar('Vida', st.hp, max.hp, st.hp)}
+        ${bar('Ataque', st.atk, max.atk, '×' + st.atk.toFixed(2))}
+        ${bar('Velocidad', st.spd, max.spd, st.spd)}
         <p style="font-size:14px;margin:10px 0 4px">Empieza con <b class="gold">${G.Moves.BY_ID[G.startMoveOf(dex)].name}</b></p>
         <p class="move-icons" title="Movimientos que puede aprender">
           ${G.Moves.poolFor(p).map(id => `<span title="${G.Moves.BY_ID[id].name}">${G.Icons.html('move:' + id, 16)}</span>`).join('')}</p>

@@ -4,6 +4,9 @@ window.G = window.G || {};
 /** Altura a la que vuelan proyectiles y efectos sobre el plano del suelo. */
 G.LIFT = 18;
 
+/** Multiplicador de vida, ataque y velocidad al jugar con la forma shiny. */
+G.SHINY_STAT = 1.15;
+
 G.U = {
   clamp(v, a, b) { return v < a ? a : v > b ? b : v; },
   lerp(a, b, t) { return a + (b - a) * t; },
@@ -36,6 +39,17 @@ G.U = {
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     h ^= h >>> 16;
     return (h >>> 0) / 4294967296;
+  },
+
+  /** Vida, ataque y velocidad de un Pokémon (la forma shiny suma un 15 %). */
+  monStats(mon, shiny) {
+    if (!shiny) return { hp: mon.hp, atk: mon.atk, spd: mon.spd };
+    const pct = Math.round(G.SHINY_STAT * 100);
+    return {
+      hp: Math.round(mon.hp * pct / 100),
+      atk: Math.round(mon.atk * pct) / 100,
+      spd: Math.round(mon.spd * pct / 100)
+    };
   },
 
   /** "3:07" a partir de segundos. */

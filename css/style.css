@@ -220,6 +220,18 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 .stat { display: grid; grid-template-columns: 90px 1fr 34px; gap: 8px; align-items: center; font-size: 14px; margin: 5px 0; }
 .stat .bar { height: 8px; background: rgba(0,0,0,.35); border-radius: 6px; overflow: hidden; }
 .stat .bar i { display: block; height: 100%; background: var(--gold); }
+.stat.boost { grid-template-columns: 90px 1fr auto; }
+.stat.boost .bar i { background: #7fe6ff; }
+.stat.boost > span:last-child { color: #c9f3ff; font-weight: 700; }
+.shiny-bonus {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin: 8px 0 6px; padding: 6px 8px; border-radius: 8px;
+  background: rgba(154, 230, 255, .14);
+  border: 1px solid rgba(154, 230, 255, .45);
+  color: #c9f3ff; font-size: 13px; font-weight: 700;
+  text-shadow: 1px 1px 0 var(--shadow); white-space: nowrap;
+}
+.shiny-bonus img { flex: 0 0 auto; }
 .type {
   display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700;
   color: #10131a; text-shadow: none; margin-right: 4px;
@@ -836,6 +848,8 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
   #dex-detail .stage { width: 132px; height: 114px; margin: 2px auto 4px; }
   #dex-detail h3 { margin: 0; }
   #dex-detail .stat { grid-template-columns: 62px 1fr 34px; gap: 4px; font-size: 12px; margin: 2px 0; }
+  #dex-detail .stat.boost { grid-template-columns: 62px 1fr auto; }
+  #dex-detail .shiny-bonus { font-size: 11px; padding: 4px 6px; margin: 4px 0; }
   #dex-detail p { margin: 4px 0 !important; font-size: 12px !important; }
   #dex-detail .move-icons { margin-bottom: 4px; }
   /* El botón de elegir, pegado abajo de la ficha: se ve aunque la ficha no quepa. */
