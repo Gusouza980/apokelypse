@@ -1,0 +1,15 @@
+.git
+.github
+.firebase
+.wrangler
+node_modules
+tools/cache
+videos
+*.log
+*-debug.log
+.DS_Store
+Thumbs.db
+desktop.ini
+docs/CONTACTOS_CREADORES.md
+Dockerfile
+docker-compose.yml

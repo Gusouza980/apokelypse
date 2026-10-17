@@ -217,6 +217,7 @@ G.I18n.add({
   'Juego de supervivencia con Pokémon, gratis en el navegador y en el móvil.': 'A Pokémon survival game, free in your browser and on mobile.',
   'Cargando…': 'Loading…', 'Guía': 'Guide', 'Aviso legal y privacidad': 'Legal notice & privacy',
   'Tu partida se guarda en la nube: entra desde cualquier ordenador. Como invitado no se guarda.': 'Your game is saved in the cloud: log in from any computer. Guest progress is not saved.',
+  'Modo local (Docker): cuentas, ranking y cooperativo funcionan sin internet, en este ordenador. Como invitado no se guarda.': 'Local (Docker) mode: accounts, ranking and co-op work offline on this computer. Guest progress is not saved.',
   'Abierto desde un archivo: la partida sólo se guarda en este navegador. Para guardar en la nube, juega en la versión publicada.': 'Opened from a file: your game is only saved in this browser. To save in the cloud, play the online version.',
   'No se pudo conectar con la nube: la partida sólo se guarda en este navegador.': 'Couldn\'t connect to the cloud: your game is only saved in this browser.',
   'Nube sin configurar: la partida sólo se guarda en este navegador.': 'Cloud not configured: your game is only saved in this browser.',

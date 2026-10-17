@@ -1,0 +1,49 @@
+# PokéSurvivor local, sin internet (tras construir las imágenes una vez).
+#   docker compose up --build
+#   http://localhost:8000
+#
+# Sólo el juego, sin cuentas/ranking/coop (menos RAM, sin Java):
+#   PS_MODE=local docker compose up web --build
+
+name: pokesurvivor
+
+services:
+  web:
+    build:
+      context: .
+      target: web
+    image: pokesurvivor-web
+    ports:
+      - "8000:80"
+    environment:
+      PS_MODE: ${PS_MODE:-emu}
+    depends_on:
+      firebase:
+        condition: service_healthy
+        required: false
+    restart: unless-stopped
+
+  firebase:
+    build:
+      context: .
+      target: firebase
+    image: pokesurvivor-firebase
+    init: true
+    stop_grace_period: 45s
+    ports:
+      - "9099:9099"   # Auth
+      - "8080:8080"   # Firestore
+      - "9000:9000"   # Realtime Database
+      - "4000:4000"   # UI de los emuladores (opcional)
+    volumes:
+      - firebase_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "--connect-timeout", "2", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 90s
+    restart: unless-stopped
+
+volumes:
+  firebase_data:

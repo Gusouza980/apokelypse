@@ -147,3 +147,6 @@ npx firebase-tools emulators:start --project demo-ps --only auth,firestore,datab
 
 y en `firebase-config.js` usa
 `{ apiKey: 'demo', projectId: 'demo-ps', authDomain: 'demo-ps.firebaseapp.com', appId: 'demo', databaseURL: 'http://127.0.0.1:9000?ns=demo-ps-default-rtdb', emulator: true }`.
+
+Para jugar **sin internet** (juego + emuladores en contenedores), ver
+[DOCKER.md](DOCKER.md).

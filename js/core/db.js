@@ -421,19 +421,36 @@ G.DB = (() => {
    * (y lo pagaríamos nosotros). Ahí el juego va en modo local. Lo que lo
    * cierra de verdad es la clave de la API restringida a estos dominios en
    * Google Cloud; esto frena las copias que ni lo miran (14-10-2026).
+   *
+   * Docker (u otro emulador) puede reescribir la config ANTES de este módulo
+   * con window.PS_FIREBASE_OVERRIDE (incluso null = forzar modo local, sin
+   * tocar la CDN). En la web publicada esa variable no existe.
    */
   const HOSTS = ['pokesurvivor.com', 'www.pokesurvivor.com', 'jpter78.github.io', 'localhost', '127.0.0.1'];
 
+  function cloudConfig() {
+    if (Object.prototype.hasOwnProperty.call(window, 'PS_FIREBASE_OVERRIDE')) return window.PS_FIREBASE_OVERRIDE;
+    return G.FIREBASE_CONFIG;
+  }
+
+  function emulatorHost(cfg) {
+    if (cfg && cfg.emulatorHost) return cfg.emulatorHost;
+    const h = location.hostname || '127.0.0.1';
+    return (h === 'localhost' || h === '::1') ? '127.0.0.1' : h;
+  }
+
   async function initCloud() {
-    const cfg = G.FIREBASE_CONFIG;
+    const cfg = cloudConfig();
+    G.FIREBASE_CONFIG = cfg;
     if (!/^https?:$/.test(location.protocol)) { localReason = 'file'; return false; }
     if (cfg && !cfg.emulator && !HOSTS.includes(location.hostname)) { localReason = 'host'; return false; }
     if (!cfg || !cfg.apiKey || !cfg.projectId) { localReason = 'config'; return false; }
-    await loadScript(SDK + 'firebase-app-compat.js');
-    await loadScript(SDK + 'firebase-auth-compat.js');
-    await loadScript(SDK + 'firebase-firestore-compat.js');
+    const sdk = (cfg.sdkBase || SDK).replace(/\/?$/, '/');
+    await loadScript(sdk + 'firebase-app-compat.js');
+    await loadScript(sdk + 'firebase-auth-compat.js');
+    await loadScript(sdk + 'firebase-firestore-compat.js');
     // Base de datos en tiempo real: amigos en línea, invitaciones y salas.
-    if (cfg.databaseURL) await loadScript(SDK + 'firebase-database-compat.js');
+    if (cfg.databaseURL) await loadScript(sdk + 'firebase-database-compat.js');
     firebase.initializeApp(cfg);
     auth = firebase.auth();
     fs = firebase.firestore();
@@ -441,11 +458,15 @@ G.DB = (() => {
     // invitaciones): Firebase prueba otra forma de recibirlas si hace falta.
     try { fs.settings({ experimentalAutoDetectLongPolling: true }); } catch (e) { /* ya estaba */ }
     rtdb = cfg.databaseURL ? firebase.database() : null;
-    // Sólo para pruebas: { ..., emulator: true } usa el emulador local de Firebase.
+    // Sólo para pruebas / Docker: { ..., emulator: true } usa el emulador local.
     if (cfg.emulator) {
-      auth.useEmulator('http://127.0.0.1:9099');
-      fs.useEmulator('127.0.0.1', 8080);
-      if (rtdb) rtdb.useEmulator('127.0.0.1', 9000);
+      const host = emulatorHost(cfg);
+      const authPort = cfg.authPort || 9099;
+      const fsPort = cfg.firestorePort || 8080;
+      const dbPort = cfg.databasePort || 9000;
+      auth.useEmulator('http://' + host + ':' + authPort, { disableWarnings: true });
+      fs.useEmulator(host, fsPort);
+      if (rtdb) rtdb.useEmulator(host, dbPort);
     }
     await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     auth.languageCode = 'es';
@@ -850,7 +871,7 @@ G.DB = (() => {
     onSync(fn) { listeners.add(fn); },
     onLeave(fn) { leaveHooks.push(fn); },
     /** Acceso de bajo nivel para los módulos de red (sólo en modo nube). */
-    get fb() { return mode === 'cloud' ? { auth, fs, rtdb, uid, emulator: !!(G.FIREBASE_CONFIG || {}).emulator } : null; },
+    get fb() { return mode === 'cloud' ? { auth, fs, rtdb, uid, emulator: !!(G.FIREBASE_CONFIG || {}).emulator, emulatorHost: emulatorHost(G.FIREBASE_CONFIG || {}) } : null; },
     /** ¿Está disponible lo online (amigos, ranking, multijugador)? */
     get online() { return mode === 'cloud' && !guest && !!uid && !!save; },
     /** ¿La cuenta es de usuario y contraseña (no de Google)? */

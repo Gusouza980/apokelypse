@@ -19,7 +19,13 @@
  *       peers() · mode(uid) -> 'connecting' | 'direct' | 'relay' | 'closed'
  */
 G.Net = (() => {
-  const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  function iceServers() {
+    const cfg = (typeof window !== 'undefined' && window.PS_FIREBASE_OVERRIDE) || G.FIREBASE_CONFIG;
+    // Docker / emulador: sin STUN de Google (no hay internet). En LAN bastan
+    // las direcciones locales que el propio navegador anuncia.
+    if (cfg && cfg.emulator) return [];
+    return [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  }
   const DIRECT_TIMEOUT = 9000;     // ms para conseguir canal directo antes de usar el relé
   // Relé por la Realtime Database APAGADO (12-10-2026): a 1 $ el GB era lo que más
   // costaba del cooperativo. Sin conexión directa, esa pareja no puede jugar
@@ -90,7 +96,7 @@ G.Net = (() => {
     peers.set(u, p);
     // Sin WebRTC (navegador antiguo o bloqueado): directamente por el relé.
     let pc;
-    try { pc = p.pc = new RTCPeerConnection({ iceServers: ICE }); }
+    try { pc = p.pc = new RTCPeerConnection({ iceServers: iceServers() }); }
     catch (e) { p.mode = 'relay'; emitPeer(u); return p; }
     pc.onicecandidate = e => { if (e.candidate) signal(u, { c: e.candidate.toJSON() }); };
     pc.onconnectionstatechange = () => {

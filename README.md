@@ -26,6 +26,10 @@ HTML + CSS + JavaScript vanilla sobre Canvas 2D. Sin build, sin dependencias y
 Doble clic en `index.html`. Crea una cuenta o entra como invitado, haz el test
 de personalidad y a la mazmorra.
 
+**Sin internet (Docker):** el primer `docker compose up --build` baja las
+imágenes; después el juego, las cuentas, el ranking y el cooperativo corren
+offline en <http://localhost:8000>. Pasos en [docs/DOCKER.md](docs/DOCKER.md).
+
 | Tecla | Acción |
 |---|---|
 | `W` `A` `S` `D` / flechas | Moverse |
