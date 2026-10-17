@@ -29,7 +29,9 @@ G.CHANGELOG = [
     ['El gacha cuenta sólo las formas que salen (las iniciales): en cada región ves cuántas tienes y cuántas te faltan, para no gastar tickets en un banner que ya tienes completo.',
      'The gacha now counts only the forms that can drop (the first ones): in each region you see how many you have and how many you still need, so you don’t spend tickets on a banner you already finished.'],
     ['Cada Pokémon puede tener como mucho 60 niveles de mejoras en total: eliges en qué gastarlos. Si ya tenías más, se quedan; no se pueden comprar más.',
-     'Each Pokémon can have at most 60 upgrade levels in total: you choose where to spend them. If you already had more, they stay; you just cannot buy more.']
+     'Each Pokémon can have at most 60 upgrade levels in total: you choose where to spend them. If you already had more, they stay; you just cannot buy more.'],
+    ['En el gacha, las rarezas de cada región vuelven a ser una pirámide: la mayoría comunes, luego poco comunes, raras, épicas y legendarias. Antes, como sólo salen las crías, en Kanto casi todas las tiradas comunes eran Ditto.',
+     'In the gacha, each region’s rarities are a pyramid again: most commons, then uncommons, rares, epics and legendaries. Before, because only first forms drop, almost every common pull in Kanto was Ditto.']
   ], fix: [
     ['En Mejoras, el botón de elegir movimientos vetados ya no aplasta el texto de Veto.',
      'In Upgrades, the button to pick banned moves no longer crushes Ban’s description.']

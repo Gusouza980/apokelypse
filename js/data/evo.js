@@ -992,14 +992,48 @@ G.Evo = (() => {
     }
     return out;
   }
+  // Rareza del gacha: sólo salen iniciales, así que se reparte por banner según
+  // el BST de la cría (~50 % común, 28 % poco común, 14 % rara, el resto épica).
+  // Legendarios y míticos son siempre 5★. Antes se usaba el máximo de la línea
+  // (Venusaur 4★) y en Kanto el único común era Ditto.
   const rareCache = {};
+  let rareBuilt = false;
+  function buildGachaRarity() {
+    if (rareBuilt) return;
+    rareBuilt = true;
+    const gens = {};
+    for (const p of G.DEX) {
+      if (!isRoot(p.dex)) continue;
+      if (G.SPRITE_META && !G.SPRITE_META[p.dex]) continue;
+      (gens[p.gen] = gens[p.gen] || []).push(p);
+    }
+    for (const list of Object.values(gens)) {
+      const rest = [];
+      for (const p of list) {
+        if (p.leg) rareCache[p.dex] = 5;
+        else rest.push(p);
+      }
+      rest.sort((a, b) => a.bst - b.bst || a.dex - b.dex);
+      const n = rest.length;
+      let n1 = Math.round(n * 0.50), n2 = Math.round(n * 0.28), n3 = Math.round(n * 0.14);
+      let n4 = n - n1 - n2 - n3;
+      if (n >= 8) {
+        while (n4 < 1 && n1 > 1) { n4++; n1--; }
+        while (n3 < 1 && n1 > 1) { n3++; n1--; }
+        while (n2 < 1 && n1 > 1) { n2++; n1--; }
+      }
+      for (let i = 0; i < n; i++) {
+        rareCache[rest[i].dex] = i < n1 ? 1 : i < n1 + n2 ? 2 : i < n1 + n2 + n3 ? 3 : 4;
+      }
+    }
+  }
   function gachaRarity(p) {
+    buildGachaRarity();
     const dex = typeof p === 'object' ? p.dex : p;
     const r = rootOf(dex);
     if (rareCache[r] != null) return rareCache[r];
-    let m = 1;
-    for (const d of family(r)) m = Math.max(m, (G.DEX_BY[d] && G.DEX_BY[d].rarity) || 1);
-    return rareCache[r] = m;
+    const mon = G.DEX_BY[r] || G.DEX_BY[dex];
+    return (mon && mon.rarity) || 1;
   }
   function playMul(dex) {
     const e = of(dex), L = e.len || 1, s = e.stage || 0;

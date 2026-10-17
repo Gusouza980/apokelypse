@@ -51,7 +51,7 @@ G.Gacha = (() => {
     return G.DEX.filter(p => inBanner(p, gen));
   }
 
-  /** Pokémon de una rareza en un banner (la rareza de la línea, no de la cría). */
+  /** Pokémon de una rareza en un banner (reparto de la línea: ver Evo.gachaRarity). */
   function pool(rarity, gen) {
     return G.DEX.filter(p => inBanner(p, gen) && (G.Evo ? G.Evo.gachaRarity(p) : p.rarity) === rarity);
   }
