@@ -136,7 +136,14 @@ G.I18n.add({
   'Vitalidad': 'Vitality', 'Fuerza': 'Strength', 'Zancada': 'Stride', 'Fortuna': 'Fortune', 'Sabiduría': 'Wisdom', 'Repertorio': 'Repertoire',
   '+8 vida': '+8 HP', '+4% daño': '+4% damage', '+3% velocidad': '+3% speed', '-3% recarga': '-3% cooldown', '+2% defensa': '+2% defense',
   '+0.2 vida/s': '+0.2 HP/s', '+12% recogida': '+12% pickup', '+8% Pokémonedas': '+8% PokéCoins', '+5% experiencia': '+5% experience',
-  'Empiezas con 2 movimientos': 'Start with 2 moves', 'Máx.': 'Max.',
+  'Empiezas con 2 movimientos': 'Start with 2 moves', 'Máx.': 'Max.', 'Tope': 'Cap',
+  'Puntos: {x} / {x}': 'Points: {x} / {x}',
+  'Redistribuir': 'Redistribute', 'Gratis': 'Free', 'Redistribuir · Gratis': 'Redistribute · Free',
+  '¿Redistribuir las mejoras de {x}? Te devolvemos las Pokémonedas. Esta vez es gratis.':
+    'Redistribute {x}’s upgrades? We refund the PokéCoins you spent. This time it’s free.',
+  '¿Redistribuir las mejoras de {x}? Te devolvemos las Pokémonedas gastadas y se cobran 5000.':
+    'Redistribute {x}’s upgrades? We refund the PokéCoins you spent and charge 5000.',
+  '{x}: mejoras redistribuidas': '{x}: upgrades redistributed',
   'Cada Pokémon tiene sus propias mejoras: sólo cuentan cuando juegas con él.': 'Each Pokémon has its own upgrades: they only count when you play with it.',
   'Entrenador': 'Trainer',
   'Las mejoras de entrenador valen en todas las partidas, con cualquier Pokémon.': 'Trainer upgrades apply in every run, with any Pokémon.',
@@ -585,6 +592,8 @@ G.I18n.add({
   'Golpe Crítico': 'Critical Hit', '+3% de críticos (x1,5 de daño)': '+3% critical chance (x1.5 damage)',
   'Cambio de cartas': 'Card reroll', '+1 cambio de cartas de nivel por run': '+1 level-up card reroll per run',
   'Veto': 'Ban', 'Bloquea 1 movimiento: no te sale en las cartas': 'Ban 1 move: it never shows up in your cards',
+  'Toxinas': 'Toxins', '+6% daño de quemadura y veneno': '+6% burn and poison damage',
+  'Contagio': 'Contagion', '-5% entre ticks de quemadura y veneno': '-5% between burn and poison ticks',
   'Elegir ({x})': 'Choose ({x})',
   'Toca los movimientos que no quieres que te salgan en las cartas ({x}). El movimiento de inicio no se puede vetar.':
     'Tap the moves you do not want in your cards ({x}). The starting move cannot be banned.',

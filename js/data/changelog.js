@@ -16,12 +16,21 @@ G.CHANGELOG = [
     ['Tu compañero empieza en su forma inicial y evoluciona en la partida: a los niveles 15 y 40 si tiene tres formas, o al 20 si tiene dos. Las líneas evolutivas acaban más fuertes; Lapras, Mewtwo y los que no evolucionan salen más fuertes desde el principio.',
      'Your partner now starts in its first form and evolves during the run: at levels 15 and 40 if it has three stages, or at 20 if it has two. Evolution lines end up stronger; Lapras, Mewtwo and others that do not evolve are stronger from the start.'],
     ['Mira automática o manual (Ajustes → Controles). En manual los ataques salen hacia donde mira tu Pokémon: en PC con el ratón, en móvil con un joystick de mira. En PC, F cambia de una a otra durante la partida.',
-     'Auto or manual aim (Settings → Controls). In manual, attacks fire the way your Pokémon is facing: mouse on PC, aim stick on mobile. On PC, F switches between them during the run.']
+     'Auto or manual aim (Settings → Controls). In manual, attacks fire the way your Pokémon is facing: mouse on PC, aim stick on mobile. On PC, F switches between them during the run.'],
+    ['Dos mejoras nuevas en cada Pokémon: Toxinas (+daño de quemadura y veneno) y Contagio (esos estados tictaquean más a menudo).',
+     'Two new upgrades on each Pokémon: Toxins (more burn and poison damage) and Contagion (those statuses tick more often).'],
+    ['En Mejoras puedes redistribuir los puntos de un Pokémon: te devolvemos las Pokémonedas. La primera vez de cada uno es gratis; después cuesta 5000.',
+     'In Upgrades you can redistribute a Pokémon’s points: we refund the PokéCoins. The first time for each one is free; after that it costs 5000.']
   ], chg: [
     ['En el gacha y al elegir compañero ya no salen las evoluciones (Charizard, etc.): tiras y juegas la cría, y evoluciona en la run. La Pokédex sigue teniendo las 966 especies.',
      'The gacha and partner picker no longer offer fully evolved Pokémon (Charizard and so on): you pull and play the first form, and it evolves in the run. The Pokédex still has all 966 species.'],
     ['El gacha cuenta sólo las formas que salen (las iniciales): en cada región ves cuántas tienes y cuántas te faltan, para no gastar tickets en un banner que ya tienes completo.',
-     'The gacha now counts only the forms that can drop (the first ones): in each region you see how many you have and how many you still need, so you don’t spend tickets on a banner you already finished.']
+     'The gacha now counts only the forms that can drop (the first ones): in each region you see how many you have and how many you still need, so you don’t spend tickets on a banner you already finished.'],
+    ['Cada Pokémon puede tener como mucho 60 niveles de mejoras en total: eliges en qué gastarlos. Si ya tenías más, se quedan; no se pueden comprar más.',
+     'Each Pokémon can have at most 60 upgrade levels in total: you choose where to spend them. If you already had more, they stay; you just cannot buy more.']
+  ], fix: [
+    ['En Mejoras, el botón de elegir movimientos vetados ya no aplasta el texto de Veto.',
+     'In Upgrades, the button to pick banned moves no longer crushes Ban’s description.']
   ] },
   { d: '2026-10-15', title: ['Actualizaciones obligatorias', 'Required updates'], chg: [
     ['Cuando una actualización sea obligatoria (por ejemplo, para arreglar un fallo importante), la partida en curso se termina tras un aviso de 10 s y el juego se recarga. No pierdes nada: las monedas, los tickets, los récords y el ranking de esa partida se guardan como al abandonarla.',

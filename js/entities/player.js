@@ -27,6 +27,8 @@ G.Player = class Player {
     this.magnet = 78 * (perks.magnetMul || 1);
     this.xpMul = perks.xpMul || 1;
     this.coinMul = perks.coinMul || 1;
+    this.dotDmgMul = perks.dotDmgMul || 1;
+    this.dotCdMul = perks.dotCdMul == null ? 1 : perks.dotCdMul;
 
     const st = G.U.playStats(mon, this.shinyWanted);
     this.maxHp = st.hp + (perks.hp || 0);

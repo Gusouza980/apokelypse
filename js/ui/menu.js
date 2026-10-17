@@ -253,15 +253,60 @@ G.MenuUI = (() => {
     $('upg-poke-head').classList.toggle('hidden', upgTab !== 'poke');
     $('upg-trainer-note').classList.toggle('hidden', upgTab !== 'trainer');
     if (upgTab === 'trainer') { renderTrainer(); return; }
-    // Selector con tus Pokémon: el compañero primero, luego los que ya tienen mejoras.
+    $('upg-mon').onchange = () => { upgDex = +$('upg-mon').value; G.Audio.sfx('select'); renderUpgrades(); };
+    renderUpgrades();
+  }
+
+  function bindRespec(s, levels, spent) {
+    const btn = $('upg-respec');
+    if (!btn) return;
+    s.prespec = s.prespec || {};
+    const used = !!s.prespec[upgDex];
+    const fee = used ? G.Upgrades.RESPEC : 0;
+    const back = G.Upgrades.invested(levels);
+    const can = spent > 0 && s.coins + back >= fee;
+    btn.classList.toggle('gold', can);
+    btn.disabled = !can;
+    btn.innerHTML = used ? `Redistribuir <span class="coin"></span> ${G.Upgrades.RESPEC}` : 'Redistribuir · Gratis';
+    btn.onclick = () => respecPoke();
+  }
+
+  function respecPoke() {
+    const s = G.DB.save;
+    const levels = G.DB.upgradesOf(upgDex);
+    const spent = G.Upgrades.spent(levels);
+    if (!spent) { renderUpgrades(); return; }
+    s.prespec = s.prespec || {};
+    const used = !!s.prespec[upgDex];
+    const fee = used ? G.Upgrades.RESPEC : 0;
+    const back = G.Upgrades.invested(levels);
+    if (s.coins + back < fee) { renderUpgrades(); return; }
+    const mon = G.DEX_BY[upgDex];
+    const ok = confirm(used
+      ? '¿Redistribuir las mejoras de ' + mon.name + '? Te devolvemos las Pokémonedas gastadas y se cobran 5000.'
+      : '¿Redistribuir las mejoras de ' + mon.name + '? Te devolvemos las Pokémonedas. Esta vez es gratis.');
+    if (!ok) return;
+    s.coins += back - fee;
+    for (const k of Object.keys(levels)) delete levels[k];
+    if (s.pban) delete s.pban[upgDex];
+    s.prespec[upgDex] = true;
+    banOpen = false;
+    G.DB.commit(true);
+    G.Audio.sfx('buy');
+    G.UI.refreshCoins();
+    G.UI.toast(mon.name + ': mejoras redistribuidas');
+    renderUpgrades();
+  }
+
+  function fillUpgMon() {
+    const s = G.DB.save;
     const sel = $('upg-mon');
-    const lv = d => Object.values(s.pupg[d] || {}).reduce((a, b) => a + b, 0);
+    const cap = G.Upgrades.CAP;
+    const lv = d => G.Upgrades.spent(s.pupg[d] || {});
     const mons = Object.keys(s.owned).map(Number).filter(d => G.DEX_BY[d] && (!G.Evo || G.Evo.isRoot(d)))
       .sort((a, b) => (b === s.partner) - (a === s.partner) || lv(b) - lv(a) || a - b);
-    sel.innerHTML = mons.map(d => `<option value="${d}">${G.DEX_BY[d].name}${d === s.partner ? ' (compañero)' : ''}${lv(d) ? ' · ' + lv(d) + ' niveles' : ''}</option>`).join('');
+    sel.innerHTML = mons.map(d => `<option value="${d}">${G.DEX_BY[d].name}${d === s.partner ? ' (compañero)' : ''} · ${lv(d)}/${cap}</option>`).join('');
     sel.value = upgDex;
-    sel.onchange = () => { upgDex = +sel.value; G.Audio.sfx('select'); renderUpgrades(); };
-    renderUpgrades();
   }
 
   function renderTrainer() {
@@ -308,29 +353,38 @@ G.MenuUI = (() => {
     const shiny = upgDex === s.partner && !!s.partnerShiny && G.DB.ownsShiny(upgDex);
     G.UI.sprite($('upg-stage'), upgDex, { lively: true, scale: 2, hero: true, shiny });
     $('upg-stage').style.setProperty('--stage-c', shiny ? '#9ae6ff' : G.U.TYPE_COLOR[mon.types[0]]);
+    const spent = G.Upgrades.spent(levels);
+    const cap = G.Upgrades.CAP;
+    const capped = spent >= cap;
+    const pts = $('upg-points');
+    if (pts) pts.textContent = 'Puntos: ' + spent + ' / ' + cap;
+    fillUpgMon();
+    bindRespec(s, levels, spent);
     const box = $('upg-list');
     box.innerHTML = '';
     for (const u of G.Upgrades.LIST) {
       const lvl = levels[u.id] || 0;
       const maxed = lvl >= u.max;
-      const cost = maxed ? 0 : G.Upgrades.cost(u.id, lvl);
+      const cost = maxed || capped ? 0 : G.Upgrades.cost(u.id, lvl);
       const el = document.createElement('div');
       el.className = 'panel upg-item';
       el.innerHTML = `
         <div class="ic">${G.Icons.html(u.icon, 32)}</div>
-        <div>
-          <b>${u.name}</b> <span style="color:var(--muted);font-size:13px">${u.unit}</span>
-          <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="upg-copy">
+          <b>${u.name}</b> <span class="upg-unit">${u.unit}</span>
+          <div class="pips-row">
+            <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
+            ${u.id === 'ban' && lvl > 0 ? `<button class="btn small" data-ban>Elegir (${banList().length}/${lvl})</button>` : ''}
+          </div>
         </div>
         <div class="upg-btns">
-          ${u.id === 'ban' && lvl > 0 ? `<button class="btn small" data-ban>Elegir (${banList().length}/${lvl})</button>` : ''}
-          <button class="btn small ${maxed ? '' : 'gold'}" data-buy data-sfx="none" ${maxed || s.coins < cost ? 'disabled' : ''}>
-          ${maxed ? 'Máx.' : `<span class="coin"></span> ${cost}`}</button></div>`;
+          <button class="btn small ${maxed || capped ? '' : 'gold'}" data-buy data-sfx="none" ${maxed || capped || s.coins < cost ? 'disabled' : ''}>
+          ${maxed ? 'Máx.' : capped ? 'Tope' : `<span class="coin"></span> ${cost}`}</button></div>`;
       if (u.id === 'ban' && lvl > 0) el.querySelector('[data-ban]').onclick = () => { banOpen = !banOpen; renderUpgrades(); };
       el.querySelector('[data-buy]').onclick = () => {
         // Se vuelve a leer todo al pulsar (la partida puede haber cambiado desde que se dibujó).
         const sv = G.DB.save, lv = G.DB.upgradesOf(upgDex), now = lv[u.id] || 0;
-        if (now >= u.max) { renderUpgrades(); return; }
+        if (now >= u.max || G.Upgrades.spent(lv) >= G.Upgrades.CAP) { renderUpgrades(); return; }
         const price = G.Upgrades.cost(u.id, now);
         if (sv.coins < price) { renderUpgrades(); return; }
         sv.coins -= price;

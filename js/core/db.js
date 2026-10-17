@@ -81,6 +81,7 @@ G.DB = (() => {
       personality: null,      // { trait, scores }
       upgrades: {},           // (antiguo) mejoras de la cuenta; ahora van por Pokémon
       pupg: {},               // dex -> { id -> nivel }: mejoras de cada Pokémon
+      prespec: {},            // dex -> true: ya usó el redistribuir gratis de ese Pokémon
       tupg: {},               // id -> nivel: mejoras del entrenador (todas las runs)
       tickets: { t1: 0, t10: 0 },   // tickets del gacha (x1 y x10)
       pity: {},               // generación del banner -> tiradas sin ★5
@@ -159,6 +160,7 @@ G.DB = (() => {
       const a = bag[r] || [], b = bag[d] || [];
       bag[r] = [...new Set(a.concat(b))].slice(0, 3);
     });
+    fold(s.prespec, (bag, r, d) => { if (bag[d]) bag[r] = true; });
   }
 
   /**
@@ -204,6 +206,12 @@ G.DB = (() => {
         s.pban[d] = [...new Set(l.filter(id => typeof id === 'string' && (!G.Moves || G.Moves.BY_ID[id])))].slice(0, 3);
       }
     } else s.pban = {};
+    if (s.prespec && typeof s.prespec === 'object') {
+      for (const d of Object.keys(s.prespec)) {
+        if (s.prespec[d]) s.prespec[d] = true;
+        else delete s.prespec[d];
+      }
+    } else s.prespec = {};
     if (G.Upgrades) for (const d of Object.keys(s.pupg || {})) {
       const u = s.pupg[d];
       if (!u || typeof u !== 'object') { delete s.pupg[d]; continue; }
@@ -315,6 +323,8 @@ G.DB = (() => {
       for (const k in older.pupg[d]) mine[k] = Math.max(mine[k] || 0, older.pupg[d][k]);
     }
     r.pupgDone = r.pupgDone || older.pupgDone;
+    r.prespec = r.prespec || {};
+    for (const d in older.prespec || {}) if (older.prespec[d]) r.prespec[d] = true;
     r.tupg = r.tupg || {};
     for (const k in older.tupg || {}) r.tupg[k] = Math.max(r.tupg[k] || 0, older.tupg[k]);
     // Lo conseguido nunca se pierde: unión de legendarios, arenas, objetos, logros...

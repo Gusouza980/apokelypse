@@ -15,14 +15,35 @@ G.Upgrades = (() => {
     { id: 'moves',  icon: 'cards', name: 'Repertorio',     unit: 'Empiezas con 2 movimientos', max: 1, base: 1500, grow: 1 },
     { id: 'crit',   icon: 'star', name: 'Golpe Crítico',  unit: '+3% de críticos (x1,5 de daño)', max: 10, base: 90, grow: 1.4 },
     { id: 'reroll', icon: 'up', name: 'Cambio de cartas', unit: '+1 cambio de cartas de nivel por run', max: 5, base: 150, grow: 1.6 },
-    { id: 'ban',    icon: 'ban', name: 'Veto',           unit: 'Bloquea 1 movimiento: no te sale en las cartas', max: 3, base: 300, grow: 1.9 }
+    { id: 'ban',    icon: 'ban', name: 'Veto',           unit: 'Bloquea 1 movimiento: no te sale en las cartas', max: 3, base: 300, grow: 1.9 },
+    { id: 'dotdmg', icon: 'flame', name: 'Toxinas',      unit: '+6% daño de quemadura y veneno', max: 8, base: 90,  grow: 1.4 },
+    { id: 'dotcd',  icon: 'drop', name: 'Contagio',      unit: '-5% entre ticks de quemadura y veneno', max: 6, base: 100, grow: 1.42 }
   ];
   const BY = {};
   for (const u of LIST) BY[u.id] = u;
+  const CAP = 60;
+  const RESPEC = 5000;
 
   function cost(id, lvl) {
     const u = BY[id];
     return Math.round(u.base * Math.pow(u.grow, lvl) / 10) * 10;
+  }
+
+  /** Niveles ya comprados de este Pokémon (cada perk recortada a su máximo). */
+  function spent(levels = {}) {
+    let n = 0;
+    for (const u of LIST) n += Math.max(0, Math.min(u.max, Math.floor(+levels[u.id] || 0)));
+    return n;
+  }
+
+  /** Pokémonedas gastadas en los niveles actuales (para devolverlas al redistribuir). */
+  function invested(levels = {}) {
+    let n = 0;
+    for (const u of LIST) {
+      const lvl = Math.max(0, Math.min(u.max, Math.floor(+levels[u.id] || 0)));
+      for (let i = 0; i < lvl; i++) n += cost(u.id, i);
+    }
+    return n;
   }
 
   /** Niveles comprados -> modificadores para G.Player. */
@@ -42,9 +63,11 @@ G.Upgrades = (() => {
       startMoves: 1 + L('moves'),
       crit: L('crit') * 0.03,
       rerolls: L('reroll'),
-      bans: L('ban')
+      bans: L('ban'),
+      dotDmgMul: 1 + L('dotdmg') * 0.06,
+      dotCdMul: 1 - L('dotcd') * 0.05
     };
   }
 
-  return { LIST, BY, cost, perks };
+  return { LIST, BY, CAP, RESPEC, cost, spent, invested, perks };
 })();

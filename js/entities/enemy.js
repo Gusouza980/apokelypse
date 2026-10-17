@@ -254,12 +254,18 @@
       if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) this.slow = 0; }
       if (this.burn > 0) {
         this.burnT -= dt; this.burnTick -= dt;
-        if (this.burnTick <= 0) { this.burnTick = 0.5; this.hurt(1.6 * this.burn * (1 + pl.level * 0.06), '#ff9a4d'); }
+        if (this.burnTick <= 0) {
+          this.burnTick = Math.max(0.2, 0.5 * (pl.dotCdMul || 1));
+          this.hurt(1.6 * this.burn * (1 + pl.level * 0.06) * (pl.dotDmgMul || 1), '#ff9a4d');
+        }
         if (this.burnT <= 0) this.burn = 0;
       }
       if (this.poison > 0) {
         this.poisonT -= dt; this.poisonTick -= dt;
-        if (this.poisonTick <= 0) { this.poisonTick = 0.6; this.hurt(this.maxHp * 0.012 * this.poison + 1, '#d47cf0'); }
+        if (this.poisonTick <= 0) {
+          this.poisonTick = Math.max(0.2, 0.6 * (pl.dotCdMul || 1));
+          this.hurt((this.maxHp * 0.012 * this.poison + 1) * (pl.dotDmgMul || 1), '#d47cf0');
+        }
         if (this.poisonT <= 0) this.poison = 0;
       }
       if (this.dead) return;

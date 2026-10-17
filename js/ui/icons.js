@@ -79,6 +79,12 @@ G.Icons = (() => {
     bomb: { pal: { b: '#3a3a4a', w: '#8a8aa0', f: '#ffd23f', r: '#ff7b3d' }, rows: [
       '........r...', '.......rfr..', '......kfr...', '.....kfk....', '...kkkkkk...', '..kbbbbbbk..',
       '.kbwwbbbbbk.', '.kbwbbbbbbk.', '.kbbbbbbbbk.', '.kbbbbbbbbk.', '..kbbbbbbk..', '...kkkkkk...'] },
+    flame: { pal: { r: '#ff7b3d', o: '#ffd23f', w: '#fff4b0' }, rows: [
+      '......kk....', '.....krk....', '.....krk....', '....krrrk...', '...krrorrk..', '...krworrk..',
+      '..krrworrk..', '..krrworrk..', '...krrorrk..', '...krrrrk...', '....krrk....', '.....kk.....'] },
+    drop: { pal: { p: '#d47cf0', q: '#8a3fd0', w: '#f0d8ff' }, rows: [
+      '............', '.....kk.....', '....kpwk....', '....kpwk....', '...kpwppk...', '...kpwppk...',
+      '..kppwpppk..', '..kpppppqk..', '..kpppppqk..', '...kpppqk...', '....kkkk....', '............'] },
     star: { pal: { y: '#ffd23f', o: '#c08a10', w: '#fff4b0' }, rows: [
       '.....kk.....', '.....kk.....', '....kwyk....', '....kyyk....', 'kkkkwyyykkkk', 'kwyyyyyyyyok',
       '.kyyyyyyyok.', '..kyyyyyyk..', '..kyyyoyyk..', '.kyok..koyk.', '.kok....kok.', '.kk......kk.'] },

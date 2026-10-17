@@ -303,7 +303,11 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 .upg { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
 .upg-item { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; }
 .upg-item .ic { font-size: 26px; text-align: center; }
+.upg-copy { min-width: 0; }
+.upg-unit { color: var(--muted); font-size: 13px; }
 .pips { display: flex; gap: 3px; margin-top: 4px; }
+.pips-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.pips-row .pips { margin-top: 0; }
 .pips i { width: 12px; height: 6px; border-radius: 2px; background: rgba(0,0,0,.4); }
 .pips i.on { background: var(--gold); }
 
