@@ -72,6 +72,7 @@ G.Player = class Player {
     this.lavaTick = 0;
     this.attackFace = 0;       // tiempo que sigue mirando al objetivo tras atacar
     this.dead = false;
+    this.eliminated = false;
     this.power = null;         // poder de altar activo: { def, t, dur }
     this.slowT = 0;            // pegado por una trampa
     this.item = null;          // objeto equipado (data/items.js), uno por run
@@ -82,6 +83,7 @@ G.Player = class Player {
 
   /** Segundos que hay que estar junto a un compañero caído para levantarlo. */
   static get REVIVE_TIME() { return 3; }
+  get types() { return this.mon.types; }
 
   // (×2 y luego ×4 el 2026-10-10: se subía de nivel demasiado rápido.)
   static xpFor(level) {
@@ -387,7 +389,12 @@ G.Player = class Player {
     // --- apuntado ---
     // Automática: enemigo más cercano (o jefe a distancia); si no hay, hacia donde caminas.
     // Manual: dirección del ratón (PC) o del joystick de mira (móvil).
-    const all = G.EnemyMgr.all();
+    const all = G.EnemyMgr.all().slice();
+    if (G.Coop.pvpArena) {
+      for (const p of G.Coop.players()) {
+        if (p !== this && !p.dead && !p.eliminated) all.push(p);
+      }
+    }
     const m = this.activeMove();
     const ranged = !!m && (m.kind === 'projectile' || m.kind === 'beam');
     const threat = G.Projectiles.nearest(all, this.x, this.y, this.r + 24);
@@ -421,6 +428,7 @@ G.Player = class Player {
 
   /** Vuelve a levantarse (lo revive un compañero en cooperativo). */
   revive(frac = 0.5) {
+    if (this.eliminated) return;
     this.dead = false;
     this.hp = Math.max(1, this.maxHp * frac);
     this.invuln = 2;
@@ -452,7 +460,7 @@ G.Player = class Player {
     this.reviveT = n.rev || 0;
     if (n.dex && n.dex !== this.dex && G.DEX_BY[n.dex]) this.evolveTo(n.dex);
     if (n.dead && !this.dead) { this.dead = true; this.anim.play('Faint', { hold: true }); G.Projectiles.clearOrbs(this); }
-    else if (!n.dead && this.dead) this.revive(n.hp / (n.maxHp || 1));
+    else if (!n.dead && this.dead && !this.eliminated) this.revive(n.hp / (n.maxHp || 1));
     // Movimiento activo (para el halo, el HUD y los orbes).
     if (n.mv && (!this.moves[0] || this.moves[0].id !== n.mv || this.moves[0].lvl !== n.ml) && G.Moves.BY_ID[n.mv]) {
       this.moves = [G.Moves.instance(n.mv, n.ml || 1)];

@@ -108,6 +108,7 @@ G.Spawner = (() => {
   /** @param who  el jugador o la lista de jugadores (cooperativo) */
   function update(dt, who, t) {
     players = Array.isArray(who) ? who : [who];
+    if (G.Rift.exclusive) players = players.filter(p => !G.Rift.holds(p));
     if (announceT > 0) announceT -= dt;
     // En la arena de la grieta no sale nada más (y el reloj de jefes espera).
     // En la Sentencia de Arceus, sólo sus legendarios (systems/judgment.js).

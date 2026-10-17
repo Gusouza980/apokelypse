@@ -523,6 +523,9 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 #fr-add { margin: 10px 0 0; }
 #fr-add .field { min-width: 180px; }
 
+#lobby-mode { margin: 4px 0 2px; }
+#lobby-mode .gen-tab:disabled { opacity: .85; cursor: default; }
+#lobby-mode-note { margin: 0 0 8px; }
 .lobby-members { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
 .lob-card {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px;

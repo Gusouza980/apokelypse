@@ -39,7 +39,7 @@ G.Rift = (() => {
       rift.t += dt;
       rift.ttl -= dt;
       if (rift.ttl <= 0) { rift = null; return; }
-      if (!arena && !pl.dead && G.U.dist2(pl.x, pl.y, rift.x, rift.y - 10) < 30 * 30) enter();
+      if (!arena && !pl.dead && !pl.eliminated && G.U.dist2(pl.x, pl.y, rift.x, rift.y - 10) < 30 * 30) enter();
     } else if (!arena && authority() && time > FROM && time < G.Judgment.AT - 120) {
       checkT -= dt;
       if (checkT <= 0) {
@@ -77,8 +77,10 @@ G.Rift = (() => {
   function enter() {
     if (asked) return;
     asked = true;
-    if (authority()) start();
-    else G.Coop.toHost(['re']);
+    if (authority()) {
+      if (G.Coop.pvp) startExclusive(G.Game.player.uid);
+      else start();
+    } else G.Coop.toHost(['re']);
   }
 
   // ---------------- arena ----------------
@@ -108,25 +110,79 @@ G.Rift = (() => {
     spawnLegend();
   }
 
+  function occupantOf(uid) {
+    return G.Game.everyone().find(p => p.uid === uid) || (G.Game.player && G.Game.player.uid === uid ? G.Game.player : null);
+  }
+
+  /** PvP: el primero entra solo; el mapa sigue para los demás. */
+  function startExclusive(uid) {
+    if (arena) return;
+    let pool = G.DEX.filter(p => p.leg && G.SPRITE_META[p.dex]);
+    const beaten = (G.DB.save && G.DB.save.legends) || {};
+    const ws = pool.map(p => (beaten[p.dex] ? 1 : 4));
+    let r = Math.random() * ws.reduce((a, b) => a + b, 0), mi = 0;
+    while (mi < pool.length - 1 && (r -= ws[mi]) > 0) mi++;
+    const mon = pool[mi];
+    const cfg = {
+      tx: 5000 + Math.floor(Math.random() * 3000), ty: 5000 + Math.floor(Math.random() * 3000), r: ARENA_R,
+      dex: mon.dex, shiny: G.Sprites.hasShiny(mon.dex) && Math.random() < 1 / 512,
+      type: G.U.pick(mon.types), uid, exclusive: 1
+    };
+    if (G.Coop.isHost) G.Coop.broadcast(['arena', cfg]);
+    begin(cfg);
+    spawnLegend();
+  }
+
   /** En cada ordenador: viaje a la arena. */
   function begin(cfg) {
     const pl = G.Game.player;
     const ts = TS();
+    const exclusive = !!(cfg.exclusive || cfg.uid);
+    const occ = exclusive ? occupantOf(cfg.uid) : pl;
     arena = Object.assign({}, cfg, {
       x: cfg.tx * ts + ts / 2, y: cfg.ty * ts + ts / 2,
-      back: { x: pl.x, y: pl.y }, biome: G.World.biome, t: 0, phase: 'fight', endT: 0, bossId: 0
+      back: occ ? { x: occ.x, y: occ.y } : { x: pl.x, y: pl.y },
+      biome: G.World.biome, t: 0, phase: 'fight', endT: 0, bossId: 0,
+      exclusive, uid: cfg.uid || null, pvp: !!cfg.pvp
     });
     rift = null; asked = false; downT = 0;
+    G.World.setArena({ tx: cfg.tx, ty: cfg.ty, r: cfg.r, type: cfg.type });
+
+    if (exclusive) {
+      if (occ) { occ.x = arena.x; occ.y = arena.y + ts * 3; }
+      if (pl && pl.uid === cfg.uid) {
+        G.Camera.x = pl.x; G.Camera.y = pl.y;
+        G.Game.flash('#c9a6ff', 0.9);
+        G.Audio.sfx('rift');
+        G.Spawner.say('Has entrado en la grieta…', 2.4, true);
+      } else {
+        G.Spawner.say('El portal se ha cerrado', 2.4, true);
+      }
+      return;
+    }
+
     if (authority()) G.EnemyMgr.stash(); else G.EnemyMgr.clearRemote();
     G.Projectiles.clear();
     G.Combat.clearFields();
     G.Hazards.clear();
-    G.World.setArena({ tx: cfg.tx, ty: cfg.ty, r: cfg.r, type: cfg.type });
     G.World.setBiome(G.Tiles.arenaBiome(cfg.type), true);
-    // Cada arena trae su clima (el volcán, sol; el glaciar, nieve...).
     const th = G.Tiles.ARENA_THEMES[cfg.type];
     if (th && th.weather) G.Weather.force(th.weather, ARENA_TIME + 15);
-    // Todos al sur de la arena, en fila; el legendario aparece al norte.
+    if (cfg.pvp) {
+      const alive = G.Game.everyone().filter(p => !p.dead && !p.eliminated);
+      alive.forEach((p, i) => {
+        const a = (i / Math.max(1, alive.length)) * 6.2832 - Math.PI / 2;
+        p.x = arena.x + Math.cos(a) * ts * 6;
+        p.y = arena.y + Math.sin(a) * ts * 6;
+      });
+      G.Game.everyone().filter(p => p.dead || p.eliminated).forEach(p => { p.x = arena.x; p.y = arena.y; });
+      G.Coop.setPvpArena(true);
+      G.Camera.x = pl.x; G.Camera.y = pl.y;
+      G.Game.flash('#ff8a6a', 0.9);
+      G.Audio.sfx('rift');
+      G.Spawner.say('¡Arena PvP! El último en pie gana', 2.8, true);
+      return;
+    }
     const ps = G.Game.everyone();
     ps.forEach((p, i) => { p.x = arena.x + (i - (ps.length - 1) / 2) * 34; p.y = arena.y + ts * 3; });
     G.Camera.x = pl.x; G.Camera.y = pl.y;
@@ -135,10 +191,22 @@ G.Rift = (() => {
     G.Spawner.say('Has entrado en la grieta…', 2.4, true);
   }
 
+  /** A los 15 min: saca a quien esté en la grieta y manda a los vivos a la arena. */
+  function startPvpArena() {
+    if (!G.Coop.pvp || G.Coop.pvpArena) return;
+    if (arena) finish();
+    const cfg = {
+      tx: 5000 + Math.floor(Math.random() * 3000), ty: 5000 + Math.floor(Math.random() * 3000),
+      r: ARENA_R, type: 'fighting', pvp: 1
+    };
+    if (G.Coop.isHost) G.Coop.broadcast(['pva', cfg]);
+    begin(cfg);
+  }
+
   function spawnLegend() {
     const mon = G.DEX_BY[arena.dex];
     const t = G.Game.st.time;
-    const n = G.Game.everyone().length;
+    const n = arena.exclusive ? 1 : G.Game.everyone().length;
     const ts = TS();
     const def = {
       dex: mon.dex, name: mon.name,
@@ -164,18 +232,37 @@ G.Rift = (() => {
   /** Nadie sale del círculo de la arena (por si algo empuja demasiado). */
   function keepInside() {
     const ts = TS(), max = (arena.r - 1.4) * ts;
+    const clamp = o => {
+      const dx = o.x - arena.x, dy = o.y - arena.y, d = Math.hypot(dx, dy);
+      if (d > max) { o.x = arena.x + dx / d * max; o.y = arena.y + dy / d * max; }
+    };
     for (const e of G.EnemyMgr.all()) {
       if (e.remote) continue;
-      const dx = e.x - arena.x, dy = e.y - arena.y, d = Math.hypot(dx, dy);
-      if (d > max) { e.x = arena.x + dx / d * max; e.y = arena.y + dy / d * max; }
+      clamp(e);
+    }
+    if (arena.pvp || arena.exclusive) {
+      for (const p of G.Game.everyone()) {
+        if (arena.exclusive && p.uid !== arena.uid) continue;
+        clamp(p);
+      }
     }
   }
 
   function arenaTick(dt, pl) {
     arena.t += dt;
+    if (arena.pvp) { keepInside(); return; }
     if (arena.phase === 'fight') {
+      if (arena.exclusive) keepInside();
       if (!authority()) return;
       keepInside();
+      if (arena.exclusive) {
+        const boss = G.EnemyMgr.get(arena.bossId);
+        const occ = occupantOf(arena.uid);
+        if (!boss || boss.dead) { G.Coop.isHost && G.Coop.broadcast(['aw']); won(); return; }
+        downT = (occ && occ.dead) ? downT + dt : 0;
+        if (downT > 1.4 || arena.t > ARENA_TIME) { G.Coop.isHost && G.Coop.broadcast(['al']); lost(); }
+        return;
+      }
       const boss = G.EnemyMgr.get(arena.bossId);
       if (!boss || boss.dead) { G.Coop.isHost && G.Coop.broadcast(['aw']); won(); return; }
       const allDown = G.Game.everyone().every(p => p.dead);
@@ -195,7 +282,7 @@ G.Rift = (() => {
     G.Spawner.say('¡Has vencido a ' + G.DEX_BY[arena.dex].name + '! Recoge el premio…', 3.4, true);
     G.Audio.sfx('legend');
     const pl = G.Game.player;
-    if (pl) {
+    if (pl && (!arena.uid || arena.uid === pl.uid)) {
       pl.bonds++;
       G.FX.dmgText(pl.x, pl.y - pl.bodyH - 10, '¡Vínculo!', '#ff8ad8', true);
       G.FX.ring(pl.x, pl.y, 8, 90, '#ff8ad8', 0.7, 5);
@@ -214,6 +301,23 @@ G.Rift = (() => {
     const pl = G.Game.player;
     const a = arena;
     arena = null;
+    if (a.exclusive) {
+      G.World.setArena(null);
+      if (authority()) {
+        const boss = a.bossId && G.EnemyMgr.get(a.bossId);
+        if (boss) { G.EnemyMgr.removeRemote(boss.id, false); if (G.Coop.isHost) G.Coop.enemyGone(boss, false); }
+      }
+      const occ = occupantOf(a.uid);
+      if (occ) { occ.x = a.back.x; occ.y = a.back.y; }
+      if (pl && pl.uid === a.uid) {
+        pl.x = a.back.x; pl.y = a.back.y;
+        if (pl.dead) pl.revive(0.3);
+        G.Camera.x = pl.x; G.Camera.y = pl.y;
+        G.Game.flash('#c9a6ff', 0.8);
+        if (pl.bonds > 0) G.Game.offerBond();
+      }
+      return;
+    }
     G.World.setBiome(a.biome, true);
     G.Weather.clear();
     // Invitado: no se borra nada. El anfitrión avisa de los de la arena que se
@@ -265,17 +369,27 @@ G.Rift = (() => {
       case 'arena': begin(ev[1]); break;
       case 'aw': won(); break;
       case 'al': lost(); break;
+      case 'pva': if (arena) finish(); begin(ev[1]); break;
     }
   }
 
   return {
-    reset, update, drawable, onEvent, enterRequest() { if (!arena) start(); },
+    reset, update, drawable, onEvent, startPvpArena,
+    enterRequest(uid) {
+      if (arena) return;
+      if (G.Coop.pvp) startExclusive(uid || G.Game.player.uid);
+      else start();
+    },
+    holds(p) { return !!(arena && arena.exclusive && p && p.uid === arena.uid); },
     get rift() { return rift; }, get arena() { return arena; },
-    get inArena() { return !!arena; },
+    get inArena() { return !!(arena && !arena.exclusive); },
+    get localIn() { return !!(arena && (!arena.exclusive || (G.Game.player && arena.uid === G.Game.player.uid))); },
+    get exclusive() { return !!(arena && arena.exclusive); },
     get timeLeft() { return arena ? Math.max(0, ARENA_TIME - arena.t) : 0; },
     debugOpen() { open(); },
     /** Para pruebas: arena de un tipo ya. */
     debugArena(type) { start(type); },
+    debugPvpArena() { startPvpArena(); },
     /** Para vídeos: la próxima grieta en la que entres será de este tipo. */
     debugNextType(type) { nextType = type; }
   };

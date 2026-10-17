@@ -153,6 +153,13 @@
       $('lobby-menu').onclick = () => G.MenuUI.open();
       $('lobby-start').onclick = start;
       $('lobby-start').dataset.sfx = 'confirm';
+      document.querySelectorAll('#lobby-mode [data-mode]').forEach(b => {
+        b.onclick = () => {
+          const room = G.Social.room;
+          if (!room || !room.isHost) return;
+          G.Social.setMode(b.dataset.mode);
+        };
+      });
       // Conecta / desconecta la red al entrar o salir de una sala.
       G.Social.on(what => {
         const room = G.Social.room;
@@ -191,9 +198,19 @@
       const room = G.Social.room;
       if (!room) return;
       const ms = room.members;
+      const pvp = room.mode === 'pvp';
       $('lobby-sub').textContent = room.isHost
         ? 'Eres el anfitrión. Invita a tus amigos (hasta ' + G.Social.MAX_PLAYERS + ') y empezad cuando estéis.'
         : 'Estás en la sala de ' + ((ms.find(m => m.uid === room.host) || {}).name || '…') + '. El anfitrión empezará la partida.';
+      document.querySelectorAll('#lobby-mode [data-mode]').forEach(b => {
+        b.classList.toggle('on', (b.dataset.mode === 'pvp') === pvp);
+        b.disabled = !room.isHost;
+      });
+      const note = $('lobby-mode-note');
+      note.textContent = pvp
+        ? 'PvP: 15 min en el mapa (experiencia y botín personales, sin revivir). Luego arena: el último en pie gana.'
+        : 'Cooperativo: sobrevivís juntos, os revive un compañero y compartís la experiencia.';
+      note.classList.toggle('hidden', !room.isHost && !pvp);
 
       // Las tarjetas sólo se rehacen si cambian los miembros (los sprites no parpadean).
       const key = ms.map(m => m.uid + ':' + m.dex + ':' + (m.shiny ? 1 : 0)).join('|');
@@ -260,6 +277,7 @@
       const cfg = {
         k: 'start', seed: Math.floor(Math.random() * 1e6), host: room.host,
         chestMul: G.Trainer.current().chestMul,
+        pvp: room.mode === 'pvp',
         members: room.members.map(m => ({ uid: m.uid, name: m.name, dex: m.dex, shiny: !!m.shiny }))
       };
       G.Social.setOpen(false);
@@ -297,7 +315,8 @@
       if (!list.length || G.Game.state !== 'ui' || !G.DB.loggedIn) { hide(); return; }
       if (cur && cur.from === list[0].from) return;
       cur = list[0];
-      $('inv-text').innerHTML = `${G.Icons.html('friends', 22)} <b class="gold" translate="no">${esc(cur.name)}</b> te invita a jugar en su sala`;
+      const pvp = cur.mode === 'pvp';
+      $('inv-text').innerHTML = `${G.Icons.html('friends', 22)} <b class="gold" translate="no">${esc(cur.name)}</b> te invita a ${pvp ? 'una sala PvP' : 'jugar en su sala'}`;
       $('invite-pop').classList.remove('hidden');
       G.Audio.sfx('shiny');
     }

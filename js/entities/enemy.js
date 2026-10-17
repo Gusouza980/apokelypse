@@ -873,9 +873,14 @@
     }
 
     /** El jugador vivo más cercano (los caídos no atraen a nadie). */
-    function nearestPlayer(players, x, y) {
+    function nearestPlayer(players, x, y, e) {
+      const a = G.Rift.arena;
+      let pool = players;
+      if (a && a.exclusive) {
+        pool = e && e.legend ? players.filter(p => p.uid === a.uid) : players.filter(p => p.uid !== a.uid);
+      }
       let best = null, bd = Infinity;
-      for (const p of players) {
+      for (const p of pool) {
         if (p.dead) continue;
         const d = G.U.dist2(x, y, p.x, p.y);
         if (d < bd) { bd = d; best = p; }
@@ -921,7 +926,7 @@
           if (G.Coop.isHost) G.Coop.enemyGone(e, true);
           continue;
         }
-        const near = nearestPlayer(players, e.x, e.y) || pl;
+        const near = nearestPlayer(players, e.x, e.y, e) || pl;
         // El duende del tesoro se escapa si no lo atrapas a tiempo.
         if (e.behavior === 'thief' && (e.life -= dt) <= 0) {
           G.FX.burst(e.x, e.y - 10, '#ffd23f', 16, 140);

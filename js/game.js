@@ -86,7 +86,7 @@ G.Game = (() => {
 
   /** @param coop  { seed, host, members } para una partida en grupo */
   function startRun(coop = null) {
-    holdBy = []; awayBy = null;
+    holdBy = []; awayBy = null; pvpOver = null;
     const save = G.DB.save;
     if (G.Evo && save.partner && !G.Evo.isRoot(save.partner)) {
       const root = G.DEX_BY[G.Evo.rootOf(save.partner)];
@@ -149,7 +149,7 @@ G.Game = (() => {
     G.Sprites.preload(G.Evo ? G.Evo.family(mon.dex) : [mon.dex], 8000, pl.shiny);
     G.Audio.music(G.BIOME_MUSIC[0]);
     // Para el ranking: el servidor apunta cuándo empieza la partida (anti-trampas).
-    if (!coop || G.Coop.isHost) G.Ranking.runStarted(coop ? 'g' : 's');
+    if ((!coop || G.Coop.isHost) && !(coop && coop.pvp)) G.Ranking.runStarted(coop ? 'g' : 's');
     deathT = 0;
 
     state = 'playing';
@@ -203,6 +203,7 @@ G.Game = (() => {
     // Invitado: el anfitrión manda el reloj y lo del equipo.
     syncTeam(t) {
       if (Math.abs(t.time - time) > 0.4) time = t.time;
+      if (G.Coop.pvp) return;
       if (t.level > pl.level) G.Audio.sfx('xp');
       pl.level = t.level; pl.xp = t.xp; pl.xpNext = t.xpNext;
       pl.kills = t.kills; pl.bosses = t.bosses; pl.coins = t.coins;
@@ -210,6 +211,8 @@ G.Game = (() => {
       pl.t1 = t.t1 || 0; pl.t10 = t.t10 || 0;
       bankTickets();
     },
+    gainXp(v) { pendingLevels += pl.gainXp(v); },
+    bankTickets,
     levelStart(level) {
       // El reloj del equipo llega a veces después de este aviso: el nivel
       // tiene que estar ya puesto para saber si te toca evolucionar.
@@ -242,7 +245,8 @@ G.Game = (() => {
       if (d) Object.assign(pl, { kills: d.ki, bosses: d.bo, coins: d.co, level: Math.max(pl.level, d.lv || 1), t1: d.t1 || pl.t1, t10: d.t10 || pl.t10 });
       if (d && d.t) time = d.t;
       if (d && d.why === 'host') G.UI.toast('El anfitrión ha terminado la partida', 3200);
-      endRun(!(d && d.why === 'host'));
+      if (d && d.pvp) pvpOver = { won: d.win === (pl && pl.uid) };
+      endRun(!(d && d.why === 'host') && !(pvpOver && pvpOver.won));
     },
     lost(msg) { G.UI.toast(msg, 3600); endRun(false); },
     item(id) { offerItem(id); },
@@ -343,13 +347,14 @@ G.Game = (() => {
     // Ranking: en solitario cada uno lo suyo; en grupo lo sube el anfitrión.
     const mark = { t: Math.floor(time), lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
-    const ok = clean();
+    const ok = clean() && !pvpOver;
     const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny }))
                : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team })) : null;
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
 
     G.RunUI.showOver({
       dead, time, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
+      pvp: pvpOver,
       moves: pl.moves, caught,
       breakdown: Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') +
                  (mul > 1 ? ` · ×${mul.toFixed(2)} Fortuna` : '')
@@ -391,7 +396,7 @@ G.Game = (() => {
     if (pl.dead && !G.Coop.active) return;
     if (G.Evolve.busy) return;
     if (G.Evo && G.Evo.pending(pl)) { tryEvolve(maybeLevelUp); return; }
-    if (G.Coop.active) {
+    if (G.Coop.active && !G.Coop.pvp) {
       // En grupo, las cartas salen a la vez para todos y se espera a que elijan.
       if (G.Coop.players().every(p => p.dead)) return;
       pendingLevels--;
@@ -420,7 +425,7 @@ G.Game = (() => {
    * @param quiet  no avisar si todavía no se puede
    */
   function offerBond(quiet = false) {
-    if (!pl || pl.bonds <= 0 || pl.dead || (state !== 'playing' && state !== 'held') || G.Rift.inArena) return;
+    if (!pl || pl.bonds <= 0 || pl.dead || (state !== 'playing' && state !== 'held') || G.Rift.localIn) return;
     if (['scr-bond', 'scr-pause', 'scr-item', 'scr-levelup'].some(G.UI.isOpen)) return;
     const opt = pl.bondOptions();
     if (!opt) {
@@ -429,7 +434,7 @@ G.Game = (() => {
     }
     // Se para el juego; en grupo, para todos hasta que cada uno elige (G.Coop.holdStart).
     state = 'choice';
-    if (G.Coop.active) G.Coop.holdStart();
+    if (G.Coop.active && !G.Coop.pvp) G.Coop.holdStart();
     G.Audio.sfx('levelup');
     G.RunUI.showBond(opt, picked => {
       const group = pl.fuse(picked, opt.group);
@@ -438,7 +443,7 @@ G.Game = (() => {
       G.FX.burst(pl.x, pl.y - pl.bodyH * 0.5, '#ffb3e6', 40, 240);
       G.Spawner.say('¡Vínculo! ' + group.length + ' movimientos a la vez', 2.6, true);
       if (state === 'choice') state = holdBy.length ? 'held' : 'playing';
-      if (G.Coop.active) G.Coop.holdEnd();
+      if (G.Coop.active && !G.Coop.pvp) G.Coop.holdEnd();
     });
   }
 
@@ -459,7 +464,7 @@ G.Game = (() => {
     if (state !== 'playing' && state !== 'held') return;
     if (openItem && !G.UI.isOpen('scr-item')) {
       const o = openItem;
-      if (o.mine) { state = 'choice'; if (G.Coop.active) G.Coop.holdStart(); }
+      if (o.mine) { state = 'choice'; if (G.Coop.active && !G.Coop.pvp) G.Coop.holdStart(); }
       G.RunUI.showItemChoice(o.cur, o.next, o.take);
       return;
     }
@@ -490,7 +495,7 @@ G.Game = (() => {
     if (state === 'playing' || state === 'held') {
       mine = true;
       state = 'choice';
-      if (G.Coop.active) G.Coop.holdStart();
+      if (G.Coop.active && !G.Coop.pvp) G.Coop.holdStart();
     }
     openItem = { cur: pl.item, next: id, take, get mine() { return mine; } };
     G.RunUI.showItemChoice(pl.item, id, take);
@@ -507,10 +512,12 @@ G.Game = (() => {
     if (G.Coop.active) G.Coop.collected(p, who);
     if (mine || p.kind === 'bomb') G.Audio.sfx(PICK_SFX[p.kind]);
     if (p.kind === 'xp' || p.kind === 'xpBig') {
+      if (G.Coop.pvp && who !== pl) return;
       pendingLevels += pl.gainXp(p.value * (G.Coop.active ? G.Coop.xpFactor() : 1));
       return;
     }
     if (p.kind === 'coin') {
+      if (G.Coop.pvp && who !== pl) return;
       pl.coins += p.value;
       G.FX.dmgText(who.x, who.y - who.bodyH - 6, '+' + p.value, '#ffd23f');
       return;
@@ -520,6 +527,7 @@ G.Game = (() => {
       return;
     }
     if (p.kind === 'ticket' || p.kind === 'ticket10') {
+      if (G.Coop.pvp && who !== pl) return;
       if (p.kind === 'ticket') pl.t1++; else pl.t10++;
       bankTickets();
       G.FX.dmgText(who.x, who.y - who.bodyH - 8, p.kind === 'ticket' ? '+1 ticket' : '¡Ticket ×10!', p.kind === 'ticket' ? '#ffd23f' : '#d9a6ff', true);
@@ -599,6 +607,7 @@ G.Game = (() => {
   // ---------------- bucle ----------------
 
   let deathT = 0;
+  let pvpOver = null;
 
   let frameDt = 0, speedK = 1;
   let fpsShown = 60, fpsAcc = 0, fpsN = 0;
@@ -636,7 +645,7 @@ G.Game = (() => {
 
     handleKeys();
 
-    if (state === 'playing') update(dt);
+    if (state === 'playing' || (G.Coop.pvp && pl && (state === 'levelup' || state === 'choice'))) update(dt);
     else if (state === 'evolve' && pl) {
       if (flashT > 0) flashT -= dt;
       G.Evolve.tick(dt);
@@ -679,7 +688,7 @@ G.Game = (() => {
     time += dt;
 
     const b = Math.floor(time / 240);
-    if (b !== biome && !G.Rift.inArena && !G.Judgment.active) {
+    if (b !== biome && !G.Rift.inArena && !G.Rift.exclusive && !G.Judgment.active) {
       biome = b;
       G.World.setBiome(b);
       G.Audio.sfx('biome');
@@ -687,11 +696,15 @@ G.Game = (() => {
       G.FX.ring(pl.x, pl.y, 10, G.Camera.outerRadius(), '#ffffff', 0.7, 6);
     }
 
-    pl.frozen = coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item'));
+    pl.frozen = coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item') || (G.Coop.pvp && (state === 'levelup' || G.UI.isOpen('scr-bond'))));
     pl.update(dt);
+    if (G.Coop.pvp && pl.dead && !pl.eliminated && !G.Coop.pvpArena && !G.Rift.holds(pl)) {
+      pl.eliminated = true;
+      G.Spawner.say('Has sido eliminado', 2.6, true);
+    }
     if (coop) {
       for (const p of G.Coop.puppets()) { p.netUpdate(dt); G.Combat.ghostOrbit(p, dt, time); }
-      if (pl.dead) reviveTick(dt);
+      if (pl.dead && !G.Coop.pvp) reviveTick(dt);
     }
     G.Camera.follow(pl.x, pl.y, dt);
     G.World.update(dt, G.Camera);
@@ -714,8 +727,8 @@ G.Game = (() => {
     G.Weather.update(dt, time, pl);
     G.FX.update(dt);
 
-    G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.inArena ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
-    if (!coop || G.Coop.isHost) maybeLevelUp();
+    G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+    if (!coop || G.Coop.isHost || G.Coop.pvp) maybeLevelUp();
     if (pl.bonds > 0) offerBond(true);
     if (G.Coop.isHost) checkAllDown(dt);
   }
@@ -729,6 +742,7 @@ G.Game = (() => {
 
   /** Anfitrión: si caéis todos, se acaba (tras ver caer al último). */
   function checkAllDown(dt) {
+    if (G.Coop.pvp) { checkPvp(dt); return; }
     if (G.Rift.inArena || !G.Coop.players().every(p => p.dead)) { deathT = 0; return; }
     deathT += dt;
     if (deathT > 1.6) {
@@ -736,6 +750,31 @@ G.Game = (() => {
       G.Coop.over(summary());
       endRun(true);
     }
+  }
+
+  function pvpLiving() {
+    return G.Coop.players().filter(p => !p.dead && !p.eliminated);
+  }
+
+  /** PvP: muerte en el mapa elimina; a los 15 min arena; último vivo gana. */
+  function checkPvp(dt) {
+    for (const p of G.Coop.players()) {
+      if (p.dead && !p.eliminated && !G.Coop.pvpArena && !G.Rift.holds(p)) p.eliminated = true;
+    }
+    const alive = pvpLiving();
+    if (alive.length <= 1) {
+      deathT += dt;
+      if (deathT > 1.6) {
+        deathT = 0;
+        const w = alive[0];
+        pvpOver = { won: !!(w && w.uid === pl.uid) };
+        G.Coop.over(Object.assign(summary(), { why: 'pvp', pvp: 1, win: w ? w.uid : '' }));
+        endRun(!pvpOver.won);
+      }
+      return;
+    }
+    deathT = 0;
+    if (!G.Coop.pvpArena && time >= G.Coop.AT) G.Rift.startPvpArena();
   }
 
   // ---------------- dibujo ----------------

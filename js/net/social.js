@@ -308,13 +308,23 @@ G.Social = (() => {
   function rtOn() { if (fb.rtdb) fb.rtdb.goOnline(); }
   function rtOff() { if (fb && fb.rtdb && !room) fb.rtdb.goOffline(); }
 
-  async function createRoom() {
+  async function createRoom(mode) {
     if (room) return room;
     rtOn();
     const id = fb.rtdb.ref('rooms').push().key;
-    await fb.rtdb.ref('rooms/' + id).set({ host: uid, open: true, at: ts(), m: { [uid]: memberInfo() } });
+    const md = mode === 'pvp' ? 'pvp' : 'coop';
+    await fb.rtdb.ref('rooms/' + id).set({ host: uid, open: true, at: ts(), mode: md, m: { [uid]: memberInfo() } });
     enterRoom(id, uid);
     return room;
+  }
+
+  async function setMode(mode) {
+    if (!room || !room.isHost || room.open === false) return;
+    const md = mode === 'pvp' ? 'pvp' : 'coop';
+    room.mode = md;
+    emit('room');
+    try { await fb.rtdb.ref('rooms/' + room.id + '/mode').set(md); }
+    catch (e) { /* la sala se ha cerrado */ }
   }
 
   async function joinRoom(id) {
@@ -341,7 +351,7 @@ G.Social = (() => {
   }
 
   function enterRoom(id, host) {
-    room = { id, host, isHost: host === uid, members: [], open: true };
+    room = { id, host, isHost: host === uid, members: [], open: true, mode: 'coop' };
     watchRoomDisconnect();
     const mref = fb.rtdb.ref('rooms/' + id + '/m');
     mref.on('value', s => {
@@ -356,7 +366,13 @@ G.Social = (() => {
     href.on('value', s => { if (room && room.id === id && !s.val()) closedRoom(); }, () => closedRoom());
     const oref = fb.rtdb.ref('rooms/' + id + '/open');
     oref.on('value', s => { if (room && room.id === id) { room.open = s.val() === true; emit('room'); } }, () => {});
-    roomRefs = [mref, href, oref];
+    const mdref = fb.rtdb.ref('rooms/' + id + '/mode');
+    mdref.on('value', s => {
+      if (!room || room.id !== id) return;
+      room.mode = s.val() === 'pvp' ? 'pvp' : 'coop';
+      emit('room');
+    }, () => {});
+    roomRefs = [mref, href, oref, mdref];
     writeStatus();
     emit('room');
   }
@@ -417,7 +433,9 @@ G.Social = (() => {
     if (room && !room.isHost) return { ok: false, error: 'Sólo el anfitrión de la sala puede invitar.' };
     if (!room) await createRoom();
     try {
-      await fb.fs.collection('inv').doc(other + '_' + uid).set({ to: other, from: uid, room: room.id, name: me.name, at: fts() });
+      await fb.fs.collection('inv').doc(other + '_' + uid).set({
+        to: other, from: uid, room: room.id, name: me.name, at: fts(), mode: room.mode === 'pvp' ? 'pvp' : 'coop'
+      });
     } catch (e) { return { ok: false, error: 'No se pudo invitar (' + (e.code || 'error') + ').' }; }
     sentInv.add(other);
     return { ok: true, msg: 'Invitación enviada a ' + f.name };
@@ -435,7 +453,7 @@ G.Social = (() => {
     if (!v || (v.at && now() - msOf(v.at) > INVITE_TTL)) { ref.delete().catch(() => {}); return; }
     const f = friends.get(v.from);
     if (f && f.status !== 'ok') return;
-    invites.set(v.from, { from: v.from, name: v.name, room: v.room, at: msOf(v.at) || now() });
+    invites.set(v.from, { from: v.from, name: v.name, room: v.room, at: msOf(v.at) || now(), mode: v.mode === 'pvp' ? 'pvp' : 'coop' });
     emit('invites');
   }
 
@@ -521,7 +539,7 @@ G.Social = (() => {
 
   return {
     start, stop, claimNick, request, accept, remove, publishProfile, getProfile, profileData,
-    createRoom, joinRoom, leaveRoom, setOpen, refreshMember, setPlaying, refreshPresence,
+    createRoom, joinRoom, leaveRoom, setOpen, setMode, refreshMember, setPlaying, refreshPresence,
     invite, acceptInvite, declineInvite,
     on(fn) { listeners.add(fn); }, off(fn) { listeners.delete(fn); },
     get me() { return me; },

@@ -48,11 +48,30 @@ G.Coop = (() => {
   let levelSeq = 0, levelNow = 1, seenSeq = 0, doneSeq = 0, lastHo = '';
   const STALL_MS = 2500;
   let members = [];
+  let pvp = false, pvpArena = false;
+  const AT = 15 * 60;
 
   // ---------------- escalado de dificultad ----------------
 
-  const scaleRate = n => 1 + 0.75 * Math.max(0, n - 1);
-  const scaleHp = n => 1 + 0.3 * Math.max(0, n - 1);
+  const scaleRate = n => pvp ? 1 : 1 + 0.75 * Math.max(0, n - 1);
+  const scaleHp = n => pvp ? 1 : 1 + 0.3 * Math.max(0, n - 1);
+
+  /** PvP: cada uno lejos, en un rumbo andable (~700 px). Misma semilla = mismo sitio. */
+  function pvpSpots(n) {
+    const R = 700, out = [];
+    for (let i = 0; i < n; i++) {
+      const a0 = -Math.PI / 2 + i * 6.2832 / n;
+      let x = Math.cos(a0) * R, y = Math.sin(a0) * R;
+      for (let k = 0; k < 28; k++) {
+        const a = a0 + k * 0.13;
+        const d = R + (k % 6) * 36;
+        const cx = Math.cos(a) * d, cy = Math.sin(a) * d;
+        if (G.World.isFree(cx, cy, 22)) { x = cx; y = cy; break; }
+      }
+      out.push([x, y]);
+    }
+    return out;
+  }
 
   // ---------------- arranque / fin ----------------
 
@@ -68,16 +87,20 @@ G.Coop = (() => {
     local = pl;
     api = cb;
     members = cfg.members;
+    pvp = !!cfg.pvp;
+    pvpArena = false;
     mates.clear();
     outEv = []; flushT = 0; waiting = new Set(); holds = new Set();
     hostAway = false; stalled = false; lastHostAt = performance.now();
     levelSeq = 0; levelNow = 1; seenSeq = 0; doneSeq = 0; lastHo = '';
+    const n = cfg.members.length;
+    const spots = pvp ? pvpSpots(n) : cfg.members.map((_, i) => [(i - (n - 1) / 2) * 34, 0]);
     cfg.members.forEach((m, i) => {
-      const x = (i - (cfg.members.length - 1) / 2) * 34, y = 0;
-      if (m.uid === me) { pl.x = x; pl.y = y; pl.uid = me; pl.coopHost = host; pl.tagColor = COLORS[i]; return; }
+      const [x, y] = spots[i];
+      if (m.uid === me) { pl.x = x; pl.y = y; pl.uid = me; pl.id = me; pl.coopHost = host; pl.tagColor = COLORS[i]; return; }
       const mon = G.DEX_BY[m.dex] || G.DEX_BY[25];
       const p = new G.Player(mon, {}, !!m.shiny);
-      p.remote = true; p.uid = m.uid; p.tag = m.name; p.tagColor = COLORS[i]; p.revLabel = 'Quédate a su lado';
+      p.remote = true; p.uid = m.uid; p.id = m.uid; p.tag = m.name; p.tagColor = COLORS[i]; p.revLabel = pvp ? 'Eliminado' : 'Quédate a su lado';
       p.x = x; p.y = y;
       p.net = { x, y, ang: Math.PI / 2, walk: 0, hp: p.maxHp, maxHp: p.maxHp, dead: 0, mv: G.startMoveOf(mon.dex), ml: 1, mag: 78, aim: Math.PI / 2, rev: 0 };
       G.Sprites.preload([mon.dex], 8000, p.shiny);
@@ -87,6 +110,7 @@ G.Coop = (() => {
 
   function end() {
     active = false; host = false; local = null;
+    pvp = false; pvpArena = false;
     mates.clear(); outEv = []; waiting = new Set(); holds = new Set();
   }
 
@@ -119,6 +143,7 @@ G.Coop = (() => {
    * se subiría de nivel el triple de rápido que en solitario).
    */
   function xpFactor() {
+    if (pvp) return 1;
     let s = local.xpMul, n = 1;
     for (const m of mates.values()) if (m.connected) { s += m.xpMul || 1; n++; }
     return (s / n) / local.xpMul / (1 + 0.6 * (n - 1));
@@ -238,6 +263,7 @@ G.Coop = (() => {
     const m = mates.get(u);
     if (!m || !m.connected) return;
     m.connected = false;
+    if (pvp && m.pl) { m.pl.dead = true; m.pl.eliminated = true; }
     G.Projectiles.clearOrbs(m.pl);
     G.Spawner.say(m.name + ' ha dejado la partida', 2.6);
     if (waiting.has(u)) picked(u);
@@ -281,7 +307,8 @@ G.Coop = (() => {
         case 'hs': holdOn(from); break;
         case 'pe': applyMateEvo(from, ev[2]); emit(['pe', from, ev[2]], from); break;
         case 'he': holdOff(from); break;
-        case 're': G.Rift.enterRequest(); break;
+        case 're': G.Rift.enterRequest(from); break;
+        case 'ph': strikePlayer(playerByUid(ev[1]), ev[2], ev[3]); break;
         case 'bye': mateGone(from); break;
       }
     }
@@ -367,6 +394,18 @@ G.Coop = (() => {
       case 'pb': G.World.breakAt(ev[1], ev[2]); break;
       case 'say': G.Spawner.say(ev[1], ev[2]); break;
       case 'heal': if (!local.dead) { local.heal(local.maxHp * ev[1]); G.FX.ring(local.x, local.y, 6, 60, '#5fe08a', 0.4, 3); } break;
+      case 'xp': if (api.gainXp) api.gainXp(ev[1]); break;
+      case 'coin':
+        local.coins += ev[1] || 0;
+        G.FX.dmgText(local.x, local.y - local.bodyH - 6, '+' + ev[1], '#ffd23f');
+        G.Audio.sfx('coin');
+        break;
+      case 'tk':
+        if (ev[1] === 'ticket') local.t1++; else local.t10++;
+        if (api.bankTickets) api.bankTickets();
+        G.Audio.sfx('shiny');
+        break;
+      case 'ph': local.hurt(ev[1], ev[2] || null); break;
       case 'lu': if (!ev[2] || ev[2] > seenSeq) { seenSeq = ev[2] || seenSeq; api.levelStart(ev[1]); } break;
       case 'lw': api.waiting(ev[1]); break;
       case 'lr': api.resume(); break;
@@ -375,7 +414,7 @@ G.Coop = (() => {
       case 'sh': api.shiny(ev[1]); break;
       case 'pe': applyMateEvo(ev[1], ev[2]); break;
       case 'ov': { const cb = api.over; const d = ev[1]; end(); cb(d); break; }
-      case 'rift': case 'riftx': case 'arena': case 'aw': case 'al': G.Rift.onEvent(ev); break;
+      case 'rift': case 'riftx': case 'arena': case 'aw': case 'al': case 'pva': G.Rift.onEvent(ev); break;
       case 'jd': case 'jk': G.Judgment.onEvent(ev); break;
       case 'wx': G.Weather.onEvent(ev); break;
       case 'ev': G.Events.onNet(ev); break;
@@ -396,6 +435,25 @@ G.Coop = (() => {
   // invitado
   function hit(e, d, color, dx, dy, knock) { outEv.push(['h', e.id, d, color, r1(dx), r1(dy), knock || 0]); }
   function status(e, kind, val) { outEv.push(['s', e.id, kind, val]); }
+
+  function playerByUid(u) {
+    if (!u) return null;
+    if (local && (local.uid === u || me === u)) return local;
+    const m = mates.get(u);
+    return m ? m.pl : null;
+  }
+
+  /** Arena PvP: el daño a un rival lo aplica su dueño (la vida la manda él). */
+  function strikePlayer(tgt, dmg, type) {
+    if (!pvpArena || !tgt || tgt.dead || tgt.eliminated) return;
+    if (tgt === local || tgt.uid === me) { local.hurt(dmg, type || null); return; }
+    if (host) {
+      const m = mates.get(tgt.uid);
+      if (m) m.q.push(['ph', dmg, type || '']);
+    } else {
+      outEv.push(['ph', tgt.uid, dmg, type || '']);
+    }
+  }
 
   // anfitrión
   function hurtShown(e, d, color) { emitNear(['hn', e.id, d, color], e.x, e.y, hitFrom); }
@@ -422,6 +480,12 @@ G.Coop = (() => {
       const m = mates.get(who.uid);
       if (m) m.q.push(p.kind === 'heal' ? ['heal', 0.3] : ['item', p.value]);
     }
+    if (!pvp || who === local) return;
+    const m = mates.get(who.uid);
+    if (!m) return;
+    if (p.kind === 'xp' || p.kind === 'xpBig') m.q.push(['xp', p.value]);
+    else if (p.kind === 'coin') m.q.push(['coin', p.value]);
+    else if (p.kind === 'ticket' || p.kind === 'ticket10') m.q.push(['tk', p.kind]);
   }
 
   function shinyCaught(e) { emit(['sh', e.dex]); }
@@ -508,9 +572,10 @@ G.Coop = (() => {
   }
 
   return {
-    ANIMS, COLORS, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,
-    cast, hit, status, hurtShown, enemyAdded, enemyGone, enemyShot, pickupAdded, pickupGone, say,
+    ANIMS, COLORS, AT, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,
+    cast, hit, status, strikePlayer, hurtShown, enemyAdded, enemyGone, enemyShot, pickupAdded, pickupGone, say,
     propBroken, collected, shinyCaught, partnerEvo, levelStart, localPicked, over, holdStart, holdEnd,
+    setPvpArena(v) { pvpArena = !!v; },
     /** Anfitrión: evento para todos. Invitado: evento para el anfitrión. */
     broadcast(ev) { emit(ev); },
     toHost(ev) { if (active && !host) { outEv.push(ev); flushClient(true); } },
@@ -519,6 +584,8 @@ G.Coop = (() => {
     get members() { return members; },
     get active() { return active; },
     get isHost() { return active && host; },
-    get local() { return local; }
+    get local() { return local; },
+    get pvp() { return pvp; },
+    get pvpArena() { return pvpArena; }
   };
 })();

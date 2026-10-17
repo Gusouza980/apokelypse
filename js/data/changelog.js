@@ -20,7 +20,9 @@ G.CHANGELOG = [
     ['Dos mejoras nuevas en cada Pokémon: Toxinas (+daño de quemadura y veneno) y Contagio (esos estados tictaquean más a menudo).',
      'Two new upgrades on each Pokémon: Toxins (more burn and poison damage) and Contagion (those statuses tick more often).'],
     ['En Mejoras puedes redistribuir los puntos de un Pokémon: te devolvemos las Pokémonedas. La primera vez de cada uno es gratis; después cuesta 5000.',
-     'In Upgrades you can redistribute a Pokémon’s points: we refund the PokéCoins. The first time for each one is free; after that it costs 5000.']
+     'In Upgrades you can redistribute a Pokémon’s points: we refund the PokéCoins. The first time for each one is free; after that it costs 5000.'],
+    ['Modo PvP (todos contra todos, 2 a 4) en la sala: 15 min en el mapa sin fuego amigo, experiencia y botín personales, y la grieta sólo para el primero. Luego arena: el último en pie gana. Morir a un enemigo te elimina.',
+     'PvP mode (free-for-all, 2 to 4) in the room: 15 min on the map with no friendly fire, personal XP and loot, and the rift only for the first player in. Then an arena: last one standing wins. Dying to an enemy eliminates you.']
   ], chg: [
     ['En el gacha y al elegir compañero ya no salen las evoluciones (Charizard, etc.): tiras y juegas la cría, y evoluciona en la run. La Pokédex sigue teniendo las 966 especies.',
      'The gacha and partner picker no longer offer fully evolved Pokémon (Charizard and so on): you pull and play the first form, and it evolves in the run. The Pokédex still has all 966 species.'],

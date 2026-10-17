@@ -84,7 +84,27 @@ G.Combat = (() => {
   }
 
   /** Tabla de tipos × clima para un ataque de tipo `type` contra `e`. */
-  function typeK(type, e) { return G.Types.mult(type, e.types) * G.Weather.mult(type); }
+  function typeK(type, e) { return G.Types.mult(type, e.types || (e.mon && e.mon.types) || ['normal']) * G.Weather.mult(type); }
+
+  /** Enemigos (y rivales en la arena PvP) en un círculo. */
+  function foes(pl, x, y, r) {
+    const list = G.EnemyMgr.queryCircle(x, y, r);
+    if (!G.Coop.pvpArena || ghost) return list;
+    for (const p of G.Coop.players()) {
+      if (p === pl || p.dead || p.eliminated) continue;
+      if (G.U.dist2(p.x, p.y, x, y) <= (r + (p.r || 12)) ** 2) list.push(p);
+    }
+    return list;
+  }
+
+  function allFoes(pl) {
+    const list = G.EnemyMgr.all().slice();
+    if (!G.Coop.pvpArena) return list;
+    for (const p of G.Coop.players()) {
+      if (p !== pl && !p.dead && !p.eliminated) list.push(p);
+    }
+    return list;
+  }
 
   function fireProjectiles(pl, m) {
     const col = G.U.TYPE_COLOR[m.type];
@@ -131,7 +151,7 @@ G.Combat = (() => {
   /** Enemigo más cercano en el cono de mira (mira manual / cadena). */
   function alongAim(pl, maxR, half = 0.7) {
     let best = null, bd = maxR * maxR;
-    for (const e of G.EnemyMgr.queryCircle(pl.x, pl.y, maxR)) {
+    for (const e of foes(pl,pl.x, pl.y, maxR)) {
       if (e.dead) continue;
       if (!inArc(pl.x, pl.y, e.x, e.y, pl.aim, half)) continue;
       const d = G.U.dist2(pl.x, pl.y, e.x, e.y);
@@ -146,7 +166,7 @@ G.Combat = (() => {
     G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, pl.aim, m.radius, m.arc, col, G.VFX.forMove(m));
     if (ghost) return;
 
-    for (const e of G.EnemyMgr.queryCircle(pl.x, pl.y, m.radius)) {
+    for (const e of foes(pl,pl.x, pl.y, m.radius)) {
       if (!inArc(pl.x, pl.y, e.x, e.y, pl.aim, half)) continue;
       hit(pl, e, m.dmg * pl.atk, col, e.x - pl.x, e.y - pl.y, m.knock || 0, m);
     }
@@ -176,7 +196,7 @@ G.Combat = (() => {
       if (along < -r || along > len + r) return false;
       return Math.abs(-px * sa + py * ca) <= w / 2 + r;
     };
-    for (const e of G.EnemyMgr.queryCircle(mx, my, len / 2 + w)) {
+    for (const e of foes(pl,mx, my, len / 2 + w)) {
       if (onBeam(e.x, e.y, e.r)) hit(pl, e, m.dmg * pl.atk, col, ca, sa, 0, m);
     }
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
@@ -202,7 +222,7 @@ G.Combat = (() => {
     }
     if (ghost) return;
     let healed = 0;
-    for (const e of G.EnemyMgr.queryCircle(pl.x, pl.y, m.radius)) {
+    for (const e of foes(pl,pl.x, pl.y, m.radius)) {
       hit(pl, e, m.dmg * pl.atk, col, e.x - pl.x, e.y - pl.y, 0, m);
       if (m.drain) healed += m.drain;
     }
@@ -243,7 +263,7 @@ G.Combat = (() => {
     const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
     let cur = G.Settings.get('aim') === 'manual'
       ? alongAim(pl, reach(m))
-      : (pl.target && !pl.target.dead && pl.target.hurt ? pl.target : G.Projectiles.nearest(G.EnemyMgr.all(), pl.x, pl.y, reach(m)));
+      : (pl.target && !pl.target.dead && pl.target.hurt ? pl.target : G.Projectiles.nearest(allFoes(pl), pl.x, pl.y, reach(m)));
     if (!cur) return;
     let fx = pl.x, fy = pl.y - G.LIFT, k = 1;
     const done = new Set();
@@ -260,7 +280,7 @@ G.Combat = (() => {
       k *= 0.85;
       fx = tx; fy = ty;
       let best = null, bd = m.radius * m.radius;
-      for (const e of G.EnemyMgr.queryCircle(cur.x, cur.y, m.radius)) {
+      for (const e of foes(pl,cur.x, cur.y, m.radius)) {
         if (done.has(e.id)) continue;
         const d = G.U.dist2(cur.x, cur.y, e.x, e.y);
         if (d < bd) { bd = d; best = e; }
@@ -298,7 +318,7 @@ G.Combat = (() => {
       }
       return;
     }
-    const near = G.EnemyMgr.queryCircle(pl.x, pl.y, reach(m)).filter(e => !e.dead);
+    const near = foes(pl,pl.x, pl.y, reach(m)).filter(e => !e.dead);
     G.U.shuffle ? G.U.shuffle(near) : near.sort(() => Math.random() - 0.5);
     for (let i = 0; i < n; i++) {
       const e = near[i];
@@ -338,7 +358,7 @@ G.Combat = (() => {
     pl.invuln = Math.max(pl.invuln || 0, 0.3);
     const w = m.width || 34;
     const mx = sx + ca * len / 2, my = sy + sa * len / 2;
-    for (const e of G.EnemyMgr.queryCircle(mx, my, len / 2 + w)) {
+    for (const e of foes(pl,mx, my, len / 2 + w)) {
       if (segDist2(sx, sy, pl.x, pl.y, e.x, e.y) <= (w / 2 + e.r) ** 2) hit(pl, e, m.dmg * pl.atk, col, ca, sa, m.knock || 0, m);
     }
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
@@ -381,7 +401,7 @@ G.Combat = (() => {
   function blast(f, r, k = 1) {
     if (f.ghost) return;
     const pl = f.owner, m = f.m;
-    for (const e of G.EnemyMgr.queryCircle(f.x, f.y, r)) hit(pl, e, f.dmg * k, f.col, e.x - f.x, e.y - f.y, m.knock || 0, m);
+    for (const e of foes(pl,f.x, f.y, r)) hit(pl, e, f.dmg * k, f.col, e.x - f.x, e.y - f.y, m.knock || 0, m);
     for (const p of G.World.propsInCircle(f.x, f.y, r)) G.World.damageProp(p, f.dmg * k, f.col);
   }
 
@@ -392,7 +412,7 @@ G.Combat = (() => {
       if (f.gone || !f.owner || (f.life && f.t >= f.life && f.kind !== 'mine')) { fields.splice(i, 1); continue; }
       if (f.kind === 'mine') {
         const armed = f.t >= f.arm;
-        const trig = armed && G.EnemyMgr.queryCircle(f.x, f.y, 14).length > 0;
+        const trig = armed && foes(f.owner, f.x, f.y, 14).length > 0;
         if (trig || f.t >= f.life) {
           G.FX.ring(f.x, f.y, 4, f.r, f.col, 0.3, 4);
           G.FX.burst(f.x, f.y - 6, f.col, 10, 150);
@@ -412,7 +432,7 @@ G.Combat = (() => {
         f.shotT -= dt;
         if (f.shotT <= 0) {
           const m = f.m;
-          const tg = G.Projectiles.nearest(G.EnemyMgr.all(), f.x, f.y, m.range || 300);
+          const tg = G.Projectiles.nearest(allFoes(f.owner), f.x, f.y, m.range || 300);
           f.shotT = tg ? m.rate || 0.6 : 0.15;
           if (tg) {
             const a = Math.atan2(tg.y - f.y, tg.x - f.x);
@@ -554,15 +574,25 @@ G.Combat = (() => {
   const isCrit = pl => !ghost && pl.critChance > 0 && Math.random() < pl.critChance;
 
   function hit(pl, e, dmg, col, dx, dy, knock, m) {
+    if (e.uid) {
+      if (ghost) return;
+      const k = typeK(m && m.type, e);
+      const crit = isCrit(pl);
+      dmg *= k * (crit ? CRIT_MUL : 1);
+      G.Coop.strikePlayer(e, dmg, m && m.type);
+      pl.onDealt(dmg);
+      pl.dmgDealt += dmg;
+      return;
+    }
     const k = typeK(m.type, e);
     const crit = isCrit(pl);
     dmg *= k * (crit ? CRIT_MUL : 1);
     e.hurt(dmg, col, dx, dy, knock, crit ? 'crit' : G.Types.label(G.Types.mult(m.type, e.types)));
     if (!ghost) pl.onDealt(dmg);
     pl.dmgDealt += dmg;
-    if (m.burn) e.applyBurn(m.burn);
-    if (m.poison) e.applyPoison(m.poison);
-    if (m.slow) e.applySlow(m.slow);
+    if (m.burn && e.applyBurn) e.applyBurn(m.burn);
+    if (m.poison && e.applyPoison) e.applyPoison(m.poison);
+    if (m.slow && e.applySlow) e.applySlow(m.slow);
   }
 
   // ---------------- colisiones ----------------
@@ -640,7 +670,7 @@ G.Combat = (() => {
       // eran inmunes a todos los movimientos de proyectil.
       const sx = p.orb || p.px == null ? p.x : p.px, sy = p.orb || p.py == null ? p.y : p.py;
       const half = Math.hypot(p.x - sx, p.y - sy) / 2;
-      for (const e of G.EnemyMgr.queryCircle((sx + p.x) / 2, (sy + p.y) / 2, half + p.r)) {
+      for (const e of foes(pl,(sx + p.x) / 2, (sy + p.y) / 2, half + p.r)) {
         if (segDist2(sx, sy, p.x, p.y, e.x, e.y) > (p.r + e.r) * (p.r + e.r)) continue;
         if (p.orb) {
           const last = p.hitLog.get(e.id) || -99;
@@ -664,14 +694,15 @@ G.Combat = (() => {
 
         const crit = isCrit(pl);
         const k = (p.mtype ? typeK(p.mtype, e) : 1) * (crit ? CRIT_MUL : 1);
-        e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), p.knock,
+        if (e.uid) G.Coop.strikePlayer(e, p.dmg * k, p.mtype);
+        else e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), p.knock,
                crit ? 'crit' : p.mtype ? G.Types.label(G.Types.mult(p.mtype, e.types)) : null);
         if (Math.random() < 0.5) G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
         pl.dmgDealt += p.dmg * k;
         pl.onDealt(p.dmg * k);
-        if (p.burn) e.applyBurn(p.burn);
-        if (p.poison) e.applyPoison(p.poison);
-        if (p.slow) e.applySlow(p.slow);
+        if (p.burn && e.applyBurn) e.applyBurn(p.burn);
+        if (p.poison && e.applyPoison) e.applyPoison(p.poison);
+        if (p.slow && e.applySlow) e.applySlow(p.slow);
 
         if (!p.orb) {
           if (p.pierce > 0) { p.pierce--; }

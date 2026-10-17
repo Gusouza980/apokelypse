@@ -86,7 +86,9 @@ G.HUD = (() => {
     ctx.textAlign = 'center';
     ctx.font = F(800, 26);
     ctx.fillStyle = 'rgba(255,255,255,.95)';
-    ctx.fillText(G.U.mmss(st.time), w / 2, 42);
+    ctx.fillText(G.Coop.pvp && !G.Coop.pvpArena
+      ? ('ARENA · ' + G.U.mmss(Math.max(0, G.Coop.AT - st.time)))
+      : G.U.mmss(st.time), w / 2, 42);
     ctx.font = F(600, 10);
     ctx.fillStyle = '#8fa3c4';
     ctx.fillText(G.World.biomeName().toUpperCase() + '  ·  ' + pl.kills + ' DERROTADOS  ·  ' + pl.coins + ' MONEDAS', w / 2, 58);
@@ -239,7 +241,12 @@ G.HUD = (() => {
       }
       ctx.restore();
     }
-    if (G.Rift.inArena) {
+    if (G.Coop.pvpArena) {
+      ctx.textAlign = 'center';
+      ctx.font = F(800, 12);
+      ctx.fillStyle = '#ff8a6a';
+      ctx.fillText('ARENA PVP · último en pie', w / 2, boss ? 98 : 76);
+    } else if (G.Rift.localIn) {
       ctx.textAlign = 'center';
       ctx.font = F(800, 12);
       ctx.fillStyle = '#d9c2ff';
@@ -457,7 +464,7 @@ G.HUD = (() => {
       if (o.dead) {
         ctx.font = F(800, 9);
         ctx.fillStyle = Math.sin(t * 8) > 0 ? '#ff8a96' : '#ffd0d5';
-        ctx.fillText('CAÍDO', lx + 116, y + 9);
+        ctx.fillText(G.Coop.pvp ? 'ELIMINADO' : 'CAÍDO', lx + 116, y + 9);
       }
       y += 15;
     }
@@ -492,7 +499,7 @@ G.HUD = (() => {
       // Nombre y distancia: al lado contrario de la flecha, para que no se salga
       const lx = -Math.cos(a) * 30, ly = -Math.sin(a) * 26 + 4;
       ctx.font = F(800, 12);
-      const label = (o.dead ? '¡' + m.name + ' necesita ayuda! ' : m.name + ' ') + '· ' + metres + ' m';
+      const label = (o.dead ? (G.Coop.pvp ? m.name + ' eliminado ' : '¡' + m.name + ' necesita ayuda! ') : m.name + ' ') + '· ' + metres + ' m';
       ctx.textAlign = Math.cos(a) > 0.3 ? 'right' : Math.cos(a) < -0.3 ? 'left' : 'center';
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)';
       ctx.strokeText(label, lx, ly);
@@ -507,12 +514,13 @@ G.HUD = (() => {
       ctx.textAlign = 'center';
       ctx.font = F(800, 20);
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.75)';
-      const msg = G.Coop.players().every(p => p.dead) ? 'Habéis caído todos…' : 'Has caído: un compañero puede levantarte';
+      const msg = G.Coop.pvp ? 'Has sido eliminado'
+        : G.Coop.players().every(p => p.dead) ? 'Habéis caído todos…' : 'Has caído: un compañero puede levantarte';
       ctx.strokeText(msg, w / 2, h * 0.62);
       ctx.fillStyle = '#ffb0b8';
       ctx.fillText(msg, w / 2, h * 0.62);
       const f = (pl.reviveT || 0) / G.Player.REVIVE_TIME;
-      if (f > 0) bar(ctx, w / 2 - 110, h * 0.62 + 12, 220, 10, f, '#5fe08a');
+      if (f > 0 && !G.Coop.pvp) bar(ctx, w / 2 - 110, h * 0.62 + 12, 220, 10, f, '#5fe08a');
       ctx.restore();
     }
   }
