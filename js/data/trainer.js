@@ -7,7 +7,7 @@
  */
 G.Trainer = (() => {
   const LIST = [
-    { id: 'shiny',  icon: 'shiny',  name: 'Suerte shiny',      unit: '+2/4096 de shiny salvaje',              max: 5, base: 400, grow: 1.55 },
+    { id: 'shiny',  icon: 'shiny',  name: 'Suerte shiny',      unit: '+0,2/4096 de shiny salvaje',             max: 5, base: 400, grow: 1.55 },
     { id: 'ticket', icon: 'ticket', name: 'Suerte de tickets', unit: '+25% tickets en combate',               max: 5, base: 350, grow: 1.5 },
     { id: 'chest',  icon: 'chest',  name: 'Cazatesoros',       unit: '+35% baúles en el mapa',                max: 5, base: 280, grow: 1.5 },
     { id: 'cards4', icon: 'cards',  name: 'Oferta extra',      unit: '+14% de 4 cartas al subir de nivel',    max: 5, base: 450, grow: 1.55 },
@@ -31,7 +31,7 @@ G.Trainer = (() => {
   function perks(levels = {}) {
     const L = id => Math.max(0, Math.min(BY[id].max, Math.floor(+levels[id] || 0)));
     return {
-      shinyBonus: L('shiny') * 2 / 4096,
+      shinyBonus: L('shiny') * 0.2 / 4096,
       ticketMul: 1 + L('ticket') * 0.25,
       chestMul: 1 + L('chest') * 0.35,
       cards4: L('cards4') * 0.14,

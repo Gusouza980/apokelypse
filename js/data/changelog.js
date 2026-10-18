@@ -33,7 +33,9 @@ G.CHANGELOG = [
     ['Los repetidos del gacha dan la mitad de Pokémonedas.',
      'Gacha duplicates give half as many PokéCoins.'],
     ['Las mejoras de entrenador rinden más en cada nivel: más tickets, más baúles, más radar y más cartas.',
-     'Trainer upgrades do more per level: more tickets, more chests, more radar and more cards.']
+     'Trainer upgrades do more per level: more tickets, more chests, more radar and more cards.'],
+    ['Suerte shiny suma menos: +0,2/4096 por nivel. Al máximo, el doble de shiny salvajes.',
+     'Shiny luck adds less: +0.2/4096 per level. At max, twice as many wild shinies.']
   ], fix: [
     ['Si redistribuyes las mejoras de un Pokémon, se quedan vacías: ya no vuelven llenas al recargar o al abrir Mejoras otra vez.',
      'If you redistribute a Pokémon’s upgrades, they stay empty: they no longer fill back up after a reload or when you open Upgrades again.']

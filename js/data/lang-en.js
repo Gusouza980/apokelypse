@@ -147,7 +147,7 @@ G.I18n.add({
   'Cada Pokémon tiene sus propias mejoras: sólo cuentan cuando juegas con él.': 'Each Pokémon has its own upgrades: they only count when you play with it.',
   'Entrenador': 'Trainer',
   'Las mejoras de entrenador valen en todas las partidas, con cualquier Pokémon.': 'Trainer upgrades apply in every run, with any Pokémon.',
-  'Suerte shiny': 'Shiny luck', '+2/4096 de shiny salvaje': '+2/4096 wild shiny chance',
+  'Suerte shiny': 'Shiny luck', '+0,2/4096 de shiny salvaje': '+0.2/4096 wild shiny chance',
   'Suerte de tickets': 'Ticket luck', '+25% tickets en combate': '+25% tickets in battle',
   'Cazatesoros': 'Treasure hunter', '+35% baúles en el mapa': '+35% chests on the map',
   'Oferta extra': 'Extra offer', '+14% de 4 cartas al subir de nivel': '+14% chance of 4 level-up cards',
