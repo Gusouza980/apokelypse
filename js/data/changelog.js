@@ -14,7 +14,12 @@ G.CHANGELOG = [
     ['Dos mejoras nuevas en cada Pokémon: Amplitud (+área de ataque) y Ráfaga (+proyectiles). En la partida salen como Extensión y Andanada.',
      'Two new upgrades on each Pokémon: Amplitude (attack area) and Burst (extra projectiles). In a run they show up as Reach and Volley.'],
     ['Cada Pokémon tiene IVs de Vida, Ataque y Velocidad (0–31) al salir del gacha. El 0 vale el 70 % del stat y el 31, el 135 %. Si te sale repetido puedes conservarlo si los IVs son mejores; si cierras, se descarta.',
-     'Each Pokémon has HP, Attack and Speed IVs (0–31) when it comes out of the gacha. 0 is 70% of the stat and 31 is 135%. If you pull a duplicate you can keep it if the IVs are better; if you close, it is discarded.']
+     'Each Pokémon has HP, Attack and Speed IVs (0–31) when it comes out of the gacha. 0 is 70% of the stat and 31 is 135%. If you pull a duplicate you can keep it if the IVs are better; if you close, it is discarded.'],
+    ['En Ajustes puedes quitar la animación del gacha: las cartas salen al momento.',
+     'In Settings you can turn off the gacha animation: the cards show up right away.']
+  ], chg: [
+    ['Si te sale un Pokémon repetido ves tus IVs y los de la tirada, stat a stat, con una flecha si suben o bajan.',
+     'If you pull a Pokémon you already have, you see your IVs and the pull’s, stat by stat, with an arrow if they go up or down.']
   ] },
   { d: '2026-10-17', title: ['Evolución en la partida', 'Evolution during the run'], new: [
     ['Mejoras de entrenador en Mejoras: valen con cualquier Pokémon. Suerte shiny, más tickets, más baúles, chance de 4 cartas o de elegir dos, y un cambio extra de cartas.',

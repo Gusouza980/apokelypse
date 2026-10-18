@@ -105,25 +105,32 @@ G.GachaUI = (() => {
     busy = true;
 
     const best = Math.max(...res.map(r => r.rarity));
+    const skipAnim = G.Settings.get('gachaAnim') === false;
     const fx = $('pull-fx'), slot = $('slot'), out = $('pull-results');
     out.innerHTML = '';
     $('pull-close').classList.add('hidden');
-    slot.style.display = '';
     fx.classList.remove('hidden');
 
-    // La tragaperras (ui/slots.js) y luego las cartas.
-    await G.Slots.play(slot, res);
-    G.Audio.sfx('burst', { rarity: best });
-    slot.style.display = 'none';
+    if (skipAnim) {
+      slot.style.display = 'none';
+    } else {
+      slot.style.display = '';
+      await G.Slots.play(slot, res);
+      G.Audio.sfx('burst', { rarity: best });
+      slot.style.display = 'none';
+    }
 
     const cards = [];
     for (const r of res) {
       const c = makeCard(r);
       cards.push({ el: c, r });
       out.appendChild(c);
-      G.Audio.sfx('reveal', { rarity: r.rarity });
-      await wait(n === 10 ? 150 : 0);
+      if (!skipAnim) {
+        G.Audio.sfx('reveal', { rarity: r.rarity });
+        await wait(n === 10 ? 150 : 0);
+      }
     }
+    if (skipAnim) G.Audio.sfx('burst', { rarity: best });
     const paintCmp = () => cards.forEach(({ el, r }) => fillCmp(el, r));
     cards.forEach(({ el, r }) => {
       const btn = el.querySelector('.pcard-keep');
@@ -150,8 +157,6 @@ G.GachaUI = (() => {
     const c = document.createElement('div');
     c.className = 'pcard r' + r.rarity + (r.shiny ? ' shiny' : '');
     c.style.setProperty('--rc', r.shiny ? '#9ae6ff' : G.Gacha.RARITY_COLOR[r.rarity]);
-    const pct = G.IVs.pct(r.iv);
-    const tip = G.IVs.tip(r.iv);
     c.innerHTML = `<div class="stars">${G.UI.stars(r.rarity, 24)}</div>`;
     c.appendChild(G.UI.spriteCanvas(r.dex, 132, 120, { lively: r.rarity >= 4 || r.shiny, scale: 2, shiny: r.shiny }));
     const tag = r.isNew
@@ -161,26 +166,43 @@ G.GachaUI = (() => {
     c.insertAdjacentHTML('beforeend',
       `<b>${r.shiny ? G.Icons.html('shiny', 12) + ' ' : ''}${mon.name}</b>
        <div class="tag">${tag}</div>
-       <div class="pcard-iv" data-tip="${tip}">
-         <span class="pcard-pct">${pct}%</span>
-         <span class="pcard-cmp"></span>
-         <span class="pcard-tip">${tip}</span>
-       </div>
+       <div class="pcard-iv"></div>
        ${keep}`);
     fillCmp(c, r);
     return c;
   }
 
+  function ivArrow(a, b) {
+    if (b > a) return { cls: 'up', html: G.Icons.html('up', 12) };
+    if (b < a) return { cls: 'down', html: G.Icons.html('down', 12) };
+    return { cls: 'eq', html: '<span class="pcard-eq">=</span>' };
+  }
+
   function fillCmp(el, r) {
-    const box = el.querySelector('.pcard-cmp');
-    if (!box || r.isNewMon) { if (box) box.innerHTML = ''; return; }
-    const cur = G.IVs.of(r.dex);
-    const d = cur ? G.IVs.cmp(r.iv, cur) : 0;
-    box.innerHTML = d > 0
-      ? G.Icons.html('up', 14)
-      : d < 0 ? G.Icons.html('down', 14) : '<span class="pcard-eq">=</span>';
-    box.className = 'pcard-cmp' + (d > 0 ? ' up' : d < 0 ? ' down' : '');
-    box.title = d > 0 ? 'Mejores IVs que tu copia' : d < 0 ? 'Peores IVs que tu copia' : 'Mismos IVs';
+    const box = el.querySelector('.pcard-iv');
+    if (!box) return;
+    const neu = G.IVs.parse(r.iv) || { hp: 0, atk: 0, spd: 0 };
+    // isNewMon: el gacha ya guardó este IV; no uses of() o saldría empate.
+    const old = r.isNewMon ? null : G.IVs.of(r.dex);
+    const rows = [
+      ['Vida', old ? old.hp : null, neu.hp],
+      ['Ataque', old ? old.atk : null, neu.atk],
+      ['Velocidad', old ? old.spd : null, neu.spd],
+      ['', old ? G.IVs.pct(old) : null, G.IVs.pct(neu), true]
+    ];
+    const en = G.I18n.lang === 'en';
+    box.innerHTML = `<div class="pcard-iv-row head" translate="no"><span></span><span>${en ? 'Yours' : 'Tuyo'}</span><span></span><span>${en ? 'New' : 'Nuevo'}</span></div>` +
+      rows.map(([lab, a, b, tot]) => {
+        let arr = '', cls = tot ? ' tot' : '';
+        if (old) {
+          const ar = ivArrow(tot ? G.IVs.pct(old) : a, tot ? G.IVs.pct(neu) : b);
+          arr = ar.html;
+          cls += ' ' + ar.cls;
+        }
+        const left = a == null ? '—' : (tot ? a + '%' : a);
+        const right = tot ? b + '%' : b;
+        return `<div class="pcard-iv-row${cls}"><span class="k">${lab}</span><span class="old">${left}</span><span class="arr">${arr}</span><span class="new">${right}</span></div>`;
+      }).join('');
   }
 
   function close() {

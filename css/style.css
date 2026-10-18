@@ -346,14 +346,15 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 @media (max-height: 520px) {
   #pull-fx { gap: 10px; }
   .pull-results { gap: 6px; }
-  .pcard { width: 100px; padding: 5px 3px; border-radius: 10px; }
+  .pcard { width: 184px; padding: 6px 5px; border-radius: 10px; }
   .pcard canvas { width: 84px; height: auto; }
   .pcard b { font-size: 12px; }
   .pcard .tag { font-size: 10px; }
   .pcard .stars { font-size: 11px; }
-  .pcard-pct { font-size: 12px; }
+  .pcard-iv { margin-top: 4px; padding: 4px 5px 3px; }
+  .pcard-iv-row { font-size: 10px; }
+  .pcard-iv-row.head { font-size: 8px; }
   .pcard-keep { font-size: 10px; padding: 3px 4px; }
-  .pcard-tip { font-size: 10px; }
 }
 #pull-fx.hidden { display: none; }
 .ball {
@@ -383,9 +384,9 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 .support-ask p { margin: 0 0 8px; font-size: 13px; color: var(--ink); line-height: 1.35; }
 .support-ask .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .support-ask .x { position: absolute; top: 4px; right: 6px; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; }
-.pull-results { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 900px; }
+.pull-results { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 980px; }
 .pcard {
-  width: 150px; padding: 10px 6px; text-align: center; border-radius: 12px;
+  width: 196px; padding: 10px 8px; text-align: center; border-radius: 12px;
   background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(0,0,0,.3));
   border: 3px solid var(--rc, #fff);
   box-shadow: 0 0 22px var(--rc, #fff);
@@ -397,19 +398,34 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 .pcard .tag { font-size: 12px; margin-top: 2px; }
 .pcard .new { color: var(--gold); font-weight: 700; }
 .pcard { position: relative; }
-.pcard-iv { position: relative; margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 4px; }
-.pcard-pct { font-weight: 800; font-size: 14px; color: var(--gold); }
-.pcard-cmp { display: inline-flex; }
-.pcard-cmp.up img { filter: none; }
-.pcard-eq { color: var(--muted); font-weight: 800; }
-.pcard-tip {
-  display: none; position: absolute; left: 50%; bottom: calc(100% + 6px);
-  transform: translateX(-50%); padding: 5px 8px; border-radius: 6px;
-  background: #1b1528; border: 2px solid var(--gold); color: #fff; font-size: 11px;
-  white-space: nowrap; z-index: 3; pointer-events: none;
-  box-shadow: 0 4px 12px rgba(0,0,0,.5);
+.pcard-iv {
+  margin-top: 8px; padding: 7px 7px 5px; border-radius: 8px;
+  background: rgba(0,0,0,.28); border: 1px solid rgba(244,248,255,.12);
+  display: grid; gap: 3px; text-shadow: none;
 }
-.pcard:hover .pcard-tip, .pcard-iv:hover .pcard-tip { display: block; }
+.pcard-iv-row {
+  display: grid; grid-template-columns: 6em 1fr 16px 1fr;
+  align-items: center; column-gap: 4px; font-size: 11px; line-height: 1.3; color: var(--ink);
+}
+.pcard-iv-row.head {
+  font-size: 10px; font-weight: 800; color: var(--muted); margin-bottom: 1px;
+}
+.pcard-iv-row .k {
+  text-align: left; color: var(--muted); font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pcard-iv-row .old, .pcard-iv-row .new {
+  text-align: center; font-variant-numeric: tabular-nums; font-weight: 800;
+}
+.pcard-iv-row .arr { display: grid; place-items: center; min-height: 12px; }
+.pcard-iv-row .arr img { display: block; width: 12px; height: 12px; }
+.pcard-iv-row.up .new { color: #5fe08a; }
+.pcard-iv-row.down .new { color: #ff5f6d; }
+.pcard-iv-row.tot { margin-top: 2px; padding-top: 3px; border-top: 1px dashed rgba(244,248,255,.18); }
+.pcard-iv-row.tot .old, .pcard-iv-row.tot .new { color: var(--gold); }
+.pcard-iv-row.tot.up .new { color: #5fe08a; }
+.pcard-iv-row.tot.down .new { color: #ff5f6d; }
+.pcard-eq { color: var(--muted); font-weight: 800; font-size: 12px; line-height: 1; }
 .pcard-keep { margin-top: 6px; width: 100%; font-size: 12px; padding: 4px 6px; }
 .pcard.kept { box-shadow: 0 0 22px var(--gold); }
 .iv-line { font-size: 13px; color: var(--gold); margin: 4px 0 8px; }
