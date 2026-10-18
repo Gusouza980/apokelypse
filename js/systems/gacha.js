@@ -7,7 +7,8 @@
  *   - la tirada ×10 trae al menos un 4★ o superior
  *   - a las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro
  * Shiny: 1 de cada 100 tiradas sale en su versión shiny.
- * Repetidos: se convierten en Pokémonedas (los shiny repetidos, el triple).
+ * Repetidos: se convierten en Pokémonedas (los shiny repetidos, el triple)
+ * y traen IVs nuevos: el jugador puede quedarse con esa copia.
  *
  * Se tira con TICKETS (se consiguen jugando):
  *   ×1   1 ticket
@@ -84,7 +85,7 @@ G.Gacha = (() => {
   /**
    * Hace `n` tiradas en el banner `gen` sobre el guardado `save` (lo modifica).
    * Devuelve null si no hay monedas, o la lista de resultados:
-   *   { dex, rarity, shiny, isNew, refund }
+   *   { dex, rarity, shiny, isNew, isNewMon, refund, iv }
    */
   function pull(save, n, gen = 1, use = 't1') {
     const cost = costOf(save, n, use);
@@ -116,18 +117,20 @@ G.Gacha = (() => {
       }
 
       let isNew = false, refund = 0;
+      const iv = G.IVs ? G.IVs.roll() : { hp: 14, atk: 14, spd: 14 };
+      const isNewMon = !save.owned[mon.dex];
       if (shiny) {
         isNew = !save.shiny[mon.dex];
         if (isNew) save.shiny[mon.dex] = { at: Date.now(), from: 'gacha' };
         else refund = REFUND[rarity] * 3;
-        if (!save.owned[mon.dex]) save.owned[mon.dex] = { at: Date.now(), from: 'gacha' };
+        if (isNewMon) save.owned[mon.dex] = { at: Date.now(), from: 'gacha', iv };
       } else {
-        isNew = !save.owned[mon.dex];
-        if (isNew) save.owned[mon.dex] = { at: Date.now(), from: 'gacha' };
+        isNew = isNewMon;
+        if (isNewMon) save.owned[mon.dex] = { at: Date.now(), from: 'gacha', iv };
         else refund = REFUND[rarity];
       }
       save.coins += refund;
-      out.push({ dex: mon.dex, rarity, shiny, isNew, refund });
+      out.push({ dex: mon.dex, rarity, shiny, isNew, isNewMon, refund, iv });
     }
     save.stats.pulls = (save.stats.pulls || 0) + n;
     return out;

@@ -12,7 +12,9 @@ G.CHANGELOG = [
     ['En Endless eliges affixes (más salvajes, más rápidos, zonas más grandes…) y ves al momento cuántos tickets y Pokémonedas extra te dan.',
      'In Endless you pick affixes (more wild Pokémon, faster, bigger zones…) and you see right away how many extra tickets and PokéCoins they give you.'],
     ['Dos mejoras nuevas en cada Pokémon: Amplitud (+área de ataque) y Ráfaga (+proyectiles). En la partida salen como Extensión y Andanada.',
-     'Two new upgrades on each Pokémon: Amplitude (attack area) and Burst (extra projectiles). In a run they show up as Reach and Volley.']
+     'Two new upgrades on each Pokémon: Amplitude (attack area) and Burst (extra projectiles). In a run they show up as Reach and Volley.'],
+    ['Cada Pokémon tiene IVs de Vida, Ataque y Velocidad (0–31) al salir del gacha. El 0 vale el 70 % del stat y el 31, el 135 %. Si te sale repetido puedes conservarlo si los IVs son mejores; si cierras, se descarta.',
+     'Each Pokémon has HP, Attack and Speed IVs (0–31) when it comes out of the gacha. 0 is 70% of the stat and 31 is 135%. If you pull a duplicate you can keep it if the IVs are better; if you close, it is discarded.']
   ] },
   { d: '2026-10-17', title: ['Evolución en la partida', 'Evolution during the run'], new: [
     ['Mejoras de entrenador en Mejoras: valen con cualquier Pokémon. Suerte shiny, más tickets, más baúles, chance de 4 cartas o de elegir dos, y un cambio extra de cartas.',

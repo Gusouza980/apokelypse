@@ -351,6 +351,9 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
   .pcard b { font-size: 12px; }
   .pcard .tag { font-size: 10px; }
   .pcard .stars { font-size: 11px; }
+  .pcard-pct { font-size: 12px; }
+  .pcard-keep { font-size: 10px; padding: 3px 4px; }
+  .pcard-tip { font-size: 10px; }
 }
 #pull-fx.hidden { display: none; }
 .ball {
@@ -393,6 +396,23 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 .pcard b { display: block; font-size: 16px; }
 .pcard .tag { font-size: 12px; margin-top: 2px; }
 .pcard .new { color: var(--gold); font-weight: 700; }
+.pcard { position: relative; }
+.pcard-iv { position: relative; margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.pcard-pct { font-weight: 800; font-size: 14px; color: var(--gold); }
+.pcard-cmp { display: inline-flex; }
+.pcard-cmp.up img { filter: none; }
+.pcard-eq { color: var(--muted); font-weight: 800; }
+.pcard-tip {
+  display: none; position: absolute; left: 50%; bottom: calc(100% + 6px);
+  transform: translateX(-50%); padding: 5px 8px; border-radius: 6px;
+  background: #1b1528; border: 2px solid var(--gold); color: #fff; font-size: 11px;
+  white-space: nowrap; z-index: 3; pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0,0,0,.5);
+}
+.pcard:hover .pcard-tip, .pcard-iv:hover .pcard-tip { display: block; }
+.pcard-keep { margin-top: 6px; width: 100%; font-size: 12px; padding: 4px 6px; }
+.pcard.kept { box-shadow: 0 0 22px var(--gold); }
+.iv-line { font-size: 13px; color: var(--gold); margin: 4px 0 8px; }
 .pcard.r5 { animation: pop .3s ease-out both, legend 1.4s ease-in-out infinite alternate; }
 @keyframes legend { to { box-shadow: 0 0 40px var(--rc), 0 0 80px var(--rc); } }
 

@@ -52,16 +52,20 @@ G.U = {
     };
   },
 
-  /** Stats del compañero en una run: shiny + el multiplicador de su papel evolutivo. */
-  playStats(mon, shiny) {
-    const st = this.monStats(mon, shiny);
+  /** Stats del compañero en una run: shiny + IVs + el multiplicador de su papel evolutivo. */
+  playStats(mon, shiny, iv) {
+    let st = this.monStats(mon, shiny);
     const k = G.Evo && G.Evo.playMul ? G.Evo.playMul(mon.dex) : 1;
-    if (k === 1) return st;
-    return {
-      hp: Math.round(st.hp * k),
-      atk: Math.round(st.atk * k * 100) / 100,
-      spd: Math.round(st.spd * k)
-    };
+    if (k !== 1) {
+      st = {
+        hp: Math.round(st.hp * k),
+        atk: Math.round(st.atk * k * 100) / 100,
+        spd: Math.round(st.spd * k)
+      };
+    }
+    if (!G.IVs) return st;
+    const v = iv != null ? G.IVs.parse(iv) : G.IVs.of(mon.dex);
+    return G.IVs.apply(st, v || G.IVs.neutral());
   },
 
   /** "3:07" a partir de segundos. */

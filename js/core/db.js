@@ -73,7 +73,7 @@ G.DB = (() => {
       created: Date.now(),
       updated: Date.now(),    // última modificación (para fusionar)
       coins: START_COINS,
-      owned: {},              // dex -> { at, from: 'starter'|'gacha'|'wild' }
+      owned: {},              // dex -> { at, from: 'starter'|'gacha'|'wild', iv: { hp, atk, spd } }
       shiny: {},              // dex -> { at, from } — variantes shiny conseguidas
       partner: null,          // dex del Pokémon con el que juegas
       partnerShiny: false,    // jugar con su versión shiny (si la tienes)
@@ -120,6 +120,7 @@ G.DB = (() => {
     if (!s.heat || typeof s.heat !== 'object') s.heat = {};
     sanitize(s);
     migrateEvoRoots(s);
+    fillIvs(s);
     s.v = VERSION;
     return s;
   }
@@ -227,6 +228,7 @@ G.DB = (() => {
       }
     }
     migrateEvoRoots(s);
+    fillIvs(s);
     if (G.Trainer) {
       const t = s.tupg;
       if (!t || typeof t !== 'object') s.tupg = {};
@@ -322,6 +324,12 @@ G.DB = (() => {
       for (const k in older[coll] || {}) {
         if (!r[coll][k] || (older[coll][k].at || 0) < (r[coll][k].at || 0)) r[coll][k] = older[coll][k];
       }
+    }
+    if (G.IVs) for (const k in older.owned || {}) {
+      if (!r.owned[k]) continue;
+      const a = G.IVs.parse(r.owned[k].iv), b = G.IVs.parse(older.owned[k].iv);
+      if (!a && b) r.owned[k].iv = b;
+      else if (a && b && G.IVs.total(b) > G.IVs.total(a)) r.owned[k].iv = b;
     }
     for (const k in older.upgrades || {}) r.upgrades[k] = Math.max(r.upgrades[k] || 0, older.upgrades[k]);
     r.pupg = r.pupg || {};
@@ -921,8 +929,18 @@ G.DB = (() => {
 
   function owns(dex) { return !!(save && save.owned[dex]); }
 
+  function fillIvs(s) {
+    if (!s || !s.owned) return;
+    for (const d of Object.keys(s.owned)) {
+      const o = s.owned[d];
+      if (!o || typeof o !== 'object') continue;
+      o.iv = G.IVs ? (G.IVs.parse(o.iv) || G.IVs.neutral()) : (o.iv || { hp: 14, atk: 14, spd: 14 });
+    }
+  }
+
   function grant(dex, from) {
-    if (!save.owned[dex]) save.owned[dex] = { at: Date.now(), from };
+    if (!save.owned[dex]) save.owned[dex] = { at: Date.now(), from, iv: G.IVs ? G.IVs.roll() : { hp: 14, atk: 14, spd: 14 } };
+    else if (!save.owned[dex].iv) save.owned[dex].iv = G.IVs ? G.IVs.neutral() : { hp: 14, atk: 14, spd: 14 };
   }
 
   function ownsShiny(dex) { return !!(save && save.shiny && save.shiny[dex]); }

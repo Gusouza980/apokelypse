@@ -77,7 +77,8 @@ G.GachaUI = (() => {
       `<div><span>${G.Icons.html('shiny', 12)} Shiny</span><span>1%</span></div>
        <p class="note">· La tirada ×10 garantiza al menos una Épica.<br>
        · A las ${G.Gacha.PITY_5} tiradas sin Legendaria en un banner, la siguiente lo es.<br>
-       · Los repetidos dan Pokémonedas. Los shiny no se repiten.<br>
+       · Los repetidos dan Pokémonedas. Puedes quedarte con una copia si sus IVs son mejores.<br>
+       · Los shiny no se repiten.<br>
        · Los tickets se consiguen jugando: algunos Pokémon los sueltan al caer, y
          los jefes y los legendarios de las grietas, a veces, tickets ×10.<br>
        · Salen las formas iniciales: evolucionan en la partida (nv. 15 y 40, o 20).</p>`;
@@ -115,23 +116,71 @@ G.GachaUI = (() => {
     G.Audio.sfx('burst', { rarity: best });
     slot.style.display = 'none';
 
+    const cards = [];
     for (const r of res) {
-      const mon = G.DEX_BY[r.dex];
-      const c = document.createElement('div');
-      c.className = 'pcard r' + r.rarity + (r.shiny ? ' shiny' : '');
-      c.style.setProperty('--rc', r.shiny ? '#9ae6ff' : G.Gacha.RARITY_COLOR[r.rarity]);
-      c.innerHTML = `<div class="stars">${G.UI.stars(r.rarity, 24)}</div>`;
-      c.appendChild(G.UI.spriteCanvas(r.dex, 132, 120, { lively: r.rarity >= 4 || r.shiny, scale: 2, shiny: r.shiny }));
-      const tag = r.isNew
-        ? `<span class="new">${r.shiny ? '¡SHINY NUEVO!' : '¡NUEVO!'}</span>`
-        : `Repetido · <span class="coin"></span> +${r.refund}`;
-      c.insertAdjacentHTML('beforeend', `<b>${r.shiny ? G.Icons.html('shiny', 12) + ' ' : ''}${mon.name}</b><div class="tag">${tag}</div>`);
+      const c = makeCard(r);
+      cards.push({ el: c, r });
       out.appendChild(c);
       G.Audio.sfx('reveal', { rarity: r.rarity });
       await wait(n === 10 ? 150 : 0);
     }
+    const paintCmp = () => cards.forEach(({ el, r }) => fillCmp(el, r));
+    cards.forEach(({ el, r }) => {
+      const btn = el.querySelector('.pcard-keep');
+      if (!btn) return;
+      btn.onclick = () => {
+        G.IVs.set(r.dex, r.iv);
+        G.DB.commit(true);
+        cards.forEach(({ el: other, r: o }) => {
+          if (o.dex !== r.dex || o.isNewMon) return;
+          const b = other.querySelector('.pcard-keep');
+          const on = o === r;
+          other.classList.toggle('kept', on);
+          if (b) { b.disabled = on; b.textContent = on ? 'Conservado' : 'Conservar'; }
+        });
+        paintCmp();
+      };
+    });
     $('pull-close').classList.remove('hidden');
     busy = false;
+  }
+
+  function makeCard(r) {
+    const mon = G.DEX_BY[r.dex];
+    const c = document.createElement('div');
+    c.className = 'pcard r' + r.rarity + (r.shiny ? ' shiny' : '');
+    c.style.setProperty('--rc', r.shiny ? '#9ae6ff' : G.Gacha.RARITY_COLOR[r.rarity]);
+    const pct = G.IVs.pct(r.iv);
+    const tip = G.IVs.tip(r.iv);
+    c.innerHTML = `<div class="stars">${G.UI.stars(r.rarity, 24)}</div>`;
+    c.appendChild(G.UI.spriteCanvas(r.dex, 132, 120, { lively: r.rarity >= 4 || r.shiny, scale: 2, shiny: r.shiny }));
+    const tag = r.isNew
+      ? `<span class="new">${r.shiny ? '¡SHINY NUEVO!' : '¡NUEVO!'}</span>`
+      : `Repetido · <span class="coin"></span> +${r.refund}`;
+    const keep = r.isNewMon ? '' : `<button type="button" class="btn small pcard-keep">Conservar</button>`;
+    c.insertAdjacentHTML('beforeend',
+      `<b>${r.shiny ? G.Icons.html('shiny', 12) + ' ' : ''}${mon.name}</b>
+       <div class="tag">${tag}</div>
+       <div class="pcard-iv" data-tip="${tip}">
+         <span class="pcard-pct">${pct}%</span>
+         <span class="pcard-cmp"></span>
+         <span class="pcard-tip">${tip}</span>
+       </div>
+       ${keep}`);
+    fillCmp(c, r);
+    return c;
+  }
+
+  function fillCmp(el, r) {
+    const box = el.querySelector('.pcard-cmp');
+    if (!box || r.isNewMon) { if (box) box.innerHTML = ''; return; }
+    const cur = G.IVs.of(r.dex);
+    const d = cur ? G.IVs.cmp(r.iv, cur) : 0;
+    box.innerHTML = d > 0
+      ? G.Icons.html('up', 14)
+      : d < 0 ? G.Icons.html('down', 14) : '<span class="pcard-eq">=</span>';
+    box.className = 'pcard-cmp' + (d > 0 ? ' up' : d < 0 ? ' down' : '');
+    box.title = d > 0 ? 'Mejores IVs que tu copia' : d < 0 ? 'Peores IVs que tu copia' : 'Mismos IVs';
   }
 
   function close() {

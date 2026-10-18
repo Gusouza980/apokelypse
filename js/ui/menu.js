@@ -182,8 +182,9 @@ G.MenuUI = (() => {
     else if (isPartner && dex !== showDetail.last) viewShiny = !!s.partnerShiny;
     showDetail.last = dex;
 
-    const max = { hp: 200, atk: 1.95, spd: 160 };
+    const max = { hp: 340, atk: 3.1, spd: 230 };
     const st = G.U.playStats(p, viewShiny);
+    const iv = G.IVs.of(dex);
     const rare = G.Evo ? G.Evo.gachaRarity(p) : p.rarity;
     const root = G.Evo ? G.Evo.isRoot(dex) : true;
     const hint = G.Evo ? G.Evo.playHint(dex) : '';
@@ -206,6 +207,7 @@ G.MenuUI = (() => {
       </div>
       ${own ? `
         ${viewShiny ? `<p class="shiny-bonus">${G.Icons.html('shiny', 14)} +15% a los atributos</p>` : ''}
+        ${iv ? `<p class="iv-line" title="${G.IVs.tip(iv)}">IVs ${G.IVs.pct(iv)}% · PS ${iv.hp} · AT ${iv.atk} · VE ${iv.spd}</p>` : ''}
         ${bar('Vida', st.hp, max.hp, st.hp)}
         ${bar('Ataque', st.atk, max.atk, '×' + st.atk.toFixed(2))}
         ${bar('Velocidad', st.spd, max.spd, st.spd)}
