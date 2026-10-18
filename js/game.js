@@ -132,11 +132,9 @@ G.Game = (() => {
     // antes de aprender nada: addMove ya los coloca.
     (save.pbind && save.pbind[mon.dex] || []).forEach((id, i) => { if (id) pl.bind[id] = i; });
     pl.addMove(G.startMoveOf(mon.dex));
-    // Mejora "Veto": movimientos que no quieres que te salgan.
-    pl.banned = new Set((save.pban && save.pban[mon.dex] || []).slice(0, perks.bans));
     // Mejora "Repertorio": un segundo movimiento de ataque al azar.
     if (perks.startMoves >= 2) {
-      const pool = G.Moves.poolFor(mon).filter(id => !pl.hasMove(id) && !pl.banned.has(id) && G.Moves.BY_ID[id].kind !== 'buff');
+      const pool = G.Moves.poolFor(mon).filter(id => !pl.hasMove(id) && G.Moves.BY_ID[id].kind !== 'buff');
       if (pool.length) pl.addMove(G.U.pick(pool));
       pl.setActive(0);
     }
@@ -479,7 +477,7 @@ G.Game = (() => {
 
   // ---------------- recogida ----------------
 
-  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend' };
+  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend', rrTok: 'confirm', banTok: 'select' };
 
   /*
    * Cooperativo: la elección de objeto y las cartas de nivel no pueden taparse.
@@ -564,6 +562,17 @@ G.Game = (() => {
       G.FX.ring(who.x, who.y, 6, 50, p.kind === 'ticket' ? '#ffd23f' : '#c47bff', 0.4, 3);
       return;
     }
+    if (p.kind === 'rrTok' || p.kind === 'banTok') {
+      if (who !== pl) return;
+      if (p.kind === 'rrTok') pl.rerollTok = (pl.rerollTok || 0) + 1;
+      else pl.banTok = (pl.banTok || 0) + 1;
+      const txt = p.kind === 'rrTok' ? '+1 cambio' : '+1 veto';
+      const col = p.kind === 'rrTok' ? '#5fe08a' : '#ff5f6d';
+      G.FX.dmgText(who.x, who.y - who.bodyH - 8, txt, col, true);
+      G.FX.ring(who.x, who.y, 6, 50, col, 0.4, 3);
+      G.UI.toast(txt);
+      return;
+    }
     if (p.kind === 'heal') {
       if (mine) pl.heal(pl.maxHp * 0.3);
       G.FX.ring(who.x, who.y, 6, 60, '#5fe08a', 0.4, 3);
@@ -599,6 +608,7 @@ G.Game = (() => {
         if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pick(i);
       }
       if (state === 'levelup' && G.Input.tap('keyr')) G.RunUI.reroll();
+      if (state === 'levelup' && G.Input.tap('keyb')) G.RunUI.ban();
       return;
     }
     if (state === 'evolve') return;

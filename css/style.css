@@ -625,6 +625,9 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 
 .cards.done .card { pointer-events: none; opacity: .45; }
 .cards.done .card.picked { opacity: 1; border-color: var(--gold); }
 .card.picked { border-color: var(--gold); pointer-events: none; opacity: .7; }
+.cards.ban-pick .card { border-color: #ff5f6d; }
+.cards.ban-pick .card:hover { background: rgba(255,95,109,.16); border-color: #ff8a96; }
+.cards.ban-pick .card .key { border-color: #ff5f6d; color: #ff8a96; }
 #upg-tabs { margin: 0 0 8px; }
 #lvl-wait { color: var(--gold); font-size: 15px; }
 

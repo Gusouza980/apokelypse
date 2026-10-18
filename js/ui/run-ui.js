@@ -2,7 +2,7 @@
 G.RunUI = (() => {
   const $ = G.UI.$;
   let offers = null, offerCb = null, coopMode = false;
-  let needSecond = false, firstIdx = -1;
+  let needSecond = false, firstIdx = -1, banMode = false;
 
   function hintKeys(n) {
     const ks = [1, 2, 3, 4].slice(0, n).map(i => '<kbd>' + i + '</kbd>').join(' ');
@@ -25,24 +25,48 @@ G.RunUI = (() => {
     $('lvl-wait').classList.toggle('hidden', !coop);
     $('lvl-second').classList.add('hidden');
     $('cards').classList.remove('done');
+    banMode = false;
     hintKeys(list.length);
     renderCards(list);
     $('lvl-reroll').onclick = reroll;
+    if ($('lvl-ban')) $('lvl-ban').onclick = toggleBan;
     G.UI.show('scr-levelup');
   }
 
-  /** Cambiar las cartas: 1 gratis por run + los de Mejoras (Pokémon y entrenador). */
+  /** Cambiar las cartas: 1 gratis por run + los de Mejoras + tokens de jefe. */
   function rerollsLeft() {
     const p = G.Game.player;
-    // 1 gratis + los del Pokémon + los del entrenador.
-    const extra = (p && p.rerollBonus || 0) + ((G.Trainer.run && G.Trainer.run.rerolls) || 0);
+    const extra = (p && p.rerollBonus || 0) + ((G.Trainer.run && G.Trainer.run.rerolls) || 0) + (p && p.rerollTok || 0);
     return p ? Math.max(0, 1 + extra - (p.rerolls || 0)) : 0;
+  }
+
+  /** Vetos: los de Mejoras + tokens de jefe (sin el gratis del cambio). */
+  function bansLeft() {
+    const p = G.Game.player;
+    return p ? Math.max(0, (p.banBonus || 0) + (p.banTok || 0) - (p.bans || 0)) : 0;
+  }
+
+  function refreshActions() {
+    const can = !!(offers && firstIdx < 0);
+    const leftR = rerollsLeft();
+    const leftB = bansLeft();
+    const showBan = can && leftB > 0 && offers.length > 1;
+    if (banMode && !showBan) banMode = false;
+    $('lvl-rr-n').textContent = leftR;
+    $('lvl-reroll').classList.toggle('hidden', !can || leftR <= 0);
+    if ($('lvl-ban-n')) $('lvl-ban-n').textContent = leftB;
+    if ($('lvl-ban')) {
+      $('lvl-ban').classList.toggle('hidden', !showBan);
+      $('lvl-ban').classList.toggle('gold', banMode && showBan);
+    }
+    $('cards').classList.toggle('ban-pick', banMode && showBan);
   }
 
   function reroll() {
     if (!offers || firstIdx >= 0 || rerollsLeft() <= 0) return;
     const p = G.Game.player;
     p.rerolls = (p.rerolls || 0) + 1;
+    banMode = false;
     G.Audio.sfx('select');
     const list = G.LevelUp.offer(p, G.Trainer.cardCount());
     needSecond = Math.random() < ((G.Trainer.run && G.Trainer.run.double) || 0) && list.length >= 2;
@@ -50,12 +74,34 @@ G.RunUI = (() => {
     renderCards(list);
   }
 
+  function toggleBan() {
+    if (G.Game.state !== 'levelup' || !offers || firstIdx >= 0 || bansLeft() <= 0 || offers.length <= 1) return;
+    banMode = !banMode;
+    G.Audio.sfx('select');
+    if (banMode) {
+      const ks = [1, 2, 3, 4].slice(0, offers.length).map(i => '<kbd>' + i + '</kbd>').join(' ');
+      $('lvl-hint').innerHTML = 'Toca una carta para vetarla · ' + ks;
+    } else hintKeys(offers.length);
+    refreshActions();
+  }
+
+  function banCard(i) {
+    if (G.Game.state !== 'levelup' || !offers || !offers[i] || firstIdx >= 0 || bansLeft() <= 0 || offers.length <= 1) return;
+    const p = G.Game.player;
+    p.bans = (p.bans || 0) + 1;
+    G.Audio.sfx('select');
+    const next = offers.slice();
+    next.splice(i, 1);
+    banMode = false;
+    if (needSecond && next.length < 2) needSecond = false;
+    hintKeys(next.length);
+    renderCards(next);
+  }
+
   function renderCards(list) {
     offers = list;
     $('cards').classList.remove('evo-pick');
-    const left = rerollsLeft();
-    $('lvl-rr-n').textContent = left;
-    $('lvl-reroll').classList.toggle('hidden', left <= 0);
+    refreshActions();
     const box = $('cards');
     box.innerHTML = '';
     list.forEach((c, i) => {
@@ -78,19 +124,26 @@ G.RunUI = (() => {
   }
 
   function pick(i) {
+    if (banMode) { banCard(i); return; }
     if (!offers || !offers[i] || i === firstIdx) return;
     const c = offers[i];
     if (needSecond && firstIdx < 0) {
       firstIdx = i;
+      banMode = false;
       $('cards').querySelectorAll('.card').forEach((el, j) => { if (j === i) el.classList.add('picked'); });
       $('lvl-reroll').classList.add('hidden');
+      if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
+      $('cards').classList.remove('ban-pick');
       $('lvl-second').classList.remove('hidden');
       offerCb(c, false);
       return;
     }
     const cb = offerCb;
     offers = null; offerCb = null;
+    banMode = false;
     $('lvl-reroll').classList.add('hidden');
+    if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
+    $('cards').classList.remove('ban-pick');
     $('lvl-second').classList.add('hidden');
     if (coopMode) {
       // Se queda la carta elegida a la vista mientras eligen los demás.
@@ -113,9 +166,10 @@ G.RunUI = (() => {
 
   function closeLevelUp() {
     offers = null; offerCb = null;
-    firstIdx = -1; needSecond = false;
-    $('cards').classList.remove('done', 'evo-pick');
+    firstIdx = -1; needSecond = false; banMode = false;
+    $('cards').classList.remove('done', 'evo-pick', 'ban-pick');
     $('lvl-second').classList.add('hidden');
+    if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
     restoreLvlTitle();
     G.UI.hide('scr-levelup');
   }
@@ -129,8 +183,11 @@ G.RunUI = (() => {
     coopMode = false;
     firstIdx = -1;
     needSecond = false;
+    banMode = false;
     $('lvl-hint').textContent = '¿En qué evoluciona ' + fromName + '?';
     $('lvl-reroll').classList.add('hidden');
+    if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
+    $('cards').classList.remove('ban-pick');
     $('lvl-wait').classList.add('hidden');
     $('lvl-second').classList.add('hidden');
     offers = dexes.map(d => {
@@ -500,5 +557,5 @@ G.RunUI = (() => {
     else pl.swapMoves(m, dest[0]);
   }
 
-  return { showLevelUp, showEvoPick, reroll, showItemChoice, showBond, pickBond, bondBack, skipBond, pick, setWaiting, closeLevelUp, showOver, wirePause, showPause, pauseKey };
+  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, showItemChoice, showBond, pickBond, bondBack, skipBond, pick, setWaiting, closeLevelUp, showOver, wirePause, showPause, pauseKey };
 })();

@@ -407,6 +407,12 @@ G.Coop = (() => {
         if (api.bankTickets) api.bankTickets();
         G.Audio.sfx('shiny');
         break;
+      case 'tok':
+        if (ev[1] === 'rrTok') local.rerollTok = (local.rerollTok || 0) + 1;
+        else local.banTok = (local.banTok || 0) + 1;
+        G.Audio.sfx('confirm');
+        G.UI.toast(ev[1] === 'rrTok' ? '+1 cambio' : '+1 veto');
+        break;
       case 'ph': local.hurt(ev[1], ev[2] || null); break;
       case 'lu': if (!ev[2] || ev[2] > seenSeq) { seenSeq = ev[2] || seenSeq; api.levelStart(ev[1]); } break;
       case 'lw': api.waiting(ev[1]); break;
@@ -478,9 +484,13 @@ G.Coop = (() => {
     emit(['pc', p.id]);
     if (p.kind === 'magnet') emit(['mag']);
     if (p.kind === 'bomb') emit(['bomb', r1(who.x), r1(who.y)]);
-    if ((p.kind === 'heal' || p.kind === 'item') && who !== local) {
+    if ((p.kind === 'heal' || p.kind === 'item' || p.kind === 'rrTok' || p.kind === 'banTok') && who !== local) {
       const m = mates.get(who.uid);
-      if (m) m.q.push(p.kind === 'heal' ? ['heal', 0.3] : ['item', p.value]);
+      if (m) {
+        if (p.kind === 'heal') m.q.push(['heal', 0.3]);
+        else if (p.kind === 'item') m.q.push(['item', p.value]);
+        else m.q.push(['tok', p.kind]);
+      }
     }
     if (!pvp || who === local) return;
     const m = mates.get(who.uid);

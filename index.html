@@ -555,7 +555,10 @@
     <h2>¡Nivel <span id="lvl-num">2</span>!</h2>
     <p class="sub" id="lvl-hint">Elige una recompensa · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
     <div id="cards" class="cards"></div>
-    <button id="lvl-reroll" class="btn small ghost hidden" data-sfx="none" style="margin-top:10px">Cambiar opciones (<span id="lvl-rr-n">1</span>) · <kbd>R</kbd></button>
+    <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button id="lvl-reroll" class="btn small ghost hidden" data-sfx="none">Cambiar opciones (<span id="lvl-rr-n">1</span>) · <kbd>R</kbd></button>
+      <button id="lvl-ban" class="btn small ghost hidden" data-sfx="none">Vetar (<span id="lvl-ban-n">1</span>) · <kbd>B</kbd></button>
+    </div>
     <p id="lvl-second" class="note hidden">Elige una segunda carta</p>
     <p id="lvl-wait" class="note hidden"></p>
   </div>
@@ -613,6 +616,6 @@
 </section>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=9ece9cb7d6"></script>
+<script defer src="js/app.min.js?v=a7701b5885"></script>
 </body>
 </html>

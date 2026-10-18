@@ -59,8 +59,12 @@ G.Player = class Player {
     this.bosses = 0;
     this.rerolls = 0;          // veces que ha cambiado las cartas de nivel en esta run
     this.rerollBonus = perks.rerolls || 0;   // cambios comprados en Mejoras (más el gratis)
+    this.rerollTok = 0;        // cambios extra soltados por jefes
+    this.bans = 0;             // veces que ha vetado una carta en esta run
+    this.banBonus = perks.bans || 0;
+    this.banTok = 0;           // vetos extra soltados por jefes
     this.critChance = perks.crit || 0;       // probabilidad de golpe crítico (Mejoras)
-    this.banned = new Set();                 // movimientos vetados (Mejoras → Veto): no salen en las cartas
+    this.banned = new Set();                 // (ya no se elige en Mejoras; se deja vacío)
     this.bind = {};                          // movimiento -> hueco fijo (0-3), elegido en Mejoras
     this.coins = 0;            // monedas recogidas en esta run
     this.t1 = 0; this.t10 = 0; // tickets del gacha recogidos en esta run

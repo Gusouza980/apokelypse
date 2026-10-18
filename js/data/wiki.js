@@ -36,8 +36,8 @@ G.WIKI = {
         p: [
           ['Tienes hasta 4 huecos. Uno está activo y ataca solo: cámbialo con 1–4 o Q/E. Al subir de nivel eliges cartas para aprender movimientos o subirlos (hasta el nivel 5). Algunos evolucionan si los maxeas y sale su carta dorada.',
            'You have up to 4 slots. One is active and attacks on its own: swap with 1–4 or Q/E. On level-up you pick cards to learn moves or upgrade them (up to level 5). Some evolve if you max them and their gold card shows up.'],
-          ['En Mejoras puedes fijar atajos (qué movimiento va en cada hueco) y vetar hasta 3 para que no salgan en las cartas. Repertorio te hace empezar con 2 movimientos. El vínculo de las grietas se explica en Mecánica.',
-           'In Upgrades you can set shortcuts (which move sits in each slot) and ban up to 3 so they never show on cards. Repertoire starts you with 2 moves. Rift bonds are explained under Mechanics.']
+          ['En Mejoras puedes fijar atajos (qué movimiento va en cada hueco). Veto te da cargas para descartar una carta al subir de nivel, sin que salga otra: eliges entre las que quedan. Un Cambio después vuelve a sortear 3 o 4 y la carta vetada puede salir otra vez. Repertorio te hace empezar con 2 movimientos. El vínculo de las grietas se explica en Mecánica.',
+           'In Upgrades you can set shortcuts (which move sits in each slot). Ban gives charges to discard one card on level-up, with no replacement: you pick among the rest. A later reroll draws a new 3 or 4 and the banned card can come back. Repertoire starts you with 2 moves. Rift bonds are explained under Mechanics.']
         ] },
       { h: ['Shinies', 'Shinies'],
         p: [
@@ -118,13 +118,15 @@ G.WIKI = {
     mech: [
       { h: ['Orbes e imán', 'Orbs and magnet'],
         p: [
-          ['Al caer un salvaje suelta experiencia (y a veces cura, imán o bomba). El imán atrae orbes y objetos. La mejora Imán del Pokémon agranda el alcance; Imán de tickets del entrenador atrae mejor los tickets.',
-           'When a wild Pokémon falls it drops XP (and sometimes heal, magnet or bomb). The magnet pulls orbs and items. The Pokémon Magnet upgrade grows the range; the trainer Ticket magnet pulls tickets better.']
+          ['Al caer un salvaje suelta experiencia (y a veces cura, imán o bomba). El imán atrae orbes y objetos. La mejora Imán del Pokémon agranda el alcance; Imán de tickets del entrenador atrae mejor los tickets y los tokens de cambio o veto.',
+           'When a wild Pokémon falls it drops XP (and sometimes heal, magnet or bomb). The magnet pulls orbs and items. The Pokémon Magnet upgrade grows the range; the trainer Ticket magnet pulls tickets and reroll/ban tokens better.']
         ] },
       { h: ['Tickets', 'Tickets'],
         p: [
           ['Los tickets salen jugando. Un salvaje, 1 de cada 750 (con tu suerte de tickets y la de la dificultad). Un jefe, ticket ×10 1 de cada 5. El legendario de una grieta suelta siempre 1 ticket, y el ×10 1 de cada 12. En Difícil, al vencer, un ×10 extra.',
-           'Tickets drop while you play. A wild Pokémon, 1 in 750 (with your ticket luck and the difficulty’s). A boss, a ×10 ticket 1 in 5. A rift legendary always drops 1 ticket, and the ×10 1 in 12. On Hard, winning gives an extra ×10.']
+           'Tickets drop while you play. A wild Pokémon, 1 in 750 (with your ticket luck and the difficulty’s). A boss, a ×10 ticket 1 in 5. A rift legendary always drops 1 ticket, and the ×10 1 in 12. On Hard, winning gives an extra ×10.'],
+          ['Los jefes del mapa (1 de cada 6) y el legendario de una grieta (1 de cada 4) a veces sueltan un cambio o un veto extra para las cartas de nivel. La Sentencia no suelta estos tokens.',
+           'Map bosses (1 in 6) and a rift legendary (1 in 4) sometimes drop an extra reroll or ban for level-up cards. Judgment does not drop these tokens.']
         ] },
       { h: ['Baúles', 'Chests'],
         p: [

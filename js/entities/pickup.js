@@ -21,6 +21,8 @@ G.Pickups = (() => {
     coin:  { color: '#ffd23f', glow: '#b8860b', r: 5.5 },
     ticket:   { color: '#ffd23f', glow: '#c08a10', r: 7 },
     ticket10: { color: '#c47bff', glow: '#8a3fd0', r: 8 },
+    rrTok:    { color: '#5fe08a', glow: '#2f9a52', r: 7 },
+    banTok:   { color: '#ff5f6d', glow: '#c23a4b', r: 7 },
     item:     { color: '#ffd23f', glow: '#c08a10', r: 9 }       // value = id del objeto
   };
   /** Probabilidad de que un Pokémon normal suelte un ticket del gacha. */
@@ -83,6 +85,7 @@ G.Pickups = (() => {
       push(orb('magnet', x - 24, y, 0));
       // Ticket ×10: 1 de cada 5 un jefe; 1 de cada 12 el legendario de la grieta.
       if (Math.random() < (legend ? LEGEND_T10 : BOSS_T10) * (G.Tiers ? G.Tiers.ticketMul() : 1)) push(orb('ticket10', x, y - 20, 1));
+      if (Math.random() < (legend ? 1 / 4 : 1 / 6)) push(orb(Math.random() < 0.5 ? 'rrTok' : 'banTok', x, y - 28, 1));
       return;
     }
     push(orb(value >= 20 ? 'xpBig' : 'xp', x, y, value));
@@ -129,7 +132,7 @@ G.Pickups = (() => {
       }
       if (!pl) continue;
       const dx = pl.x - p.x, dy = pl.y - p.y;
-      const mag = (p.kind === 'ticket' || p.kind === 'ticket10')
+      const mag = (p.kind === 'ticket' || p.kind === 'ticket10' || p.kind === 'rrTok' || p.kind === 'banTok')
         ? pl.magnet * ((G.Trainer.run && G.Trainer.run.ticketMagnet) || 1)
         : pl.magnet;
       const mag2 = mag * mag;
@@ -186,7 +189,7 @@ G.Pickups = (() => {
         ctx.beginPath(); ctx.ellipse(p.x, y, r * sx * 0.5, r * 0.5, 0, 0, 6.2832); ctx.fill();
       } else {
         // Baya, imán y bomba: su icono pixel art.
-        const ICON = { heal: 'berry', magnet: 'magnet', bomb: 'bomb', ticket: 'ticket', ticket10: 'ticket10' };
+        const ICON = { heal: 'berry', magnet: 'magnet', bomb: 'bomb', ticket: 'ticket', ticket10: 'ticket10', rrTok: 'up', banTok: 'ban' };
         const sz = p.kind === 'ticket10' || p.kind === 'item' ? 24 : 18;
         if (p.kind === 'item') {
           // Objeto: brillo dorado latiendo, para que se vea desde lejos.
