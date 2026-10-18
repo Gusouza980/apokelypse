@@ -35,7 +35,9 @@ G.CHANGELOG = [
     ['En el gacha, las rarezas de cada región vuelven a ser una pirámide: la mayoría comunes, luego poco comunes, raras, épicas y legendarias. Antes, como sólo salen las crías, en Kanto casi todas las tiradas comunes eran Ditto.',
      'In the gacha, each region’s rarities are a pyramid again: most commons, then uncommons, rares, epics and legendaries. Before, because only first forms drop, almost every common pull in Kanto was Ditto.'],
     ['En PvP las mejoras de entrenador no cuentan: ni más baúles, ni radar, ni suerte extra. Así no gana quien más ha invertido fuera de la partida.',
-     'In PvP, trainer upgrades do not apply: no extra chests, radar or luck. Spending outside the match does not decide the fight.']
+     'In PvP, trainer upgrades do not apply: no extra chests, radar or luck. Spending outside the match does not decide the fight.'],
+    ['Los primeros minutos son más llevaderos (ahora empiezas en la forma inicial): los salvajes salen más débiles y pegan menos al principio, la primera marea llega un poco más tarde y el primer jefe al minuto 4. Hacia el minuto 6 el ritmo es el de siempre.',
+     'The first minutes are more manageable (you now start in your first form): wild Pokémon are weaker and hit less at first, the first surge comes a bit later and the first boss at minute 4. By minute 6 the pace is the same as before.']
   ], fix: [
     ['En Mejoras, el botón de elegir movimientos vetados ya no aplasta el texto de Veto.',
      'In Upgrades, the button to pick banned moves no longer crushes Ban’s description.']

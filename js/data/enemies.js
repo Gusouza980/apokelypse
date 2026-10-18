@@ -42,7 +42,7 @@ G.Enemies = (() => {
 
   // Franjas de jefe: minuto en que salen, PV base y franja de BST.
   const BOSS_SLOTS = [
-    { at: 180, hp: 1400,  dmg: 34, xp: 220,  bst: [490, 545] },
+    { at: 240, hp: 1400,  dmg: 34, xp: 220,  bst: [490, 545] },
     { at: 360, hp: 3200,  dmg: 42, xp: 420,  bst: [520, 580] },
     { at: 540, hp: 5600,  dmg: 48, xp: 680,  bst: [540, 600] },
     { at: 720, hp: 9000,  dmg: 56, xp: 1000, bst: [580, 700] },
