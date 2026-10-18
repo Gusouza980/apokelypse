@@ -6,6 +6,14 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-18', title: ['Cuatro dificultades', 'Four difficulties'], new: [
+    ['Cuatro dificultades: Fácil (15 min, más rápido y más daño, menos tickets), Normal (30 min), Difícil (15 min ante Arceus y te lo quedas) y Endless. Ganas una para desbloquear la siguiente. El ranking es distinto en cada una.',
+     'Four difficulties: Easy (15 min, faster and stronger, fewer tickets), Normal (30 min), Hard (15 min against Arceus and you keep it) and Endless. Win one to unlock the next. Each has its own leaderboard.'],
+    ['En Endless eliges affixes (más salvajes, más rápidos, zonas más grandes…) y ves al momento cuántos tickets y Pokémonedas extra te dan.',
+     'In Endless you pick affixes (more wild Pokémon, faster, bigger zones…) and you see right away how many extra tickets and PokéCoins they give you.'],
+    ['Dos mejoras nuevas en cada Pokémon: Amplitud (+área de ataque) y Ráfaga (+proyectiles). En la partida salen como Extensión y Andanada.',
+     'Two new upgrades on each Pokémon: Amplitude (attack area) and Burst (extra projectiles). In a run they show up as Reach and Volley.']
+  ] },
   { d: '2026-10-17', title: ['Evolución en la partida', 'Evolution during the run'], new: [
     ['Mejoras de entrenador en Mejoras: valen con cualquier Pokémon. Suerte shiny, más tickets, más baúles, chance de 4 cartas o de elegir dos, y un cambio extra de cartas.',
      'Trainer upgrades in Upgrades: they apply with any Pokémon. Shiny luck, more tickets, more chests, a chance of 4 cards or picking two, and an extra card reroll.'],

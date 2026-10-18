@@ -169,8 +169,16 @@ G.RunUI = (() => {
 
   function showOver(r, onBack) {
     $('over-title').textContent = r.pvp ? (r.pvp.won ? '¡Has ganado!' : 'Has sido eliminado')
-      : r.dead ? 'Has caído…' : 'Run terminada';
+      : r.won ? '¡Has ganado!' : r.dead ? 'Has caído…' : 'Run terminada';
+    const winBits = [];
+    if (r.won && r.winInfo) {
+      if (r.winInfo.arceus) winBits.push('¡Has conseguido a Arceus!');
+      if (r.winInfo.unlocked) winBits.push(r.winInfo.unlocked + ' desbloqueado.');
+    }
+    const winLine = winBits.length
+      ? `<div style="grid-column:1/-1;text-align:center" class="gold">${winBits.join(' · ')}</div>` : '';
     $('over-stats').innerHTML = `
+      ${r.diff ? `<div style="grid-column:1/-1"><span>Dificultad</span><b>${r.diff}</b></div>` : ''}
       <div><span>Tiempo</span><b>${G.U.mmss(r.time)}</b></div>
       <div><span>Nivel</span><b>${r.level}</b></div>
       <div><span>Derrotados</span><b>${r.kills}</b></div>
@@ -185,6 +193,7 @@ G.RunUI = (() => {
         ${r.moves.map(m => `${G.Icons.html('move:' + m.id, 16)} ${m.name} Nv.${m.lvl}`).join(' · ') || '—'}</b></div>
       ${r.caught && r.caught.length ? `<div style="grid-column:1/-1" class="caught"><span>${G.Icons.html('shiny', 12)} Shinies conseguidos</span>
         <div class="caught-row" id="over-caught"></div></div>` : ''}
+      ${winLine}
       ${r.record ? '<div style="grid-column:1/-1;text-align:center" class="gold">¡Nuevo récord de tiempo!</div>' : ''}
       ${askSupport(r) ? `<div class="support-ask" id="over-ask" style="grid-column:1/-1">
         <button class="x" type="button" aria-label="Cerrar">×</button>

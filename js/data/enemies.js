@@ -133,8 +133,17 @@ G.Enemies = (() => {
     const kind = p => behaviorOf(p);
     // Primero el tipo de apoyo (a partes iguales) y luego el Pokémon.
     const kinds = SUPPORT.filter(k => all.some(p => kind(p) === k));
-    const sk = kinds.length ? kinds[Math.floor(Math.random() * kinds.length)] : null;
-    const pick = sk ? G.U.pickN(all.filter(p => kind(p) === sk), 1) : [];
+    const extra = G.Tiers ? G.Tiers.supportExtra() : 0;
+    const nSup = Math.min(kinds.length, 1 + extra);
+    const pick = [];
+    const usedK = new Set();
+    for (let i = 0; i < nSup; i++) {
+      const left = kinds.filter(k => !usedK.has(k));
+      if (!left.length) break;
+      const sk = left[Math.floor(Math.random() * left.length)];
+      usedK.add(sk);
+      pick.push(...G.U.pickN(all.filter(p => kind(p) === sk && !pick.includes(p)), 1));
+    }
     if (tier.from > 0) pick.push(...G.U.pickN(all.filter(p => !PLAIN.includes(kind(p)) && !SUPPORT.includes(kind(p))), 1));
     if (tier.from === 0) return pick.concat(G.U.pickN(all.filter(p => !pick.includes(p) && PLAIN.includes(kind(p))), tier.cast - pick.length));
     return pick.concat(G.U.pickN(all.filter(p => !pick.includes(p)), tier.cast - pick.length));
@@ -212,9 +221,11 @@ G.Enemies = (() => {
     for (const tier of cast) {
       if (t < tier.from) continue;
       const w = t - tier.from > 260 ? 3 : 10;       // los tramos viejos pierden peso
+      const sup = G.Tiers ? G.Tiers.supportExtra() : 0;
       for (const e of tier.list) {
         if (!ok(e)) continue;
-        for (let i = 0; i < w; i++) bag.push(e);
+        const n = w * (SUPPORT.includes(e.behavior) ? 1 + sup : 1);
+        for (let i = 0; i < n; i++) bag.push(e);
       }
     }
     if (bag.length) return bag;

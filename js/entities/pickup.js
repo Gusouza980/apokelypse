@@ -83,11 +83,11 @@ G.Pickups = (() => {
       push(orb('magnet', x - 24, y, 0));
       // Ticket ×10: siempre el legendario de la grieta; un jefe normal, 1 de cada 3 veces.
       // (Hasta el 12-10-2026 el legendario de la grieta daba siempre 2: salían demasiados.)
-      if (Math.random() < (legend ? LEGEND_T10 : BOSS_T10)) push(orb('ticket10', x, y - 20, 1));
+      if (Math.random() < (legend ? LEGEND_T10 : BOSS_T10) * (G.Tiers ? G.Tiers.ticketMul() : 1)) push(orb('ticket10', x, y - 20, 1));
       return;
     }
     push(orb(value >= 20 ? 'xpBig' : 'xp', x, y, value));
-    const ticketRate = TICKET_RATE * ((G.Trainer.run && G.Trainer.run.ticketMul) || 1);
+    const ticketRate = TICKET_RATE * ((G.Trainer.run && G.Trainer.run.ticketMul) || 1) * (G.Tiers ? G.Tiers.ticketMul() : 1);
     if (Math.random() < ticketRate) push(orb('ticket', x + G.U.rand(-6, 6), y, 1));
 
     // Drops ocasionales.

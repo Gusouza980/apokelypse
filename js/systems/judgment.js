@@ -29,7 +29,12 @@
  *   y en cada envío del anfitrión, ja: [x, y, animación, dirección] de Arceus.
  */
 G.Judgment = (() => {
-  const AT = 30 * 60;
+  const AT0 = 30 * 60;
+  function at() { return G.Tiers && !G.Tiers.hasJudgment() ? Infinity : AT0; }
+  function bossEvery() {
+    const n = G.Tiers ? G.Tiers.heatLv('juicio') : 0;
+    return Math.max(2.5, BOSS_EVERY / (1 + 0.15 * n));
+  }
   const ARENA_R = 24;                 // en tiles (la arena de la grieta: 11)
   const BOSS_EVERY = 5;               // sin tope: siguen saliendo mientras aguantes
   const TOUCH = 0.4;                  // vida que quita tocar a Arceus
@@ -210,17 +215,19 @@ G.Judgment = (() => {
     if (G.Coop.pvp) return;
     if (!phase) {
       sampleDps(dt);                        // (para la vida del primer legendario)
-      if (authority() && time >= AT && !G.Rift.inArena) start();
+      if (authority() && time >= at() && !G.Rift.inArena) start();
       return;
     }
     if (phase !== 'fight') return;
     arenaT += dt;
     A.touchCd -= dt; A.spin += dt;
+    const winAt = G.Tiers ? G.Tiers.winArena() : 0;
+    if (winAt && arenaT >= winAt && authority() && G.Game.win) { G.Game.win(); return; }
     if (authority()) {
       arceusTick(dt);
       keepInside();
       bossT -= dt;
-      if (bossT <= 0) { bossT = BOSS_EVERY; spawnBoss(); }
+      if (bossT <= 0) { bossT = bossEvery(); spawnBoss(); }
     } else netTick(dt);
     A.anim.update(dt);
     touch(pl);
@@ -244,7 +251,7 @@ G.Judgment = (() => {
     if (A.cast) { castTick(dt, tg); return; }
     if (!tg) { A.anim.loop('Idle'); return; }
     // Más lento que tú al principio; a los ~35 s ya te alcanza.
-    const k = Math.min(1.22, 0.74 + arenaT * 0.013);
+    const k = Math.min(1.22, 0.74 + arenaT * 0.013) * (1 + 0.08 * (G.Tiers ? G.Tiers.heatLv('juicio') : 0));
     const spd = Math.max(70, (tg.spd || 100) * k);
     const [dx, dy] = G.U.norm(tg.x - A.x, tg.y - A.y);
     A.x += dx * spd * dt; A.y += dy * spd * dt;
@@ -263,7 +270,7 @@ G.Judgment = (() => {
   function cast(id, tg) {
     A.last = id;
     const c = A.cast = { id, t: 0, wind: 0.7 };
-    const H = (o) => G.Hazards.add(Object.assign({ type: null, pure: true, dmg: 1, color: GOLD }, o));
+    const H = (o) => G.Hazards.add(Object.assign({ type: null, pure: true, dmg: 1, color: GOLD, boss: true }, o));
     if (id === 'rain') {
       // La Sentencia: pilares de luz sobre cada uno (más cuanto más dura).
       const n = 4 + Math.min(6, Math.floor(arenaT / 10));
@@ -692,13 +699,14 @@ G.Judgment = (() => {
   }
 
   return {
-    AT, reset, noteDmg, update, cineTick, skip, bossDown, drawable, drawAir, drawOverlay, onEvent, netState, netApply,
+    get AT() { return at(); }, reset, noteDmg, update, cineTick, skip, bossDown, drawable, drawAir, drawOverlay, onEvent, netState, netApply,
     get active() { return !!phase; },
     get cinematic() { return phase === 'cine'; },
     /** Lo que suena: nada en la animación hasta que aterriza. */
     get music() { return phase === 'cine' && ct < T_LAND ? null : 'judgment'; },
     /** Para el resumen de la partida: { time, bosses } o null. */
     summary() { return phase === 'fight' ? { time: arenaT, bosses: downs } : null; },
+    get arenaT() { return arenaT; },
     /** Para pruebas: vida del primer legendario y daño medido. */
     get debug() { return { base, single: singleDps(), samples: samples.length }; },
     /** Para pruebas: la Sentencia ya. */

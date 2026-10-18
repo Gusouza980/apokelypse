@@ -17,6 +17,13 @@ G.Hazards = (() => {
   /** h: { kind, x, y, r | angle, len, w, delay, dmg, type, color, pct?, pure?, vis? } */
   function add(h, fromNet = false) {
     const o = Object.assign({ t: 0, hit: false, end: 0.3 }, h);
+    if (!fromNet && o.boss && G.Tiers) {
+      const z = G.Tiers.zoneMul();
+      if (z !== 1) {
+        if (o.r) o.r *= z;
+        if (o.w) o.w *= z;
+      }
+    }
     list.push(o);
     if (!fromNet && (G.Coop.isHost || (G.Watch && G.Watch.hosting))) {
       G.Coop.broadcast(['hz', { kind: o.kind, x: Math.round(o.x), y: Math.round(o.y), r: o.r, angle: o.angle, len: o.len, w: o.w,

@@ -54,10 +54,11 @@ G.ModUI = (() => {
   /** "s_w2026-42" -> "Solo · Semana" */
   function boardName(b) {
     const [m, p] = b.split('_');
-    const mode = m === 'g' ? 'Grupo' : 'Solo';
+    const mode = m.charAt(0) === 'g' ? 'Grupo' : 'Solo';
+    const d = G.Tiers && G.Tiers.LIST[m.slice(1) | 0];
     const per = p.startsWith('d') ? 'Hoy' : p.startsWith('w') ? 'Semana' : p.startsWith('m') ? 'Mes' : 'Histórico';
     const dex = (b.match(/_p(\d+)$/) || [])[1];
-    return mode + ' · ' + per + (dex && G.DEX_BY[dex] ? ' · sólo ' + G.DEX_BY[dex].name : '');
+    return mode + (d ? ' · ' + d.name : '') + ' · ' + per + (dex && G.DEX_BY[dex] ? ' · sólo ' + G.DEX_BY[dex].name : '');
   }
   // Con la Sentencia de Arceus (minuto 30) casi nadie pasa de ~32-33 min.
   const SUSPECT_T = 33 * 60;
@@ -68,7 +69,7 @@ G.ModUI = (() => {
     for (const g of groups) {
       const row = document.createElement('div');
       row.className = 'rk-row mod-row rep';
-      const mode = g.board.startsWith('g_') ? 'g' : 's';
+      const mode = g.board.charAt(0) === 'g' ? 'g' : 's';
       // Lo que se ve de la marca ahora en su tabla (nivel, derrotados, Pokémon).
       const info = await G.Ranking.entryInfo(g.board, g.e).catch(() => null);
       const t = info ? info.t : g.t;

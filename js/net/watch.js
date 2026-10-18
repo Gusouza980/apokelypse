@@ -77,7 +77,7 @@ G.Watch = (() => {
     const m = (g.find && g.find(x => x.kind === 'orbit')) || g[0];
     return [r1(pl.x), r1(pl.y), r2(pl.moveAngle), pl.walking ? 1 : 0, r1(pl.hp), r1(pl.maxHp),
             pl.dead ? 1 : 0, m ? m.id : '', m ? m.lvl : 1, r1(pl.magnet), r2(pl.aim), r2(pl.xpMul),
-            0, 0, 0, pl.dex];
+            0, 0, 0, pl.dex, r2(pl.radiusMul || 1), pl.countAdd | 0];
   }
 
   function enemyList(near) {

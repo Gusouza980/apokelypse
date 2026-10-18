@@ -7,15 +7,12 @@
  *   lb/{tabla}/e/{id}  la marca de cada jugador o equipo (la que sirve para
  *                      calcular tu puesto si no estás en el top 50)
  *
- *   tabla = modo + periodo:
- *     s_d20261008   solitario, hoy            g_...   en grupo
- *     s_w2026-41    semana ISO                s_m202610  mes
- *     s_all2        histórico   (la tabla anual se quitó el 2026-10-10)
- *     s_all2_p25    histórico sólo con Pikachu (el filtro por Pokémon sólo
- *                   existe en el histórico: así cada partida escribe la mitad)
- *                   (all2 desde la Sentencia de Arceus: con el final en el
- *                    minuto 30, el histórico empezó de cero; las tablas viejas
- *                    s_all y s_all_pN se quedan en el servidor sin usarse)
+ *   tabla = modo + periodo (el modo lleva la dificultad 0–3: s0 Fácil … s3 Endless):
+ *     s0_d20261008  solitario Fácil, hoy      g2_...  grupo Difícil
+ *     s1_w2026-41   semana ISO                s2_m202610  mes
+ *     s3_all2       histórico Endless
+ *     s0_all2_p25   histórico Fácil sólo con Pikachu
+ *                   (las tablas viejas s_all2 sin número se quedan sin usarse)
  *   id = tu uid (solitario) o los uid del equipo ordenados y unidos con "_".
  *
  * Ahorros:
@@ -87,6 +84,7 @@ G.Ranking = (() => {
   function board(mode, period, dex) {
     return mode + '_' + boardIds()[period] + (dex && period === 'a' ? '_p' + dex : '');
   }
+  const isSolo = m => m.charAt(0) === 's';
 
   const col = b => fbx().fs.collection('lb').doc(b).collection('e');
   const sumRef = b => fbx().fs.collection('lbs').doc(b);
@@ -243,7 +241,7 @@ G.Ranking = (() => {
           if (topOnly && !entered) { known[key] = entry.t; return; }
         }
         known[key] = entry.t;
-        if (b.startsWith('g_')) known[b + ':*'] = Math.max(known[b + ':*'] || 0, entry.t);
+        if (/^g\d_/.test(b)) known[b + ':*'] = Math.max(known[b + ':*'] || 0, entry.t);
         mem.delete('r:' + b); try { localStorage.removeItem('ps.rk.c.r:' + b); } catch (e) { /* nada */ }
         if (period && period !== 'p' && !better.includes(period)) better.push(period);
       } catch (e) { console.warn('[Ranking] no se pudo guardar en', b, e.code || e.message); }
@@ -264,9 +262,10 @@ G.Ranking = (() => {
     const fb = fbx();
     if (!fb || !G.Social.me || r.t < MIN_T) return [];
     const ids = boardIds();
+    const d = r.tier == null ? 0 : r.tier;
     const entry = { t: r.t, uids: [fb.uid], names: [G.Social.me.name], dex: [r.dex], shiny: [!!r.shiny], lv: r.lv, kills: r.kills };
-    const boards = PERIODS.map(([p]) => ['s_' + ids[p], p]);
-    boards.push(['s_' + ALL + '_p' + r.dex, 'p']);
+    const boards = PERIODS.map(([p]) => ['s' + d + '_' + ids[p], p]);
+    boards.push(['s' + d + '_' + ALL + '_p' + r.dex, 'p']);
     const better = await store(boards, fb.uid, entry);
     announce(better);
     return better;
@@ -282,8 +281,9 @@ G.Ranking = (() => {
     const entry = { t: r.t, uids: ms.map(m => m.uid), names: ms.map(m => m.name), dex: ms.map(m => m.dex),
                     shiny: ms.map(m => !!m.shiny), lv: r.lv, kills: r.kills };
     const ids = boardIds();
-    const boards = PERIODS.map(([p]) => ['g_' + ids[p], p]);
-    for (const d of new Set(entry.dex)) boards.push(['g_' + ALL + '_p' + d, 'p']);
+    const t = r.tier == null ? 0 : r.tier;
+    const boards = PERIODS.map(([p]) => ['g' + t + '_' + ids[p], p]);
+    for (const dex of new Set(entry.dex)) boards.push(['g' + t + '_' + ALL + '_p' + dex, 'p']);
     const better = await store(boards, id, entry);
     announce(better);
     return better;
@@ -325,7 +325,7 @@ G.Ranking = (() => {
     const ck = 'f:' + b + ':' + circle.slice().sort().join(',');
     let extra = cacheGet(ck);
     if (extra === undefined) {
-      if (mode === 's') {
+      if (isSolo(mode)) {
         const missing = circle.filter(u => !inTop.some(r => r.id === u));
         const docs = await Promise.all(missing.map(u => col(b).doc(u).get().catch(() => null)));
         extra = docs.filter(d => d && d.exists).map(d => rowOf(d.id, d.data()));
@@ -354,10 +354,10 @@ G.Ranking = (() => {
     const c = cacheGet(ck);
     if (c !== undefined) return c;
     // Si este navegador ya sabe que no tienes marca en esta tabla, no se mira.
-    const kb = bests(), mk = b + ':' + (mode === 's' ? fb.uid : '*');
+    const kb = bests(), mk = b + ':' + (isSolo(mode) ? fb.uid : '*');
     if (kb[mk] === 0) { cacheSet(ck, null); return null; }
     let mine = null;
-    if (mode === 's') {
+    if (isSolo(mode)) {
       const d = await col(b).doc(fb.uid).get();
       if (d.exists) mine = rowOf(d.id, d.data());
     } else {
@@ -406,7 +406,7 @@ G.Ranking = (() => {
     if (!fb) return;
     const ids = boardIds();
     const boards = new Set();
-    for (const m of ['s', 'g']) for (const [p] of PERIODS) boards.add(m + '_' + ids[p]);
+    for (const m of ['s', 'g']) for (const t of [0, 1, 2, 3]) for (const [p] of PERIODS) boards.add(m + t + '_' + ids[p]);
     for (const k of Object.keys(bests())) boards.add(k.split(':')[0]);
     await Promise.all([...boards].map(b => fb.fs.runTransaction(async tx => {
       const s = await tx.get(sumRef(b));
@@ -482,8 +482,12 @@ G.Ranking = (() => {
   /** Admin: quita la marca de un jugador o equipo de todas las tablas de ahora (y de `also`). */
   async function removeEverywhere(e, mode, dexes = [], also = null) {
     const ids = boardIds();
-    const boards = new Set(PERIODS.map(([p]) => mode + '_' + ids[p]));
-    for (const d of dexes) boards.add(mode + '_' + ALL + '_p' + d);
+    const boards = new Set();
+    const modes = /^[sg]\d$/.test(mode) ? [mode] : [0, 1, 2, 3].map(t => (mode || 's').charAt(0) + t);
+    for (const m of modes) {
+      for (const [p] of PERIODS) boards.add(m + '_' + ids[p]);
+      for (const d of dexes) boards.add(m + '_' + ALL + '_p' + d);
+    }
     if (also) boards.add(also);
     await Promise.all([...boards].map(b => removeEntry(b, e)));
   }
@@ -516,8 +520,8 @@ G.Ranking = (() => {
       mem.delete('s:' + d.id); try { localStorage.removeItem('ps.rk.c.s:' + d.id); } catch (e) { /* nada */ }
     }
     // Las marcas del histórico que no están en el top 50 (sirven para el puesto exacto).
-    for (const b of ['s_' + ALL, 'g_' + ALL]) {
-      const q = await col(b).where('t', '>', maxT).get();
+    for (const m of ['s', 'g']) for (const t of [0, 1, 2, 3]) {
+      const q = await col(m + t + '_' + ALL).where('t', '>', maxT).get();
       await Promise.all(q.docs.map(e => e.ref.delete().catch(() => {})));
       rows += q.size;
     }

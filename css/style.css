@@ -59,7 +59,7 @@ input { font: inherit; }
 .scr.hidden { display: none; }
 /* Pantallas que se abren con la barra superior a la vista: empiezan debajo de ella. */
 @media (min-height: 521px) {
-  #scr-goals, #scr-dex, #scr-upgrades, #scr-gacha, #scr-friends, #scr-rank, #scr-lobby, #scr-profile { padding-top: 66px; }
+  #scr-goals, #scr-dex, #scr-upgrades, #scr-gacha, #scr-friends, #scr-rank, #scr-lobby, #scr-profile, #scr-diff { padding-top: 66px; }
 }
 .scr.dim { background: radial-gradient(circle at 50% 40%, rgba(10,20,50,.55), rgba(3,6,16,.88)); }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -885,4 +885,41 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
   /* El botón de elegir, pegado abajo de la ficha: se ve aunque la ficha no quepa. */
   #dex-detail .btn { position: sticky; bottom: 0; order: 9; margin-top: auto; padding: 8px 6px; font-size: 15px;
     box-shadow: 0 -6px 10px rgba(5,10,25,.6); }
+}
+
+/* ---------- dificultad ---------- */
+.diff-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 10px 0 8px; }
+.diff-card {
+  appearance: none; text-align: center; cursor: pointer;
+  padding: 12px 8px; min-height: 70px; border-radius: 10px;
+  background: rgba(0,0,0,.28); border: 3px solid rgba(244,248,255,.35);
+  color: inherit; font: inherit;
+}
+.diff-card b { display: block; font-size: 20px; line-height: 1.2; }
+.diff-card small { color: var(--gold); font-size: 13px; }
+.diff-card.on { border-color: var(--gold); background: rgba(255,210,63,.16); box-shadow: inset 0 0 0 1px var(--gold); }
+.diff-card.locked { opacity: .5; cursor: not-allowed; }
+.diff-card.locked small { color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 4px; }
+.diff-card.locked small canvas { opacity: .9; }
+.diff-detail { font-size: 14px; margin: 0 0 10px; }
+.diff-detail p { margin: 0 0 6px; color: var(--muted); }
+.diff-detail ul { margin: 0; padding-left: 18px; }
+.heat-list { display: flex; flex-direction: column; gap: 8px; max-height: 28vh; overflow: auto; }
+.heat-row { display: grid; grid-template-columns: 24px 1fr auto auto; gap: 8px; align-items: center; }
+.heat-txt { min-width: 0; }
+.heat-txt b { display: block; font-size: 15px; }
+.heat-txt small { color: var(--muted); font-size: 12px; }
+.heat-lv { min-width: 1.4em; text-align: center; font-weight: 700; }
+.heat-reward {
+  margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+  background: rgba(255,210,63,.12); border: 2px solid var(--gold); text-align: center;
+}
+.heat-reward small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+@media (max-height: 520px) {
+  .diff-cards { gap: 6px; }
+  .diff-card { padding: 8px 4px; }
+  .diff-card b { font-size: 15px; }
+  .diff-detail { font-size: 12px; }
+  .heat-list { max-height: 22vh; }
+  .heat-txt small { display: none; }
 }

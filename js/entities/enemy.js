@@ -34,10 +34,14 @@
       this.r = G.Sprites.bodyRadius(def.dex, this.scale);
       this.bodyH = G.Sprites.bodyHeight(def.dex, this.scale);
 
-      this.maxHp = Math.round(def.hp * sc.hp);
+      const host = !G.Coop.active || G.Coop.isHost;
+      const kHp = host && G.Tiers ? G.Tiers.enemyHpMul() : 1;
+      const kSp = host && G.Tiers ? G.Tiers.enemySpdMul() : 1;
+      const kDg = host && G.Tiers ? G.Tiers.enemyDmgMul() : 1;
+      this.maxHp = Math.round(def.hp * sc.hp * kHp);
       this.hp = this.maxHp;
-      this.spd = def.spd * sc.spd;
-      this.dmg = def.dmg * sc.dmg;
+      this.spd = def.spd * sc.spd * kSp;
+      this.dmg = def.dmg * sc.dmg * kDg;
       this.xp = def.xp;
       this.behavior = def.behavior;
 
@@ -476,18 +480,18 @@
       switch (id) {
         case 'slam':       // pisotón: onda alrededor
           c.wind = 0.85 * f;
-          G.Hazards.add({ kind: 'zone', x: this.x, y: this.y, r: 96 + this.r, delay: c.wind, dmg: this.dmg * 1.3, type, color: col });
+          G.Hazards.add({ kind: 'zone', x: this.x, y: this.y, r: 96 + this.r, delay: c.wind, dmg: this.dmg * 1.3, type, color: col, boss: true });
           this.anim.play('Charge', { speed: 1.2 });
           break;
         case 'dash':       // embestida en línea recta
           c.wind = 0.75 * f; c.len = 330; c.dur = 0.32;
           G.Hazards.add({ kind: 'beam', x: this.x, y: this.y, angle: ang, len: c.len + this.r, w: this.r * 2 + 16,
-                          delay: c.wind + c.dur, dmg: this.dmg * 1.2, type, color: col });
+                          delay: c.wind + c.dur, dmg: this.dmg * 1.2, type, color: col, boss: true });
           this.anim.play('Charge', { speed: 1.3 });
           break;
         case 'leap':       // salto y caída sobre ti
           this.jump = { sx: this.x, sy: this.y, tx: pl.x, ty: pl.y, t: -0.5 * f, dur: 0.65 };
-          G.Hazards.add({ kind: 'zone', x: pl.x, y: pl.y, r: 82, delay: 0.5 * f + 0.65, dmg: this.dmg * 1.25, type, color: col });
+          G.Hazards.add({ kind: 'zone', x: pl.x, y: pl.y, r: 82, delay: 0.5 * f + 0.65, dmg: this.dmg * 1.25, type, color: col, boss: true });
           this.anim.play('Charge', { speed: 1.4 });
           ai.cast = null; ai.cd = G.U.rand(1.4, 2) + 0.6;
           break;
@@ -496,7 +500,7 @@
           for (let i = 0; i < n; i++) {
             const a = i ? Math.random() * 6.2832 : 0, d = i ? G.U.rand(40, 120) : 0;
             G.Hazards.add({ kind: 'zone', x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d * 0.8, r: 50,
-                            delay: 1.05 + i * 0.12, dmg: this.shotDmg() * 1.15, type, color: col });
+                            delay: 1.05 + i * 0.12, dmg: this.shotDmg() * 1.15, type, color: col, boss: true });
           }
           c.wind = 0.5; this.anim.play('Shoot');
           break;
@@ -505,7 +509,7 @@
           const n = ai.fury ? 5 : 3, sp = ai.fury ? 0.42 : 0.5;
           for (let i = 0; i < n; i++) {
             G.Hazards.add({ kind: 'beam', x: this.x, y: this.y, angle: ang + (i - (n - 1) / 2) * sp, len: 400, w: 26,
-                            delay: 1.0, dmg: this.shotDmg() * 1.2, type, color: col });
+                            delay: 1.0, dmg: this.shotDmg() * 1.2, type, color: col, boss: true });
           }
           c.wind = 1.0; c.after = 0.25; this.anim.play('Charge', { speed: 1.1 });
           break;
@@ -553,7 +557,7 @@
 
     /** Disparo normal de enemigo (uno, o varios en abanico). */
     shoot(ax, ay, spread = 0, n = 1, k = 1) {
-      const sp = 190, type = this.atkType;
+      const sp = 190 * (G.Tiers ? G.Tiers.shotSpdMul() : 1), type = this.atkType;
       const base = Math.atan2(ay, ax);
       for (let i = 0; i < n; i++) {
         const a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);

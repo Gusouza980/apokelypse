@@ -21,6 +21,8 @@ G.Game = (() => {
   let pl = null;
   let caught = [];          // shinies conseguidos en esta run
   let biome = -1, runSeed = 1;
+  let won = false;          // victoria por tiempo / Sentencia (no por muerte)
+  let winInfo = null;       // { unlocked, arceus } al ganar
 
   const st = { get time() { return time; } };
 
@@ -86,7 +88,7 @@ G.Game = (() => {
 
   /** @param coop  { seed, host, members } para una partida en grupo */
   function startRun(coop = null) {
-    holdBy = []; awayBy = null; pvpOver = null;
+    holdBy = []; awayBy = null; pvpOver = null; won = false; winInfo = null;
     const save = G.DB.save;
     if (G.Evo && save.partner && !G.Evo.isRoot(save.partner)) {
       const root = G.DEX_BY[G.Evo.rootOf(save.partner)];
@@ -95,6 +97,8 @@ G.Game = (() => {
     const mon = G.DEX_BY[save.partner];
     const perks = G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
     G.Trainer.run = G.Trainer.snapshot(coop);
+    G.Tiers.begin(coop && coop.pvp ? -1 : (coop && coop.tier != null ? coop.tier : G.Tiers.picked),
+                  coop && coop.heat);
 
     G.UI.hideAll();
     G.UI.chrome(false);
@@ -118,6 +122,9 @@ G.Game = (() => {
     runReal = performance.now(); tampered = false;
 
     pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));
+    pl.spdMul *= G.Tiers.spdMul();
+    pl.atkMul *= G.Tiers.atkMul();
+    pl.xpMul *= G.Tiers.xpMul();
     banked = { t1: 0, t10: 0 };
     caught = [];
     // Atajos: movimientos con hueco fijo (save.pbind[dex] = [id del 1, id del 2, ...]),
@@ -246,6 +253,7 @@ G.Game = (() => {
       if (d && d.t) time = d.t;
       if (d && d.why === 'host') G.UI.toast('El anfitrión ha terminado la partida', 3200);
       if (d && d.pvp) pvpOver = { won: d.win === (pl && pl.uid) };
+      if (d && d.why === 'win') { won = true; endRun(false); return; }
       endRun(!(d && d.why === 'host') && !(pvpOver && pvpOver.won));
     },
     lost(msg) { G.UI.toast(msg, 3600); endRun(false); },
@@ -304,6 +312,14 @@ G.Game = (() => {
     G.Audio.sfx('shinyGet');
   };
 
+  function winRun() {
+    if (state === 'over' || !pl || won) return;
+    won = true;
+    G.Spawner.say('¡Victoria!', 3, true);
+    if (G.Coop.active && G.Coop.isHost) G.Coop.over(Object.assign(summary(), { why: 'win' }));
+    endRun(false);
+  }
+
   function endRun(dead = true) {
     G.Trainer.run = null;
     if (state === 'over' || !pl) return;
@@ -317,7 +333,7 @@ G.Game = (() => {
     G.Audio.music(null);
     G.Audio.sfx(dead ? 'gameover' : 'back');
     const save = G.DB.save;
-    const mul = pl.coinMul;
+    const mul = pl.coinMul * G.Tiers.goldMul();
     const parts = {
       tiempo: Math.floor(time / 5),
       derrotados: Math.floor(pl.kills * 0.25),
@@ -325,6 +341,7 @@ G.Game = (() => {
       recogidas: pl.coins
     };
     const coins = Math.round((parts.tiempo + parts.derrotados + parts.jefes + parts.recogidas) * mul);
+    if (won) winInfo = G.Tiers.onWin();
     const record = time > save.stats.bestTime;
 
     save.coins += coins;
@@ -349,17 +366,19 @@ G.Game = (() => {
     const mark = { t: Math.floor(time), lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
     const ok = clean() && !pvpOver;
-    const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny }))
-               : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team })) : null;
+    const tier = (G.Tiers.run && G.Tiers.run.id >= 0) ? G.Tiers.run.id : 0;
+    const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny, tier }))
+               : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team, tier })) : null;
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
 
     G.RunUI.showOver({
-      dead, time, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
-      pvp: pvpOver,
+      dead, won, winInfo, time, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
+      pvp: pvpOver, diff: G.Tiers.name(),
       moves: pl.moves, caught,
       breakdown: Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') +
                  (mul > 1 ? ` · ×${mul.toFixed(2)} Fortuna` : '')
     }, () => { pl = null; G.Flow.afterRun(); });
+    G.Tiers.end();
   }
 
   /*
@@ -587,7 +606,7 @@ G.Game = (() => {
     }
     if (state === 'ui') {
       // Esc en una subpantalla del menú vuelve al menú.
-      if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals'].some(G.UI.isOpen)
+      if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals', 'scr-diff'].some(G.UI.isOpen)
           && document.getElementById('pull-fx').classList.contains('hidden')) G.MenuUI.open();
       return;
     }
@@ -738,6 +757,8 @@ G.Game = (() => {
     if (!coop || G.Coop.isHost || G.Coop.pvp) maybeLevelUp();
     if (pl.bonds > 0) offerBond(true);
     if (G.Coop.isHost) checkAllDown(dt);
+    const cap = G.Tiers.cap();
+    if ((!coop || G.Coop.isHost) && cap && time >= cap && !pl.dead && !G.Rift.inArena && !G.Judgment.active) winRun();
   }
 
   /** Caído en grupo: un compañero a tu lado te va levantando. */
@@ -1044,7 +1065,7 @@ G.Game = (() => {
   })();
 
   return {
-    init, startRun, everyone, levelXp, flash, offerBond,
+    init, startRun, everyone, levelXp, flash, offerBond, win: winRun,
     /** Para pruebas: salta el reloj de la run. */
     debugTime(t) { tampered = true; time = t; },
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */
@@ -1068,7 +1089,7 @@ G.Game = (() => {
 G.Flow = {
   boot() {
     G.UI.initChrome();
-    G.LoginUI.init(); G.TestUI.init(); G.MenuUI.init(); G.GachaUI.init();
+    G.LoginUI.init(); G.TestUI.init(); G.MenuUI.init(); G.DiffUI.init(); G.GachaUI.init();
     G.SocialUI.init(); G.RankingUI.init(); G.ModUI.init(); G.GoalsUI.init(); G.ProfileUI.init(); G.SettingsUI.init(); G.SupportUI.init(); G.NewsUI.init(); G.Updater.init();
     // Tu nombre arriba a la derecha abre tu perfil.
     document.getElementById('user-pill').onclick = () => G.GoalsUI.open('profile');

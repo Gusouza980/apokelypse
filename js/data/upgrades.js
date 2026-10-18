@@ -17,7 +17,9 @@ G.Upgrades = (() => {
     { id: 'reroll', icon: 'up', name: 'Cambio de cartas', unit: '+1 cambio de cartas de nivel por run', max: 5, base: 150, grow: 1.6 },
     { id: 'ban',    icon: 'ban', name: 'Veto',           unit: 'Bloquea 1 movimiento: no te sale en las cartas', max: 3, base: 300, grow: 1.9 },
     { id: 'dotdmg', icon: 'flame', name: 'Toxinas',      unit: '+6% daño de quemadura y veneno', max: 8, base: 90,  grow: 1.4 },
-    { id: 'dotcd',  icon: 'drop', name: 'Contagio',      unit: '-5% entre ticks de quemadura y veneno', max: 6, base: 100, grow: 1.42 }
+    { id: 'dotcd',  icon: 'drop', name: 'Contagio',      unit: '-5% entre ticks de quemadura y veneno', max: 6, base: 100, grow: 1.42 },
+    { id: 'area',   icon: 'area', name: 'Amplitud',     unit: '+5% área de ataque', max: 8, base: 90,  grow: 1.4 },
+    { id: 'shots',  icon: 'shots', name: 'Ráfaga',      unit: '+1 proyectil',       max: 3, base: 200, grow: 1.55 }
   ];
   const BY = {};
   for (const u of LIST) BY[u.id] = u;
@@ -65,7 +67,9 @@ G.Upgrades = (() => {
       rerolls: L('reroll'),
       bans: L('ban'),
       dotDmgMul: 1 + L('dotdmg') * 0.06,
-      dotCdMul: 1 - L('dotcd') * 0.05
+      dotCdMul: 1 - L('dotcd') * 0.05,
+      radiusMul: 1 + L('area') * 0.05,
+      countAdd: L('shots')
     };
   }
 

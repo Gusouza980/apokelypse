@@ -30,6 +30,9 @@ G.Icons = (() => {
       '.kk.........', '.kwkkkkkk...', '.kwkrrrrrk..', '.kwkrrrrrrk.', '.kwkrrrrrk..', '.kwkrrrrk...',
       '.kwkkkkk....', '.kwk........', '.kwk........', '.kwk........', 'kkwkk.......', 'kkkkk.......'] },
     // Prohibido (Veto: movimiento bloqueado).
+    lock: { pal: { y: '#ffd23f', o: '#c08a10', w: '#fff3b0' }, rows: [
+      '............', '....kkkk....', '...kyyyyk...', '...ky..yk...', '...ky..yk...', '..kkyyyykkk.',
+      '.kyyyyyyyyk.', '.kyyyyywwyk.', '.kyyyyyyyyk.', '.kyyyyyyyyk.', '.koooooooook.', '..kkkkkkkk..'] },
     ban: { pal: { r: '#ff5f6d' }, rows: [
       '...kkkkkk...', '..krrrrrrk..', '.krrkkkkrrk.', 'krrk..krrrrk', 'krk..krrkkrk', 'krk.krrk.krk',
       'krkkrrk..krk', 'krrrrk..krrk', '.krrkkkkrrk.', '..krrrrrrk..', '...kkkkkk...', '............'] },
@@ -82,6 +85,12 @@ G.Icons = (() => {
     flame: { pal: { r: '#ff7b3d', o: '#ffd23f', w: '#fff4b0' }, rows: [
       '......kk....', '.....krk....', '.....krk....', '....krrrk...', '...krrorrk..', '...krworrk..',
       '..krrworrk..', '..krrworrk..', '...krrorrk..', '...krrrrk...', '....krrk....', '.....kk.....'] },
+    area: { pal: { c: '#7fc8ff', d: '#3a7ec0', w: '#e6f4ff' }, rows: [
+      '............', '....kkkk....', '..kkcccckk..', '.kcwcccccdk.', '.kcwwccwwdk.', 'kcw......wdk',
+      'kcw......wdk', '.kcwwccwwdk.', '.kcdcccccdk.', '..kkddddkk..', '....kkkk....', '............'] },
+    shots: { pal: { y: '#ffd23f', o: '#c08a10', w: '#fff4b0' }, rows: [
+      '............', 'kk..........', 'kyk.kk......', 'kok.kyk.kk..', '.kk.kok.kyk.', '....kk..kok.',
+      '........kk..', '..kk........', '.kyk.kk.....', '.kok.kyk....', '..kk.kok....', '......kk....'] },
     drop: { pal: { p: '#d47cf0', q: '#8a3fd0', w: '#f0d8ff' }, rows: [
       '............', '.....kk.....', '....kpwk....', '....kpwk....', '...kpwppk...', '...kpwppk...',
       '..kppwpppk..', '..kpppppqk..', '..kpppppqk..', '...kpppqk...', '....kkkk....', '............'] },

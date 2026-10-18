@@ -121,16 +121,14 @@ service cloud.firestore {
 
     // Una entrada sólo se puede mejorar, nunca empeorar. Anti-trampas:
     //   - no puede durar más que el tiempo real desde que empezó tu partida
-    //     (runs/{uid}), con 30 s de margen; ni más de 1 h (la Sentencia de
-    //     Arceus acaba las partidas hacia el minuto 31-32; 1 h por si alguien
-    //     muy bueno aguanta mucho más)
+    //     (runs/{uid}), con 30 s de margen; ni más de 4 h (Endless)
     //   - nivel y derrotados con margen de sobra (un grupo de 4 muy bueno)
     //   - la cuenta no puede estar baneada por el admin (saves/{uid}.ban)
     function validEntry(board, id) {
       let d = request.resource.data;
       let run = get(/databases/$(database)/documents/runs/$(me())).data;
       return d.keys().hasOnly(['t', 'uids', 'names', 'dex', 'shiny', 'lv', 'kills', 'at'])
-        && d.t is int && d.t > 0 && d.t <= 3600
+        && d.t is int && d.t > 0 && d.t <= 14400
         && d.t <= (request.time - run.startedAt).seconds() + 30
         && d.lv is int && d.lv >= 1 && d.lv <= 10 + d.t / 4
         && d.kills is int && d.kills >= 0 && d.kills <= 100 + d.t * 12
@@ -140,7 +138,7 @@ service cloud.firestore {
         && d.dex is list && d.dex.size() == d.uids.size()
         && d.shiny is list && d.shiny.size() == d.uids.size()
         && d.at == request.time
-        && (board.matches('s_.*')
+        && (board.matches('s[0-3]_.*')
               ? (d.uids.size() == 1 && id == me())
               : (d.uids.size() >= 2 && d.uids.size() <= 4 && id == d.uids.join('_')))
         && (resource == null || d.t > resource.data.t);

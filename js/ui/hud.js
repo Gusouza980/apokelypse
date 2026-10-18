@@ -4,6 +4,15 @@
 G.HUD = (() => {
   const F = (w, s) => `${w} ${s}px Pixelify,"Segoe UI",system-ui,sans-serif`;
 
+  function clockText(st) {
+    if (G.Coop.pvp && !G.Coop.pvpArena) return 'ARENA · ' + G.U.mmss(Math.max(0, G.Coop.AT - st.time));
+    const winAt = G.Tiers && G.Tiers.winArena();
+    if (winAt && G.Judgment && G.Judgment.active && !G.Judgment.cinematic)
+      return G.U.mmss(G.Judgment.arenaT) + ' / ' + G.U.mmss(winAt);
+    const cap = G.Tiers && G.Tiers.cap();
+    return cap ? G.U.mmss(st.time) + ' / ' + G.U.mmss(cap) : G.U.mmss(st.time);
+  }
+
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -87,12 +96,11 @@ G.HUD = (() => {
     ctx.textAlign = 'center';
     ctx.font = F(800, 26);
     ctx.fillStyle = 'rgba(255,255,255,.95)';
-    ctx.fillText(G.Coop.pvp && !G.Coop.pvpArena
-      ? ('ARENA · ' + G.U.mmss(Math.max(0, G.Coop.AT - st.time)))
-      : G.U.mmss(st.time), w / 2, 42);
+    ctx.fillText(clockText(st), w / 2, 42);
     ctx.font = F(600, 10);
     ctx.fillStyle = '#8fa3c4';
-    ctx.fillText(G.World.biomeName().toUpperCase() + '  ·  ' + pl.kills + ' DERROTADOS  ·  ' + pl.coins + ' MONEDAS', w / 2, 58);
+    const diff = G.Tiers && G.Tiers.name();
+    ctx.fillText((diff ? diff.toUpperCase() + '  ·  ' : '') + G.World.biomeName().toUpperCase() + '  ·  ' + pl.kills + ' DERROTADOS  ·  ' + pl.coins + ' MONEDAS', w / 2, 58);
 
     // ---------- clima (arriba a la derecha) ----------
     const wx = G.Weather.current;

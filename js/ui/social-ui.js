@@ -165,6 +165,7 @@
 
   G.LobbyUI = (() => {
     let membersKey = '';
+    let diffHost = null;
 
     function init() {
       $('lobby-leave').onclick = async () => {
@@ -204,6 +205,7 @@
       G.Social.refreshPresence();
       G.UI.show('scr-lobby', true);
       membersKey = '';
+      diffHost = null;
       render();
     }
 
@@ -233,6 +235,14 @@
         ? 'PvP: 15 min en el mapa (experiencia y botín personales, sin revivir). Luego arena: el último en pie gana. Las mejoras de entrenador no cuentan.'
         : 'Cooperativo: sobrevivís juntos, os revive un compañero y compartís la experiencia.';
       note.classList.toggle('hidden', !room.isHost && !pvp);
+
+      const dbox = $('lobby-diff');
+      dbox.classList.toggle('hidden', pvp);
+      if (pvp) diffHost = null;
+      else if (diffHost !== room.isHost) {
+        diffHost = room.isHost;
+        G.DiffUI.fillLobby(dbox, room.isHost);
+      }
 
       // Las tarjetas sólo se rehacen si cambian los miembros (los sprites no parpadean).
       const key = ms.map(m => m.uid + ':' + m.dex + ':' + (m.shiny ? 1 : 0)).join('|');
@@ -300,6 +310,8 @@
         k: 'start', seed: Math.floor(Math.random() * 1e6), host: room.host,
         chestMul: room.mode === 'pvp' ? 1 : G.Trainer.current().chestMul,
         pvp: room.mode === 'pvp',
+        tier: room.mode === 'pvp' ? -1 : G.Tiers.picked,
+        heat: room.mode === 'pvp' || G.Tiers.picked !== 3 ? {} : G.Tiers.heatOf(),
         members: room.members.map(m => ({ uid: m.uid, name: m.name, dex: m.dex, shiny: !!m.shiny }))
       };
       G.Social.setOpen(false);

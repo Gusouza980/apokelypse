@@ -29,6 +29,8 @@ G.Player = class Player {
     this.coinMul = perks.coinMul || 1;
     this.dotDmgMul = perks.dotDmgMul || 1;
     this.dotCdMul = perks.dotCdMul == null ? 1 : perks.dotCdMul;
+    this.radiusMul = perks.radiusMul || 1;
+    this.countAdd = perks.countAdd || 0;
 
     const st = G.U.playStats(mon, this.shinyWanted);
     this.maxHp = st.hp + (perks.hp || 0);
@@ -444,7 +446,7 @@ G.Player = class Player {
   /**
    * Un compañero en otro ordenador: su dueño manda su estado (posición, vida,
    * movimiento activo...) y aquí se sigue con suavidad.
-   * n = { x, y, ang, walk, hp, maxHp, dead, mv, ml, mag, aim, rev }
+   * n = { x, y, ang, walk, hp, maxHp, dead, mv, ml, mag, aim, rev, rm, ca }
    */
   netUpdate(dt) {
     this.anim.update(dt);
@@ -457,6 +459,8 @@ G.Player = class Player {
     if (n.hp < this.hp - 0.5 && !n.dead) this.flash = 0.14;
     this.hp = n.hp; this.maxHp = n.maxHp;
     this.magnet = n.mag || this.magnet;
+    if (n.rm) this.radiusMul = n.rm;
+    if (n.ca != null) this.countAdd = n.ca | 0;
     this.reviveT = n.rev || 0;
     if (n.dex && n.dex !== this.dex && G.DEX_BY[n.dex]) this.evolveTo(n.dex);
     if (n.dead && !this.dead) { this.dead = true; this.anim.play('Faint', { hold: true }); G.Projectiles.clearOrbs(this); }

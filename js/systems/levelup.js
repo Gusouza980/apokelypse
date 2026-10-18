@@ -24,7 +24,11 @@ G.LevelUp = (() => {
     { id: 'xp',   icon: 'book', title: 'Aprendizaje',  desc: '+12% de experiencia ganada.',
       apply: pl => pl.xpMul *= 1.12, max: 8 },
     { id: 'heal', icon: 'berry', title: 'Baya Zidra',   desc: 'Recupera el 45% de tu vida ahora mismo.',
-      apply: pl => pl.heal(pl.maxHp * 0.45) }
+      apply: pl => pl.heal(pl.maxHp * 0.45) },
+    { id: 'area', icon: 'area',  title: 'Extensión',    desc: '+12% de área en todos los ataques.',
+      apply: pl => pl.radiusMul *= 1.12, max: 8 },
+    { id: 'shots', icon: 'shots', title: 'Andanada',    desc: '+1 proyectil en los ataques que disparan.',
+      apply: pl => pl.countAdd += 1, max: 3 }
   ];
 
   /** Construye el conjunto de cartas candidatas, con pesos. */

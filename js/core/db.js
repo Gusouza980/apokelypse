@@ -93,6 +93,8 @@ G.DB = (() => {
       missions: {},           // misiones del día / semana (systems/progress.js)
       profile: { favs: [], title: '' },   // perfil público: 3 favoritos y título
       watchOk: true,          // los amigos pueden ver tus partidas solo
+      diff: 0,                // índice de dificultad más alto desbloqueado (0 = Fácil)
+      heat: {},               // último loadout de affixes de Endless { id -> nivel }
       stats: { runs: 0, bestTime: 0, bestLevel: 0, totalKills: 0, pulls: 0, coinsEarned: 0, shinies: 0,
                bossesTotal: 0, riftWins: 0, evolutions: 0, missionsDone: 0, groupRuns: 0, bestGroupTime: 0 }
     };
@@ -114,6 +116,8 @@ G.DB = (() => {
     }
     s.tickets = Object.assign({ t1: 0, t10: 0 }, s.tickets);
     if (s.watchOk == null) s.watchOk = true;
+    if (s.diff == null) s.diff = 0;
+    if (!s.heat || typeof s.heat !== 'object') s.heat = {};
     sanitize(s);
     migrateEvoRoots(s);
     s.v = VERSION;

@@ -1,0 +1,115 @@
+/* ============ diff-ui.js — elegir dificultad y affixes de Endless ============ */
+G.DiffUI = (() => {
+  const $ = G.UI.$;
+
+  function init() {
+    $('diff-back').onclick = () => G.MenuUI.open();
+    $('diff-start').onclick = start;
+    $('diff-start').dataset.sfx = 'confirm';
+  }
+
+  function open() {
+    G.Tiers.pick(G.Tiers.unlocked());
+    G.UI.show('scr-diff', true);
+    render();
+  }
+
+  function start() {
+    const id = G.Tiers.picked;
+    if (!G.Tiers.isOpen(id)) { G.UI.toast('Gana la anterior para desbloquearla'); return; }
+    G.Flow.play();
+  }
+
+  function render() {
+    const box = $('diff-cards');
+    box.innerHTML = '';
+    const sel = G.Tiers.picked;
+    for (const d of G.Tiers.LIST) {
+      const locked = !G.Tiers.isOpen(d.id);
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'diff-card' + (d.id === sel ? ' on' : '') + (locked ? ' locked' : '');
+      el.disabled = locked;
+      const dur = d.label || (d.cap ? G.U.mmss(d.cap) : 'Sin límite');
+      el.innerHTML = `<b>${d.name}</b><small>${locked ? G.Icons.html('lock', 14) + ' ' : ''}${dur}</small>`;
+      el.onclick = () => { G.Tiers.pick(d.id); render(); };
+      box.appendChild(el);
+    }
+    const d = G.Tiers.LIST[sel];
+    $('diff-detail').innerHTML = d
+      ? `<p>${d.blurb}</p><ul>${d.perks.map(p => `<li>${p}</li>`).join('')}</ul>` : '';
+    const heat = $('diff-heat');
+    heat.classList.toggle('hidden', sel !== 3);
+    if (sel === 3) fillHeat($('diff-heat-list'), $('diff-reward'));
+    $('diff-start').disabled = !G.Tiers.isOpen(sel);
+  }
+
+  function fillHeat(list, rewardEl, onChange) {
+    list.innerHTML = '';
+    const h = G.Tiers.heatOf();
+    for (const a of G.Tiers.HEAT) {
+      const lv = h[a.id] | 0;
+      const row = document.createElement('div');
+      row.className = 'heat-row';
+      row.innerHTML = `${G.Icons.html(a.icon, 20)}<div class="heat-txt"><b>${a.name} · ${lv}/${G.Tiers.MAX}</b><small>${a.desc}</small></div>
+        <button type="button" class="btn small ghost heat-pm" data-d="-1" ${lv <= 0 ? 'disabled' : ''}>−</button>
+        <button type="button" class="btn small ghost heat-pm" data-d="1" ${lv >= G.Tiers.MAX ? 'disabled' : ''}>+</button>`;
+      row.querySelectorAll('.heat-pm').forEach(b => {
+        b.onclick = () => {
+          G.Tiers.setHeat(a.id, lv + (+b.dataset.d));
+          fillHeat(list, rewardEl, onChange);
+          if (onChange) onChange();
+        };
+      });
+      list.appendChild(row);
+    }
+    paintReward(rewardEl);
+  }
+
+  function paintReward(el) {
+    if (!el) return;
+    const r = G.Tiers.reward();
+    el.innerHTML = r.n
+      ? `<b>Recompensa de esta run: +${r.ticketPct}% tickets · +${r.goldPct}% Pokémonedas</b>`
+      : `<b>Recompensa de esta run: sin bonus</b><small>Sube affixes para ganar más tickets y Pokémonedas.</small>`;
+  }
+
+  /** Bloque de dificultad en la sala (sólo cooperativo, no PvP). */
+  function fillLobby(el, host) {
+    if (!el) return;
+    el.innerHTML = '';
+    if (!host) {
+      el.innerHTML = '<p class="note">El anfitrión elige la dificultad al empezar.</p>';
+      return;
+    }
+    const wrap = document.createElement('div');
+    wrap.innerHTML = '<h3>Dificultad</h3>';
+    const cards = document.createElement('div');
+    cards.className = 'diff-cards lobby';
+    wrap.appendChild(cards);
+    const heatBox = document.createElement('div');
+    heatBox.className = 'diff-heat' + (G.Tiers.picked === 3 ? '' : ' hidden');
+    heatBox.innerHTML = '<div class="heat-list"></div><div class="heat-reward"></div>';
+    wrap.appendChild(heatBox);
+    el.appendChild(wrap);
+
+    const paint = () => {
+      cards.innerHTML = '';
+      for (const d of G.Tiers.LIST) {
+        const locked = !G.Tiers.isOpen(d.id);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'diff-card' + (d.id === G.Tiers.picked ? ' on' : '') + (locked ? ' locked' : '');
+        b.disabled = locked;
+        b.innerHTML = `<b>${d.name}</b><small>${locked ? G.Icons.html('lock', 14) + ' ' : ''}${d.label || (d.cap ? G.U.mmss(d.cap) : 'Sin límite')}</small>`;
+        b.onclick = () => { G.Tiers.pick(d.id); paint(); };
+        cards.appendChild(b);
+      }
+      heatBox.classList.toggle('hidden', G.Tiers.picked !== 3);
+      if (G.Tiers.picked === 3) fillHeat(heatBox.querySelector('.heat-list'), heatBox.querySelector('.heat-reward'));
+    };
+    paint();
+  }
+
+  return { init, open, fillLobby };
+})();
