@@ -37,7 +37,9 @@ G.CHANGELOG = [
     ['En PvP las mejoras de entrenador no cuentan: ni más baúles, ni radar, ni suerte extra. Así no gana quien más ha invertido fuera de la partida.',
      'In PvP, trainer upgrades do not apply: no extra chests, radar or luck. Spending outside the match does not decide the fight.'],
     ['Los primeros minutos son más llevaderos (ahora empiezas en la forma inicial): los salvajes salen más débiles y pegan menos al principio, la primera marea llega un poco más tarde y el primer jefe al minuto 4. Hacia el minuto 6 el ritmo es el de siempre.',
-     'The first minutes are more manageable (you now start in your first form): wild Pokémon are weaker and hit less at first, the first surge comes a bit later and the first boss at minute 4. By minute 6 the pace is the same as before.']
+     'The first minutes are more manageable (you now start in your first form): wild Pokémon are weaker and hit less at first, the first surge comes a bit later and the first boss at minute 4. By minute 6 the pace is the same as before.'],
+    ['Los salvajes que curan a los demás (Chansey, Audino…) no salen hasta el minuto 5.',
+     'Wild Pokémon that heal others (Chansey, Audino…) do not show up until minute 5.']
   ], fix: [
     ['En Mejoras, el botón de elegir movimientos vetados ya no aplasta el texto de Veto.',
      'In Upgrades, the button to pick banned moves no longer crushes Ban’s description.']

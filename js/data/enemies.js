@@ -14,7 +14,8 @@
  *   ranged   se mantiene a distancia y dispara
  *   tank     lento, mucha vida
  *   ---- con personalidad ----
- *   healer   cura a los de alrededor (Chansey, Blissey, Audino...)
+ *   healer   cura a los de alrededor (Chansey, Blissey, Audino...);
+ *            no salen hasta el minuto 5 (HEAL_FROM)
  *   shielder pone escudos a sus compañeros (Shuckle, Bronzong, Mr. Mime...)
  *   summoner llama a su manada (Nidoqueen trae Nidoran, Vespiquen Combee...)
  *   bomber   se acerca y explota (Voltorb, Electrode, Koffing, Geodude...)
@@ -120,6 +121,7 @@ G.Enemies = (() => {
 
   const PLAIN = ['chase', 'charger', 'ranged', 'tank'];
   const SUPPORT = ['healer', 'shielder', 'summoner'];
+  const HEAL_FROM = 300;
 
   /**
    * Elenco de un tramo: siempre un "apoyo" (curandero, escudo o invocador)
@@ -205,13 +207,19 @@ G.Enemies = (() => {
     const horde = G.Events && G.Events.bag();
     if (horde) return horde;
     if (!cast) rollRun();
+    const ok = e => t >= HEAL_FROM || e.behavior !== 'healer';
     const bag = [];
     for (const tier of cast) {
       if (t < tier.from) continue;
       const w = t - tier.from > 260 ? 3 : 10;       // los tramos viejos pierden peso
-      for (const e of tier.list) for (let i = 0; i < w; i++) bag.push(e);
+      for (const e of tier.list) {
+        if (!ok(e)) continue;
+        for (let i = 0; i < w; i++) bag.push(e);
+      }
     }
-    return bag.length ? bag : cast[0].list;
+    if (bag.length) return bag;
+    const fallback = (cast[0].list || []).filter(ok);
+    return fallback.length ? fallback : cast[0].list;
   }
 
   /** dex del elenco que aparecerán pronto (para precargar sprites). */
