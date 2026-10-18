@@ -1,0 +1,178 @@
+/* ============ wiki.js — textos de la Wiki in-game ============
+ * Cada pestaña: título [es, en] y bloques { h, p } (y a veces live, que
+ * pinta listas del juego para que no se queden viejas).
+ */
+G.WIKI = {
+  tabs: [
+    { id: 'poke',  name: ['Pokémon', 'Pokémon'] },
+    { id: 'perks', name: ['Mejoras', 'Upgrades'] },
+    { id: 'modes', name: ['Modos', 'Modes'] },
+    { id: 'gacha', name: ['Gacha', 'Gacha'] },
+    { id: 'mech',  name: ['Mecánica', 'Mechanics'] },
+    { id: 'items', name: ['Objetos', 'Items'] }
+  ],
+  body: {
+    poke: [
+      { h: ['Vida, ataque y velocidad', 'HP, attack and speed'],
+        p: [
+          ['Tu compañero tiene tres stats. La Vida es lo que aguanta: si llega a 0, caes. El Ataque multiplica el daño de tus movimientos. La Velocidad es cómo de rápido te mueves por el mapa.',
+           'Your partner has three stats. HP is how much they can take: at 0, you fall. Attack multiplies your moves’ damage. Speed is how fast you move around the map.']
+        ] },
+      { h: ['IVs', 'IVs'],
+        p: [
+          ['Cada copia tiene IVs de Vida, Ataque y Velocidad, de 0 a 31. El 0 vale el 70 % del stat y el 31, el 135 %. Salen al conseguir el Pokémon (gacha, starter o salvaje).',
+           'Each copy has HP, Attack and Speed IVs, from 0 to 31. 0 is 70% of the stat and 31 is 135%. They are rolled when you get the Pokémon (gacha, starter or wild).'],
+          ['Si te sale repetido en el gacha puedes Conservar esa copia si los IVs te gustan más. Si cierras, te quedas con la que ya tenías y ganas Pokémonedas.',
+           'If you pull a duplicate in the gacha you can Keep that copy if you like the IVs better. If you close, you keep the one you already had and you get PokéCoins.']
+        ] },
+      { h: ['Evolución', 'Evolution'],
+        p: [
+          ['En la partida siempre sales con la forma inicial. Las líneas de 3 evoluciones cambian al nivel 15 y al 40; las de 2, al nivel 20. Al evolucionar, esa forma entra en tu colección.',
+           'In a run you always start as the first form. 3-stage lines evolve at level 15 and 40; 2-stage lines at level 20. Evolving adds that form to your collection.'],
+          ['En el menú eliges el compañero inicial (no la evolución). Las formas evolucionadas se ven en la Pokédex.',
+           'In the menu you pick the first-form partner (not the evolution). Evolved forms show up in the Pokédex.']
+        ] },
+      { h: ['Movimientos', 'Moves'],
+        p: [
+          ['Tienes hasta 4 huecos. Uno está activo y ataca solo: cámbialo con 1–4 o Q/E. Al subir de nivel eliges cartas para aprender movimientos o subirlos (hasta el nivel 5). Algunos evolucionan si los maxeas y sale su carta dorada.',
+           'You have up to 4 slots. One is active and attacks on its own: swap with 1–4 or Q/E. On level-up you pick cards to learn moves or upgrade them (up to level 5). Some evolve if you max them and their gold card shows up.'],
+          ['En Mejoras puedes fijar atajos (qué movimiento va en cada hueco) y vetar hasta 3 para que no salgan en las cartas. Repertorio te hace empezar con 2 movimientos. El vínculo de las grietas se explica en Mecánica.',
+           'In Upgrades you can set shortcuts (which move sits in each slot) and ban up to 3 so they never show on cards. Repertoire starts you with 2 moves. Rift bonds are explained under Mechanics.']
+        ] },
+      { h: ['Shinies', 'Shinies'],
+        p: [
+          ['Un shiny tiene un 15 % más de vida, ataque y velocidad. Lo verás en su ficha al elegir compañero.',
+           'A shiny has 15% more HP, attack and speed. You will see it on their card when picking a partner.'],
+          ['En el mapa salen 1 de cada 4096. Suerte shiny suma +0,2/4096 por nivel: al máximo, el doble. En el gacha, 1 de cada 100 tiradas (si ya tienes ese shiny, intenta darte otro que te falte).',
+           'In the overworld they show up 1 in 4096. Shiny luck adds +0.2/4096 per level: at max, twice as many. In the gacha, 1 in 100 pulls (if you already have that shiny, it tries to give you another you are missing).']
+        ] },
+      { h: ['Tipos', 'Types'],
+        p: [
+          ['La tabla es la de los juegos, pero más suave: un ×2 vale ×1,6, un ×0,5 vale ×0,6 y una inmunidad vale ×0,3. Con dos tipos se multiplican, con tope entre ×0,3 y ×2,4. Cuenta en los dos sentidos: tus golpes y los de ellos.',
+           'The chart is the games’, but softer: ×2 is ×1.6, ×0.5 is ×0.6 and an immunity is ×0.3. Dual types multiply, clamped between ×0.3 and ×2.4. It works both ways: your hits and theirs.']
+        ] }
+    ],
+    perks: [
+      { h: ['Dos sitios distintos', 'Two different places'],
+        p: [
+          ['Las mejoras del Pokémon se compran en Mejoras y sólo cuentan cuando juegas con ese Pokémon. Hay un tope de 60 puntos. La primera redistribución de cada uno es gratis; las siguientes cuestan 5000 Pokémonedas y te devuelven lo gastado.',
+           'Pokémon upgrades are bought in Upgrades and only count when you play with that Pokémon. There is a cap of 60 points. The first redistribute per Pokémon is free; later ones cost 5000 PokéCoins and refund what you spent.'],
+          ['Las de entrenador valen en todas las partidas, con cualquier compañero. Se compran en la pestaña Entrenador. En PvP no cuentan: todos juegan como si no tuvieran ninguna. En grupo, los baúles del mapa usan la suerte de baúles del anfitrión para que todos vean los mismos.',
+           'Trainer upgrades apply in every run, with any partner. You buy them on the Trainer tab. In PvP they do not apply: everyone plays as if they had none. In a group, map chests use the host’s chest luck so everyone sees the same ones.']
+        ] },
+      { h: ['Mejoras del Pokémon', 'Pokémon upgrades'], live: 'upgrades' },
+      { h: ['Mejoras de entrenador', 'Trainer upgrades'], live: 'trainer' }
+    ],
+    modes: [
+      { h: ['Dificultades', 'Difficulties'],
+        p: [
+          ['Ganas una para desbloquear la siguiente. Cada una tiene su propio ranking.',
+           'Win one to unlock the next. Each has its own leaderboard.'],
+          ['Fácil: 15 minutos. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido, pero salen un 30 % menos de tickets.',
+           'Easy: 15 minutes. You move 20% faster, deal 15% more damage and level 25% faster, but 30% fewer tickets drop.'],
+          ['Normal: la run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.',
+           'Normal: the usual run, up to minute 30. No bonuses or penalties.'],
+          ['Difícil: el mapa es como Normal. Al minuto 30 llega la Sentencia de Arceus. Si aguantas 15 minutos en esa arena, ganas: te quedas a Arceus, hay un 60 % más de tickets y un ticket ×10 extra. Salen más curanderos, escudos e invocadores. Arceus no suelta tickets: el extra es al vencer.',
+           'Hard: the map is like Normal. At minute 30 Arceus’s Judgment begins. Last 15 minutes in that arena and you win: you keep Arceus, tickets are 60% higher and you get an extra ×10 ticket. More healers, shields and summoners spawn. Arceus does not drop tickets: the extra is for winning.'],
+          ['Endless: sin límite de tiempo. La Sentencia sigue al minuto 30. Antes de empezar eliges affixes: cada punto pone la run más dura y sube un 8 % los tickets y un 6 % las Pokémonedas.',
+           'Endless: no time cap. Judgment still hits at minute 30. Before you start you pick affixes: each point makes the run harder and raises tickets by 8% and PokéCoins by 6%.']
+        ] },
+      { h: ['Hyper', 'Hyper'],
+        p: [
+          ['Si ya ganaste una dificultad, puedes repetirla en Hyper (en Endless, al llegar una vez a la Sentencia). El reloj va al doble, salen más Pokémon y el tope de enemigos es un 50 % mayor. No cuenta para el ranking.',
+           'If you already beat a difficulty, you can play it in Hyper (in Endless, after reaching Judgment once). The clock runs twice as fast, more Pokémon spawn and the enemy cap is 50% higher. It does not count for the leaderboard.']
+        ] },
+      { h: ['Affixes de Endless', 'Endless affixes'], live: 'affixes' },
+      { h: ['En grupo', 'In a group'],
+        p: [
+          ['Hasta 4. Sobrevivís juntos, compartís la experiencia y un compañero a tu lado te puede levantar. El anfitrión manda el mapa, las grietas y los eventos. Si caéis todos, se acaba.',
+           'Up to 4. You survive together, share XP and a teammate next to you can revive you. The host runs the map, rifts and events. If you all fall, it ends.'],
+          ['PvP es otra cosa: 15 minutos en el mapa con experiencia y botín personales, sin revivir. Luego una arena: el último en pie gana. Las mejoras de entrenador no cuentan.',
+           'PvP is different: 15 minutes on the map with personal XP and loot, no revives. Then an arena: last one standing wins. Trainer upgrades do not apply.']
+        ] }
+    ],
+    gacha: [
+      { h: ['Tickets y tiradas', 'Tickets and pulls'],
+        p: [
+          ['Hay 9 banners, uno por generación (Kanto a Paldea). Sólo salen las formas iniciales. Una tirada ×1 gasta 1 ticket; la ×10 gasta 10 tickets o 1 ticket ×10.',
+           'There are 9 banners, one per generation (Kanto to Paldea). Only first forms show up. A ×1 pull costs 1 ticket; ×10 costs 10 tickets or 1 ×10 ticket.'],
+          ['En Ajustes puedes quitar la animación: las cartas salen al momento.',
+           'In Settings you can turn off the animation: the cards show up right away.']
+        ] },
+      { h: ['Probabilidades', 'Rates'],
+        p: [
+          ['Cada tirada: 1★ 45 %, 2★ 30 %, 3★ 17 %, 4★ 6,5 %, 5★ 1,5 %. A las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro. Una ×10 trae al menos un 4★ o superior.',
+           'Each pull: 1★ 45%, 2★ 30%, 3★ 17%, 4★ 6.5%, 5★ 1.5%. After 70 pulls without a 5★ on that banner, the next one is a guaranteed 5★. A ×10 has at least one 4★ or higher.']
+        ] },
+      { h: ['Repetidos e IVs', 'Duplicates and IVs'],
+        p: [
+          ['Si ya lo tienes, ganas Pokémonedas según la rareza: 8, 15, 30, 60 o 150. Un shiny repetido da el triple. También ves tus IVs y los de la tirada: Conservar se queda con la copia nueva.',
+           'If you already have it, you get PokéCoins by rarity: 8, 15, 30, 60 or 150. A duplicate shiny pays triple. You also see your IVs and the pull’s: Keep takes the new copy.']
+        ] },
+      { h: ['Shiny del gacha', 'Gacha shinies'],
+        p: [
+          ['1 de cada 100 tiradas sale shiny. Los shiny no se repiten: si ya tienes ese, intenta darte otro de la misma rareza cuyo shiny te falte. Suerte shiny del entrenador no cambia el gacha, sólo los salvajes.',
+           '1 in 100 pulls is shiny. Shinies do not repeat: if you already have that one, it tries another of the same rarity whose shiny you are missing. Trainer shiny luck does not change the gacha, only wild encounters.']
+        ] }
+    ],
+    mech: [
+      { h: ['Orbes e imán', 'Orbs and magnet'],
+        p: [
+          ['Al caer un salvaje suelta experiencia (y a veces cura, imán o bomba). El imán atrae orbes y objetos. La mejora Imán del Pokémon agranda el alcance; Imán de tickets del entrenador atrae mejor los tickets.',
+           'When a wild Pokémon falls it drops XP (and sometimes heal, magnet or bomb). The magnet pulls orbs and items. The Pokémon Magnet upgrade grows the range; the trainer Ticket magnet pulls tickets better.']
+        ] },
+      { h: ['Tickets', 'Tickets'],
+        p: [
+          ['Los tickets salen jugando. Un salvaje, 1 de cada 750 (con tu suerte de tickets y la de la dificultad). Un jefe, ticket ×10 1 de cada 5. El legendario de una grieta suelta siempre 1 ticket, y el ×10 1 de cada 12. En Difícil, al vencer, un ×10 extra.',
+           'Tickets drop while you play. A wild Pokémon, 1 in 750 (with your ticket luck and the difficulty’s). A boss, a ×10 ticket 1 in 5. A rift legendary always drops 1 ticket, and the ×10 1 in 12. On Hard, winning gives an extra ×10.']
+        ] },
+      { h: ['Baúles', 'Chests'],
+        p: [
+          ['Por el mapa hay baúles: monedas, a veces cura o imán, y de vez en cuando un objeto. Cazatesoros hace que salgan más. El baú de candado hay que abrirlo quedándote al lado unos segundos mientras te pegan: da más monedas, tickets y experiencia para un nivel.',
+           'Chests sit on the map: coins, sometimes heal or magnet, and now and then an item. Treasure hunter makes more of them spawn. A locked chest opens if you stay next to it for a few seconds while you get hit: more coins, tickets and enough XP for a level.']
+        ] },
+      { h: ['Grietas y vínculo', 'Rifts and bonds'],
+        p: [
+          ['De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12), monedas, y cada uno recibe un vínculo: fusiona dos movimientos en un solo hueco y disparan a la vez. Puedes dejarlo para más tarde. En pausa puedes unir, separar o cambiar huecos.',
+           'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12), coins, and each of you gets a bond: it fuses two moves into one slot and they fire together. You can save it for later. In pause you can bond, split or swap slots.'],
+          ['Si perdéis o se acaba el tiempo, volvéis al mapa sin premio, con algo de vida. La partida sigue.',
+           'If you lose or time runs out, you return to the map with no reward and some HP. The run goes on.']
+        ] },
+      { h: ['Eventos', 'Events'],
+        p: [
+          ['Cada 4–5 minutos (nunca con un jefe vivo ni en la grieta) pasa uno: horda de un tipo, hora dorada (enemigos dorados, más experiencia y a veces monedas) o un Pokémon perdido que tienes que escoltar. El perdido te cura, da monedas y un ticket; 1 de cada 5 se une a tu colección.',
+           'Every 4–5 minutes (never with a boss up or in a rift) one happens: a type horde, golden hour (golden enemies, more XP and sometimes coins) or a lost Pokémon you have to escort. The lost one heals you, gives coins and a ticket; 1 in 5 joins your collection.'],
+          ['También salen 1 o 2 duendes por partida: un Meowth de monedas o, 1 de cada 8, un Gholdengo con un ticket ×10. Huyen y se van a los 15 s si no los cazas.',
+           '1 or 2 treasure imps also show up per run: a Meowth loaded with coins or, 1 in 8, a Gholdengo with a ×10 ticket. They flee and leave after 15 s if you do not catch them.']
+        ] },
+      { h: ['La Sentencia', 'Judgment'],
+        p: [
+          ['Al minuto 30 (en Difícil y Endless) Arceus te lleva a su arena. En Difícil, aguantar 15 minutos es la victoria. En Endless la arena no tiene ese corte: la run sigue después. Arceus quita un 40 % de vida al tocarte; cada pocos segundos salen legendarios.',
+           'At minute 30 (on Hard and Endless) Arceus takes you to his arena. On Hard, lasting 15 minutes is the win. In Endless that arena has no such cutoff: the run goes on after. Arceus takes 40% HP on contact; legendaries spawn every few seconds.']
+        ] },
+      { h: ['Estados', 'Status'],
+        p: [
+          ['La quemadura y el veneno se acumulan (hasta 8) y hacen daño con el tiempo. La quemadura pega más fuerte; el veneno come un porcentaje de vida. Toxinas y Contagio del Pokémon los hacen más duros. El ralentizar baja la velocidad. Las trampas del mapa pueden envenenar, pegar o explotar.',
+           'Burn and poison stack (up to 8) and deal damage over time. Burn hits harder; poison eats a percent of HP. The Pokémon’s Toxins and Contagion make them harsher. Slow cuts speed. Map traps can poison, stick or explode.']
+        ] },
+      { h: ['Clima', 'Weather'],
+        p: [
+          ['Desde el minuto 2, de vez en cuando cambia el clima unos 60 s. Sol: Fuego ×1,5 y Agua ×0,5. Lluvia: Agua ×1,5, Eléctrico ×1,2 y Fuego ×0,5. Arena: Roca, Tierra y Acero ×1,3; los demás pierden vida. Nieve: Hielo ×1,5; los demás pierden vida y van más lentos. Niebla: Fantasma, Hada y Psíquico ×1,3.',
+           'From minute 2, weather sometimes shifts for about 60 s. Sun: Fire ×1.5 and Water ×0.5. Rain: Water ×1.5, Electric ×1.2 and Fire ×0.5. Sand: Rock, Ground and Steel ×1.3; others lose HP. Snow: Ice ×1.5; others lose HP and move slower. Fog: Ghost, Fairy and Psychic ×1.3.']
+        ] },
+      { h: ['Altares, manantiales y trampas', 'Altars, springs and traps'],
+        p: [
+          ['Un altar da un poder de 25 s (Furia ×2 de daño, Rayo +45 % velocidad, Imán que lo atrae todo, o Prisa −40 % recarga) y se apaga. El manantial cura mientras estás encima; se agota y se recarga solo. Las trampas saltan al pisarlas: veneno, pegajosa o explosiva.',
+           'An altar grants a 25 s power (Fury ×2 damage, Bolt +45% speed, Magnet that pulls everything, or Haste −40% cooldown) and then shuts off. A spring heals while you stand on it; it dries up and refills on its own. Traps go off when stepped on: poison, sticky or explosive.']
+        ] }
+    ],
+    items: [
+      { h: ['Uno por partida', 'One per run'],
+        p: [
+          ['Los objetos salen en baúles (más a menudo en el de candado) y a veces los sueltan los jefes. Sólo puedes llevar uno: si encuentras otro, eliges con cuál quedarte. Duran lo que dura la run.',
+           'Items come from chests (more often the locked one) and bosses sometimes drop them. You can only hold one: if you find another, you pick which to keep. They last for the run.']
+        ] },
+      { h: ['Lista', 'List'], live: 'items' }
+    ]
+  }
+};

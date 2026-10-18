@@ -11,12 +11,13 @@ G.SupportUI = (() => {
     : v;
 
   function init() {
+    $('sup-close').onclick = close;
     const b = $('btn-support');
     if (!F.url) return;                       // aún sin cuenta de Ko-fi: no sale
-    b.classList.remove('hidden');
     b.innerHTML = G.Icons.html('heart', 18) + ' <span>Apoyar</span>';
     b.onclick = open;
-    $('sup-close').onclick = close;
+    // El botón de la barra se oculta por ahora (la Wiki ocupa su sitio).
+    // El aviso al acabar la run sigue usando G.Funding.url.
   }
 
   function open() {

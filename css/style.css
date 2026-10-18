@@ -733,6 +733,20 @@ body.touch kbd, body.touch .card .key, body.touch .kbd-hint { display: none !imp
 
 /* ---------- ajustes ---------- */
 #scr-settings { z-index: 60; }
+#scr-wiki { z-index: 60; }
+.box.wiki-box { width: min(640px, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; }
+#wiki-tabs { flex-wrap: wrap; }
+#wiki-tabs .gen-tab { padding: 6px 12px; }
+.wiki-body { overflow-y: auto; padding-right: 4px; min-height: 0; }
+.wiki-body p { margin: 0 0 8px; font-size: 15px; line-height: 1.45; }
+.wiki-list { margin: 4px 0 12px; }
+.wiki-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 14px; }
+.wiki-row .ic { flex: 0 0 auto; margin-top: 1px; }
+.wiki-row .grow { flex: 1; min-width: 0; }
+.wiki-row b { display: block; }
+.wiki-row small { display: block; color: var(--muted); font-size: 12px; }
+#btn-wiki span { margin-left: 2px; }
+@media (max-width: 760px) { #btn-wiki span { display: none; } }
 /* Colocar los botones (layout-ui.js): por delante de Ajustes */
 #scr-layout { z-index: 66; display: block; background: radial-gradient(circle at 50% 40%, #24452c, #0d1a12); touch-action: none; }
 #scr-layout.hidden { display: none; }
@@ -871,7 +885,7 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
   .scr { padding: 50px 10px 6px; }
   /* Sin barra superior encima: no hace falta dejarle hueco. */
   #scr-login, #scr-test, #scr-result, #scr-starters, #scr-nick, #scr-levelup, #scr-pause,
-  #scr-over, #scr-item, #scr-settings, #scr-legal, #scr-profile { padding: 6px 10px; }
+  #scr-over, #scr-item, #scr-settings, #scr-wiki, #scr-legal, #scr-profile { padding: 6px 10px; }
   .split { grid-template-columns: 1fr; }
   .logo .t1 { font-size: 30px; }
   .box { padding: 10px 14px; border-radius: 10px; }

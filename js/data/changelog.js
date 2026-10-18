@@ -20,7 +20,9 @@ G.CHANGELOG = [
     ['Si ya ganaste una dificultad, puedes jugarla en Hyper: el reloj va al doble, salen más Pokémon y el tope es mayor. No cuenta para el ranking. En Endless se desbloquea al llegar a la Sentencia.',
      'If you already beat a difficulty, you can play it in Hyper: the clock runs twice as fast, more Pokémon spawn and the cap is higher. It does not count for the leaderboard. In Endless it unlocks when you reach the Judgment.'],
     ['Tras vencer en una grieta puedes dejar el vínculo para más tarde, y en pausa ves todos tus movimientos: cambiarlos de hueco, unirlos o separarlos.',
-     'After winning a rift you can save the bond for later, and in pause you see all your moves: swap their slots, bond them or split them.']
+     'After winning a rift you can save the bond for later, and in pause you see all your moves: swap their slots, bond them or split them.'],
+    ['En la barra de arriba hay una Wiki: Pokémon, mejoras, modos, gacha, mecánica y objetos.',
+     'There is a Wiki in the top bar: Pokémon, upgrades, modes, gacha, mechanics and items.']
   ], chg: [
     ['Si te sale un Pokémon repetido ves tus IVs y los de la tirada, stat a stat, con una flecha si suben o bajan.',
      'If you pull a Pokémon you already have, you see your IVs and the pull’s, stat by stat, with an arrow if they go up or down.'],
