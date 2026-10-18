@@ -27,7 +27,13 @@ G.CHANGELOG = [
     ['Ráfaga pasa a 2 niveles y cuesta 2500 y 5000. Si ya la tenías, te devolvemos las Pokémonedas gastadas.',
      'Burst is now 2 levels and costs 2500 then 5000. If you already had it, we refund the PokéCoins you spent.'],
     ['Al principio los salvajes disparan un solo proyectil, a partir del minuto 4 disparan dos, y desde el 8 el abanico de siempre.',
-     'At the start wild Pokémon fire a single projectile, from minute 4 they fire two, and from minute 8 the usual fan.']
+     'At the start wild Pokémon fire a single projectile, from minute 4 they fire two, and from minute 8 the usual fan.'],
+    ['Salen menos tickets por partida (sobre todo en las grietas). En Difícil, si aguantas 15 min ante Arceus, ganas un ticket ×10 extra.',
+     'Fewer tickets drop per run (especially from rifts). On Hard, if you last 15 min against Arceus, you get an extra ×10 ticket.'],
+    ['Los repetidos del gacha dan la mitad de Pokémonedas.',
+     'Gacha duplicates give half as many PokéCoins.'],
+    ['Las mejoras de entrenador rinden más en cada nivel: más tickets, más baúles, más radar y más cartas.',
+     'Trainer upgrades do more per level: more tickets, more chests, more radar and more cards.']
   ], fix: [
     ['Si redistribuyes las mejoras de un Pokémon, se quedan vacías: ya no vuelven llenas al recargar o al abrir Mejoras otra vez.',
      'If you redistribute a Pokémon’s upgrades, they stay empty: they no longer fill back up after a reload or when you open Upgrades again.']

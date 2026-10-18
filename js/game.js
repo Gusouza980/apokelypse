@@ -316,6 +316,8 @@ G.Game = (() => {
   function winRun() {
     if (state === 'over' || !pl || won) return;
     won = true;
+    // Difícil: un ×10 extra al aguantar los 15 min ante Arceus.
+    if (G.Tiers && G.Tiers.run && G.Tiers.run.id === 2) pl.t10++;
     G.Spawner.say('¡Victoria!', 3, true);
     if (G.Coop.active && G.Coop.isHost) G.Coop.over(Object.assign(summary(), { why: 'win' }));
     endRun(false);

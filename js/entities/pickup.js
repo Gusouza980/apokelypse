@@ -24,9 +24,9 @@ G.Pickups = (() => {
     item:     { color: '#ffd23f', glow: '#c08a10', r: 9 }       // value = id del objeto
   };
   /** Probabilidad de que un Pokémon normal suelte un ticket del gacha. */
-  const BOSS_T10 = 1 / 3;               // ticket ×10 de un jefe normal
-  const LEGEND_T10 = 1 / 2;             // ticket ×10 del legendario de la grieta
-  const TICKET_RATE = 1 / 400;          // (antes 1/260; más raros desde 2026-10-10)
+  const BOSS_T10 = 1 / 5;               // ticket ×10 de un jefe normal
+  const LEGEND_T10 = 1 / 12;            // ticket ×10 del legendario de la grieta
+  const TICKET_RATE = 1 / 750;          // (antes 1/400; más raros desde 2026-10-18)
 
   function clear() { list = []; }
   function all() { return list; }
@@ -81,8 +81,7 @@ G.Pickups = (() => {
       if (plain) return;
       push(orb('heal', x + 24, y, 0));
       push(orb('magnet', x - 24, y, 0));
-      // Ticket ×10: siempre el legendario de la grieta; un jefe normal, 1 de cada 3 veces.
-      // (Hasta el 12-10-2026 el legendario de la grieta daba siempre 2: salían demasiados.)
+      // Ticket ×10: 1 de cada 5 un jefe; 1 de cada 12 el legendario de la grieta.
       if (Math.random() < (legend ? LEGEND_T10 : BOSS_T10) * (G.Tiers ? G.Tiers.ticketMul() : 1)) push(orb('ticket10', x, y - 20, 1));
       return;
     }

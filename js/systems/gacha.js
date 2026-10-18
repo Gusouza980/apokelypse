@@ -7,8 +7,9 @@
  *   - la tirada ×10 trae al menos un 4★ o superior
  *   - a las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro
  * Shiny: 1 de cada 100 tiradas sale en su versión shiny.
- * Repetidos: se convierten en Pokémonedas (los shiny repetidos, el triple)
- * y traen IVs nuevos: el jugador puede quedarse con esa copia.
+ * Repetidos: se convierten en Pokémonedas (8 / 15 / 30 / 60 / 150 según
+ * rareza; los shiny repetidos, el triple) y traen IVs nuevos: el jugador
+ * puede quedarse con esa copia.
  *
  * Se tira con TICKETS (se consiguen jugando):
  *   ×1   1 ticket
@@ -25,7 +26,7 @@ G.Gacha = (() => {
   const RATES = [[1, 45], [2, 30], [3, 17], [4, 6.5], [5, 1.5]];
   const PITY_5 = 70;
   const SHINY_RATE = 1 / 100;
-  const REFUND = { 1: 15, 2: 30, 3: 60, 4: 120, 5: 300 };
+  const REFUND = { 1: 8, 2: 15, 3: 30, 4: 60, 5: 150 };
   let forceShiny = 0;           // para pruebas y vídeos: las N próximas salen shiny
 
   const RARITY_NAME = { 1: 'Común', 2: 'Poco común', 3: 'Rara', 4: 'Épica', 5: 'Legendaria' };

@@ -12,7 +12,7 @@
  *           5 veces, se une a tu colección.
  *
  * Duendes del tesoro (1-2 por partida, ver Enemy behavior 'thief'): un
- * Meowth cargado de monedas (o, 1 de cada 4, un Gholdengo con un ticket ×10)
+ * Meowth cargado de monedas (o, 1 de cada 8, un Gholdengo con un ticket ×10)
  * que huye y se escapa a los 15 s si no lo atrapas.
  *
  * Cooperativo: decide el anfitrión y avisa con 'ev' (ver coop.js). Todos ven lo
@@ -102,7 +102,7 @@ G.Events = (() => {
   // ---------------- duende del tesoro ----------------
 
   function spawnThief(players, time) {
-    const gold = Math.random() < 0.25;
+    const gold = Math.random() < 0.125;
     const dex = gold ? 1000 : 52;
     const mon = G.DEX_BY[dex];
     if (!mon || !G.SPRITE_META[dex]) return;
