@@ -448,6 +448,7 @@ G.Game = (() => {
    */
   function offerBond(quiet = false) {
     if (!pl || pl.bonds <= 0 || pl.dead || (state !== 'playing' && state !== 'held') || G.Rift.localIn) return;
+    if (quiet && pl.bondLater) return;
     if (['scr-bond', 'scr-pause', 'scr-item', 'scr-levelup'].some(G.UI.isOpen)) return;
     const opt = pl.bondOptions();
     if (!opt) {
@@ -464,6 +465,11 @@ G.Game = (() => {
       G.FX.ring(pl.x, pl.y, 8, 130, '#ff8ad8', 0.8, 6);
       G.FX.burst(pl.x, pl.y - pl.bodyH * 0.5, '#ffb3e6', 40, 240);
       G.Spawner.say('¡Vínculo! ' + group.length + ' movimientos a la vez', 2.6, true);
+      if (state === 'choice') state = holdBy.length ? 'held' : 'playing';
+      if (G.Coop.active && !G.Coop.pvp) G.Coop.holdEnd();
+    }, () => {
+      pl.bondLater = true;
+      G.Audio.sfx('back');
       if (state === 'choice') state = holdBy.length ? 'held' : 'playing';
       if (G.Coop.active && !G.Coop.pvp) G.Coop.holdEnd();
     });
@@ -595,6 +601,7 @@ G.Game = (() => {
     }
     if (state === 'evolve') return;
     if (G.UI.isOpen('scr-bond')) {
+      if (G.Input.tap('escape')) { G.RunUI.skipBond(); return; }
       for (let i = 0; i < 4; i++) {
         if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pickBond(i);
       }
@@ -617,6 +624,12 @@ G.Game = (() => {
       return;
     }
     if (G.Input.tap('escape') || G.Input.tap('keyp')) { togglePause(); return; }
+    if ((state === 'paused' || G.UI.isOpen('scr-pause')) && pl) {
+      for (let i = 0; i < 4; i++) {
+        if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pauseKey(i);
+      }
+      return;
+    }
     if (state !== 'playing' || !pl) return;
     for (let i = 0; i < 4; i++) {
       if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) pl.setActive(i);

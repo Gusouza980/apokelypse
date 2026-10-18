@@ -240,9 +240,10 @@ G.RunUI = (() => {
    * @param opt  pl.bondOptions(): 'add' (uno suelto al grupo) o 'pair' (dos sueltos, en dos pasos)
    * @param cb   recibe la lista de movimientos que se juntan
    */
-  function showBond(opt, cb) {
-    bond = { opt, cb, first: null, list: [] };
+  function showBond(opt, cb, skip) {
+    bond = { opt, cb, skip, first: null, list: [] };
     $('bond-back').onclick = bondBack;
+    if ($('bond-later')) $('bond-later').onclick = skipBond;
     renderBond();
     G.UI.show('scr-bond');
   }
@@ -296,10 +297,27 @@ G.RunUI = (() => {
     renderBond();
   }
 
+  function skipBond() {
+    if (!bond) return;
+    const skip = bond.skip;
+    bond = null;
+    G.UI.hide('scr-bond');
+    if (skip) skip();
+  }
+
+  // ---------------- pausa: ficha y edición de huecos / vínculos ----------------
+
+  let pausePick = null;     // { kind: 'move', m } | { kind: 'slot', i }
+  let pauseFocus = null;    // movimiento cuya ficha se muestra
+
   function showPause(coop = false) {
     G.UI.soundControls($('pause-sound'));
     $('pause-coop').classList.toggle('hidden', !coop);
     $('btn-quit').textContent = coop ? 'Salir de la partida' : 'Abandonar run';
+    pausePick = null;
+    const pl = G.Game.player;
+    pauseFocus = pl && pl.slots[pl.active] && pl.slots[pl.active][0] || null;
+    renderPause();
     G.UI.show('scr-pause');
   }
 
@@ -308,5 +326,179 @@ G.RunUI = (() => {
     $('btn-quit').onclick = onQuit;
   }
 
-  return { showLevelUp, showEvoPick, reroll, showItemChoice, showBond, pickBond, bondBack, pick, setWaiting, closeLevelUp, showOver, wirePause, showPause };
+  function pauseKey(i) {
+    const pl = G.Game.player;
+    if (!pl || !pl.slots[i]) return;
+    onPauseSlot(i);
+  }
+
+  function renderPause() {
+    const pl = G.Game.player;
+    const bar = $('pause-bondbar');
+    const slotsEl = $('pause-slots');
+    const sheetEl = $('pause-sheet');
+    if (!pl) {
+      bar.innerHTML = '';
+      slotsEl.innerHTML = '';
+      sheetEl.innerHTML = '<p class="ph">No hay partida.</p>';
+      return;
+    }
+    const n = pl.bonds | 0;
+    bar.className = 'pause-bondbar' + (n ? '' : ' idle');
+    bar.innerHTML = n
+      ? `<div><b>Vínculos listos: ${n}</b><small>Toca dos movimientos sueltos para unirlos, o uno suelto y un grupo.</small></div>`
+      : `<div><b>Sin vínculos pendientes</b><small>Toca un movimiento para verlo. Toca otro para cambiarlo de hueco. Un grupo y un hueco vacío para separar.</small></div>`;
+
+    slotsEl.innerHTML = '';
+    for (let i = 0; i < pl.maxMoves; i++) {
+      const g = pl.slots[i];
+      const col = document.createElement('div');
+      const pickedSlot = pausePick && pausePick.kind === 'slot' && pausePick.i === i;
+      col.className = 'pause-slot' + (i === pl.active ? ' on' : '') + (g && g.length > 1 ? ' bond' : '') +
+        (!g ? ' empty' : '') + (pickedSlot ? ' pick' : '');
+      const tag = g && g.length > 1 ? '<span>Vínculo · ' + g.length + '</span>' : '<span>' + (g ? 'Suelto' : 'Vacío') + '</span>';
+      col.innerHTML = `<div class="pause-slot-k"><b>${i + 1}</b>${tag}</div>`;
+      col.onclick = e => { if (e.target === col || e.target.closest('.pause-slot-k')) onPauseSlot(i); };
+      if (g) {
+        for (const m of g) {
+          const colr = G.U.TYPE_COLOR[m.type];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const sel = pausePick && pausePick.kind === 'move' && pausePick.m === m;
+          btn.className = 'pause-mv' + (sel ? ' sel' : '');
+          btn.innerHTML = `<div class="ico" style="background:${colr}33">${G.Icons.html('move:' + m.id, 24)}</div>
+            <div><div class="nm">${m.name}</div><small>Nv.${m.lvl}${m.evolved ? ' · Evo' : ''}</small></div>`;
+          btn.onmouseenter = () => { pauseFocus = m; paintSheet($('pause-sheet'), pl); };
+          btn.onclick = ev => { ev.stopPropagation(); onPauseMove(m); };
+          col.appendChild(btn);
+        }
+      }
+      slotsEl.appendChild(col);
+    }
+    paintSheet(sheetEl, pl);
+  }
+
+  function paintSheet(el, pl) {
+    const m = pauseFocus;
+    if (!m) {
+      el.innerHTML = '<p class="ph">Toca un movimiento para ver daño, recarga, proyectiles y área.</p>';
+      return;
+    }
+    const s = G.Moves.sheet(m, pl);
+    const col = G.U.TYPE_COLOR[s.type];
+    const stats = [];
+    stats.push(['Recarga', s.cd.toFixed(2) + ' s']);
+    if (s.dmg) stats.push(['Daño', String(Math.round(s.dmg))]);
+    if (s.countLabel && s.count) stats.push([s.countLabel, String(s.count)]);
+    if (s.radius) stats.push(['Área', String(Math.round(s.radius))]);
+    if (s.pierce) stats.push(['Perforación', String(s.pierce)]);
+    const g = pl.slots.find(x => x.includes(m));
+    const canSplit = g && g.length > 1 && pl.slots.length < pl.maxMoves;
+    const next = s.evolved ? '' : s.next ? `<p class="sh-next">Siguiente: ${s.next}</p>` : `<p class="sh-next">Nivel máximo</p>`;
+    const evo = s.evo ? `<p class="sh-next">${s.evo.ready ? 'Listo para evolucionar a ' + s.evo.name : 'Evoluciona a ' + s.evo.name + ' con ' + s.evo.needName}</p>` : '';
+    el.innerHTML = `
+      <div class="sh-top">
+        <div class="sh-ico" style="background:${col}33">${G.Icons.html('move:' + m.id, 32)}</div>
+        <div>
+          <h3>${s.name}</h3>
+          <div class="sh-meta">${G.U.TYPE_NAME[s.type]} · ${s.kindName} · Nv.${s.lvl}/${s.maxLvl}${s.evolved ? ' · Evolucionado' : ''}</div>
+        </div>
+      </div>
+      <p class="sh-desc">${s.desc}</p>
+      <div class="pause-stats">${stats.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      ${next}${evo}
+      <div class="sh-acts">${canSplit ? '<button type="button" class="btn small" id="pause-split">Separar del vínculo</button>' : ''}</div>`;
+    const sp = el.querySelector('#pause-split');
+    if (sp) sp.onclick = () => {
+      if (pl.split(m)) { pausePick = null; G.Audio.sfx('select'); renderPause(); }
+      else G.UI.toast('Necesitas un hueco libre para separar.');
+    };
+  }
+
+  function onPauseMove(m) {
+    const pl = G.Game.player;
+    pauseFocus = m;
+    if (!pausePick) { pausePick = { kind: 'move', m }; G.Audio.sfx('select'); renderPause(); return; }
+    if (pausePick.kind === 'move' && pausePick.m === m) { pausePick = null; renderPause(); return; }
+    if (pausePick.kind === 'slot') {
+      const dest = pl.slots[pausePick.i];
+      const src = pl.slots.find(s => s.includes(m));
+      if (!dest) {
+        if (src && src.length > 1) pl.split(m);
+      } else if (dest.includes(m)) {
+        pausePick = { kind: 'move', m };
+      } else {
+        applyMoveToGroup(pl, m, dest);
+      }
+      pausePick = null;
+      G.Audio.sfx('select');
+      renderPause();
+      return;
+    }
+    applyMovePair(pl, pausePick.m, m);
+    pausePick = null;
+    G.Audio.sfx('select');
+    renderPause();
+  }
+
+  function onPauseSlot(i) {
+    const pl = G.Game.player;
+    const dest = pl.slots[i];
+    if (!pausePick) {
+      if (dest && dest[0]) pauseFocus = dest[0];
+      pausePick = { kind: 'slot', i };
+      G.Audio.sfx('select');
+      renderPause();
+      return;
+    }
+    if (pausePick.kind === 'slot') {
+      if (pausePick.i !== i) pl.swapSlots(pausePick.i, i);
+      pausePick = null;
+      G.Audio.sfx('select');
+      renderPause();
+      return;
+    }
+    const m = pausePick.m;
+    const src = pl.slots.find(s => s.includes(m));
+    if (!dest) {
+      if (src && src.length > 1) {
+        if (!pl.split(m)) G.UI.toast('Necesitas un hueco libre para separar.');
+      }
+    } else if (!dest.includes(m)) {
+      applyMoveToGroup(pl, m, dest);
+    }
+    pausePick = null;
+    G.Audio.sfx('select');
+    renderPause();
+  }
+
+  function applyMovePair(pl, a, b) {
+    const ga = pl.slots.find(s => s.includes(a));
+    const gb = pl.slots.find(s => s.includes(b));
+    if (!ga || !gb) return;
+    if (ga === gb) { pl.swapMoves(a, b); return; }
+    const join = (ga.length === 1 && gb.length === 1 && pl.bonds > 0) ||
+      (ga.length === 1 && gb.length > 1 && gb.length < G.Player.BOND_MAX && pl.bonds > 0) ||
+      (gb.length === 1 && ga.length > 1 && ga.length < G.Player.BOND_MAX && pl.bonds > 0);
+    if (join) {
+      if (ga.length === 1 && gb.length === 1) pl.fuse([a, b]);
+      else if (ga.length === 1) pl.fuse([a], gb);
+      else pl.fuse([b], ga);
+      return;
+    }
+    if (ga.length > 1 && gb.length > 1 && gb.length < G.Player.BOND_MAX) { pl.moveToGroup(a, gb); return; }
+    pl.swapMoves(a, b);
+  }
+
+  function applyMoveToGroup(pl, m, dest) {
+    const src = pl.slots.find(s => s.includes(m));
+    if (!src || src === dest) return;
+    if (src.length === 1 && dest.length < G.Player.BOND_MAX && pl.bonds > 0) pl.fuse([m], dest);
+    else if (src.length > 1 && dest.length === 1 && pl.bonds > 0 && dest.length < G.Player.BOND_MAX) pl.fuse(dest.slice(), src);
+    else if (src.length > 1 && dest.length > 1 && dest.length < G.Player.BOND_MAX) pl.moveToGroup(m, dest);
+    else if (src.length === 1 && dest.length === 1) pl.swapSlots(pl.slots.indexOf(src), pl.slots.indexOf(dest));
+    else pl.swapMoves(m, dest[0]);
+  }
+
+  return { showLevelUp, showEvoPick, reroll, showItemChoice, showBond, pickBond, bondBack, skipBond, pick, setWaiting, closeLevelUp, showOver, wirePause, showPause, pauseKey };
 })();

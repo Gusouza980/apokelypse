@@ -95,6 +95,7 @@ G.DB = (() => {
       watchOk: true,          // los amigos pueden ver tus partidas solo
       diff: 0,                // índice de dificultad más alto desbloqueado (0 = Fácil)
       endless30: false,       // llegó a la Sentencia al menos una vez en Endless (desbloquea Hyper)
+      shotsRefund: false,     // Ráfaga recortada: se devolvieron los niveles viejos
       heat: {},               // último loadout de affixes de Endless { id -> nivel }
       stats: { runs: 0, bestTime: 0, bestLevel: 0, totalKills: 0, pulls: 0, coinsEarned: 0, shinies: 0,
                bossesTotal: 0, riftWins: 0, evolutions: 0, missionsDone: 0, groupRuns: 0, bestGroupTime: 0 }
@@ -119,6 +120,7 @@ G.DB = (() => {
     if (s.watchOk == null) s.watchOk = true;
     if (s.diff == null) s.diff = 0;
     if (!s.heat || typeof s.heat !== 'object') s.heat = {};
+    refundShots(s);
     sanitize(s);
     migrateEvoRoots(s);
     fillIvs(s);
@@ -305,6 +307,34 @@ G.DB = (() => {
     return s;
   }
 
+  /**
+   * Ráfaga pasó de 3 niveles baratos (200/310/480) a 2 caros (2500/5000).
+   * Se quitan los niveles viejos y se devuelve lo gastado, una sola vez.
+   * El crédito va al aparato `shotsR` del ledger: al fusionar dos copias
+   * se toma el máximo, no se suma dos veces.
+   */
+  function refundShots(s) {
+    if (!s || s.shotsRefund) return;
+    const OLD = [200, 310, 480];
+    let back = 0;
+    for (const d of Object.keys(s.pupg || {})) {
+      const bag = s.pupg[d];
+      if (!bag || typeof bag !== 'object') continue;
+      const n = Math.min(3, Math.floor(+bag.shots || 0));
+      for (let i = 0; i < n; i++) back += OLD[i];
+      delete bag.shots;
+    }
+    s.shotsRefund = true;
+    if (!back) return;
+    s.led = ledOf(s, DEV);
+    addTo(s.led, 'shotsR', 'c', back);
+    s.coins = Math.max(0, ledSum(s.led, 'c'));
+    setTimeout(() => {
+      if (G.UI && G.UI.toast) G.UI.toast('Te devolvimos las Pokémonedas gastadas en Ráfaga.');
+      if (G.UI && G.UI.refreshCoins) G.UI.refreshCoins();
+    }, 700);
+  }
+
   function merge(a, b) {
     if (!a) return b;
     if (!b) return a;
@@ -333,11 +363,27 @@ G.DB = (() => {
       else if (a && b && G.IVs.total(b) > G.IVs.total(a)) r.owned[k].iv = b;
     }
     for (const k in older.upgrades || {}) r.upgrades[k] = Math.max(r.upgrades[k] || 0, older.upgrades[k]);
+    const newRef = !!newer.shotsRefund, oldRef = !!older.shotsRefund;
     r.pupg = r.pupg || {};
     for (const d in older.pupg || {}) {
       const mine = r.pupg[d] = r.pupg[d] || {};
-      for (const k in older.pupg[d]) mine[k] = Math.max(mine[k] || 0, older.pupg[d][k]);
+      for (const k in older.pupg[d]) {
+        if (k === 'shots') continue;
+        mine[k] = Math.max(mine[k] || 0, older.pupg[d][k]);
+      }
     }
+    const dexes = new Set([...Object.keys(r.pupg), ...Object.keys(older.pupg || {})]);
+    for (const d of dexes) {
+      const mine = r.pupg[d] = r.pupg[d] || {};
+      const aLv = Math.floor(+mine.shots || 0);
+      const bLv = Math.floor(+((older.pupg || {})[d] || {}).shots || 0);
+      let shots;
+      if (newRef && !oldRef) shots = aLv;
+      else if (oldRef && !newRef) shots = bLv;
+      else shots = Math.max(aLv, bLv);
+      if (shots) mine.shots = shots; else delete mine.shots;
+    }
+    r.shotsRefund = newRef || oldRef;
     r.pupgDone = r.pupgDone || older.pupgDone;
     r.prespec = r.prespec || {};
     for (const d in older.prespec || {}) if (older.prespec[d]) r.prespec[d] = true;

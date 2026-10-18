@@ -465,6 +465,42 @@
     return s.lvl >= s.def.maxLvl ? null : s.def.ups[s.lvl - 1].t;
   }
 
+  const KIND_NAME = {
+    projectile: 'Ataque de proyectil', melee: 'Cuerpo a cuerpo', beam: 'Haz de energía',
+    orbit: 'Orbes giratorios', nova: 'Ráfaga radial', aura: 'Aura continua', buff: 'Potenciador',
+    boomerang: 'Bumerán', chain: 'Cadena de golpes', mine: 'Minas en el suelo', meteor: 'Caída de meteoros',
+    turret: 'Torreta', dash: 'Embestida', trail: 'Rastro en el suelo', cone: 'Abanico'
+  };
+  const SHOT_KINDS = new Set(['projectile', 'nova', 'cone', 'boomerang', 'orbit', 'mine', 'meteor', 'turret']);
+  const COUNT_LABEL = {
+    projectile: 'Proyectiles', nova: 'Proyectiles', cone: 'Disparos',
+    boomerang: 'Bumeranes', orbit: 'Orbes', mine: 'Minas', meteor: 'Meteoros',
+    turret: 'A la vez', chain: 'Saltos'
+  };
+
+  /** Ficha de un movimiento en pausa: números reales de esta run. */
+  function sheet(m, pl) {
+    if (!m) return null;
+    const extra = SHOT_KINDS.has(m.kind) && pl ? (pl.countAdd | 0) : 0;
+    const count = (m.count | 0) + extra;
+    const rMul = (pl && pl.radiusMul) || 1;
+    const evo = evoInfo(m, pl && pl.statsTaken);
+    return {
+      name: m.name, type: m.type, kind: m.kind,
+      kindName: KIND_NAME[m.kind] || m.kind,
+      desc: m.desc || '',
+      lvl: m.lvl, maxLvl: (m.def && m.def.maxLvl) || 5,
+      evolved: !!m.evolved,
+      cd: m.cd * ((pl && pl.cdMul) || 1),
+      dmg: m.dmg,
+      count, countLabel: COUNT_LABEL[m.kind] || null,
+      radius: m.radius ? m.radius * rMul : 0,
+      pierce: m.pierce | 0,
+      next: nextUpText(m),
+      evo
+    };
+  }
+
   /** Movimiento inicial según el tipo principal (si el Pokémon no trae uno). */
   const START = {
     fire: 'ember', water: 'water-gun', grass: 'vine-whip', electric: 'thunder-shock',
@@ -557,6 +593,6 @@
     return true;
   }
 
-  G.Moves = { ALL: RAW, BY_ID, POOL, poolFor, instance, levelUp, nextUpText, startFor,
+  G.Moves = { ALL: RAW, BY_ID, POOL, poolFor, instance, levelUp, nextUpText, sheet, startFor,
               EVO, NEED_NAME, evoInfo, evolve };
 })();

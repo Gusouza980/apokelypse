@@ -43,6 +43,7 @@ G.Player = class Player {
     this.active = 0;           // hueco activo
     this.maxMoves = 4;         // huecos
     this.bonds = 0;            // vínculos por usar (premio de los legendarios)
+    this.bondLater = false;    // dejó el modal de vínculo para usarlo en pausa
 
     this.buffs = {
       atk: { n: 0, t: 0, amount: 0 },
@@ -196,6 +197,63 @@ G.Player = class Player {
     this.bonds = Math.max(0, this.bonds - 1);
     G.Projectiles.clearOrbs(this);
     return target;
+  }
+
+  /** Saca `m` de su grupo a un hueco nuevo y recupera un vínculo. */
+  split(m) {
+    const gi = this.slots.findIndex(s => s.includes(m));
+    if (gi < 0) return false;
+    const g = this.slots[gi];
+    if (g.length < 2 || this.slots.length >= this.maxMoves) return false;
+    const cur = this.slots[this.active];
+    g.splice(g.indexOf(m), 1);
+    this.slots.push([m]);
+    this.bonds++;
+    this.active = this.slots.indexOf(cur);
+    G.Projectiles.clearOrbs(this);
+    return true;
+  }
+
+  /** Intercambia dos huecos (las teclas 1–4). */
+  swapSlots(i, j) {
+    if (i === j || i < 0 || j < 0 || i >= this.slots.length || j >= this.slots.length) return false;
+    const cur = this.slots[this.active];
+    const t = this.slots[i]; this.slots[i] = this.slots[j]; this.slots[j] = t;
+    this.active = this.slots.indexOf(cur);
+    G.Projectiles.clearOrbs(this);
+    return true;
+  }
+
+  /** Intercambia dos movimientos de sitio (pueden ser de grupos distintos). */
+  swapMoves(a, b) {
+    if (!a || !b || a === b) return false;
+    const ga = this.slots.find(s => s.includes(a));
+    const gb = this.slots.find(s => s.includes(b));
+    if (!ga || !gb) return false;
+    const ia = ga.indexOf(a), ib = gb.indexOf(b);
+    ga[ia] = b; gb[ib] = a;
+    G.Projectiles.clearOrbs(this);
+    return true;
+  }
+
+  /**
+   * Mueve `m` al grupo `dest` (sin gastar vínculo: el origen se encoge y el
+   * destino crece). Si el origen era un suelto, es un fuse y sí gasta uno.
+   */
+  moveToGroup(m, dest) {
+    const src = this.slots.find(s => s.includes(m));
+    if (!src || !dest || src === dest || dest.length >= Player.BOND_MAX) return false;
+    if (src.length === 1) {
+      if (this.bonds <= 0) return false;
+      this.fuse([m], dest);
+      return true;
+    }
+    const cur = this.slots[this.active];
+    src.splice(src.indexOf(m), 1);
+    dest.push(m);
+    this.active = this.slots.indexOf(cur);
+    G.Projectiles.clearOrbs(this);
+    return true;
   }
 
   /** Movimientos que se lanzan ahora (el grupo del hueco activo). */

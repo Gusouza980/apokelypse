@@ -18,10 +18,14 @@ G.CHANGELOG = [
     ['En Ajustes puedes quitar la animación del gacha: las cartas salen al momento.',
      'In Settings you can turn off the gacha animation: the cards show up right away.'],
     ['Si ya ganaste una dificultad, puedes jugarla en Hyper: el reloj va al doble, salen más Pokémon y el tope es mayor. No cuenta para el ranking. En Endless se desbloquea al llegar a la Sentencia.',
-     'If you already beat a difficulty, you can play it in Hyper: the clock runs twice as fast, more Pokémon spawn and the cap is higher. It does not count for the leaderboard. In Endless it unlocks when you reach the Judgment.']
+     'If you already beat a difficulty, you can play it in Hyper: the clock runs twice as fast, more Pokémon spawn and the cap is higher. It does not count for the leaderboard. In Endless it unlocks when you reach the Judgment.'],
+    ['Tras vencer en una grieta puedes dejar el vínculo para más tarde, y en pausa ves todos tus movimientos: cambiarlos de hueco, unirlos o separarlos.',
+     'After winning a rift you can save the bond for later, and in pause you see all your moves: swap their slots, bond them or split them.']
   ], chg: [
     ['Si te sale un Pokémon repetido ves tus IVs y los de la tirada, stat a stat, con una flecha si suben o bajan.',
-     'If you pull a Pokémon you already have, you see your IVs and the pull’s, stat by stat, with an arrow if they go up or down.']
+     'If you pull a Pokémon you already have, you see your IVs and the pull’s, stat by stat, with an arrow if they go up or down.'],
+    ['Ráfaga pasa a 2 niveles y cuesta 2500 y 5000. Si ya la tenías, te devolvemos las Pokémonedas gastadas.',
+     'Burst is now 2 levels and costs 2500 then 5000. If you already had it, we refund the PokéCoins you spent.']
   ] },
   { d: '2026-10-17', title: ['Evolución en la partida', 'Evolution during the run'], new: [
     ['Mejoras de entrenador en Mejoras: valen con cualquier Pokémon. Suerte shiny, más tickets, más baúles, chance de 4 cartas o de elegir dos, y un cambio extra de cartas.',
