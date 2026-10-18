@@ -22,15 +22,18 @@
   const MAINTENANCE = window.PS_MAINTENANCE === true || window.PS_MAINTENANCE === 'true' || window.PS_MAINTENANCE === '1';
   function maintenance() {
     if (!MAINTENANCE || /[?&]dev\b/.test(location.search)) return false;
-    const en = typeof G === 'object' && G.I18n ? G.I18n.lang === 'en' : !/^es/i.test(navigator.language || '');
+    const lang = typeof G === 'object' && G.I18n ? G.I18n.lang
+      : (/^pt/i.test(navigator.language || '') ? 'pt' : !/^es/i.test(navigator.language || '') ? 'en' : 'es');
     const el = document.getElementById('boot');
     el.setAttribute('translate', 'no');
-    el.innerHTML = '<div class="boot-in"><h1>PokéSurvivor</h1>' + (en
-      ? '<p><b>We are under maintenance.</b></p><p>We are moving the game to new servers so it can stay free for everyone. ' +
-        'Your account, your save and your Pokémon are safe. Please come back in a few hours!</p>'
-      : '<p><b>Estamos en mantenimiento.</b></p><p>Estamos mudando el juego a servidores nuevos para que siga siendo gratis para todos. ' +
-        'Tu cuenta, tu partida y tus Pokémon están a salvo. ¡Vuelve en unas horas!</p>') +
-      '<button class="btn gold" style="margin-top:12px" onclick="location.reload()">' + (en ? 'Try again' : 'Volver a intentarlo') + '</button></div>';
+    const copy = lang === 'en'
+      ? { t: 'We are under maintenance.', p: 'We are moving the game to new servers so it can stay free for everyone. Your account, your save and your Pokémon are safe. Please come back in a few hours!', b: 'Try again' }
+      : lang === 'pt'
+      ? { t: 'Estamos em manutenção.', p: 'Estamos mudando o jogo para servidores novos para que continue grátis para todos. Sua conta, seu save e seus Pokémon estão a salvo. Volte em algumas horas!', b: 'Tentar de novo' }
+      : { t: 'Estamos en mantenimiento.', p: 'Estamos mudando el juego a servidores nuevos para que siga siendo gratis para todos. Tu cuenta, tu partida y tus Pokémon están a salvo. ¡Vuelve en unas horas!', b: 'Volver a intentarlo' };
+    el.innerHTML = '<div class="boot-in"><h1>PokéSurvivor</h1>' +
+      '<p><b>' + copy.t + '</b></p><p>' + copy.p + '</p>' +
+      '<button class="btn gold" style="margin-top:12px" onclick="location.reload()">' + copy.b + '</button></div>';
     return true;
   }
 

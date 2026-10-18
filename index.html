@@ -318,12 +318,18 @@
   (function () {
     var s = null; try { s = localStorage.getItem('ps.lang'); } catch (e) {}
     var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase();
-    var l = s === 'es' || s === 'en' ? s : (/\/en(\/|$)/.test(location.pathname) ? 'en' : (n.indexOf('es') === 0 ? 'es' : 'en'));
-    document.documentElement.lang = l;
+    var l = s === 'es' || s === 'en' || s === 'pt' ? s
+      : (/\/en(\/|$)/.test(location.pathname) ? 'en'
+        : /\/pt(\/|$)/.test(location.pathname) ? 'pt'
+        : (n.indexOf('pt') === 0 ? 'pt' : n.indexOf('es') === 0 ? 'es' : 'en'));
+    document.documentElement.lang = l === 'pt' ? 'pt-BR' : l;
+    var p = document.querySelectorAll('#boot p');
     if (l === 'en') {
-      var p = document.querySelectorAll('#boot p');
       p[0].textContent = 'A Pokémon survival game, free in your browser and on mobile.';
       p[1].textContent = 'Loading…';
+    } else if (l === 'pt') {
+      p[0].textContent = 'Um jogo de sobrevivência com Pokémon, grátis no navegador e no celular.';
+      p[1].textContent = 'Carregando…';
     }
   })();
 </script>
@@ -616,6 +622,6 @@
 </section>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=a7701b5885"></script>
+<script defer src="js/app.min.js?v=288063a337"></script>
 </body>
 </html>

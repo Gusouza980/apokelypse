@@ -1,7 +1,7 @@
-/* ============ i18n.js — idiomas (español / inglés) ============
- * El juego está escrito en español. Si el idioma es inglés, todo texto que
- * se enseña se traduce con el diccionario de js/data/lang-en.js, sin tener que
- * tocar cada pantalla:
+/* ============ i18n.js — idiomas (español / inglés / portugués de Brasil) ============
+ * El juego está escrito en español. Si el idioma no es español, todo texto que
+ * se enseña se traduce con el diccionario (lang-en.js o lang-pt.js), sin tener
+ * que tocar cada pantalla:
  *   - el DOM (menús, cartas, avisos...) con un MutationObserver,
  *   - el canvas (HUD, avisos, números) envolviendo fillText/strokeText,
  *   - confirm()/alert().
@@ -13,17 +13,22 @@
  *   3. trozos dentro de un texto más largo, sólo palabras enteras
  * Lo que escriben los jugadores (apodos) va marcado con translate="no".
  *
- * Idioma: el elegido en Ajustes; si no, /en/ en la dirección o el del navegador
- * (español si el navegador está en español, inglés en cualquier otro caso).
+ * En portugués, los nombres de movimientos se quedan en inglés (Flamethrower…).
+ *
+ * Idioma: el elegido en Ajustes; si no, /en/ o /pt/ en la dirección o el del
+ * navegador (español / portugués si el navegador lo está; si no, inglés).
  */
 G.I18n = (() => {
   const KEY = 'ps.lang';
+  const OK = { es: 1, en: 1, pt: 1 };
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) { /* nada */ }
-  const byPath = /\/en(\/|$)/.test(location.pathname) ? 'en' : null;
+  const byPath = /\/en(\/|$)/.test(location.pathname) ? 'en'
+    : /\/pt(\/|$)/.test(location.pathname) ? 'pt' : null;
   const nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase();
-  const lang = saved === 'es' || saved === 'en' ? saved : byPath || (nav.startsWith('es') ? 'es' : 'en');
-  document.documentElement.lang = lang;
+  const fromNav = nav.startsWith('pt') ? 'pt' : nav.startsWith('es') ? 'es' : 'en';
+  const lang = OK[saved] ? saved : byPath || fromNav;
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
 
   const exact = new Map(), exactLow = new Map();
   let patterns = [], frag = null, fragLow = null, fragMap = new Map();
@@ -127,9 +132,10 @@ G.I18n = (() => {
 
   function startDom() {
     if (lang === 'es') return;
-    // Los enlaces a las páginas de la web, a su versión en inglés.
-    const EN_LINKS = { 'guia/': 'en/guide/', 'pokedex/': 'en/pokedex/' };
-    document.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (EN_LINKS[h]) a.setAttribute('href', EN_LINKS[h]); });
+    if (lang === 'en') {
+      const EN_LINKS = { 'guia/': 'en/guide/', 'pokedex/': 'en/pokedex/' };
+      document.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (EN_LINKS[h]) a.setAttribute('href', EN_LINKS[h]); });
+    }
     walk(document.body);
     new MutationObserver(ms => {
       for (const m of ms) {
@@ -158,6 +164,19 @@ G.I18n = (() => {
     location.reload();
   }
 
-  return { lang, add, t, f, set, startDom, walk };
+  /** Par [es, en, pt?]: inglés usa [1]; portugués [2] o traduce [0]. */
+  function pick(arr) {
+    if (arr == null) return '';
+    if (typeof arr === 'string') return t(arr);
+    if (lang === 'en') return arr[1] != null ? arr[1] : arr[0];
+    if (lang === 'pt') return arr[2] != null ? arr[2] : t(arr[0]);
+    return arr[0];
+  }
+
+  function locale() {
+    return lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'es-ES';
+  }
+
+  return { lang, add, t, f, set, startDom, walk, pick, locale };
 })();
 G.T = G.I18n.t;

@@ -8,7 +8,9 @@ const fakeCtx = new Proxy({}, { get: () => noop });
 const G = {};
 const sandbox = {
   G, window: {}, console, Math, JSON, Date, Map, Set, Object, Array, Number, String, RegExp, Promise, Symbol, Infinity, NaN, isFinite, parseInt, parseFloat,
-  location: { pathname: '/', protocol: 'file:' }, navigator: { language: 'es', languages: ['es'] }, localStorage: { getItem: () => 'es', setItem: noop },
+  location: { pathname: '/', protocol: 'file:' }, navigator: { language: 'es', languages: ['es'] },
+  // lang-en.js sólo llama a add() si el idioma es inglés; así se captura el diccionario EN.
+  localStorage: { getItem: k => k === 'ps.lang' ? 'en' : null, setItem: noop },
   document: { documentElement: {}, createElement: () => ({ getContext: () => fakeCtx, width: 0, height: 0 }), addEventListener: noop, querySelector: () => null, body: {} },
   addEventListener: noop, matchMedia: () => ({ matches: false }), CanvasRenderingContext2D: function () {}, Image: function () {}, performance: { now: () => 0 },
   setTimeout: noop, setInterval: noop, requestAnimationFrame: noop

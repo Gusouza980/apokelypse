@@ -91,18 +91,24 @@ G.RankingUI = (() => {
     rows.forEach((r, i) => list.appendChild(rowEl(r, i + 1, r.uids.includes(uid), b, done)));
 
     // La frase se monta en cada idioma (traducirla por trozos sale rara).
-    const en = G.I18n.lang === 'en';
-    const pn = en ? { d: 'today', w: 'this week', m: 'this month', y: 'this year', a: 'of all time' }[period]
-                  : { d: 'de hoy', w: 'de esta semana', m: 'de este mes', y: 'de este año', a: 'de siempre' }[period];
+    const lang = G.I18n.lang;
+    const pn = lang === 'en' ? { d: 'today', w: 'this week', m: 'this month', y: 'this year', a: 'of all time' }[period]
+      : lang === 'pt' ? { d: 'de hoje', w: 'desta semana', m: 'deste mês', y: 'deste ano', a: 'de todos os tempos' }[period]
+      : { d: 'de hoy', w: 'de esta semana', m: 'de este mes', y: 'de este año', a: 'de siempre' }[period];
     const mon = dex ? G.DEX_BY[dex].name : '';
-    const where = en ? (mode === 's' ? 'solo' : 'group') + (dex ? ' with ' + mon : '')
-                     : (mode === 's' ? 'en solitario' : 'en grupo') + (dex ? ' con ' + mon : '');
+    const where = lang === 'en' ? (mode === 's' ? 'solo' : 'group') + (dex ? ' with ' + mon : '')
+      : lang === 'pt' ? (mode === 's' ? 'no modo solo' : 'em grupo') + (dex ? ' com ' + mon : '')
+      : (mode === 's' ? 'en solitario' : 'en grupo') + (dex ? ' con ' + mon : '');
     $('rk-me').innerHTML = !G.Social.me ? 'Elige un apodo (en Amigos) para salir en el ranking.'
-      : me && me.out ? (en ? `<span translate="no">You're not in the top 50 ${where} ${pn} yet. Your exact rank is in All-time.</span>`
-                           : `Aún no estás en el top 50 ${pn} ${where}. Tu puesto exacto está en Histórico.`)
-      : me ? (en ? `<span translate="no">Your best ${where} rank ${pn}: <b class="gold">#${me.pos}</b> · ${fmt(me.t)}</span>`
-                 : `Tu mejor puesto ${pn} ${where}: <b class="gold">#${me.pos}</b> · ${fmt(me.t)}`)
-      : (en ? `<span translate="no">You don't have a ${where} record ${pn} yet.</span>` : `Aún no tienes marca ${pn} ${where}.`);
+      : me && me.out ? (lang === 'en' ? `<span translate="no">You're not in the top 50 ${where} ${pn} yet. Your exact rank is in All-time.</span>`
+        : lang === 'pt' ? `<span translate="no">Você ainda não está no top 50 ${where} ${pn}. Sua posição exata está em Histórico.</span>`
+        : `Aún no estás en el top 50 ${pn} ${where}. Tu puesto exacto está en Histórico.`)
+      : me ? (lang === 'en' ? `<span translate="no">Your best ${where} rank ${pn}: <b class="gold">#${me.pos}</b> · ${fmt(me.t)}</span>`
+        : lang === 'pt' ? `<span translate="no">Sua melhor posição ${where} ${pn}: <b class="gold">#${me.pos}</b> · ${fmt(me.t)}</span>`
+        : `Tu mejor puesto ${pn} ${where}: <b class="gold">#${me.pos}</b> · ${fmt(me.t)}`)
+      : (lang === 'en' ? `<span translate="no">You don't have a ${where} record ${pn} yet.</span>`
+        : lang === 'pt' ? `<span translate="no">Você ainda não tem marca ${where} ${pn}.</span>`
+        : `Aún no tienes marca ${pn} ${where}.`);
   }
 
   function rowEl(r, pos, mine, b, done) {

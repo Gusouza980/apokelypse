@@ -22,7 +22,9 @@ G.CHANGELOG = [
     ['Tras vencer en una grieta puedes dejar el vínculo para más tarde, y en pausa ves todos tus movimientos: cambiarlos de hueco, unirlos o separarlos.',
      'After winning a rift you can save the bond for later, and in pause you see all your moves: swap their slots, bond them or split them.'],
     ['En la barra de arriba hay una Wiki: Pokémon, mejoras, modos, gacha, mecánica y objetos.',
-     'There is a Wiki in the top bar: Pokémon, upgrades, modes, gacha, mechanics and items.']
+     'There is a Wiki in the top bar: Pokémon, upgrades, modes, gacha, mechanics and items.'],
+    ['El juego también está en portugués de Brasil (Ajustes → Idioma). Los nombres de los movimientos se quedan en inglés.',
+     'The game is also in Brazilian Portuguese (Settings → Language). Move names stay in English.']
   ], chg: [
     ['Si te sale un Pokémon repetido ves tus IVs y los de la tirada, stat a stat, con una flecha si suben o bajan.',
      'If you pull a Pokémon you already have, you see your IVs and the pull’s, stat by stat, with an arrow if they go up or down.'],

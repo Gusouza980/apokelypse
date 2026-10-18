@@ -27,15 +27,14 @@ G.WikiUI = (() => {
   }
   function close() { $('scr-wiki').classList.add('hidden'); }
 
-  function lang() { return G.I18n.lang === 'en' ? 1 : 0; }
+  function txt(pair) { return G.I18n.pick(pair); }
 
   function section(h) {
     return `<h3 class="set-h">${esc(h)}</h3>`;
   }
 
   function live(kind) {
-    const en = lang();
-    const maxL = en ? 'max ' : 'máx. ';
+    const maxL = G.I18n.lang === 'en' ? 'max ' : 'máx. ';
     if (kind === 'upgrades') {
       return `<div class="wiki-list">${G.Upgrades.LIST.map(u =>
         `<div class="wiki-row"><span class="ic">${G.Icons.html(u.icon, 20)}</span><div class="grow"><b>${esc(G.T(u.name))}</b><small>${esc(G.T(u.unit))} · ${maxL}${u.max}</small></div></div>`
@@ -60,16 +59,15 @@ G.WikiUI = (() => {
   }
 
   function render() {
-    const en = lang();
     document.querySelectorAll('#wiki-tabs .gen-tab').forEach(b => {
       const def = G.WIKI.tabs.find(t => t.id === b.dataset.t);
-      if (def) b.textContent = def.name[en];
+      if (def) b.textContent = txt(def.name);
       b.classList.toggle('on', b.dataset.t === tab);
     });
     const blocks = (G.WIKI.body[tab] || []);
     const html = blocks.map(b => {
-      let out = b.h ? section(b.h[en]) : '';
-      if (b.p) out += b.p.map(t => `<p>${esc(t[en])}</p>`).join('');
+      let out = b.h ? section(txt(b.h)) : '';
+      if (b.p) out += b.p.map(t => `<p>${esc(txt(t))}</p>`).join('');
       if (b.live) out += live(b.live);
       return out;
     }).join('');

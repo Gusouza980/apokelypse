@@ -190,8 +190,7 @@ G.GachaUI = (() => {
       ['Velocidad', old ? old.spd : null, neu.spd],
       ['', old ? G.IVs.pct(old) : null, G.IVs.pct(neu), true]
     ];
-    const en = G.I18n.lang === 'en';
-    box.innerHTML = `<div class="pcard-iv-row head" translate="no"><span></span><span>${en ? 'Yours' : 'Tuyo'}</span><span></span><span>${en ? 'New' : 'Nuevo'}</span></div>` +
+    box.innerHTML = `<div class="pcard-iv-row head" translate="no"><span></span><span>${G.T('Tuyo')}</span><span></span><span>${G.T('Nuevo')}</span></div>` +
       rows.map(([lab, a, b, tot]) => {
         let arr = '', cls = tot ? ' tot' : '';
         if (old) {

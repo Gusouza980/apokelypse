@@ -3,7 +3,7 @@
  * número...). Ver js/core/i18n.js. Los nombres de movimientos, objetos y tipos
  * son los oficiales en inglés.
  */
-G.I18n.add({
+if (G.I18n.lang === 'en') G.I18n.add({
   // ---------------- tipos y regiones ----------------
   'Acero': 'Steel', 'Agua': 'Water', 'Bicho': 'Bug', 'Dragón': 'Dragon', 'Eléctrico': 'Electric', 'Fantasma': 'Ghost',
   'Fuego': 'Fire', 'Hada': 'Fairy', 'Hielo': 'Ice', 'Lucha': 'Fighting', 'Planta': 'Grass', 'Psíquico': 'Psychic',
@@ -390,7 +390,7 @@ G.I18n.add({
   '· La tirada ×10 garantiza al menos una Épica.': '· The ×10 pull guarantees at least one Epic.',
   '· Los repetidos dan Pokémonedas. Los shiny no se repiten.': '· Duplicates give PokéCoins. Shinies never repeat.',
   '· Los repetidos dan Pokémonedas. Puedes quedarte con una copia si sus IVs son mejores.': '· Duplicates give PokéCoins. You can keep a copy if its IVs are better.',
-  'Conservar': 'Keep', 'Conservado': 'Kept',
+  'Conservar': 'Keep', 'Conservado': 'Kept', 'Tuyo': 'Yours', 'Nuevo': 'New',
   'Mejores IVs que tu copia': 'Better IVs than your copy', 'Peores IVs que tu copia': 'Worse IVs than your copy', 'Mismos IVs': 'Same IVs',
   'Vida {x} · Ataque {x} · Velocidad {x}': 'HP {x} · Attack {x} · Speed {x}',
   'IVs {x}% · PS {x} · AT {x} · VE {x}': 'IVs {x}% · HP {x} · AT {x} · SP {x}',
@@ -715,7 +715,11 @@ G.I18n.add({
   // ---------------- recuperar la cuenta (vincular Gmail) ----------------
   '¿Olvidaste tu contraseña?': 'Forgot your password?',
   '¿Te da miedo perder tu cuenta?': 'Afraid of losing your account?',
+  'Vincula tu Gmail: si un día olvidas la contraseña, pulsas ': 'Link your Gmail: if you ever forget your password, tap ',
+  ' y es tu misma cuenta, con todo lo tuyo.': ' and it is the same account, with everything that is yours.',
   'Vincular mi Gmail': 'Link my Gmail', 'Ahora no': 'Not now', 'No volver a preguntar': "Don't ask again",
+  'Moderación': 'Moderation', 'Quitar marcas de más de 1 hora': 'Remove records longer than 1 hour',
+  'PokéSurvivor – Juego Pokémon gratis online estilo Survivor.io': 'PokéSurvivor – Free online Pokémon game in Survivor.io style',
   '¡Gmail vinculado! Si olvidas la contraseña, entra con Google.': 'Gmail linked! If you forget your password, sign in with Google.',
   'Ese Gmail ya tiene su propia cuenta del juego. Usa otro Gmail.': 'That Gmail already has its own game account. Use another Gmail.',
   'Inicia sesión primero.': 'Sign in first.',
