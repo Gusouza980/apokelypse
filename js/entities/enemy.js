@@ -577,7 +577,11 @@
     special(pl, dx, dy) {
       const col = G.U.TYPE_COLOR[this.atkType] || '#ff7a9e';
       switch (this.behavior) {
-        case 'fan': { const n = this.def.fanN || 5; this.shoot(dx, dy, n === 3 ? 0.6 : 0.9, n, 0.65); break; }
+        case 'fan': {
+          const n = Math.max(1, Math.min(this.def.fanN || 5, G.Enemies.fanCap(G.Game.st.time)));
+          const spread = n <= 1 ? 0 : n === 2 ? 0.5 : n === 3 ? 0.6 : 0.9;
+          this.shoot(dx, dy, spread, n, 0.65); break;
+        }
         case 'beamer':
           // Rayo con aviso: primero se ve la franja en el suelo.
           G.Hazards.add({ kind: 'beam', x: this.x, y: this.y, angle: Math.atan2(dy, dx), len: 360, w: 22,

@@ -122,6 +122,8 @@ G.Enemies = (() => {
   const PLAIN = ['chase', 'charger', 'ranged', 'tank'];
   const SUPPORT = ['healer', 'shielder', 'summoner'];
   const HEAL_FROM = 300;
+  // Abanico de proyectiles: 1 hasta el min 4, 2 hasta el 8, luego fanN.
+  function fanCap(t) { return t < 240 ? 1 : t < 480 ? 2 : 99; }
 
   /**
    * Elenco de un tramo: siempre un "apoyo" (curandero, escudo o invocador)
@@ -243,7 +245,7 @@ G.Enemies = (() => {
   }
 
   return {
-    TIERS, BOSS_SLOTS, rollRun, scale, bossScale, bagAt, upcomingDex, candidates, hordeTypes, hordeDefs,
+    TIERS, BOSS_SLOTS, rollRun, scale, bossScale, bagAt, upcomingDex, candidates, hordeTypes, hordeDefs, fanCap,
     get BOSSES() { if (!bosses) rollRun(); return bosses; },
     get cast() { if (!cast) rollRun(); return cast; }
   };

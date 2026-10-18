@@ -25,7 +25,9 @@ G.CHANGELOG = [
     ['Si te sale un Pokémon repetido ves tus IVs y los de la tirada, stat a stat, con una flecha si suben o bajan.',
      'If you pull a Pokémon you already have, you see your IVs and the pull’s, stat by stat, with an arrow if they go up or down.'],
     ['Ráfaga pasa a 2 niveles y cuesta 2500 y 5000. Si ya la tenías, te devolvemos las Pokémonedas gastadas.',
-     'Burst is now 2 levels and costs 2500 then 5000. If you already had it, we refund the PokéCoins you spent.']
+     'Burst is now 2 levels and costs 2500 then 5000. If you already had it, we refund the PokéCoins you spent.'],
+    ['Al principio los salvajes disparan un solo proyectil, a partir del minuto 4 disparan dos, y desde el 8 el abanico de siempre.',
+     'At the start wild Pokémon fire a single projectile, from minute 4 they fire two, and from minute 8 the usual fan.']
   ], fix: [
     ['Si redistribuyes las mejoras de un Pokémon, se quedan vacías: ya no vuelven llenas al recargar o al abrir Mejoras otra vez.',
      'If you redistribute a Pokémon’s upgrades, they stay empty: they no longer fill back up after a reload or when you open Upgrades again.']
