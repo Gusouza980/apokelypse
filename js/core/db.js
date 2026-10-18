@@ -81,6 +81,7 @@ G.DB = (() => {
       personality: null,      // { trait, scores }
       upgrades: {},           // (antiguo) mejoras de la cuenta; ahora van por Pokémon
       pupg: {},               // dex -> { id -> nivel }: mejoras de cada Pokémon
+      pupgGen: {},            // dex -> n: generación del redistribuir (el mayor gana el saco entero)
       prespec: {},            // dex -> true: ya usó el redistribuir gratis de ese Pokémon
       tupg: {},               // id -> nivel: mejoras del entrenador (todas las runs)
       tickets: { t1: 0, t10: 0 },   // tickets del gacha (x1 y x10)
@@ -160,11 +161,29 @@ G.DB = (() => {
         seen[r] = 1;
       }
     };
-    fold(s.pupg, (bag, r, d) => {
-      const src = bag[d]; if (!src) return;
-      const dst = bag[r] = bag[r] || {};
-      for (const k in src) dst[k] = Math.max(dst[k] || 0, src[k] || 0);
-    });
+    // Mejoras: si se redistribuyó en la raíz, no se rellenan con la forma evolucionada.
+    if (s.pupg && typeof s.pupg === 'object') {
+      s.pupgGen = s.pupgGen && typeof s.pupgGen === 'object' ? s.pupgGen : {};
+      const gen = d => Math.max(0, s.pupgGen[d] | 0);
+      const keys = [...new Set([...Object.keys(s.pupg), ...Object.keys(s.pupgGen)])];
+      for (const d of keys) {
+        const r = String(rootOf(d));
+        if (r === d) continue;
+        const gR = gen(r), gD = gen(d);
+        if (gD > gR) {
+          s.pupg[r] = Object.assign({}, s.pupg[d] || {});
+          s.pupgGen[r] = gD;
+        } else if (gR === gD) {
+          const src = s.pupg[d];
+          if (src) {
+            const dst = s.pupg[r] = s.pupg[r] || {};
+            for (const k in src) dst[k] = Math.max(dst[k] || 0, src[k] || 0);
+          }
+        }
+        delete s.pupg[d];
+        delete s.pupgGen[d];
+      }
+    }
     fold(s.pbind, (bag, r, d) => { if (!bag[r]) bag[r] = bag[d]; });
     fold(s.pban, (bag, r, d) => {
       const a = bag[r] || [], b = bag[d] || [];
@@ -222,6 +241,13 @@ G.DB = (() => {
         else delete s.prespec[d];
       }
     } else s.prespec = {};
+    if (s.pupgGen && typeof s.pupgGen === 'object') {
+      for (const d of Object.keys(s.pupgGen)) {
+        const g = Math.floor(+s.pupgGen[d] || 0);
+        if (g > 0) s.pupgGen[d] = g;
+        else delete s.pupgGen[d];
+      }
+    } else s.pupgGen = {};
     if (G.Upgrades) for (const d of Object.keys(s.pupg || {})) {
       const u = s.pupg[d];
       if (!u || typeof u !== 'object') { delete s.pupg[d]; continue; }
@@ -250,6 +276,7 @@ G.DB = (() => {
    * conexión y la de la nube). Nunca se pierde nada conseguido:
    *   - colecciones (owned, shiny): unión
    *   - mejoras y estadísticas: el máximo de cada una
+   *   - pupg: si se redistribuyó, el saco de la generación más alta
    *   - monedas, compañero, pity...: los de la versión más reciente
    * Es idempotente: fusionar dos veces da lo mismo.
    */
@@ -364,24 +391,41 @@ G.DB = (() => {
     }
     for (const k in older.upgrades || {}) r.upgrades[k] = Math.max(r.upgrades[k] || 0, older.upgrades[k]);
     const newRef = !!newer.shotsRefund, oldRef = !!older.shotsRefund;
-    r.pupg = r.pupg || {};
-    for (const d in older.pupg || {}) {
-      const mine = r.pupg[d] = r.pupg[d] || {};
-      for (const k in older.pupg[d]) {
-        if (k === 'shots') continue;
-        mine[k] = Math.max(mine[k] || 0, older.pupg[d][k]);
-      }
-    }
-    const dexes = new Set([...Object.keys(r.pupg), ...Object.keys(older.pupg || {})]);
+    // Redistribuir: pupgGen[dex] sube y ese saco gana entero (si no, un max
+    // de cada perk devolvía los niveles viejos desde la nube).
+    const genOf = (s, d) => Math.max(0, Math.floor(+((s.pupgGen || {})[d] || 0)));
+    const bagOf = (s, d) => ((s.pupg || {})[d] && typeof s.pupg[d] === 'object') ? s.pupg[d] : {};
+    const dexes = new Set([
+      ...Object.keys(newer.pupg || {}), ...Object.keys(older.pupg || {}),
+      ...Object.keys(newer.pupgGen || {}), ...Object.keys(older.pupgGen || {})
+    ]);
+    r.pupg = {};
+    r.pupgGen = {};
     for (const d of dexes) {
-      const mine = r.pupg[d] = r.pupg[d] || {};
-      const aLv = Math.floor(+mine.shots || 0);
-      const bLv = Math.floor(+((older.pupg || {})[d] || {}).shots || 0);
-      let shots;
-      if (newRef && !oldRef) shots = aLv;
-      else if (oldRef && !newRef) shots = bLv;
-      else shots = Math.max(aLv, bLv);
-      if (shots) mine.shots = shots; else delete mine.shots;
+      const gN = genOf(newer, d), gO = genOf(older, d);
+      const g = Math.max(gN, gO);
+      if (g) r.pupgGen[d] = g;
+      let bag;
+      if (gN > gO) bag = Object.assign({}, bagOf(newer, d));
+      else if (gO > gN) bag = Object.assign({}, bagOf(older, d));
+      else {
+        const a = bagOf(newer, d), b = bagOf(older, d);
+        bag = Object.assign({}, a);
+        for (const k in b) {
+          if (k === 'shots') continue;
+          bag[k] = Math.max(bag[k] || 0, b[k] || 0);
+        }
+        const aLv = Math.floor(+a.shots || 0);
+        const bLv = Math.floor(+b.shots || 0);
+        let shots;
+        if (newRef && !oldRef) shots = aLv;
+        else if (oldRef && !newRef) shots = bLv;
+        else shots = Math.max(aLv, bLv);
+        if (shots) bag.shots = shots; else delete bag.shots;
+      }
+      let any = false;
+      for (const k in bag) if (bag[k]) { any = true; break; }
+      if (any) r.pupg[d] = bag;
     }
     r.shotsRefund = newRef || oldRef;
     r.pupgDone = r.pupgDone || older.pupgDone;

@@ -26,6 +26,9 @@ G.CHANGELOG = [
      'If you pull a Pokémon you already have, you see your IVs and the pull’s, stat by stat, with an arrow if they go up or down.'],
     ['Ráfaga pasa a 2 niveles y cuesta 2500 y 5000. Si ya la tenías, te devolvemos las Pokémonedas gastadas.',
      'Burst is now 2 levels and costs 2500 then 5000. If you already had it, we refund the PokéCoins you spent.']
+  ], fix: [
+    ['Si redistribuyes las mejoras de un Pokémon, se quedan vacías: ya no vuelven llenas al recargar o al abrir Mejoras otra vez.',
+     'If you redistribute a Pokémon’s upgrades, they stay empty: they no longer fill back up after a reload or when you open Upgrades again.']
   ] },
   { d: '2026-10-17', title: ['Evolución en la partida', 'Evolution during the run'], new: [
     ['Mejoras de entrenador en Mejoras: valen con cualquier Pokémon. Suerte shiny, más tickets, más baúles, chance de 4 cartas o de elegir dos, y un cambio extra de cartas.',

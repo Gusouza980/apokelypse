@@ -292,6 +292,8 @@ G.MenuUI = (() => {
     for (const k of Object.keys(levels)) delete levels[k];
     if (s.pban) delete s.pban[upgDex];
     s.prespec[upgDex] = true;
+    s.pupgGen = s.pupgGen || {};
+    s.pupgGen[upgDex] = (s.pupgGen[upgDex] | 0) + 1;
     banOpen = false;
     G.DB.commit(true);
     G.Audio.sfx('buy');
