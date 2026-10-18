@@ -39,11 +39,31 @@ G.Tiers = (() => {
   ];
 
   let picked = 0;
-  let run = null;            // { id, cap, judge, winArena, spdMul, …, heat, pvp }
+  let wantHyper = false;     // interruptor de la pantalla de dificultad
+  let run = null;            // { id, cap, judge, winArena, spdMul, …, heat, hyper, pvp }
 
   function save() { return (G.DB && G.DB.save) || {}; }
   function unlocked() { return Math.max(0, Math.min(3, save().diff | 0)); }
   function isOpen(id) { return id <= unlocked(); }
+  /** Ya ganó esa dificultad (Endless: llegó a la Sentencia al menos una vez). */
+  function canHyper(id) {
+    id = id == null ? picked : id | 0;
+    if (id < 0 || id > 3) return false;
+    if (id < 3) return unlocked() > id;
+    return !!save().endless30;
+  }
+  function setHyper(on) {
+    wantHyper = !!on && canHyper(picked);
+    return wantHyper;
+  }
+  function markEndless30() {
+    const s = save();
+    if (!s || s.endless30) return;
+    if (run && run.id === 3) {
+      s.endless30 = true;
+      if (G.DB && G.DB.commit) G.DB.commit();
+    }
+  }
 
   function clampHeat(h) {
     const o = {};
@@ -66,6 +86,7 @@ G.Tiers = (() => {
   function pick(id) {
     picked = G.U.clamp(id | 0, 0, 3);
     if (!isOpen(picked)) picked = unlocked();
+    if (!canHyper(picked)) wantHyper = false;
     return picked;
   }
   function setHeat(id, lv) {
@@ -78,20 +99,24 @@ G.Tiers = (() => {
 
   function blank() {
     return { id: 0, key: 'easy', cap: 0, judge: false, winArena: 0,
-             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, pvp: false };
+             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, hyper: false, pvp: false };
   }
 
   /** Empieza la run: `id` −1 = PvP (sin cap ni Sentencia de dificultad). */
-  function begin(id, heat) {
+  function begin(id, heat, hyper) {
     if (id < 0) { run = Object.assign(blank(), { id: -1, pvp: true }); return run; }
     const d = LIST[G.U.clamp(id | 0, 0, 3)] || LIST[0];
+    const on = hyper != null ? !!hyper : wantHyper;
     run = {
       id: d.id, key: d.key, cap: d.cap, judge: d.judge, winArena: d.winArena || 0,
       spdMul: d.spdMul, atkMul: d.atkMul, xpMul: d.xpMul, ticketMul: d.ticketMul,
-      heat: d.id === 3 ? heatOf(heat) : {}, pvp: false
+      heat: d.id === 3 ? heatOf(heat) : {}, hyper: !!on, pvp: false
     };
     return run;
   }
+  function hyper() { return !!(run && run.hyper && !run.pvp); }
+  function timeMul() { return hyper() ? 2 : 1; }
+  function enemyCapMul() { return hyper() ? 1.5 : 1; }
   function end() { run = null; }
 
   function mul(base, id, step) { return base * (1 + step * heatLv(id)); }
@@ -131,8 +156,10 @@ G.Tiers = (() => {
 
   return {
     LIST, HEAT, MAX, TICKET_PCT, GOLD_PCT,
-    unlocked, isOpen, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
+    unlocked, isOpen, canHyper, setHyper, markEndless30, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
+    hyper, timeMul, enemyCapMul,
     get picked() { return picked; },
+    get wantHyper() { return wantHyper; },
     get run() { return run; },
     cap() { return run && run.cap ? run.cap : 0; },
     hasJudgment() { return !!(run && run.judge); },

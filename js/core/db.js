@@ -94,6 +94,7 @@ G.DB = (() => {
       profile: { favs: [], title: '' },   // perfil público: 3 favoritos y título
       watchOk: true,          // los amigos pueden ver tus partidas solo
       diff: 0,                // índice de dificultad más alto desbloqueado (0 = Fácil)
+      endless30: false,       // llegó a la Sentencia al menos una vez en Endless (desbloquea Hyper)
       heat: {},               // último loadout de affixes de Endless { id -> nivel }
       stats: { runs: 0, bestTime: 0, bestLevel: 0, totalKills: 0, pulls: 0, coinsEarned: 0, shinies: 0,
                bossesTotal: 0, riftWins: 0, evolutions: 0, missionsDone: 0, groupRuns: 0, bestGroupTime: 0 }

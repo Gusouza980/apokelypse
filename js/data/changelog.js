@@ -16,7 +16,9 @@ G.CHANGELOG = [
     ['Cada Pokémon tiene IVs de Vida, Ataque y Velocidad (0–31) al salir del gacha. El 0 vale el 70 % del stat y el 31, el 135 %. Si te sale repetido puedes conservarlo si los IVs son mejores; si cierras, se descarta.',
      'Each Pokémon has HP, Attack and Speed IVs (0–31) when it comes out of the gacha. 0 is 70% of the stat and 31 is 135%. If you pull a duplicate you can keep it if the IVs are better; if you close, it is discarded.'],
     ['En Ajustes puedes quitar la animación del gacha: las cartas salen al momento.',
-     'In Settings you can turn off the gacha animation: the cards show up right away.']
+     'In Settings you can turn off the gacha animation: the cards show up right away.'],
+    ['Si ya ganaste una dificultad, puedes jugarla en Hyper: el reloj va al doble, salen más Pokémon y el tope es mayor. No cuenta para el ranking. En Endless se desbloquea al llegar a la Sentencia.',
+     'If you already beat a difficulty, you can play it in Hyper: the clock runs twice as fast, more Pokémon spawn and the cap is higher. It does not count for the leaderboard. In Endless it unlocks when you reach the Judgment.']
   ], chg: [
     ['Si te sale un Pokémon repetido ves tus IVs y los de la tirada, stat a stat, con una flecha si suben o bajan.',
      'If you pull a Pokémon you already have, you see your IVs and the pull’s, stat by stat, with an arrow if they go up or down.']

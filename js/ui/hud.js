@@ -97,6 +97,11 @@ G.HUD = (() => {
     ctx.font = F(800, 26);
     ctx.fillStyle = 'rgba(255,255,255,.95)';
     ctx.fillText(clockText(st), w / 2, 42);
+    if (G.Tiers && G.Tiers.hyper && G.Tiers.hyper()) {
+      ctx.font = F(800, 11);
+      ctx.fillStyle = '#ffd23f';
+      ctx.fillText('HYPER', w / 2, 20);
+    }
     ctx.font = F(600, 10);
     ctx.fillStyle = '#8fa3c4';
     const diff = G.Tiers && G.Tiers.name();

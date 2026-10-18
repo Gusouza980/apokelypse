@@ -38,10 +38,22 @@ G.DiffUI = (() => {
     const d = G.Tiers.LIST[sel];
     $('diff-detail').innerHTML = d
       ? `<p>${d.blurb}</p><ul>${d.perks.map(p => `<li>${p}</li>`).join('')}</ul>` : '';
+    fillHyper($('diff-hyper'));
     const heat = $('diff-heat');
     heat.classList.toggle('hidden', sel !== 3);
     if (sel === 3) fillHeat($('diff-heat-list'), $('diff-reward'));
     $('diff-start').disabled = !G.Tiers.isOpen(sel);
+  }
+
+  function fillHyper(el) {
+    if (!el) return;
+    const ok = G.Tiers.canHyper(G.Tiers.picked);
+    el.classList.toggle('hidden', !ok);
+    if (!ok) { G.Tiers.setHyper(false); el.innerHTML = ''; return; }
+    const on = G.Tiers.wantHyper;
+    el.innerHTML = `<div class="set-row"><div class="grow"><b translate="no">Hyper</b><small>El reloj va al doble. Salen más Pokémon y el tope es mayor. No cuenta para el ranking.</small></div>
+      <button type="button" class="btn small switch ${on ? 'gold' : ''}">${on ? 'Sí' : 'No'}</button></div>`;
+    el.querySelector('button').onclick = () => { G.Tiers.setHyper(!G.Tiers.wantHyper); fillHyper(el); };
   }
 
   function fillHeat(list, rewardEl, onChange) {
@@ -87,6 +99,9 @@ G.DiffUI = (() => {
     const cards = document.createElement('div');
     cards.className = 'diff-cards lobby';
     wrap.appendChild(cards);
+    const hyperBox = document.createElement('div');
+    hyperBox.className = 'diff-hyper hidden';
+    wrap.appendChild(hyperBox);
     const heatBox = document.createElement('div');
     heatBox.className = 'diff-heat' + (G.Tiers.picked === 3 ? '' : ' hidden');
     heatBox.innerHTML = '<div class="heat-list"></div><div class="heat-reward"></div>';
@@ -105,6 +120,7 @@ G.DiffUI = (() => {
         b.onclick = () => { G.Tiers.pick(d.id); paint(); };
         cards.appendChild(b);
       }
+      fillHyper(hyperBox);
       heatBox.classList.toggle('hidden', G.Tiers.picked !== 3);
       if (G.Tiers.picked === 3) fillHeat(heatBox.querySelector('.heat-list'), heatBox.querySelector('.heat-reward'));
     };

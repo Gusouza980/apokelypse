@@ -99,6 +99,7 @@ G.Judgment = (() => {
     if (phase) return;
     cfg = c;
     phase = 'cine'; ct = 0; cues = {};
+    if (G.Tiers && G.Tiers.markEndless30) G.Tiers.markEndless30();
     const s = G.DB.save;
     // La primera vez se ve entera; en grupo la salta el anfitrión.
     canSkip = !!(s && s.stats && s.stats.judged > 0) && authority();

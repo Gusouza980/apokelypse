@@ -324,6 +324,7 @@ G.I18n.add({
   'Recompensa de esta run: sin bonus': 'This run’s reward: no bonus',
   'Sube affixes para ganar más tickets y Pokémonedas.': 'Raise affixes to earn more tickets and PokéCoins.',
   'Empezar': 'Start', 'Gana la anterior para desbloquearla': 'Win the previous one to unlock it',
+  'El reloj va al doble. Salen más Pokémon y el tope es mayor. No cuenta para el ranking.': 'The clock runs twice as fast. More Pokémon spawn and the cap is higher. It does not count for the leaderboard.',
   'El anfitrión elige la dificultad al empezar.': 'The host picks the difficulty when starting.',
   '¡Has ganado!': 'You won!', '¡Victoria!': 'Victory!',
   '¡Has conseguido a Arceus!': 'You got Arceus!', '{x} desbloqueado.': '{x} unlocked.',

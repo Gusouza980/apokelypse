@@ -98,7 +98,8 @@ G.Game = (() => {
     const perks = G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
     G.Trainer.run = G.Trainer.snapshot(coop);
     G.Tiers.begin(coop && coop.pvp ? -1 : (coop && coop.tier != null ? coop.tier : G.Tiers.picked),
-                  coop && coop.heat);
+                  coop && coop.heat,
+                  coop && coop.pvp ? false : (coop ? !!coop.hyper : undefined));
 
     G.UI.hideAll();
     G.UI.chrome(false);
@@ -365,7 +366,7 @@ G.Game = (() => {
     // Ranking: en solitario cada uno lo suyo; en grupo lo sube el anfitrión.
     const mark = { t: Math.floor(time), lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
-    const ok = clean() && !pvpOver;
+    const ok = clean() && !pvpOver && !(G.Tiers.hyper && G.Tiers.hyper());
     const tier = (G.Tiers.run && G.Tiers.run.id >= 0) ? G.Tiers.run.id : 0;
     const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny, tier }))
                : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team, tier })) : null;
@@ -393,7 +394,8 @@ G.Game = (() => {
   let runReal = 0, tampered = false;
   function clean() {
     if (tampered) return false;
-    if (time > (performance.now() - runReal) / 1000 + 10) return false;
+    const tMul = G.Tiers && G.Tiers.timeMul ? G.Tiers.timeMul() : 1;
+    if (time > (performance.now() - runReal) / 1000 * tMul + 10) return false;
     for (const k of ['hurt', 'update', 'heal', 'gainXp']) if (Object.prototype.hasOwnProperty.call(pl, k)) return false;
     if (!isFinite(pl.hp) || !isFinite(pl.maxHp) || pl.hp > pl.maxHp + 1 || pl.maxHp > 50000) return false;
     if (pl.atkMul > 2000 || pl.spdMul > 25 || pl.cdMul < 0.03 || pl.level > 20 + time / 3) return false;
@@ -711,7 +713,8 @@ G.Game = (() => {
       if (deathT > 1.3) { deathT = 0; endRun(true); }
       return;
     }
-    time += dt;
+    const tdt = dt * (G.Tiers.timeMul ? G.Tiers.timeMul() : 1);
+    time += tdt;
 
     const b = Math.floor(time / 240);
     if (b !== biome && !G.Rift.inArena && !G.Rift.exclusive && !G.Judgment.active) {
@@ -736,7 +739,7 @@ G.Game = (() => {
     G.World.update(dt, G.Camera);
 
     const all = everyone();
-    if (!coop || G.Coop.isHost) { G.Path.update(dt, all); G.Spawner.update(dt, all, time); }
+    if (!coop || G.Coop.isHost) { G.Path.update(dt, all); G.Spawner.update(tdt, all, time); }
     else G.Spawner.tickBanner(dt);
     G.EnemyMgr.update(dt, all);
     G.EnemyMgr.rebuildGrid();
