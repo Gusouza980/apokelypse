@@ -297,12 +297,12 @@ G.MenuUI = (() => {
       </div>
       ${own ? `
         ${viewShiny ? `<p class="shiny-bonus">${G.Icons.html('shiny', 14)} +15% a los atributos</p>` : ''}
-        ${iv ? `<p class="iv-line" title="${G.IVs.tip(iv)}">IVs ${G.IVs.pct(iv)}% · PS ${iv.hp} · AT ${iv.atk} · AE ${iv.spa} · VE ${iv.spd}</p>` : ''}
+        ${iv ? `<p class="iv-line" title="${G.IVs.tip(iv)}">IVs ${G.IVs.pct(iv)}% · PS ${iv.hp} · AT ${iv.atk} · AE ${iv.spa} · DF ${iv.def} · DE ${iv.sdf} · VE ${iv.spd}</p>` : ''}
         ${bar('Vida', st.hp, max.hp, st.hp)}
         ${bar('Ataque', pa, max.atk, '×' + pa.toFixed(2))}
         ${bar('At. Esp.', sa, max.atk, '×' + sa.toFixed(2))}
-        ${bar('Defensa', p.df || 75, max.def, p.df || '—')}
-        ${bar('Def. Esp.', p.sd || 75, max.def, p.sd || '—')}
+        ${bar('Defensa', st.df || 75, max.def, st.df || '—')}
+        ${bar('Def. Esp.', st.sd || 75, max.def, st.sd || '—')}
         ${bar('Velocidad', st.spd, max.spd, st.spd)}
         <p class="sub center" style="margin:6px 0 0">Pega mejor con ataques <b class="gold">${G.Stats.sideOf(p) === 'special' ? 'especiales' : 'físicos'}</b></p>
         ${p.types.length === 1 ? `<p class="sub center" style="margin:2px 0 0">Monotipo: +20 % de daño con sus ataques de tipo ${G.U.TYPE_NAME[p.types[0]]}</p>` : ''}

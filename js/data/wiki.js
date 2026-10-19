@@ -20,8 +20,8 @@ G.WIKI = {
         ] },
       { h: ['IVs', 'IVs'],
         p: [
-          ['Cada copia tiene IVs de Vida, Ataque y Velocidad, de 0 a 31. El 0 vale el 70 % del stat y el 31, el 135 %. Salen al conseguir el Pokémon (gacha, starter o salvaje).',
-           'Each copy has HP, Attack and Speed IVs, from 0 to 31. 0 is 70% of the stat and 31 is 135%. They are rolled when you get the Pokémon (gacha, starter or wild).'],
+          ['Cada copia tiene IVs de Vida, Ataque, Ataque Especial, Defensa, Defensa Especial y Velocidad, de 0 a 31. El 0 vale el 70 % del stat y el 31, el 135 %. Salen al conseguir el Pokémon (gacha, starter o salvaje).',
+           'Each copy has HP, Attack, Special Attack, Defense, Special Defense and Speed IVs, from 0 to 31. 0 is 70% of the stat and 31 is 135%. They are rolled when you get the Pokémon (gacha, starter or wild).'],
           ['Si te sale repetido en el gacha puedes Conservar esa copia si los IVs te gustan más. Si cierras, te quedas con la que ya tenías y ganas Pokémonedas.',
            'If you pull a duplicate in the gacha you can Keep that copy if you like the IVs better. If you close, you keep the one you already had and you get PokéCoins.']
         ] },

@@ -462,6 +462,9 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Mejores IVs que tu copia': 'Better IVs than your copy', 'Peores IVs que tu copia': 'Worse IVs than your copy', 'Mismos IVs': 'Same IVs',
   'Vida {x} · Ataque {x} · Velocidad {x}': 'HP {x} · Attack {x} · Speed {x}',
   'IVs {x}% · PS {x} · AT {x} · VE {x}': 'IVs {x}% · HP {x} · AT {x} · SP {x}',
+  'IVs {x}% · PS {x} · AT {x} · AE {x} · DF {x} · DE {x} · VE {x}': 'IVs {x}% · HP {x} · AT {x} · SA {x} · DF {x} · SD {x} · SP {x}',
+  'Vida {x} · Ataque {x} · At. Esp. {x} · Defensa {x} · Def. Esp. {x} · Velocidad {x}':
+    'HP {x} · Attack {x} · Sp. Atk. {x} · Defense {x} · Sp. Def. {x} · Speed {x}',
   '· Los tickets se consiguen jugando: algunos Pokémon los sueltan al caer, y los jefes y los legendarios de las grietas, a veces, tickets ×10.': '· Tickets are earned by playing: some Pokémon drop them when defeated, and bosses and rift legendaries sometimes give ×10 tickets.',
   'Tirar ×1 ·': 'Pull ×1 ·', 'Tirar ×10 ·': 'Pull ×10 ·', 'tickets ×10': '×10 tickets', 'tickets y {x}': 'tickets and {x}',
   'No tienes tickets suficientes: consíguelos jugando': 'Not enough tickets: earn them by playing', '¡NUEVO!': 'NEW!', '¡SHINY NUEVO!': 'NEW SHINY!',
@@ -842,6 +845,12 @@ if (G.I18n.lang === 'en') G.I18n.add({
     'Level-up and item cards can’t be picked for a moment after they appear (they look dimmed), so you don’t tap one by accident.',
   'En la pausa salen tu Defensa y tu Defensa Especial, con el porcentaje que bajan (o suben) el daño físico y especial.':
     'The pause screen now shows your Defense and Special Defense, with the percent they cut (or raise) physical and special damage.',
+  'Las formaciones de roca vuelven a ser las de siempre: los picos, mesas y pedregales no quedaban bien apilados.':
+    'Rock formations are back to the original cubes: the peaks, mesas and boulder piles did not stack well.',
+  'Los IVs también cubren Defensa y Defensa Especial. Salen en el gacha y en la ficha de la colección, y cuentan en la partida (un 0 vale el 70 % y un 31, el 135 %). Las copias antiguas se quedan en 14, como si no hubiera cambiado nada.':
+    'IVs now include Defense and Special Defense. They show up in the gacha and on the collection card, and they count in a run (0 is 70% of the stat and 31 is 135%). Old copies stay at 14, as if nothing had changed.',
+  'Cada copia tiene IVs de Vida, Ataque, Ataque Especial, Defensa, Defensa Especial y Velocidad, de 0 a 31. El 0 vale el 70 % del stat y el 31, el 135 %. Salen al conseguir el Pokémon (gacha, starter o salvaje).':
+    'Each copy has HP, Attack, Special Attack, Defense, Special Defense and Speed IVs, from 0 to 31. 0 is 70% of the stat and 31 is 135%. They are rolled when you get the Pokémon (gacha, starter or wild).',
   'Vida, ataque, defensas y velocidad': 'HP, attack, defenses and speed',
   'Tu compañero tiene Vida, Ataque, Ataque Especial, Defensa, Defensa Especial y Velocidad. La Vida es lo que aguanta: si llega a 0, caes. Los ataques físicos pegan con el Ataque y los especiales con el Ataque Especial. La Defensa y la Defensa Especial bajan un poco el daño que recibes: con 75 (la media) no cambia; con mucha, hasta un 22 % menos; con poca, hasta un 25 % más. La Velocidad es cómo de rápido te mueves por el mapa.':
     'Your partner has HP, Attack, Special Attack, Defense, Special Defense and Speed. HP is how much they can take: at 0, you fall. Physical moves use Attack and special moves Special Attack. Defense and Special Defense slightly change the damage you take: 75 (the average) does nothing; high defense cuts up to 22%; low defense raises it up to 25%. Speed is how fast you move around the map.',

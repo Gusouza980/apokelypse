@@ -108,7 +108,6 @@ G.World = (() => {
     if (data.size > MAX_DATA) data.delete(data.keys().next().value);
     data.set(k, c);
     placeProps(c);
-    placeMountains(c);
     return c;
   }
 
@@ -167,36 +166,8 @@ G.World = (() => {
     }
   }
 
-  /** Borde sur de una formación: aquí se planta el sprite de montaña. */
-  function southEdge(tx, ty) {
-    return terrainRaw(tx, ty) === WALL && terrainRaw(tx, ty + 1) !== WALL;
-  }
-
-  function mountainAnchor(tx, ty) {
-    if (!southEdge(tx, ty)) return false;
-    let x0 = tx;
-    while (southEdge(x0 - 1, ty)) x0--;
-    let len = 1;
-    while (southEdge(x0 + len, ty)) len++;
-    for (let k = 0; k < len; k += 3) {
-      const span = Math.min(3, len - k);
-      if (tx === x0 + k + ((span - 1) >> 1)) return true;
-    }
-    return false;
-  }
-
-  function placeMountains(c) {
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const tx = c.cx * N + i, ty = c.cy * N + j;
-      if (c.terr[j * N + i] !== WALL) continue;
-      if (!mountainAnchor(tx, ty)) continue;
-      c.props.push(makeProp('mountain', tx, ty));
-    }
-  }
-
   const PROP = {
     tree:  { solid: true,  hp: Infinity, r: 13 },
-    mountain: { solid: false, hp: Infinity, r: 16 },
     rock:  { solid: true,  hp: 34,       r: 12 },
     chest: { solid: true,  hp: 22,       r: 12 },
     grass: { solid: false, hp: 1,        r: 14 },
@@ -526,8 +497,8 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
-    for (const [cx, cy] of visibleChunks(cam, 90)) {
-      for (const p of chunkData(cx, cy).props) if (cam.sees(p.x, p.y, 110)) out.push(p);
+    for (const [cx, cy] of visibleChunks(cam, 60)) {
+      for (const p of chunkData(cx, cy).props) if (cam.sees(p.x, p.y, 96)) out.push(p);
     }
     return out;
   }
@@ -535,7 +506,7 @@ G.World = (() => {
   function drawProp(ctx, p, t) {
     const P = G.Sprites.PX;
     const variant = p.type === 'grass' ? (Math.sin(t * 2.4 + p.wiggle) > 0.55 ? 1 : 0)
-                  : p.type === 'tree' || p.type === 'mountain' ? Math.floor(H(p.tx, p.ty, 51) * 6)
+                  : p.type === 'tree' ? Math.floor(H(p.tx, p.ty, 51) * 6)
                   : p.type === 'rock' ? (p.hp < p.maxHp * 0.5 ? 1 : 0)
                   : p.type === 'altar' ? p.kind * 2 + (p.used ? 1 : 0)
                   : p.type === 'spring' ? (p.charge < 0.15 ? 1 : 0)

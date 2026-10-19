@@ -40,6 +40,8 @@ G.Player = class Player {
     this.baseAtk = st.atk;
     this.basePa = st.pa != null ? st.pa : st.atk;
     this.baseSa = st.sa != null ? st.sa : st.atk;
+    this.df = st.df || 75;
+    this.sd = st.sd || 75;
 
     this.dmgMoves = [];        // ataques que hacen daño
     this.bufMoves = [];        // potenciadores
@@ -267,7 +269,7 @@ G.Player = class Player {
    */
   hurt(amount, type = null, pure = false, cat = null) {
     if (this.invuln > 0 || this.dead) return;
-    if (!pure) amount *= G.Stats.taken(this.mon, cat);
+    if (!pure) amount *= G.Stats.taken({ df: this.df, sd: this.sd }, cat);
     let eff = null;
     if (type) {
       const k = G.Types.mult(type, this.mon.types);
@@ -324,6 +326,10 @@ G.Player = class Player {
     this.maxHp += st.hp - oldBase;
     this.hp = Math.max(1, hpRatio * this.maxHp);
     this.baseAtk = st.atk;
+    this.basePa = st.pa != null ? st.pa : st.atk;
+    this.baseSa = st.sa != null ? st.sa : st.atk;
+    this.df = st.df || 75;
+    this.sd = st.sd || 75;
     this.baseSpd = st.spd;
     this.r = G.Sprites.bodyRadius(next.dex);
     this.bodyH = G.Sprites.bodyHeight(next.dex);

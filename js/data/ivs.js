@@ -1,32 +1,42 @@
-/* ============ ivs.js — valores individuales (PS / AT / AE / VE) ============
+/* ============ ivs.js — valores individuales (PS / AT / AE / DF / DE / VE) ============
  * Cada copia de un Pokémon tiene IVs de 0 a 31. El 0 vale el 70 % del
  * stat base y el 31, el 135 %. La media de un Pokémon viejo (sin IVs) se
  * rellena con 14, que deja el stat casi igual que antes (~99 %).
  *
- * Saves antiguos sólo tenían hp/atk/spd: el Ataque Especial (spa) copia
- * el de Ataque para que los especiales no se queden en el 14 neutro.
+ * Saves antiguos:
+ *   - sólo hp/atk/spd: el Ataque Especial (spa) copia el de Ataque;
+ *   - sin Defensa / Def. Esp.: 14 (neutro), para no cambiar el daño que
+ *     ya recibían.
  */
 G.IVs = (() => {
   const MAX = 31;
   const MIN_MUL = 0.70;
   const MAX_MUL = 1.35;
   const NEUTRAL = 14;
-  const KEYS = ['hp', 'atk', 'spa', 'spd'];
+  const KEYS = ['hp', 'atk', 'spa', 'def', 'sdf', 'spd'];
 
   function clamp(n) { return G.U.clamp(n | 0, 0, MAX); }
   function parse(v) {
     if (!v || typeof v !== 'object') return null;
     const atk = clamp(v.atk);
     const spa = v.spa == null ? atk : clamp(v.spa);
-    return { hp: clamp(v.hp), atk, spa, spd: clamp(v.spd) };
+    const def = v.def == null ? NEUTRAL : clamp(v.def);
+    const sdf = v.sdf == null ? NEUTRAL : clamp(v.sdf);
+    return { hp: clamp(v.hp), atk, spa, def, sdf, spd: clamp(v.spd) };
   }
   function roll() {
     const r = () => (Math.random() * (MAX + 1)) | 0;
-    return { hp: r(), atk: r(), spa: r(), spd: r() };
+    return { hp: r(), atk: r(), spa: r(), def: r(), sdf: r(), spd: r() };
   }
-  function neutral() { return { hp: NEUTRAL, atk: NEUTRAL, spa: NEUTRAL, spd: NEUTRAL }; }
-  function total(iv) { iv = parse(iv) || { hp: 0, atk: 0, spa: 0, spd: 0 }; return iv.hp + iv.atk + iv.spa + iv.spd; }
-  function pct(iv) { return Math.round(total(iv) / (MAX * 4) * 100); }
+  function empty() { return { hp: 0, atk: 0, spa: 0, def: 0, sdf: 0, spd: 0 }; }
+  function neutral() {
+    return { hp: NEUTRAL, atk: NEUTRAL, spa: NEUTRAL, def: NEUTRAL, sdf: NEUTRAL, spd: NEUTRAL };
+  }
+  function total(iv) {
+    iv = parse(iv) || empty();
+    return iv.hp + iv.atk + iv.spa + iv.def + iv.sdf + iv.spd;
+  }
+  function pct(iv) { return Math.round(total(iv) / (MAX * KEYS.length) * 100); }
   function mul(n) { return MIN_MUL + (clamp(n) / MAX) * (MAX_MUL - MIN_MUL); }
   function apply(st, iv) {
     const v = parse(iv);
@@ -39,7 +49,8 @@ G.IVs = (() => {
       hp: Math.round(st.hp * mul(v.hp)),
       pa, sa,
       atk: Math.round(Math.max(pa, sa) * 100) / 100,
-      df: st.df, sd: st.sd,
+      df: Math.round((st.df || 75) * mul(v.def)),
+      sd: Math.round((st.sd || 75) * mul(v.sdf)),
       spd: Math.round(st.spd * mul(v.spd))
     };
   }
@@ -58,8 +69,9 @@ G.IVs = (() => {
     return s.owned[d].iv;
   }
   function tip(iv) {
-    const v = parse(iv) || { hp: 0, atk: 0, spa: 0, spd: 0 };
-    return 'Vida ' + v.hp + ' · Ataque ' + v.atk + ' · At. Esp. ' + v.spa + ' · Velocidad ' + v.spd;
+    const v = parse(iv) || empty();
+    return 'Vida ' + v.hp + ' · Ataque ' + v.atk + ' · At. Esp. ' + v.spa
+      + ' · Defensa ' + v.def + ' · Def. Esp. ' + v.sdf + ' · Velocidad ' + v.spd;
   }
   function cmp(a, b) { return pct(a) - pct(b); }
 
