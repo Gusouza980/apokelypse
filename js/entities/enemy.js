@@ -104,7 +104,7 @@
 
     /** @param eff  'super' | 'weak' | null (tabla de tipos, sólo para enseñarlo) */
     hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null) {
-      if (this.dead) return;
+      if (this.dead || this.capturable) return;
       const d = Math.max(1, Math.round(amount));
       // Copia de un enemigo del anfitrión: el golpe se le manda a él, que es
       // quien decide si cae. Aquí sólo se ve (número, destello y animación).
@@ -203,6 +203,7 @@
         for (let i = 0; i < 10; i++) G.Pickups.drop('coin', this.x + G.U.rand(-50, 50), this.y + G.U.rand(-35, 35), 8);
       }
       G.Audio.sfx(this.boss ? 'bossDown' : 'faint');
+      if (G.RunAllies && G.RunAllies.tryStun(this)) return;
       if (this.shiny) {
         G.FX.burst(this.x, cy, '#ffe9a0', 30, 220);
         G.FX.ring(this.x, this.y, this.r, this.r * 7, '#9ae6ff', 0.7, 5);
@@ -249,8 +250,16 @@
     update(dt, pl) {
       // Fuera de pantalla no hace falta animar (sí moverse y pensar).
       const seen = G.Camera.sees(this.x, this.y, 120);
-      if (seen || this.dead) this.anim.update(dt);
+      if (seen || this.dead || this.capturable) this.anim.update(dt);
       if (this.flash > 0) this.flash -= dt;
+      if (this.capturable) {
+        this.anim.loop('Faint', 1);
+        if (this.shiny && seen) {
+          this.sparkT -= dt;
+          if (this.sparkT <= 0) { this.sparkT = 0.35; G.FX.twinkle(this.x, this.y - this.bodyH * 0.5); }
+        }
+        return;
+      }
       if (this.dead) { this.fade -= dt; return; }
       if (this.shiny && seen) {
         this.sparkT -= dt;
@@ -936,10 +945,23 @@
         const e = list[i];
         if (e.remote) continue;
         if (e.dead) {
-          pl.kills++;
-          if (e.boss && !e.judge) pl.bosses++;
-          if (G.Mastery) G.Mastery.onKill(pl);
-          G.Progress.kill(e);
+          if (e.capturable) {
+            if (!e.killDone) {
+              e.killDone = true;
+              pl.kills++;
+              if (e.boss && !e.judge) pl.bosses++;
+              if (G.Mastery) G.Mastery.onKill(pl);
+              G.Progress.kill(e);
+            }
+            continue;
+          }
+          if (!e.killDone) {
+            e.killDone = true;
+            pl.kills++;
+            if (e.boss && !e.judge) pl.bosses++;
+            if (G.Mastery) G.Mastery.onKill(pl);
+            G.Progress.kill(e);
+          }
           corpses.push(e);
           list.splice(i, 1);
           byId.delete(e.id);

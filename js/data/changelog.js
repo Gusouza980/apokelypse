@@ -7,6 +7,8 @@
  */
 G.CHANGELOG = [
   { d: '2026-10-19', title: ['Físico y especial, 38 golpes e idiomas', 'Physical and special, 38 moves and languages'], new: [
+    ['En partida en solitario, al derrotar un Pokémon hay una probabilidad muy baja (0,05 %) de que quede aturdido: acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola. Si lo capturas (20 %), lucha a tu lado con ataques aleatorios de su especie: hasta 2 ayudantes, experiencia compartida y, al acabar, desbloqueo o comparación de IVs como en el gacha.',
+     'In solo runs, defeating a Pokémon has a very low chance (0.05%) to leave it stunned: walk up and press C (or tap the prompt on mobile) to throw a Poké Ball. If you catch it (20%), it fights beside you with random moves from its species: up to 2 helpers, shared XP, and at run end unlock or IV comparison like the gacha.'],
     ['Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 5.000 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.',
      'Type mastery: 30 levels with permanent buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level). Each first-form Pokémon gives a medal after 5,000 KOs. Levels 10, 20 and 30 open an extra Trait slot. There is a new screen on the menu and filters in the collection.'],
     ['Al subir de nivel puedes saltar las cartas y no coger ninguna mejora.',

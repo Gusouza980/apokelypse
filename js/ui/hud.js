@@ -331,6 +331,7 @@ G.HUD = (() => {
       ctx.fillRect(bx + 13, by + 11, 5, 18); ctx.fillRect(bx + 22, by + 11, 5, 18);
       G.Touch.addButton(bx, by, bs, bs, () => G.Game.togglePause(), 8);
     }
+    if (G.RunAllies && st && G.Game.state === 'playing') G.RunAllies.registerTouchButtons(w, h);
 
     // pista de controles (encima de la barra, no encima de los huecos)
     if (st.time < 14) {

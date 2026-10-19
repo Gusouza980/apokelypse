@@ -366,6 +366,23 @@ G.RunUI = (() => {
     return true;
   }
 
+  /** Sustituir un ayudante cuando ya hay 2 (captura en run). */
+  function showAllyReplace(allies, cb) {
+    const box = $('ally-cards');
+    box.innerHTML = '';
+    allies.forEach((a, i) => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.appendChild(G.UI.spriteCanvas(a.dex, 100, 88, { lively: true, scale: 2 }));
+      el.insertAdjacentHTML('beforeend',
+        `<div class="txt"><div class="nm">${a.mon.name}</div><div class="ds">Nv. ${a.level} · ayudante ${i + 1}</div></div><div class="key">${i + 1}</div>`);
+      el.onclick = () => { G.UI.hide('scr-ally'); cb(i); };
+      box.appendChild(el);
+    });
+    G.UI.show('scr-ally');
+    guard(box);
+  }
+
   function showOver(r, onBack) {
     $('over-title').textContent = r.pvp ? (r.pvp.won ? '¡Has ganado!' : 'Has sido eliminado')
       : r.won ? '¡Has ganado!' : r.dead ? 'Has caído…' : 'Run terminada';
@@ -392,6 +409,8 @@ G.RunUI = (() => {
         ${r.moves.map(m => `${G.Icons.html('move:' + m.id, 16)} ${m.name} Nv.${m.lvl}`).join(' · ') || '—'}</b></div>
       ${r.caught && r.caught.length ? `<div style="grid-column:1/-1" class="caught"><span>${G.Icons.html('shiny', 12)} Shinies conseguidos</span>
         <div class="caught-row" id="over-caught"></div></div>` : ''}
+      ${r.allyCaptures && r.allyCaptures.length ? `<div style="grid-column:1/-1" class="caught"><span>${G.Icons.html('ball', 12)} Ayudantes capturados</span>
+        <div class="caught-row" id="over-allies"></div></div>` : ''}
       ${winLine}
       ${r.record ? '<div style="grid-column:1/-1;text-align:center" class="gold">¡Nuevo récord de tiempo!</div>' : ''}
       ${askSupport(r) ? `<div class="support-ask" id="over-ask" style="grid-column:1/-1">
@@ -411,7 +430,60 @@ G.RunUI = (() => {
         row.appendChild(w);
       }
     }
+    if (r.allyCaptures && r.allyCaptures.length) {
+      const row = $('over-allies');
+      const pending = r.allyPending || [];
+      for (const c of r.allyCaptures) {
+        const w = document.createElement('div');
+        w.className = 'pcard r3';
+        w.appendChild(G.UI.spriteCanvas(c.dex, 90, 72, { lively: true, scale: 2 }));
+        const mon = G.DEX_BY[c.dex];
+        const pend = pending.find(p => p.dex === c.dex && !p.isNewMon);
+        const keep = pend && !c.isNewMon
+          ? `<button type="button" class="btn small pcard-keep" data-dex="${c.dex}">Conservar</button>` : '';
+        w.insertAdjacentHTML('beforeend',
+          `<small><b>${mon.name}</b>${c.isNewMon ? ' · ¡nuevo!' : ' · repetido'}</small>${keep}<div class="pcard-iv"></div>`);
+        if (pend && G.IVs) fillAllyIv(w, c.dex, pend.iv);
+        row.appendChild(w);
+      }
+      row.querySelectorAll('.pcard-keep').forEach(btn => {
+        btn.onclick = () => {
+          const dex = +btn.dataset.dex;
+          const p = pending.find(x => x.dex === dex);
+          if (p && p.iv) { G.IVs.set(dex, p.iv); G.DB.commit(true); }
+          btn.disabled = true;
+          btn.textContent = 'Conservado';
+        };
+      });
+    }
     G.UI.show('scr-over');
+  }
+
+  function fillAllyIv(el, dex, iv) {
+    const box = el.querySelector('.pcard-iv');
+    if (!box || !G.IVs) return;
+    const neu = G.IVs.parse(iv) || G.IVs.neutral();
+    const old = G.IVs.of(dex);
+    const ivArrow = (a, b) => {
+      if (b > a) return G.Icons.html('up', 12);
+      if (b < a) return G.Icons.html('down', 12);
+      return '=';
+    };
+    const rows = [
+      ['Vida', old ? old.hp : null, neu.hp],
+      ['Ataque', old ? old.atk : null, neu.atk],
+      ['At. Esp.', old ? old.spa : null, neu.spa],
+      ['Defensa', old ? old.def : null, neu.def],
+      ['Def. Esp.', old ? old.sdf : null, neu.sdf],
+      ['Velocidad', old ? old.spd : null, neu.spd],
+      ['', old ? G.IVs.pct(old) : null, G.IVs.pct(neu), true]
+    ];
+    box.innerHTML = rows.map(([lab, a, b, tot]) => {
+      const left = a == null ? '—' : (tot ? a + '%' : a);
+      const right = tot ? b + '%' : b;
+      const arr = old ? ivArrow(tot ? G.IVs.pct(old) : a, tot ? G.IVs.pct(neu) : b) : '';
+      return `<div class="pcard-iv-row"><span class="k">${lab}</span><span class="old">${left}</span><span>${arr}</span><span class="new">${right}</span></div>`;
+    }).join('');
   }
 
   /** Has encontrado un objeto llevando ya otro: ¿con cuál te quedas? */
@@ -625,5 +697,5 @@ G.RunUI = (() => {
       ${next}${evo}`;
   }
 
-  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, wirePause, showPause, pauseKey };
+  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, showAllyReplace, wirePause, showPause, pauseKey };
 })();

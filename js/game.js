@@ -112,6 +112,7 @@ G.Game = (() => {
     G.Rift.reset();
     G.Judgment.reset();
     G.Events.reset();
+    if (G.RunAllies) G.RunAllies.reset();
     G.Weather.reset();
     G.Path.clear();
     G.Hazards.clear();
@@ -377,6 +378,8 @@ G.Game = (() => {
       dead, won, winInfo, time, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
       pvp: pvpOver, diff: G.Tiers.name(),
       moves: pl.moves, caught,
+      allyCaptures: G.RunAllies ? G.RunAllies.caughtSummary() : [],
+      allyPending: G.RunAllies ? G.RunAllies.pendingCaptures() : [],
       breakdown: Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') +
                  (mul > 1 ? ` · ×${mul.toFixed(2)} Fortuna` : '')
     }, () => { pl = null; G.Flow.afterRun(); });
@@ -504,7 +507,9 @@ G.Game = (() => {
     if (mine || p.kind === 'bomb') G.Audio.sfx(PICK_SFX[p.kind]);
     if (p.kind === 'xp' || p.kind === 'xpBig') {
       if (G.Coop.pvp && who !== pl) return;
-      pendingLevels += pl.gainXp(p.value * (G.Coop.active ? G.Coop.xpFactor() : 1));
+      const raw = p.value * (G.Coop.active ? G.Coop.xpFactor() : 1);
+      pendingLevels += pl.gainXp(raw);
+      if (G.RunAllies) G.RunAllies.onPlayerXp(raw * pl.xpMul);
       return;
     }
     if (p.kind === 'coin') {
@@ -600,7 +605,13 @@ G.Game = (() => {
       }
       return;
     }
+    if (state === 'capture') return;
     if (state !== 'playing' || !pl) return;
+    if (G.Input.tap('keyc') && G.RunAllies) {
+      const e = G.RunAllies.nearestCapturable(pl);
+      if (e) G.RunAllies.startCapture(e);
+      return;
+    }
     if (G.Input.tap('keyf')) {
       const next = G.Settings.get('aim') === 'manual' ? 'auto' : 'manual';
       G.Settings.set('aim', next);
@@ -651,6 +662,7 @@ G.Game = (() => {
     handleKeys();
 
     if (state === 'playing' || (G.Coop.pvp && pl && (state === 'levelup' || state === 'choice'))) update(dt);
+    else if (state === 'capture' && pl) captureTick(dt);
     else if (state === 'watch' && pl) watchTick(dt);
     else if (state === 'evolve' && pl) {
       if (flashT > 0) flashT -= dt;
@@ -666,6 +678,19 @@ G.Game = (() => {
     G.UI.tick(dt);
 
     G.Input.endFrame();
+  }
+
+  function captureTick(dt) {
+    if (flashT > 0) flashT -= dt;
+    if (G.RunAllies) G.RunAllies.update(dt, pl);
+    for (const a of G.RunAllies.allies) { a.target = pl.target; a.aim = pl.aim; }
+    G.FX.update(dt);
+    G.Camera.follow(pl.x, pl.y, dt);
+  }
+
+  function setCapture(on) {
+    if (on && state === 'playing') state = 'capture';
+    else if (!on && state === 'capture') state = 'playing';
   }
 
   function update(dt) {
@@ -723,6 +748,10 @@ G.Game = (() => {
     G.EnemyMgr.update(dt, all);
     G.EnemyMgr.rebuildGrid();
     G.Combat.tick(dt, pl, time);
+    if (G.RunAllies) {
+      G.RunAllies.update(dt, pl);
+      G.RunAllies.combatTick(dt, time);
+    }
     G.Projectiles.update(dt, pl, G.EnemyMgr.all());
     G.Combat.resolve(dt, pl, time);
     G.Combat.updateFields(dt);
@@ -801,6 +830,7 @@ G.Game = (() => {
     // Los planos (manantiales, trampas) siempre debajo de todo lo demás.
     for (const p of G.World.visibleProps(cam)) items.push({ y: p.flat ? p.y - 4000 : p.y, prop: p });
     for (const e of G.EnemyMgr.drawables(cam)) items.push({ y: e.y, ent: e });
+    if (G.RunAllies) for (const a of G.RunAllies.drawables()) items.push({ y: a.y, ent: a });
     for (const e of extra) items.push({ y: e.y, ent: e });
     const rift = G.Rift.drawable();
     if (rift) items.push({ y: rift.y, ent: rift });
@@ -844,6 +874,14 @@ G.Game = (() => {
     if (!G.Judgment.cinematic && !(G.Evolve && G.Evolve.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
     G.Judgment.drawOverlay(ctx, w, h);
     if (G.Evolve) G.Evolve.drawOverlay(ctx, w, h);
+    if (G.RunAllies && state !== 'ui') {
+      ctx.save();
+      ctx.scale(G.Camera.scale, G.Camera.scale);
+      G.Camera.apply(ctx);
+      G.RunAllies.drawPrompt(ctx, G.Camera);
+      G.RunAllies.drawCine(ctx);
+      ctx.restore();
+    }
     if (state !== 'watch') G.Touch.draw(ctx);
     if (G.Settings.get('fps')) {
       ctx.save();
@@ -1061,6 +1099,7 @@ G.Game = (() => {
     /** Para grabar vídeos: abre las cartas de subir de nivel. */
     debugLevelUp() { tampered = true; pl.level++; pendingLevels++; },
     toUI() { state = 'ui'; Backdrop.restore(); },
+    setCapture,
     get state() { return state; }, get player() { return pl; },
     get runSeed() { return runSeed; }, get biome() { return biome; }, st
   };
