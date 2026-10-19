@@ -7,8 +7,8 @@
  */
 G.CHANGELOG = [
   { d: '2026-10-19', title: ['Físico y especial, 38 golpes e idiomas', 'Physical and special, 38 moves and languages'], new: [
-    ['Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 1.500 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.',
-     'Type mastery: 30 levels with permanent buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level). Each first-form Pokémon gives a medal after 1,500 KOs. Levels 10, 20 and 30 open an extra Trait slot. There is a new screen on the menu and filters in the collection.'],
+    ['Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 5.000 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.',
+     'Type mastery: 30 levels with permanent buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level). Each first-form Pokémon gives a medal after 5,000 KOs. Levels 10, 20 and 30 open an extra Trait slot. There is a new screen on the menu and filters in the collection.'],
     ['Al subir de nivel puedes saltar las cartas y no coger ninguna mejora.',
      'On level-up you can skip the cards and take no upgrade.'],
     ['Los Pokémon del gacha pueden salir con una Trait (30 %): una pasiva de la especie, de Común a Legendario. Las coleccionas y eliges una en el compañero antes de jugar. El Teledirigido legendario hace que tus proyectiles persigan al enemigo.',
@@ -32,6 +32,8 @@ G.CHANGELOG = [
     ['Idiomas nuevos: francés, italiano, chino simplificado y chino tradicional, en Ajustes > Gráficos > Idioma.',
      'New languages: French, Italian, Simplified Chinese and Traditional Chinese, in Settings > Graphics > Language.']
   ], chg: [
+    ['La medalla de maestría pide 5.000 derrotados (antes 1.500). La barra extra pasa a 10.000.',
+     'The mastery medal now needs 5,000 KOs (was 1,500). The extra bar is now 10,000.'],
     ['La ventana para sustituir un ataque o mejora al subir de nivel es roja, para no confundirla con elegir carta.',
      'The window to replace an attack or upgrade on level-up is red, so it is not mistaken for picking a card.'],
     ['En pantallas grandes, las cartas de una tirada ×10 del gacha salen de cinco en cinco; en las muy grandes, de siete en siete.',

@@ -6,7 +6,7 @@
  * Pokémon que ya tienen la medalla llenan una barra extra (OVER kills = +1 nivel).
  */
 G.Mastery = (() => {
-  const MAX = 30, NEED = 1500, OVER = 3000, CAP = MAX * 10;
+  const MAX = 30, NEED = 5000, OVER = 10000, CAP = MAX * 10;
   const PERKS = [
     { dmg: 0.02 }, { hp: 2 }, { se: 0.02 }, { pa: 1 }, { evo: 1 },
     { dmg: 0.02 }, { cdr: 0.03 }, { se: 0.02 }, { sa: 1 }, { slot: 1 },

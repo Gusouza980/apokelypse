@@ -34,10 +34,10 @@ G.WIKI = {
         ] },
       { h: ['Maestría', 'Mastery'],
         p: [
-          ['Cada tipo tiene 30 niveles de maestría. Derrota 1.500 enemigos con una forma inicial para ganar su medalla: +1 nivel a su tipo principal y +0,3 al secundario. Cada Pokémon sólo da una medalla. Los buffs (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar, recarga, experiencia y crítico) valen en la run según el tipo principal. En PvP no cuentan.',
-           'Each type has 30 mastery levels. Defeat 1,500 enemies with a first form to earn its medal: +1 level to its primary type and +0.3 to the secondary. Each Pokémon only gives one medal. The buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level, cooldown, experience and crit) apply in a run according to the primary type. They do not apply in PvP.'],
-          ['Si un tipo no puede llegar a 30 con medallas nuevas, las partidas siguientes con Pokémon que ya tienen la medalla llenan una barra extra: 3.000 derrotados = +1 nivel, sin segunda medalla. En la colección, la medalla marca a quien ya la obtuvo y puedes filtrar por maestría.',
-           'If a type cannot reach 30 with new medals, later runs with Pokémon that already have the medal fill an extra bar: 3,000 KOs = +1 level, with no second medal. In the collection, the medal marks who already earned it and you can filter by mastery.']
+          ['Cada tipo tiene 30 niveles de maestría. Derrota 5.000 enemigos con una forma inicial para ganar su medalla: +1 nivel a su tipo principal y +0,3 al secundario. Cada Pokémon sólo da una medalla. Los buffs (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar, recarga, experiencia y crítico) valen en la run según el tipo principal. En PvP no cuentan.',
+           'Each type has 30 mastery levels. Defeat 5,000 enemies with a first form to earn its medal: +1 level to its primary type and +0.3 to the secondary. Each Pokémon only gives one medal. The buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level, cooldown, experience and crit) apply in a run according to the primary type. They do not apply in PvP.'],
+          ['Si un tipo no puede llegar a 30 con medallas nuevas, las partidas siguientes con Pokémon que ya tienen la medalla llenan una barra extra: 10.000 derrotados = +1 nivel, sin segunda medalla. En la colección, la medalla marca a quien ya la obtuvo y puedes filtrar por maestría.',
+           'If a type cannot reach 30 with new medals, later runs with Pokémon that already have the medal fill an extra bar: 10,000 KOs = +1 level, with no second medal. In the collection, the medal marks who already earned it and you can filter by mastery.']
         ] },
       { h: ['Evolución', 'Evolution'],
         p: [

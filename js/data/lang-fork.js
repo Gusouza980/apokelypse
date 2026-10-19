@@ -197,11 +197,26 @@
     ['Máximo alcanzado', 'Maximum atteint', 'Massimo raggiunto', '已达上限', '已達上限'],
     ['Híbridos (tipo secundario)', 'Hybrides (type secondaire)', 'Ibridi (tipo secondario)', '双属性（第二属性）', '雙屬性（第二屬性）'],
     ['Aún no tienes ninguno de este tipo como principal.', 'Tu n’as encore aucun Pokémon de ce type principal.', 'Non hai ancora nessun Pokémon con questo tipo primario.', '还没有以该属性为主的宝可梦。', '還沒有以該屬性為主的寶可夢。'],
-    ['Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 1.500 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.',
-     'Maîtrise par type : 30 niveaux avec des bonus permanents (dégâts de ce type, résistance à ses faiblesses, un peu de stats de base, niveau d’évolution plus bas). Chaque Pokémon de base donne une médaille après 1 500 K.O. Les niveaux 10, 20 et 30 ouvrent un emplacement de Trait. Nouvel écran au menu et filtres dans la collection.',
-     'Maestria per tipo: 30 livelli con bonus permanenti (danno di quel tipo, resistenza alle debolezze, un po’ di stats base, livello di evoluzione più basso). Ogni Pokémon iniziale dà una medaglia dopo 1.500 KO. I livelli 10, 20 e 30 aprono uno slot Trait. Nuova schermata nel menu e filtri in collezione.',
-     '按属性精通：30 级永久加成（该属性伤害、对弱点的抗性、少量基础能力、更低进化等级）。每个初始形态宝可梦击败 1500 名敌人后获得一枚勋章。第 10、20、30 级各开放一个特性栏位。菜单新增界面，收藏可筛选。',
-     '依屬性精通：30 級永久加成（該屬性傷害、對弱點的抗性、少量基礎能力、更低進化等級）。每個初始形態寶可夢擊敗 1500 名敵人後獲得一枚勳章。第 10、20、30 級各開放一個特性欄位。選單新增介面，收藏可篩選。']
+    ['Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 5.000 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.',
+     'Maîtrise par type : 30 niveaux avec des bonus permanents (dégâts de ce type, résistance à ses faiblesses, un peu de stats de base, niveau d’évolution plus bas). Chaque Pokémon de base donne une médaille après 5 000 K.O. Les niveaux 10, 20 et 30 ouvrent un emplacement de Trait. Nouvel écran au menu et filtres dans la collection.',
+     'Maestria per tipo: 30 livelli con bonus permanenti (danno di quel tipo, resistenza alle debolezze, un po’ di stats base, livello di evoluzione più basso). Ogni Pokémon iniziale dà una medaglia dopo 5.000 KO. I livelli 10, 20 e 30 aprono uno slot Trait. Nuova schermata nel menu e filtri in collezione.',
+     '按属性精通：30 级永久加成（该属性伤害、对弱点的抗性、少量基础能力、更低进化等级）。每个初始形态宝可梦击败 5000 名敌人后获得一枚勋章。第 10、20、30 级各开放一个特性栏位。菜单新增界面，收藏可筛选。',
+     '依屬性精通：30 級永久加成（該屬性傷害、對弱點的抗性、少量基礎能力、更低進化等級）。每個初始形態寶可夢擊敗 5000 名敵人後獲得一枚勳章。第 10、20、30 級各開放一個特性欄位。選單新增介面，收藏可篩選。'],
+    ['La medalla de maestría pide 5.000 derrotados (antes 1.500). La barra extra pasa a 10.000.',
+     'La médaille de maîtrise demande 5 000 K.O. (avant 1 500). La barre extra passe à 10 000.',
+     'La medaglia di maestria chiede 5.000 KO (prima 1.500). La barra extra passa a 10.000.',
+     '精通勋章现在需要击败 5000 名敌人（原先 1500）。额外进度条改为 10000。',
+     '精通勳章現在需要擊敗 5000 名敵人（原先 1500）。額外進度條改為 10000。'],
+    ['Cada tipo tiene 30 niveles de maestría. Derrota 5.000 enemigos con una forma inicial para ganar su medalla: +1 nivel a su tipo principal y +0,3 al secundario. Cada Pokémon sólo da una medalla. Los buffs (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar, recarga, experiencia y crítico) valen en la run según el tipo principal. En PvP no cuentan.',
+     'Chaque type a 30 niveaux de maîtrise. Vaincs 5 000 ennemis avec une forme de base pour gagner sa médaille : +1 niveau à son type principal et +0,3 au secondaire. Chaque Pokémon ne donne qu’une médaille. Les bonus (dégâts de ce type, résistance à ses faiblesses, un peu de stats de base, niveau d’évolution plus bas, rechargement, expérience et critique) valent dans la run selon le type principal. Pas en PvP.',
+     'Ogni tipo ha 30 livelli di maestria. Sconfiggi 5.000 nemici con una forma base per la medaglia: +1 livello al tipo primario e +0,3 al secondario. Ogni Pokémon dà una sola medaglia. I bonus (danno di quel tipo, resistenza alle debolezze, un po’ di stats base, livello di evoluzione più basso, ricarica, esperienza e critico) valgono nella run secondo il tipo primario. Non in PvP.',
+     '每种属性有 30 级精通。用初始形态击败 5000 名敌人可获得勋章：主属性 +1 级，第二属性 +0.3。每只宝可梦只给一枚勋章。加成（该属性伤害、对弱点抗性、少量基础能力、更低进化等级、冷却、经验和暴击）按主属性在对局中生效。PVP 中无效。',
+     '每種屬性有 30 級精通。用初始形態擊敗 5000 名敵人可獲得勳章：主屬性 +1 級，第二屬性 +0.3。每隻寶可夢只給一枚勳章。加成（該屬性傷害、對弱點抗性、少量基礎能力、更低進化等級、冷卻、經驗和暴擊）依主屬性在對戰中生效。PVP 中無效。'],
+    ['Si un tipo no puede llegar a 30 con medallas nuevas, las partidas siguientes con Pokémon que ya tienen la medalla llenan una barra extra: 10.000 derrotados = +1 nivel, sin segunda medalla. En la colección, la medalla marca a quien ya la obtuvo y puedes filtrar por maestría.',
+     'Si un type ne peut pas atteindre 30 avec de nouvelles médailles, les parties suivantes avec des Pokémon déjà médaillés remplissent une barre extra : 10 000 K.O. = +1 niveau, sans deuxième médaille. Dans la collection, la médaille marque ceux qui l’ont déjà et tu peux filtrer par maîtrise.',
+     'Se un tipo non può arrivare a 30 con nuove medaglie, le partite successive con Pokémon già premiati riempiono una barra extra: 10.000 KO = +1 livello, senza seconda medaglia. In collezione la medaglia marca chi l’ha già e puoi filtrare per maestria.',
+     '如果某属性无法再靠新勋章升到 30 级，之后用已有勋章的宝可梦对局会填充额外进度条：10000 击杀 = +1 级，没有第二枚勋章。收藏中勋章标记已获得者，并可按精通筛选。',
+     '如果某屬性無法再靠新勳章升到 30 級，之後用已有勳章的寶可夢對戰會填充額外進度條：10000 擊殺 = +1 級，沒有第二枚勳章。收藏中勳章標記已獲得者，並可依精通篩選。']
   ];
   languages.forEach((lang, i) => {
     if (G.I18n.lang === lang) G.I18n.add(Object.fromEntries(rows.map(r => [r[0], r[i + 1]])));

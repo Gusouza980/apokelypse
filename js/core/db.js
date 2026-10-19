@@ -90,7 +90,7 @@ G.DB = (() => {
       ptraitSel: {},          // dex raíz -> [id|null, …] huecos equipados
       pmastery: {},           // dex raíz -> { kills, done } medalla de maestría
       pmasteryXp: {},         // tipo -> décimos de nivel (10 = 1, tope 300)
-      pmasteryOver: {},       // tipo -> kills extra (3000 = +1 nivel)
+      pmasteryOver: {},       // tipo -> kills extra (10000 = +1 nivel)
       tupg: {},               // id -> nivel: mejoras del entrenador (todas las runs)
       tickets: { t1: 0, t10: 0 },   // tickets del gacha (x1 y x10)
       pity: {},               // generación del banner -> tiradas sin ★5
