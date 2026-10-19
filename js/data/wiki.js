@@ -34,10 +34,10 @@ G.WIKI = {
         ] },
       { h: ['Movimientos', 'Moves'],
         p: [
-          ['Tienes hasta 4 huecos. Uno está activo y ataca solo: cámbialo con 1–4 o Q/E. Al subir de nivel eliges cartas para aprender movimientos o subirlos (hasta el nivel 5). Algunos evolucionan si los maxeas y sale su carta dorada.',
-           'You have up to 4 slots. One is active and attacks on its own: swap with 1–4 or Q/E. On level-up you pick cards to learn moves or upgrade them (up to level 5). Some evolve if you max them and their gold card shows up.'],
-          ['En Mejoras puedes fijar atajos (qué movimiento va en cada hueco). Veto te da cargas para descartar una carta al subir de nivel, sin que salga otra: eliges entre las que quedan. Un Cambio después vuelve a sortear 3 o 4 y la carta vetada puede salir otra vez. Repertorio te hace empezar con 2 movimientos. El vínculo de las grietas se explica en Mecánica.',
-           'In Upgrades you can set shortcuts (which move sits in each slot). Ban gives charges to discard one card on level-up, with no replacement: you pick among the rest. A later reroll draws a new 3 or 4 and the banned card can come back. Repertoire starts you with 2 moves. Rift bonds are explained under Mechanics.']
+          ['Empiezas con 2 huecos de ataque, 2 de potenciador y 3 de mejora. Todos los ataques y potenciadores equipados se lanzan a la vez. Al subir de nivel eliges cartas para aprender movimientos, subirlos (hasta el nivel 5) o coger mejoras. Algunos movimientos evolucionan si los maxeas y sale su carta dorada.',
+           'You start with 2 attack slots, 2 buff slots and 3 upgrade slots. Every equipped attack and buff fires at once. On level-up you pick cards to learn moves, upgrade them (up to level 5) or take run upgrades. Some moves evolve if you max them and their gold card shows up.'],
+          ['Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta una carta; un Cambio sortea otras. Repertorio te hace empezar con 2 ataques. En Mejoras puedes comprar más huecos (hasta 6/4/6).',
+           'If a slot type is full, new cards of that type show up much less. If you pick one, it replaces another and enters at level 1. Upgrading one you already have does not use a new slot. Sitras Berry heals right away and does not take a slot. Ban discards a card; a reroll draws a new hand. Repertoire starts you with 2 attacks. In Upgrades you can buy more slots (up to 6/4/6).']
         ] },
       { h: ['Shinies', 'Shinies'],
         p: [
@@ -133,10 +133,10 @@ G.WIKI = {
           ['Por el mapa hay baúles: monedas, a veces cura o imán, y de vez en cuando un objeto. Cazatesoros hace que salgan más. El baú de candado hay que abrirlo quedándote al lado unos segundos mientras te pegan: da más monedas, tickets y experiencia para un nivel.',
            'Chests sit on the map: coins, sometimes heal or magnet, and now and then an item. Treasure hunter makes more of them spawn. A locked chest opens if you stay next to it for a few seconds while you get hit: more coins, tickets and enough XP for a level.']
         ] },
-      { h: ['Grietas y vínculo', 'Rifts and bonds'],
+      { h: ['Grietas', 'Rifts'],
         p: [
-          ['De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12), monedas, y cada uno recibe un vínculo: fusiona dos movimientos en un solo hueco y disparan a la vez. Puedes dejarlo para más tarde. En pausa puedes unir, separar o cambiar huecos.',
-           'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12), coins, and each of you gets a bond: it fuses two moves into one slot and they fire together. You can save it for later. In pause you can bond, split or swap slots.'],
+          ['De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12) y monedas.',
+           'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12) and coins.'],
           ['Si perdéis o se acaba el tiempo, volvéis al mapa sin premio, con algo de vida. La partida sigue.',
            'If you lose or time runs out, you return to the map with no reward and some HP. The run goes on.']
         ] },

@@ -123,6 +123,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Pañuelo Elección': 'Choice Scarf', 'Casco Dentado': 'Rocky Helmet', 'Chaleco Asalto': 'Assault Vest',
   'Recuperas un 1,5% de tu vida por segundo.': 'You recover 1.5% of your HP per second.',
   '+40% de daño, pero no puedes cambiar de movimiento.': '+40% damage, but you can\'t switch moves.',
+  '+40% de daño.': '+40% damage.',
   '-20% de recarga en todos tus movimientos.': '-20% cooldown on all your moves.',
   'Un golpe que te dejaría KO te deja con 1 de vida (cada 60 s).': 'A hit that would knock you out leaves you at 1 HP (every 60 s).',
   'Recuperas vida con el daño que haces.': 'You heal from the damage you deal.', '+50% de Pokémonedas al acabar la run.': '+50% PokéCoins at the end of the run.',
@@ -222,8 +223,10 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Grieta · {x} m · {x} s': 'Rift · {x} m · {x} s', 'DERROTADOS ·': 'DEFEATED ·', 'MONEDAS': 'COINS',
   '{x} · {x} DERROTADOS · {x} MONEDAS': '{x} · {x} DEFEATED · {x} COINS',
   'Arrastra el dedo para moverte · toca un ataque para cambiarlo': 'Drag your finger to move · tap a move to switch',
+  'Arrastra el dedo para moverte': 'Drag your finger to move',
   'WASD moverse · 1-4 / Q / E o clic en un ataque para cambiarlo · Esc pausa': 'WASD move · 1-4 / Q / E or click a move to switch · Esc pause',
   'WASD moverse · 1-4 / Q / E o clic en un ataque para cambiarlo · F mira · Esc pausa': 'WASD move · 1-4 / Q / E or click a move to switch · F aim · Esc pause',
+  'WASD moverse  ·  F mira  ·  Esc pausa': 'WASD move  ·  F aim  ·  Esc pause',
   'El anfitrión ha terminado la partida': 'The host has ended the game', 'Se ha perdido la conexión con el anfitrión.': 'Lost connection to the host.',
 
   // ---------------- pausa y fin ----------------
@@ -234,6 +237,13 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Sin vínculos pendientes': 'No bonds waiting',
   'Toca un movimiento para verlo. Toca otro para cambiarlo de hueco. Un grupo y un hueco vacío para separar.': 'Tap a move to see it. Tap another to swap slots. A bonded move and an empty slot to split.',
   'Toca un movimiento para ver daño, recarga, proyectiles y área.': 'Tap a move to see damage, cooldown, projectiles and area.',
+  'Toca un movimiento o una mejora para verlo.': 'Tap a move or an upgrade to inspect it.',
+  '¿Cuál sustituyes? El nuevo entra al nivel 1': 'Which one do you replace? The new one enters at level 1',
+  'Sale y entra {x} al nivel 1.': 'It leaves and {x} enters at level 1.',
+  'Huecos de ataque': 'Attack slots', '+1 hueco de ataque': '+1 attack slot',
+  'Huecos de potenciador': 'Buff slots', '+1 hueco de potenciador': '+1 buff slot',
+  'Huecos de mejora': 'Upgrade slots', '+1 hueco de mejora': '+1 upgrade slot',
+  'Potenciadores': 'Buffs',
   'Suelto': 'Loose', 'Vacío': 'Empty', 'Vínculo · {x}': 'Bond · {x}',
   'Separar del vínculo': 'Split from bond',
   'Necesitas un hueco libre para separar.': 'You need a free slot to split.',
@@ -694,6 +704,12 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Ráfaga': 'Burst',
   'Extensión': 'Reach', '+12% de área en todos los ataques.': '+12% area on every attack.',
   'Andanada': 'Volley', '+1 proyectil en los ataques que disparan.': '+1 projectile on attacks that shoot.',
+  'Empiezas con 2 huecos de ataque, 2 de potenciador y 3 de mejora. Todos los ataques y potenciadores equipados se lanzan a la vez. Al subir de nivel eliges cartas para aprender movimientos, subirlos (hasta el nivel 5) o coger mejoras. Algunos movimientos evolucionan si los maxeas y sale su carta dorada.':
+    'You start with 2 attack slots, 2 buff slots and 3 upgrade slots. Every equipped attack and buff fires at once. On level-up you pick cards to learn moves, upgrade them (up to level 5) or take run upgrades. Some moves evolve if you max them and their gold card shows up.',
+  'Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta una carta; un Cambio sortea otras. Repertorio te hace empezar con 2 ataques. En Mejoras puedes comprar más huecos (hasta 6/4/6).':
+    'If a slot type is full, new cards of that type show up much less. If you pick one, it replaces another and enters at level 1. Upgrading one you already have does not use a new slot. Sitras Berry heals right away and does not take a slot. Ban discards a card; a reroll draws a new hand. Repertoire starts you with 2 attacks. In Upgrades you can buy more slots (up to 6/4/6).',
+  'De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12) y monedas.':
+    'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12) and coins.',
   'Elegir ({x})': 'Choose ({x})',
   'Toca los movimientos que no quieres que te salgan en las cartas ({x}). El movimiento de inicio no se puede vetar.':
     'Tap the moves you do not want in your cards ({x}). The starting move cannot be banned.',

@@ -39,7 +39,7 @@ G.LayoutUI = (() => {
     el = document.createElement('section');
     el.id = 'scr-layout';
     el.className = 'scr hidden';
-    const slots = Array.from({ length: N }, (_, i) => `<div class="lay-slot${i === 0 ? ' on' : ''}"><i>${i + 1}</i></div>`).join('');
+    const slots = Array.from({ length: N }, () => `<div class="lay-slot"></div>`).join('');
     el.innerHTML = `
       <div class="lay-thing lay-bar" data-k="bar"><div class="lay-slot item"></div>${slots}<span class="lay-tag">Ataques</span></div>
       <div class="lay-thing lay-pause" data-k="pause"><b></b><b></b></div>

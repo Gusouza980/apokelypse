@@ -73,11 +73,12 @@ G.Watch = (() => {
   }
 
   function myState(pl) {
-    const g = pl.activeGroup ? pl.activeGroup() : [];
-    const m = (g.find && g.find(x => x.kind === 'orbit')) || g[0];
+    const all = pl.allMoves ? pl.allMoves() : [];
+    const orbs = all.filter(x => x.kind === 'orbit');
+    const m = orbs[0] || all[0];
     return [r1(pl.x), r1(pl.y), r2(pl.moveAngle), pl.walking ? 1 : 0, r1(pl.hp), r1(pl.maxHp),
             pl.dead ? 1 : 0, m ? m.id : '', m ? m.lvl : 1, r1(pl.magnet), r2(pl.aim), r2(pl.xpMul),
-            0, 0, 0, pl.dex, r2(pl.radiusMul || 1), pl.countAdd | 0];
+            0, 0, 0, pl.dex, r2(pl.radiusMul || 1), pl.countAdd | 0, orbs.map(o => o.id + ':' + o.lvl).join(',')];
   }
 
   function enemyList(near) {

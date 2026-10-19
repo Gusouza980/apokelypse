@@ -1,7 +1,7 @@
 /* ============ combat.js — ejecución de movimientos y colisiones ============
- * Sólo se ejecuta el movimiento ACTIVO del jugador. Cada `kind` tiene aquí su
- * implementación. Todos los ataques dañan también los objetos destructibles
- * del escenario (rocas, cofres, hierba alta).
+ * Se ejecutan TODOS los movimientos equipados del jugador. Cada `kind` tiene
+ * aquí su implementación. Todos los ataques dañan también los objetos
+ * destructibles del escenario (rocas, cofres, hierba alta).
  *
  * Todo ocurre en el plano del suelo: (x, y) son pies / sombra.
  *
@@ -20,8 +20,7 @@ G.Combat = (() => {
 
   function tick(dt, pl, now) {
     if (pl.dead) return;
-    // Vínculos: todos los movimientos del hueco activo, cada uno con su recarga.
-    for (const m of pl.activeGroup()) tickMove(dt, pl, m, now);
+    for (const m of pl.allMoves()) tickMove(dt, pl, m, now);
   }
 
   function tickMove(dt, pl, m, now) {
@@ -40,8 +39,7 @@ G.Combat = (() => {
     m.t = Math.max(0.05, m.cd * pl.cdMul);
     pl.cast(m);
     if (G.Coop.active) G.Coop.cast(pl, m);
-    // Vínculo: su icono destella en el HUD al lanzarse (uno que explota pegado al
-    // enemigo, como Ascuas tras Ataque Rápido, casi no se ve).
+    // Destella el icono en el HUD al lanzarse.
     m.castAt = performance.now();
 
     run(pl, m);
@@ -578,10 +576,10 @@ G.Combat = (() => {
     } finally { ghost = false; }
   }
 
-  /** Orbes de un compañero que tiene activo un movimiento de órbita (sólo visual). */
+  /** Orbes de un compañero que tiene un movimiento de órbita (sólo visual). */
   function ghostOrbit(pl, dt, now) {
-    const m = pl.activeMove();
-    if (m && m.kind === 'orbit' && !pl.dead) orbit(pl, m, dt, now, true);
+    const orbs = (pl.allMoves ? pl.allMoves() : []).filter(m => m.kind === 'orbit');
+    if (orbs.length && !pl.dead) for (const m of orbs) orbit(pl, m, dt, now, true);
     else if (G.Projectiles.all().some(p => p.orb && p.owner === pl)) G.Projectiles.clearOrbs(pl);
   }
 

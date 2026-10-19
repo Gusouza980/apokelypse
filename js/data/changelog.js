@@ -19,8 +19,10 @@ G.CHANGELOG = [
      'In Settings you can turn off the gacha animation: the cards show up right away.'],
     ['Si ya ganaste una dificultad, puedes jugarla en Hyper: el reloj va al doble, salen más Pokémon y el tope es mayor. No cuenta para el ranking. En Endless se desbloquea al llegar a la Sentencia.',
      'If you already beat a difficulty, you can play it in Hyper: the clock runs twice as fast, more Pokémon spawn and the cap is higher. It does not count for the leaderboard. In Endless it unlocks when you reach the Judgment.'],
-    ['Tras vencer en una grieta puedes dejar el vínculo para más tarde, y en pausa ves todos tus movimientos: cambiarlos de hueco, unirlos o separarlos.',
-     'After winning a rift you can save the bond for later, and in pause you see all your moves: swap their slots, bond them or split them.'],
+    ['Todos los ataques y potenciadores equipados se lanzan a la vez: ya no cambias de movimiento ni apilas ataques. Hay huecos de ataque (2, hasta 6), de potenciador (2, hasta 4) y de mejora (3, hasta 6). Si un tipo está lleno, las cartas nuevas de ese tipo salen mucho menos; si eliges una, sustituye a otra y entra al nivel 1. La Baya Zidra no ocupa hueco.',
+     'Every equipped attack and buff fires at once: you no longer switch moves or stack attacks. There are attack slots (2, up to 6), buff slots (2, up to 4) and upgrade slots (3, up to 6). If a type is full, new cards of that type show up much less; if you pick one, it replaces another and enters at level 1. Sitras Berry does not take a slot.'],
+    ['En Mejoras hay huecos extra por Pokémon, caros y que suben de precio muy rápido.',
+     'In Upgrades there are extra slots per Pokémon, expensive and with a steep price climb.'],
     ['En la barra de arriba hay una Wiki: Pokémon, mejoras, modos, gacha, mecánica y objetos.',
      'There is a Wiki in the top bar: Pokémon, upgrades, modes, gacha, mechanics and items.'],
     ['El juego también está en portugués de Brasil (Ajustes → Idioma). Los nombres de los movimientos se quedan en inglés.',
@@ -47,7 +49,9 @@ G.CHANGELOG = [
     ['En Fácil los enemigos van más lentos, disparan un solo proyectil y salen menos apoyos. Los tickets bajan un 45 %.',
      'On Easy, enemies are slower, fire a single projectile and fewer supports spawn. Tickets drop by 45%.'],
     ['Si aguantas más de un minuto, al acabar la partida ganas 1 ticket extra.',
-     'If you last more than a minute, you get 1 extra ticket at the end of the run.']
+     'If you last more than a minute, you get 1 extra ticket at the end of the run.'],
+    ['La Cinta Elección sigue dando +40 % de daño (ya no bloquea el cambio de movimiento, porque ya no se cambia). Las grietas ya no dan vínculo.',
+     'Choice Band still gives +40% damage (it no longer locks switching, because there is no switching). Rifts no longer grant a bond.']
   ], fix: [
     ['Si redistribuyes las mejoras de un Pokémon, se quedan vacías: ya no vuelven llenas al recargar o al abrir Mejoras otra vez.',
      'If you redistribute a Pokémon’s upgrades, they stay empty: they no longer fill back up after a reload or when you open Upgrades again.']

@@ -1,7 +1,8 @@
 /* ============ player.js — el Pokémon que controlas ============
- * (x, y) son los PIES. Sólo UN movimiento está activo a la vez: se dispara
- * solo y se cambia con 1-4 / Q / E. Cada disparo reproduce la animación de
- * ataque de Mundo Misterioso que le toca (Attack, Shoot o Charge).
+ * (x, y) son los PIES. Todos los movimientos de daño y de potenciador
+ * equipados se lanzan a la vez, cada uno con su recarga. Hay tres tipos de
+ * hueco (ataque / potenciador / mejora). Cada disparo reproduce la animación
+ * de ataque de Mundo Misterioso que le toca (Attack, Shoot o Charge).
  */
 G.Player = class Player {
   /**
@@ -38,12 +39,14 @@ G.Player = class Player {
     this.baseSpd = st.spd;
     this.baseAtk = st.atk;
 
-    this.moves = [];           // todos los movimientos aprendidos
-    this.slots = [];           // huecos: cada uno, una lista de movimientos que se lanzan a la vez
-    this.active = 0;           // hueco activo
-    this.maxMoves = 4;         // huecos
-    this.bonds = 0;            // vínculos por usar (premio de los legendarios)
-    this.bondLater = false;    // dejó el modal de vínculo para usarlo en pausa
+    this.dmgMoves = [];        // ataques que hacen daño
+    this.bufMoves = [];        // potenciadores
+    this.statLoad = {};        // id de mejora de run -> stacks (sin Baya Zidra)
+    this.maxDmg = 2 + (perks.slotsDmg || 0);
+    this.maxBuf = 2 + (perks.slotsBuf || 0);
+    this.maxStat = 3 + (perks.slotsStat || 0);
+    this.loadBase = null;      // stats de combate al empezar (para reconstruir al sustituir)
+    this._castAnimT = 0;       // no reiniciar la animación en cada disparo si hay muchos
 
     this.buffs = {
       atk: { n: 0, t: 0, amount: 0 },
@@ -65,7 +68,6 @@ G.Player = class Player {
     this.banTok = 0;           // vetos extra soltados por jefes
     this.critChance = perks.crit || 0;       // probabilidad de golpe crítico (Mejoras)
     this.banned = new Set();                 // (ya no se elige en Mejoras; se deja vacío)
-    this.bind = {};                          // movimiento -> hueco fijo (0-3), elegido en Mejoras
     this.coins = 0;            // monedas recogidas en esta run
     this.t1 = 0; this.t10 = 0; // tickets del gacha recogidos en esta run
     this.dmgDealt = 0;
@@ -91,6 +93,7 @@ G.Player = class Player {
   /** Segundos que hay que estar junto a un compañero caído para levantarlo. */
   static get REVIVE_TIME() { return 3; }
   get types() { return this.mon.types; }
+  get moves() { return this.dmgMoves.concat(this.bufMoves); }
 
   // (×2 y luego ×4 el 2026-10-10: se subía de nivel demasiado rápido.)
   static xpFor(level) {
@@ -111,160 +114,100 @@ G.Player = class Player {
   get reduction() { return Math.min(0.8, this.reductionRaw); }
   get regen() { return this.regenFlat + this.buffs.regen.n * this.buffs.regen.amount; }
 
-  // ---------------- movimientos ----------------
+  // ---------------- movimientos y huecos ----------------
+  allMoves() { return this.dmgMoves.concat(this.bufMoves); }
+  activeGroup() { return this.allMoves(); }
+  activeMove() { return this.dmgMoves[0] || this.bufMoves[0]; }
+  bagOf(id) { return (G.Moves.BY_ID[id] && G.Moves.BY_ID[id].kind === 'buff') ? this.bufMoves : this.dmgMoves; }
+  capOf(id) { return (G.Moves.BY_ID[id] && G.Moves.BY_ID[id].kind === 'buff') ? this.maxBuf : this.maxDmg; }
+  hasMove(id) { return this.allMoves().some(m => m.id === id); }
+
   addMove(id) {
-    if (this.slots.length >= this.maxMoves || this.hasMove(id)) return false;
-    const m = G.Moves.instance(id, 1);
-    this.moves.push(m);
-    const group = [m];
-    this.slots.push(group);
-    this.arrange();
-    // Se cambia al nuevo, salvo si estás usando un vínculo (no te quita el grupo).
-    if (!(this.slots[this.active] && this.slots[this.active].length > 1)) this.setActive(this.slots.indexOf(group));
+    if (this.hasMove(id) || !G.Moves.BY_ID[id]) return false;
+    const bag = this.bagOf(id);
+    if (bag.length >= this.capOf(id)) return false;
+    bag.push(G.Moves.instance(id, 1));
     return true;
   }
 
-  /**
-   * Huecos fijos (Mejoras → Atajos): cada movimiento con hueco elegido se pone
-   * en ese número para la memoria muscular (Confusión siempre en el 1...).
-   * Mientras no tengas tantos movimientos, va al más cercano; los demás
-   * rellenan los huecos libres en el orden en que los aprendiste.
-   */
-  arrange() {
-    const n = this.slots.length;
-    if (n < 2 || !this.bind) return;
-    const want = g => { let k = Infinity; for (const m of g) if (this.bind[m.id] != null) k = Math.min(k, this.bind[m.id]); return k; };
-    const cur = this.slots[this.active];
-    const out = new Array(n).fill(null);
-    const bound = this.slots.filter(g => want(g) < Infinity).sort((a, b) => want(a) - want(b));
-    for (const g of bound) {
-      let p = Math.min(want(g), n - 1);
-      while (p >= 0 && out[p]) p--;                          // ocupado: el de antes
-      if (p < 0) { p = 0; while (out[p]) p++; }              // o el primero libre
-      out[p] = g;
+  /** Quita un movimiento y pone otro del mismo tipo al nivel 1. */
+  replaceMove(old, newId) {
+    if (!old || !G.Moves.BY_ID[newId] || this.hasMove(newId)) return false;
+    const bag = this.bagOf(newId);
+    if ((old.kind === 'buff') !== (G.Moves.BY_ID[newId].kind === 'buff')) return false;
+    const i = bag.indexOf(old);
+    if (i < 0) return false;
+    bag[i] = G.Moves.instance(newId, 1);
+    G.Projectiles.clearOrbs(this);
+    return true;
+  }
+
+  /** Foto de los stats de combate (después de perks y dificultad, antes de cartas). */
+  snapshotLoad() {
+    this.loadBase = {
+      atkMul: this.atkMul, spdMul: this.spdMul, cdMul: this.cdMul,
+      dmgReduce: this.dmgReduce, regenFlat: this.regenFlat, magnet: this.magnet,
+      xpMul: this.xpMul, radiusMul: this.radiusMul, countAdd: this.countAdd,
+      maxHp: this.maxHp, coinMul: this.coinMul
+    };
+  }
+
+  /** Rehace multiplicadores a partir de loadBase + mejoras equipadas. */
+  rebuildLoad() {
+    const b = this.loadBase;
+    if (!b) return;
+    const hpNow = this.hp;
+    const item = this.item;
+    const power = this.power;
+    if (item) G.Items.BY[item].off(this);
+    if (power) power.def.off(this);
+    this.atkMul = b.atkMul; this.spdMul = b.spdMul; this.cdMul = b.cdMul;
+    this.dmgReduce = b.dmgReduce; this.regenFlat = b.regenFlat; this.magnet = b.magnet;
+    this.xpMul = b.xpMul; this.radiusMul = b.radiusMul; this.countAdd = b.countAdd;
+    this.maxHp = b.maxHp; this.coinMul = b.coinMul;
+    this.hp = Math.min(hpNow, this.maxHp);
+    for (const s of G.LevelUp.STATS) {
+      if (s.id === 'heal') continue;
+      const n = this.statLoad[s.id] || 0;
+      for (let i = 0; i < n; i++) s.apply(this);
     }
-    for (const g of this.slots) if (!out.includes(g)) out[out.indexOf(null)] = g;
-    this.slots = out;
-    if (cur) this.active = out.indexOf(cur);
+    if (item) G.Items.BY[item].on(this);
+    if (power) power.def.on(this);
+    this.hp = Math.min(hpNow, this.maxHp);
   }
 
-  hasMove(id) { return this.moves.some(m => m.id === id); }
-
-  setActive(i) {
-    if (i < 0 || i >= this.slots.length || i === this.active) return;
-    // Cinta Elección: no se puede cambiar de movimiento.
-    if (this.hasItem('choiceband') && this.slots[this.active]) {
-      G.FX.dmgText(this.x, this.y - this.bodyH - 8, 'Cinta Elección', '#ff8ad8');
-      return;
-    }
-    this.active = i;
-    G.Projectiles.clearOrbs(this);
-    G.Audio.sfx('select');
-    for (const m of this.slots[i]) m.t = Math.min(m.t, m.cd * 0.35);
-    const m = this.slots[i][0];
-    G.FX.ring(this.x, this.y - G.LIFT * 0.5, 6, this.r * 3.4, G.U.TYPE_COLOR[m.type], 0.3, 3);
-  }
-
-  cycle(dir) {
-    if (!this.slots.length) return;
-    this.setActive((this.active + dir + this.slots.length) % this.slots.length);
-  }
-
-  // ---------------- vínculos (fusiones) ----------------
-  // Cada legendario vencido da un vínculo. Con él se juntan movimientos en un
-  // solo hueco y se lanzan a la vez. Sólo crece un grupo (hasta BOND_MAX); si
-  // no hay ninguno a medias, el vínculo une dos movimientos sueltos.
-  static get BOND_MAX() { return 4; }
-
-  /** Lo que se puede hacer ahora con un vínculo: añadir a un grupo o unir dos sueltos. */
-  bondOptions() {
-    const loose = this.slots.filter(s => s.length === 1).map(s => s[0]);
-    const grow = this.slots.find(s => s.length > 1 && s.length < Player.BOND_MAX);
-    if (grow) return loose.length ? { mode: 'add', group: grow, loose } : null;
-    return loose.length >= 2 ? { mode: 'pair', group: null, loose } : null;
-  }
-
-  /** Junta `moves` (sueltos) en el grupo `group` (o en uno nuevo) y gasta un vínculo. */
-  fuse(moves, group = null) {
-    const target = group || this.slots.find(s => s[0] === moves[0]);
-    const cur = this.slots[this.active];
-    for (const m of moves) {
-      if (target.includes(m)) continue;
-      const i = this.slots.findIndex(s => s.length === 1 && s[0] === m);
-      if (i < 0) continue;
-      this.slots.splice(i, 1);
-      target.push(m);
-    }
-    this.arrange();
-    // Se pasa al grupo, salvo con la Cinta Elección (sigues en el hueco que tenías, si queda).
-    const a = this.slots.indexOf(cur);
-    this.active = this.hasItem('choiceband') && a >= 0 ? a : this.slots.indexOf(target);
-    this.bonds = Math.max(0, this.bonds - 1);
-    G.Projectiles.clearOrbs(this);
-    return target;
-  }
-
-  /** Saca `m` de su grupo a un hueco nuevo y recupera un vínculo. */
-  split(m) {
-    const gi = this.slots.findIndex(s => s.includes(m));
-    if (gi < 0) return false;
-    const g = this.slots[gi];
-    if (g.length < 2 || this.slots.length >= this.maxMoves) return false;
-    const cur = this.slots[this.active];
-    g.splice(g.indexOf(m), 1);
-    this.slots.push([m]);
-    this.bonds++;
-    this.active = this.slots.indexOf(cur);
-    G.Projectiles.clearOrbs(this);
-    return true;
-  }
-
-  /** Intercambia dos huecos (las teclas 1–4). */
-  swapSlots(i, j) {
-    if (i === j || i < 0 || j < 0 || i >= this.slots.length || j >= this.slots.length) return false;
-    const cur = this.slots[this.active];
-    const t = this.slots[i]; this.slots[i] = this.slots[j]; this.slots[j] = t;
-    this.active = this.slots.indexOf(cur);
-    G.Projectiles.clearOrbs(this);
-    return true;
-  }
-
-  /** Intercambia dos movimientos de sitio (pueden ser de grupos distintos). */
-  swapMoves(a, b) {
-    if (!a || !b || a === b) return false;
-    const ga = this.slots.find(s => s.includes(a));
-    const gb = this.slots.find(s => s.includes(b));
-    if (!ga || !gb) return false;
-    const ia = ga.indexOf(a), ib = gb.indexOf(b);
-    ga[ia] = b; gb[ib] = a;
-    G.Projectiles.clearOrbs(this);
-    return true;
-  }
-
-  /**
-   * Mueve `m` al grupo `dest` (sin gastar vínculo: el origen se encoge y el
-   * destino crece). Si el origen era un suelto, es un fuse y sí gasta uno.
-   */
-  moveToGroup(m, dest) {
-    const src = this.slots.find(s => s.includes(m));
-    if (!src || !dest || src === dest || dest.length >= Player.BOND_MAX) return false;
-    if (src.length === 1) {
-      if (this.bonds <= 0) return false;
-      this.fuse([m], dest);
+  takeStat(s) {
+    if (!s) return false;
+    if (s.id === 'heal') {
+      s.apply(this);
+      this.statsTaken.heal = (this.statsTaken.heal || 0) + 1;
       return true;
     }
-    const cur = this.slots[this.active];
-    src.splice(src.indexOf(m), 1);
-    dest.push(m);
-    this.active = this.slots.indexOf(cur);
-    G.Projectiles.clearOrbs(this);
+    const n = this.statLoad[s.id] || 0;
+    if (n > 0) {
+      if (s.max && n >= s.max) return false;
+      s.apply(this);
+      this.statLoad[s.id] = n + 1;
+      this.statsTaken[s.id] = n + 1;
+      return true;
+    }
+    if (Object.keys(this.statLoad).length >= this.maxStat) return false;
+    s.apply(this);
+    this.statLoad[s.id] = 1;
+    this.statsTaken[s.id] = 1;
     return true;
   }
 
-  /** Movimientos que se lanzan ahora (el grupo del hueco activo). */
-  activeGroup() { return this.slots[this.active] || []; }
-
-  activeMove() { return this.activeGroup()[0]; }
+  replaceStat(oldId, s) {
+    if (!s || s.id === 'heal' || s.id === oldId || !this.statLoad[oldId]) return false;
+    delete this.statLoad[oldId];
+    this.statsTaken[oldId] = 0;
+    this.rebuildLoad();
+    s.apply(this);
+    this.statLoad[s.id] = 1;
+    this.statsTaken[s.id] = 1;
+    return true;
+  }
 
   /**
    * Lo llama combat.js al lanzar un movimiento. Elige la animación de PMD y la
@@ -283,8 +226,11 @@ G.Player = class Player {
     // El rastro no suena a cada charco (sería un zumbido constante).
     if (m.kind !== 'trail') G.Audio.sfx('shot', { kind: SND[m.kind] || m.kind, type: m.type });
     if (m.kind === 'trail') return;
+    // Con varios ataques a la vez no se relanza la animación a cada disparo.
+    if (this._castAnimT > 0) return;
     // No reinicies una animación que va por la mitad: se vería a tirones.
     if (this.anim.busy() && this.anim.progress() < 0.65) return;
+    this._castAnimT = 0.2;
     const meta = G.Sprites.animMeta(this.dex, anim);
     const len = meta ? meta.d.reduce((a, b) => a + b, 0) / 60 : 0.4;
     const cd = Math.max(0.12, m.cd * this.cdMul);
@@ -307,7 +253,7 @@ G.Player = class Player {
     }
     // Con un ataque cuerpo a cuerpo activo se recibe un 25 % menos: hay que
     // estar encima de los enemigos para pegar (iban muy por detrás).
-    const close = this.activeGroup().some(m => m.kind === 'melee') ? 0.75 : 1;
+    const close = this.dmgMoves.some(m => m.kind === 'melee') ? 0.75 : 1;
     const d = pure ? Math.max(1, amount) : Math.max(1, amount * (1 - this.reduction) * close);
     this.hp -= d;
     this.invuln = 0.45;
@@ -411,6 +357,7 @@ G.Player = class Player {
     if (this.invuln > 0) this.invuln -= dt;
     if (this.flash > 0) this.flash -= dt;
     if (this.attackFace > 0) this.attackFace -= dt;
+    if (this._castAnimT > 0) this._castAnimT -= dt;
 
     for (const k in this.buffs) {
       const b = this.buffs[k];
@@ -460,8 +407,7 @@ G.Player = class Player {
         if (p !== this && !p.dead && !p.eliminated) all.push(p);
       }
     }
-    const m = this.activeMove();
-    const ranged = !!m && (m.kind === 'projectile' || m.kind === 'beam');
+    const ranged = this.dmgMoves.some(m => m.kind === 'projectile' || m.kind === 'beam');
     const threat = G.Projectiles.nearest(all, this.x, this.y, this.r + 24);
     const boss = all.find(e => e.boss && !e.dead && G.U.dist(this.x, this.y, e.x, e.y) < 330);
     const tg = (ranged ? boss || threat : threat || boss)
@@ -528,11 +474,22 @@ G.Player = class Player {
     if (n.dex && n.dex !== this.dex && G.DEX_BY[n.dex]) this.evolveTo(n.dex);
     if (n.dead && !this.dead) { this.dead = true; this.anim.play('Faint', { hold: true }); G.Projectiles.clearOrbs(this); }
     else if (!n.dead && this.dead && !this.eliminated) this.revive(n.hp / (n.maxHp || 1));
-    // Movimiento activo (para el halo, el HUD y los orbes).
-    if (n.mv && (!this.moves[0] || this.moves[0].id !== n.mv || this.moves[0].lvl !== n.ml) && G.Moves.BY_ID[n.mv]) {
-      this.moves = [G.Moves.instance(n.mv, n.ml || 1)];
-      this.slots = [this.moves.slice()];
-      this.active = 0;
+    // Órbitas (y un movimiento para el halo) del compañero.
+    if (n.orbs) {
+      const want = n.orbs.split(',').filter(Boolean).map(s => {
+        const [id, lvl] = s.split(':');
+        return { id, lvl: +lvl || 1 };
+      }).filter(o => G.Moves.BY_ID[o.id]);
+      const same = want.length === this.dmgMoves.length &&
+        want.every((o, i) => this.dmgMoves[i] && this.dmgMoves[i].id === o.id && this.dmgMoves[i].lvl === o.lvl);
+      if (!same) {
+        this.dmgMoves = want.map(o => G.Moves.instance(o.id, o.lvl));
+        this.bufMoves = [];
+        G.Projectiles.clearOrbs(this);
+      }
+    } else if (n.mv && (!this.dmgMoves[0] || this.dmgMoves[0].id !== n.mv || this.dmgMoves[0].lvl !== n.ml) && G.Moves.BY_ID[n.mv]) {
+      this.dmgMoves = [G.Moves.instance(n.mv, n.ml || 1)];
+      this.bufMoves = [];
       G.Projectiles.clearOrbs(this);
     }
     if (this.dead) return;

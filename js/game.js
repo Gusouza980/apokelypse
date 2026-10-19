@@ -70,7 +70,7 @@ G.Game = (() => {
   }
 
   /** Pausa/continúa (tecla Esc o P, o el botón de pausa del móvil). */
-  let holdBy = [];                   // grupo: quién está eligiendo fusión (todo parado)
+  let holdBy = [];                   // grupo: quién está eligiendo (objeto; todo parado)
 
   function togglePause() {
     // En grupo la pausa no para el juego (los demás siguen jugando).
@@ -128,16 +128,13 @@ G.Game = (() => {
     pl.xpMul *= G.Tiers.xpMul();
     banked = { t1: 0, t10: 0 };
     caught = [];
-    // Atajos: movimientos con hueco fijo (save.pbind[dex] = [id del 1, id del 2, ...]),
-    // antes de aprender nada: addMove ya los coloca.
-    (save.pbind && save.pbind[mon.dex] || []).forEach((id, i) => { if (id) pl.bind[id] = i; });
     pl.addMove(G.startMoveOf(mon.dex));
     // Mejora "Repertorio": un segundo movimiento de ataque al azar.
     if (perks.startMoves >= 2) {
       const pool = G.Moves.poolFor(mon).filter(id => !pl.hasMove(id) && G.Moves.BY_ID[id].kind !== 'buff');
       if (pool.length) pl.addMove(G.U.pick(pool));
-      pl.setActive(0);
     }
+    pl.snapshotLoad();
     const startCoins = (G.Trainer.run && G.Trainer.run.startCoins) || 0;
     if (startCoins) {
       pl.coins += startCoins;
@@ -258,16 +255,14 @@ G.Game = (() => {
     lost(msg) { G.UI.toast(msg, 3600); endRun(false); },
     item(id) { offerItem(id); },
     mateLeft() {},
-    /** Grupo: quién está eligiendo fusión. Mientras haya alguien, todo parado. */
+    /** Grupo: quién está eligiendo (objeto). Mientras haya alguien, todo parado. */
     hold(names) {
       holdBy = names || [];
-      const mine = G.UI.isOpen('scr-bond');
       if (holdBy.length) {
         if (state === 'playing') state = 'held';
-        if (pl && pl.bonds > 0) offerBond(true);      // si tú también tienes vínculo, eliges a la vez
         const others = holdBy.filter(n => n !== (G.Social.me && G.Social.me.name) && n !== 'Tú');
-        if (!mine && others.length) G.Spawner.say('Pausa: ' + others.join(', ') + ' ' + (others.length > 1 ? 'están eligiendo…' : 'está eligiendo…'), 999, true);
-        else if (!others.length) G.Spawner.say(awayBy ? awayText() : '', awayBy ? 999 : 0, true);   // sólo tú: sin aviso viejo
+        if (others.length) G.Spawner.say('Pausa: ' + others.join(', ') + ' ' + (others.length > 1 ? 'están eligiendo…' : 'está eligiendo…'), 999, true);
+        else G.Spawner.say(awayBy ? awayText() : '', awayBy ? 999 : 0, true);
       } else {
         if (state === 'held' && !awayBy) state = 'playing';
         G.Spawner.say(awayBy ? awayText() : '', awayBy ? 999 : 0, true);
@@ -438,44 +433,6 @@ G.Game = (() => {
     });
   }
 
-  // ---------------- vínculos ----------------
-
-  /**
-   * Vínculo de un legendario: eliges qué movimientos se fusionan.
-   * Si ahora no se puede (no hay dos sueltos), se guarda hasta que aprendas
-   * otro movimiento. Se mira en cada fotograma: si otra pantalla la tapa (cartas
-   * de nivel en grupo, pausa), vuelve a salir al cerrarla.
-   * @param quiet  no avisar si todavía no se puede
-   */
-  function offerBond(quiet = false) {
-    if (!pl || pl.bonds <= 0 || pl.dead || (state !== 'playing' && state !== 'held') || G.Rift.localIn) return;
-    if (quiet && pl.bondLater) return;
-    if (['scr-bond', 'scr-pause', 'scr-item', 'scr-levelup'].some(G.UI.isOpen)) return;
-    const opt = pl.bondOptions();
-    if (!opt) {
-      if (!quiet) G.Spawner.say('Guardas el vínculo: aprende otro movimiento para usarlo', 3, true);
-      return;
-    }
-    // Se para el juego; en grupo, para todos hasta que cada uno elige (G.Coop.holdStart).
-    state = 'choice';
-    if (G.Coop.active && !G.Coop.pvp) G.Coop.holdStart();
-    G.Audio.sfx('levelup');
-    G.RunUI.showBond(opt, picked => {
-      const group = pl.fuse(picked, opt.group);
-      G.Audio.sfx('legend');
-      G.FX.ring(pl.x, pl.y, 8, 130, '#ff8ad8', 0.8, 6);
-      G.FX.burst(pl.x, pl.y - pl.bodyH * 0.5, '#ffb3e6', 40, 240);
-      G.Spawner.say('¡Vínculo! ' + group.length + ' movimientos a la vez', 2.6, true);
-      if (state === 'choice') state = holdBy.length ? 'held' : 'playing';
-      if (G.Coop.active && !G.Coop.pvp) G.Coop.holdEnd();
-    }, () => {
-      pl.bondLater = true;
-      G.Audio.sfx('back');
-      if (state === 'choice') state = holdBy.length ? 'held' : 'playing';
-      if (G.Coop.active && !G.Coop.pvp) G.Coop.holdEnd();
-    });
-  }
-
   // ---------------- recogida ----------------
 
   const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend', rrTok: 'confirm', banTok: 'select' };
@@ -605,6 +562,7 @@ G.Game = (() => {
       return;
     }
     if (state === 'levelup' || (state === 'evolve' && G.UI.isOpen('scr-levelup'))) {
+      if (G.Input.tap('escape')) { G.RunUI.cancelReplace(); return; }
       for (let i = 0; i < 8; i++) {
         if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pick(i);
       }
@@ -613,13 +571,6 @@ G.Game = (() => {
       return;
     }
     if (state === 'evolve') return;
-    if (G.UI.isOpen('scr-bond')) {
-      if (G.Input.tap('escape')) { G.RunUI.skipBond(); return; }
-      for (let i = 0; i < 4; i++) {
-        if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pickBond(i);
-      }
-      return;
-    }
     if (G.UI.isOpen('scr-item')) {
       for (let i = 0; i < 2; i++) {
         if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) document.querySelectorAll('#item-cards .card')[i].click();
@@ -644,11 +595,6 @@ G.Game = (() => {
       return;
     }
     if (state !== 'playing' || !pl) return;
-    for (let i = 0; i < 4; i++) {
-      if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) pl.setActive(i);
-    }
-    if (G.Input.tap('keyq')) pl.cycle(-1);
-    if (G.Input.tap('keye') || G.Input.tap('tab')) pl.cycle(1);
     if (G.Input.tap('keyf')) {
       const next = G.Settings.get('aim') === 'manual' ? 'auto' : 'manual';
       G.Settings.set('aim', next);
@@ -751,7 +697,7 @@ G.Game = (() => {
       G.FX.ring(pl.x, pl.y, 10, G.Camera.outerRadius(), '#ffffff', 0.7, 6);
     }
 
-    pl.frozen = coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item') || (G.Coop.pvp && (state === 'levelup' || G.UI.isOpen('scr-bond'))));
+    pl.frozen = coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item') || (G.Coop.pvp && state === 'levelup'));
     pl.update(dt);
     if (G.Coop.pvp && pl.dead && !pl.eliminated && !G.Coop.pvpArena && !G.Rift.holds(pl)) {
       pl.eliminated = true;
@@ -784,7 +730,6 @@ G.Game = (() => {
 
     G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
     if (!coop || G.Coop.isHost || G.Coop.pvp) maybeLevelUp();
-    if (pl.bonds > 0) offerBond(true);
     if (G.Coop.isHost) checkAllDown(dt);
     const cap = G.Tiers.cap();
     if ((!coop || G.Coop.isHost) && cap && time >= cap && !pl.dead && !G.Rift.inArena && !G.Judgment.active) winRun();
@@ -1094,7 +1039,7 @@ G.Game = (() => {
   })();
 
   return {
-    init, startRun, everyone, levelXp, flash, offerBond, win: winRun,
+    init, startRun, everyone, levelXp, flash, win: winRun,
     /** Para pruebas: salta el reloj de la run. */
     debugTime(t) { tampered = true; time = t; },
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */

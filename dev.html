@@ -565,6 +565,7 @@
     <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button id="lvl-reroll" class="btn small ghost hidden" data-sfx="none">Cambiar opciones (<span id="lvl-rr-n">1</span>) · <kbd>R</kbd></button>
       <button id="lvl-ban" class="btn small ghost hidden" data-sfx="none">Vetar (<span id="lvl-ban-n">1</span>) · <kbd>B</kbd></button>
+      <button id="lvl-replace-back" class="btn small ghost hidden" data-sfx="none">Volver · <kbd>Esc</kbd></button>
     </div>
     <p id="lvl-second" class="note hidden">Elige una segunda carta</p>
     <p id="lvl-wait" class="note hidden"></p>
@@ -602,11 +603,11 @@
         <button id="btn-quit" class="btn">Abandonar run</button>
       </div>
     </div>
-    <p class="sub kbd-hint"><kbd>WASD</kbd> moverse · <kbd>1</kbd>–<kbd>4</kbd> movimiento · <kbd>Q</kbd>/<kbd>E</kbd> ciclar · <kbd>F</kbd> mira · <kbd>Esc</kbd> pausa</p>
-    <p class="sub touch-hint">Arrastra el dedo para moverte · toca un ataque para cambiarlo</p>
+    <p class="sub kbd-hint"><kbd>WASD</kbd> moverse · <kbd>F</kbd> mira · <kbd>Esc</kbd> pausa</p>
+    <p class="sub touch-hint">Arrastra el dedo para moverte</p>
     <p id="pause-coop" class="note hidden">Partida en grupo: el juego sigue mientras estás aquí.</p>
     <div id="pause-run" class="pause-run"></div>
-    <div id="pause-bondbar" class="pause-bondbar"></div>
+    <p id="pause-loadout-hint" class="sub">Toca un movimiento o una mejora para verlo.</p>
     <div class="pause-body">
       <div id="pause-slots" class="pause-slots"></div>
       <aside id="pause-sheet" class="pause-sheet"></aside>

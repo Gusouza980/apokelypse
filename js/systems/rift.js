@@ -283,10 +283,7 @@ G.Rift = (() => {
     G.Audio.sfx('legend');
     const pl = G.Game.player;
     if (pl && (!arena.uid || arena.uid === pl.uid)) {
-      pl.bonds++;
-      pl.bondLater = false;
-      G.FX.dmgText(pl.x, pl.y - pl.bodyH - 10, '¡Vínculo!', '#ff8ad8', true);
-      G.FX.ring(pl.x, pl.y, 8, 90, '#ff8ad8', 0.7, 5);
+      G.FX.ring(pl.x, pl.y, 8, 90, '#c9a6ff', 0.7, 5);
     }
   }
 
@@ -315,7 +312,6 @@ G.Rift = (() => {
         if (pl.dead) pl.revive(0.3);
         G.Camera.x = pl.x; G.Camera.y = pl.y;
         G.Game.flash('#c9a6ff', 0.8);
-        if (pl.bonds > 0) G.Game.offerBond();
       }
       return;
     }
@@ -334,7 +330,6 @@ G.Rift = (() => {
     if (pl.dead) pl.revive(0.3);
     G.Camera.x = pl.x; G.Camera.y = pl.y;
     G.Game.flash('#c9a6ff', 0.8);
-    if (pl.bonds > 0) G.Game.offerBond();
   }
 
   // ---------------- dibujo ----------------

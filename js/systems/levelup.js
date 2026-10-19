@@ -1,8 +1,8 @@
 /* ============ levelup.js — las tres cartas de subida de nivel ============
  * Tipos de carta:
- *   new   aprender un movimiento nuevo (sólo si quedan huecos de los 4; un vínculo libera huecos)
+ *   new   aprender un movimiento nuevo (si el tipo está lleno, sale raro y sustituye)
  *   up    mejorar un movimiento que ya tienes
- *   stat  mejora permanente de la run
+ *   stat  mejora permanente de la run (huecos únicos; Baya Zidra no ocupa)
  */
 G.LevelUp = (() => {
 
@@ -31,27 +31,33 @@ G.LevelUp = (() => {
       apply: pl => pl.countAdd += 1, max: 3 }
   ];
 
+  function slotOfMove(id) { return G.Moves.BY_ID[id] && G.Moves.BY_ID[id].kind === 'buff' ? 'buf' : 'dmg'; }
+  function bagFull(pl, slot) {
+    if (slot === 'buf') return pl.bufMoves.length >= pl.maxBuf;
+    if (slot === 'stat') return Object.keys(pl.statLoad).length >= pl.maxStat;
+    return pl.dmgMoves.length >= pl.maxDmg;
+  }
+
   /** Construye el conjunto de cartas candidatas, con pesos. */
   function candidates(pl) {
     const out = [];
 
     // --- movimientos nuevos ---
-    if (pl.slots.length < pl.maxMoves) {
-      // Con 2 potenciadores ya no se ofrecen más: los buff no hacen daño y
-      // llenar los 4 huecos con ellos deja la run sin salida.
-      const buffs = pl.moves.filter(m => m.kind === 'buff').length;
-      const pool = G.Moves.poolFor(pl.mon).filter(id =>
-        !pl.hasMove(id) && !(pl.banned && pl.banned.has(id)) && !(buffs >= 2 && G.Moves.BY_ID[id].kind === 'buff'));
-      for (const id of G.U.pickN(pool, 6)) {
-        const d = G.Moves.BY_ID[id];
-        out.push({
-          w: 10, type: 'new', key: 'new:' + id,
-          icon: 'move:' + id, color: G.U.TYPE_COLOR[d.type],
-          tag: G.U.TYPE_NAME[d.type],
-          title: d.name, desc: d.desc,
-          apply: p => p.addMove(id)
-        });
-      }
+    const pool = G.Moves.poolFor(pl.mon).filter(id =>
+      !pl.hasMove(id) && !(pl.banned && pl.banned.has(id)));
+    for (const id of G.U.pickN(pool, 8)) {
+      const d = G.Moves.BY_ID[id];
+      if (!d) continue;
+      const slot = slotOfMove(id);
+      const full = bagFull(pl, slot);
+      out.push({
+        w: full ? 2 : 10, type: 'new', key: 'new:' + id,
+        icon: 'move:' + id, color: G.U.TYPE_COLOR[d.type],
+        tag: G.U.TYPE_NAME[d.type],
+        title: d.name, desc: d.desc,
+        slot, replace: full, id,
+        apply: p => p.addMove(id)
+      });
     }
 
     // --- evoluciones: movimiento al máximo + su condición cumplida ---
@@ -89,19 +95,24 @@ G.LevelUp = (() => {
 
     // --- stats ---
     // Las que desbloquean una evolución salen siempre y con aviso.
-    // Cada mejora tiene un tope de veces (`max`): en partidas muy largas se
-    // acumulaban sin fin (velocidad, recarga y experiencia por las nubes) y el
-    // juego acababa colgándose. Las que piden una evolución salen siempre.
+    // Cada mejora tiene un tope de veces (`max`). Baya Zidra no ocupa hueco.
+    // Un tipo nuevo con los huecos llenos sale al 20 % y sustituye.
     const room = s => !s.max || (pl.statsTaken[s.id] || 0) < s.max;
     const pickStats = G.U.pickN(STATS.filter(s => !waiting[s.id] && room(s)), 5).concat(STATS.filter(s => waiting[s.id]));
+    const movesFull = bagFull(pl, 'dmg') && bagFull(pl, 'buf');
+    const statsFull = bagFull(pl, 'stat');
     for (const s of pickStats) {
       const evoFor = waiting[s.id];
+      const isNew = s.id !== 'heal' && !pl.statLoad[s.id];
+      const replace = isNew && statsFull;
+      let w = evoFor ? 14 : movesFull ? 7 : 4;
+      if (replace && !evoFor) w *= 0.2;
       out.push({
-        w: evoFor ? 14 : pl.slots.length < pl.maxMoves ? 4 : 7,
-        type: 'stat', key: 'stat:' + s.id,
+        w, type: 'stat', key: 'stat:' + s.id,
         icon: s.icon, color: evoFor ? '#ffd23f' : '#8fa3c4', tag: evoFor ? 'Evoluciona ' + evoFor.name : 'Mejora',
         title: s.title, desc: s.desc,
-        apply: p => { s.apply(p); p.statsTaken[s.id] = (p.statsTaken[s.id] || 0) + 1; }
+        slot: s.id === 'heal' ? null : 'stat', replace, id: s.id,
+        apply: p => p.takeStat(s)
       });
     }
 
