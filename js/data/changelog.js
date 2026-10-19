@@ -13,7 +13,9 @@ G.CHANGELOG = [
      'Gacha Pokémon can come with a Trait (30%): a species passive, from Common to Legendary. You collect them and pick one on your partner before a run. Legendary Homing makes your projectiles chase the enemy.']
   ], chg: [
     ['La ventana para sustituir un ataque o mejora al subir de nivel es roja, para no confundirla con elegir carta.',
-     'The window to replace an attack or upgrade on level-up is red, so it is not mistaken for picking a card.']
+     'The window to replace an attack or upgrade on level-up is red, so it is not mistaken for picking a card.'],
+    ['En pantallas grandes, las cartas de una tirada ×10 del gacha salen de cinco en cinco; en las muy grandes, de siete en siete.',
+     'On large screens, ×10 gacha cards show five per row; on extra-large screens, seven.']
   ], fix: [
     ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
      'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']
