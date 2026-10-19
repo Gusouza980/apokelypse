@@ -3,26 +3,26 @@
  */
 G.Upgrades = (() => {
   const LIST = [
-    { id: 'hp',     icon: 'heart', name: 'Vitalidad',      unit: '+8 vida',            max: 10, base: 60,  grow: 1.35 },
-    { id: 'atk',    icon: 'fist', name: 'Fuerza',         unit: '+4% daño',           max: 10, base: 80,  grow: 1.38 },
-    { id: 'spd',    icon: 'boot', name: 'Zancada',        unit: '+3% velocidad',      max: 8,  base: 70,  grow: 1.4 },
-    { id: 'cd',     icon: 'clock', name: 'Reflejos',       unit: '-3% recarga',        max: 8,  base: 90,  grow: 1.42 },
-    { id: 'def',    icon: 'shield', name: 'Coraza',         unit: '+2% defensa',        max: 8,  base: 80,  grow: 1.4 },
-    { id: 'regen',  icon: 'sprout', name: 'Síntesis',       unit: '+0.2 vida/s',        max: 5,  base: 120, grow: 1.5 },
-    { id: 'magnet', icon: 'magnet', name: 'Imán',           unit: '+12% recogida',      max: 6,  base: 50,  grow: 1.4 },
-    { id: 'xp',     icon: 'book', name: 'Sabiduría',      unit: '+5% experiencia',    max: 8,  base: 100, grow: 1.42 },
-    { id: 'coins',  icon: 'coin', name: 'Fortuna',        unit: '+8% Pokémonedas',    max: 8,  base: 120, grow: 1.45 },
-    { id: 'moves',  icon: 'cards', name: 'Repertorio',     unit: 'Empiezas con 2 movimientos', max: 1, base: 1500, grow: 1 },
-    { id: 'slotsDmg', icon: 'fist', name: 'Huecos de ataque', unit: '+1 hueco de ataque', max: 4, base: 1000, grow: 2.0 },
-    { id: 'slotsBuf', icon: 'up', name: 'Huecos de potenciador', unit: '+1 hueco de potenciador', max: 2, base: 1000, grow: 2.2 },
-    { id: 'slotsStat', icon: 'heart', name: 'Huecos de mejora', unit: '+1 hueco de mejora', max: 3, base: 1000, grow: 2.0 },
-    { id: 'crit',   icon: 'star', name: 'Golpe Crítico',  unit: '+3% de críticos (x1,5 de daño)', max: 10, base: 90, grow: 1.4 },
-    { id: 'reroll', icon: 'up', name: 'Cambio de cartas', unit: '+1 cambio de cartas de nivel por run', max: 5, base: 150, grow: 1.6 },
-    { id: 'ban',    icon: 'ban', name: 'Veto',           unit: '+1 veto de carta por run', max: 3, base: 300, grow: 1.9 },
-    { id: 'dotdmg', icon: 'flame', name: 'Toxinas',      unit: '+6% daño de quemadura y veneno', max: 8, base: 90,  grow: 1.4 },
-    { id: 'dotcd',  icon: 'drop', name: 'Contagio',      unit: '-5% entre ticks de quemadura y veneno', max: 6, base: 100, grow: 1.42 },
-    { id: 'area',   icon: 'area', name: 'Amplitud',     unit: '+5% área de ataque', max: 8, base: 90,  grow: 1.4 },
-    { id: 'shots',  icon: 'shots', name: 'Ráfaga',      unit: '+1 proyectil',       max: 2, base: 2500, grow: 2 }
+    { id: 'hp',     icon: 'heart', name: 'Vitalidad',      unit: '+8 vida',            max: 10, base: 70,  grow: 1.40 },
+    { id: 'atk',    icon: 'fist', name: 'Fuerza',         unit: '+4% daño',           max: 10, base: 100, grow: 1.43 },
+    { id: 'spd',    icon: 'boot', name: 'Zancada',        unit: '+3% velocidad',      max: 8,  base: 80,  grow: 1.45 },
+    { id: 'cd',     icon: 'clock', name: 'Reflejos',       unit: '-3% recarga',        max: 8,  base: 110, grow: 1.47 },
+    { id: 'def',    icon: 'shield', name: 'Coraza',         unit: '+2% defensa',        max: 8,  base: 100, grow: 1.45 },
+    { id: 'regen',  icon: 'sprout', name: 'Síntesis',       unit: '+0.2 vida/s',        max: 5,  base: 140, grow: 1.55 },
+    { id: 'magnet', icon: 'magnet', name: 'Imán',           unit: '+12% recogida',      max: 6,  base: 60,  grow: 1.45 },
+    { id: 'xp',     icon: 'book', name: 'Sabiduría',      unit: '+5% experiencia',    max: 8,  base: 120, grow: 1.47 },
+    { id: 'coins',  icon: 'coin', name: 'Fortuna',        unit: '+8% Pokémonedas',    max: 8,  base: 140, grow: 1.50 },
+    { id: 'moves',  icon: 'cards', name: 'Repertorio',     unit: 'Empiezas con 2 movimientos', max: 1, base: 1800, grow: 1 },
+    { id: 'slotsDmg', icon: 'fist', name: 'Huecos de ataque', unit: '+1 hueco de ataque', max: 4, base: 1200, grow: 2.1 },
+    { id: 'slotsBuf', icon: 'up', name: 'Huecos de potenciador', unit: '+1 hueco de potenciador', max: 2, base: 1200, grow: 2.3 },
+    { id: 'slotsStat', icon: 'heart', name: 'Huecos de mejora', unit: '+1 hueco de mejora', max: 3, base: 1200, grow: 2.1 },
+    { id: 'crit',   icon: 'star', name: 'Golpe Crítico',  unit: '+3% de críticos (x1,5 de daño)', max: 10, base: 110, grow: 1.45 },
+    { id: 'reroll', icon: 'up', name: 'Cambio de cartas', unit: '+1 cambio de cartas de nivel por run', max: 5, base: 180, grow: 1.65 },
+    { id: 'ban',    icon: 'ban', name: 'Veto',           unit: '+1 veto de carta por run', max: 3, base: 360, grow: 1.95 },
+    { id: 'dotdmg', icon: 'flame', name: 'Toxinas',      unit: '+6% daño de quemadura y veneno', max: 8, base: 110, grow: 1.45 },
+    { id: 'dotcd',  icon: 'drop', name: 'Contagio',      unit: '-5% entre ticks de quemadura y veneno', max: 6, base: 120, grow: 1.47 },
+    { id: 'area',   icon: 'area', name: 'Amplitud',     unit: '+5% área de ataque', max: 8, base: 110, grow: 1.45 },
+    { id: 'shots',  icon: 'shots', name: 'Ráfaga',      unit: '+1 proyectil',       max: 2, base: 3000, grow: 2.1 }
   ];
   const BY = {};
   for (const u of LIST) BY[u.id] = u;
