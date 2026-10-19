@@ -107,7 +107,8 @@ G.Player = class Player {
     const slow = this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
     return s * slow * w;
   }
-  get reduction() { return Math.min(0.8, this.dmgReduce + this.buffs.def.n * this.buffs.def.amount); }
+  get reductionRaw() { return this.dmgReduce + this.buffs.def.n * this.buffs.def.amount; }
+  get reduction() { return Math.min(0.8, this.reductionRaw); }
   get regen() { return this.regenFlat + this.buffs.regen.n * this.buffs.regen.amount; }
 
   // ---------------- movimientos ----------------

@@ -368,7 +368,6 @@ G.RunUI = (() => {
   let pauseFocus = null;    // movimiento cuya ficha se muestra
 
   function showPause(coop = false) {
-    G.UI.soundControls($('pause-sound'));
     $('pause-coop').classList.toggle('hidden', !coop);
     $('btn-quit').textContent = coop ? 'Salir de la partida' : 'Abandonar run';
     pausePick = null;
@@ -389,17 +388,61 @@ G.RunUI = (() => {
     onPauseSlot(i);
   }
 
+  function pct(n) { return Math.round(n * 100) + '%'; }
+  function signedPct(n) {
+    const v = Math.round(n * 100);
+    return (v > 0 ? '+' : '') + v + '%';
+  }
+  /** Valor aplicado (tope) en amarillo; el bruto en gris si lo supera. */
+  function capAt(applied, raw, atCap, fmt) {
+    const a = fmt(applied), r = fmt(raw);
+    if (!atCap) return `<b>${a}</b>`;
+    if (raw > applied + 1e-6)
+      return `<b class="stat-cap">${a}</b> <small class="stat-over">(${r})</small>`;
+    return `<b class="stat-cap">${a}</b>`;
+  }
+
+  function paintRun(pl) {
+    const box = $('pause-run');
+    if (!box) return;
+    if (!pl) { box.innerHTML = ''; return; }
+    const MAG0 = 78;
+    const spdB = pl.spdMul * (1 + pl.buffs.spd.n * pl.buffs.spd.amount);
+    const rawR = pl.reductionRaw, capR = pl.reduction;
+    const cells = [
+      ['Vida', `<b>${Math.round(pl.hp)} / ${Math.round(pl.maxHp)}</b>`],
+      ['Regeneración', `<b>${pl.regen.toFixed(1)}/s</b>`],
+      ['Daño', `<b>${signedPct(pl.atk / pl.baseAtk - 1)}</b>`],
+      ['Velocidad', `<b>${signedPct(spdB - 1)}</b>`],
+      ['Recarga', `<b>${signedPct(pl.cdMul - 1)}</b>`],
+      ['Reducción', capAt(capR, rawR, capR >= 0.8 - 1e-9, pct)],
+      ['Área', `<b>${signedPct(pl.radiusMul - 1)}</b>`],
+      ['Proyectiles', `<b>+${pl.countAdd | 0}</b>`],
+      ['Imán', `<b>${signedPct(pl.magnet / MAG0 - 1)}</b>`],
+      ['Experiencia', `<b>${signedPct(pl.xpMul - 1)}</b>`],
+      ['Crítico', `<b>${pct(pl.critChance || 0)}</b>`],
+      ['Pokémonedas', `<b>${signedPct((pl.coinMul || 1) - 1)}</b>`]
+    ];
+    const BUFF = { atk: 'ATK', spd: 'VEL', def: 'DEF', regen: 'REG' };
+    const buffs = Object.keys(BUFF).filter(k => pl.buffs[k] && pl.buffs[k].n > 0)
+      .map(k => `<span>${BUFF[k]} ×${pl.buffs[k].n} · ${pl.buffs[k].t.toFixed(1)} s</span>`).join('');
+    box.innerHTML = cells.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')
+      + (buffs ? `<div class="pause-run-buffs">${buffs}</div>` : '');
+  }
+
   function renderPause() {
     const pl = G.Game.player;
     const bar = $('pause-bondbar');
     const slotsEl = $('pause-slots');
     const sheetEl = $('pause-sheet');
     if (!pl) {
+      paintRun(null);
       bar.innerHTML = '';
       slotsEl.innerHTML = '';
       sheetEl.innerHTML = '<p class="ph">No hay partida.</p>';
       return;
     }
+    paintRun(pl);
     const n = pl.bonds | 0;
     bar.className = 'pause-bondbar' + (n ? '' : ' idle');
     bar.innerHTML = n
@@ -444,11 +487,13 @@ G.RunUI = (() => {
     const s = G.Moves.sheet(m, pl);
     const col = G.U.TYPE_COLOR[s.type];
     const stats = [];
-    stats.push(['Recarga', s.cd.toFixed(2) + ' s']);
-    if (s.dmg) stats.push(['Daño', String(Math.round(s.dmg))]);
-    if (s.countLabel && s.count) stats.push([s.countLabel, String(s.count)]);
-    if (s.radius) stats.push(['Área', String(Math.round(s.radius))]);
-    if (s.pierce) stats.push(['Perforación', String(s.pierce)]);
+    const cdRaw = s.cd, cdCap = 0.05;
+    const cdUse = cdRaw > 0 ? Math.max(cdCap, cdRaw) : cdRaw;
+    stats.push(['Recarga', capAt(cdUse, cdRaw, cdRaw > 0 && cdRaw <= cdCap + 1e-9, v => v.toFixed(2) + ' s')]);
+    if (s.dmg) stats.push(['Daño', `<b>${Math.round(s.dmg)}</b>`]);
+    if (s.countLabel && s.count) stats.push([s.countLabel, `<b>${s.count}</b>`]);
+    if (s.radius) stats.push(['Área', `<b>${Math.round(s.radius)}</b>`]);
+    if (s.pierce) stats.push(['Perforación', `<b>${s.pierce}</b>`]);
     const g = pl.slots.find(x => x.includes(m));
     const canSplit = g && g.length > 1 && pl.slots.length < pl.maxMoves;
     const next = s.evolved ? '' : s.next ? `<p class="sh-next">Siguiente: ${s.next}</p>` : `<p class="sh-next">Nivel máximo</p>`;
@@ -462,7 +507,7 @@ G.RunUI = (() => {
         </div>
       </div>
       <p class="sh-desc">${s.desc}</p>
-      <div class="pause-stats">${stats.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      <div class="pause-stats">${stats.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')}</div>
       ${next}${evo}
       <div class="sh-acts">${canSplit ? '<button type="button" class="btn small" id="pause-split">Separar del vínculo</button>' : ''}</div>`;
     const sp = el.querySelector('#pause-split');

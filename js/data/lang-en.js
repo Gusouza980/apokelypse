@@ -238,6 +238,8 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Separar del vínculo': 'Split from bond',
   'Necesitas un hueco libre para separar.': 'You need a free slot to split.',
   'Recarga': 'Cooldown', 'Daño': 'Damage', 'Área': 'Area', 'Perforación': 'Pierce',
+  'Regeneración': 'Regen', 'Reducción': 'Reduction', 'Crítico': 'Crit', 'Experiencia': 'XP',
+  'Pokémonedas': 'PokéCoins',
   'Proyectiles': 'Projectiles', 'Disparos': 'Shots', 'Bumeranes': 'Boomerangs', 'Orbes': 'Orbs',
   'Minas': 'Mines', 'Meteoros': 'Meteors', 'A la vez': 'At once', 'Saltos': 'Jumps',
   'Siguiente: {x}': 'Next: {x}', 'Nivel máximo': 'Max level', 'Evolucionado': 'Evolved',
