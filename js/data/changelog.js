@@ -28,7 +28,11 @@ G.CHANGELOG = [
     ['El juego también está en portugués de Brasil (Ajustes → Idioma). Los nombres de los movimientos se quedan en inglés.',
      'The game is also in Brazilian Portuguese (Settings → Language). Move names stay in English.'],
     ['En pausa ves todos los status de la run. Si algo está en el tope (como la reducción de daño), sale en amarillo y el total al lado.',
-     'In pause you see all your run stats. If something is at the cap (like damage reduction), it shows in yellow with the total next to it.']
+     'In pause you see all your run stats. If something is at the cap (like damage reduction), it shows in yellow with the total next to it.'],
+    ['Al subir de nivel, las cartas nuevas llevan una marca verde (Nueva) y, si ese tipo de hueco está lleno, una naranja (Sustituir).',
+     'On level-up, new cards have a green New mark and, if that slot type is full, an orange Replace mark.'],
+    ['Abajo ves objeto, ataques, potenciadores y mejoras en grupos, con los huecos vacíos también.',
+     'At the bottom you see item, attacks, buffs and upgrades in groups, empty slots included.']
   ], chg: [
     ['Si te sale un Pokémon repetido ves tus IVs y los de la tirada, stat a stat, con una flecha si suben o bajan.',
      'If you pull a Pokémon you already have, you see your IVs and the pull’s, stat by stat, with an arrow if they go up or down.'],

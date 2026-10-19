@@ -232,6 +232,8 @@ if (G.I18n.lang === 'en') G.I18n.add({
   // ---------------- pausa y fin ----------------
   'Pausa': 'Pause', 'Continuar': 'Continue', 'Abandonar run': 'Quit run', 'moverse ·': 'move ·', 'movimiento ·': 'move ·', 'ciclar ·': 'cycle ·', 'pausa': 'pause',
   'Te devolvimos las Pokémonedas gastadas en Ráfaga.': 'We refunded the PokéCoins you spent on Burst.',
+  'Te devolvimos las Pokémonedas gastadas en las mejoras de entrenador.': 'We refunded the PokéCoins you spent on trainer upgrades.',
+  'Nueva': 'New', 'Sustituir': 'Replace', 'Objeto': 'Item',
   'Vínculos listos: {x}': 'Bonds ready: {x}',
   'Toca dos movimientos sueltos para unirlos, o uno suelto y un grupo.': 'Tap two loose moves to bond them, or a loose one and a group.',
   'Sin vínculos pendientes': 'No bonds waiting',

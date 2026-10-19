@@ -4,12 +4,18 @@
  * quiera. Se guarda el centro de cada cosa en proporción a la pantalla
  * (G.Settings 'pad'); lo que no se mueve se queda en su sitio de siempre.
  * El HUD (hud.js) y los joysticks (touch.js) leen esas posiciones.
- * Las medidas copian las del HUD: si cambian allí, cambiarlas aquí.
+ * El tamaño de la barra sale de G.HUD.barSize (mismos huecos que en partida).
  */
 G.LayoutUI = (() => {
-  const S = 54, GAP = 9, ITEM_GAP = 18, N = 4;          // como en hud.js
-  const BAR_W = S + ITEM_GAP + N * S + (N - 1) * GAP;
   let el = null, pos = null, moved = null, mode = 'float';
+
+  function dummyPl() {
+    return { maxDmg: 2, maxBuf: 2, maxStat: 3, dmgMoves: [], bufMoves: [], statLoad: {}, item: null };
+  }
+  function barM(w) {
+    if (G.HUD && G.HUD.barSize) return G.HUD.barSize(dummyPl(), w);
+    return { width: 420, height: 66 };
+  }
 
   /** Dónde está cada cosa ahora mismo (centro en px), con lo guardado o lo de siempre. */
   function current(k, w, h) {
@@ -19,9 +25,8 @@ G.LayoutUI = (() => {
     const sa = G.Touch.safeArea();
     if (k === 'bar') {
       if (p) return [p[0] * w, p[1] * h];
-      const totalW = N * S + (N - 1) * GAP;
-      const left = (w - totalW) / 2 - S - ITEM_GAP;
-      return [left + BAR_W / 2, h - S - 18 - Math.min(28, sa.bottom) + S / 2];
+      const m = barM(w);
+      return [w / 2, h - m.height - 18 - Math.min(28, sa.bottom) + m.height / 2];
     }
     if (p) return [p[0] * w, p[1] * h];
     return [w - 52 - Math.min(44, sa.right) + 20, 12 + Math.min(20, sa.top) + 20];
@@ -29,19 +34,27 @@ G.LayoutUI = (() => {
 
   /** Lo mismo que hace el HUD para que no se salga de la pantalla. */
   function fit(k, x, y, w, h) {
-    if (k === 'bar') return [G.U.clamp(x, 6 + BAR_W / 2, Math.max(6 + BAR_W / 2, w - BAR_W / 2 - 6)), G.U.clamp(y, 24 + S / 2, h - S / 2 - 6)];
+    if (k === 'bar') {
+      const m = barM(w);
+      return [G.U.clamp(x, 6 + m.width / 2, Math.max(6 + m.width / 2, w - m.width / 2 - 6)),
+              G.U.clamp(y, 24 + m.height / 2, h - m.height / 2 - 6)];
+    }
     if (k === 'pause') return [G.U.clamp(x, 24, w - 24), G.U.clamp(y, 30, h - 24)];
     const r = G.Touch.R();
     return [G.U.clamp(x, r + 4, w - r - 4), G.U.clamp(y, r + 4, h - r - 4)];
+  }
+
+  function group(title, n, extra) {
+    const slots = Array.from({ length: n }, () => `<div class="lay-slot${extra || ''}"></div>`).join('');
+    return `<div class="lay-group"><span>${title}</span>${slots}</div>`;
   }
 
   function build() {
     el = document.createElement('section');
     el.id = 'scr-layout';
     el.className = 'scr hidden';
-    const slots = Array.from({ length: N }, () => `<div class="lay-slot"></div>`).join('');
     el.innerHTML = `
-      <div class="lay-thing lay-bar" data-k="bar"><div class="lay-slot item"></div>${slots}<span class="lay-tag">Ataques</span></div>
+      <div class="lay-thing lay-bar" data-k="bar">${group('Objeto', 1, ' item')}${group('Ataques', 2)}${group('Potenciadores', 2)}${group('Mejoras', 3)}</div>
       <div class="lay-thing lay-pause" data-k="pause"><b></b><b></b></div>
       <div class="lay-thing lay-stick" data-k="stick"><div class="knob"></div><span class="lay-tag">Joystick</span></div>
       <div class="lay-thing lay-stick lay-aim" data-k="aim"><div class="knob"></div><span class="lay-tag">Mira</span></div>
@@ -65,8 +78,8 @@ G.LayoutUI = (() => {
     el.querySelector('#lay-reset').onclick = () => {
       moved = {}; mode = 'float';
       const w = innerWidth, h = innerHeight, sa = G.Touch.safeArea();
-      const totalW = N * S + (N - 1) * GAP;
-      pos = { bar: [(w - totalW) / 2 - S - ITEM_GAP + BAR_W / 2, h - S - 18 - Math.min(28, sa.bottom) + S / 2],
+      const m = barM(w);
+      pos = { bar: [w / 2, h - m.height - 18 - Math.min(28, sa.bottom) + m.height / 2],
               pause: [w - 52 - Math.min(44, sa.right) + 20, 12 + Math.min(20, sa.top) + 20],
               stick: [G.Touch.STICK_DEF[0] * w, G.Touch.STICK_DEF[1] * h],
               aim: [G.Touch.AIM_DEF[0] * w, G.Touch.AIM_DEF[1] * h] };
@@ -109,13 +122,14 @@ G.LayoutUI = (() => {
 
   function paint() {
     const r = G.Touch.R();
+    const m = barM(innerWidth);
     const place = (k, ww, hh) => {
       const n = el.querySelector(`[data-k="${k}"]`);
       n.style.left = (pos[k][0] - ww / 2) + 'px'; n.style.top = (pos[k][1] - hh / 2) + 'px';
       n.style.width = ww + 'px'; n.style.height = hh + 'px';
       return n;
     };
-    place('bar', BAR_W, S);
+    place('bar', m.width, m.height);
     place('pause', 40, 40);
     place('stick', r * 2, r * 2).classList.toggle('hidden', mode !== 'fixed');
     place('aim', r * 2, r * 2);

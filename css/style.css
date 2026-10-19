@@ -447,6 +447,8 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 .card .ds { color: var(--muted); font-size: 14px; }
 .card .key { font-size: 13px; color: var(--muted); border: 2px solid rgba(244,248,255,.3); border-radius: 6px; padding: 2px 8px; }
 .tag-chip { font-size: 11px; padding: 2px 7px; border-radius: 5px; color: #10131a; text-shadow: none; font-weight: 700; }
+.tag-chip.badge-new { background: #3dd68c; color: #10131a; }
+.tag-chip.badge-replace { background: #ff9b42; color: #10131a; }
 
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 18px; }
 .stats > div { background: rgba(0,0,0,.22); border-radius: 9px; padding: 8px 10px; }
@@ -756,10 +758,12 @@ body.touch kbd, body.touch .card .key, body.touch .kbd-hint { display: none !imp
 .lay-thing { position: absolute; z-index: 2; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .lay-thing.held { cursor: grabbing; filter: drop-shadow(0 0 8px rgba(255,210,63,.8)); }
 .lay-thing.hidden { display: none; }
-.lay-bar { display: flex; gap: 9px; }
-.lay-slot { position: relative; width: 54px; height: 54px; flex: none; border-radius: 12px; background: rgba(10,16,28,.8); border: 1.2px solid rgba(140,170,210,.4); }
+.lay-bar { display: flex; gap: 10px; align-items: stretch; box-sizing: border-box; }
+.lay-group { position: relative; display: flex; gap: 4px; align-items: flex-end; flex: 1 1 0; min-width: 0; padding: 14px 5px 4px; border-radius: 10px; background: rgba(8,12,22,.55); border: 1px solid rgba(140,170,210,.16); box-sizing: border-box; }
+.lay-group span { position: absolute; left: 0; right: 0; top: 2px; text-align: center; font-size: 9px; color: rgba(180,200,230,.78); pointer-events: none; }
+.lay-slot { position: relative; flex: 1 1 0; min-width: 0; height: auto; aspect-ratio: 1; border-radius: 10px; background: rgba(10,16,28,.45); border: 1.2px solid rgba(140,170,210,.22); }
 .lay-slot.on { border: 2.5px solid var(--gold); }
-.lay-slot.item { margin-right: 9px; background: rgba(10,16,28,.55); }
+.lay-slot.item { background: rgba(10,16,28,.35); }
 .lay-slot i { position: absolute; left: 4px; top: 2px; font-style: normal; font-size: 10px; color: rgba(180,200,230,.7); }
 .lay-tag { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); font-size: 11px; color: var(--gold); white-space: nowrap; pointer-events: none; }
 .lay-pause { border-radius: 10px; background: rgba(10,16,28,.7); border: 2px solid rgba(244,248,255,.8); box-sizing: border-box; }

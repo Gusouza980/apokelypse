@@ -7,16 +7,16 @@
  */
 G.Trainer = (() => {
   const LIST = [
-    { id: 'shiny',  icon: 'shiny',  name: 'Suerte shiny',      unit: '+0,2/4096 de shiny salvaje',             max: 5, base: 400, grow: 1.55 },
-    { id: 'ticket', icon: 'ticket', name: 'Suerte de tickets', unit: '+25% tickets en combate',               max: 5, base: 350, grow: 1.5 },
-    { id: 'chest',  icon: 'chest',  name: 'Cazatesoros',       unit: '+35% baúles en el mapa',                max: 5, base: 280, grow: 1.5 },
-    { id: 'cards4', icon: 'cards',  name: 'Oferta extra',      unit: '+14% de 4 cartas al subir de nivel',    max: 5, base: 450, grow: 1.55 },
-    { id: 'double', icon: 'bond',   name: 'Elección doble',    unit: '+8% de elegir dos cartas',              max: 5, base: 500, grow: 1.6 },
-    { id: 'reroll', icon: 'up',     name: 'Cambio extra',      unit: '+1 cambio de cartas por run',           max: 4, base: 400, grow: 1.7 },
-    { id: 'map',    icon: 'chest',  name: 'Mapa del tesoro',   unit: '+400 px de radar de baúles',            max: 5, base: 320, grow: 1.5 },
-    { id: 'eye',    icon: 'shiny',  name: 'Ojo de águila',     unit: '+90 px de aviso shiny',                 max: 5, base: 300, grow: 1.5 },
-    { id: 'tmag',   icon: 'magnet', name: 'Imán de tickets',   unit: '+40% recogida de tickets',              max: 5, base: 260, grow: 1.5 },
-    { id: 'start',  icon: 'coin',   name: 'Arranque',          unit: '+40 Pokémonedas al empezar',            max: 5, base: 240, grow: 1.55 }
+    { id: 'shiny',  icon: 'shiny',  name: 'Suerte shiny',      unit: '+0,2/4096 de shiny salvaje',             max: 5, base: 2000, grow: 1.85 },
+    { id: 'ticket', icon: 'ticket', name: 'Suerte de tickets', unit: '+25% tickets en combate',               max: 5, base: 1750, grow: 1.8 },
+    { id: 'chest',  icon: 'chest',  name: 'Cazatesoros',       unit: '+35% baúles en el mapa',                max: 5, base: 1500, grow: 1.8 },
+    { id: 'cards4', icon: 'cards',  name: 'Oferta extra',      unit: '+14% de 4 cartas al subir de nivel',    max: 5, base: 2250, grow: 1.85 },
+    { id: 'double', icon: 'bond',   name: 'Elección doble',    unit: '+8% de elegir dos cartas',              max: 5, base: 2500, grow: 1.9 },
+    { id: 'reroll', icon: 'up',     name: 'Cambio extra',      unit: '+1 cambio de cartas por run',           max: 4, base: 2000, grow: 2.0 },
+    { id: 'map',    icon: 'chest',  name: 'Mapa del tesoro',   unit: '+400 px de radar de baúles',            max: 5, base: 1600, grow: 1.8 },
+    { id: 'eye',    icon: 'shiny',  name: 'Ojo de águila',     unit: '+90 px de aviso shiny',                 max: 5, base: 1500, grow: 1.8 },
+    { id: 'tmag',   icon: 'magnet', name: 'Imán de tickets',   unit: '+40% recogida de tickets',              max: 5, base: 1500, grow: 1.8 },
+    { id: 'start',  icon: 'coin',   name: 'Arranque',          unit: '+40 Pokémonedas al empezar',            max: 5, base: 1500, grow: 1.85 }
   ];
   const BY = {};
   for (const u of LIST) BY[u.id] = u;

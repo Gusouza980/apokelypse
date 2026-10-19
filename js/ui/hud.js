@@ -307,85 +307,16 @@ G.HUD = (() => {
 
     if (watching) { ctx.restore(); return; }
 
-    // ---------- ranura de movimientos (todos se lanzan a la vez) ----------
-    const moves = pl.allMoves();
-    const n = Math.max(1, moves.length);
-    const S = n > 6 ? 40 : n > 4 ? 46 : 54, GAP = n > 6 ? 6 : 9;
-    const totalW = n * S + (n - 1) * GAP;
-    let sx = (w - totalW) / 2;
-    // Por encima de la barra de inicio del iPhone (allí los toques a veces no llegan).
-    let sy = h - S - 18 - (touch ? Math.min(28, G.Touch.safeArea().bottom) : 0);
-    // En móvil, donde la haya puesto el jugador: el bloque objeto + ataques,
-    // por su centro, como en el editor (layout-ui.js).
+    // ---------- barra agrupada: objeto, ataques, potenciadores, mejoras ----------
+    const lay = barLayout(pl, w);
+    let bx0 = (w - lay.width) / 2;
+    let by0 = h - lay.height - 18 - (touch ? Math.min(28, G.Touch.safeArea().bottom) : 0);
     const pb = touch && G.Touch.spot('bar');
     if (pb) {
-      const nAll = Math.max(n, 4), bw = S + 18 + nAll * S + (nAll - 1) * GAP;
-      sx = G.U.clamp(pb[0] * w - bw / 2, 6, Math.max(6, w - bw - 6)) + S + 18;
-      sy = G.U.clamp(pb[1] * h - S / 2, 24, h - S - 6);
+      bx0 = G.U.clamp(pb[0] * w - lay.width / 2, 6, Math.max(6, w - lay.width - 6));
+      by0 = G.U.clamp(pb[1] * h - lay.height / 2, 24, h - lay.height - 6);
     }
-    const cdOf = m => m.kind === 'orbit' ? 0 : G.U.clamp(m.t / (m.cd * pl.cdMul), 0, 1);
-    const ico = n > 6 ? 24 : 32;
-
-    for (let i = 0; i < n; i++) {
-      const m = moves[i];
-      const x = sx + i * (S + GAP), y = sy;
-      const col = m ? G.U.TYPE_COLOR[m.type] : '#4a5468';
-
-      roundRect(ctx, x, y, S, S, 12);
-      ctx.fillStyle = 'rgba(10,16,28,.8)';
-      ctx.fill();
-      ctx.lineWidth = m && m.evolved ? 2 : 1.2;
-      ctx.strokeStyle = m && m.evolved ? '#ffd23f' : 'rgba(140,170,210,.22)';
-      ctx.stroke();
-
-      if (!m) continue;
-
-      const cdFrac = cdOf(m);
-      if (cdFrac > 0) {
-        ctx.save();
-        roundRect(ctx, x, y, S, S, 12); ctx.clip();
-        ctx.fillStyle = 'rgba(0,0,0,.6)';
-        ctx.fillRect(x, y, S, S * cdFrac);
-        ctx.restore();
-      }
-
-      G.Icons.draw(ctx, 'move:' + m.id, x + (S - ico) / 2, y + (S - ico) / 2 - 2, ico);
-
-      const dots = m.def.maxLvl;
-      const dw = n > 6 ? 3 : 4, dgap = 2;
-      const tw = dots * dw + (dots - 1) * dgap;
-      for (let d = 0; d < dots; d++) {
-        ctx.fillStyle = d < m.lvl ? col : 'rgba(255,255,255,.18)';
-        ctx.fillRect(x + (S - tw) / 2 + d * (dw + dgap), y + S - 9, dw, 3);
-      }
-
-      const fl = 1 - (performance.now() - (m.castAt || 0)) / 180;
-      if (fl > 0) {
-        ctx.save();
-        roundRect(ctx, x, y, S, S, 12); ctx.clip();
-        ctx.fillStyle = 'rgba(255,255,255,' + (fl * 0.45).toFixed(2) + ')';
-        ctx.fillRect(x, y, S, S);
-        ctx.restore();
-      }
-    }
-
-    // ---------- objeto equipado (a la izquierda de los movimientos) ----------
-    {
-      const ix = sx - S - 18, iy = sy;
-      roundRect(ctx, ix, iy, S, S, 12);
-      ctx.fillStyle = pl.item ? 'rgba(40,30,10,.9)' : 'rgba(10,16,28,.55)';
-      ctx.fill();
-      ctx.lineWidth = pl.item ? 2 : 1;
-      ctx.strokeStyle = pl.item ? '#ffd23f' : 'rgba(140,170,210,.18)';
-      ctx.stroke();
-      if (pl.item) {
-        G.Icons.draw(ctx, pl.item, ix + (S - 36) / 2, iy + (S - 36) / 2, 36);
-        ctx.font = F(700, 9);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffd23f';
-        ctx.fillText(G.Items.BY[pl.item].name, ix + S / 2, iy - 6);
-      }
-    }
+    drawBar(ctx, pl, lay, bx0, by0);
 
     // ---------- botón de pausa (táctil) ----------
     if (touch) {
@@ -401,13 +332,13 @@ G.HUD = (() => {
       G.Touch.addButton(bx, by, bs, bs, () => G.Game.togglePause(), 8);
     }
 
-    // pista de controles
+    // pista de controles (encima de la barra, no encima de los huecos)
     if (st.time < 14) {
       ctx.font = F(600, 10);
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(180,200,230,.55)';
       ctx.fillText(touch ? 'Arrastra el dedo para moverte'
-                         : 'WASD moverse  ·  F mira  ·  Esc pausa', w / 2, h - 4);
+                         : 'WASD moverse  ·  F mira  ·  Esc pausa', w / 2, by0 - 6);
     }
 
     ctx.restore();
@@ -498,5 +429,129 @@ G.HUD = (() => {
     }
   }
 
-  return { draw, roundRect, bar };
+  function pad(list, n) {
+    const a = (list || []).slice(0, n);
+    while (a.length < n) a.push(null);
+    return a;
+  }
+
+  function statItems(pl) {
+    const out = [];
+    const bag = (pl && pl.statLoad) || {};
+    const stats = G.LevelUp && G.LevelUp.STATS;
+    for (const id of Object.keys(bag)) {
+      const s = stats && stats.find(x => x.id === id);
+      if (s) out.push({ id, s, n: bag[id] });
+    }
+    return out;
+  }
+
+  /** Medidas de la barra inferior (slots vacíos incluidos). Sin jugador: 2/2/3. */
+  function barLayout(pl, w) {
+    const maxDmg = (pl && pl.maxDmg) || 2;
+    const maxBuf = (pl && pl.maxBuf) || 2;
+    const maxStat = (pl && pl.maxStat) || 3;
+    const groups = [
+      { id: 'item', title: 'Objeto', items: [pl ? pl.item || null : null] },
+      { id: 'dmg', title: 'Ataques', items: pad(pl && pl.dmgMoves, maxDmg) },
+      { id: 'buf', title: 'Potenciadores', items: pad(pl && pl.bufMoves, maxBuf) },
+      { id: 'stat', title: 'Mejoras', items: pad(statItems(pl), maxStat) }
+    ];
+    const nSlots = groups.reduce((s, g) => s + g.items.length, 0);
+    const nGroups = groups.length;
+    const padX = 5, padTop = 14, padBot = 4, innerGap0 = 4, groupGap = 10;
+    const widthOf = S => nGroups * padX * 2 + nSlots * S + (nSlots - nGroups) * innerGap0 + (nGroups - 1) * groupGap;
+    let S = nSlots > 12 ? 36 : nSlots > 8 ? 42 : 48;
+    const maxW = Math.max(160, (w || 800) - 16);
+    while (S > 28 && widthOf(S) > maxW) S -= 2;
+    return { groups, S, innerGap: innerGap0, groupGap, padX, padTop, padBot, width: widthOf(S), height: padTop + S + padBot };
+  }
+
+  function drawSlot(ctx, pl, kind, it, x, y, S) {
+    const empty = it == null;
+    const r = Math.max(6, S * 0.22);
+    roundRect(ctx, x, y, S, S, r);
+    if (kind === 'item' && it) ctx.fillStyle = 'rgba(40,30,10,.9)';
+    else ctx.fillStyle = empty ? 'rgba(10,16,28,.4)' : 'rgba(10,16,28,.8)';
+    ctx.fill();
+    ctx.lineWidth = (!empty && ((kind === 'item') || (kind !== 'stat' && it.evolved))) ? 2 : 1.2;
+    ctx.strokeStyle = kind === 'item' && it ? '#ffd23f'
+      : (!empty && kind !== 'stat' && it.evolved) ? '#ffd23f'
+      : empty ? 'rgba(140,170,210,.12)' : 'rgba(140,170,210,.22)';
+    ctx.stroke();
+    if (empty) return;
+
+    const ico = S > 40 ? 32 : S > 32 ? 24 : 18;
+    if (kind === 'item') {
+      G.Icons.draw(ctx, it, x + (S - ico) / 2, y + (S - ico) / 2, ico);
+      return;
+    }
+    if (kind === 'stat') {
+      G.Icons.draw(ctx, it.s.icon, x + (S - ico) / 2, y + (S - ico) / 2 - 2, ico);
+      const n = Math.max(1, it.n | 0);
+      const dw = S > 36 ? 4 : 3, dgap = 2;
+      const tw = n * dw + (n - 1) * dgap;
+      ctx.fillStyle = '#8fa3c4';
+      for (let d = 0; d < n; d++) ctx.fillRect(x + (S - tw) / 2 + d * (dw + dgap), y + S - 8, dw, 3);
+      return;
+    }
+
+    const m = it;
+    const col = G.U.TYPE_COLOR[m.type];
+    const cdFrac = m.kind === 'orbit' ? 0 : G.U.clamp(m.t / (m.cd * pl.cdMul), 0, 1);
+    if (cdFrac > 0) {
+      ctx.save();
+      roundRect(ctx, x, y, S, S, r); ctx.clip();
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.fillRect(x, y, S, S * cdFrac);
+      ctx.restore();
+    }
+    G.Icons.draw(ctx, 'move:' + m.id, x + (S - ico) / 2, y + (S - ico) / 2 - 2, ico);
+    const dots = m.def.maxLvl;
+    const dw = S > 36 ? 4 : 3, dgap = 2;
+    const tw = dots * dw + (dots - 1) * dgap;
+    for (let d = 0; d < dots; d++) {
+      ctx.fillStyle = d < m.lvl ? col : 'rgba(255,255,255,.18)';
+      ctx.fillRect(x + (S - tw) / 2 + d * (dw + dgap), y + S - 8, dw, 3);
+    }
+    const fl = 1 - (performance.now() - (m.castAt || 0)) / 180;
+    if (fl > 0) {
+      ctx.save();
+      roundRect(ctx, x, y, S, S, r); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,' + (fl * 0.45).toFixed(2) + ')';
+      ctx.fillRect(x, y, S, S);
+      ctx.restore();
+    }
+  }
+
+  function drawBar(ctx, pl, lay, x0, y0) {
+    let x = x0;
+    const { S, innerGap, groupGap, padX, padTop, height } = lay;
+    ctx.textBaseline = 'alphabetic';
+    for (const g of lay.groups) {
+      const n = g.items.length;
+      const gw = padX * 2 + n * S + Math.max(0, n - 1) * innerGap;
+      roundRect(ctx, x, y0, gw, height, 10);
+      ctx.fillStyle = 'rgba(8,12,22,.55)'; ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(140,170,210,.16)'; ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(180,200,230,.78)';
+      let fs = 9;
+      ctx.font = F(700, fs);
+      while (fs > 7 && ctx.measureText(g.title).width > gw - 6) { fs--; ctx.font = F(700, fs); }
+      ctx.fillText(g.title, x + gw / 2, y0 + 11);
+      for (let i = 0; i < n; i++) {
+        drawSlot(ctx, pl, g.id, g.items[i], x + padX + i * (S + innerGap), y0 + padTop, S);
+      }
+      x += gw + groupGap;
+    }
+  }
+
+  function barSize(pl, w) {
+    const lay = barLayout(pl, w);
+    return { width: lay.width, height: lay.height };
+  }
+
+  return { draw, roundRect, bar, barSize };
 })();

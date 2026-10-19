@@ -97,6 +97,7 @@ G.DB = (() => {
       diff: 0,                // índice de dificultad más alto desbloqueado (0 = Fácil)
       endless30: false,       // llegó a la Sentencia al menos una vez en Endless (desbloquea Hyper)
       shotsRefund: false,     // Ráfaga recortada: se devolvieron los niveles viejos
+      tupgRefund: false,      // Entrenador más caro: se devolvieron y se vaciaron las perks
       heat: {},               // último loadout de affixes de Endless { id -> nivel }
       stats: { runs: 0, bestTime: 0, bestLevel: 0, totalKills: 0, pulls: 0, coinsEarned: 0, shinies: 0,
                bossesTotal: 0, riftWins: 0, evolutions: 0, missionsDone: 0, groupRuns: 0, bestGroupTime: 0 }
@@ -123,6 +124,7 @@ G.DB = (() => {
     if (!s.heat || typeof s.heat !== 'object') s.heat = {};
     refundShots(s);
     sanitize(s);
+    refundTrainer(s);
     migrateEvoRoots(s);
     fillIvs(s);
     s.v = VERSION;
@@ -362,6 +364,44 @@ G.DB = (() => {
     }, 700);
   }
 
+  /**
+   * Las mejoras de entrenador pasaron a costar mucho más. Se vacían y se
+   * devuelve lo gastado a los precios viejos, una sola vez. El crédito va
+   * al aparato `tupgR` del ledger para no pagarlo dos veces al fusionar.
+   */
+  function refundTrainer(s) {
+    if (!s || s.tupgRefund) return;
+    const OLD = {
+      shiny: [400, 620, 960, 1490, 2310],
+      ticket: [350, 530, 790, 1180, 1770],
+      chest: [280, 420, 630, 940, 1420],
+      cards4: [450, 700, 1080, 1680, 2600],
+      double: [500, 800, 1280, 2050, 3280],
+      reroll: [400, 680, 1160, 1970],
+      map: [320, 480, 720, 1080, 1620],
+      eye: [300, 450, 680, 1010, 1520],
+      tmag: [260, 390, 580, 880, 1320],
+      start: [240, 370, 580, 890, 1390]
+    };
+    let back = 0;
+    const bag = (s.tupg && typeof s.tupg === 'object') ? s.tupg : {};
+    for (const id of Object.keys(OLD)) {
+      const prices = OLD[id];
+      const n = Math.min(prices.length, Math.max(0, Math.floor(+bag[id] || 0)));
+      for (let i = 0; i < n; i++) back += prices[i];
+    }
+    s.tupg = {};
+    s.tupgRefund = true;
+    if (!back) return;
+    s.led = ledOf(s, DEV);
+    addTo(s.led, 'tupgR', 'c', back);
+    s.coins = Math.max(0, ledSum(s.led, 'c'));
+    setTimeout(() => {
+      if (G.UI && G.UI.toast) G.UI.toast('Te devolvimos las Pokémonedas gastadas en las mejoras de entrenador.');
+      if (G.UI && G.UI.refreshCoins) G.UI.refreshCoins();
+    }, 700);
+  }
+
   function merge(a, b) {
     if (!a) return b;
     if (!b) return a;
@@ -431,8 +471,17 @@ G.DB = (() => {
     r.pupgDone = r.pupgDone || older.pupgDone;
     r.prespec = r.prespec || {};
     for (const d in older.prespec || {}) if (older.prespec[d]) r.prespec[d] = true;
-    r.tupg = r.tupg || {};
-    for (const k in older.tupg || {}) r.tupg[k] = Math.max(r.tupg[k] || 0, older.tupg[k]);
+    const newT = !!newer.tupgRefund, oldT = !!older.tupgRefund;
+    r.tupgRefund = newT || oldT;
+    const maxTupg = (a, b) => {
+      const o = Object.assign({}, a || {});
+      for (const k in b || {}) o[k] = Math.max(o[k] || 0, b[k] || 0);
+      return o;
+    };
+    if (newT && oldT) r.tupg = maxTupg(newer.tupg, older.tupg);
+    else if (newT) r.tupg = Object.assign({}, newer.tupg || {});
+    else if (oldT) r.tupg = Object.assign({}, older.tupg || {});
+    else r.tupg = maxTupg(newer.tupg, older.tupg);
     // Lo conseguido nunca se pierde: unión de legendarios, arenas, objetos, logros...
     for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach']) {
       r[coll] = r[coll] || {};
