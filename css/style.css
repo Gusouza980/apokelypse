@@ -156,13 +156,7 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 
 /* ---------- pantalla de inicio ---------- */
 .logo { text-align: center; margin-bottom: 18px; }
-.logo .t1 { font-size: 46px; font-weight: 700; line-height: 1; color: var(--gold);
-  text-shadow: 3px 3px 0 #a55f00, 6px 6px 0 var(--shadow); letter-spacing: 1px; }
-.logo .t1 .poke, .about-logo .poke, .boot-in h1 .poke {
-  color: var(--ball);
-  text-shadow: 3px 3px 0 #8a1212, 6px 6px 0 var(--shadow);
-}
-.about-logo .poke { text-shadow: 2px 2px 0 #8a1212, 4px 4px 0 var(--shadow); }
+.logo-img { display: block; width: min(100%, 340px); height: auto; margin: 0 auto; }
 .logo .t2 { font-size: 18px; color: #fff; margin-top: 6px; letter-spacing: 3px; text-transform: uppercase; }
 
 /* ---------- test de personalidad ---------- */
@@ -256,7 +250,7 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
   flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
   padding: 30px; min-width: 0;
 }
-.menu-left .logo .t1 { font-size: clamp(36px, 6vw, 64px); }
+.menu-left .logo .logo-img { width: min(92%, 460px); }
 .partner-card { text-align: center; margin-top: 10px; }
 .partner-card > .seg { margin: 0 auto 8px; }
 .partner-card .nm { font-size: 24px; font-weight: 700; text-shadow: 3px 3px 0 var(--shadow); }
@@ -338,7 +332,7 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
   .menu-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
   .menu-item.play { grid-column: span 2; }
   .menu-item small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .menu-left .logo .t1 { font-size: clamp(32px, 5vw, 52px); }
+  .menu-left .logo .logo-img { width: min(88%, 380px); }
   #menu-partner { height: min(30vh, 200px); width: auto; }
 }
 .topbar {
@@ -563,7 +557,7 @@ kbd {
   #scr-menu { flex-direction: column; overflow-y: auto; }
   .menu-right { width: 100%; background: rgba(5,10,25,.7); }
   .split { grid-template-columns: 1fr; }
-  .logo .t1 { font-size: 34px; }
+  .logo .logo-img { width: min(86%, 280px); }
 }
 
 /* ============ iconos pixel art ============ */
@@ -902,7 +896,8 @@ body.touch kbd, body.touch .card .key, body.touch .kbd-hint { display: none !imp
 .keys span { color: var(--muted); }
 .credits { margin: 4px 0 12px; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .credits b { color: var(--ink); }
-.about-logo { text-align: center; font-size: 34px; font-weight: 700; color: var(--gold); text-shadow: 2px 2px 0 #a55f00, 4px 4px 0 var(--shadow); margin-top: 6px; }
+.about-logo { text-align: center; margin-top: 6px; }
+.about-logo .logo-img { width: min(100%, 280px); }
 .btn.danger { background: #8a1f2e; border-color: #ff8a96; }
 .row.wrap { flex-wrap: wrap; }
 .touch-hint { display: none; }
@@ -1005,7 +1000,7 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
   #scr-login, #scr-test, #scr-result, #scr-starters, #scr-nick, #scr-levelup, #scr-pause,
   #scr-over, #scr-item, #scr-settings, #scr-wiki, #scr-legal, #scr-profile { padding: 6px 10px; }
   .split { grid-template-columns: 1fr; }
-  .logo .t1 { font-size: 30px; }
+  .logo .logo-img { width: min(72%, 240px); }
   .box { padding: 10px 14px; border-radius: 10px; }
   .box h2 { font-size: 20px; }
   .box h3 { font-size: 16px; }
@@ -1023,7 +1018,7 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
   #scr-menu { flex-direction: row; padding: 0; overflow: hidden; }
   .menu-left { padding: 50px 8px 6px; }
   .menu-left .logo { margin-bottom: 2px; }
-  .menu-left .logo .t1 { font-size: 28px; }
+  .menu-left .logo .logo-img { width: min(80%, 220px); }
   .logo .t2 { font-size: 10px; margin-top: 2px; letter-spacing: 2px; }
   #menu-partner { height: min(34vh, 130px); width: auto; }
   .partner-card { margin-top: 2px; }
@@ -1054,7 +1049,8 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
 
 /* ---------- pantalla de carga (lo primero que se ve y lo que lee Google) ---------- */
 .boot-in { text-align: center; padding: 20px; max-width: 640px; }
-.boot-in h1 { margin: 0 0 8px; font-size: clamp(38px, 8vw, 64px); color: var(--gold); text-shadow: 3px 3px 0 #a55f00, 6px 6px 0 var(--shadow); font-weight: 700; }
+.boot-in h1 { margin: 0 0 8px; }
+.boot-in h1 .logo-img { width: min(92vw, 420px); }
 .boot-in p { margin: 6px 0; color: var(--muted); }
 .boot-in a { color: #9fd4ff; }
 .boot-ld { color: #fff; margin-top: 18px !important; }

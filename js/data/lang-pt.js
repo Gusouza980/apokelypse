@@ -1557,6 +1557,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Saltar al subir de nivel': 'Pular ao subir de nível',
   'Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.': 'Se você puder escolher duas cartas, a segunda sai de uma oferta nova: a primeira já está aplicada e os espaços estão atualizados.',
   'El juego pasa a llamarse Apokelypse. El logo sigue en amarillo y «poke» sale en rojo, como las Pokébolas.': 'O jogo passa a se chamar Apokelypse. O logo continua amarelo e «poke» fica vermelho, como as Pokébolas.',
+  'El logo pasa a ser el dibujo oficial: la Pokébola hace de la o.': 'O logo passa a ser o desenho oficial: a Pokébola faz o papel do o.',
   'Si te sale un Pokémon repetido ves tus IVs y los de la tirada, stat a stat, con una flecha si suben o bajan.': 'Se sair um Pokémon repetido, você vê seus IVs e os da tirada, stat a stat, com uma seta se sobem ou descem.',
   'Ráfaga pasa a 2 niveles y cuesta 2500 y 5000. Si ya la tenías, te devolvemos las Pokémonedas gastadas.': 'Rajada passa a 2 níveis e custa 2500 e 5000. Se você já tinha, devolvemos as Pokémoedas gastas.',
   'Al principio los salvajes disparan un solo proyectil, a partir del minuto 4 disparan dos, y desde el 8 el abanico de siempre.': 'No começo os selvagens atiram um só projétil, a partir do minuto 4 atiram dois, e desde o 8 o leque de sempre.',

@@ -31,7 +31,7 @@
       : lang === 'pt'
       ? { t: 'Estamos em manutenção.', p: 'Estamos mudando o jogo para servidores novos para que continue grátis para todos. Sua conta, seu save e seus Pokémon estão a salvo. Volte em algumas horas!', b: 'Tentar de novo' }
       : { t: 'Estamos en mantenimiento.', p: 'Estamos mudando el juego a servidores nuevos para que siga siendo gratis para todos. Tu cuenta, tu partida y tus Pokémon están a salvo. ¡Vuelve en unas horas!', b: 'Volver a intentarlo' };
-    el.innerHTML = '<div class="boot-in"><h1 translate="no">A<span class="poke">poke</span>lypse</h1>' +
+    el.innerHTML = '<div class="boot-in"><h1><img class="logo-img" src="assets/logo.png" alt="Apokelypse" width="1599" height="510" translate="no"></h1>' +
       '<p><b>' + copy.t + '</b></p><p>' + copy.p + '</p>' +
       '<button class="btn gold" style="margin-top:12px" onclick="location.reload()">' + copy.b + '</button></div>';
     return true;

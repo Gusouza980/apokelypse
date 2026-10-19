@@ -115,7 +115,7 @@ def page(pid, lang, title, desc, body, ld=None):
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="{rel(me, PATH[lang]['home'])}">A<span class="poke">poke</span>lypse</a>
+  <a class="brand" href="{rel(me, PATH[lang]['home'])}"><img class="logo-img" src="{up}assets/logo.png" alt="Apokelypse" width="1599" height="510" translate="no"></a>
   <nav>{nav}{switch}<a class="play" href="{rel(me, PATH[lang]['home'])}">{play}</a></nav>
 </header>
 <main>
@@ -607,7 +607,7 @@ def game_en():
 def extra():
     nf = '''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>404 · Apokelypse</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/icon-48.png"><link rel="stylesheet" href="/css/pages.css"></head>
-<body><header class="top"><a class="brand" href="/">A<span class="poke">poke</span>lypse</a><nav><a href="/guia/">Guía</a><a href="/en/">English</a><a class="play" href="/">Jugar gratis</a></nav></header>
+<body><header class="top"><a class="brand" href="/"><img class="logo-img" src="/assets/logo.png" alt="Apokelypse" width="1599" height="510" translate="no"></a><nav><a href="/guia/">Guía</a><a href="/en/">English</a><a class="play" href="/">Jugar gratis</a></nav></header>
 <main><article class="doc center"><h1>404 · Te has perdido en la mazmorra</h1><p class="lead">Esta página no existe. Pero las hordas siguen esperando…</p>
 <p class="lead" lang="en">This page doesn't exist. But the hordes are still waiting…</p>
 <p class="cta"><a class="btn" href="/">Volver al juego</a> <a class="btn ghost" href="/en/">Play in English</a></p></article></main></body></html>
