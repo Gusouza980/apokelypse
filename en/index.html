@@ -196,6 +196,7 @@
   <div class="pill"><span class="coin"></span><span id="coins">0</span></div>
   <div class="pill" id="tickets-pill" title="Tickets del gacha"></div>
   <div class="pill" id="user-pill"></div>
+  <button id="btn-save" class="btn small gold save-btn hidden" title="Guardar la partida en la nube"></button>
   <button id="btn-news" class="btn small ghost news-btn" title="Novedades"></button>
   <button id="btn-wiki" class="btn small ghost" title="Wiki"></button>
   <button id="btn-support" class="btn small gold hidden" title="Apoyar el proyecto"></button>
@@ -485,9 +486,16 @@
   <div class="box wide">
     <div class="row between"><h2>Pokémon <span id="dex-total" class="sub" style="font-size:15px"></span></h2><button class="btn small ghost" data-back>Volver</button></div>
     <div class="gen-tabs" id="dex-gens"></div>
+    <div class="dex-tools">
+      <input id="dex-q" type="search" placeholder="Buscar por nombre o número" autocomplete="off" spellcheck="false">
+      <select id="dex-type" title="Tipo"></select>
+      <span id="dex-count" class="sub"></span>
+      <button class="btn small ghost hidden" id="dex-clear" type="button">Limpiar</button>
+    </div>
     <div class="split" style="margin-top:8px">
       <div>
         <div class="filters" id="dex-filters"></div>
+        <div class="filters dex-sort" id="dex-sort"></div>
         <div class="grid" id="dex-grid"></div>
       </div>
       <div class="panel" id="dex-detail"></div>
@@ -621,6 +629,6 @@
 </section>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=a9f306772b"></script>
+<script defer src="js/app.min.js?v=21e452d8f6"></script>
 </body>
 </html>

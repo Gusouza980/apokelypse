@@ -15,6 +15,7 @@ G.SettingsUI = (() => {
     $('btn-settings').innerHTML = G.Icons.html('gear', 20);
     $('btn-settings').onclick = () => open();
     $('btn-pause-settings').onclick = () => open('sound');
+    for (const ev of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(ev, () => { if (isOpen() && tab === 'ctl') render(); });
     // Pantalla completa (si el navegador la permite; en iPhone, cómo conseguirla).
     if (canFull() || iosTip()) {
       $('btn-full').classList.remove('hidden');
@@ -74,7 +75,7 @@ G.SettingsUI = (() => {
     } else if (tab === 'gfx') {
       const auto = ['baja', 'media', 'alta'][G.Settings.autoLevel];
       box.innerHTML = section('Idioma', 'El juego se recarga al cambiarlo.')
-        + `<div class="chips set-chips" translate="no">${[['es', 'Español'], ['pt', 'Português'], ['en', 'English']].map(([v, l]) =>
+        + `<div class="chips set-chips" translate="no">${(G.I18n.choices || [['es', 'Español'], ['pt', 'Português'], ['en', 'English']]).map(([v, l]) =>
              `<button class="chip ${G.I18n.lang === v ? 'on' : ''}" data-lang="${v}">${l}</button>`).join('')}</div>`
         + section('Calidad', 'Cuántos efectos y partículas se dibujan. <b>Auto</b> la baja sola si el juego va a tirones (ahora: ' + auto + ').')
         + choice('quality', [['auto', 'Auto'], ['high', 'Alta'], ['mid', 'Media'], ['low', 'Baja']])
@@ -88,15 +89,29 @@ G.SettingsUI = (() => {
            : iosTip() ? `<div class="set-row"><div class="grow"><b>Pantalla completa</b><small>${esc(IOS_TIP)}</small></div></div>` : '');
     } else if (tab === 'ctl') {
       const manual = G.Settings.get('aim') === 'manual';
-      box.innerHTML = section('Mira', 'Cómo apunta tu Pokémon al lanzar los ataques.')
+      const pn = G.Pad && G.Pad.name;
+      box.innerHTML = section('Con mando', pn
+          ? 'Mando conectado: <b translate="no">' + esc(pn.replace(/\s*\(.*$/, '')) + '</b>'
+          : 'Xbox, PlayStation, Switch y la mayoría de mandos USB o Bluetooth. Conéctalo y pulsa cualquier botón.')
+        + toggle('gamepad', 'Usar mando', 'Moverte, pausar, elegir cartas y manejar los menús con el mando.')
+        + toggle('padRumble', 'Vibración', 'El mando vibra al recibir daño (si el mando y el navegador lo permiten).')
+        + `<div class="keys">
+             <div><span class="padkey">Stick izq.</span> o <span class="padkey">Cruceta</span></div><span>moverse · elegir en los menús</span>
+             <div><span class="padkey">Start</span></div><span>pausa</span>
+             <div><span class="padkey">A</span></div><span>pulsar (en los menús) · saltar la animación de Arceus</span>
+             <div><span class="padkey">B</span></div><span>atrás / cerrar</span>
+             <div><span class="padkey">Y</span></div><span>cambiar las cartas al subir de nivel</span>
+             <div><span class="padkey">Stick der.</span></div><span>desplazar las listas · apuntar (mira manual)</span>
+           </div>`
+        + section('Mira', 'Cómo apunta tu Pokémon al lanzar los ataques.')
         + choice('aim', [['auto', 'Automática'], ['manual', 'Manual']])
         + `<p class="sub">${manual
-          ? 'Los ataques salen hacia donde mira. En PC mira al ratón; en móvil, con el joystick de mira (derecha).'
+          ? 'Los ataques salen hacia donde mira. En PC mira al ratón o al stick derecho del mando; en móvil, con el joystick de mira (derecha).'
           : 'El Pokémon apunta solo al enemigo (el más cercano, o el jefe si el ataque llega).'}</p>`
         + section('En móvil o tablet')
         + `<p class="sub">${manual
-          ? 'El joystick izquierdo mueve y el de la derecha apunta. Toca un ataque de abajo para cambiarlo y el botón de arriba a la derecha para pausar. Se juega en horizontal.'
-          : 'Pon el dedo en cualquier parte y arrastra para moverte: el joystick aparece donde tocas. Toca un ataque de abajo para cambiarlo y el botón de arriba a la derecha para pausar. Se juega en horizontal.'}</p>`
+          ? 'El joystick izquierdo mueve y el de la derecha apunta. El botón de arriba a la derecha pausa. Se juega en horizontal.'
+          : 'Pon el dedo en cualquier parte y arrastra para moverte: el joystick aparece donde tocas. El botón de arriba a la derecha pausa. Se juega en horizontal.'}</p>`
         + `<div class="set-row"><div class="grow"><b>Tamaño del joystick</b><small>Cuánto hay que arrastrar el dedo.</small></div></div>`
         + choice('stick', [[0.8, 'Pequeño'], [1, 'Normal'], [1.25, 'Grande']])
         + `<div class="set-row"><div class="grow"><b>Colocar los botones</b><small>Pon los ataques, la pausa y los joysticks donde quieras de la pantalla.</small></div>
@@ -106,10 +121,10 @@ G.SettingsUI = (() => {
              <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o flechas</div><span>moverse</span>
              ${manual ? '<div>ratón</div><span>mirar (mira manual)</span>' : ''}
              <div><kbd>F</kbd></div><span>mira automática / manual</span>
-             <div><kbd>1</kbd>–<kbd>4</kbd> o clic en el icono</div><span>elegir ataque</span>
-             <div><kbd>Q</kbd> / <kbd>E</kbd></div><span>ataque anterior / siguiente</span>
              <div><kbd>Esc</kbd> o <kbd>P</kbd></div><span>pausa</span>
              <div><kbd>1</kbd>–<kbd>3</kbd></div><span>elegir carta al subir de nivel</span>
+             <div><kbd>R</kbd></div><span>cambiar las cartas</span>
+             <div><kbd>Espacio</kbd></div><span>saltar las cartas</span>
            </div>`;
     } else if (tab === 'acc') {
       renderAccount(box);

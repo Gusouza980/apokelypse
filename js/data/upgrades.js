@@ -22,7 +22,8 @@ G.Upgrades = (() => {
     { id: 'dotdmg', icon: 'flame', name: 'Toxinas',      unit: '+6% daño de quemadura y veneno', max: 8, base: 110, grow: 1.45 },
     { id: 'dotcd',  icon: 'drop', name: 'Contagio',      unit: '-5% entre ticks de quemadura y veneno', max: 6, base: 120, grow: 1.47 },
     { id: 'area',   icon: 'area', name: 'Amplitud',     unit: '+5% área de ataque', max: 8, base: 110, grow: 1.45 },
-    { id: 'shots',  icon: 'shots', name: 'Ráfaga',      unit: '+1 proyectil',       max: 2, base: 3000, grow: 2.1 }
+    { id: 'shots',  icon: 'shots', name: 'Ráfaga',      unit: '+1 proyectil',       max: 2, base: 3000, grow: 2.1 },
+    { id: 'start',  icon: 'cursor', name: 'Movimiento inicial', unit: 'Eliges con qué ataque empiezas la partida', max: 1, base: 400, grow: 1 }
   ];
   const BY = {};
   for (const u of LIST) BY[u.id] = u;

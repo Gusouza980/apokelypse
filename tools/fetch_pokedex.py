@@ -91,6 +91,8 @@ def one(dex):
     hp = round(70 + base['hp'] * 0.45)
     spd = round(78 + base['speed'] * 0.42)
     atk = round(0.70 + max(base['attack'], base['special-attack']) / 100 * 0.55, 2)
+    pa = round(0.70 + base['attack'] / 100 * 0.55, 2)
+    sa = round(0.70 + base['special-attack'] / 100 * 0.55, 2)
 
     return {
         'dex': dex,
@@ -100,6 +102,7 @@ def one(dex):
         'hp': hp,
         'spd': spd,
         'atk': atk,
+        'pa': pa, 'sa': sa, 'df': base['defense'], 'sd': base['special-defense'],
         'bst': bst,
         'height': p['height'],
         'rarity': rarity(bst, dex, s.get('is_legendary'), s.get('is_mythical')),

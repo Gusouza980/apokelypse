@@ -81,6 +81,9 @@ G.DB = (() => {
       personality: null,      // { trait, scores }
       upgrades: {},           // (antiguo) mejoras de la cuenta; ahora van por Pokémon
       pupg: {},               // dex -> { id -> nivel }: mejoras de cada Pokémon
+      dfav: {},               // dex -> fecha: favorito de la colección (negativa = quitado entonces)
+      pused: {},              // dex -> partidas jugadas con él (orden "más usados")
+      pstart: {},             // dex -> movimiento inicial elegido (Mejoras → Movimiento inicial)
       pupgGen: {},            // dex -> n: generación del redistribuir (el mayor gana el saco entero)
       prespec: {},            // dex -> true: ya usó el redistribuir gratis de ese Pokémon
       ptraitOwn: {},          // dex raíz -> { id de Trait: true }
@@ -219,8 +222,16 @@ G.DB = (() => {
         }
       }
     } else delete s.led;
-    if (G.DEX_BY) for (const coll of ['owned', 'shiny']) {
+    if (G.DEX_BY) for (const coll of ['owned', 'shiny', 'dfav', 'pused']) {
       for (const d of Object.keys(s[coll] || {})) if (!G.DEX_BY[d]) delete s[coll][d];
+    }
+    for (const coll of ['dfav', 'pused']) {
+      if (!isObj(s[coll])) { s[coll] = {}; continue; }
+      for (const d of Object.keys(s[coll])) if (!Number.isFinite(+s[coll][d])) delete s[coll][d];
+    }
+    if (!isObj(s.pstart)) s.pstart = {};
+    for (const d of Object.keys(s.pstart)) {
+      if (typeof s.pstart[d] !== 'string' || (G.DEX_BY && !G.DEX_BY[d]) || (G.Moves && !G.Moves.BY_ID[s.pstart[d]])) delete s.pstart[d];
     }
     // Atajos: 4 huecos con un movimiento que exista (o null), sin repetir.
     if (s.pbind && typeof s.pbind === 'object') {
@@ -496,6 +507,12 @@ G.DB = (() => {
     }
     r.shotsRefund = newRef || oldRef;
     r.pupgDone = r.pupgDone || older.pupgDone;
+    r.dfav = r.dfav || {};
+    for (const d in older.dfav || {}) if (Math.abs(+older.dfav[d] || 0) > Math.abs(+r.dfav[d] || 0)) r.dfav[d] = older.dfav[d];
+    r.pused = r.pused || {};
+    for (const d in older.pused || {}) r.pused[d] = Math.max(+r.pused[d] || 0, +older.pused[d] || 0);
+    r.pstart = r.pstart || {};
+    for (const d in older.pstart || {}) if (!(d in r.pstart)) r.pstart[d] = older.pstart[d];
     r.prespec = r.prespec || {};
     for (const d in older.prespec || {}) if (older.prespec[d]) r.prespec[d] = true;
     const newT = !!newer.tupgRefund, oldT = !!older.tupgRefund;
@@ -901,6 +918,21 @@ G.DB = (() => {
     retryT = setTimeout(() => { if (pending) pushNow(); }, ms);
   }
 
+  /** El botón Guardar: sube ahora (o dice cuándo toca). */
+  async function saveNow() {
+    if (guest || !save) return { ok: false, why: 'guest' };
+    if (mode !== 'cloud') return { ok: true, why: 'local' };
+    if (!pending && !pushing && syncState === 'ok') return { ok: true, why: 'done' };
+    if (navigator.onLine === false) { pushNow(); return { ok: false, why: 'offline' }; }
+    const wait = MIN_GAP - sinceOk();
+    if (!pushing && wait > 0) { pending = true; setSync('pending'); schedulePush(wait + 500); return { ok: true, why: 'wait', secs: Math.ceil(wait / 1000) + 1 }; }
+    await pushNow();
+    if (pushing) await pushing;
+    if (syncState === 'ok') return { ok: true };
+    if (syncState === 'pending' && pushT) return { ok: true, why: 'wait', secs: Math.max(1, Math.ceil((pushDue - Date.now()) / 1000)) };
+    return { ok: false, why: syncState === 'offline' ? 'offline' : 'fail' };
+  }
+
   function authError(e) {
     const c = (e && e.code) || '';
     const M = {
@@ -1116,6 +1148,15 @@ G.DB = (() => {
 
   function ownsShiny(dex) { return !!(save && save.shiny && save.shiny[dex]); }
 
+  /** Favoritos de la colección. */
+  function isFav(dex) { return !!(save && save.dfav && +save.dfav[dex] > 0); }
+  function setFav(dex, on) {
+    if (!save) return;
+    save.dfav = save.dfav || {};
+    save.dfav[dex] = on ? Date.now() : -Date.now();
+    commit();
+  }
+
   /** Mejoras compradas para un Pokémon: { id -> nivel }. */
   function upgradesOf(dex) {
     if (!save) return {};
@@ -1174,8 +1215,8 @@ G.DB = (() => {
   }
 
   return {
-    ready, register, login, loginWithGoogle, playAsGuest, logout, commit, deleteAccount, flush: pushNow,
-    owns, grant, ownsShiny, grantShiny, merge, setName, upgradesOf, trainerOf,
+    ready, register, login, loginWithGoogle, playAsGuest, logout, commit, deleteAccount, flush: pushNow, saveNow,
+    owns, grant, ownsShiny, grantShiny, merge, setName, upgradesOf, trainerOf, isFav, setFav,
     traitsOwn, traitsSel, setTraitSlot,
     onSync(fn) { listeners.add(fn); },
     onLeave(fn) { leaveHooks.push(fn); },

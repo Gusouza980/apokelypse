@@ -6,11 +6,29 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
-  { d: '2026-10-19', title: ['Saltar al subir de nivel', 'Skip on level-up'], new: [
+  { d: '2026-10-19', title: ['Físico y especial, 38 golpes e idiomas', 'Physical and special, 38 moves and languages'], new: [
     ['Al subir de nivel puedes saltar las cartas y no coger ninguna mejora.',
      'On level-up you can skip the cards and take no upgrade.'],
     ['Los Pokémon del gacha pueden salir con una Trait (30 %): una pasiva de la especie, de Común a Legendario. Las coleccionas y eliges una en el compañero antes de jugar. El Teledirigido legendario hace que tus proyectiles persigan al enemigo.',
-     'Gacha Pokémon can come with a Trait (30%): a species passive, from Common to Legendary. You collect them and pick one on your partner before a run. Legendary Homing makes your projectiles chase the enemy.']
+     'Gacha Pokémon can come with a Trait (30%): a species passive, from Common to Legendary. You collect them and pick one on your partner before a run. Legendary Homing makes your projectiles chase the enemy.'],
+    ['38 ataques nuevos: ahora todos los tipos tienen 5 o más (Roca, Lucha, Dragón y Hada tenían sólo 2). Entre ellos Hiperrayo, Rayo Solar, Magnitud, Torbellino, Onda Trueno, Enfado, Carantoña, Golpe Bajo... cada uno con su evolución.',
+     '38 new moves: every type now has 5 or more (Rock, Fighting, Dragon and Fairy had only 2). Among them Hyper Beam, Solar Beam, Magnitude, Whirlpool, Thunder Wave, Outrage, Play Rough, Sucker Punch... each with its evolution.'],
+    ['Formas nuevas de atacar: disparos que persiguen al enemigo o rebotan entre ellos, rayos que se cargan, giros que golpean todo alrededor, ondas que avanzan por el suelo, remolinos que atraen a los enemigos, ondas que los apartan y zonas que los dejan aturdidos.',
+     'New ways to attack: shots that chase enemies or bounce between them, beams you charge up, spins that hit everything around you, shockwaves that travel along the ground, vortexes that pull enemies in, waves that push them away and zones that stun them.'],
+    ['Ataques físicos y especiales, como en los juegos: cada Pokémon tiene su Ataque, Ataque Especial, Defensa y Defensa Especial. Los físicos pegan con su Ataque y los especiales con su Ataque Especial. Al subir de nivel, cada carta dice la categoría y cuánto rinde con tu Pokémon.',
+     'Physical and special moves, like in the games: every Pokémon has Attack, Special Attack, Defense and Special Defense. Physical moves use Attack and special moves Special Attack. On level-up, each card shows the category and how well it works with your Pokémon.'],
+    ['Danza Espada y Danza Dragón suben sólo el Ataque (físico), como en los juegos, y llega Maquinación, que sube el Ataque Especial y la puede aprender cualquier Pokémon. Al subir de nivel, los ataques del lado bueno de tu Pokémon salen el doble de a menudo.',
+     'Swords Dance and Dragon Dance now raise only (physical) Attack, like in the games, and Nasty Plot arrives, raising Special Attack, learnable by any Pokémon. When leveling up, moves on your Pokémon’s strong side show up twice as often.'],
+    ['Mejora nueva, Movimiento inicial: se compra una vez por Pokémon y luego eliges gratis con qué ataque empieza la partida (puedes volver al de serie aunque no sea de su tipo).',
+     'New upgrade, Starting move: buy it once per Pokémon and then choose for free which move it starts the run with (you can go back to the default even if it is not of its type).'],
+    ['Ya se puede jugar con mando (Xbox, PlayStation, Switch y la mayoría de mandos USB o Bluetooth): moverte, pausar, elegir cartas y manejar todos los menús, con vibración al recibir daño. El stick derecho apunta si tienes la mira manual. Se configura en Ajustes > Controles.',
+     'You can now play with a controller (Xbox, PlayStation, Switch and most USB or Bluetooth controllers): move, pause, pick cards and use every menu, with vibration when you take damage. The right stick aims if you have manual aim. Set it up in Settings > Controls.'],
+    ['Colección: buscador por nombre o número, pestaña con todas las generaciones, filtros que se combinan (tengo / me faltan, varias rarezas a la vez, shiny, favoritos y tipo) y orden por número, nombre, rareza, recién conseguidos o más usados. Los favoritos van con tu cuenta.',
+     'Collection: search by name or number, a tab with every generation, filters that combine (owned / missing, several rarities at once, shiny, favorites and type) and sorting by number, name, rarity, recently caught or most played. Favorites go with your account.'],
+    ['Botón Guardar arriba a la derecha: sube tu partida a la nube al momento. Úsalo antes de cerrar el juego o de cambiar de aparato.',
+     'Save button at the top right: it uploads your game to the cloud right away. Use it before closing the game or switching devices.'],
+    ['Idiomas nuevos: francés, italiano, chino simplificado y chino tradicional, en Ajustes > Gráficos > Idioma.',
+     'New languages: French, Italian, Simplified Chinese and Traditional Chinese, in Settings > Graphics > Language.']
   ], chg: [
     ['La ventana para sustituir un ataque o mejora al subir de nivel es roja, para no confundirla con elegir carta.',
      'The window to replace an attack or upgrade on level-up is red, so it is not mistaken for picking a card.'],
@@ -25,7 +43,15 @@ G.CHANGELOG = [
     ['Los árboles del bosque salen con varias formas: pino, roble, bifurcados, bajos y torcidos, además de la de siempre.',
      'Forest trees now come in several shapes: pine, oak, forked, squat and leaning, plus the original one.'],
     ['Las formaciones de roca dejan de ser cubos: salen picos, colinas, acantilados, mesas y pedregales.',
-     'Rock formations are no longer cubes: they come as peaks, hills, cliffs, mesas and boulder piles.']
+     'Rock formations are no longer cubes: they come as peaks, hills, cliffs, mesas and boulder piles.'],
+    ['Los Pokémon de un solo tipo pegan un 20 % más con los ataques de su tipo, para compensar que tienen menos variedad.',
+     'Single-type Pokémon deal 20% more damage with moves of their type, to make up for having less variety.'],
+    ['Las defensas también cuentan (un poco): los enemigos se defienden de tus ataques físicos con su Defensa y de los especiales con su Defensa Especial, y cada enemigo te pega con su lado fuerte, que paras con tu Defensa o tu Defensa Especial.',
+     'Defenses count too (a little): enemies resist your physical moves with their Defense and special moves with their Special Defense, and each enemy hits you with its strong side, which you block with your Defense or Special Defense.'],
+    ['Resumen de la partida en la pausa: cada ataque con su categoría, el daño que lleva hecho y su daño por segundo.',
+     'Run summary in the pause screen: each move with its category, the damage it has dealt and its damage per second.'],
+    ['Las cartas de nivel y de objeto no se pueden elegir durante un momento al aparecer (se ven apagadas), para no pulsar una sin querer.',
+     'Level-up and item cards can’t be picked for a moment after they appear (they look dimmed), so you don’t tap one by accident.']
   ], fix: [
     ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
      'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']

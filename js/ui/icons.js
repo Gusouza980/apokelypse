@@ -119,6 +119,9 @@ G.Icons = (() => {
     mute: { pal: { w: '#e8eef8', r: '#ff5f6d' }, rows: [
       '............', '.....kk.....', '....kwk.....', '...kwwk.....', 'kkkwwwk.r..r', 'kwwwwwk..rr.',
       'kwwwwwk..rr.', 'kkkwwwk.r..r', '...kwwk.....', '....kwk.....', '.....kk.....', '............'] },
+    save: { pal: { b: '#4f7bd6', d: '#2a4590', w: '#e8eefc', s: '#8a96b8', l: '#f4f4ff', g: '#9fb0d8' }, rows: [
+      'kkkkkkkkkkk.', 'kbkwwwwwkbkk', 'kbkwwswwkbbk', 'kbkwwswwkbbk', 'kbbkkkkkbbbk', 'kbbbbbbbbbbk',
+      'kbkkkkkkkkbk', 'kbkllllllkbk', 'kbklgggglkbk', 'kbkllllllkbk', 'kdkllllllkdk', 'kkkkkkkkkkkk'] },
     ticket: { pal: { y: '#ffd23f', d: '#c08a10', w: '#fff3b0', r: '#ff5f6d' }, rows: [
       '............', '............', 'kkkkkkkkkkkk', 'kwyyydyyyyyk', 'kyyyyyyrryyk', '.kyyydyrryk.',
       '.kyyyyyrryk.', 'kyyyydyyyyyk', 'kddddddddddk', 'kkkkkkkkkkkk', '............', '............'] },
@@ -239,7 +242,15 @@ G.Icons = (() => {
     turret:     ['.###.', '.#.#.', '.###.', '..#..', '#####'],
     dash:       ['#.#..', '.#.#.', '..#.#', '.#.#.', '#.#..'],
     trail:      ['#....', '.....', '..#..', '.....', '....#'],
-    cone:       ['....#', '..###', '#####', '..###', '....#']
+    cone:       ['....#', '..###', '#####', '..###', '....#'],
+    homing:     ['.#...', '..#..', '#..#.', '.#..#', '..###'],
+    bounce:     ['#...#', '.#.#.', '..#..', '.....', '#####'],
+    charge:     ['.###.', '#####', '##.##', '#####', '.###.'],
+    spin:       ['.###.', '#....', '#.#.#', '....#', '.###.'],
+    quake:      ['.....', '#...#', '##.##', '#####', '#.#.#'],
+    vortex:     ['####.', '#....', '#.##.', '#..#.', '####.'],
+    shove:      ['#...#', '.#.#.', '.....', '.#.#.', '#...#'],
+    stun:       ['#.#.#', '.....', '..#..', '.....', '#.#.#']
   };
 
   // ---------------- render ----------------

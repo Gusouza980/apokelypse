@@ -48,6 +48,8 @@
       const types = (G.DEX_BY[def.dex] && G.DEX_BY[def.dex].types) || [];
       this.types = types.length ? types : ['normal'];
       this.atkType = this.types[0];         // tipo de sus golpes (tabla de tipos)
+      this.mon = G.DEX_BY[def.dex] || null;
+      this.cat = G.Stats.sideOf(this.mon);
       // Vuelan por encima de rocas y agua sólo los que FLOTAN en su sprite (un
       // Rowlet camina aunque sea Volador). Los jefes, por su tamaño, también.
       this.flying = boss || G.Sprites.hovers(def.dex);
@@ -140,6 +142,12 @@
       G.FX.spark(this.x, this.y - this.bodyH * 0.5, color, dirX, dirY, 3);
       if (!this.anim.busy() && this.phase !== 'dash') this.anim.play('Hurt');
       G.Audio.sfx('hit');
+    }
+
+    /** Aturdido: se queda quieto y no ataca `dur` s. */
+    applyStun(dur) {
+      if (this.remote) { G.Coop.status(this, 't', dur); return; }
+      this.stunT = Math.max(this.stunT || 0, dur);
     }
 
     applySlow(factor, dur = 1.2) {
@@ -273,6 +281,7 @@
         if (this.poisonT <= 0) this.poison = 0;
       }
       if (this.dead) return;
+      if (this.stunT > 0) { this.stunT -= dt; this.anim.loop('Idle'); return; }
 
       // --- terreno ---
       let terrainMul = 1;
@@ -564,7 +573,7 @@
         const a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
         const shot = G.Projectiles.spawn({
           x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          dmg: this.shotDmg() * k, r: 7, life: 2.4, friendly: false, color: '#ff7a9e', mtype: type,
+          dmg: this.shotDmg() * k, r: 7, life: 2.4, friendly: false, color: '#ff7a9e', mtype: type, cat: this.cat,
           vis: G.VFX.forType(type), owner: this
         });
         if (G.Coop.isHost) G.Coop.enemyShot(shot, type);

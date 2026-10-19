@@ -1,33 +1,45 @@
-/* ============ ivs.js — valores individuales (PS / AT / VE) ============
- * Cada copia de un Pokémon tiene 3 IVs de 0 a 31. El 0 vale el 70 % del
+/* ============ ivs.js — valores individuales (PS / AT / AE / VE) ============
+ * Cada copia de un Pokémon tiene IVs de 0 a 31. El 0 vale el 70 % del
  * stat base y el 31, el 135 %. La media de un Pokémon viejo (sin IVs) se
  * rellena con 14, que deja el stat casi igual que antes (~99 %).
+ *
+ * Saves antiguos sólo tenían hp/atk/spd: el Ataque Especial (spa) copia
+ * el de Ataque para que los especiales no se queden en el 14 neutro.
  */
 G.IVs = (() => {
   const MAX = 31;
   const MIN_MUL = 0.70;
   const MAX_MUL = 1.35;
   const NEUTRAL = 14;
+  const KEYS = ['hp', 'atk', 'spa', 'spd'];
 
   function clamp(n) { return G.U.clamp(n | 0, 0, MAX); }
   function parse(v) {
     if (!v || typeof v !== 'object') return null;
-    return { hp: clamp(v.hp), atk: clamp(v.atk), spd: clamp(v.spd) };
+    const atk = clamp(v.atk);
+    const spa = v.spa == null ? atk : clamp(v.spa);
+    return { hp: clamp(v.hp), atk, spa, spd: clamp(v.spd) };
   }
   function roll() {
     const r = () => (Math.random() * (MAX + 1)) | 0;
-    return { hp: r(), atk: r(), spd: r() };
+    return { hp: r(), atk: r(), spa: r(), spd: r() };
   }
-  function neutral() { return { hp: NEUTRAL, atk: NEUTRAL, spd: NEUTRAL }; }
-  function total(iv) { iv = parse(iv) || { hp: 0, atk: 0, spd: 0 }; return iv.hp + iv.atk + iv.spd; }
-  function pct(iv) { return Math.round(total(iv) / (MAX * 3) * 100); }
+  function neutral() { return { hp: NEUTRAL, atk: NEUTRAL, spa: NEUTRAL, spd: NEUTRAL }; }
+  function total(iv) { iv = parse(iv) || { hp: 0, atk: 0, spa: 0, spd: 0 }; return iv.hp + iv.atk + iv.spa + iv.spd; }
+  function pct(iv) { return Math.round(total(iv) / (MAX * 4) * 100); }
   function mul(n) { return MIN_MUL + (clamp(n) / MAX) * (MAX_MUL - MIN_MUL); }
   function apply(st, iv) {
     const v = parse(iv);
     if (!v || !st) return st;
+    const pa0 = st.pa != null ? st.pa : st.atk;
+    const sa0 = st.sa != null ? st.sa : st.atk;
+    const pa = Math.round(pa0 * mul(v.atk) * 100) / 100;
+    const sa = Math.round(sa0 * mul(v.spa) * 100) / 100;
     return {
       hp: Math.round(st.hp * mul(v.hp)),
-      atk: Math.round(st.atk * mul(v.atk) * 100) / 100,
+      pa, sa,
+      atk: Math.round(Math.max(pa, sa) * 100) / 100,
+      df: st.df, sd: st.sd,
       spd: Math.round(st.spd * mul(v.spd))
     };
   }
@@ -46,10 +58,10 @@ G.IVs = (() => {
     return s.owned[d].iv;
   }
   function tip(iv) {
-    const v = parse(iv) || { hp: 0, atk: 0, spd: 0 };
-    return 'Vida ' + v.hp + ' · Ataque ' + v.atk + ' · Velocidad ' + v.spd;
+    const v = parse(iv) || { hp: 0, atk: 0, spa: 0, spd: 0 };
+    return 'Vida ' + v.hp + ' · Ataque ' + v.atk + ' · At. Esp. ' + v.spa + ' · Velocidad ' + v.spd;
   }
   function cmp(a, b) { return pct(a) - pct(b); }
 
-  return { MAX, MIN_MUL, MAX_MUL, NEUTRAL, roll, parse, neutral, total, pct, mul, apply, of, set, tip, cmp, rootDex };
+  return { MAX, MIN_MUL, MAX_MUL, NEUTRAL, KEYS, roll, parse, neutral, total, pct, mul, apply, of, set, tip, cmp, rootDex };
 })();

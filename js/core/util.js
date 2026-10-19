@@ -43,12 +43,17 @@ G.U = {
 
   /** Vida, ataque y velocidad de un Pokémon (la forma shiny suma un 15 %). */
   monStats(mon, shiny) {
-    if (!shiny) return { hp: mon.hp, atk: mon.atk, spd: mon.spd };
+    const pa = mon.pa != null ? mon.pa : mon.atk;
+    const sa = mon.sa != null ? mon.sa : mon.atk;
+    if (!shiny) return { hp: mon.hp, atk: mon.atk, spd: mon.spd, pa, sa, df: mon.df, sd: mon.sd };
     const pct = Math.round(G.SHINY_STAT * 100);
     return {
       hp: Math.round(mon.hp * pct / 100),
       atk: Math.round(mon.atk * pct) / 100,
-      spd: Math.round(mon.spd * pct / 100)
+      pa: Math.round(pa * pct) / 100,
+      sa: Math.round(sa * pct) / 100,
+      spd: Math.round(mon.spd * pct / 100),
+      df: mon.df, sd: mon.sd
     };
   },
 
@@ -60,7 +65,10 @@ G.U = {
       st = {
         hp: Math.round(st.hp * k),
         atk: Math.round(st.atk * k * 100) / 100,
-        spd: Math.round(st.spd * k)
+        pa: Math.round(st.pa * k * 100) / 100,
+        sa: Math.round(st.sa * k * 100) / 100,
+        spd: Math.round(st.spd * k),
+        df: st.df, sd: st.sd
       };
     }
     if (!G.IVs) return st;

@@ -4,6 +4,15 @@ G.RunUI = (() => {
   let offers = null, offerCb = null, coopMode = false;
   let needSecond = false, secondPick = false, banMode = false;
   let replacing = null;       // { card, idx } cuando hay que elegir a quién echa
+  const GUARD = 0.6;
+  let guardUntil = 0, guardT = 0;
+  function guard(box) {
+    guardUntil = performance.now() + GUARD * 1000;
+    box.classList.add('guard');
+    clearTimeout(guardT);
+    guardT = setTimeout(() => document.querySelectorAll('.cards.guard').forEach(b => b.classList.remove('guard')), GUARD * 1000);
+  }
+  const guarded = () => performance.now() < guardUntil;
 
   function hintKeys(n) {
     const ks = [1, 2, 3, 4].slice(0, n).map(i => '<kbd>' + i + '</kbd>').join(' ');
@@ -41,6 +50,7 @@ G.RunUI = (() => {
     if ($('lvl-ban')) $('lvl-ban').onclick = toggleBan;
     if ($('lvl-skip')) $('lvl-skip').onclick = skip;
     G.UI.show('scr-levelup');
+    guard($('cards'));
   }
 
   /** Cambiar las cartas: 1 gratis por run + los de Mejoras + tokens de jefe. */
@@ -240,6 +250,7 @@ G.RunUI = (() => {
   }
 
   function pick(i) {
+    if (guarded() && !replacing && !banMode) return;
     if (replacing) { pickReplace(i); return; }
     if (banMode) { banCard(i); return; }
     if (!offers || !offers[i]) return;
@@ -339,6 +350,7 @@ G.RunUI = (() => {
       box.appendChild(el);
     });
     G.UI.show('scr-levelup');
+    guard(box);
   }
 
   /**
@@ -413,10 +425,11 @@ G.RunUI = (() => {
       el.innerHTML = `<div class="ico">${G.Icons.html(id, 36)}</div>
         <div class="txt"><div class="nm">${verb} ${it.name}</div><div class="ds">${it.desc}</div></div>
         <div class="key">${i + 1}</div>`;
-      el.onclick = () => { G.UI.hide('scr-item'); cb(id); };
+      el.onclick = () => { if (guarded()) return; G.UI.hide('scr-item'); cb(id); };
       box.appendChild(el);
     });
     G.UI.show('scr-item');
+    guard(box);
   }
 
   // ---------------- pausa: ficha de movimientos y mejoras ----------------
@@ -468,6 +481,8 @@ G.RunUI = (() => {
     const cells = [
       ['Vida', `<b>${Math.round(pl.hp)} / ${Math.round(pl.maxHp)}</b>`],
       ['Regeneración', `<b>${pl.regen.toFixed(1)}/s</b>`],
+      ['Ataque', `<b>×${pl.atkFor({ cat: 'physical' }).toFixed(2)}</b>`],
+      ['At. Esp.', `<b>×${pl.atkFor({ cat: 'special' }).toFixed(2)}</b>`],
       ['Daño', `<b>${signedPct(pl.atk / pl.baseAtk - 1)}</b>`],
       ['Velocidad', `<b>${signedPct(spdB - 1)}</b>`],
       ['Recarga', `<b>${signedPct(pl.cdMul - 1)}</b>`],
@@ -479,7 +494,7 @@ G.RunUI = (() => {
       ['Crítico', `<b>${pct(pl.critChance || 0)}</b>`],
       ['Pokémonedas', `<b>${signedPct((pl.coinMul || 1) - 1)}</b>`]
     ];
-    const BUFF = { atk: 'ATK', spd: 'VEL', def: 'DEF', regen: 'REG' };
+    const BUFF = { atk: 'ATK', patk: 'AT', satk: 'AE', spd: 'VEL', def: 'DEF', regen: 'REG' };
     const buffs = Object.keys(BUFF).filter(k => pl.buffs[k] && pl.buffs[k].n > 0)
       .map(k => `<span>${BUFF[k]} ×${pl.buffs[k].n} · ${pl.buffs[k].t.toFixed(1)} s</span>`).join('');
     box.innerHTML = cells.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')
@@ -571,7 +586,13 @@ G.RunUI = (() => {
     const cdRaw = s.cd, cdCap = 0.05;
     const cdUse = cdRaw > 0 ? Math.max(cdCap, cdRaw) : cdRaw;
     stats.push(['Recarga', capAt(cdUse, cdRaw, cdRaw > 0 && cdRaw <= cdCap + 1e-9, v => v.toFixed(2) + ' s')]);
+    if (m.cat) stats.push(['Categoría', `<b>${G.Stats.NAME[m.cat]}</b>`]);
     if (s.dmg) stats.push(['Daño', `<b>${Math.round(s.dmg)}</b>`]);
+    if (m.cat) {
+      const secs = Math.max(5, (G.Game.st.time || 0) - (m.since || 0));
+      stats.push(['Daño total', `<b>${Math.round(m.dealt || 0).toLocaleString('es')}</b>`]);
+      stats.push(['DPS', `<b>${Math.round((m.dealt || 0) / secs).toLocaleString('es')}/s</b>`]);
+    }
     if (s.countLabel && s.count) stats.push([s.countLabel, `<b>${s.count}</b>`]);
     if (s.radius) stats.push(['Área', `<b>${Math.round(s.radius)}</b>`]);
     if (s.pierce) stats.push(['Perforación', `<b>${s.pierce}</b>`]);

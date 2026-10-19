@@ -123,6 +123,8 @@ G.Game = (() => {
     runReal = performance.now(); tampered = false;
 
     pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));
+    save.pused = save.pused || {};
+    save.pused[pl.dex] = (+save.pused[pl.dex] || 0) + 1;
     pl.spdMul *= G.Tiers.spdMul();
     pl.atkMul *= G.Tiers.atkMul();
     pl.xpMul *= G.Tiers.xpMul();
@@ -643,6 +645,7 @@ G.Game = (() => {
     if (fpsAcc >= 0.5) { fpsShown = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
     frameDt = state === 'playing' ? dt : 0;
 
+    if (G.Pad && G.Pad.poll) G.Pad.poll(real);
     handleKeys();
 
     if (state === 'playing' || (G.Coop.pvp && pl && (state === 'levelup' || state === 'choice'))) update(dt);

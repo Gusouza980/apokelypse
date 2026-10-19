@@ -40,6 +40,8 @@ G.UI = (() => {
     $('user-pill').innerHTML = G.Icons.html(G.DB.guest ? 'user' : 'crown', 18) + ' <span translate="no">' + (G.DB.guest ? G.T('Invitado') : (G.DB.user || '')) + '</span>' +
       `<i class="sync ${st}" title="${TIP[st] || ''}"></i>`;
     $('user-pill').title = TIP[st] || '';
+    const sb = $('btn-save');
+    if (sb) sb.classList.toggle('hidden', G.DB.guest || G.DB.mode !== 'cloud');
   }
 
   let toastEl = null, toastT = 0;
@@ -171,6 +173,19 @@ G.UI = (() => {
     G.Icons.installCss();
     wireLegal();
     G.DB.onSync(() => { if (!$('topbar').classList.contains('hidden')) refreshCoins(); });
+    const sb = $('btn-save');
+    if (sb) {
+      sb.innerHTML = G.Icons.html('save', 18) + ' <span>Guardar</span>';
+      sb.onclick = async () => {
+        sb.disabled = true;
+        const r = await (G.DB.saveNow ? G.DB.saveNow() : G.DB.flush());
+        sb.disabled = false;
+        const MSG = { local: 'Tu partida se guarda en este navegador.', guest: 'Como invitado la partida no se guarda.',
+                      done: 'Ya está todo guardado en la nube.', offline: 'Sin conexión: se guardará en cuanto vuelva.',
+                      fail: 'No se pudo guardar. Vuelve a probar en un momento.' };
+        toast(r && r.why === 'wait' ? `Se guarda en la nube en ${r.secs} s.` : r && r.why ? MSG[r.why] : '¡Partida guardada en la nube!', 3000);
+      };
+    }
     wireSounds();
     refreshSoundIcon();
     $('btn-sound').onclick = () => {

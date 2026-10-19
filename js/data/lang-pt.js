@@ -1679,4 +1679,40 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Cámara más lejos y enemigos que rodean los obstáculos.': 'Câmera mais longe e inimigos que contornam os obstáculos.',
   'Primera versión': 'Primeira versão',
   'Primera versión pública de PokéSurvivor.': 'Primeira versão pública de PokéSurvivor.',
+  'Categoría': 'Categoria', 'Daño total': 'Dano total',
+  'Teledirigido': 'Teleguiado', 'Rebote': 'Ricochete', 'Carga': 'Carga', 'Giro': 'Giro',
+  'Remolino': 'Redemoinho', 'Empujón': 'Empurrão', 'Aturdir': 'Atordoar',
+  'Movimiento inicial': 'Golpe inicial',
+  'Eliges con qué ataque empiezas la partida': 'Você escolhe com qual golpe começa a run',
+  'Físico y especial, 38 golpes e idiomas': 'Físico e especial, 38 golpes e idiomas',
+  '38 ataques nuevos: ahora todos los tipos tienen 5 o más (Roca, Lucha, Dragón y Hada tenían sólo 2). Entre ellos Hiperrayo, Rayo Solar, Magnitud, Torbellino, Onda Trueno, Enfado, Carantoña, Golpe Bajo... cada uno con su evolución.':
+    '38 golpes novos: agora todos os tipos têm 5 ou mais (Pedra, Lutador, Dragão e Fada tinham só 2). Entre eles Hiper-raio, Raio Solar, Magnitude, Redemoinho, Onda de Trovão, Outrage, Jogo Duro, Soco Furto… cada um com sua evolução.',
+  'Formas nuevas de atacar: disparos que persiguen al enemigo o rebotan entre ellos, rayos que se cargan, giros que golpean todo alrededor, ondas que avanzan por el suelo, remolinos que atraen a los enemigos, ondas que los apartan y zonas que los dejan aturdidos.':
+    'Novas formas de atacar: disparos que perseguem o inimigo ou ricocheteiam entre eles, raios que carregam, giros que acertam tudo ao redor, ondas que avançam pelo chão, redemoinhos que puxam os inimigos, ondas que os afastam e zonas que os deixam atordoados.',
+  'Ataques físicos y especiales, como en los juegos: cada Pokémon tiene su Ataque, Ataque Especial, Defensa y Defensa Especial. Los físicos pegan con su Ataque y los especiales con su Ataque Especial. Al subir de nivel, cada carta dice la categoría y cuánto rinde con tu Pokémon.':
+    'Golpes físicos e especiais, como nos jogos: cada Pokémon tem Ataque, Ataque Especial, Defesa e Defesa Especial. Físicos usam Ataque e especiais usam Ataque Especial. Ao subir de nível, cada carta mostra a categoria e o rendimento com seu Pokémon.',
+  'Danza Espada y Danza Dragón suben sólo el Ataque (físico), como en los juegos, y llega Maquinación, que sube el Ataque Especial y la puede aprender cualquier Pokémon. Al subir de nivel, los ataques del lado bueno de tu Pokémon salen el doble de a menudo.':
+    'Dança de Espadas e Dança do Dragão sobem só o Ataque (físico), como nos jogos, e chega Conspiração, que sobe o Ataque Especial e qualquer Pokémon pode aprender. Ao subir de nível, golpes do lado forte do seu Pokémon saem o dobro das vezes.',
+  'Mejora nueva, Movimiento inicial: se compra una vez por Pokémon y luego eliges gratis con qué ataque empieza la partida (puedes volver al de serie aunque no sea de su tipo).':
+    'Melhoria nova, Golpe inicial: compra uma vez por Pokémon e depois escolhe de graça com qual golpe começa a run (pode voltar ao padrão mesmo fora do tipo).',
+  'Ya se puede jugar con mando (Xbox, PlayStation, Switch y la mayoría de mandos USB o Bluetooth): moverte, pausar, elegir cartas y manejar todos los menús, con vibración al recibir daño. El stick derecho apunta si tienes la mira manual. Se configura en Ajustes > Controles.':
+    'Agora dá para jogar com controle (Xbox, PlayStation, Switch e a maioria dos USB ou Bluetooth): mover, pausar, escolher cartas e usar todos os menus, com vibração ao receber dano. O analógico direito mira se você estiver na mira manual. Configure em Ajustes > Controles.',
+  'Colección: buscador por nombre o número, pestaña con todas las generaciones, filtros que se combinan (tengo / me faltan, varias rarezas a la vez, shiny, favoritos y tipo) y orden por número, nombre, rareza, recién conseguidos o más usados. Los favoritos van con tu cuenta.':
+    'Coleção: busca por nome ou número, aba com todas as gerações, filtros combináveis (tenho / faltam, várias raridades ao mesmo tempo, shiny, favoritos e tipo) e ordem por número, nome, raridade, recém-obtidos ou mais usados. Os favoritos vão com a sua conta.',
+  'Botón Guardar arriba a la derecha: sube tu partida a la nube al momento. Úsalo antes de cerrar el juego o de cambiar de aparato.':
+    'Botão Salvar no canto superior direito: envia seu jogo para a nuvem na hora. Use antes de fechar o jogo ou trocar de aparelho.',
+  'Idiomas nuevos: francés, italiano, chino simplificado y chino tradicional, en Ajustes > Gráficos > Idioma.':
+    'Idiomas novos: francês, italiano, chinês simplificado e chinês tradicional, em Ajustes > Gráficos > Idioma.',
+  'Los Pokémon de un solo tipo pegan un 20 % más con los ataques de su tipo, para compensar que tienen menos variedad.':
+    'Pokémon de um só tipo dão 20 % a mais de dano com golpes do seu tipo, para compensar a menor variedade.',
+  'Las defensas también cuentan (un poco): los enemigos se defienden de tus ataques físicos con su Defensa y de los especiales con su Defensa Especial, y cada enemigo te pega con su lado fuerte, que paras con tu Defensa o tu Defensa Especial.':
+    'As defesas também contam um pouco: inimigos resistem a golpes físicos com Defesa e a especiais com Defesa Especial, e cada inimigo te acerta com o lado forte, que você segura com sua Defesa ou Defesa Especial.',
+  'Resumen de la partida en la pausa: cada ataque con su categoría, el daño que lleva hecho y su daño por segundo.':
+    'Resumo da run na pausa: cada golpe com categoria, o dano que já deu e o dano por segundo.',
+  'Las cartas de nivel y de objeto no se pueden elegir durante un momento al aparecer (se ven apagadas), para no pulsar una sin querer.':
+    'As cartas de nível e de item ficam um instante sem poder ser escolhidas ao aparecer (saem apagadas), para não clicar sem querer.',
+  'Moverte, pausar, elegir cartas y manejar los menús con el mando.':
+    'Mover, pausar, escolher cartas e usar os menus com o controle.',
+  'Usar mando': 'Usar controle', 'Con mando': 'Com controle', 'Vibración': 'Vibração',
+  'Maquinación': 'Conspiração'
 });

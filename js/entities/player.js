@@ -38,6 +38,8 @@ G.Player = class Player {
     this.hp = this.maxHp;
     this.baseSpd = st.spd;
     this.baseAtk = st.atk;
+    this.basePa = st.pa != null ? st.pa : st.atk;
+    this.baseSa = st.sa != null ? st.sa : st.atk;
 
     this.dmgMoves = [];        // ataques que hacen daño
     this.bufMoves = [];        // potenciadores
@@ -50,6 +52,8 @@ G.Player = class Player {
 
     this.buffs = {
       atk: { n: 0, t: 0, amount: 0 },
+      patk: { n: 0, t: 0, amount: 0 },
+      satk: { n: 0, t: 0, amount: 0 },
       spd: { n: 0, t: 0, amount: 0 },
       def: { n: 0, t: 0, amount: 0 },
       regen: { n: 0, t: 0, amount: 0 }
@@ -109,7 +113,16 @@ G.Player = class Player {
   cy() { return this.y; }
 
   // ---------------- stats efectivos ----------------
+  static get MONO_K() { return 1.2; }
+  monoType(type) { return this.mon.types.length === 1 && type === this.mon.types[0]; }
   get atk() { return this.baseAtk * this.atkMul * (1 + this.buffs.atk.n * this.buffs.atk.amount); }
+  /** Ataque efectivo de un movimiento: lado físico/especial × STAB monotipo. */
+  atkFor(m) {
+    const cat = m && m.cat;
+    const b = cat === 'physical' ? this.buffs.patk : cat === 'special' ? this.buffs.satk : null;
+    const fitMon = { pa: this.basePa, sa: this.baseSa, atk: this.baseAtk };
+    return this.atk * G.Stats.fit(fitMon, cat) * (b ? 1 + b.n * b.amount : 1) * (m && this.monoType(m.type) ? Player.MONO_K : 1);
+  }
   get spd() {
     const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (this.slowT > 0 ? 0.5 : 1);
     const w = G.Weather.speedFor(this.mon.types);
@@ -132,7 +145,9 @@ G.Player = class Player {
     if (this.hasMove(id) || !G.Moves.BY_ID[id]) return false;
     const bag = this.bagOf(id);
     if (bag.length >= this.capOf(id)) return false;
-    bag.push(G.Moves.instance(id, 1));
+    const inst = G.Moves.instance(id, 1);
+    inst.since = G.Game && G.Game.st ? G.Game.st.time : 0;
+    bag.push(inst);
     return true;
   }
 
@@ -248,9 +263,11 @@ G.Player = class Player {
   /**
    * @param type  tipo del ataque (tabla de tipos y clima); sin tipo, daño tal cual
    * @param pure  daño que no baja con la defensa ni el cuerpo a cuerpo (Arceus)
+   * @param cat   'physical' | 'special': con qué defensa tuya se para
    */
-  hurt(amount, type = null, pure = false) {
+  hurt(amount, type = null, pure = false, cat = null) {
     if (this.invuln > 0 || this.dead) return;
+    if (!pure) amount *= G.Stats.taken(this.mon, cat);
     let eff = null;
     if (type) {
       const k = G.Types.mult(type, this.mon.types);
@@ -267,6 +284,7 @@ G.Player = class Player {
     this.flash = 0.14;
     G.Audio.sfx('hurt');
     G.Camera.kick(0.28);
+    if (!this.remote && G.Pad && G.Pad.rumble) G.Pad.rumble(0.25 + Math.min(0.75, d / this.maxHp * 3), 140);
     G.FX.dmgText(this.x, this.y - this.bodyH - 4, '-' + Math.round(d), eff === 'super' ? '#ff3048' : eff === 'weak' ? '#c9a0a8' : '#ff6b7a', eff === 'super');
     G.FX.burst(this.x, this.y - this.bodyH * 0.5, '#ff5f6d', 6, 90);
     // Banda Focus: aguanta el golpe con 1 de vida (una vez cada 60 s).
@@ -435,6 +453,8 @@ G.Player = class Player {
 
   /** Mira manual: joystick de mira si está desviado; si no, el ratón (PC). */
   applyManualAim() {
+    const pad = G.Pad && G.Pad.aim && G.Pad.aim();
+    if (pad && (pad[0] || pad[1])) { this.aim = Math.atan2(pad[1], pad[0]); return; }
     const t = G.Touch && G.Touch.aimVector && G.Touch.aimVector();
     if (t && (t[0] || t[1])) { this.aim = Math.atan2(t[1], t[0]); return; }
     if (G.Touch && G.Touch.active) return;   // stick de mira en reposo: se queda mirando

@@ -1,6 +1,6 @@
-/* ============ i18n.js — idiomas (español / inglés / portugués de Brasil) ============
+/* ============ i18n.js — idiomas (ES / EN / PT-BR / FR / IT / ZH) ============
  * El juego está escrito en español. Si el idioma no es español, todo texto que
- * se enseña se traduce con el diccionario (lang-en.js o lang-pt.js), sin tener
+ * se enseña se traduce con el diccionario (lang-*.js), sin tener
  * que tocar cada pantalla:
  *   - el DOM (menús, cartas, avisos...) con un MutationObserver,
  *   - el canvas (HUD, avisos, números) envolviendo fillText/strokeText,
@@ -20,15 +20,32 @@
  */
 G.I18n = (() => {
   const KEY = 'ps.lang';
-  const OK = { es: 1, en: 1, pt: 1 };
+  const choices = [
+    ['es', 'Español'], ['pt', 'Português'], ['en', 'English'],
+    ['fr', 'Français'], ['it', 'Italiano'],
+    ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文']
+  ];
+  const OK = Object.fromEntries(choices.map(([id]) => [id, 1]));
+  const ALIAS = { 'pt-BR': 'pt', 'pt-br': 'pt', 'zh-cn': 'zh-Hans', 'zh-CN': 'zh-Hans',
+                  'zh-tw': 'zh-Hant', 'zh-TW': 'zh-Hant', 'zh-hk': 'zh-Hant', 'zh-HK': 'zh-Hant' };
   let saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) { /* nada */ }
+  if (saved && ALIAS[saved]) saved = ALIAS[saved];
   const byPath = /\/en(\/|$)/.test(location.pathname) ? 'en'
-    : /\/pt(\/|$)/.test(location.pathname) ? 'pt' : null;
-  const nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase();
-  const fromNav = nav.startsWith('pt') ? 'pt' : nav.startsWith('es') ? 'es' : 'en';
+    : /\/pt(\/|$)/.test(location.pathname) ? 'pt'
+    : /\/fr(\/|$)/.test(location.pathname) ? 'fr'
+    : /\/it(\/|$)/.test(location.pathname) ? 'it'
+    : /\/zh-tw(\/|$)/.test(location.pathname) || /\/zh-hant(\/|$)/.test(location.pathname) ? 'zh-Hant'
+    : /\/zh(\/|$)/.test(location.pathname) ? 'zh-Hans' : null;
+  const nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase().replace(/_/g, '-');
+  const fromNav = nav.startsWith('pt') ? 'pt'
+    : nav.startsWith('es') ? 'es'
+    : nav.startsWith('fr') ? 'fr'
+    : nav.startsWith('it') ? 'it'
+    : /^zh/.test(nav) ? ((nav.includes('hant') || /zh-(tw|hk|mo)/.test(nav)) ? 'zh-Hant' : 'zh-Hans')
+    : 'en';
   const lang = OK[saved] ? saved : byPath || fromNav;
-  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang === 'zh-Hans' ? 'zh-CN' : lang === 'zh-Hant' ? 'zh-TW' : lang;
 
   const exact = new Map(), exactLow = new Map();
   let patterns = [], frag = null, fragLow = null, fragMap = new Map();
@@ -164,19 +181,20 @@ G.I18n = (() => {
     location.reload();
   }
 
-  /** Par [es, en, pt?]: inglés usa [1]; portugués [2] o traduce [0]. */
+  /** Par [es, en, pt?]: inglés usa [1]; portugués [2] o traduce [0]; los demás, el diccionario. */
   function pick(arr) {
     if (arr == null) return '';
     if (typeof arr === 'string') return t(arr);
     if (lang === 'en') return arr[1] != null ? arr[1] : arr[0];
     if (lang === 'pt') return arr[2] != null ? arr[2] : t(arr[0]);
-    return arr[0];
+    if (lang === 'es') return arr[0];
+    return t(arr[0]);
   }
 
   function locale() {
-    return lang === 'en' ? 'en-GB' : lang === 'pt' ? 'pt-BR' : 'es-ES';
+    return { en: 'en-GB', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' }[lang] || 'es-ES';
   }
 
-  return { lang, add, t, f, set, startDom, walk, pick, locale };
+  return { lang, add, t, f, set, startDom, walk, pick, locale, choices };
 })();
 G.T = G.I18n.t;

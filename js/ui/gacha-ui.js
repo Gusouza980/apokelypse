@@ -184,12 +184,13 @@ G.GachaUI = (() => {
   function fillCmp(el, r) {
     const box = el.querySelector('.pcard-iv');
     if (!box) return;
-    const neu = G.IVs.parse(r.iv) || { hp: 0, atk: 0, spd: 0 };
+    const neu = G.IVs.parse(r.iv) || { hp: 0, atk: 0, spa: 0, spd: 0 };
     // isNewMon: el gacha ya guardó este IV; no uses of() o saldría empate.
     const old = r.isNewMon ? null : G.IVs.of(r.dex);
     const rows = [
       ['Vida', old ? old.hp : null, neu.hp],
       ['Ataque', old ? old.atk : null, neu.atk],
+      ['At. Esp.', old ? old.spa : null, neu.spa],
       ['Velocidad', old ? old.spd : null, neu.spd],
       ['', old ? G.IVs.pct(old) : null, G.IVs.pct(neu), true]
     ];
