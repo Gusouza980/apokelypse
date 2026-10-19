@@ -384,6 +384,8 @@ if (G.I18n.lang === 'en') G.I18n.add({
   // colección
   'Volver': 'Back', 'Todos': 'All', 'Tengo': 'Owned', 'Me faltan': 'Missing', 'Legendaria': 'Legendary', 'Épica': 'Epic', 'Rara': 'Rare',
   'Poco común': 'Uncommon', 'Común': 'Common', 'Ninguno con este filtro.': 'None with this filter.', 'Ataque': 'Attack', 'Vida': 'HP', 'Velocidad': 'Speed',
+  'At. Esp.': 'Sp. Atk.', 'Defensa': 'Defense', 'Def. Esp.': 'Sp. Def.',
+  '{x} físico': '{x} physical', '{x} especial': '{x} special',
   '+15% a los atributos': '+15% to all stats',
   'Empieza con': 'Starts with', 'Es tu compañero': 'It\'s your partner', 'Elegir de compañero{x}': 'Choose as partner{x}', '(shiny)': '(shiny)',
   'Se juega como {x} · Nv. 20': 'Play as {x} · Lv. 20',
@@ -838,6 +840,11 @@ if (G.I18n.lang === 'en') G.I18n.add({
     'Run summary in the pause screen: each move with its category, the damage it has dealt and its damage per second.',
   'Las cartas de nivel y de objeto no se pueden elegir durante un momento al aparecer (se ven apagadas), para no pulsar una sin querer.':
     'Level-up and item cards can’t be picked for a moment after they appear (they look dimmed), so you don’t tap one by accident.',
+  'En la pausa salen tu Defensa y tu Defensa Especial, con el porcentaje que bajan (o suben) el daño físico y especial.':
+    'The pause screen now shows your Defense and Special Defense, with the percent they cut (or raise) physical and special damage.',
+  'Vida, ataque, defensas y velocidad': 'HP, attack, defenses and speed',
+  'Tu compañero tiene Vida, Ataque, Ataque Especial, Defensa, Defensa Especial y Velocidad. La Vida es lo que aguanta: si llega a 0, caes. Los ataques físicos pegan con el Ataque y los especiales con el Ataque Especial. La Defensa y la Defensa Especial bajan un poco el daño que recibes: con 75 (la media) no cambia; con mucha, hasta un 22 % menos; con poca, hasta un 25 % más. La Velocidad es cómo de rápido te mueves por el mapa.':
+    'Your partner has HP, Attack, Special Attack, Defense, Special Defense and Speed. HP is how much they can take: at 0, you fall. Physical moves use Attack and special moves Special Attack. Defense and Special Defense slightly change the damage you take: 75 (the average) does nothing; high defense cuts up to 22%; low defense raises it up to 25%. Speed is how fast you move around the map.',
   'Moverte, pausar, elegir cartas y manejar los menús con el mando.':
     'Move, pause, pick cards and use the menus with the controller.',
   'Usar mando': 'Use controller', 'Con mando': 'With a controller', 'Vibración': 'Rumble'

@@ -928,6 +928,7 @@ body.touch .touch-hint { display: block; }
 .pause-run div { background: rgba(255,255,255,.05); border-radius: 8px; padding: 6px 8px; min-width: 0; }
 .pause-run span { display: block; color: var(--muted); font-size: 10px; letter-spacing: .3px; }
 .pause-run b { font-size: 14px; }
+.pause-run small { display: inline; color: var(--muted); font-size: 10px; letter-spacing: 0; font-weight: 600; }
 .pause-run .stat-cap { color: var(--gold); }
 .pause-run .stat-over, .pause-stats .stat-over { color: var(--muted); font-weight: 700; font-size: 12px; }
 .pause-stats .stat-cap { color: var(--gold); }

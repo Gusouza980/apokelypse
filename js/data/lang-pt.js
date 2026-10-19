@@ -1467,7 +1467,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '¿Reportar la marca de {x} como trampa?': 'Reportar o recorde de {x} como trapaça?',
   'Gracias: la revisaremos': 'Obrigado: vamos analisar',
   'Vida, ataque y velocidad': 'Vida, ataque e velocidade',
+  'Vida, ataque, defensas y velocidad': 'Vida, ataque, defesas e velocidade',
   'Tu compañero tiene tres stats. La Vida es lo que aguanta: si llega a 0, caes. El Ataque multiplica el daño de tus movimientos. La Velocidad es cómo de rápido te mueves por el mapa.': 'Seu parceiro tem três stats. A Vida é o que ele aguenta: se chegar a 0, você cai. O Ataque multiplica o dano dos seus movimentos. A Velocidade é o quão rápido você se move pelo mapa.',
+  'Tu compañero tiene Vida, Ataque, Ataque Especial, Defensa, Defensa Especial y Velocidad. La Vida es lo que aguanta: si llega a 0, caes. Los ataques físicos pegan con el Ataque y los especiales con el Ataque Especial. La Defensa y la Defensa Especial bajan un poco el daño que recibes: con 75 (la media) no cambia; con mucha, hasta un 22 % menos; con poca, hasta un 25 % más. La Velocidad es cómo de rápido te mueves por el mapa.':
+    'Seu parceiro tem Vida, Ataque, Ataque Especial, Defesa, Defesa Especial e Velocidade. A Vida é o que ele aguenta: se chegar a 0, você cai. Golpes físicos usam Ataque e especiais usam Ataque Especial. Defesa e Defesa Especial mudam um pouco o dano que você toma: com 75 (a média) não muda; com muita, até 22 % a menos; com pouca, até 25 % a mais. A Velocidade é o quão rápido você se move pelo mapa.',
   'IVs': 'IVs',
   'Cada copia tiene IVs de Vida, Ataque y Velocidad, de 0 a 31. El 0 vale el 70 % del stat y el 31, el 135 %. Salen al conseguir el Pokémon (gacha, starter o salvaje).': 'Cada cópia tem IVs de Vida, Ataque e Velocidade, de 0 a 31. O 0 vale 70 % do stat e o 31, 135 %. Saem ao conseguir o Pokémon (gacha, starter ou selvagem).',
   'Si te sale repetido en el gacha puedes Conservar esa copia si los IVs te gustan más. Si cierras, te quedas con la que ya tenías y ganas Pokémonedas.': 'Se sair repetido no gacha, você pode Manter essa cópia se gostar mais dos IVs. Se fechar, fica com a que já tinha e ganha Pokémoedas.',
@@ -1711,6 +1714,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Resumo da run na pausa: cada golpe com categoria, o dano que já deu e o dano por segundo.',
   'Las cartas de nivel y de objeto no se pueden elegir durante un momento al aparecer (se ven apagadas), para no pulsar una sin querer.':
     'As cartas de nível e de item ficam um instante sem poder ser escolhidas ao aparecer (saem apagadas), para não clicar sem querer.',
+  'En la pausa salen tu Defensa y tu Defensa Especial, con el porcentaje que bajan (o suben) el daño físico y especial.':
+    'Na pausa aparecem sua Defesa e Defesa Especial, com o percentual que baixam (ou aumentam) o dano físico e especial.',
   'Moverte, pausar, elegir cartas y manejar los menús con el mando.':
     'Mover, pausar, escolher cartas e usar os menus com o controle.',
   'Usar mando': 'Usar controle', 'Con mando': 'Com controle', 'Vibración': 'Vibração',

@@ -478,11 +478,16 @@ G.RunUI = (() => {
     const MAG0 = 78;
     const spdB = pl.spdMul * (1 + pl.buffs.spd.n * pl.buffs.spd.amount);
     const rawR = pl.reductionRaw, capR = pl.reduction;
+    const mon = pl.mon || {};
+    const fis = 1 - G.Stats.taken(mon, 'physical'), esp = 1 - G.Stats.taken(mon, 'special');
+    const guardPct = v => (v >= 0 ? '−' : '+') + Math.round(Math.abs(v) * 100) + ' %';
     const cells = [
       ['Vida', `<b>${Math.round(pl.hp)} / ${Math.round(pl.maxHp)}</b>`],
       ['Regeneración', `<b>${pl.regen.toFixed(1)}/s</b>`],
       ['Ataque', `<b>×${pl.atkFor({ cat: 'physical' }).toFixed(2)}</b>`],
       ['At. Esp.', `<b>×${pl.atkFor({ cat: 'special' }).toFixed(2)}</b>`],
+      ['Defensa', `<b>${mon.df || 75}</b> <small class="stat-over">${guardPct(fis)} físico</small>`],
+      ['Def. Esp.', `<b>${mon.sd || 75}</b> <small class="stat-over">${guardPct(esp)} especial</small>`],
       ['Daño', `<b>${signedPct(pl.atk / pl.baseAtk - 1)}</b>`],
       ['Velocidad', `<b>${signedPct(spdB - 1)}</b>`],
       ['Recarga', `<b>${signedPct(pl.cdMul - 1)}</b>`],

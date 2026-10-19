@@ -147,7 +147,22 @@
      'En montant de niveau tu peux passer les cartes et ne prendre aucune amélioration.',
      'Al passaggio di livello puoi saltare le carte e non prendere alcun potenziamento.',
      '升级时可以跳过卡牌，不拿任何强化。',
-     '升級時可以跳過卡牌，不拿任何強化。']
+     '升級時可以跳過卡牌，不拿任何強化。'],
+    ['En la pausa salen tu Defensa y tu Defensa Especial, con el porcentaje que bajan (o suben) el daño físico y especial.',
+     'L’écran pause affiche ta Défense et ta Défense Spéciale, avec le pourcentage de dégâts physiques et spéciaux qu’elles baissent (ou augmentent).',
+     'Nella pausa compaiono Difesa e Difesa Speciale, con la percentuale di danni fisici e speciali che riducono (o aumentano).',
+     '暂停界面会显示防御和特防，以及它们降低（或提高）物理和特殊伤害的百分比。',
+     '暫停畫面會顯示防禦和特防，以及它們降低（或提高）物理與特殊傷害的百分比。'],
+    ['Vida, ataque, defensas y velocidad',
+     'PV, attaque, défenses et vitesse',
+     'PS, attacco, difese e velocità',
+     '生命、攻击、防御和速度',
+     '生命、攻擊、防禦和速度'],
+    ['Tu compañero tiene Vida, Ataque, Ataque Especial, Defensa, Defensa Especial y Velocidad. La Vida es lo que aguanta: si llega a 0, caes. Los ataques físicos pegan con el Ataque y los especiales con el Ataque Especial. La Defensa y la Defensa Especial bajan un poco el daño que recibes: con 75 (la media) no cambia; con mucha, hasta un 22 % menos; con poca, hasta un 25 % más. La Velocidad es cómo de rápido te mueves por el mapa.',
+     'Ton partenaire a des PV, une Attaque, une Attaque Spéciale, une Défense, une Défense Spéciale et une Vitesse. Les PV, c’est ce qu’il encaisse : à 0, tu tombes. Les attaques physiques utilisent l’Attaque, les spéciales l’Attaque Spéciale. Défense et Défense Spéciale changent un peu les dégâts subis : 75 (la moyenne) ne change rien ; élevée, jusqu’à 22 % de moins ; faible, jusqu’à 25 % de plus. La Vitesse, c’est ta vitesse de déplacement.',
+     'Il partner ha PS, Attacco, Attacco Speciale, Difesa, Difesa Speciale e Velocità. I PS sono quanto resiste: a 0 cadi. Le mosse fisiche usano l’Attacco, le speciali l’Attacco Speciale. Difesa e Difesa Speciale cambiano un po’ i danni subiti: 75 (la media) non cambia nulla; alta, fino al 22 % in meno; bassa, fino al 25 % in più. La Velocità è quanto ti muovi in mappa.',
+     '搭档拥有生命、攻击、特攻、防御、特防和速度。生命归零即倒下。物理招式使用攻击，特殊招式使用特攻。防御和特防会略微改变所受伤害：75（平均值）无变化；很高最多少受 22%；很低最多多受 25%。速度决定你在地图上的移动快慢。',
+     '搭檔擁有生命、攻擊、特攻、防禦、特防和速度。生命歸零即倒下。物理招式使用攻擊，特殊招式使用特攻。防禦和特防會略微改變所受傷害：75（平均值）無變化；很高最多少受 22%；很低最多多受 25%。速度決定你在地圖上的移動快慢。']
   ];
   languages.forEach((lang, i) => {
     if (G.I18n.lang === lang) G.I18n.add(Object.fromEntries(rows.map(r => [r[0], r[i + 1]])));

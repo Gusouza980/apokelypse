@@ -51,7 +51,9 @@ G.CHANGELOG = [
     ['Resumen de la partida en la pausa: cada ataque con su categoría, el daño que lleva hecho y su daño por segundo.',
      'Run summary in the pause screen: each move with its category, the damage it has dealt and its damage per second.'],
     ['Las cartas de nivel y de objeto no se pueden elegir durante un momento al aparecer (se ven apagadas), para no pulsar una sin querer.',
-     'Level-up and item cards can’t be picked for a moment after they appear (they look dimmed), so you don’t tap one by accident.']
+     'Level-up and item cards can’t be picked for a moment after they appear (they look dimmed), so you don’t tap one by accident.'],
+    ['En la pausa salen tu Defensa y tu Defensa Especial, con el porcentaje que bajan (o suben) el daño físico y especial.',
+     'The pause screen now shows your Defense and Special Defense, with the percent they cut (or raise) physical and special damage.']
   ], fix: [
     ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
      'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']

@@ -13,10 +13,10 @@ G.WIKI = {
   ],
   body: {
     poke: [
-      { h: ['Vida, ataque y velocidad', 'HP, attack and speed'],
+      { h: ['Vida, ataque, defensas y velocidad', 'HP, attack, defenses and speed'],
         p: [
-          ['Tu compañero tiene tres stats. La Vida es lo que aguanta: si llega a 0, caes. El Ataque multiplica el daño de tus movimientos. La Velocidad es cómo de rápido te mueves por el mapa.',
-           'Your partner has three stats. HP is how much they can take: at 0, you fall. Attack multiplies your moves’ damage. Speed is how fast you move around the map.']
+          ['Tu compañero tiene Vida, Ataque, Ataque Especial, Defensa, Defensa Especial y Velocidad. La Vida es lo que aguanta: si llega a 0, caes. Los ataques físicos pegan con el Ataque y los especiales con el Ataque Especial. La Defensa y la Defensa Especial bajan un poco el daño que recibes: con 75 (la media) no cambia; con mucha, hasta un 22 % menos; con poca, hasta un 25 % más. La Velocidad es cómo de rápido te mueves por el mapa.',
+           'Your partner has HP, Attack, Special Attack, Defense, Special Defense and Speed. HP is how much they can take: at 0, you fall. Physical moves use Attack and special moves Special Attack. Defense and Special Defense slightly change the damage you take: 75 (the average) does nothing; high defense cuts up to 22%; low defense raises it up to 25%. Speed is how fast you move around the map.']
         ] },
       { h: ['IVs', 'IVs'],
         p: [
