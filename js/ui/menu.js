@@ -43,6 +43,7 @@ G.MenuUI = (() => {
     $('menu-partner').classList.toggle('shiny', shiny);
     $('menu-partner-name').innerHTML = mon.name + (shiny ? ' ' + G.Icons.html('shiny', 24) : '');
     $('menu-partner-info').innerHTML = G.UI.typeChips(mon.types) + ' ' + G.UI.stars(G.Evo ? G.Evo.gachaRarity(mon) : mon.rarity);
+    if (G.Traits) G.Traits.mountSlot($('menu-partner-traits'), mon.dex);
     // Normal / shiny a mano, aquí mismo (en el móvil no se encontraba en la ficha).
     const seg = $('menu-shiny');
     seg.classList.toggle('hidden', !G.DB.ownsShiny(mon.dex));
@@ -204,6 +205,7 @@ G.MenuUI = (() => {
         <h3>${own ? p.name : '???'}</h3>
         <div style="color:${G.Gacha.RARITY_COLOR[rare]}">${G.UI.stars(rare, 24)} ${G.Gacha.RARITY_NAME[rare]}</div>
         <div style="margin:6px 0">${own ? G.UI.typeChips(p.types) : ''}</div>
+        ${own ? '<div id="dex-traits" class="trait-slots"></div>' : ''}
       </div>
       ${own ? `
         ${viewShiny ? `<p class="shiny-bonus">${G.Icons.html('shiny', 14)} +15% a los atributos</p>` : ''}
@@ -227,6 +229,7 @@ G.MenuUI = (() => {
     $('dex-big').style.setProperty('--stage-c', !own ? '#5b83d6' : viewShiny ? '#9ae6ff' : G.U.TYPE_COLOR[p.types[0]]);
     $('dex-big').classList.toggle('shiny', own && viewShiny);
     G.UI.sprite($('dex-big'), dex, { lively: own, spin: own, silhouette: !own, scale: 3, hero: true, shiny: own && viewShiny });
+    if (own && G.Traits) G.Traits.mountSlot($('dex-traits'), dex);
     box.querySelectorAll('.seg button').forEach(b => {
       b.onclick = () => { viewShiny = b.dataset.v === '1'; showDetail(dex); };
     });

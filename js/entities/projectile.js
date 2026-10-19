@@ -68,9 +68,11 @@ G.Projectiles = (() => {
         }
       }
 
-      // Teledirigido: curva la velocidad hacia el enemigo más cercano.
+      // Teledirigido: se pega a un objetivo y, si cae, busca otro.
       if (p.homing > 0 && p.friendly) {
-        const tg = nearest(enemies, p.x, p.y, 340);
+        const hunt = huntList(enemies, p.owner || player);
+        if (!p.target || p.target.dead || p.target.eliminated) p.target = nearest(hunt, p.x, p.y, 340);
+        const tg = p.target;
         if (tg) {
           const [dx, dy] = G.U.norm(tg.x - p.x, tg.cy() - p.y);
           const sp = Math.hypot(p.vx, p.vy);
@@ -92,11 +94,22 @@ G.Projectiles = (() => {
     }
   }
 
+  function huntList(enemies, owner) {
+    if (!G.Coop || !G.Coop.pvpArena || !G.Coop.players) return enemies;
+    const extra = [];
+    for (const p of G.Coop.players()) {
+      if (p === owner || p.dead || p.eliminated) continue;
+      extra.push(p);
+    }
+    return extra.length ? enemies.concat(extra) : enemies;
+  }
+
   function nearest(enemies, x, y, maxDist) {
     let best = null, bd = maxDist * maxDist;
     for (const e of enemies) {
-      if (e.dead) continue;
-      const d = G.U.dist2(x, y, e.x, e.cy());
+      if (e.dead || e.eliminated) continue;
+      const cy = e.cy ? e.cy() : e.y;
+      const d = G.U.dist2(x, y, e.x, cy);
       if (d < bd) { bd = d; best = e; }
     }
     return best;

@@ -67,6 +67,12 @@ G.Player = class Player {
     this.banBonus = perks.bans || 0;
     this.banTok = 0;           // vetos extra soltados por jefes
     this.critChance = perks.crit || 0;       // probabilidad de golpe crítico (Mejoras)
+    this.traitAtkType = {};
+    this.traitDefType = {};
+    this.traitHoming = 0;
+    this.traitReflect = 0;
+    this.traitShotSlow = 0;
+    this.traitTokens = 0;
     this.banned = new Set();                 // (ya no se elige en Mejoras; se deja vacío)
     this.coins = 0;            // monedas recogidas en esta run
     this.t1 = 0; this.t10 = 0; // tickets del gacha recogidos en esta run
@@ -250,6 +256,7 @@ G.Player = class Player {
       const k = G.Types.mult(type, this.mon.types);
       eff = G.Types.label(k);
       amount *= k * G.Weather.mult(type);
+      if (this.traitDefType && this.traitDefType[type]) amount *= (1 - this.traitDefType[type]);
     }
     // Con un ataque cuerpo a cuerpo activo se recibe un 25 % menos: hay que
     // estar encima de los enemigos para pegar (iban muy por detrás).

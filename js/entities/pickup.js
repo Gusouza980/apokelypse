@@ -85,7 +85,8 @@ G.Pickups = (() => {
       push(orb('magnet', x - 24, y, 0));
       // Ticket ×10: 1 de cada 5 un jefe; 1 de cada 12 el legendario de la grieta.
       if (Math.random() < (legend ? LEGEND_T10 : BOSS_T10) * (G.Tiers ? G.Tiers.ticketMul() : 1)) push(orb('ticket10', x, y - 20, 1));
-      if (Math.random() < (legend ? 1 / 4 : 1 / 6)) push(orb(Math.random() < 0.5 ? 'rrTok' : 'banTok', x, y - 28, 1));
+      const tokExtra = (G.Game && G.Game.player && G.Game.player.traitTokens) || 0;
+      if (Math.random() < (legend ? 1 / 4 : 1 / 6) + tokExtra) push(orb(Math.random() < 0.5 ? 'rrTok' : 'banTok', x, y - 28, 1));
       return;
     }
     push(orb(value >= 20 ? 'xpBig' : 'xp', x, y, value));

@@ -25,6 +25,13 @@ G.WIKI = {
           ['Si te sale repetido en el gacha puedes Conservar esa copia si los IVs te gustan más. Si cierras, te quedas con la que ya tenías y ganas Pokémonedas.',
            'If you pull a duplicate in the gacha you can Keep that copy if you like the IVs better. If you close, you keep the one you already had and you get PokéCoins.']
         ] },
+      { h: ['Traits', 'Traits'],
+        p: [
+          ['Al salir en el gacha, un Pokémon tiene un 30 % de traer una Trait: una pasiva de esa especie (no de esa copia). Hay cinco rarezas; las legendarias son muy raras (unas 1 de cada 333 tiradas). El starter y los shiny salvajes no traen Trait.',
+           'When a Pokémon comes out of the gacha, it has a 30% chance of bringing a Trait: a passive for that species (not that copy). There are five rarities; legendaries are very rare (about 1 in 333 pulls). The starter and wild shinies do not roll a Trait.'],
+          ['Las coleccionas por especie y eliges una (o Ninguna) en la ficha del compañero. Si te sale una que ya tenías, el Pokémon sigue el flujo normal y la Trait no entra de nuevo. Si el hueco está vacío, una Trait nueva se equipa sola.',
+           'You collect them per species and pick one (or None) on the partner card. If you roll one you already have, the Pokémon still follows the usual flow and the Trait is not granted again. If the slot is empty, a new Trait auto-equips.']
+        ] },
       { h: ['Evolución', 'Evolution'],
         p: [
           ['En la partida siempre sales con la forma inicial. Las líneas de 3 evoluciones cambian al nivel 15 y al 40; las de 2, al nivel 20. Al evolucionar, esa forma entra en tu colección.',
@@ -107,7 +114,9 @@ G.WIKI = {
       { h: ['Repetidos e IVs', 'Duplicates and IVs'],
         p: [
           ['Si ya lo tienes, ganas Pokémonedas según la rareza: 8, 15, 30, 60 o 150. Un shiny repetido da el triple. También ves tus IVs y los de la tirada: Conservar se queda con la copia nueva.',
-           'If you already have it, you get PokéCoins by rarity: 8, 15, 30, 60 or 150. A duplicate shiny pays triple. You also see your IVs and the pull’s: Keep takes the new copy.']
+           'If you already have it, you get PokéCoins by rarity: 8, 15, 30, 60 or 150. A duplicate shiny pays triple. You also see your IVs and the pull’s: Keep takes the new copy.'],
+          ['Un 30 % de las tiradas trae una Trait. La carta muestra el nombre y la rareza; al pasar por encima ves qué hace. Si ya la tenías en esa especie, sale “Ya lo tienes” y no se guarda otra vez.',
+           '30% of pulls bring a Trait. The card shows the name and rarity; hover to see what it does. If you already had it on that species, it shows “Already owned” and is not saved again.']
         ] },
       { h: ['Shiny del gacha', 'Gacha shinies'],
         p: [

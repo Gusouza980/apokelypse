@@ -92,7 +92,21 @@ G.Combat = (() => {
   }
 
   /** Tabla de tipos × clima para un ataque de tipo `type` contra `e`. */
-  function typeK(type, e) { return G.Types.mult(type, e.types || (e.mon && e.mon.types) || ['normal']) * G.Weather.mult(type); }
+  function typeK(type, e, pl) {
+    let k = G.Types.mult(type, e.types || (e.mon && e.mon.types) || ['normal']) * G.Weather.mult(type);
+    if (pl && type && pl.traitAtkType && pl.traitAtkType[type]) k *= (1 + pl.traitAtkType[type]);
+    return k;
+  }
+
+  function shotHome(pl, m) { return Math.max(m.homing || 0, (pl && pl.traitHoming) || 0); }
+
+  function bounce(pl, dmg, src) {
+    const k = pl && pl.traitReflect;
+    if (!k || ghost || !src || src.dead) return;
+    const back = Math.max(1, dmg * k);
+    if (src.uid) { src.hurt(back); return; }
+    if (src.hurt) src.hurt(back, '#ffe14d', src.x - pl.x, src.y - pl.y, 40);
+  }
 
   /** Enemigos (y rivales en la arena PvP) en un círculo. */
   function foes(pl, x, y, r) {
@@ -126,7 +140,7 @@ G.Combat = (() => {
         x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
         vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed,
         dmg: m.dmg * pl.atk, r: sz(pl, m), life: m.life,
-        pierce: m.pierce | 0, color: col, homing: m.homing || 0,
+        pierce: m.pierce | 0, color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl
       }, payload(m)));
     }
@@ -144,7 +158,7 @@ G.Combat = (() => {
         x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
         vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed,
         dmg: m.dmg * pl.atk, r: sz(pl, m), life: m.life,
-        pierce: m.pierce | 0, color: col, homing: m.homing || 0,
+        pierce: m.pierce | 0, color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl
       }, payload(m)));
     }
@@ -590,7 +604,7 @@ G.Combat = (() => {
   function hit(pl, e, dmg, col, dx, dy, knock, m) {
     if (e.uid) {
       if (ghost) return;
-      const k = typeK(m && m.type, e);
+      const k = typeK(m && m.type, e, pl);
       const crit = isCrit(pl);
       dmg *= k * (crit ? CRIT_MUL : 1);
       G.Coop.strikePlayer(e, dmg, m && m.type);
@@ -598,7 +612,7 @@ G.Combat = (() => {
       pl.dmgDealt += dmg;
       return;
     }
-    const k = typeK(m.type, e);
+    const k = typeK(m.type, e, pl);
     const crit = isCrit(pl);
     dmg *= k * (crit ? CRIT_MUL : 1);
     e.hurt(dmg, col, dx, dy, knock, crit ? 'crit' : G.Types.label(G.Types.mult(m.type, e.types)));
@@ -634,7 +648,9 @@ G.Combat = (() => {
           continue;
         }
         if (G.U.dist2(p.x, p.y, pl.x, pl.y) < (p.r + pl.r) * (p.r + pl.r)) {
+          const was = pl.invuln;
           pl.hurt(p.dmg, p.mtype);
+          if (was <= 0) bounce(pl, p.dmg, p.owner);
           G.FX.burst(p.x, p.y - G.LIFT, p.color, 7, 110);
           projectiles.splice(i, 1);
         }
@@ -707,7 +723,7 @@ G.Combat = (() => {
         }
 
         const crit = isCrit(pl);
-        const k = (p.mtype ? typeK(p.mtype, e) : 1) * (crit ? CRIT_MUL : 1);
+        const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * (crit ? CRIT_MUL : 1);
         if (e.uid) G.Coop.strikePlayer(e, p.dmg * k, p.mtype);
         else e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), p.knock,
                crit ? 'crit' : p.mtype ? G.Types.label(G.Types.mult(p.mtype, e.types)) : null);
@@ -736,7 +752,9 @@ G.Combat = (() => {
       if (e.touchCd > 0 || e.behavior === 'thief') continue;
       e.touchCd = 0.55;
       e.strike(pl);
+      const was = pl.invuln;
       pl.hurt(e.dmg, e.atkType);
+      if (was <= 0) bounce(pl, e.dmg, e);
       if (pl.hasItem('rockyhelmet')) e.hurt(15 + pl.level * 4, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80);
       const [nx, ny] = G.U.norm(e.x - pl.x, e.y - pl.y);
       e.kx += nx * 150; e.ky += ny * 150;

@@ -83,6 +83,8 @@ G.DB = (() => {
       pupg: {},               // dex -> { id -> nivel }: mejoras de cada Pokémon
       pupgGen: {},            // dex -> n: generación del redistribuir (el mayor gana el saco entero)
       prespec: {},            // dex -> true: ya usó el redistribuir gratis de ese Pokémon
+      ptraitOwn: {},          // dex raíz -> { id de Trait: true }
+      ptraitSel: {},          // dex raíz -> [id|null, …] huecos equipados
       tupg: {},               // id -> nivel: mejoras del entrenador (todas las runs)
       tickets: { t1: 0, t10: 0 },   // tickets del gacha (x1 y x10)
       pity: {},               // generación del banner -> tiradas sin ★5
@@ -192,6 +194,8 @@ G.DB = (() => {
       bag[r] = [...new Set(a.concat(b))].slice(0, 3);
     });
     fold(s.prespec, (bag, r, d) => { if (bag[d]) bag[r] = true; });
+    fold(s.ptraitOwn, (bag, r, d) => { bag[r] = Object.assign({}, bag[d] || {}, bag[r] || {}); });
+    fold(s.ptraitSel, (bag, r, d) => { if (!Array.isArray(bag[r]) || !bag[r][0]) bag[r] = bag[d]; });
   }
 
   /**
@@ -270,6 +274,29 @@ G.DB = (() => {
         }
       }
     }
+    if (s.ptraitOwn && typeof s.ptraitOwn === 'object') {
+      for (const d of Object.keys(s.ptraitOwn)) {
+        const bag = s.ptraitOwn[d];
+        if (!bag || typeof bag !== 'object' || (G.DEX_BY && !G.DEX_BY[d])) { delete s.ptraitOwn[d]; continue; }
+        for (const id of Object.keys(bag)) {
+          if (G.Traits && !G.Traits.parse(id)) delete bag[id];
+          else bag[id] = true;
+        }
+      }
+    } else s.ptraitOwn = {};
+    if (s.ptraitSel && typeof s.ptraitSel === 'object') {
+      const nSlots = G.Traits ? G.Traits.slotsOf() : 1;
+      for (const d of Object.keys(s.ptraitSel)) {
+        const own = s.ptraitOwn[d] || {};
+        const raw = Array.isArray(s.ptraitSel[d]) ? s.ptraitSel[d] : [];
+        const a = [];
+        for (let i = 0; i < nSlots; i++) {
+          const id = raw[i];
+          a[i] = (typeof id === 'string' && own[id] && (!G.Traits || G.Traits.parse(id))) ? id : null;
+        }
+        s.ptraitSel[d] = a;
+      }
+    } else s.ptraitSel = {};
     s.watchOk = s.watchOk !== false;
   }
 
@@ -482,6 +509,10 @@ G.DB = (() => {
     else if (newT) r.tupg = Object.assign({}, newer.tupg || {});
     else if (oldT) r.tupg = Object.assign({}, older.tupg || {});
     else r.tupg = maxTupg(newer.tupg, older.tupg);
+    r.ptraitOwn = r.ptraitOwn || {};
+    for (const d in older.ptraitOwn || {}) {
+      r.ptraitOwn[d] = Object.assign({}, older.ptraitOwn[d], r.ptraitOwn[d]);
+    }
     // Lo conseguido nunca se pierde: unión de legendarios, arenas, objetos, logros...
     for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach']) {
       r[coll] = r[coll] || {};
@@ -1093,6 +1124,40 @@ G.DB = (() => {
     return save.pupg[d] || (save.pupg[d] = {});
   }
 
+  function traitRoot(dex) { return G.Evo ? G.Evo.rootOf(+dex) : +dex; }
+
+  /** Traits coleccionadas de una especie: { id -> true }. */
+  function traitsOwn(dex) {
+    if (!save) return {};
+    save.ptraitOwn = save.ptraitOwn || {};
+    const d = traitRoot(dex);
+    return save.ptraitOwn[d] || (save.ptraitOwn[d] = {});
+  }
+
+  /** Huecos de Trait equipados (hoy 1). */
+  function traitsSel(dex) {
+    if (!save) return [null];
+    save.ptraitSel = save.ptraitSel || {};
+    const d = traitRoot(dex);
+    const n = G.Traits ? G.Traits.slotsOf(d) : 1;
+    let a = save.ptraitSel[d];
+    if (!Array.isArray(a)) a = [];
+    const own = traitsOwn(d);
+    a = a.slice(0, n);
+    while (a.length < n) a.push(null);
+    for (let i = 0; i < n; i++) {
+      if (a[i] && (!own[a[i]] || (G.Traits && !G.Traits.parse(a[i])))) a[i] = null;
+    }
+    save.ptraitSel[d] = a;
+    return a;
+  }
+
+  function setTraitSlot(dex, i, id) {
+    const sel = traitsSel(dex);
+    if (i < 0 || i >= sel.length) return;
+    sel[i] = (id && traitsOwn(dex)[id]) ? id : null;
+  }
+
   /** Mejoras del entrenador: { id -> nivel }. */
   function trainerOf() {
     if (!save) return {};
@@ -1111,6 +1176,7 @@ G.DB = (() => {
   return {
     ready, register, login, loginWithGoogle, playAsGuest, logout, commit, deleteAccount, flush: pushNow,
     owns, grant, ownsShiny, grantShiny, merge, setName, upgradesOf, trainerOf,
+    traitsOwn, traitsSel, setTraitSlot,
     onSync(fn) { listeners.add(fn); },
     onLeave(fn) { leaveHooks.push(fn); },
     /** Acceso de bajo nivel para los módulos de red (sólo en modo nube). */

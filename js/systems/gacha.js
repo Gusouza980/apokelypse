@@ -131,7 +131,18 @@ G.Gacha = (() => {
         else refund = REFUND[rarity];
       }
       save.coins += refund;
-      out.push({ dex: mon.dex, rarity, shiny, isNew, isNewMon, refund, iv });
+      let trait = null, traitDup = false;
+      if (G.Traits) {
+        const rolled = G.Traits.roll();
+        if (rolled) {
+          trait = rolled.id;
+          const root = G.Evo ? G.Evo.rootOf(mon.dex) : mon.dex;
+          const bag = (save.ptraitOwn || {})[root] || {};
+          traitDup = !!bag[trait];
+          if (!traitDup) G.Traits.grant(save, mon.dex, trait);
+        }
+      }
+      out.push({ dex: mon.dex, rarity, shiny, isNew, isNewMon, refund, iv, trait, traitDup });
     }
     save.stats.pulls = (save.stats.pulls || 0) + n;
     return out;

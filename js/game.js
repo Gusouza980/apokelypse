@@ -134,6 +134,7 @@ G.Game = (() => {
       const pool = G.Moves.poolFor(mon).filter(id => !pl.hasMove(id) && G.Moves.BY_ID[id].kind !== 'buff');
       if (pool.length) pl.addMove(G.U.pick(pool));
     }
+    if (G.Traits) G.Traits.apply(pl, G.DB.traitsSel(mon.dex));
     pl.snapshotLoad();
     const startCoins = (G.Trainer.run && G.Trainer.run.startCoins) || 0;
     if (startCoins) {

@@ -557,14 +557,15 @@
 
     /** Disparo normal de enemigo (uno, o varios en abanico). */
     shoot(ax, ay, spread = 0, n = 1, k = 1) {
-      const sp = 190 * (G.Tiers ? G.Tiers.shotSpdMul() : 1), type = this.atkType;
+      const slow = (G.Game && G.Game.player && G.Game.player.traitShotSlow) || 0;
+      const sp = 190 * (G.Tiers ? G.Tiers.shotSpdMul() : 1) * (1 - slow), type = this.atkType;
       const base = Math.atan2(ay, ax);
       for (let i = 0; i < n; i++) {
         const a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
         const shot = G.Projectiles.spawn({
           x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
           dmg: this.shotDmg() * k, r: 7, life: 2.4, friendly: false, color: '#ff7a9e', mtype: type,
-          vis: G.VFX.forType(type)
+          vis: G.VFX.forType(type), owner: this
         });
         if (G.Coop.isHost) G.Coop.enemyShot(shot, type);
         if (G.Watch && G.Watch.hosting) G.Watch.note(['es', Math.round(shot.x), Math.round(shot.y), Math.round(shot.vx), Math.round(shot.vy), Math.round(shot.dmg * 100) / 100, shot.r, shot.life, type]);

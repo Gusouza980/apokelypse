@@ -163,11 +163,14 @@ G.GachaUI = (() => {
       ? `<span class="new">${r.shiny ? '¡SHINY NUEVO!' : '¡NUEVO!'}</span>`
       : `Repetido · <span class="coin"></span> +${r.refund}`;
     const keep = r.isNewMon ? '' : `<button type="button" class="btn small pcard-keep">Conservar</button>`;
+    const trait = r.trait && G.Traits ? G.Traits.chipHtml(r.trait, r.traitDup) : '';
     c.insertAdjacentHTML('beforeend',
       `<b>${r.shiny ? G.Icons.html('shiny', 12) + ' ' : ''}${mon.name}</b>
+       ${trait}
        <div class="tag">${tag}</div>
        <div class="pcard-iv"></div>
        ${keep}`);
+    if (trait) G.Traits.bindChip(c);
     fillCmp(c, r);
     return c;
   }

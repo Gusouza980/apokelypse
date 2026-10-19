@@ -1,0 +1,209 @@
+/* ============ traits.js — passivas por Pokémon (gacha + un hueco) ============
+ * Cada especie colecciona Traits al salir en el gacha (30 %). Antes de la
+ * run eliges cuál lleva (un hueco; slotsOf queda listo para más).
+ */
+G.Traits = (() => {
+  const CHANCE = 0.30;
+  const RARITY = ['Común', 'Inusual', 'Raro', 'Épico', 'Legendario'];
+  const RARITY_W = [58, 26, 12, 4, 1];
+  const TYPES = () => Object.keys(G.U.TYPE_NAME);
+
+  /** vals[r] = número crudo (0.04 = +4 %; hp y slots en unidades). */
+  const FAM = [
+    { id: 'hp',       min: 0, vals: [6, 10, 16, 24, 36],           name: 'Emblema Vital {x}',                    desc: '+{x} de vida.' },
+    { id: 'atk',      min: 0, vals: [0.04, 0.06, 0.09, 0.13, 0.20], name: 'Emblema del Puño {x}',                 desc: '+{x}% de daño.' },
+    { id: 'spd',      min: 0, vals: [0.03, 0.05, 0.07, 0.10, 0.15], name: 'Emblema del Corredor {x}',             desc: '+{x}% de velocidad.' },
+    { id: 'typeAtk',  min: 0, type: 1, vals: [0.08, 0.12, 0.16, 0.22, 0.32], name: 'Emblema del {x} {x}',         desc: '+{x}% de daño de tipo {x}.' },
+    { id: 'typeDef',  min: 0, type: 1, vals: [0.08, 0.12, 0.16, 0.22, 0.32], name: 'Emblema frente al {x} {x}',   desc: '-{x}% de daño recibido de tipo {x}.' },
+    { id: 'cdr',      min: 1, vals: [null, 0.04, 0.06, 0.09, 0.14], name: 'Emblema de los Reflejos {x}',          desc: '-{x}% de recarga.' },
+    { id: 'area',     min: 1, vals: [null, 0.06, 0.10, 0.15, 0.22], name: 'Emblema de la Onda {x}',               desc: '+{x}% de área de ataque.' },
+    { id: 'xp',       min: 2, vals: [null, null, 0.10, 0.15, 0.22], name: 'Emblema del Aprendiz {x}',             desc: '+{x}% de experiencia.' },
+    { id: 'coins',    min: 2, vals: [null, null, 0.10, 0.15, 0.22], name: 'Emblema de la Fortuna {x}',            desc: '+{x}% de Pokémonedas.' },
+    { id: 'dr',       min: 2, vals: [null, null, 0.04, 0.06, 0.10], name: 'Emblema de la Coraza {x}',             desc: '+{x}% de reducción de daño.' },
+    { id: 'shotSlow', min: 2, vals: [null, null, 0.08, 0.12, 0.18], name: 'Emblema del Lodo {x}',                 desc: '-{x}% de velocidad de los proyectiles enemigos.' },
+    { id: 'tickets',  min: 3, vals: [null, null, null, 0.12, 0.20], name: 'Emblema del Ticket {x}',               desc: '+{x}% de tickets.' },
+    { id: 'tokens',   min: 3, vals: [null, null, null, 0.08, 0.12], name: 'Emblema del Sorteo {x}',               desc: '+{x}% de tokens de cambio y veto.' },
+    { id: 'double',   min: 3, vals: [null, null, null, 0.05, 0.10], name: 'Emblema Doble {x}',                    desc: '+{x}% de elegir dos cartas.' },
+    { id: 'crit',     min: 3, vals: [null, null, null, 0.04, 0.08], name: 'Emblema Crítico {x}',                  desc: '+{x}% de críticos.' },
+    { id: 'slotDmg',  min: 4, vals: [null, null, null, null, 1],    name: 'Emblema del Arsenal {x}',              desc: '+1 hueco de ataque.' },
+    { id: 'slotBuf',  min: 4, vals: [null, null, null, null, 1],    name: 'Emblema del Aura {x}',                 desc: '+1 hueco de potenciador.' },
+    { id: 'slotStat', min: 4, vals: [null, null, null, null, 1],    name: 'Emblema del Saco {x}',                 desc: '+1 hueco de mejora.' },
+    { id: 'shots',    min: 4, vals: [null, null, null, null, 1],    name: 'Emblema de la Andanada {x}',           desc: '+1 proyectil.' },
+    { id: 'shiny',    min: 4, vals: [null, null, null, null, 0.2 / 4096], name: 'Emblema Brillante {x}',          desc: '+0,2/4096 de shiny salvaje.' },
+    { id: 'reflect',  min: 4, vals: [null, null, null, null, 0.08], name: 'Emblema del Espejo {x}',               desc: 'Devuelve el 8% del daño recibido.' },
+    { id: 'homing',   min: 4, vals: [null, null, null, null, 2.2],  name: 'Emblema Teledirigido {x}',             desc: 'Tus proyectiles persiguen al enemigo.' }
+  ];
+  const BY = {};
+  for (const f of FAM) BY[f.id] = f;
+  let forceId = null;
+
+  function root(dex) { return G.Evo ? G.Evo.rootOf(+dex) : +dex; }
+  function slotsOf() { return 1; }
+  function rarityName(r) { return RARITY[r] || RARITY[0]; }
+  function pct(v) { return Math.round(v * 100); }
+
+  function makeId(fam, type, r) { return type ? fam + ':' + type + ':' + r : fam + ':' + r; }
+
+  function parse(id) {
+    if (!id || typeof id !== 'string') return null;
+    const p = id.split(':');
+    let fam, type = null, r;
+    if (p.length === 3) { fam = p[0]; type = p[1]; r = +p[2]; }
+    else if (p.length === 2) { fam = p[0]; r = +p[1]; }
+    else return null;
+    const f = BY[fam];
+    if (!f || r < f.min || r > 4 || f.vals[r] == null) return null;
+    if (f.type && (!type || !G.U.TYPE_NAME[type])) return null;
+    if (!f.type && type) return null;
+    return { id, fam: f, type, r, v: f.vals[r] };
+  }
+
+  function pickRarity() {
+    let t = 0;
+    for (const w of RARITY_W) t += w;
+    let x = Math.random() * t;
+    for (let i = 0; i < RARITY_W.length; i++) { x -= RARITY_W[i]; if (x <= 0) return i; }
+    return 0;
+  }
+
+  function roll() {
+    if (forceId) { const t = parse(forceId); forceId = null; return t; }
+    if (Math.random() >= CHANCE) return null;
+    const r = pickRarity();
+    const pool = FAM.filter(f => f.min <= r && f.vals[r] != null);
+    const f = G.U.pick(pool);
+    const type = f.type ? G.U.pick(TYPES()) : null;
+    return parse(makeId(f.id, type, r));
+  }
+
+  function name(id) {
+    const t = typeof id === 'string' ? parse(id) : id;
+    if (!t) return '';
+    const rare = G.I18n.t(rarityName(t.r));
+    if (t.fam.type) return G.I18n.f(t.fam.name, G.I18n.t(G.U.TYPE_NAME[t.type]), rare);
+    return G.I18n.f(t.fam.name, rare);
+  }
+
+  function desc(id) {
+    const t = typeof id === 'string' ? parse(id) : id;
+    if (!t) return '';
+    const f = t.fam;
+    if (f.id === 'hp') return G.I18n.f(f.desc, t.v);
+    if (f.id === 'shiny' || f.id === 'reflect' || f.id === 'homing' || f.id.indexOf('slot') === 0 || f.id === 'shots') return G.I18n.t(f.desc);
+    if (f.type) return G.I18n.f(f.desc, pct(t.v), G.I18n.t(G.U.TYPE_NAME[t.type]));
+    return G.I18n.f(f.desc, pct(t.v));
+  }
+
+  function grant(save, dex, id) {
+    if (!save || !parse(id)) return false;
+    const d = root(dex);
+    save.ptraitOwn = save.ptraitOwn || {};
+    const bag = save.ptraitOwn[d] = save.ptraitOwn[d] || {};
+    if (bag[id]) return false;
+    bag[id] = true;
+    save.ptraitSel = save.ptraitSel || {};
+    const n = slotsOf(d);
+    let sel = save.ptraitSel[d];
+    if (!Array.isArray(sel)) sel = save.ptraitSel[d] = [];
+    while (sel.length < n) sel.push(null);
+    if (!sel[0]) sel[0] = id;
+    return true;
+  }
+
+  function emptyMods() {
+    return { hp: 0, atk: 0, spd: 0, cdr: 0, area: 0, xp: 0, coins: 0, dr: 0, shotSlow: 0,
+      tickets: 0, tokens: 0, double: 0, crit: 0, slotDmg: 0, slotBuf: 0, slotStat: 0,
+      shots: 0, shiny: 0, reflect: 0, homing: 0, typeAtk: {}, typeDef: {} };
+  }
+
+  function mods(ids) {
+    const m = emptyMods();
+    for (const id of ids || []) {
+      const t = parse(id);
+      if (!t) continue;
+      const k = t.fam.id;
+      if (k === 'typeAtk') m.typeAtk[t.type] = (m.typeAtk[t.type] || 0) + t.v;
+      else if (k === 'typeDef') m.typeDef[t.type] = (m.typeDef[t.type] || 0) + t.v;
+      else m[k] = (m[k] || 0) + t.v;
+    }
+    return m;
+  }
+
+  function apply(pl, ids) {
+    if (!pl) return;
+    const m = mods(ids);
+    if (m.hp) { pl.maxHp += m.hp; pl.hp = Math.min(pl.maxHp, pl.hp + m.hp); }
+    if (m.atk) pl.atkMul *= (1 + m.atk);
+    if (m.spd) pl.spdMul *= (1 + m.spd);
+    if (m.cdr) pl.cdMul *= (1 - m.cdr);
+    if (m.area) pl.radiusMul *= (1 + m.area);
+    if (m.xp) pl.xpMul *= (1 + m.xp);
+    if (m.coins) pl.coinMul *= (1 + m.coins);
+    if (m.dr) pl.dmgReduce = Math.min(0.7, (pl.dmgReduce || 0) + m.dr);
+    if (m.crit) pl.critChance = (pl.critChance || 0) + m.crit;
+    if (m.shots) pl.countAdd = (pl.countAdd || 0) + m.shots;
+    if (m.slotDmg) pl.maxDmg += m.slotDmg;
+    if (m.slotBuf) pl.maxBuf += m.slotBuf;
+    if (m.slotStat) pl.maxStat += m.slotStat;
+    pl.traitAtkType = m.typeAtk;
+    pl.traitDefType = m.typeDef;
+    pl.traitHoming = m.homing;
+    pl.traitReflect = m.reflect;
+    pl.traitShotSlow = m.shotSlow;
+    pl.traitTokens = m.tokens;
+    if (G.Trainer && G.Trainer.run) {
+      if (m.tickets) G.Trainer.run.ticketMul = (G.Trainer.run.ticketMul || 1) * (1 + m.tickets);
+      if (m.shiny) G.Trainer.run.shinyBonus = (G.Trainer.run.shinyBonus || 0) + m.shiny;
+      if (m.double) G.Trainer.run.double = (G.Trainer.run.double || 0) + m.double;
+    }
+  }
+
+  function chipHtml(id, dup) {
+    const t = parse(id);
+    if (!t) return '';
+    return `<div class="trait-chip r${t.r + 1}" tabindex="0">`
+      + `<b>${name(t)}</b>${dup ? '<i>Ya lo tienes</i>' : ''}`
+      + `<span class="trait-tip">${desc(t)}</span></div>`;
+  }
+
+  function bindChip(root) {
+    if (!root) return;
+    root.querySelectorAll('.trait-chip').forEach(el => {
+      el.onclick = e => { e.stopPropagation(); el.classList.toggle('open'); };
+    });
+  }
+
+  function mountSlot(el, dex) {
+    if (!el || !G.DB || !G.DB.save) return;
+    el.innerHTML = '';
+    const n = slotsOf(dex);
+    const own = G.DB.traitsOwn(dex);
+    const sel = G.DB.traitsSel(dex);
+    const ids = Object.keys(own).filter(parse).sort((a, b) => {
+      const pa = parse(a), pb = parse(b);
+      return pa.r - pb.r || name(a).localeCompare(name(b));
+    });
+    for (let i = 0; i < n; i++) {
+      const wrap = document.createElement('label');
+      wrap.className = 'trait-slot';
+      wrap.innerHTML = '<span>Trait</span>';
+      const s = document.createElement('select');
+      s.className = 'field trait-pick';
+      const cur = sel[i] || '';
+      s.innerHTML = '<option value="">Ninguna</option>' + ids.map(id =>
+        `<option value="${id}"${id === cur ? ' selected' : ''}>${name(id)}</option>`).join('');
+      s.onchange = () => {
+        G.DB.setTraitSlot(dex, i, s.value || null);
+        G.DB.commit();
+      };
+      wrap.appendChild(s);
+      el.appendChild(wrap);
+    }
+  }
+
+  return {
+    CHANCE, RARITY, FAM, parse, roll, grant, name, desc, mods, apply,
+    slotsOf, chipHtml, bindChip, mountSlot, rarityName,
+    debugForce(id) { forceId = id; }
+  };
+})();
