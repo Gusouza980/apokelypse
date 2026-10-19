@@ -23,7 +23,9 @@ G.CHANGELOG = [
     ['El logo pasa a ser el dibujo oficial: la Pokébola hace de la o.',
      'The logo is now the official artwork: the Poké Ball stands in for the o.'],
     ['Los árboles del bosque salen con varias formas: pino, roble, bifurcados, bajos y torcidos, además de la de siempre.',
-     'Forest trees now come in several shapes: pine, oak, forked, squat and leaning, plus the original one.']
+     'Forest trees now come in several shapes: pine, oak, forked, squat and leaning, plus the original one.'],
+    ['Las formaciones de roca dejan de ser cubos: salen picos, colinas, acantilados, mesas y pedregales.',
+     'Rock formations are no longer cubes: they come as peaks, hills, cliffs, mesas and boulder piles.']
   ], fix: [
     ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
      'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']

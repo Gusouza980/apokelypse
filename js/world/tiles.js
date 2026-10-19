@@ -208,7 +208,7 @@ G.Tiles = (() => {
     const B = BIOMES[bi];
     const P = Pix(n * T, n * T);
     const C = {};
-    for (const k of ['floor', 'dirt', 'wallTop', 'wallFace', 'flowers', 'grass'])
+    for (const k of ['floor', 'dirt', 'wallTop', 'wallFace', 'flowers', 'grass', 'rock'])
       C[k] = B[k].map(h => pack(h));
     for (const k of ['speck', 'light', 'wallLight', 'wallEdge', 'wallFaceDark', 'liq', 'liqDeep', 'foam', 'shore'])
       C[k] = pack(B[k]);
@@ -282,30 +282,35 @@ G.Tiles = (() => {
   function paintWall(P, C, ox, oy, tx, ty, at) {
     const W = (x, y) => at(x, y) === 'wall';
     const n = W(tx, ty - 1), s = W(tx, ty + 1), w = W(tx - 1, ty), e = W(tx + 1, ty);
-    const FACE = s ? 0 : 6;                 // filas de cara frontal visibles
+    const FACE = s ? 0 : 4;                 // cara baja: el sprite de montaña cubre el frente
 
     for (let y = 0; y < T; y++) {
       for (let x = 0; x < T; x++) {
-        // Esquinas redondeadas exteriores: dejan ver el suelo.
-        if (!n && !w && x + y < 3) continue;
-        if (!n && !e && (T - 1 - x) + y < 3) continue;
-        if (!s && !w && x + (T - 1 - y) < 2) continue;
-        if (!s && !e && (T - 1 - x) + (T - 1 - y) < 2) continue;
+        // Esquinas y borde irregular: dejan ver el suelo (menos cubo).
+        const jagN = H(tx, x, 26) < 0.4 ? 1 : 0;
+        const jagS = H(tx, x, 27) < 0.35 ? 1 : 0;
+        if (!n && !w && x + y < 4 + jagN) continue;
+        if (!n && !e && (T - 1 - x) + y < 4 + jagN) continue;
+        if (!s && !w && x + (T - 1 - y) < 3 + jagS) continue;
+        if (!s && !e && (T - 1 - x) + (T - 1 - y) < 3 + jagS) continue;
+        if (!w && x === 0 && H(y, ty, 28) < 0.22) continue;
+        if (!e && x === T - 1 && H(y, ty, 29) < 0.22) continue;
+        if (!n && y === 0 && H(x, tx, 30) < 0.18) continue;
 
         const gx = tx * T + x, gy = ty * T + y;
         let col;
         if (y >= T - FACE) {
-          // Cara frontal: vetas verticales y base oscura.
           const fy = y - (T - FACE);
-          col = C.wallFace[(x + (H(gx, 0, 21) < 0.5 ? 0 : 1)) % 3 === 0 ? 1 : 0];
+          const stone = H(gx, gy, 32) < 0.28;
+          col = stone ? C.rock[fy < 2 ? 0 : 1]
+                      : C.wallFace[(x + (H(gx, 0, 21) < 0.5 ? 0 : 1)) % 3 === 0 ? 1 : 0];
           if (fy === 0) col = C.wallEdge;
           else if (y === T - 1) col = C.wallFaceDark;
           else if (H(gx, gy, 22) < 0.08) col = C.wallFaceDark;
         } else {
-          // Cara superior con tramado.
           col = C.wallTop[Math.floor(H(gx >> 1, gy >> 1, 23) * 2.2 + H(gx, gy, 24) * 0.8) % C.wallTop.length];
           if (H(gx, gy, 25) < 0.05) col = C.wallLight;
-          // Bordes: luz al norte, contorno oscuro a los lados.
+          if (H(gx, gy, 33) < 0.07) col = C.rock[1];
           if (!n && y === 0) col = C.wallEdge;
           else if (!n && y === 1) col = C.wallLight;
           if (!w && x === 0) col = C.wallEdge;
@@ -435,6 +440,62 @@ G.Tiles = (() => {
     }
   }
 
+  function shadeTop(Tops, Light, x, y, cx, cy, rx, ry, seed) {
+    const nx = (x - cx) / Math.max(rx, 0.01), ny = (y - cy) / Math.max(ry, 0.01);
+    const lit = -nx * 0.55 - ny * 0.8 + (H(x, y, seed) - 0.5) * 0.22;
+    return lit > 0.42 ? Light : lit > 0.08 ? Tops[1] : lit > -0.35 ? Tops[0] : Tops[2];
+  }
+
+  /** Máscara de montaña: cima musgosa + cara sur que estrecha a los lados. */
+  function fillMountain(P, inside, pal, faceH, seed, rocky) {
+    const w = P.w, h = P.h;
+    const colMax = new Int16Array(w).fill(-1), colMin = new Int16Array(w).fill(h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inside(x, y)) {
+      if (y > colMax[x]) colMax[x] = y;
+      if (y < colMin[x]) colMin[x] = y;
+    }
+    let xmin = w, xmax = -1, sumMin = 0, n = 0, maxMax = -1, minMin = h;
+    for (let x = 0; x < w; x++) if (colMax[x] >= 0) {
+      if (x < xmin) xmin = x; if (x > xmax) xmax = x;
+      sumMin += colMin[x]; n++;
+      if (colMax[x] > maxMax) maxMax = colMax[x];
+      if (colMin[x] < minMin) minMin = colMin[x];
+    }
+    if (!n) return;
+    const cx = (xmin + xmax) / 2, cy = sumMin / n;
+    const rx = Math.max(4, (xmax - xmin) / 2), ry = Math.max(4, (maxMax - minMin) / 2);
+    const half = Math.max((xmax - xmin) / 2, 1);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!inside(x, y)) continue;
+      const ed = Math.min(x - xmin, xmax - x) / half;
+      const fh = (2 + faceH * (0.28 + 0.72 * ed ** 0.85)) | 0;
+      const distBot = colMax[x] - y;
+      const stone = H(x, y, seed + 15) < rocky;
+      let col;
+      if (distBot <= fh && colMax[x] >= h * 0.4) {
+        const fy = fh - distBot;
+        col = stone ? pal.rock[distBot < 2 ? 0 : (H(x, y, 22) < 0.5 ? 1 : 0)]
+                    : pal.face[(x + (H(x, 0, 21) < 0.5 ? 0 : 1)) % 3 === 0 ? 1 : 0];
+        if (fy === 0) col = pal.edge;
+        if (distBot === 0) col = pal.dark;
+        else if (distBot === fh) col = pal.edge;
+      } else {
+        col = shadeTop(pal.top, pal.light, x, y, cx - rx * 0.28, cy, rx, ry, seed);
+        if (stone && H(x, y, seed + 16) < 0.55) col = pal.rock[H(x, y, seed + 17) > 0.55 ? 1 : 0];
+        if (y === colMin[x]) col = H(x, y, seed + 10) < 0.45 ? pal.light : pal.edge;
+      }
+      P.set(x, y, col);
+    }
+  }
+
+  function grassTufts(P, g, y0, x0, x1, seed) {
+    for (let x = x0; x < x1; x += 3) if (H(x, y0, seed) < 0.45) {
+      const hgt = 1 + (H(x, y0, seed + 1) * 3 | 0);
+      for (let i = 0; i < hgt; i++) P.set(x, y0 - i, g[Math.min(2, i)]);
+      if (H(x, y0, seed + 2) < 0.5) P.set(x - 1, y0 - hgt + 1, g[1]);
+    }
+  }
+
   const PAINT = {
     // 6 siluetas (variant 0..5): bolas, pino, roble, bifurcada, baja, torcida.
     tree(B, variant = 0) {
@@ -548,6 +609,102 @@ G.Tiles = (() => {
       if (variant === 1) {
         const dark = pack('#1b1d22');
         [[9, 4], [10, 5], [10, 6], [11, 7], [10, 8], [12, 8], [13, 9], [8, 9], [7, 10]].forEach(([x, y]) => P.set(x, y, dark));
+      }
+      outline(P, pack('#17191d'));
+      return P.canvas();
+    },
+
+    // 6 siluetas (variant 0..5): pico, colina, dos picos, acantilado, mesa, pedregal.
+    mountain(B, variant = 0) {
+      const pal = {
+        top: B.wallTop.map(h => pack(h)), light: pack(B.wallLight), edge: pack(B.wallEdge),
+        face: B.wallFace.map(h => pack(h)), dark: pack(B.wallFaceDark),
+        rock: B.rock.map(h => pack(h)), grass: B.grass.map(h => pack(h))
+      };
+      const shape = variant % 6;
+      let P;
+      if (shape === 0) {
+        P = Pix(46, 44);
+        const cx = 20;
+        fillMountain(P, (x, y) => {
+          if (y < 2 || y > 41) return false;
+          const t = (y - 2) / 39;
+          const jag = (H(y, 3, 12) - 0.5) * 2 + (H(x >> 1, y >> 1, 11) - 0.5) * 1.6;
+          return x <= cx ? (cx - x) <= 1 + t * 17.5 + jag : (x - cx) <= 0.8 + t * 15 + jag * 0.8;
+        }, pal, 7, 41, 0.42);
+        for (const [x, y] of [[19, 3], [20, 3], [20, 4], [21, 4], [19, 5]])
+          if (P.get(x, y) >>> 24) P.set(x, y, H(x, y, 8) < 0.5 ? pal.rock[2] : pal.light);
+        grassTufts(P, pal.grass, 41, 6, 40, 81);
+      } else if (shape === 1) {
+        P = Pix(52, 34);
+        const lump = (x, y, cx, cy, rx, ry, s) => {
+          const nx = (x - cx) / rx, ny = (y - cy) / ry;
+          return nx * nx + ny * ny + (H(x, y, s) - 0.5) * 0.34 + (H(x >> 1, y >> 1, s + 3) - 0.5) * 0.22 <= 1;
+        };
+        fillMountain(P, (x, y) => y >= 5 && (lump(x, y, 22, 21, 18, 12, 21) ||
+          lump(x, y, 34, 22, 14, 10, 22) || lump(x, y, 16, 18, 9, 8, 23)), pal, 6, 42, 0.12);
+        grassTufts(P, pal.grass, 32, 8, 46, 82);
+      } else if (shape === 2) {
+        P = Pix(56, 44);
+        const peak = (x, y, cx, top, bot, hl, hr, s) => {
+          if (y < top || y > bot) return false;
+          const t = (y - top) / Math.max(bot - top, 1), jag = (H(y, s, 31) - 0.5) * 1.6;
+          return x <= cx ? (cx - x) <= 1 + t * hl + jag : (x - cx) <= 0.9 + t * hr + jag * 0.8;
+        };
+        fillMountain(P, (x, y) => peak(x, y, 18, 12, 41, 12, 10, 11) || peak(x, y, 36, 3, 41, 11, 13, 12) ||
+          (x >= 16 && x <= 38 && y >= 28 && y <= 41 &&
+            ((y - 30) / 12) ** 2 + ((x - 27) / 12) ** 2 + (H(x, y, 33) - 0.5) * 0.2 <= 1), pal, 7, 43, 0.4);
+        for (const [x, y] of [[35, 4], [36, 4], [36, 5], [37, 5]])
+          if (P.get(x, y) >>> 24) P.set(x, y, pal.rock[2]);
+        grassTufts(P, pal.grass, 41, 6, 50, 83);
+      } else if (shape === 3) {
+        P = Pix(58, 32);
+        const steps = [[6, 18, 14], [16, 34, 6], [32, 46, 10], [44, 54, 16]];
+        fillMountain(P, (x, y) => {
+          if (y > 29 || y < 5) return false;
+          for (const [x0, x1, top] of steps) {
+            const jag = ((H(x, 2, 51) - 0.5) * 2) | 0;
+            if (x >= x0 - 1 && x <= x1 + 1 && y >= top + jag) {
+              if (x <= x0 && H(y, x0, 52) < 0.35) continue;
+              if (x >= x1 && H(y, x1, 53) < 0.35) continue;
+              return true;
+            }
+          }
+          return x >= 8 && x <= 52 && y >= 22;
+        }, pal, 8, 44, 0.5);
+        grassTufts(P, pal.grass, 29, 8, 52, 84);
+      } else if (shape === 4) {
+        P = Pix(50, 34);
+        fillMountain(P, (x, y) => {
+          if (y < 6 || y > 31 || x < 4 || x > 46) return false;
+          const left = 7 + (H(y, 1, 61) - 0.5) * 3.2, right = 42 + (H(y, 3, 63) - 0.5) * 3.2;
+          let top = 9 + (H(x >> 1, 5, 65) - 0.5) * 2.4;
+          if (x >= 28 && x <= 38) top -= 3;
+          if (x > 36) top += 4;
+          if (x < 12) top += 2;
+          if (x < left || x > right || y < top) return false;
+          return !(x < 11 && y > 27 && H(x, y, 67) > 0.6);
+        }, pal, 7, 45, 0.28);
+        grassTufts(P, pal.grass, 31, 7, 44, 85);
+      } else {
+        P = Pix(50, 36);
+        const blobs = [[16, 26, 11, 8, 71], [30, 27, 12, 8, 72], [23, 20, 10, 8, 73],
+                       [34, 19, 8, 7, 74], [14, 18, 7, 6, 75], [24, 12, 7, 6, 76]];
+        const inBlob = (x, y, cx, cy, rx, ry, s) => {
+          const nx = (x - cx) / rx, ny = (y - cy) / ry;
+          return nx * nx + ny * ny + (H(x, y, s) - 0.5) * 0.28 <= 1;
+        };
+        fillMountain(P, (x, y) => blobs.some(b => inBlob(x, y, ...b)), pal, 5, 46, 0.62);
+        for (const [cx, cy, rx, ry, s] of blobs) {
+          for (let x = (cx - rx) | 0; x <= cx + rx; x++) for (let y = (cy - ry) | 0; y <= cy + ry; y++) {
+            if (!inBlob(x, y, cx, cy, rx, ry, s)) continue;
+            const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !inBlob(x + a, y + b, cx, cy, rx, ry, s));
+            if (edge && H(x, y, s + 4) < 0.7) P.set(x, y, pal.dark);
+            if (((x - cx) * -0.5 + (y - cy) * -0.7) / Math.max(rx, 1) > 0.55 && P.get(x, y) >>> 24)
+              P.set(x, y, pal.rock[2]);
+          }
+        }
+        grassTufts(P, pal.grass, 33, 8, 42, 86);
       }
       outline(P, pack('#17191d'));
       return P.canvas();
