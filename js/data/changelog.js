@@ -17,7 +17,9 @@ G.CHANGELOG = [
     ['En pantallas grandes, las cartas de una tirada ×10 del gacha salen de cinco en cinco; en las muy grandes, de siete en siete.',
      'On large screens, ×10 gacha cards show five per row; on extra-large screens, seven.'],
     ['En el menú, el selector de Trait es más ancho, al pasar por una opción ves qué hace y debajo sale el efecto de la que llevas. Normal y Shiny están encima del compañero.',
-     'On the menu, the Trait selector is wider, hovering an option shows what it does and below you see the effect of the one you have equipped. Normal and Shiny sit above the partner.']
+     'On the menu, the Trait selector is wider, hovering an option shows what it does and below you see the effect of the one you have equipped. Normal and Shiny sit above the partner.'],
+    ['El juego pasa a llamarse Apokelypse. El logo sigue en amarillo y «poke» sale en rojo, como las Pokébolas.',
+     'The game is now called Apokelypse. The logo stays yellow and “poke” is in red, like the Poké Balls.']
   ], fix: [
     ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
      'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']

@@ -19,6 +19,7 @@ kbd { font: 700 14px 'Pixelify', monospace; background: #26468f; border: 2px sol
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 10px 18px; background: rgba(10, 20, 48, .92); border-bottom: 3px solid var(--edge); }
 .brand { color: var(--gold); font-size: 24px; font-weight: 700; text-decoration: none; text-shadow: 2px 2px 0 #a55f00; }
+.brand .poke { color: #ff4d4d; text-shadow: 2px 2px 0 #8a1212; }
 .top nav { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .top nav a { color: var(--ink); text-decoration: none; }
 .top nav a.play { background: var(--gold); color: #3a2200; padding: 4px 12px; border-radius: 8px; font-weight: 700; }

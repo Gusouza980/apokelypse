@@ -27,6 +27,7 @@
   --gold: #ffd23f;
   --gold2: #f0a31e;
   --red: #ff5f6d;
+  --ball: #ff4d4d;
   --green: #5fe08a;
   --shadow: #0a1430;
   --r1: #9fb1c9; --r2: #5fe08a; --r3: #4fb4ff; --r4: #c47bff; --r5: #ffcb3d;
@@ -157,6 +158,11 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 .logo { text-align: center; margin-bottom: 18px; }
 .logo .t1 { font-size: 46px; font-weight: 700; line-height: 1; color: var(--gold);
   text-shadow: 3px 3px 0 #a55f00, 6px 6px 0 var(--shadow); letter-spacing: 1px; }
+.logo .t1 .poke, .about-logo .poke, .boot-in h1 .poke {
+  color: var(--ball);
+  text-shadow: 3px 3px 0 #8a1212, 6px 6px 0 var(--shadow);
+}
+.about-logo .poke { text-shadow: 2px 2px 0 #8a1212, 4px 4px 0 var(--shadow); }
 .logo .t2 { font-size: 18px; color: #fff; margin-top: 6px; letter-spacing: 3px; text-transform: uppercase; }
 
 /* ---------- test de personalidad ---------- */

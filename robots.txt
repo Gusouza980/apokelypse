@@ -1,4 +1,4 @@
-# PokéSurvivor
+# Apokelypse
 User-agent: *
 Allow: /
 Disallow: /tools/
