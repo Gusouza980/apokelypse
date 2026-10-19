@@ -498,7 +498,7 @@ G.World = (() => {
   function visibleProps(cam) {
     const out = [];
     for (const [cx, cy] of visibleChunks(cam, 60)) {
-      for (const p of chunkData(cx, cy).props) if (cam.sees(p.x, p.y, 70)) out.push(p);
+      for (const p of chunkData(cx, cy).props) if (cam.sees(p.x, p.y, 96)) out.push(p);
     }
     return out;
   }
@@ -506,6 +506,7 @@ G.World = (() => {
   function drawProp(ctx, p, t) {
     const P = G.Sprites.PX;
     const variant = p.type === 'grass' ? (Math.sin(t * 2.4 + p.wiggle) > 0.55 ? 1 : 0)
+                  : p.type === 'tree' ? Math.floor(H(p.tx, p.ty, 51) * 6)
                   : p.type === 'rock' ? (p.hp < p.maxHp * 0.5 ? 1 : 0)
                   : p.type === 'altar' ? p.kind * 2 + (p.used ? 1 : 0)
                   : p.type === 'spring' ? (p.charge < 0.15 ? 1 : 0)

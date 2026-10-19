@@ -360,6 +360,8 @@ G.Tiles = (() => {
   const propCache = new Map();          // "bioma/tipo/variante" -> canvas
 
   function propSprite(bi, type, variant = 0) {
+    // Cristal y árbol muerto no tienen siluetas: una sola pintura por bioma.
+    if (type === 'tree' && BIOMES[bi].prop !== 'tree') variant = 0;
     const k = bi + '/' + type + '/' + variant;
     let cv = propCache.get(k);
     if (!cv) { cv = PAINT[type](BIOMES[bi], variant); propCache.set(k, cv); }
@@ -388,23 +390,108 @@ G.Tiles = (() => {
     for (const [x, y] of marks) P.set(x, y, col);
   }
 
+  /** Luz de copa: más claro arriba-izquierda, con un poco de ruido. */
+  function leafShade(L, x, y, cx, cy, r, seed) {
+    const lit = ((x - cx) * -0.6 + (y - cy) * -0.8) / Math.max(r, 0.01);
+    let idx = lit > 0.45 ? 3 : lit > 0.05 ? 2 : lit > -0.45 ? 1 : 0;
+    if (H(x, y, seed) < 0.12 && idx > 0) idx--;
+    return L[idx];
+  }
+
+  /** Elipse irregular (ruido en el borde) para copas menos redondas. */
+  function lumpy(P, L, cx, cy, rx, ry, seed) {
+    const rmax = Math.max(rx, ry);
+    for (let y = Math.floor(cy - ry - 2); y <= cy + ry + 2; y++) {
+      for (let x = Math.floor(cx - rx - 2); x <= cx + rx + 2; x++) {
+        const nx = (x - cx) / rx, ny = (y - cy) / ry;
+        const n = (H(x, y, seed) - 0.5) * 0.42 + (H(x >> 1, y >> 1, seed + 3) - 0.5) * 0.28;
+        if (nx * nx + ny * ny + n <= 1)
+          P.set(x, y, leafShade(L, x, y, cx - rx * 0.35, cy - ry * 0.45, rmax, seed + 7));
+      }
+    }
+  }
+
+  /** Tronco con raíz de 2 px a cada lado. */
+  function trunk(P, Tr, x0, x1, y0, y1) {
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++)
+        P.set(x, y, Tr[x === x0 || x === x1 ? 0 : 1]);
+    P.set(x0 - 1, y1, Tr[0]); P.set(x1 + 1, y1, Tr[0]);
+    P.set(x0 - 2, y1, Tr[0]); P.set(x1 + 2, y1, Tr[0]);
+  }
+
+  /** Capa triangular dentada (pino). */
+  function pineLayer(P, L, cx, top, bot, half, seed) {
+    const hgt = Math.max(bot - top, 1);
+    for (let y = top; y <= bot; y++) {
+      const t = (y - top) / hgt;
+      let hw = Math.round(half * (0.18 + 0.82 * t));
+      if (H(y, cx, seed) < 0.22) hw++;
+      if (H(y, cx, seed + 1) < 0.12) hw = Math.max(1, hw - 1);
+      for (let x = cx - hw; x <= cx + hw; x++) {
+        const edge = x === cx - hw || x === cx + hw || y === top;
+        P.set(x, y, edge ? L[t < 0.55 ? 0 : 1] : leafShade(L, x, y, cx - 2, top + 1, half, seed));
+      }
+    }
+  }
+
   const PAINT = {
-    tree(B) {
-      const P = Pix(30, 40);
-      const L = B.leaf.map(h => pack(h)), Tr = B.trunk.map(h => pack(h));
-      const edge = pack('#14200f');
+    // 6 siluetas (variant 0..5): bolas, pino, roble, bifurcada, baja, torcida.
+    tree(B, variant = 0) {
       if (B.prop === 'crystal') return PAINT.crystal(B);
       if (B.prop === 'dead') return PAINT.deadtree(B);
-      for (let y = 26; y < 38; y++) for (let x = 13; x < 18; x++) P.set(x, y, Tr[x === 13 || x === 17 ? 0 : 1]);
-      P.set(12, 37, Tr[0]); P.set(18, 37, Tr[0]); P.set(11, 38, Tr[0]); P.set(19, 38, Tr[0]);
-      const blobs = [[15, 20, 10], [9, 16, 7], [21, 16, 7], [15, 10, 8], [10, 23, 6], [20, 23, 6]];
-      for (const [bx, by, br] of blobs) {
-        disc(P, bx, by, br, (x, y, d) => {
-          // Luz desde arriba a la izquierda.
-          const lit = ((x - bx) * -0.6 + (y - by) * -0.8) / br;
-          const idx = lit > 0.45 ? 3 : lit > 0.05 ? 2 : lit > -0.45 ? 1 : 0;
-          return (H(x, y, 41) < 0.12 && idx > 0) ? L[idx - 1] : L[idx];
-        });
+      const L = B.leaf.map(h => pack(h)), Tr = B.trunk.map(h => pack(h));
+      const edge = pack('#14200f');
+      const shape = variant % 6;
+      let P;
+      if (shape === 0) {
+        P = Pix(30, 40);
+        for (let y = 26; y < 38; y++) for (let x = 13; x < 18; x++) P.set(x, y, Tr[x === 13 || x === 17 ? 0 : 1]);
+        P.set(12, 37, Tr[0]); P.set(18, 37, Tr[0]); P.set(11, 38, Tr[0]); P.set(19, 38, Tr[0]);
+        for (const [bx, by, br] of [[15, 20, 10], [9, 16, 7], [21, 16, 7], [15, 10, 8], [10, 23, 6], [20, 23, 6]]) {
+          disc(P, bx, by, br, (x, y) => leafShade(L, x, y, bx, by, br, 41));
+        }
+      } else if (shape === 1) {
+        P = Pix(30, 44);
+        trunk(P, Tr, 13, 16, 32, 42);
+        pineLayer(P, L, 14, 22, 34, 11, 11);
+        pineLayer(P, L, 14, 13, 25, 9, 12);
+        pineLayer(P, L, 14, 5, 16, 7, 13);
+        pineLayer(P, L, 14, 1, 8, 4, 14);
+      } else if (shape === 2) {
+        P = Pix(38, 40);
+        trunk(P, Tr, 16, 21, 26, 37);
+        P.set(15, 37, Tr[0]); P.set(22, 37, Tr[0]); P.set(14, 38, Tr[0]); P.set(23, 38, Tr[0]);
+        lumpy(P, L, 19, 18, 14, 11, 21); lumpy(P, L, 11, 20, 8, 7, 22); lumpy(P, L, 28, 19, 8, 7, 23);
+        lumpy(P, L, 16, 10, 7, 6, 24); lumpy(P, L, 24, 11, 6, 5, 25);
+        for (const [x, y] of [[6, 24], [7, 25], [31, 24], [32, 23], [8, 26], [30, 26]])
+          P.set(x, y, L[H(x, y, 8) < 0.5 ? 1 : 2]);
+      } else if (shape === 3) {
+        P = Pix(36, 44);
+        for (let y = 28; y < 42; y++) for (let x = 16; x < 20; x++) P.set(x, y, Tr[x === 16 || x === 19 ? 0 : 1]);
+        P.set(15, 41, Tr[0]); P.set(20, 41, Tr[0]); P.set(14, 42, Tr[0]); P.set(21, 42, Tr[0]);
+        for (const [x, y] of [[15, 27], [14, 26], [13, 25], [12, 24], [11, 23]]) {
+          P.set(x, y, Tr[0]); P.set(x, y + 1, Tr[1]);
+        }
+        for (const [x, y] of [[20, 26], [21, 25], [22, 24], [23, 23], [24, 22]]) {
+          P.set(x, y, Tr[1]); P.set(x, y + 1, Tr[0]);
+        }
+        lumpy(P, L, 11, 16, 9, 8, 41); lumpy(P, L, 10, 10, 6, 5, 42);
+        lumpy(P, L, 25, 14, 9, 8, 43); lumpy(P, L, 27, 8, 6, 5, 44);
+      } else if (shape === 4) {
+        P = Pix(36, 32);
+        trunk(P, Tr, 16, 20, 22, 29);
+        lumpy(P, L, 18, 16, 15, 10, 51); lumpy(P, L, 8, 18, 7, 6, 52); lumpy(P, L, 28, 17, 7, 6, 53);
+        lumpy(P, L, 14, 9, 6, 5, 54); lumpy(P, L, 22, 8, 6, 5, 55);
+      } else {
+        P = Pix(34, 42);
+        for (let y = 24; y < 40; y++) {
+          const x0 = 18 - Math.floor((y - 24) * 3 / 16);
+          for (let x = x0; x < x0 + 4; x++) P.set(x, y, Tr[x === x0 || x === x0 + 3 ? 0 : 1]);
+        }
+        P.set(14, 39, Tr[0]); P.set(20, 39, Tr[0]); P.set(13, 40, Tr[0]); P.set(21, 40, Tr[0]);
+        lumpy(P, L, 20, 16, 11, 10, 61); lumpy(P, L, 12, 14, 7, 7, 62);
+        lumpy(P, L, 26, 12, 6, 6, 63); lumpy(P, L, 18, 8, 6, 5, 64);
       }
       outline(P, edge);
       return P.canvas();

@@ -21,7 +21,9 @@ G.CHANGELOG = [
     ['El juego pasa a llamarse Apokelypse. El logo sigue en amarillo y «poke» sale en rojo, como las Pokébolas.',
      'The game is now called Apokelypse. The logo stays yellow and “poke” is in red, like the Poké Balls.'],
     ['El logo pasa a ser el dibujo oficial: la Pokébola hace de la o.',
-     'The logo is now the official artwork: the Poké Ball stands in for the o.']
+     'The logo is now the official artwork: the Poké Ball stands in for the o.'],
+    ['Los árboles del bosque salen con varias formas: pino, roble, bifurcados, bajos y torcidos, además de la de siempre.',
+     'Forest trees now come in several shapes: pine, oak, forked, squat and leaning, plus the original one.']
   ], fix: [
     ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
      'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']
