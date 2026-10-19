@@ -173,8 +173,25 @@ G.Traits = (() => {
     });
   }
 
+  let docBound = false;
+  function closePicks(except) {
+    document.querySelectorAll('.trait-pick.open').forEach(p => {
+      if (p !== except) p.classList.remove('open');
+    });
+  }
+  function bindDoc() {
+    if (docBound) return;
+    docBound = true;
+    document.addEventListener('click', e => {
+      if (e.target.closest && e.target.closest('.trait-pick')) return;
+      closePicks();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePicks(); });
+  }
+
   function mountSlot(el, dex) {
     if (!el || !G.DB || !G.DB.save) return;
+    bindDoc();
     el.innerHTML = '';
     const n = slotsOf(dex);
     const own = G.DB.traitsOwn(dex);
@@ -183,22 +200,67 @@ G.Traits = (() => {
       const pa = parse(a), pb = parse(b);
       return pa.r - pb.r || name(a).localeCompare(name(b));
     });
+    const fx = document.createElement('div');
+    fx.className = 'trait-fx';
+    function paintFx() {
+      const lines = G.DB.traitsSel(dex).filter(Boolean).map(id => desc(id)).filter(Boolean);
+      fx.replaceChildren();
+      for (const t of lines) {
+        const d = document.createElement('div');
+        d.textContent = t;
+        fx.appendChild(d);
+      }
+      fx.classList.toggle('hidden', !lines.length);
+    }
     for (let i = 0; i < n; i++) {
-      const wrap = document.createElement('label');
+      const cur = sel[i] || '';
+      const wrap = document.createElement('div');
       wrap.className = 'trait-slot';
       wrap.innerHTML = '<span>Trait</span>';
-      const s = document.createElement('select');
-      s.className = 'field trait-pick';
-      const cur = sel[i] || '';
-      s.innerHTML = '<option value="">Ninguna</option>' + ids.map(id =>
-        `<option value="${id}"${id === cur ? ' selected' : ''}>${name(id)}</option>`).join('');
-      s.onchange = () => {
-        G.DB.setTraitSlot(dex, i, s.value || null);
-        G.DB.commit();
+      const pick = document.createElement('div');
+      pick.className = 'trait-pick';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'field trait-pick-btn';
+      const lab = document.createElement('span');
+      lab.textContent = cur ? name(cur) : G.I18n.t('Ninguna');
+      btn.appendChild(lab);
+      btn.onclick = e => {
+        e.stopPropagation();
+        const was = pick.classList.contains('open');
+        closePicks();
+        if (!was) pick.classList.add('open');
       };
-      wrap.appendChild(s);
+      const menu = document.createElement('div');
+      menu.className = 'trait-menu';
+      const opts = [{ id: '', label: G.I18n.t('Ninguna'), text: '', r: -1 }].concat(ids.map(id => {
+        const t = parse(id);
+        return { id, label: name(id), text: desc(id), r: t ? t.r : 0 };
+      }));
+      opts.forEach(o => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'trait-opt' + (o.r >= 0 ? ' r' + (o.r + 1) : '') + (o.id === cur ? ' on' : '');
+        row.innerHTML = '<b></b>' + (o.text ? '<span class="ds"></span>' : '');
+        row.querySelector('b').textContent = o.label;
+        if (o.text) row.querySelector('.ds').textContent = o.text;
+        row.onclick = e => {
+          e.stopPropagation();
+          G.DB.setTraitSlot(dex, i, o.id || null);
+          G.DB.commit();
+          if (G.Audio) G.Audio.sfx('select');
+          closePicks();
+          mountSlot(el, dex);
+        };
+        menu.appendChild(row);
+      });
+      pick.appendChild(btn);
+      pick.appendChild(menu);
+      wrap.appendChild(pick);
       el.appendChild(wrap);
     }
+    el.appendChild(fx);
+    paintFx();
   }
 
   return {

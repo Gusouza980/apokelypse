@@ -15,7 +15,9 @@ G.CHANGELOG = [
     ['La ventana para sustituir un ataque o mejora al subir de nivel es roja, para no confundirla con elegir carta.',
      'The window to replace an attack or upgrade on level-up is red, so it is not mistaken for picking a card.'],
     ['En pantallas grandes, las cartas de una tirada ×10 del gacha salen de cinco en cinco; en las muy grandes, de siete en siete.',
-     'On large screens, ×10 gacha cards show five per row; on extra-large screens, seven.']
+     'On large screens, ×10 gacha cards show five per row; on extra-large screens, seven.'],
+    ['En el menú, el selector de Trait es más ancho, al pasar por una opción ves qué hace y debajo sale el efecto de la que llevas. Normal y Shiny están encima del compañero.',
+     'On the menu, the Trait selector is wider, hovering an option shows what it does and below you see the effect of the one you have equipped. Normal and Shiny sit above the partner.']
   ], fix: [
     ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
      'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']
