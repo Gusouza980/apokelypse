@@ -1726,5 +1726,43 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Moverte, pausar, elegir cartas y manejar los menús con el mando.':
     'Mover, pausar, escolher cartas e usar os menus com o controle.',
   'Usar mando': 'Usar controle', 'Con mando': 'Com controle', 'Vibración': 'Vibração',
-  'Maquinación': 'Conspiração'
+  'Maquinación': 'Conspiração',
+  'Maestría': 'Maestria', 'Sin maestría': 'Sem maestria', 'Maestría obtenida': 'Maestria obtida',
+  '¡Maestría de {x}!': 'Maestria de {x}!', '¡Maestría de {x} Nv. {x}!': 'Maestria de {x} Nv. {x}!',
+  'Nuevo hueco de Trait': 'Novo espaço de Trait',
+  '+2% de daño de ese tipo': '+2% de dano desse tipo',
+  '+3% de daño de ese tipo': '+3% de dano desse tipo',
+  '+4% de daño de ese tipo': '+4% de dano desse tipo',
+  '+2 de PS al stat base': '+2 de PS no status base',
+  '+2% de resistencia frente a sus debilidades': '+2% de resistência contra suas fraquezas',
+  '+3% de resistencia frente a sus debilidades': '+3% de resistência contra suas fraquezas',
+  '+1 de Ataque al stat base': '+1 de Ataque no status base',
+  '+1 de Ataque Especial al stat base': '+1 de Ataque Especial no status base',
+  '+1 de Defensa al stat base': '+1 de Defesa no status base',
+  '+1 de Defensa Especial al stat base': '+1 de Defesa Especial no status base',
+  '+1 de Velocidad al stat base': '+1 de Velocidade no status base',
+  '+1 de Ataque y Ataque Especial al stat base': '+1 de Ataque e Ataque Especial no status base',
+  '−1 al nivel de evolución': '−1 no nível de evolução',
+  '−3% de recarga de golpes de ese tipo': '−3% de recarga de golpes desse tipo',
+  '+5% de experiencia': '+5% de experiência',
+  '+3% de crítico en golpes de ese tipo': '+3% de crítico em golpes desse tipo',
+  'Huecos de Trait:': 'Espaços de Trait:',
+  'siguiente en nv.': 'próximo no nv.',
+  'Siguiente · Nv.': 'Próximo · Nv.',
+  'Máximo alcanzado': 'Máximo alcançado',
+  'Barra extra:': 'Barra extra:',
+  'derrotados para +1 nivel': 'derrotados para +1 nível',
+  'Tus Pokémon de tipo': 'Seus Pokémon do tipo',
+  'Aún no tienes ninguno de este tipo como principal.': 'Você ainda não tem nenhum deste tipo como principal.',
+  'Híbridos (tipo secundario)': 'Híbridos (tipo secundário)',
+  '1 medalla': '1 medalha', 'medallas': 'medalhas',
+  'obtenida': 'obtida',
+  'Las coleccionas por especie y eliges cuáles llevas (o Ninguna) en la ficha del compañero. Empiezas con un hueco; la maestría de su tipo principal abre más en los niveles 10, 20 y 30 (hasta 4). Si te sale una que ya tenías, el Pokémon sigue el flujo normal y la Trait no entra de nuevo. Un hueco vacío se llena solo con una Trait nueva.':
+    'Você coleciona por espécie e escolhe quais leva (ou Nenhuma) na ficha do parceiro. Começa com um espaço; a maestria do tipo principal abre mais nos níveis 10, 20 e 30 (até 4). Se sair uma que você já tinha, o Pokémon segue o fluxo normal e a Trait não entra de novo. Um espaço vazio se preenche sozinho com uma Trait nova.',
+  'Cada tipo tiene 30 niveles de maestría. Derrota 1.500 enemigos con una forma inicial para ganar su medalla: +1 nivel a su tipo principal y +0,3 al secundario. Cada Pokémon sólo da una medalla. Los buffs (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar, recarga, experiencia y crítico) valen en la run según el tipo principal. En PvP no cuentan.':
+    'Cada tipo tem 30 níveis de maestria. Derrote 1.500 inimigos com uma forma inicial para ganhar a medalha: +1 nível no tipo principal e +0,3 no secundário. Cada Pokémon só dá uma medalha. Os buffs (dano daquele tipo, resistência às fraquezas, um pouco de status na base, menos nível para evoluir, recarga, experiência e crítico) valem na run conforme o tipo principal. No PvP não valem.',
+  'Si un tipo no puede llegar a 30 con medallas nuevas, las partidas siguientes con Pokémon que ya tienen la medalla llenan una barra extra: 3.000 derrotados = +1 nivel, sin segunda medalla. En la colección, la medalla marca a quien ya la obtuvo y puedes filtrar por maestría.':
+    'Se um tipo não chega a 30 com medalhas novas, as runs seguintes com Pokémon que já têm a medalha enchem uma barra extra: 3.000 derrotados = +1 nível, sem segunda medalha. Na coleção, a medalha marca quem já obteve e você pode filtrar por maestria.',
+  'Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 1.500 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.':
+    'Maestria por tipo: 30 níveis com buffs permanentes (dano daquele tipo, resistência às fraquezas, um pouco de status na base, menos nível para evoluir). Cada Pokémon inicial dá uma medalha ao derrotar 1.500 inimigos. Os níveis 10, 20 e 30 abrem mais um espaço de Trait. Há uma tela nova no menu e filtros na coleção.'
 });

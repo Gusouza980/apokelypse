@@ -1,6 +1,6 @@
 /* ============ traits.js — passivas por Pokémon (gacha + un hueco) ============
  * Cada especie colecciona Traits al salir en el gacha (30 %). Antes de la
- * run eliges cuál lleva (un hueco; slotsOf queda listo para más).
+ * run eliges cuáles lleva (1 hueco; la maestría de tipo abre hasta 4).
  */
 G.Traits = (() => {
   const CHANCE = 0.30;
@@ -38,7 +38,10 @@ G.Traits = (() => {
   let forceId = null;
 
   function root(dex) { return G.Evo ? G.Evo.rootOf(+dex) : +dex; }
-  function slotsOf() { return 1; }
+  function slotsOf(dex) {
+    if (G.Mastery && dex) return G.Mastery.slotsOf(dex);
+    return 1;
+  }
   function rarityName(r) { return RARITY[r] || RARITY[0]; }
   function pct(v) { return Math.round(v * 100); }
 
@@ -106,7 +109,8 @@ G.Traits = (() => {
     let sel = save.ptraitSel[d];
     if (!Array.isArray(sel)) sel = save.ptraitSel[d] = [];
     while (sel.length < n) sel.push(null);
-    if (!sel[0]) sel[0] = id;
+    const empty = sel.findIndex(x => !x);
+    if (empty >= 0) sel[empty] = id;
     return true;
   }
 
@@ -233,7 +237,8 @@ G.Traits = (() => {
       };
       const menu = document.createElement('div');
       menu.className = 'trait-menu';
-      const opts = [{ id: '', label: G.I18n.t('Ninguna'), text: '', r: -1 }].concat(ids.map(id => {
+      const used = new Set(sel.filter((id, j) => id && j !== i));
+      const opts = [{ id: '', label: G.I18n.t('Ninguna'), text: '', r: -1 }].concat(ids.filter(id => !used.has(id) || id === cur).map(id => {
         const t = parse(id);
         return { id, label: name(id), text: desc(id), r: t ? t.r : 0 };
       }));

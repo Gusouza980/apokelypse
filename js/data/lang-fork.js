@@ -182,7 +182,26 @@
      'Ton partenaire a des PV, une Attaque, une Attaque Spéciale, une Défense, une Défense Spéciale et une Vitesse. Les PV, c’est ce qu’il encaisse : à 0, tu tombes. Les attaques physiques utilisent l’Attaque, les spéciales l’Attaque Spéciale. Défense et Défense Spéciale changent un peu les dégâts subis : 75 (la moyenne) ne change rien ; élevée, jusqu’à 22 % de moins ; faible, jusqu’à 25 % de plus. La Vitesse, c’est ta vitesse de déplacement.',
      'Il partner ha PS, Attacco, Attacco Speciale, Difesa, Difesa Speciale e Velocità. I PS sono quanto resiste: a 0 cadi. Le mosse fisiche usano l’Attacco, le speciali l’Attacco Speciale. Difesa e Difesa Speciale cambiano un po’ i danni subiti: 75 (la media) non cambia nulla; alta, fino al 22 % in meno; bassa, fino al 25 % in più. La Velocità è quanto ti muovi in mappa.',
      '搭档拥有生命、攻击、特攻、防御、特防和速度。生命归零即倒下。物理招式使用攻击，特殊招式使用特攻。防御和特防会略微改变所受伤害：75（平均值）无变化；很高最多少受 22%；很低最多多受 25%。速度决定你在地图上的移动快慢。',
-     '搭檔擁有生命、攻擊、特攻、防禦、特防和速度。生命歸零即倒下。物理招式使用攻擊，特殊招式使用特攻。防禦和特防會略微改變所受傷害：75（平均值）無變化；很高最多少受 22%；很低最多多受 25%。速度決定你在地圖上的移動快慢。']
+     '搭檔擁有生命、攻擊、特攻、防禦、特防和速度。生命歸零即倒下。物理招式使用攻擊，特殊招式使用特攻。防禦和特防會略微改變所受傷害：75（平均值）無變化；很高最多少受 22%；很低最多多受 25%。速度決定你在地圖上的移動快慢。'],
+    ['+2% de daño de ese tipo', '+2 % de dégâts de ce type', '+2% di danni di quel tipo', '该属性伤害 +2%', '該屬性傷害 +2%'],
+    ['+3% de daño de ese tipo', '+3 % de dégâts de ce type', '+3% di danni di quel tipo', '该属性伤害 +3%', '該屬性傷害 +3%'],
+    ['+4% de daño de ese tipo', '+4 % de dégâts de ce type', '+4% di danni di quel tipo', '该属性伤害 +4%', '該屬性傷害 +4%'],
+    ['Nuevo hueco de Trait', 'Nouvel emplacement de Trait', 'Nuovo slot Trait', '新特性栏位', '新特性欄位'],
+    ['−1 al nivel de evolución', '−1 au niveau d’évolution', '−1 al livello di evoluzione', '进化等级 −1', '進化等級 −1'],
+    ['+5% de experiencia', '+5 % d’expérience', '+5% di esperienza', '经验 +5%', '經驗 +5%'],
+    ['Maestría', 'Maîtrise', 'Maestria', '精通', '精通'],
+    ['Sin maestría', 'Sans maîtrise', 'Senza maestria', '未精通', '未精通'],
+    ['Maestría obtenida', 'Maîtrise obtenue', 'Maestria ottenuta', '已精通', '已精通'],
+    ['¡Maestría de {x}!', 'Maîtrise de {x}\u00a0!', 'Maestria di {x}!', '{x} 精通！', '{x} 精通！'],
+    ['¡Maestría de {x} Nv. {x}!', 'Maîtrise {x} Nv. {x}\u00a0!', 'Maestria {x} Lv. {x}!', '{x} 精通 Lv. {x}！', '{x} 精通 Lv. {x}！'],
+    ['Máximo alcanzado', 'Maximum atteint', 'Massimo raggiunto', '已达上限', '已達上限'],
+    ['Híbridos (tipo secundario)', 'Hybrides (type secondaire)', 'Ibridi (tipo secondario)', '双属性（第二属性）', '雙屬性（第二屬性）'],
+    ['Aún no tienes ninguno de este tipo como principal.', 'Tu n’as encore aucun Pokémon de ce type principal.', 'Non hai ancora nessun Pokémon con questo tipo primario.', '还没有以该属性为主的宝可梦。', '還沒有以該屬性為主的寶可夢。'],
+    ['Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 1.500 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.',
+     'Maîtrise par type : 30 niveaux avec des bonus permanents (dégâts de ce type, résistance à ses faiblesses, un peu de stats de base, niveau d’évolution plus bas). Chaque Pokémon de base donne une médaille après 1 500 K.O. Les niveaux 10, 20 et 30 ouvrent un emplacement de Trait. Nouvel écran au menu et filtres dans la collection.',
+     'Maestria per tipo: 30 livelli con bonus permanenti (danno di quel tipo, resistenza alle debolezze, un po’ di stats base, livello di evoluzione più basso). Ogni Pokémon iniziale dà una medaglia dopo 1.500 KO. I livelli 10, 20 e 30 aprono uno slot Trait. Nuova schermata nel menu e filtri in collezione.',
+     '按属性精通：30 级永久加成（该属性伤害、对弱点的抗性、少量基础能力、更低进化等级）。每个初始形态宝可梦击败 1500 名敌人后获得一枚勋章。第 10、20、30 级各开放一个特性栏位。菜单新增界面，收藏可筛选。',
+     '依屬性精通：30 級永久加成（該屬性傷害、對弱點的抗性、少量基礎能力、更低進化等級）。每個初始形態寶可夢擊敗 1500 名敵人後獲得一枚勳章。第 10、20、30 級各開放一個特性欄位。選單新增介面，收藏可篩選。']
   ];
   languages.forEach((lang, i) => {
     if (G.I18n.lang === lang) G.I18n.add(Object.fromEntries(rows.map(r => [r[0], r[i + 1]])));

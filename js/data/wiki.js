@@ -29,8 +29,15 @@ G.WIKI = {
         p: [
           ['Al salir en el gacha, un Pokémon tiene un 30 % de traer una Trait: una pasiva de esa especie (no de esa copia). Hay cinco rarezas; las legendarias son muy raras (unas 1 de cada 333 tiradas). El starter y los shiny salvajes no traen Trait.',
            'When a Pokémon comes out of the gacha, it has a 30% chance of bringing a Trait: a passive for that species (not that copy). There are five rarities; legendaries are very rare (about 1 in 333 pulls). The starter and wild shinies do not roll a Trait.'],
-          ['Las coleccionas por especie y eliges una (o Ninguna) en la ficha del compañero. Si te sale una que ya tenías, el Pokémon sigue el flujo normal y la Trait no entra de nuevo. Si el hueco está vacío, una Trait nueva se equipa sola.',
-           'You collect them per species and pick one (or None) on the partner card. If you roll one you already have, the Pokémon still follows the usual flow and the Trait is not granted again. If the slot is empty, a new Trait auto-equips.']
+          ['Las coleccionas por especie y eliges cuáles llevas (o Ninguna) en la ficha del compañero. Empiezas con un hueco; la maestría de su tipo principal abre más en los niveles 10, 20 y 30 (hasta 4). Si te sale una que ya tenías, el Pokémon sigue el flujo normal y la Trait no entra de nuevo. Un hueco vacío se llena solo con una Trait nueva.',
+           'You collect them per species and pick which ones you take (or None) on the partner card. You start with one slot; mastery of their primary type opens more at levels 10, 20 and 30 (up to 4). If you roll one you already have, the Pokémon still follows the usual flow and the Trait is not granted again. An empty slot fills itself with a new Trait.']
+        ] },
+      { h: ['Maestría', 'Mastery'],
+        p: [
+          ['Cada tipo tiene 30 niveles de maestría. Derrota 1.500 enemigos con una forma inicial para ganar su medalla: +1 nivel a su tipo principal y +0,3 al secundario. Cada Pokémon sólo da una medalla. Los buffs (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar, recarga, experiencia y crítico) valen en la run según el tipo principal. En PvP no cuentan.',
+           'Each type has 30 mastery levels. Defeat 1,500 enemies with a first form to earn its medal: +1 level to its primary type and +0.3 to the secondary. Each Pokémon only gives one medal. The buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level, cooldown, experience and crit) apply in a run according to the primary type. They do not apply in PvP.'],
+          ['Si un tipo no puede llegar a 30 con medallas nuevas, las partidas siguientes con Pokémon que ya tienen la medalla llenan una barra extra: 3.000 derrotados = +1 nivel, sin segunda medalla. En la colección, la medalla marca a quien ya la obtuvo y puedes filtrar por maestría.',
+           'If a type cannot reach 30 with new medals, later runs with Pokémon that already have the medal fill an extra bar: 3,000 KOs = +1 level, with no second medal. In the collection, the medal marks who already earned it and you can filter by mastery.']
         ] },
       { h: ['Evolución', 'Evolution'],
         p: [

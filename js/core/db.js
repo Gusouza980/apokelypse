@@ -88,6 +88,9 @@ G.DB = (() => {
       prespec: {},            // dex -> true: ya usó el redistribuir gratis de ese Pokémon
       ptraitOwn: {},          // dex raíz -> { id de Trait: true }
       ptraitSel: {},          // dex raíz -> [id|null, …] huecos equipados
+      pmastery: {},           // dex raíz -> { kills, done } medalla de maestría
+      pmasteryXp: {},         // tipo -> décimos de nivel (10 = 1, tope 300)
+      pmasteryOver: {},       // tipo -> kills extra (3000 = +1 nivel)
       tupg: {},               // id -> nivel: mejoras del entrenador (todas las runs)
       tickets: { t1: 0, t10: 0 },   // tickets del gacha (x1 y x10)
       pity: {},               // generación del banner -> tiradas sin ★5
@@ -199,6 +202,10 @@ G.DB = (() => {
     fold(s.prespec, (bag, r, d) => { if (bag[d]) bag[r] = true; });
     fold(s.ptraitOwn, (bag, r, d) => { bag[r] = Object.assign({}, bag[d] || {}, bag[r] || {}); });
     fold(s.ptraitSel, (bag, r, d) => { if (!Array.isArray(bag[r]) || !bag[r][0]) bag[r] = bag[d]; });
+    fold(s.pmastery, (bag, r, d) => {
+      const a = bag[r] || { kills: 0, done: 0 }, b = bag[d] || { kills: 0, done: 0 };
+      bag[r] = { kills: Math.max(a.kills | 0, b.kills | 0), done: a.done || b.done || 0 };
+    });
   }
 
   /**
@@ -274,6 +281,7 @@ G.DB = (() => {
       }
     }
     migrateEvoRoots(s);
+    if (G.Mastery) G.Mastery.sanitize(s);
     fillIvs(s);
     if (G.Trainer) {
       const t = s.tupg;
@@ -296,18 +304,24 @@ G.DB = (() => {
       }
     } else s.ptraitOwn = {};
     if (s.ptraitSel && typeof s.ptraitSel === 'object') {
-      const nSlots = G.Traits ? G.Traits.slotsOf() : 1;
       for (const d of Object.keys(s.ptraitSel)) {
+        const nSlots = G.Traits ? G.Traits.slotsOf(d) : 1;
         const own = s.ptraitOwn[d] || {};
         const raw = Array.isArray(s.ptraitSel[d]) ? s.ptraitSel[d] : [];
         const a = [];
+        const seen = new Set();
         for (let i = 0; i < nSlots; i++) {
           const id = raw[i];
-          a[i] = (typeof id === 'string' && own[id] && (!G.Traits || G.Traits.parse(id))) ? id : null;
+          const ok = typeof id === 'string' && own[id] && (!G.Traits || G.Traits.parse(id)) && !seen.has(id);
+          a[i] = ok ? id : null;
+          if (ok) seen.add(id);
         }
         s.ptraitSel[d] = a;
       }
     } else s.ptraitSel = {};
+    if (!s.pmastery || typeof s.pmastery !== 'object') s.pmastery = {};
+    if (!s.pmasteryXp || typeof s.pmasteryXp !== 'object') s.pmasteryXp = {};
+    if (!s.pmasteryOver || typeof s.pmasteryOver !== 'object') s.pmasteryOver = {};
     s.watchOk = s.watchOk !== false;
   }
 
@@ -529,6 +543,12 @@ G.DB = (() => {
     r.ptraitOwn = r.ptraitOwn || {};
     for (const d in older.ptraitOwn || {}) {
       r.ptraitOwn[d] = Object.assign({}, older.ptraitOwn[d], r.ptraitOwn[d]);
+    }
+    if (G.Mastery) G.Mastery.mergeInto(r, older);
+    else {
+      r.pmastery = r.pmastery || {};
+      r.pmasteryXp = r.pmasteryXp || {};
+      r.pmasteryOver = r.pmasteryOver || {};
     }
     // Lo conseguido nunca se pierde: unión de legendarios, arenas, objetos, logros...
     for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach']) {
@@ -1196,7 +1216,15 @@ G.DB = (() => {
   function setTraitSlot(dex, i, id) {
     const sel = traitsSel(dex);
     if (i < 0 || i >= sel.length) return;
-    sel[i] = (id && traitsOwn(dex)[id]) ? id : null;
+    const next = (id && traitsOwn(dex)[id]) ? id : null;
+    if (next) {
+      for (let j = 0; j < sel.length; j++) if (j !== i && sel[j] === next) sel[j] = null;
+    }
+    sel[i] = next;
+  }
+
+  function masteryOf(dex) {
+    return G.Mastery ? G.Mastery.of(dex) : { kills: 0, done: 0 };
   }
 
   /** Mejoras del entrenador: { id -> nivel }. */
@@ -1217,7 +1245,7 @@ G.DB = (() => {
   return {
     ready, register, login, loginWithGoogle, playAsGuest, logout, commit, deleteAccount, flush: pushNow, saveNow,
     owns, grant, ownsShiny, grantShiny, merge, setName, upgradesOf, trainerOf, isFav, setFav,
-    traitsOwn, traitsSel, setTraitSlot,
+    traitsOwn, traitsSel, setTraitSlot, masteryOf,
     onSync(fn) { listeners.add(fn); },
     onLeave(fn) { leaveHooks.push(fn); },
     /** Acceso de bajo nivel para los módulos de red (sólo en modo nube). */

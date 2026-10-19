@@ -856,5 +856,43 @@ if (G.I18n.lang === 'en') G.I18n.add({
     'Your partner has HP, Attack, Special Attack, Defense, Special Defense and Speed. HP is how much they can take: at 0, you fall. Physical moves use Attack and special moves Special Attack. Defense and Special Defense slightly change the damage you take: 75 (the average) does nothing; high defense cuts up to 22%; low defense raises it up to 25%. Speed is how fast you move around the map.',
   'Moverte, pausar, elegir cartas y manejar los menús con el mando.':
     'Move, pause, pick cards and use the menus with the controller.',
-  'Usar mando': 'Use controller', 'Con mando': 'With a controller', 'Vibración': 'Rumble'
+  'Usar mando': 'Use controller', 'Con mando': 'With a controller', 'Vibración': 'Rumble',
+  'Maestría': 'Mastery', 'Sin maestría': 'No mastery', 'Maestría obtenida': 'Mastery earned',
+  '¡Maestría de {x}!': 'Mastery of {x}!', '¡Maestría de {x} Nv. {x}!': '{x} mastery Lv. {x}!',
+  'Nuevo hueco de Trait': 'New Trait slot',
+  '+2% de daño de ese tipo': '+2% damage of that type',
+  '+3% de daño de ese tipo': '+3% damage of that type',
+  '+4% de daño de ese tipo': '+4% damage of that type',
+  '+2 de PS al stat base': '+2 HP to the base stat',
+  '+2% de resistencia frente a sus debilidades': '+2% resistance against its weaknesses',
+  '+3% de resistencia frente a sus debilidades': '+3% resistance against its weaknesses',
+  '+1 de Ataque al stat base': '+1 Attack to the base stat',
+  '+1 de Ataque Especial al stat base': '+1 Special Attack to the base stat',
+  '+1 de Defensa al stat base': '+1 Defense to the base stat',
+  '+1 de Defensa Especial al stat base': '+1 Special Defense to the base stat',
+  '+1 de Velocidad al stat base': '+1 Speed to the base stat',
+  '+1 de Ataque y Ataque Especial al stat base': '+1 Attack and Special Attack to the base stat',
+  '−1 al nivel de evolución': '−1 evolution level',
+  '−3% de recarga de golpes de ese tipo': '−3% cooldown of moves of that type',
+  '+5% de experiencia': '+5% experience',
+  '+3% de crítico en golpes de ese tipo': '+3% crit on moves of that type',
+  'Huecos de Trait:': 'Trait slots:',
+  'siguiente en nv.': 'next at lv.',
+  'Siguiente · Nv.': 'Next · Lv.',
+  'Máximo alcanzado': 'Maximum reached',
+  'Barra extra:': 'Extra bar:',
+  'derrotados para +1 nivel': 'KOs for +1 level',
+  'Tus Pokémon de tipo': 'Your Pokémon of type',
+  'Aún no tienes ninguno de este tipo como principal.': 'You do not have any with this as their primary type yet.',
+  'Híbridos (tipo secundario)': 'Hybrids (secondary type)',
+  '1 medalla': '1 medal', 'medallas': 'medals',
+  'obtenida': 'earned',
+  'Las coleccionas por especie y eliges cuáles llevas (o Ninguna) en la ficha del compañero. Empiezas con un hueco; la maestría de su tipo principal abre más en los niveles 10, 20 y 30 (hasta 4). Si te sale una que ya tenías, el Pokémon sigue el flujo normal y la Trait no entra de nuevo. Un hueco vacío se llena solo con una Trait nueva.':
+    'You collect them per species and pick which ones you take (or None) on the partner card. You start with one slot; mastery of their primary type opens more at levels 10, 20 and 30 (up to 4). If you roll one you already have, the Pokémon still follows the usual flow and the Trait is not granted again. An empty slot fills itself with a new Trait.',
+  'Cada tipo tiene 30 niveles de maestría. Derrota 1.500 enemigos con una forma inicial para ganar su medalla: +1 nivel a su tipo principal y +0,3 al secundario. Cada Pokémon sólo da una medalla. Los buffs (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar, recarga, experiencia y crítico) valen en la run según el tipo principal. En PvP no cuentan.':
+    'Each type has 30 mastery levels. Defeat 1,500 enemies with a first form to earn its medal: +1 level to its primary type and +0.3 to the secondary. Each Pokémon only gives one medal. The buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level, cooldown, experience and crit) apply in a run according to the primary type. They do not apply in PvP.',
+  'Si un tipo no puede llegar a 30 con medallas nuevas, las partidas siguientes con Pokémon que ya tienen la medalla llenan una barra extra: 3.000 derrotados = +1 nivel, sin segunda medalla. En la colección, la medalla marca a quien ya la obtuvo y puedes filtrar por maestría.':
+    'If a type cannot reach 30 with new medals, later runs with Pokémon that already have the medal fill an extra bar: 3,000 KOs = +1 level, with no second medal. In the collection, the medal marks who already earned it and you can filter by mastery.',
+  'Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 1.500 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.':
+    'Type mastery: 30 levels with permanent buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level). Each first-form Pokémon gives a medal after 1,500 KOs. Levels 10, 20 and 30 open an extra Trait slot. There is a new screen on the menu and filters in the collection.'
 });

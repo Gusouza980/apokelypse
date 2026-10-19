@@ -826,7 +826,7 @@
       desc: m.desc || '',
       lvl: m.lvl, maxLvl: (m.def && m.def.maxLvl) || 5,
       evolved: !!m.evolved,
-      cd: m.cd * ((pl && pl.cdMul) || 1),
+      cd: m.cd * (G.Mastery && pl ? G.Mastery.moveCdMul(pl, m) : ((pl && pl.cdMul) || 1)),
       dmg: m.dmg,
       count, countLabel: COUNT_LABEL[m.kind] || null,
       radius: m.radius ? m.radius * rMul : 0,

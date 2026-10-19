@@ -183,6 +183,7 @@
         <button class="menu-item play" data-go="play">Jugar<small>Entra en la mazmorra</small></button>
         <button class="menu-item" data-go="dex">Pokémon<small id="menu-dex-count">Tu colección</small></button>
         <button class="menu-item" data-go="upgrades">Mejoras<small>Haz más fuerte cada run</small></button>
+        <button class="menu-item" data-go="mastery">Maestría<small id="menu-mastery-sub">0 / 540</small></button>
         <button class="menu-item" data-go="gacha">Gacha<small>9 regiones · Pokémon y shinies</small></button>
         <button class="menu-item" data-go="goals">Misiones<small id="menu-goals-sub">Misiones, logros y perfil</small></button>
         <button class="menu-item" data-go="friends">Amigos<small id="menu-friends-sub">Juega en grupo, hasta 4</small></button>
@@ -486,6 +487,18 @@
   </div>
 </div>
 
+<!-- ====== Maestría ====== -->
+<section id="scr-mastery" class="scr dim hidden">
+  <div class="box wide ms-box">
+    <div class="row between"><h2>Maestría <span id="ms-total" class="sub" style="font-size:15px"></span></h2><button class="btn small ghost" data-back>Volver</button></div>
+    <p class="sub" id="ms-medals"></p>
+    <div class="ms-wrap" id="ms-wrap">
+      <div class="ms-grid" id="ms-grid"></div>
+      <div class="ms-detail" id="ms-detail"></div>
+    </div>
+  </div>
+</section>
+
 <!-- ====== Colección ====== -->
 <section id="scr-dex" class="scr dim hidden">
   <div class="box wide">
@@ -634,6 +647,6 @@
 </section>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=fb4e91698d"></script>
+<script defer src="js/app.min.js?v=cd74935d7a"></script>
 </body>
 </html>

@@ -46,11 +46,11 @@ G.LevelUp = (() => {
     const pool = G.Moves.poolFor(pl.mon).filter(id =>
       !pl.hasMove(id) && !(pl.banned && pl.banned.has(id)));
     const fitNote = (mon, cat) => {
-      const st = G.U.playStats(mon, pl.shinyWanted);
+      const st = G.U.playStats(mon, pl.shinyWanted, null, pl.masteryOn);
       const f = G.Stats.fit({ pa: st.pa, sa: st.sa, atk: st.atk }, cat);
       return f < 0.95 ? ` <span class="fit-low">Con ${mon.name} rinde un ${Math.round(f * 100)} %: pega mejor con ataques ${G.Stats.sideOf({ pa: st.pa, sa: st.sa }) === 'special' ? 'especiales' : 'físicos'}.</span>` : '';
     };
-    const weight = id => { const d = G.Moves.BY_ID[id]; return G.Stats.fit(G.U.playStats(pl.mon, pl.shinyWanted), d.cat) >= 0.999 ? 2 : 1; };
+    const weight = id => { const d = G.Moves.BY_ID[id]; return G.Stats.fit(G.U.playStats(pl.mon, pl.shinyWanted, null, pl.masteryOn), d.cat) >= 0.999 ? 2 : 1; };
     for (const id of G.U.pickN(pool, 8)) {
       const d = G.Moves.BY_ID[id];
       if (!d) continue;

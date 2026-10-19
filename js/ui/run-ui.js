@@ -499,6 +499,15 @@ G.RunUI = (() => {
       ['Crítico', `<b>${pct(pl.critChance || 0)}</b>`],
       ['Pokémonedas', `<b>${signedPct((pl.coinMul || 1) - 1)}</b>`]
     ];
+    if (G.Mastery && G.DB && G.DB.save) {
+      const rec = G.Mastery.of(G.DB.save.partner);
+      const type = (pl.masteryType || (pl.mon.types && pl.mon.types[0]));
+      const name = type && G.U.TYPE_NAME[type] ? G.U.TYPE_NAME[type] : 'Maestría';
+      const n = G.Mastery.killsOf(G.DB.save.partner);
+      cells.push(['Maestría ' + name, rec.done
+        ? `<b>${G.Icons.html('medal3', 14)} obtenida</b>`
+        : `<b>${n.toLocaleString('es')} / ${G.Mastery.NEED.toLocaleString('es')}</b>`]);
+    }
     const BUFF = { atk: 'ATK', patk: 'AT', satk: 'AE', spd: 'VEL', def: 'DEF', regen: 'REG' };
     const buffs = Object.keys(BUFF).filter(k => pl.buffs[k] && pl.buffs[k].n > 0)
       .map(k => `<span>${BUFF[k]} ×${pl.buffs[k].n} · ${pl.buffs[k].t.toFixed(1)} s</span>`).join('');

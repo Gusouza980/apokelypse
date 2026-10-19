@@ -57,9 +57,22 @@ G.U = {
     };
   },
 
-  /** Stats del compañero en una run: shiny + IVs + el multiplicador de su papel evolutivo. */
-  playStats(mon, shiny, iv) {
-    let st = this.monStats(mon, shiny);
+  /** Stats del compañero en una run: maestría al base + shiny + IVs + papel evolutivo.
+   *  `mastery` false (PvP) deja el base sin maestría. */
+  playStats(mon, shiny, iv, mastery) {
+    let st = this.monStats(mon, false);
+    if (mastery !== false && G.Mastery) st = G.Mastery.addBase(st, mon);
+    if (shiny) {
+      const pct = Math.round(G.SHINY_STAT * 100);
+      st = {
+        hp: Math.round(st.hp * pct / 100),
+        atk: Math.round(st.atk * pct) / 100,
+        pa: Math.round(st.pa * pct) / 100,
+        sa: Math.round(st.sa * pct) / 100,
+        spd: Math.round(st.spd * pct / 100),
+        df: st.df, sd: st.sd
+      };
+    }
     const k = G.Evo && G.Evo.playMul ? G.Evo.playMul(mon.dex) : 1;
     if (k !== 1) {
       st = {

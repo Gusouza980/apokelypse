@@ -938,6 +938,7 @@
         if (e.dead) {
           pl.kills++;
           if (e.boss && !e.judge) pl.bosses++;
+          if (G.Mastery) G.Mastery.onKill(pl);
           G.Progress.kill(e);
           corpses.push(e);
           list.splice(i, 1);

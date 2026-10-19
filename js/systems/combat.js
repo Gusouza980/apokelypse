@@ -34,7 +34,7 @@ G.Combat = (() => {
       m.t = 0.05;
       return;
     }
-    m.t = Math.max(0.05, m.cd * pl.cdMul);
+    m.t = Math.max(0.05, m.cd * (G.Mastery ? G.Mastery.moveCdMul(pl, m) : pl.cdMul));
     pl.cast(m);
     if (G.Coop.active) G.Coop.cast(pl, m);
     // Destella el icono en el HUD al lanzarse.
@@ -110,6 +110,9 @@ G.Combat = (() => {
   function typeK(type, e, pl) {
     let k = G.Types.mult(type, e.types || (e.mon && e.mon.types) || ['normal']) * G.Weather.mult(type);
     if (pl && type && pl.traitAtkType && pl.traitAtkType[type]) k *= (1 + pl.traitAtkType[type]);
+    if (pl && type && pl.masteryDmg && pl.masteryOn !== false && type === (pl.masteryType || (pl.mon && pl.mon.types[0]))) {
+      k *= (1 + pl.masteryDmg);
+    }
     return k;
   }
 
@@ -793,14 +796,21 @@ G.Combat = (() => {
 
   // Golpe crítico (Mejoras → Golpe Crítico): x1,5 de daño, número naranja y grande.
   const CRIT_MUL = 1.5;
-  const isCrit = pl => !ghost && pl.critChance > 0 && Math.random() < pl.critChance;
+  const isCrit = (pl, m) => {
+    if (ghost) return false;
+    let p = pl.critChance || 0;
+    if (m && pl.masteryCrit && pl.masteryOn !== false && m.type === (pl.masteryType || (pl.mon && pl.mon.types[0]))) {
+      p += pl.masteryCrit;
+    }
+    return p > 0 && Math.random() < p;
+  };
 
   function hit(pl, e, dmg, col, dx, dy, knock, m) {
     const defK = G.Stats.taken(e.mon || e, m && m.cat);
     if (e.uid) {
       if (ghost) return;
       const k = typeK(m && m.type, e, pl) * defK;
-      const crit = isCrit(pl);
+      const crit = isCrit(pl, m);
       dmg *= k * (crit ? CRIT_MUL : 1);
       G.Coop.strikePlayer(e, dmg, m && m.type);
       pl.onDealt(dmg);
@@ -809,7 +819,7 @@ G.Combat = (() => {
       return;
     }
     const k = typeK(m.type, e, pl) * defK;
-    const crit = isCrit(pl);
+    const crit = isCrit(pl, m);
     dmg *= k * (crit ? CRIT_MUL : 1);
     e.hurt(dmg, col, dx, dy, knock, crit ? 'crit' : G.Types.label(G.Types.mult(m.type, e.types)));
     if (!ghost) pl.onDealt(dmg);
@@ -921,7 +931,7 @@ G.Combat = (() => {
           break;
         }
 
-        const crit = isCrit(pl);
+        const crit = isCrit(pl, p.src || { type: p.mtype });
         const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? CRIT_MUL : 1);
         if (e.uid) G.Coop.strikePlayer(e, p.dmg * k, p.mtype);
         else e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), p.knock,

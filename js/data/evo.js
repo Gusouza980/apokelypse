@@ -1047,11 +1047,18 @@ G.Evo = (() => {
     if (!pl) return null;
     const e = of(pl.dex);
     if (!e.at || !e.next || !e.next.length) return null;
-    if (pl.level < e.at) return null;
+    const need = (G.Mastery && G.Mastery.combatOn()) ? G.Mastery.evoNeed(e.at, pl.mon) : e.at;
+    if (pl.level < need) return null;
     if (pl.evoDone && pl.evoDone[e.at]) return null;
     const next = nextOf(pl.dex);
     if (!next.length) return null;
     return { at: e.at, next };
+  }
+  function evoAtLabel(dex) {
+    const at = of(dex).at;
+    if (!at) return 0;
+    const mon = G.DEX_BY[dex] || G.DEX_BY[rootOf(dex)];
+    return G.Mastery ? G.Mastery.evoNeed(at, mon) : at;
   }
   function lineLabel(dex) {
     const r = rootOf(dex);
@@ -1064,11 +1071,11 @@ G.Evo = (() => {
       let n = r;
       while (of(n).next && of(n).next.length === 1) {
         const nx = of(n).next[0];
-        parts.push(name(nx) + (of(n).at ? ' (nv. ' + of(n).at + ')' : ''));
+        parts.push(name(nx) + (of(n).at ? ' (nv. ' + evoAtLabel(n) + ')' : ''));
         n = nx;
       }
       if (of(n).next && of(n).next.length > 1) {
-        const at = of(n).at ? 'nv. ' + of(n).at + ': ' : '';
+        const at = of(n).at ? 'nv. ' + evoAtLabel(n) + ': ' : '';
         parts.push('(' + at + of(n).next.map(name).join(', ') + ')');
       }
       return parts.join(' → ');
@@ -1077,7 +1084,7 @@ G.Evo = (() => {
     let n = r;
     while (of(n).next && of(n).next.length) {
       const nx = of(n).next[0];
-      parts.push(name(nx) + (of(n).at ? ' (nv. ' + of(n).at + ')' : ''));
+      parts.push(name(nx) + (of(n).at ? ' (nv. ' + evoAtLabel(n) + ')' : ''));
       n = nx;
     }
     return parts.join(' → ');
@@ -1086,8 +1093,9 @@ G.Evo = (() => {
   function playHint(dex) {
     const r = rootOf(dex), e = of(r), name = (G.DEX_BY[r] && G.DEX_BY[r].name) || '';
     if (e.len <= 1) return '';
-    if (e.len === 2) return 'Se juega como ' + name + ' · Nv. 20';
-    return 'Se juega como ' + name + ' · Nv. 15 y 40';
+    if (e.len === 2) return 'Se juega como ' + name + ' · Nv. ' + evoAtLabel(r);
+    const mid = (e.next || [])[0];
+    return 'Se juega como ' + name + ' · Nv. ' + evoAtLabel(r) + ' y ' + (mid ? evoAtLabel(mid) : 40);
   }
 
   return { of, rootOf, isRoot, nextOf, family, gachaRarity, playMul, pending, lineLabel, nextAt, playHint };

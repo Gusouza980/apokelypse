@@ -33,7 +33,8 @@ G.Player = class Player {
     this.radiusMul = perks.radiusMul || 1;
     this.countAdd = perks.countAdd || 0;
 
-    const st = G.U.playStats(mon, this.shinyWanted);
+    this.masteryOn = !(G.Tiers && G.Tiers.run && G.Tiers.run.pvp);
+    const st = G.U.playStats(mon, this.shinyWanted, null, this.masteryOn);
     this.maxHp = st.hp + (perks.hp || 0);
     this.hp = this.maxHp;
     this.baseSpd = st.spd;
@@ -75,6 +76,11 @@ G.Player = class Player {
     this.critChance = perks.crit || 0;       // probabilidad de golpe crítico (Mejoras)
     this.traitAtkType = {};
     this.traitDefType = {};
+    this.masteryType = (mon.types || [])[0] || null;
+    this.masteryDmg = 0;
+    this.masterySe = 0;
+    this.masteryCdr = 0;
+    this.masteryCrit = 0;
     this.traitHoming = 0;
     this.traitReflect = 0;
     this.traitShotSlow = 0;
@@ -256,7 +262,7 @@ G.Player = class Player {
     this._castAnimT = 0.2;
     const meta = G.Sprites.animMeta(this.dex, anim);
     const len = meta ? meta.d.reduce((a, b) => a + b, 0) / 60 : 0.4;
-    const cd = Math.max(0.12, m.cd * this.cdMul);
+    const cd = Math.max(0.12, m.cd * (G.Mastery ? G.Mastery.moveCdMul(this, m) : this.cdMul));
     this.anim.play(anim, { speed: Math.max(1, len / (cd * 0.9)) });
     this.attackFace = 0.35;
   }
@@ -276,6 +282,10 @@ G.Player = class Player {
       eff = G.Types.label(k);
       amount *= k * G.Weather.mult(type);
       if (this.traitDefType && this.traitDefType[type]) amount *= (1 - this.traitDefType[type]);
+      if (this.masterySe && this.masteryOn !== false && G.Types.seAgainst) {
+        const prim = this.masteryType || (this.mon.types && this.mon.types[0]);
+        if (prim && G.Types.seAgainst(prim).indexOf(type) >= 0) amount *= (1 - this.masterySe);
+      }
     }
     // Con un ataque cuerpo a cuerpo activo se recibe un 25 % menos: hay que
     // estar encima de los enemigos para pegar (iban muy por detrás).
@@ -318,11 +328,11 @@ G.Player = class Player {
     const next = G.DEX_BY[dex];
     if (!next || next.dex === this.dex) return;
     const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
-    const oldBase = G.U.playStats(this.mon, this.shinyWanted).hp;
+    const oldBase = G.U.playStats(this.mon, this.shinyWanted, null, this.masteryOn).hp;
     this.mon = next;
     this.dex = next.dex;
     this.shiny = this.shinyWanted && G.Sprites.hasShiny(next.dex);
-    const st = G.U.playStats(next, this.shinyWanted);
+    const st = G.U.playStats(next, this.shinyWanted, null, this.masteryOn);
     this.maxHp += st.hp - oldBase;
     this.hp = Math.max(1, hpRatio * this.maxHp);
     this.baseAtk = st.atk;

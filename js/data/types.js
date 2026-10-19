@@ -46,5 +46,12 @@ G.Types = (() => {
   /** 'super' | 'weak' | null, para enseñar el aviso. */
   function label(m) { return m > 1.05 ? 'super' : m < 0.95 ? 'weak' : null; }
 
-  return { CHART, mult, label };
+  /** Tipos que en los juegos hacen ×2 a `def` (ventaja original). */
+  function seAgainst(def) {
+    const out = [];
+    for (const atk in CHART) if (CHART[atk][def] === 2) out.push(atk);
+    return out;
+  }
+
+  return { CHART, mult, label, seAgainst };
 })();

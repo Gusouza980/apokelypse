@@ -137,6 +137,7 @@ G.Game = (() => {
       if (pool.length) pl.addMove(G.U.pick(pool));
     }
     if (G.Traits) G.Traits.apply(pl, G.DB.traitsSel(mon.dex));
+    if (G.Mastery) { G.Mastery.applyRun(pl); G.Mastery.beginRun(pl); }
     pl.snapshotLoad();
     const startCoins = (G.Trainer.run && G.Trainer.run.startCoins) || 0;
     if (startCoins) {
@@ -357,6 +358,7 @@ G.Game = (() => {
     G.Judgment.reset();
     G.Progress.event('runEnd', { time, level: pl.level, coins: pl.coins, types: pl.mon.types, group: coop });
     G.Progress.checkAch();
+    if (G.Mastery) G.Mastery.endRun(pl);
     // A la nube al acabar la partida (como mucho cada 30 min); si la marca entra
     // en un top (hoy, semana o mes), enseguida (abajo, tras subirla al ranking).
     G.DB.commit('run');
@@ -1068,7 +1070,7 @@ G.Game = (() => {
 G.Flow = {
   boot() {
     G.UI.initChrome();
-    G.LoginUI.init(); G.TestUI.init(); G.MenuUI.init(); G.DiffUI.init(); G.GachaUI.init();
+    G.LoginUI.init(); G.TestUI.init(); G.MenuUI.init(); G.DiffUI.init(); G.GachaUI.init(); G.MasteryUI.init();
     G.SocialUI.init(); G.RankingUI.init(); G.ModUI.init(); G.GoalsUI.init(); G.ProfileUI.init(); G.SettingsUI.init(); G.SupportUI.init(); G.NewsUI.init(); G.WikiUI.init(); G.Updater.init();
     // Tu nombre arriba a la derecha abre tu perfil.
     document.getElementById('user-pill').onclick = () => G.GoalsUI.open('profile');

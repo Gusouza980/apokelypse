@@ -3,12 +3,12 @@ G.MenuUI = (() => {
   const $ = G.UI.$;
   const GEN_NAMES = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Teselia', 'Kalos', 'Alola', 'Galar', 'Paldea'];
   let dexGen = 1, dexSel = null;
-  const DEX0 = () => ({ status: 'all', rar: new Set(), shiny: false, fav: false, type: '', q: '', sort: 'num' });
+  const DEX0 = () => ({ status: 'all', rar: new Set(), shiny: false, fav: false, mastery: 'all', type: '', q: '', sort: 'num' });
   let dexF = DEX0();
   const SORTS = [['num', 'Nº'], ['name', 'Nombre'], ['rar', 'Rareza'], ['new', 'Recién conseguidos'], ['used', 'Más usados']];
 
   function init() {
-    const ICON = { play: 'ball', dex: 'book', upgrades: 'up', gacha: 'ball4', goals: 'medal3', friends: 'friends', rank: 'trophy', settings: 'gear' };
+    const ICON = { play: 'ball', dex: 'book', upgrades: 'up', mastery: 'medal2', gacha: 'ball4', goals: 'medal3', friends: 'friends', rank: 'trophy', settings: 'gear' };
     document.querySelectorAll('#scr-menu [data-go]').forEach(b => {
       b.insertAdjacentHTML('afterbegin', `<span class="mi-ico">${G.Icons.html(ICON[b.dataset.go], 26)}</span>`);
       b.dataset.sfx = b.dataset.go === 'play' ? 'confirm' : 'click';
@@ -17,6 +17,7 @@ G.MenuUI = (() => {
         if (go === 'play') { if (G.Social.room) G.LobbyUI.open(); else G.DiffUI.open(); }
         else if (go === 'dex') openDex();
         else if (go === 'upgrades') openUpgrades();
+        else if (go === 'mastery') G.MasteryUI.open();
         else if (go === 'gacha') G.GachaUI.open();
         else if (go === 'goals') G.GoalsUI.open();
         else if (go === 'friends') G.FriendsUI.open();
@@ -65,6 +66,8 @@ G.MenuUI = (() => {
     const owned = Object.keys(s.owned).filter(d => G.DEX_BY[d]).length;
     const shinies = Object.keys(s.shiny || {}).length;
     $('menu-dex-count').textContent = `${owned} / ${G.DEX.length}` + (shinies ? ` · ${shinies} shiny` : '');
+    if ($('menu-mastery-sub') && G.Mastery)
+      $('menu-mastery-sub').textContent = G.Mastery.totalLevels() + ' / ' + (G.Mastery.types().length * G.Mastery.MAX);
 
     const st = s.stats;
     $('menu-stats').innerHTML =
@@ -136,6 +139,8 @@ G.MenuUI = (() => {
     for (const [k, label] of [['all', 'Todos'], ['own', 'Tengo'], ['miss', 'Me faltan']]) chip(label, dexF.status === k, () => { dexF.status = k; });
     chip(G.Icons.html('shiny', 12) + ' Shiny', dexF.shiny, () => { dexF.shiny = !dexF.shiny; });
     chip(G.Icons.html('star', 12) + ' Favoritos', dexF.fav, () => { dexF.fav = !dexF.fav; });
+    chip(G.Icons.html('medal3', 12) + ' Maestría', dexF.mastery === 'got', () => { dexF.mastery = dexF.mastery === 'got' ? 'all' : 'got'; });
+    chip('Sin maestría', dexF.mastery === 'miss', () => { dexF.mastery = dexF.mastery === 'miss' ? 'all' : 'miss'; });
     for (const r of [5, 4, 3, 2, 1]) {
       chip(G.Icons.rarity(r, 12) + ' ' + G.Gacha.RARITY_NAME[r], dexF.rar.has(r), () => { dexF.rar.has(r) ? dexF.rar.delete(r) : dexF.rar.add(r); });
     }
@@ -190,6 +195,8 @@ G.MenuUI = (() => {
       if (f.status === 'miss' && own) return false;
       if (f.shiny && !(s.shiny && s.shiny[p.dex])) return false;
       if (f.fav && !G.DB.isFav(p.dex)) return false;
+      if (f.mastery === 'got' && !(own && G.Mastery && G.Mastery.of(p.dex).done)) return false;
+      if (f.mastery === 'miss' && !(own && G.Mastery && !G.Mastery.of(p.dex).done)) return false;
       if (f.rar.size && !f.rar.has(G.Evo ? G.Evo.gachaRarity(p) : p.rarity)) return false;
       if (f.type && !(own && p.types.includes(f.type))) return false;
       return true;
@@ -212,7 +219,7 @@ G.MenuUI = (() => {
     grid.innerHTML = '';
     gridList = dexList();
     gridShown = 0;
-    const f = dexF, busy = f.q || f.status !== 'all' || f.shiny || f.fav || f.rar.size || f.type || f.sort !== 'num';
+    const f = dexF, busy = f.q || f.status !== 'all' || f.shiny || f.fav || f.mastery !== 'all' || f.rar.size || f.type || f.sort !== 'num';
     if ($('dex-count')) $('dex-count').textContent = gridList.length === 1 ? '1 Pokémon' : gridList.length + ' Pokémon';
     if ($('dex-clear')) $('dex-clear').classList.toggle('hidden', !busy);
     if (!gridList.length) { grid.innerHTML = '<p class="sub" style="grid-column:1/-1">Ninguno con estos filtros.</p>'; return; }
@@ -236,6 +243,17 @@ G.MenuUI = (() => {
     gridIO.observe(more);
   }
 
+  function masteryLine(p) {
+    const rec = G.Mastery.of(p.dex);
+    if (rec.done) {
+      return `<p class="mastery-line">${G.Icons.html('medal3', 14)} Maestría obtenida</p>`;
+    }
+    const n = G.Mastery.killsOf(p.dex);
+    const need = G.Mastery.NEED;
+    const pct = Math.min(100, Math.round(n / need * 100));
+    return `<p class="mastery-line sub">Maestría ${n.toLocaleString('es')} / ${need.toLocaleString('es')}<span class="ms-mini"><i style="width:${pct}%"></i></span></p>`;
+  }
+
   function dexCell(p) {
     const s = G.DB.save;
     const own = !!s.owned[p.dex], sh = !!(s.shiny && s.shiny[p.dex]);
@@ -245,6 +263,8 @@ G.MenuUI = (() => {
     cell.insertAdjacentHTML('beforeend', `<span class="no">${String(p.dex).padStart(3, '0')}${G.DB.isFav(p.dex) ? ' ' + G.Icons.html('star', 10) : ''}</span>`);
     if (p.dex === s.partner) cell.insertAdjacentHTML('beforeend', `<span class="badge-r" title="Compañero">${G.Icons.html('crown', 14)}</span>`);
     else if (sh) cell.insertAdjacentHTML('beforeend', `<span class="badge-r" title="Tienes su shiny">${G.Icons.html('shiny', 12)}</span>`);
+    if (own && G.Mastery && G.Mastery.of(p.dex).done)
+      cell.insertAdjacentHTML('beforeend', `<span class="badge-l" title="Maestría obtenida">${G.Icons.html('medal3', 14)}</span>`);
     const useShiny = sh && p.dex === s.partner && s.partnerShiny;
     cell.appendChild(G.UI.spriteCanvas(p.dex, 92, 80, { scale: 2, silhouette: !own, shadow: own, shiny: useShiny }));
     cell.insertAdjacentHTML('beforeend', `<b>${own ? p.name : '???'}</b>${G.UI.stars(G.Evo ? G.Evo.gachaRarity(p) : p.rarity, 9)}`);
@@ -298,6 +318,7 @@ G.MenuUI = (() => {
       ${own ? `
         ${viewShiny ? `<p class="shiny-bonus">${G.Icons.html('shiny', 14)} +15% a los atributos</p>` : ''}
         ${iv ? `<p class="iv-line" title="${G.IVs.tip(iv)}">IVs ${G.IVs.pct(iv)}% · PS ${iv.hp} · AT ${iv.atk} · AE ${iv.spa} · DF ${iv.def} · DE ${iv.sdf} · VE ${iv.spd}</p>` : ''}
+        ${G.Mastery ? masteryLine(p) : ''}
         ${bar('Vida', st.hp, max.hp, st.hp)}
         ${bar('Ataque', pa, max.atk, '×' + pa.toFixed(2))}
         ${bar('At. Esp.', sa, max.atk, '×' + sa.toFixed(2))}
