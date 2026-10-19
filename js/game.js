@@ -346,6 +346,7 @@ G.Game = (() => {
     const record = time > save.stats.bestTime;
 
     save.coins += coins;
+    if (time > 60) pl.t1++;
     bankTickets(false);
     save.stats.runs++;
     save.stats.totalKills += pl.kills;

@@ -123,7 +123,11 @@ G.Enemies = (() => {
   const SUPPORT = ['healer', 'shielder', 'summoner'];
   const HEAL_FROM = 300;
   // Abanico de proyectiles: 1 hasta el min 4, 2 hasta el 8, luego fanN.
-  function fanCap(t) { return t < 240 ? 1 : t < 480 ? 2 : 99; }
+  // En Fácil se queda en 1 toda la run.
+  function fanCap(t) {
+    if (G.Tiers && G.Tiers.run && G.Tiers.run.id === 0 && !G.Tiers.run.pvp) return 1;
+    return t < 240 ? 1 : t < 480 ? 2 : 99;
+  }
 
   /**
    * Elenco de un tramo: siempre un "apoyo" (curandero, escudo o invocador)
@@ -226,7 +230,8 @@ G.Enemies = (() => {
       const sup = G.Tiers ? G.Tiers.supportExtra() : 0;
       for (const e of tier.list) {
         if (!ok(e)) continue;
-        const n = w * (SUPPORT.includes(e.behavior) ? 1 + sup : 1);
+        const supW = SUPPORT.includes(e.behavior) ? (1 + sup) * (G.Tiers && G.Tiers.supportMul ? G.Tiers.supportMul() : 1) : 1;
+        const n = Math.max(supW > 0 ? 1 : 0, Math.round(w * supW));
         for (let i = 0; i < n; i++) bag.push(e);
       }
     }

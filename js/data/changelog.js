@@ -41,7 +41,11 @@ G.CHANGELOG = [
     ['Suerte shiny suma menos: +0,2/4096 por nivel. Al máximo, el doble de shiny salvajes.',
      'Shiny luck adds less: +0.2/4096 per level. At max, twice as many wild shinies.'],
     ['El Veto ya no se elige en Mejoras: al subir de nivel, si te quedan vetos, descartas una carta de esa oferta (sin que salga otra). Un Cambio después sortea cartas nuevas y la vetada puede volver. Los jefes del mapa (1 de cada 6) y el legendario de una grieta (1 de cada 4) a veces sueltan un cambio o un veto extra.',
-     'Ban is no longer picked in Upgrades: on level-up, if you still have bans, you discard one card from that offer (no replacement). A later reroll draws a new hand and the banned card can come back. Map bosses (1 in 6) and a rift legendary (1 in 4) sometimes drop an extra reroll or ban.']
+     'Ban is no longer picked in Upgrades: on level-up, if you still have bans, you discard one card from that offer (no replacement). A later reroll draws a new hand and the banned card can come back. Map bosses (1 in 6) and a rift legendary (1 in 4) sometimes drop an extra reroll or ban.'],
+    ['En Fácil los enemigos van más lentos, disparan un solo proyectil y salen menos apoyos. Los tickets bajan un 45 %.',
+     'On Easy, enemies are slower, fire a single projectile and fewer supports spawn. Tickets drop by 45%.'],
+    ['Si aguantas más de un minuto, al acabar la partida ganas 1 ticket extra.',
+     'If you last more than a minute, you get 1 extra ticket at the end of the run.']
   ], fix: [
     ['Si redistribuyes las mejoras de un Pokémon, se quedan vacías: ya no vuelven llenas al recargar o al abrir Mejoras otra vez.',
      'If you redistribute a Pokémon’s upgrades, they stay empty: they no longer fill back up after a reload or when you open Upgrades again.']

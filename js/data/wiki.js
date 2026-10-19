@@ -68,8 +68,8 @@ G.WIKI = {
         p: [
           ['Ganas una para desbloquear la siguiente. Cada una tiene su propio ranking.',
            'Win one to unlock the next. Each has its own leaderboard.'],
-          ['Fácil: 15 minutos. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido, pero salen un 30 % menos de tickets.',
-           'Easy: 15 minutes. You move 20% faster, deal 15% more damage and level 25% faster, but 30% fewer tickets drop.'],
+          ['Fácil: 15 minutos. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido. Los enemigos van un 15 % más lentos, disparan un solo proyectil y salen un 40 % menos de apoyos. Salen un 45 % menos de tickets.',
+           'Easy: 15 minutes. You move 20% faster, deal 15% more damage and level 25% faster. Enemies are 15% slower, fire a single projectile and 40% fewer supports spawn. 45% fewer tickets drop.'],
           ['Normal: la run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.',
            'Normal: the usual run, up to minute 30. No bonuses or penalties.'],
           ['Difícil: el mapa es como Normal. Al minuto 30 llega la Sentencia de Arceus. Si aguantas 15 minutos en esa arena, ganas: te quedas a Arceus, hay un 60 % más de tickets y un ticket ×10 extra. Salen más curanderos, escudos e invocadores. Arceus no suelta tickets: el extra es al vencer.',
@@ -123,8 +123,8 @@ G.WIKI = {
         ] },
       { h: ['Tickets', 'Tickets'],
         p: [
-          ['Los tickets salen jugando. Un salvaje, 1 de cada 750 (con tu suerte de tickets y la de la dificultad). Un jefe, ticket ×10 1 de cada 5. El legendario de una grieta suelta siempre 1 ticket, y el ×10 1 de cada 12. En Difícil, al vencer, un ×10 extra.',
-           'Tickets drop while you play. A wild Pokémon, 1 in 750 (with your ticket luck and the difficulty’s). A boss, a ×10 ticket 1 in 5. A rift legendary always drops 1 ticket, and the ×10 1 in 12. On Hard, winning gives an extra ×10.'],
+          ['Los tickets salen jugando. Un salvaje, 1 de cada 750 (con tu suerte de tickets y la de la dificultad). Un jefe, ticket ×10 1 de cada 5. El legendario de una grieta suelta siempre 1 ticket, y el ×10 1 de cada 12. En Difícil, al vencer, un ×10 extra. Si aguantas más de un minuto, al acabar ganas 1 ticket extra.',
+           'Tickets drop while you play. A wild Pokémon, 1 in 750 (with your ticket luck and the difficulty’s). A boss, a ×10 ticket 1 in 5. A rift legendary always drops 1 ticket, and the ×10 1 in 12. On Hard, winning gives an extra ×10. If you last more than a minute, you get 1 extra ticket at the end.'],
           ['Los jefes del mapa (1 de cada 6) y el legendario de una grieta (1 de cada 4) a veces sueltan un cambio o un veto extra para las cartas de nivel. La Sentencia no suelta estos tokens.',
            'Map bosses (1 in 6) and a rift legendary (1 in 4) sometimes drop an extra reroll or ban for level-up cards. Judgment does not drop these tokens.']
         ] },

@@ -10,9 +10,9 @@ G.Tiers = (() => {
 
   const LIST = [
     { id: 0, key: 'easy',    name: 'Fácil',    cap: 15 * 60, label: '15:00', judge: false,
-      spdMul: 1.20, atkMul: 1.15, xpMul: 1.25, ticketMul: 0.70,
-      blurb: 'Para aprender. 15 minutos. Más velocidad, más daño y más experiencia; menos tickets.',
-      perks: ['+20% movimiento', '+15% daño', '+25% experiencia', '−30% tickets'] },
+      spdMul: 1.20, atkMul: 1.15, xpMul: 1.25, ticketMul: 0.55,
+      blurb: 'Para aprender. 15 minutos. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets.',
+      perks: ['+20% movimiento', '+15% daño', '+25% experiencia', '−15% velocidad enemiga', '1 proyectil enemigo', '−40% apoyos', '−45% tickets'] },
     { id: 1, key: 'normal',  name: 'Normal',   cap: 30 * 60, label: '30:00', judge: false,
       spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1,
       blurb: 'La run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.',
@@ -136,6 +136,11 @@ G.Tiers = (() => {
     if (run.id === 2) return 1;
     return heatLv('apoyo');
   }
+  /** En Fácil los apoyos (cura, escudo, invocador) salen un 40 % menos. */
+  function supportMul() {
+    if (!run || run.pvp) return 1;
+    return run.id === 0 ? 0.6 : 1;
+  }
 
   function onWin() {
     if (!run || run.pvp || run.id < 0) return { unlocked: null, arceus: false };
@@ -167,9 +172,9 @@ G.Tiers = (() => {
     spdMul() { return (run && run.spdMul) || 1; },
     atkMul() { return (run && run.atkMul) || 1; },
     xpMul() { return (run && run.xpMul) || 1; },
-    ticketMul, goldMul, supportExtra,
+    ticketMul, goldMul, supportExtra, supportMul,
     spawnMul() { return mul(1, 'manada', 0.15); },
-    enemySpdMul() { return mul(1, 'prisa', 0.10); },
+    enemySpdMul() { return mul(run && run.id === 0 && !run.pvp ? 0.85 : 1, 'prisa', 0.10); },
     shotSpdMul() { return mul(1, 'proyectiles', 0.12); },
     zoneMul() { return mul(1, 'zonas', 0.10); },
     enemyHpMul() { return mul(1, 'vitalidad', 0.12); },
