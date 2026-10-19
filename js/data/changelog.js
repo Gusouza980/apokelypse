@@ -11,7 +11,10 @@ G.CHANGELOG = [
      'On level-up you can skip the cards and take no upgrade.'],
     ['Los Pokémon del gacha pueden salir con una Trait (30 %): una pasiva de la especie, de Común a Legendario. Las coleccionas y eliges una en el compañero antes de jugar. El Teledirigido legendario hace que tus proyectiles persigan al enemigo.',
      'Gacha Pokémon can come with a Trait (30%): a species passive, from Common to Legendary. You collect them and pick one on your partner before a run. Legendary Homing makes your projectiles chase the enemy.']
-  ], chg: [], fix: [
+  ], chg: [
+    ['La ventana para sustituir un ataque o mejora al subir de nivel es roja, para no confundirla con elegir carta.',
+     'The window to replace an attack or upgrade on level-up is red, so it is not mistaken for picking a card.']
+  ], fix: [
     ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
      'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']
   ] },

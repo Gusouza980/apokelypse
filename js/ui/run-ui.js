@@ -10,6 +10,11 @@ G.RunUI = (() => {
     $('lvl-hint').innerHTML = 'Elige una recompensa · ' + ks;
   }
 
+  function setReplaceLook(on) {
+    $('scr-levelup').classList.toggle('replace', !!on);
+    $('cards').classList.toggle('replace-pick', !!on);
+  }
+
   /** @param coop  en grupo: tras elegir, se queda esperando a los demás */
   function restoreLvlTitle() {
     const h = document.querySelector('#scr-levelup h2');
@@ -28,6 +33,7 @@ G.RunUI = (() => {
     $('cards').classList.remove('done');
     banMode = false;
     replacing = null;
+    setReplaceLook(false);
     if ($('lvl-replace-back')) $('lvl-replace-back').classList.add('hidden');
     hintKeys(list.length);
     renderCards(list);
@@ -88,6 +94,7 @@ G.RunUI = (() => {
     if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
     if ($('lvl-skip')) $('lvl-skip').classList.add('hidden');
     $('cards').classList.remove('ban-pick');
+    setReplaceLook(false);
     $('lvl-second').classList.add('hidden');
     if (coopMode) $('cards').classList.add('done');
     else G.UI.hide('scr-levelup');
@@ -136,6 +143,7 @@ G.RunUI = (() => {
     refreshActions();
     const box = $('cards');
     box.innerHTML = '';
+    if (!replacing) setReplaceLook(false);
     list.forEach((c, i) => {
       const el = document.createElement('div');
       el.className = 'card';
@@ -187,6 +195,7 @@ G.RunUI = (() => {
     const box = $('cards');
     box.innerHTML = '';
     box.classList.remove('ban-pick');
+    setReplaceLook(true);
     list.forEach((o, i) => {
       const el = document.createElement('div');
       el.className = 'card';
@@ -204,6 +213,7 @@ G.RunUI = (() => {
   function cancelReplace() {
     if (!replacing) return;
     replacing = null;
+    setReplaceLook(false);
     if ($('lvl-replace-back')) $('lvl-replace-back').classList.add('hidden');
     if (offers) {
       hintKeys(offers.length);
@@ -223,6 +233,7 @@ G.RunUI = (() => {
     else c.apply = p => p.replaceMove(o.m, c.id);
     c.replace = false;
     replacing = null;
+    setReplaceLook(false);
     if ($('lvl-replace-back')) $('lvl-replace-back').classList.add('hidden');
     renderCards(offers);
     pick(idx);
@@ -243,6 +254,7 @@ G.RunUI = (() => {
       const list = G.LevelUp.offer(G.Game.player, G.Trainer.cardCount());
       $('lvl-second').classList.remove('hidden');
       $('cards').classList.remove('done', 'ban-pick');
+      setReplaceLook(false);
       if ($('lvl-replace-back')) $('lvl-replace-back').classList.add('hidden');
       hintKeys(list.length);
       renderCards(list);
@@ -256,6 +268,7 @@ G.RunUI = (() => {
     if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
     if ($('lvl-skip')) $('lvl-skip').classList.add('hidden');
     $('cards').classList.remove('ban-pick');
+    setReplaceLook(false);
     $('lvl-second').classList.add('hidden');
     if (coopMode) {
       // Se queda la carta elegida a la vista mientras eligen los demás.
@@ -281,6 +294,7 @@ G.RunUI = (() => {
     secondPick = false; needSecond = false; banMode = false; replacing = null;
     if ($('lvl-replace-back')) $('lvl-replace-back').classList.add('hidden');
     $('cards').classList.remove('done', 'evo-pick', 'ban-pick');
+    setReplaceLook(false);
     $('lvl-second').classList.add('hidden');
     if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
     if ($('lvl-skip')) $('lvl-skip').classList.add('hidden');
@@ -302,6 +316,7 @@ G.RunUI = (() => {
     if ($('lvl-replace-back')) $('lvl-replace-back').classList.add('hidden');
     $('lvl-hint').textContent = '¿En qué evoluciona ' + fromName + '?';
     $('cards').classList.remove('ban-pick');
+    setReplaceLook(false);
     $('lvl-wait').classList.add('hidden');
     $('lvl-second').classList.add('hidden');
     offers = dexes.map(d => {
