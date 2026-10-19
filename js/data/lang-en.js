@@ -234,6 +234,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Te devolvimos las Pokémonedas gastadas en Ráfaga.': 'We refunded the PokéCoins you spent on Burst.',
   'Te devolvimos las Pokémonedas gastadas en las mejoras de entrenador.': 'We refunded the PokéCoins you spent on trainer upgrades.',
   'Nueva': 'New', 'Sustituir': 'Replace', 'Objeto': 'Item',
+  'Saltar': 'Skip', 'Espacio': 'Space',
   'Vínculos listos: {x}': 'Bonds ready: {x}',
   'Toca dos movimientos sueltos para unirlos, o uno suelto y un grupo.': 'Tap two loose moves to bond them, or a loose one and a group.',
   'Sin vínculos pendientes': 'No bonds waiting',
@@ -708,8 +709,8 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Andanada': 'Volley', '+1 proyectil en los ataques que disparan.': '+1 projectile on attacks that shoot.',
   'Empiezas con 2 huecos de ataque, 2 de potenciador y 3 de mejora. Todos los ataques y potenciadores equipados se lanzan a la vez. Al subir de nivel eliges cartas para aprender movimientos, subirlos (hasta el nivel 5) o coger mejoras. Algunos movimientos evolucionan si los maxeas y sale su carta dorada.':
     'You start with 2 attack slots, 2 buff slots and 3 upgrade slots. Every equipped attack and buff fires at once. On level-up you pick cards to learn moves, upgrade them (up to level 5) or take run upgrades. Some moves evolve if you max them and their gold card shows up.',
-  'Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta una carta; un Cambio sortea otras. Repertorio te hace empezar con 2 ataques. En Mejoras puedes comprar más huecos (hasta 6/4/6).':
-    'If a slot type is full, new cards of that type show up much less. If you pick one, it replaces another and enters at level 1. Upgrading one you already have does not use a new slot. Sitras Berry heals right away and does not take a slot. Ban discards a card; a reroll draws a new hand. Repertoire starts you with 2 attacks. In Upgrades you can buy more slots (up to 6/4/6).',
+  'Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta una carta; un Cambio sortea otras. Saltar sube de nivel sin coger ninguna. Si te toca elegir dos cartas, la segunda sale de una oferta nueva. Repertorio te hace empezar con 2 ataques. En Mejoras puedes comprar más huecos (hasta 6/4/6).':
+    'If a slot type is full, new cards of that type show up much less. If you pick one, it replaces another and enters at level 1. Upgrading one you already have does not use a new slot. Sitras Berry heals right away and does not take a slot. Ban discards a card; a reroll draws a new hand. Skip levels up without taking any. If you get to pick two cards, the second comes from a new offer. Repertoire starts you with 2 attacks. In Upgrades you can buy more slots (up to 6/4/6).',
   'De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12) y monedas.':
     'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12) and coins.',
   'Elegir ({x})': 'Choose ({x})',

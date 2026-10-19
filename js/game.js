@@ -228,7 +228,7 @@ G.Game = (() => {
         G.Audio.sfx('levelup');
         G.RunUI.showLevelUp(level, G.LevelUp.offer(pl, G.Trainer.cardCount()), (card, done) => {
           G.Audio.sfx('confirm');
-          card.apply(pl);
+          if (card && card.apply) card.apply(pl);
           if (done !== false) G.Coop.localPicked();
         }, true);
       };
@@ -428,7 +428,7 @@ G.Game = (() => {
     G.Audio.sfx('levelup');
     G.RunUI.showLevelUp(pl.level, G.LevelUp.offer(pl, G.Trainer.cardCount()), (card, done) => {
       G.Audio.sfx('confirm');
-      card.apply(pl);
+      if (card && card.apply) card.apply(pl);
       if (done !== false) state = 'playing';
     });
   }
@@ -568,6 +568,7 @@ G.Game = (() => {
       }
       if (state === 'levelup' && G.Input.tap('keyr')) G.RunUI.reroll();
       if (state === 'levelup' && G.Input.tap('keyb')) G.RunUI.ban();
+      if (state === 'levelup' && G.Input.tap('space')) G.RunUI.skip();
       return;
     }
     if (state === 'evolve') return;

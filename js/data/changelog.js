@@ -6,6 +6,13 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-19', title: ['Saltar al subir de nivel', 'Skip on level-up'], new: [
+    ['Al subir de nivel puedes saltar las cartas y no coger ninguna mejora.',
+     'On level-up you can skip the cards and take no upgrade.']
+  ], chg: [], fix: [
+    ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
+     'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']
+  ] },
   { d: '2026-10-18', title: ['Cuatro dificultades', 'Four difficulties'], new: [
     ['Cuatro dificultades: Fácil (15 min, más rápido y más daño, menos tickets), Normal (30 min), Difícil (15 min ante Arceus y te lo quedas) y Endless. Ganas una para desbloquear la siguiente. El ranking es distinto en cada una.',
      'Four difficulties: Easy (15 min, faster and stronger, fewer tickets), Normal (30 min), Hard (15 min against Arceus and you keep it) and Endless. Win one to unlock the next. Each has its own leaderboard.'],
