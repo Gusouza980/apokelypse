@@ -12,19 +12,21 @@ G.Tiers = (() => {
     { id: 0, key: 'easy',    name: 'Fácil',    cap: 15 * 60, label: '15:00', judge: false,
       spdMul: 1.20, atkMul: 1.15, xpMul: 1.25, ticketMul: 0.55,
       blurb: 'Para aprender. 15 minutos. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets.',
-      perks: ['+20% movimiento', '+15% daño', '+25% experiencia', '−15% velocidad enemiga', '1 proyectil enemigo', '−40% apoyos', '−45% tickets'] },
+      perks: [['+20% movimiento', 1], ['+15% daño', 1], ['+25% experiencia', 1],
+              ['−15% velocidad enemiga', 1], ['1 proyectil enemigo', 1], ['−40% apoyos', 1], ['−45% tickets', -1]] },
     { id: 1, key: 'normal',  name: 'Normal',   cap: 30 * 60, label: '30:00', judge: false,
       spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1,
       blurb: 'La run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.',
-      perks: ['Sin bonificaciones', 'Hasta 30:00'] },
+      perks: [['Sin bonificaciones', 0], ['Hasta 30:00', 0]] },
     { id: 2, key: 'hard',    name: 'Difícil',  cap: 0, label: '45:00', judge: true, winArena: 15 * 60,
       spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1.60,
       blurb: 'Aguanta 15 minutos ante Arceus (minuto 30). Si ganas, te quedas a Arceus.',
-      perks: ['Más curanderos, escudos e invocadores', 'Sentencia al minuto 30', 'Victoria a los 15 min de arena', '+60% tickets'] },
+      perks: [['Más curanderos, escudos e invocadores', -1], ['Sentencia al minuto 30', -1],
+              ['Victoria a los 15 min de arena', 1], ['+60% tickets', 1]] },
     { id: 3, key: 'endless', name: 'Endless',  cap: 0, label: 'Sin límite', judge: true,
       spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1,
       blurb: 'Sin límite. La Sentencia sigue al minuto 30. Los affixes suben la dificultad y las recompensas.',
-      perks: ['Sin límite de tiempo', 'Affixes a tu gusto'] }
+      perks: [['Sin límite de tiempo', 0], ['Affixes a tu gusto', 0]] }
   ];
 
   const HEAT = [

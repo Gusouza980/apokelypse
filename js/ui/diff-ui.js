@@ -20,6 +20,14 @@ G.DiffUI = (() => {
     G.Flow.play();
   }
 
+  /** 1 = bueno para el jugador (verde), −1 = malo (rojo), 0 = neutro. */
+  function perkLi(p) {
+    const t = Array.isArray(p) ? p[0] : p;
+    const v = Array.isArray(p) ? p[1] | 0 : 0;
+    const cls = v > 0 ? 'perk-good' : v < 0 ? 'perk-bad' : '';
+    return `<li${cls ? ` class="${cls}"` : ''}>${t}</li>`;
+  }
+
   function render() {
     const box = $('diff-cards');
     box.innerHTML = '';
@@ -37,7 +45,7 @@ G.DiffUI = (() => {
     }
     const d = G.Tiers.LIST[sel];
     $('diff-detail').innerHTML = d
-      ? `<p>${d.blurb}</p><ul>${d.perks.map(p => `<li>${p}</li>`).join('')}</ul>` : '';
+      ? `<p>${d.blurb}</p><ul>${d.perks.map(perkLi).join('')}</ul>` : '';
     fillHyper($('diff-hyper'));
     const heat = $('diff-heat');
     heat.classList.toggle('hidden', sel !== 3);

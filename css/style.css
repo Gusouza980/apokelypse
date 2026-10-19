@@ -1038,6 +1038,8 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
 .diff-detail { font-size: 14px; margin: 0 0 10px; }
 .diff-detail p { margin: 0 0 6px; color: var(--muted); }
 .diff-detail ul { margin: 0; padding-left: 18px; }
+.diff-detail li.perk-good { color: var(--green); }
+.diff-detail li.perk-bad { color: var(--red); }
 .diff-hyper { margin: 0 0 10px; padding: 4px 8px; border-radius: 10px; background: rgba(255,210,63,.08); border: 2px solid rgba(255,210,63,.35); }
 .diff-hyper .set-row { border-bottom: 0; padding: 6px 0; }
 .diff-hyper.hidden { display: none; }
