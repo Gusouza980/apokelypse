@@ -230,15 +230,17 @@ service cloud.firestore {
     }
 
     // Invitaciones a una sala: id "para_de". Sólo entre amigos confirmados.
+    // `mode` es coop o pvp (el cliente lo manda desde la sala PvP).
     match /inv/{id} {
       allow read: if signedIn() && (resource == null || me() == resource.data.to || me() == resource.data.from);
       allow create, update: if signedIn()
-        && request.resource.data.keys().hasOnly(['to', 'from', 'room', 'name', 'at'])
+        && request.resource.data.keys().hasOnly(['to', 'from', 'room', 'name', 'at', 'mode'])
         && request.resource.data.from == me()
         && id == request.resource.data.to + '_' + me()
         && request.resource.data.room is string && request.resource.data.room.size() <= 40
         && request.resource.data.name is string && request.resource.data.name.size() <= 16
         && request.resource.data.at == request.time
+        && (!('mode' in request.resource.data) || request.resource.data.mode in ['coop', 'pvp'])
         && get(/databases/$(database)/documents/friendships/$(request.resource.data.to < me() ? request.resource.data.to + '_' + me() : me() + '_' + request.resource.data.to)).data.status == 'ok';
       allow delete: if signedIn() && (me() == resource.data.to || me() == resource.data.from);
     }

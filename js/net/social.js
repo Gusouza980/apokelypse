@@ -7,7 +7,7 @@
  *     friendships/{uidA_uidB}      { users, from, to, status: 'pending'|'ok', names, at }
  *
  *     pres/{uid}                   { on, at, room, play, watch, dex, playAt }
- *     inv/{para_de}                { to, from, room, name, at } invitaciones
+ *     inv/{para_de}                { to, from, room, name, at, mode } invitaciones
  *     wreq/{uid}                   pedido para ver la partida solo de ese jugador
  *
  *   Realtime Database: SÓLO mientras estás en una sala o partida en grupo
