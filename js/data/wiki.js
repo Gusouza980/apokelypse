@@ -103,6 +103,8 @@ G.WIKI = {
         p: [
           ['Hasta 4. Sobrevivís juntos, compartís la experiencia y un compañero a tu lado te puede levantar. El anfitrión manda el mapa, las grietas y los eventos. Si caéis todos, se acaba.',
            'Up to 4. You survive together, share XP and a teammate next to you can revive you. The host runs the map, rifts and events. If you all fall, it ends.'],
+          ['Por cada jugador extra (hasta 4), los salvajes del mapa tienen +20 % de vida y +5 % de daño: 2 jugadores → 120 % / 105 %; 3 → 140 % / 110 %; 4 → 160 % / 115 %. No aplica al PvP.',
+           'For each extra player (up to 4), map wild Pokémon get +20% HP and +5% damage: 2 players → 120% / 105%; 3 → 140% / 110%; 4 → 160% / 115%. Does not apply in PvP.'],
           ['PvP es otra cosa: 15 minutos en el mapa con experiencia y botín personales, sin revivir. Luego una arena: el último en pie gana. Las mejoras de entrenador no cuentan.',
            'PvP is different: 15 minutes on the map with personal XP and loot, no revives. Then an arena: last one standing wins. Trainer upgrades do not apply.']
         ] }
@@ -170,7 +172,9 @@ G.WIKI = {
           ['Sólo en solitario: al derrotar un Pokémon (normal, jefe, legendario o shiny, no dorados ni ladrines) hay un 1 % de que quede aturdido. Acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola: 40 % de captura. Puedes llevar hasta 2; si ya tienes 2, eliges cuál sustituir.',
            'Solo only: when you defeat a Pokémon (normal, boss, legendary or shiny — not golden or treasure imps) there is a 1% chance it stays stunned. Walk up and press C (or tap the prompt on mobile) to throw a Poké Ball: 40% catch rate. You can have up to 2; if you already have 2, you pick which one to replace.'],
           ['El ayudante pelea a tu lado (sin vida propia), con movimientos y mejoras aleatorias de su especie según los huecos que hayas comprado para esa línea. Gana el 40 % de tu experiencia y, al subir de nivel, a veces mejora una habilidad al azar. Puede salir con Trait (30 %). Si es nuevo en tu colección, se desbloquea; si no, al acabar la run comparas IVs como en el gacha.',
-           'The helper fights beside you (no HP of its own), with random moves and stat picks from its species based on the upgrade slots you bought for that line. It earns 40% of your XP and sometimes levels a random skill on level-up. It can roll a Trait (30%). If new to your collection it unlocks; otherwise at run end you compare IVs like the gacha.']
+           'The helper fights beside you (no HP of its own), with random moves and stat picks from its species based on the upgrade slots you bought for that line. It earns 40% of your XP and sometimes levels a random skill on level-up. It can roll a Trait (30%). If new to your collection it unlocks; otherwise at run end you compare IVs like the gacha.'],
+          ['Sus ataques y potenciadores rinden al 15 % (100 de daño → 15; +10 % de defensa → +1,5 %). Si tú tienes el mismo potenciador activo, prevalece el tuyo. Entrenamiento de ayudantes (mejora de entrenador) suma +5 % por nivel, hasta 30 % con 3 niveles.',
+           'Its attacks and buffs work at 15% efficiency (100 damage → 15; +10% defense → +1.5%). If you have the same buff active, yours takes priority. Helper Training (trainer upgrade) adds +5% per level, up to 30% at level 3.']
         ] },
       { h: ['La Sentencia', 'Judgment'],
         p: [

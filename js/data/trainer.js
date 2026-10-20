@@ -16,7 +16,8 @@ G.Trainer = (() => {
     { id: 'map',    icon: 'chest',  name: 'Mapa del tesoro',   unit: '+400 px de radar de baúles',            max: 5, base: 1600, grow: 1.8 },
     { id: 'eye',    icon: 'shiny',  name: 'Ojo de águila',     unit: '+90 px de aviso shiny',                 max: 5, base: 1500, grow: 1.8 },
     { id: 'tmag',   icon: 'magnet', name: 'Imán de tickets',   unit: '+40% recogida de tickets',              max: 5, base: 1500, grow: 1.8 },
-    { id: 'start',  icon: 'coin',   name: 'Arranque',          unit: '+40 Pokémonedas al empezar',            max: 5, base: 1500, grow: 1.85 }
+    { id: 'start',  icon: 'coin',   name: 'Arranque',          unit: '+40 Pokémonedas al empezar',            max: 5, base: 1500, grow: 1.85 },
+    { id: 'ally',   icon: 'bond',   name: 'Entrenamiento de ayudantes', unit: '+5% eficiencia de ayudantes (ataques y potenciadores)', max: 3, base: 1750, grow: 1.85 }
   ];
   const BY = {};
   for (const u of LIST) BY[u.id] = u;
@@ -40,7 +41,8 @@ G.Trainer = (() => {
       mapRange: L('map') ? 768 + L('map') * 400 : 0,
       shinyPad: L('eye') * 90,
       ticketMagnet: 1 + L('tmag') * 0.40,
-      startCoins: L('start') * 40
+      startCoins: L('start') * 40,
+      allyEff: 0.15 + L('ally') * 0.05
     };
   }
 

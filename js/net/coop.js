@@ -54,7 +54,8 @@ G.Coop = (() => {
   // ---------------- escalado de dificultad ----------------
 
   const scaleRate = n => pvp ? 1 : 1 + 0.75 * Math.max(0, n - 1);
-  const scaleHp = n => pvp ? 1 : 1 + 0.3 * Math.max(0, n - 1);
+  const scaleHp = n => pvp ? 1 : 1 + 0.2 * Math.max(0, n - 1);
+  const scaleDmg = n => pvp ? 1 : 1 + 0.05 * Math.max(0, n - 1);
 
   /** PvP: cada uno lejos, en un rumbo andable (~700 px). Misma semilla = mismo sitio. */
   function pvpSpots(n) {
@@ -585,7 +586,7 @@ G.Coop = (() => {
   }
 
   return {
-    ANIMS, COLORS, AT, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp,
+    ANIMS, COLORS, AT, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp, scaleDmg,
     cast, hit, status, strikePlayer, hurtShown, enemyAdded, enemyGone, enemyShot, pickupAdded, pickupGone, say,
     propBroken, collected, shinyCaught, partnerEvo, levelStart, localPicked, over, holdStart, holdEnd,
     setPvpArena(v) { pvpArena = !!v; },

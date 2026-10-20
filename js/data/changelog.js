@@ -15,7 +15,11 @@ G.CHANGELOG = [
     ['Al subir de nivel, las cartas de potenciadores muestran qué atributos suben o bajan y cuánto, con flechas verdes o rojas.',
      'On level-up, buff cards show which stats go up or down and by how much, with green or red arrows.'],
     ['Al recibir daño, un borde rojo en la pantalla avisa del golpe (más intenso si te quitan mucha vida). Con «Menos sacudidas y destellos» se suaviza.',
-     'When you take damage, a red border on the screen shows you were hit (stronger when you lose a lot of HP). With “Less shake and flashes” it is softer.']
+     'When you take damage, a red border on the screen shows you were hit (stronger when you lose a lot of HP). With “Less shake and flashes” it is softer.'],
+    ['Los ayudantes capturados en solitario pegan y potencian al 15 % de eficiencia (p. ej. 100 de daño → 15). Si tú lanzas el mismo potenciador, vale el tuyo. Nueva mejora de entrenador: +5 % por nivel (máx. 3, hasta 30 %).',
+     'Helpers caught in solo runs deal damage and buff at 15% efficiency (e.g. 100 damage → 15). If you cast the same buff, yours wins. New trainer upgrade: +5% per level (max 3, up to 30%).'],
+    ['Cooperativo (no PvP): por cada jugador extra, los salvajes tienen +20 % de vida y +5 % de daño (2 → 120 % / 105 %; 3 → 140 % / 110 %; 4 → 160 % / 115 %).',
+     'Co-op (not PvP): for each extra player, wild Pokémon get +20% HP and +5% damage (2 → 120% / 105%; 3 → 140% / 110%; 4 → 160% / 115%).']
   ], fix: [
     ['Capturar un segundo ayudante ya no congela la partida (los golpes cuerpo a cuerpo del aliado rompían el fotograma). Ahora espera un ciclo de ataques antes de pegar y carga el sprite durante la Pokébola, no al aparecer.',
      'Catching a second helper no longer freezes the run (the ally’s melee hits were crashing the frame). It now waits one attack cycle before firing, and the sprite loads during the Poké Ball cine, not on spawn.'],

@@ -35,6 +35,13 @@ G.Buffs = (() => {
     return s;
   }
 
+  function scaleMap(m, k) {
+    if (!m || k === 1) return m;
+    const o = {};
+    for (const x in m) o[x] = m[x] * k;
+    return o;
+  }
+
   function moveStats(m) {
     if (m.stats) return cloneMap(m.stats);
     if (m.stat && m.amount) return { [m.stat]: m.amount };
@@ -145,10 +152,18 @@ G.Buffs = (() => {
   function cast(unit, m, opt) {
     if (!unit || !m || unit.dead) return;
     if (!unit.buffSrc) unit.buffSrc = {};
-    const stats = moveStats(m);
-    const typeBoost = cloneMap(m.typeBoost);
-    const defType = cloneMap(m.defType);
-    const potency = sumMap(stats) + sumMap(typeBoost) + sumMap(defType) + (m.amount && !m.stats && !m.stat ? m.amount : 0);
+    let stats = moveStats(m);
+    let typeBoost = cloneMap(m.typeBoost);
+    let defType = cloneMap(m.defType);
+    let amountExtra = m.amount && !m.stats && !m.stat ? m.amount : 0;
+    if (unit instanceof G.RunAlly) {
+      const eff = (G.Trainer.run && G.Trainer.run.allyEff) || 0.15;
+      stats = scaleMap(stats, eff);
+      typeBoost = scaleMap(typeBoost, eff);
+      defType = scaleMap(defType, eff);
+      amountExtra *= eff;
+    }
+    const potency = sumMap(stats) + sumMap(typeBoost) + sumMap(defType) + amountExtra;
     let src = unit.buffSrc[m.id];
     if (!src) src = unit.buffSrc[m.id] = { id: m.id, n: 0, t: 0, age: 0 };
     const wasOff = src.n <= 0;

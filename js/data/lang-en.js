@@ -205,6 +205,8 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Ojo de águila': 'Eagle eye', '+90 px de aviso shiny': '+90 px shiny warning',
   'Imán de tickets': 'Ticket magnet', '+40% recogida de tickets': '+40% ticket pickup',
   'Arranque': 'Head start', '+40 Pokémonedas al empezar': '+40 PokéCoins at the start',
+  'Entrenamiento de ayudantes': 'Helper training',
+  '+5% eficiencia de ayudantes (ataques y potenciadores)': '+5% helper efficiency (attacks and buffs)',
   'Arranque: +{x} Pokémonedas': 'Head start: +{x} PokéCoins',
   'Elige una segunda carta': 'Pick a second card',
   '(compañero)': '(partner)',

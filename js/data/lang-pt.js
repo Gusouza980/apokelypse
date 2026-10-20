@@ -380,6 +380,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '+40% recogida de tickets': '+40% coleta de tickets',
   'Arranque': 'Arranque',
   '+40 Pokémonedas al empezar': '+40 Pokémoedas no começo',
+  'Entrenamiento de ayudantes': 'Treinamento de ajudantes',
+  '+5% eficiencia de ayudantes (ataques y potenciadores)': '+5% eficiência de ajudantes (ataques e potencializadores)',
   'Arranque: +{x} Pokémonedas': 'Arranque: +{x} Pokémoedas',
   'Elige una segunda carta': 'Escolha uma segunda carta',
   '(compañero)': '(parceiro)',

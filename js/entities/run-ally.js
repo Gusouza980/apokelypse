@@ -203,7 +203,8 @@ G.RunAlly = class RunAlly {
     const fitMon = { pa: this.basePa, sa: this.baseSa, atk: this.baseAtk };
     let n = this.atk * G.Stats.fit(fitMon, cat) * (b ? 1 + b.n * b.amount : 1) * (m && this.monoType(m.type) ? G.Player.MONO_K : 1);
     if (m && this.traitAtkType[m.type]) n *= 1 + this.traitAtkType[m.type];
-    return n;
+    const eff = (G.Trainer.run && G.Trainer.run.allyEff) || 0.15;
+    return n * eff;
   }
 
   get spd() { return this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount); }
