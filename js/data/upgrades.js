@@ -28,7 +28,6 @@ G.Upgrades = (() => {
   const BY = {};
   for (const u of LIST) BY[u.id] = u;
   const CAP = 60;
-  const RESPEC = 5000;
 
   function cost(id, lvl) {
     const u = BY[id];
@@ -42,12 +41,27 @@ G.Upgrades = (() => {
     return n;
   }
 
-  /** Pokémonedas gastadas en los niveles actuales (para devolverlas al redistribuir). */
+  /** Pokémonedas gastadas en los niveles actuales (coste bruto al 100 %). */
   function invested(levels = {}) {
     let n = 0;
     for (const u of LIST) {
       const lvl = Math.max(0, Math.min(u.max, Math.floor(+levels[u.id] || 0)));
       for (let i = 0; i < lvl; i++) n += cost(u.id, i);
+    }
+    return n;
+  }
+
+  /** Reembolso al quitar el nivel `levelIndex` (0 = primer nivel comprado). */
+  function refundForLevel(id, levelIndex) {
+    return Math.floor(cost(id, levelIndex) / 2);
+  }
+
+  /** Suma de reembolsos al vaciar los niveles actuales (50 % por nivel). */
+  function refundInvested(levels = {}) {
+    let n = 0;
+    for (const u of LIST) {
+      const lvl = Math.max(0, Math.min(u.max, Math.floor(+levels[u.id] || 0)));
+      for (let i = 0; i < lvl; i++) n += refundForLevel(u.id, i);
     }
     return n;
   }
@@ -80,5 +94,5 @@ G.Upgrades = (() => {
     };
   }
 
-  return { LIST, BY, CAP, RESPEC, cost, spent, invested, perks };
+  return { LIST, BY, CAP, cost, spent, invested, refundForLevel, refundInvested, perks };
 })();

@@ -378,17 +378,29 @@ G.MenuUI = (() => {
     renderUpgrades();
   }
 
+  const RESPEC_MINUS = '<span class="upg-respec-minus" aria-hidden="true">−</span>';
+
+  function respecAllBtnContent(back) {
+    if (back == null) return 'Redistribuir';
+    return `Redistribuir <span class="upg-respec-amt">+${back} <span class="coin"></span></span>`;
+  }
+
+  function respecRowBtnHtml(back, titleEs) {
+    const title = titleEs.replace(/"/g, '&quot;');
+    return `<button type="button" class="btn small upg-respec-btn danger" data-respec-one data-sfx="none" title="${title}">${RESPEC_MINUS}</button>`;
+  }
+
   function bindRespec(s, levels, spent) {
     const btn = $('upg-respec');
     if (!btn) return;
-    s.prespec = s.prespec || {};
-    const used = !!s.prespec[upgDex];
-    const fee = used ? G.Upgrades.RESPEC : 0;
-    const back = G.Upgrades.invested(levels);
-    const can = spent > 0 && s.coins + back >= fee;
-    btn.classList.toggle('gold', can);
+    const back = G.Upgrades.refundInvested(levels);
+    const can = spent > 0;
+    btn.classList.toggle('danger', can);
     btn.disabled = !can;
-    btn.innerHTML = used ? `Redistribuir <span class="coin"></span> ${G.Upgrades.RESPEC}` : 'Redistribuir · Gratis';
+    btn.title = can
+      ? 'Redistribuir todas las mejoras (50 % de reembolso)'
+      : 'Redistribuir';
+    btn.innerHTML = respecAllBtnContent(can ? back : null);
     btn.onclick = () => respecPoke();
   }
 
@@ -397,26 +409,47 @@ G.MenuUI = (() => {
     const levels = G.DB.upgradesOf(upgDex);
     const spent = G.Upgrades.spent(levels);
     if (!spent) { renderUpgrades(); return; }
-    s.prespec = s.prespec || {};
-    const used = !!s.prespec[upgDex];
-    const fee = used ? G.Upgrades.RESPEC : 0;
-    const back = G.Upgrades.invested(levels);
-    if (s.coins + back < fee) { renderUpgrades(); return; }
+    const back = G.Upgrades.refundInvested(levels);
     const mon = G.DEX_BY[upgDex];
-    const ok = confirm(used
-      ? '¿Redistribuir las mejoras de ' + mon.name + '? Te devolvemos las Pokémonedas gastadas y se cobran 5000.'
-      : '¿Redistribuir las mejoras de ' + mon.name + '? Te devolvemos las Pokémonedas. Esta vez es gratis.');
-    if (!ok) return;
-    s.coins += back - fee;
+    const msg = G.I18n
+      ? G.I18n.f('¿Redistribuir todas las mejoras de {x}? Recuperas el 50 % de las Pokémonedas gastadas (+{x}).', mon.name, back)
+      : '¿Redistribuir todas las mejoras de ' + mon.name + '? Recuperas el 50 % de las Pokémonedas gastadas (+' + back + ').';
+    if (!confirm(msg)) return;
+    s.coins += back;
     for (const k of Object.keys(levels)) delete levels[k];
     if (s.pban) delete s.pban[upgDex];
-    s.prespec[upgDex] = true;
     s.pupgGen = s.pupgGen || {};
     s.pupgGen[upgDex] = (s.pupgGen[upgDex] | 0) + 1;
     G.DB.commit(true);
     G.Audio.sfx('buy');
     G.UI.refreshCoins();
     G.UI.toast(mon.name + ': mejoras redistribuidas');
+    renderUpgrades();
+  }
+
+  function respecOne(u) {
+    const s = G.DB.save;
+    const levels = G.DB.upgradesOf(upgDex);
+    const lvl = levels[u.id] || 0;
+    if (lvl <= 0) { renderUpgrades(); return; }
+    const back = G.Upgrades.refundForLevel(u.id, lvl - 1);
+    const mon = G.DEX_BY[upgDex];
+    const msg = G.I18n
+      ? G.I18n.f('¿Quitar 1 nivel de {x}? Recuperas {x} Pokémonedas (50 %).', u.name, back)
+      : '¿Quitar 1 nivel de ' + u.name + '? Recuperas ' + back + ' Pokémonedas (50 %).';
+    if (!confirm(msg)) return;
+    s.coins += back;
+    const next = lvl - 1;
+    if (next <= 0) delete levels[u.id];
+    else levels[u.id] = next;
+    G.DB.commit(true);
+    G.Audio.sfx('buy');
+    G.UI.refreshCoins();
+    const toastMsg = G.I18n
+      ? G.I18n.f('{x} · {x}: −1 nivel · +{x} Pokémonedas', mon.name, u.name, back)
+      : mon.name + ' · ' + u.name + ': −1 nivel · +' + back + ' Pokémonedas';
+    G.UI.toast(toastMsg);
+    if (u.id === 'start' && next <= 0) startOpen = false;
     renderUpgrades();
   }
 
@@ -488,6 +521,7 @@ G.MenuUI = (() => {
       const lvl = levels[u.id] || 0;
       const maxed = lvl >= u.max;
       const cost = maxed || capped ? 0 : G.Upgrades.cost(u.id, lvl);
+      const respecBack = lvl > 0 ? G.Upgrades.refundForLevel(u.id, lvl - 1) : 0;
       const el = document.createElement('div');
       el.className = 'panel upg-item';
       el.innerHTML = `
@@ -499,6 +533,7 @@ G.MenuUI = (() => {
           </div>
         </div>
         <div class="upg-btns">
+          ${lvl > 0 ? respecRowBtnHtml(respecBack, `Quitar 1 nivel de ${u.name} · +${respecBack} (50 %)`): ''}
           <button class="btn small ${maxed || capped ? '' : 'gold'}" data-buy data-sfx="none" ${maxed || capped || s.coins < cost ? 'disabled' : ''}>
           ${maxed ? 'Máx.' : capped ? 'Tope' : `<span class="coin"></span> ${cost}`}</button>
           ${u.id === 'start' && lvl > 0 ? `<button class="btn small" data-start>Elegir: ${G.Moves.BY_ID[G.startMoveOf(upgDex)].name}</button>` : ''}
@@ -517,6 +552,8 @@ G.MenuUI = (() => {
         G.UI.toast(`${mon.name} · ${u.name}: nivel ${now + 1}`);
         renderUpgrades();
       };
+      const respecBtn = el.querySelector('[data-respec-one]');
+      if (respecBtn) respecBtn.onclick = () => respecOne(u);
       if (u.id === 'start' && lvl > 0) el.querySelector('[data-start]').onclick = () => { startOpen = !startOpen; renderUpgrades(); };
       box.appendChild(el);
       if (u.id === 'start' && lvl > 0 && startOpen) box.appendChild(startPicker());

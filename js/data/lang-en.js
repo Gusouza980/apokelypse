@@ -186,11 +186,14 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '+0.2 vida/s': '+0.2 HP/s', '+12% recogida': '+12% pickup', '+8% Pokémonedas': '+8% PokéCoins', '+5% experiencia': '+5% experience',
   'Empiezas con 2 movimientos': 'Start with 2 moves', 'Máx.': 'Max.', 'Tope': 'Cap',
   'Puntos: {x} / {x}': 'Points: {x} / {x}',
-  'Redistribuir': 'Redistribute', 'Gratis': 'Free', 'Redistribuir · Gratis': 'Redistribute · Free',
-  '¿Redistribuir las mejoras de {x}? Te devolvemos las Pokémonedas. Esta vez es gratis.':
-    'Redistribute {x}’s upgrades? We refund the PokéCoins you spent. This time it’s free.',
-  '¿Redistribuir las mejoras de {x}? Te devolvemos las Pokémonedas gastadas y se cobran 5000.':
-    'Redistribute {x}’s upgrades? We refund the PokéCoins you spent and charge 5000.',
+  'Redistribuir': 'Redistribute',
+  '¿Redistribuir todas las mejoras de {x}? Recuperas el 50 % de las Pokémonedas gastadas (+{x}).':
+    'Redistribute all of {x}’s upgrades? You get back 50% of the PokéCoins spent (+{x}).',
+  '¿Quitar 1 nivel de {x}? Recuperas {x} Pokémonedas (50 %).':
+    'Remove 1 level of {x}? You get back {x} PokéCoins (50%).',
+  '{x} · {x}: −1 nivel · +{x} Pokémonedas': '{x} · {x}: −1 level · +{x} PokéCoins',
+  'Quitar 1 nivel (50 % de reembolso)': 'Remove 1 level (50% refund)',
+  'Redistribuir todas las mejoras (50 % de reembolso)': 'Redistribute all upgrades (50% refund)',
   '{x}: mejoras redistribuidas': '{x}: upgrades redistributed',
   'Cada Pokémon tiene sus propias mejoras: sólo cuentan cuando juegas con él.': 'Each Pokémon has its own upgrades: they only count when you play with it.',
   'Entrenador': 'Trainer',

@@ -35,7 +35,9 @@ G.CHANGELOG = [
     ['Tamaños de texto reducidos (~87,5 %) para compensar que Silkscreen se ve más grande que Pixelify.',
      'Text sizes reduced (~87.5%) because Silkscreen reads larger than Pixelify at the same px.'],
     ['Los legendarios de las grietas escalan más de vida con el tiempo de partida (+13 PV/s en lugar de +9).',
-     'Rift legendaries scale run time into more HP (+13 HP/s instead of +9).']
+     'Rift legendaries scale run time into more HP (+13 HP/s instead of +9).'],
+    ['Redistribuir mejoras ya no tiene tasa: devuelve el 50 % de las Pokémonedas gastadas. Cada mejora tiene su botón para quitar un nivel con la misma regla.',
+     'Redistributing upgrades no longer has a fee: you get back 50% of the PokéCoins spent. Each upgrade has its own button to remove one level under the same rule.']
   ], fix: [
     ['Capturar un segundo ayudante ya no congela la partida (los golpes cuerpo a cuerpo del aliado rompían el fotograma). Ahora espera un ciclo de ataques antes de pegar y carga el sprite durante la Pokébola, no al aparecer.',
      'Catching a second helper no longer freezes the run (the ally’s melee hits were crashing the frame). It now waits one attack cycle before firing, and the sprite loads during the Poké Ball cine, not on spawn.'],
