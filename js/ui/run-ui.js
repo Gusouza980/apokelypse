@@ -655,6 +655,13 @@ G.RunUI = (() => {
     return `<b>${core}</b>${extra}`;
   }
 
+  function pauseBaseMulVal(total, vitBonus) {
+    const core = total - vitBonus;
+    const fmt = v => '×' + v.toFixed(2);
+    const extra = vitBonus > 1e-6 ? ` <b class="stat-cap">(+${fmt(vitBonus)})</b>` : '';
+    return `<b>${fmt(core)}</b>${extra}`;
+  }
+
   function paintRun(pl) {
     const box = $('pause-run');
     if (!box) return;
@@ -664,9 +671,9 @@ G.RunUI = (() => {
     const overviewTitle = G.T ? G.T('Visión general') : 'Visión general';
     const baseCells = [
       ['PS', pauseBaseVal(pl.maxHp, vb.hp)],
-      ['Ataque', pauseBaseVal(pl.baseAtk, vb.atk)],
+      ['Ataque', pauseBaseMulVal(pl.basePa != null ? pl.basePa : pl.baseAtk, vb.atk)],
       ['Defensa', pauseBaseVal(pl.df || 75, vb.df)],
-      ['At. Esp.', pauseBaseVal(pl.baseSa != null ? pl.baseSa : pl.baseAtk, vb.sa)],
+      ['At. Esp.', pauseBaseMulVal(pl.baseSa != null ? pl.baseSa : pl.baseAtk, vb.sa)],
       ['Def. Esp.', pauseBaseVal(pl.sd || 75, vb.sd)],
       ['Velocidad', pauseBaseVal(pl.baseSpd, vb.spd)]
     ];

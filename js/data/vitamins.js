@@ -2,19 +2,21 @@
  * Bonus flat a stats base solo durante la run (ver Player.vitaminStacks).
  */
 G.Vitamins = (() => {
+  const ATK_MUL = 0.05;
+
   const LIST = [
     { id: 'hp_up', title: 'Más PS', desc: '+5 PS base en esta run.',
       sprite: 'assets/items/hp-up.png', color: '#ff6b8a',
       applyOnce(p) { p.addMaxHp(5); } },
-    { id: 'protein', title: 'Proteína', desc: '+1 Ataque base en esta run.',
+    { id: 'protein', title: 'Proteína', desc: '+0,05× al multiplicador de Ataque (físico) en esta run.',
       sprite: 'assets/items/protein.png', color: '#e85d5d',
-      applyOnce(p) { p.baseAtk += 1; } },
+      applyOnce(p) { p.basePa += ATK_MUL; } },
     { id: 'iron', title: 'Hierro', desc: '+1 Defensa base en esta run.',
       sprite: 'assets/items/iron.png', color: '#8fa3c4',
       applyOnce(p) { p.df += 1; } },
-    { id: 'calcium', title: 'Calcio', desc: '+1 Ataque Especial base en esta run.',
+    { id: 'calcium', title: 'Calcio', desc: '+0,05× al multiplicador de At. Especial en esta run.',
       sprite: 'assets/items/calcium.png', color: '#7b9cff',
-      applyOnce(p) { p.baseSa += 1; } },
+      applyOnce(p) { p.baseSa += ATK_MUL; } },
     { id: 'zinc', title: 'Zinc', desc: '+1 Defensa Especial base en esta run.',
       sprite: 'assets/items/zinc.png', color: '#9b8cff',
       applyOnce(p) { p.sd += 1; } },
@@ -41,8 +43,8 @@ G.Vitamins = (() => {
   function reapplyFlats(pl) {
     if (!pl || !pl.vitaminStacks) return;
     const s = pl.vitaminStacks;
-    pl.baseAtk += (s.protein || 0);
-    pl.baseSa += (s.calcium || 0);
+    pl.basePa += (s.protein || 0) * ATK_MUL;
+    pl.baseSa += (s.calcium || 0) * ATK_MUL;
     pl.df += (s.iron || 0);
     pl.sd += (s.zinc || 0);
     pl.baseSpd += (s.carbos || 0);
@@ -57,13 +59,13 @@ G.Vitamins = (() => {
     const s = (pl && pl.vitaminStacks) || {};
     return {
       hp: (s.hp_up || 0) * 5,
-      atk: s.protein || 0,
+      atk: (s.protein || 0) * ATK_MUL,
       df: s.iron || 0,
-      sa: s.calcium || 0,
+      sa: (s.calcium || 0) * ATK_MUL,
       sd: s.zinc || 0,
       spd: s.carbos || 0
     };
   }
 
-  return { LIST, BY, rollPair, apply, reapplyFlats, hpBonus, stackBonus };
+  return { LIST, BY, ATK_MUL, rollPair, apply, reapplyFlats, hpBonus, stackBonus };
 })();
