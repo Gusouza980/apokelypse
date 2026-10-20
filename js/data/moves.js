@@ -7,7 +7,7 @@
  *   orbit       orbes que giran alrededor mientras el movimiento está activo
  *   nova        ráfaga radial en todas las direcciones
  *   aura        círculo de daño continuo alrededor
- *   buff        potencia al propio Pokémon (acumulable, caduca)
+ *   buff        potenciador acumulable: aura de equipo, caduca
  *   ---- desde 2026-10-10 (mismos gráficos, otra forma de jugar) ----
  *   boomerang   sale hacia el enemigo y vuelve a ti, golpeando a la ida y a la vuelta
  *   chain       golpea a uno y salta a los `count` siguientes más cercanos
@@ -188,22 +188,24 @@
       desc: 'Cruzas como un rayo hacia el enemigo y golpeas todo el camino.',
       cd: 0.75, dmg: 20, radius: 110, width: 34, knock: 40 },
 
-    { id: 'swords-dance', name: 'Danza Espada', type: 'normal', kind: 'buff',
-      desc: 'No hace daño: acumula ATAQUE (físico) mientras esté activo.',
-      cd: 0.85, stat: 'patk', amount: 0.13, dur: 7, stacks: 5 },
-    // Como Danza Espada, para los especiales (en los juegos es Siniestro; aquí
-    // va en el grupo Normal para que la pueda aprender cualquiera).
-    { id: 'nasty-plot', name: 'Maquinación', type: 'normal', kind: 'buff',
-      desc: 'No hace daño: acumula ATAQUE ESPECIAL mientras esté activo.',
-      cd: 0.85, stat: 'satk', amount: 0.13, dur: 7, stacks: 5 },
-
-    { id: 'agility', name: 'Agilidad', type: 'normal', kind: 'buff',
-      desc: 'No hace daño: acumula VELOCIDAD mientras esté activo.',
-      cd: 0.85, stat: 'spd', amount: 0.10, dur: 7, stacks: 5 },
-
-    { id: 'harden', name: 'Fortaleza', type: 'normal', kind: 'buff',
-      desc: 'No hace daño: acumula DEFENSA mientras esté activo.',
+    // Universales (poolFor los da a cualquiera, aunque sean tipo Normal).
+    { id: 'work-up', name: 'Avivar', type: 'normal', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE físico y especial.',
+      cd: 0.85, stats: { patk: 0.08, satk: 0.08 }, dur: 7, stacks: 5 },
+    { id: 'defense-curl', name: 'Rizo Defensa', type: 'normal', kind: 'buff',
+      desc: 'Aura de equipo: acumula DEFENSA.',
       cd: 0.85, stat: 'def', amount: 0.07, dur: 7, stacks: 5 },
+    { id: 'wish', name: 'Deseo', type: 'normal', kind: 'buff',
+      desc: 'Aura de equipo: a los 3 s empieza a regenerar vida (fuerte).',
+      cd: 0.90, stat: 'regen', amount: 2.4, dur: 8, stacks: 4, delay: 3 },
+
+    // Sólo tipo Normal.
+    { id: 'swords-dance', name: 'Danza Espada', type: 'normal', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE físico.',
+      cd: 0.85, stat: 'patk', amount: 0.13, dur: 7, stacks: 5 },
+    { id: 'belly-drum', name: 'Tambor', type: 'normal', kind: 'buff',
+      desc: 'Aura de equipo: gran ATAQUE físico. Tú pagas un 18 % de tu vida actual.',
+      cd: 1.00, stat: 'patk', amount: 0.20, dur: 7, stacks: 4, hpCost: 0.18 },
 
     // ---------------- FUEGO ----------------
     { id: 'ember', name: 'Ascuas', type: 'fire', kind: 'projectile',
@@ -236,7 +238,7 @@
       cd: 1.50, dmg: 29, radius: 250, width: 30 },
 
     { id: 'aqua-ring', name: 'Acua Aro', type: 'water', kind: 'buff',
-      desc: 'No hace daño: acumula REGENERACIÓN de vida.',
+      desc: 'Aura de equipo: acumula REGENERACIÓN de vida.',
       cd: 0.90, stat: 'regen', amount: 1.6, dur: 8, stacks: 4 },
 
     // ---------------- PLANTA ----------------
@@ -379,8 +381,8 @@
       cd: 1.0, dmg: 24, radius: 230, width: 34 },
 
     { id: 'dragon-dance', name: 'Danza Dragón', type: 'dragon', kind: 'buff',
-      desc: 'No hace daño: acumula ATAQUE (físico) más rápido que Danza Espada.',
-      cd: 0.7, stat: 'patk', amount: 0.11, dur: 7, stacks: 5 },
+      desc: 'Aura de equipo: acumula ATAQUE físico y VELOCIDAD, más rápido que Danza Espada.',
+      cd: 0.7, stats: { patk: 0.09, spd: 0.07 }, dur: 7, stacks: 5 },
 
     // ---------------- HADA ----------------
     { id: 'fairy-wind', name: 'Viento Feérico', type: 'fairy', kind: 'nova',
@@ -594,7 +596,121 @@
       cd: 0.7, dmg: 22, speed: 330, life: 1.6, size: 7, homing: 6 },
     { id: 'night-slash', name: 'Tajo Umbrío', type: 'dark', kind: 'spin',
       desc: 'Cortes en giro que alcanzan a todo lo que te rodea.',
-      cd: 1.0, dmg: 11, count: 3, radius: 62 }
+      cd: 1.0, dmg: 11, count: 3, radius: 62 },
+
+    // ================= POTENCIADORES POR TIPO (19-10-2026) =================
+    { id: 'sunny-day', name: 'Día Soleado', type: 'fire', kind: 'buff',
+      desc: 'Aura de equipo: potencia tus golpes de Fuego (más si hay sol).',
+      cd: 0.90, typeBoost: { fire: 0.10 }, dur: 7, stacks: 5, wx: { sun: 1.25 } },
+    { id: 'morning-sun', name: 'Sol Matinal', type: 'fire', kind: 'buff',
+      desc: 'Aura de equipo: regenera vida (más si hay sol).',
+      cd: 0.90, stat: 'regen', amount: 1.7, dur: 8, stacks: 4, wx: { sun: 1.25 } },
+
+    { id: 'rain-dance', name: 'Danza Lluvia', type: 'water', kind: 'buff',
+      desc: 'Aura de equipo: potencia tus golpes de Agua (más si llueve).',
+      cd: 0.90, typeBoost: { water: 0.10 }, dur: 7, stacks: 5, wx: { rain: 1.25 } },
+
+    { id: 'charge', name: 'Carga', type: 'electric', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE especial y un poco de DEFENSA.',
+      cd: 0.85, stats: { satk: 0.10, def: 0.04 }, dur: 7, stacks: 5 },
+    { id: 'electric-terrain', name: 'Terreno Eléctrico', type: 'electric', kind: 'buff',
+      desc: 'Aura de equipo: potencia tus golpes Eléctricos.',
+      cd: 0.90, typeBoost: { electric: 0.09 }, dur: 7, stacks: 5 },
+
+    { id: 'growth', name: 'Desarrollo', type: 'grass', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE físico y especial.',
+      cd: 0.85, stats: { patk: 0.09, satk: 0.09 }, dur: 7, stacks: 5 },
+    { id: 'grassy-terrain', name: 'Campo de Hierba', type: 'grass', kind: 'buff',
+      desc: 'Aura de equipo: regenera vida y potencia golpes de Planta.',
+      cd: 0.90, stat: 'regen', amount: 1.4, typeBoost: { grass: 0.06 }, dur: 8, stacks: 4 },
+
+    { id: 'snowscape', name: 'Paisaje Nevado', type: 'ice', kind: 'buff',
+      desc: 'Aura de equipo: potencia Hielo y un poco de DEFENSA (más si nieva).',
+      cd: 0.90, stats: { def: 0.04 }, typeBoost: { ice: 0.08 }, dur: 7, stacks: 5, wx: { snow: 1.25 } },
+    { id: 'aurora-veil', name: 'Velo Aurora', type: 'ice', kind: 'buff',
+      desc: 'Aura de equipo: acumula DEFENSA (más si nieva).',
+      cd: 0.90, stat: 'def', amount: 0.10, dur: 7, stacks: 5, wx: { snow: 1.25 } },
+
+    { id: 'bulk-up', name: 'Corpulencia', type: 'fighting', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE físico y DEFENSA.',
+      cd: 0.85, stats: { patk: 0.10, def: 0.05 }, dur: 7, stacks: 5 },
+    { id: 'victory-dance', name: 'Danza Triunfal', type: 'fighting', kind: 'buff',
+      desc: 'Aura de equipo: ATAQUE físico, DEFENSA y VELOCIDAD.',
+      cd: 0.90, stats: { patk: 0.07, def: 0.04, spd: 0.07 }, dur: 7, stacks: 5 },
+
+    { id: 'acid-armor', name: 'Armadura Ácida', type: 'poison', kind: 'buff',
+      desc: 'Aura de equipo: acumula mucha DEFENSA.',
+      cd: 0.85, stat: 'def', amount: 0.10, dur: 7, stacks: 5 },
+    { id: 'coil', name: 'Enrosque', type: 'poison', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE físico y DEFENSA.',
+      cd: 0.85, stats: { patk: 0.08, def: 0.05 }, dur: 7, stacks: 5 },
+
+    { id: 'shore-up', name: 'Recogida', type: 'ground', kind: 'buff',
+      desc: 'Aura de equipo: regenera vida (más en tormenta de arena).',
+      cd: 0.90, stat: 'regen', amount: 1.8, dur: 8, stacks: 4, wx: { sand: 1.25 } },
+    { id: 'mud-sport', name: 'Chapoteo Lodo', type: 'ground', kind: 'buff',
+      desc: 'Aura de equipo: reduce el daño Eléctrico que recibes.',
+      cd: 0.90, defType: { electric: 0.08 }, dur: 7, stacks: 5 },
+
+    { id: 'tailwind', name: 'Viento Afín', type: 'flying', kind: 'buff',
+      desc: 'Aura de equipo: acumula VELOCIDAD.',
+      cd: 0.80, stat: 'spd', amount: 0.12, dur: 7, stacks: 5 },
+    { id: 'roost', name: 'Respiro', type: 'flying', kind: 'buff',
+      desc: 'Aura de equipo: regenera vida.',
+      cd: 0.90, stat: 'regen', amount: 1.6, dur: 8, stacks: 4 },
+
+    { id: 'calm-mind', name: 'Paz Mental', type: 'psychic', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE especial y DEFENSA.',
+      cd: 0.85, stats: { satk: 0.10, def: 0.05 }, dur: 7, stacks: 5 },
+    { id: 'cosmic-power', name: 'Masa Cósmica', type: 'psychic', kind: 'buff',
+      desc: 'Aura de equipo: acumula DEFENSA.',
+      cd: 0.85, stat: 'def', amount: 0.09, dur: 7, stacks: 5 },
+
+    { id: 'quiver-dance', name: 'Danza Aleteo', type: 'bug', kind: 'buff',
+      desc: 'Aura de equipo: ATAQUE especial, DEFENSA y VELOCIDAD.',
+      cd: 0.90, stats: { satk: 0.08, def: 0.04, spd: 0.07 }, dur: 7, stacks: 5 },
+    { id: 'defend-order', name: '¡A defender!', type: 'bug', kind: 'buff',
+      desc: 'Aura de equipo: acumula DEFENSA.',
+      cd: 0.85, stat: 'def', amount: 0.09, dur: 7, stacks: 5 },
+
+    { id: 'rock-polish', name: 'Pulimento', type: 'rock', kind: 'buff',
+      desc: 'Aura de equipo: acumula VELOCIDAD.',
+      cd: 0.80, stat: 'spd', amount: 0.12, dur: 7, stacks: 5 },
+    { id: 'sandstorm', name: 'Tormenta Arena', type: 'rock', kind: 'buff',
+      desc: 'Aura de equipo: potencia Roca y un poco de DEFENSA (más en arena).',
+      cd: 0.90, stats: { def: 0.04 }, typeBoost: { rock: 0.08 }, dur: 7, stacks: 5, wx: { sand: 1.25 } },
+
+    { id: 'curse', name: 'Maldición', type: 'ghost', kind: 'buff',
+      desc: 'Aura de equipo: ATAQUE físico. Tú pagas un 10 % de tu vida actual.',
+      cd: 0.95, stat: 'patk', amount: 0.13, dur: 7, stacks: 5, hpCost: 0.10 },
+    { id: 'phantom-force', name: 'Paso Fantasma', type: 'ghost', kind: 'buff',
+      desc: 'Aura de equipo: acumula VELOCIDAD y DEFENSA.',
+      cd: 0.85, stats: { spd: 0.08, def: 0.05 }, dur: 7, stacks: 5 },
+
+    { id: 'clangorous-soul', name: 'Clamor Escama', type: 'dragon', kind: 'buff',
+      desc: 'Aura de equipo: sube varios atributos. Tú pagas un 12 % de tu vida actual.',
+      cd: 0.95, stats: { patk: 0.07, satk: 0.07, def: 0.05, spd: 0.07 }, dur: 7, stacks: 5, hpCost: 0.12 },
+
+    { id: 'nasty-plot', name: 'Maquinación', type: 'dark', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE especial.',
+      cd: 0.85, stat: 'satk', amount: 0.13, dur: 7, stacks: 5 },
+    { id: 'hone-claws', name: 'Afilagarras', type: 'dark', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE físico.',
+      cd: 0.85, stat: 'patk', amount: 0.10, dur: 7, stacks: 5 },
+
+    { id: 'iron-defense', name: 'Defensa Férrea', type: 'steel', kind: 'buff',
+      desc: 'Aura de equipo: acumula mucha DEFENSA.',
+      cd: 0.85, stat: 'def', amount: 0.11, dur: 7, stacks: 5 },
+    { id: 'shift-gear', name: 'Cambio de Marcha', type: 'steel', kind: 'buff',
+      desc: 'Aura de equipo: acumula ATAQUE físico y VELOCIDAD.',
+      cd: 0.80, stats: { patk: 0.08, spd: 0.10 }, dur: 7, stacks: 5 },
+
+    { id: 'geomancy', name: 'Geocontrol', type: 'fairy', kind: 'buff',
+      desc: 'Aura de equipo: ATAQUE especial, DEFENSA y VELOCIDAD (más lento).',
+      cd: 1.20, stats: { satk: 0.08, def: 0.04, spd: 0.08 }, dur: 7, stacks: 5 },
+    { id: 'moonlight', name: 'Luz de Luna', type: 'fairy', kind: 'buff',
+      desc: 'Aura de equipo: regenera vida (más con sol, menos con lluvia).',
+      cd: 0.90, stat: 'regen', amount: 1.7, dur: 8, stacks: 4, wx: { sun: 1.25, rain: 0.85 } }
   ];
 
   // Cuerpo a cuerpo (12-10-2026): +20 % de daño y +25 % de alcance y de arco
@@ -607,7 +723,8 @@
     if (m.arc) m.arc = Math.min(3, +(m.arc * 1.25).toFixed(2));
   }
 
-  // Pool de movimientos por tipo. El pool `normal` lo tienen todos.
+  // Pool de movimientos por tipo. Los ataques Normal los tienen todos;
+  // los potenciadores Normal, sólo los de ese tipo (más 3 universales).
   const POOL = {};
   for (const m of RAW) (POOL[m.type] = POOL[m.type] || []).push(m.id);
 
@@ -633,9 +750,16 @@
     BY_ID[m.id] = m;
   }
 
-  /** Movimientos que este Pokémon puede aprender (sus tipos + normal). */
+  /** Potenciadores que cualquier Pokémon puede aprender. */
+  const UNIVERSAL_BUFFS = ['work-up', 'defense-curl', 'wish'];
+
+  /** Movimientos que este Pokémon puede aprender (ataques Normal + sus tipos + universales). */
   function poolFor(mon) {
-    const ids = new Set(POOL.normal);
+    const ids = new Set(UNIVERSAL_BUFFS);
+    for (const id of (POOL.normal || [])) {
+      const d = BY_ID[id];
+      if (d && d.kind !== 'buff') ids.add(id);
+    }
     for (const t of mon.types) for (const id of (POOL[t] || [])) ids.add(id);
     return [...ids];
   }
@@ -647,6 +771,10 @@
   function instance(id, lvl = 1) {
     const def = BY_ID[id];
     const s = Object.assign({}, def, { id, def, lvl, t: 0 });
+    if (def.stats) s.stats = Object.assign({}, def.stats);
+    if (def.typeBoost) s.typeBoost = Object.assign({}, def.typeBoost);
+    if (def.defType) s.defType = Object.assign({}, def.defType);
+    if (def.wx) s.wx = Object.assign({}, def.wx);
     delete s.ups;
     for (let i = 0; i < lvl - 1; i++) applyMods(s, def.ups[i].m);
     return s;
@@ -656,11 +784,21 @@
                 'pull', 'knock', 'stun', 'charge'];
   const ADD = ['count', 'pierce', 'stacks', 'bounce'];
 
+  function scaleMap(map, k) {
+    if (!map) return;
+    for (const id in map) map[id] *= k;
+  }
+
   function applyMods(s, m) {
     for (const k in m) {
       if (MULT.includes(k) && s[k] != null) s[k] *= m[k];
       else if (ADD.includes(k)) s[k] = (s[k] || 0) + m[k];
-      else s[k] = m[k];
+      else if (k !== 'amount') s[k] = m[k];
+    }
+    if (m.amount != null) {
+      scaleMap(s.stats, m.amount);
+      scaleMap(s.typeBoost, m.amount);
+      scaleMap(s.defType, m.amount);
     }
   }
 
@@ -836,6 +974,6 @@
     };
   }
 
-  G.Moves = { ALL: RAW, BY_ID, POOL, poolFor, instance, levelUp, nextUpText, sheet, startFor,
+  G.Moves = { ALL: RAW, BY_ID, POOL, UNIVERSAL_BUFFS, poolFor, instance, levelUp, nextUpText, sheet, startFor,
               EVO, NEED_NAME, evoInfo, evolve };
 })();

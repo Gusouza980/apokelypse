@@ -66,14 +66,17 @@ G.LevelUp = (() => {
       });
     }
 
+    const banned = id => !!(pl.banned && pl.banned.has(id));
+
     // --- evoluciones: movimiento al máximo + su condición cumplida ---
     const waiting = {};                   // stat -> movimiento que la espera para evolucionar
     for (const m of pl.moves) {
+      if (banned(m.id)) continue;
       const ev = G.Moves.evoInfo(m, pl.statsTaken);
       if (!ev) continue;
       if (!ev.ready) { waiting[ev.needs] = m; continue; }
       out.push({
-        w: 40, type: 'evo', key: 'evo:' + m.id,
+        w: 40, type: 'evo', key: 'evo:' + m.id, id: m.id,
         icon: 'move:' + m.id, color: '#ffd23f', tag: 'EVOLUCIÓN',
         title: m.name + ' → ' + ev.name, desc: ev.text,
         apply: p => {
@@ -88,10 +91,11 @@ G.LevelUp = (() => {
 
     // --- mejoras de movimientos que ya tienes ---
     for (const m of pl.moves) {
+      if (banned(m.id)) continue;
       const txt = G.Moves.nextUpText(m);
       if (!txt) continue;
       out.push({
-        w: 8, type: 'up', key: 'up:' + m.id,
+        w: 8, type: 'up', key: 'up:' + m.id, id: m.id,
         icon: 'move:' + m.id, color: G.U.TYPE_COLOR[m.type],
         tag: 'Nv.' + m.lvl + ' > ' + (m.lvl + 1),
         title: m.name, desc: txt,

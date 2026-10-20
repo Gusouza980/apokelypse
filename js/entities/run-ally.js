@@ -53,14 +53,17 @@ G.RunAlly = class RunAlly {
     this.bufMoves = [];
     this.statLoad = {};
     this.statsTaken = {};
-    this.buffs = {
+    this.buffs = G.Buffs ? G.Buffs.emptyBuffs() : {
       atk: { n: 0, t: 0, amount: 0 },
       patk: { n: 0, t: 0, amount: 0 },
       satk: { n: 0, t: 0, amount: 0 },
       spd: { n: 0, t: 0, amount: 0 },
       def: { n: 0, t: 0, amount: 0 },
-      regen: { n: 0, t: 0, amount: 0 }
+      regen: { n: 0, t: 0, amount: 0 },
+      typeBoost: {},
+      defType: {}
     };
+    this.buffSrc = {};
     this.traitAtkType = {};
     this.traitDefType = {};
     this.traitHoming = 0;
@@ -186,6 +189,20 @@ G.RunAlly = class RunAlly {
   }
 
   get spd() { return this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount); }
+  get reductionRaw() { return this.dmgReduce + this.buffs.def.n * this.buffs.def.amount; }
+  get reduction() { return Math.min(0.8, this.reductionRaw); }
+  get regen() { return this.regenFlat + this.buffs.regen.n * this.buffs.regen.amount; }
+  addBuff(stat, amount, dur, maxStacks) {
+    if (G.Buffs) {
+      G.Buffs.cast(this, { id: '_' + stat, stat, amount, dur, stacks: maxStacks | 0, type: 'normal' });
+      return;
+    }
+    const b = this.buffs[stat];
+    if (!b) return;
+    b.amount = amount;
+    b.n = Math.min(maxStacks, b.n + 1);
+    b.t = dur;
+  }
   addMaxHp(amount) { this.maxHp += amount; this.hp += amount; }
   heal(amount) { this.hp = Math.min(this.maxHp, this.hp + amount); }
   cy() { return this.y; }
@@ -248,9 +265,12 @@ G.RunAlly = class RunAlly {
     this.anim.loop(this.walking ? 'Walk' : 'Idle', this.walking ? (pl.baseSpd || 110) / 110 : 1);
     this.anim.update(dt);
     if (this._castAnimT > 0) this._castAnimT -= dt;
+    if (G.Buffs) G.Buffs.tick(this, dt);
+    if (this.regen > 0) this.hp = Math.min(this.maxHp, this.hp + this.regen * dt);
   }
 
   draw(ctx) {
+    if (G.Buffs) G.Buffs.drawAura(ctx, this);
     const cy = this.y - this.bodyH;
     this.anim.draw(ctx, this.x, cy);
   }

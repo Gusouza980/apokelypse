@@ -34,6 +34,10 @@ G.CHANGELOG = [
     ['Idiomas nuevos: francés, italiano, chino simplificado y chino tradicional, en Ajustes > Gráficos > Idioma.',
      'New languages: French, Italian, Simplified Chinese and Traditional Chinese, in Settings > Graphics > Language.']
   ], chg: [
+    ['Los potenciadores ahora son un aura: compañeros y jugadores cercanos reciben el mismo efecto. Si varios lanzan el mismo, vale el más fuerte; al alejarte te quedas sólo con el tuyo. El tope de acumulaciones no se suma.',
+     'Buffs are now an aura: nearby helpers and players get the same effect. If several people use the same one, the strongest wins; if you walk away you keep only your own. Stack caps do not add.'],
+    ['Cada tipo tiene 2 potenciadores propios. Avivar, Rizo Defensa y Deseo los puede aprender cualquiera. Danza Espada queda en Normal, Maquinación pasa a Siniestro, y Agilidad y Fortaleza salen de la pool común.',
+     'Each type has 2 buffs of its own. Anyone can learn Work Up, Defense Curl and Wish. Swords Dance stays Normal, Nasty Plot moves to Dark, and Agility and Harden leave the shared pool.'],
     ['Al lanzar la Pokébola, la pantalla se oscurece y la bola se agita en el centro. El resultado se confirma con un botón.',
      'When you throw the Poké Ball, the screen darkens and the ball shakes in the center. You confirm the result with a button.'],
     ['Los ayudantes de la run se mueven a tu misma velocidad y te siguen de cerca.',
@@ -71,6 +75,8 @@ G.CHANGELOG = [
      'Catching a helper sometimes failed to spawn it (if it rolled the HP upgrade). Replacing one of the 2 could make the new one vanish and the run kept going; it now pauses and you pick with 1 or 2.'],
     ['Los ayudantes evolucionan en la run (nv. 15 y 40, o 20) con la misma animación que tu Pokémon, y te acompañan al entrar y salir de una grieta.',
      'Helpers now evolve in the run (lv. 15 and 40, or 20) with the same animation as your Pokémon, and they come with you when you enter or leave a rift.'],
+    ['Un movimiento vetado con Veto ya no vuelve a salir en las cartas de esa run, tampoco al evolucionar.',
+     'A move banned with Ban no longer shows up in that run’s cards, including after evolution.'],
     ['Si te toca elegir dos cartas, la segunda sale de una oferta nueva: la primera ya está puesta y los huecos están al día.',
      'If you get to pick two cards, the second comes from a new offer: the first is already applied and the slots are up to date.']
   ] },

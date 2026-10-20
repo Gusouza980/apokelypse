@@ -110,6 +110,9 @@ G.Combat = (() => {
   function typeK(type, e, pl) {
     let k = G.Types.mult(type, e.types || (e.mon && e.mon.types) || ['normal']) * G.Weather.mult(type);
     if (pl && type && pl.traitAtkType && pl.traitAtkType[type]) k *= (1 + pl.traitAtkType[type]);
+    if (pl && type && pl.buffs && pl.buffs.typeBoost && pl.buffs.typeBoost[type]) {
+      k *= (1 + pl.buffs.typeBoost[type]);
+    }
     if (pl && type && pl.masteryDmg && pl.masteryOn !== false && type === (pl.masteryType || (pl.mon && pl.mon.types[0]))) {
       k *= (1 + pl.masteryDmg);
     }
@@ -274,9 +277,11 @@ G.Combat = (() => {
   }
 
   function buff(pl, m) {
-    pl.addBuff(m.stat, m.amount, m.dur, m.stacks | 0);
+    if (G.Buffs) G.Buffs.cast(pl, m, { ghost });
+    else pl.addBuff(m.stat, m.amount, m.dur, m.stacks | 0);
     const col = G.U.TYPE_COLOR[m.type];
-    G.FX.ring(pl.x, pl.y, pl.r * 2.4, pl.r * 1.1, col, 0.35, 2.5);
+    const R = G.Buffs ? G.Buffs.radius(pl) : pl.r * 2.4;
+    G.FX.ring(pl.x, pl.y, Math.min(28, R * 0.12), R, col, 0.28, 2.2);
     const vis = G.VFX.forMove(m);
     for (let i = 0; i < 3; i++) {
       G.FX.sp(vis.buff || 'arrow', vis.pal, pl.x + G.U.rand(-pl.r * 1.4, pl.r * 1.4),

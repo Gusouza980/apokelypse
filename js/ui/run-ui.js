@@ -138,6 +138,14 @@ G.RunUI = (() => {
     if (G.Game.state !== 'levelup' || !offers || !offers[i] || replacing || bansLeft() <= 0 || offers.length <= 1) return;
     const p = G.Game.player;
     p.bans = (p.bans || 0) + 1;
+    const c = offers[i];
+    if (c && (c.type === 'new' || c.type === 'up' || c.type === 'evo')) {
+      const id = c.id || (c.key && String(c.key).split(':')[1]);
+      if (id) {
+        p.banned = p.banned || new Set();
+        p.banned.add(id);
+      }
+    }
     G.Audio.sfx('select');
     const next = offers.slice();
     next.splice(i, 1);
@@ -594,9 +602,13 @@ G.RunUI = (() => {
     }
     const BUFF = { atk: 'ATK', patk: 'AT', satk: 'AE', spd: 'VEL', def: 'DEF', regen: 'REG' };
     const buffs = Object.keys(BUFF).filter(k => pl.buffs[k] && pl.buffs[k].n > 0)
-      .map(k => `<span>${BUFF[k]} ×${pl.buffs[k].n} · ${pl.buffs[k].t.toFixed(1)} s</span>`).join('');
+      .map(k => `<span>${BUFF[k]} ×${pl.buffs[k].n} · ${(pl.buffs[k].t || 0).toFixed(1)} s</span>`).join('');
+    const types = pl.buffs && pl.buffs.typeBoost
+      ? Object.keys(pl.buffs.typeBoost).filter(t => pl.buffs.typeBoost[t] > 0)
+        .map(t => `<span>${G.U.TYPE_NAME[t] || t} +${Math.round(pl.buffs.typeBoost[t] * 100)}%</span>`).join('')
+      : '';
     box.innerHTML = cells.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')
-      + (buffs ? `<div class="pause-run-buffs">${buffs}</div>` : '');
+      + ((buffs || types) ? `<div class="pause-run-buffs">${buffs}${types}</div>` : '');
   }
 
   function renderPause() {

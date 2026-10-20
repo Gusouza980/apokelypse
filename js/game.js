@@ -776,6 +776,7 @@ G.Game = (() => {
       G.RunAllies.update(dt, pl);
       G.RunAllies.combatTick(dt, time);
     }
+    if (G.Buffs) for (const u of G.Buffs.living()) G.Buffs.recompute(u);
     G.Projectiles.update(dt, pl, G.EnemyMgr.all());
     G.Combat.resolve(dt, pl, time);
     G.Combat.updateFields(dt);

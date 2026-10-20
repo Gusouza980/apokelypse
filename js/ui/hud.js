@@ -156,13 +156,13 @@ G.HUD = (() => {
     }
 
     // buffs activos
-    const COL = { atk: '#ff6b4d', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };
-    const LBL = { atk: 'ATK', spd: 'VEL', def: 'DEF', regen: 'REG' };
+    const COL = { atk: '#ff6b4d', patk: '#ff8a5c', satk: '#c9a0ff', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };
+    const LBL = { atk: 'ATK', patk: 'AT', satk: 'AE', spd: 'VEL', def: 'DEF', regen: 'REG' };
     let bx = px;
     ctx.textAlign = 'left';
     for (const k in pl.buffs) {
       const b = pl.buffs[k];
-      if (b.n <= 0) continue;
+      if (!b || typeof b.n !== 'number' || b.n <= 0 || !LBL[k]) continue;
       ctx.font = F(800, 9);
       const txt = LBL[k] + ' ×' + b.n;
       const tw = ctx.measureText(txt).width + 12;
@@ -171,6 +171,21 @@ G.HUD = (() => {
       ctx.fillStyle = COL[k];
       ctx.fillText(txt, bx + 6, py + 45);
       bx += tw + 5;
+    }
+    if (pl.buffs && pl.buffs.typeBoost) {
+      for (const t in pl.buffs.typeBoost) {
+        const v = pl.buffs.typeBoost[t];
+        if (!(v > 0)) continue;
+        ctx.font = F(800, 9);
+        const nm = (G.U.TYPE_NAME && G.U.TYPE_NAME[t]) || t;
+        const txt = nm + ' +' + Math.round(v * 100) + '%';
+        const tw = ctx.measureText(txt).width + 12;
+        roundRect(ctx, bx, py + 34, tw, 15, 7);
+        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fill();
+        ctx.fillStyle = (G.U.TYPE_COLOR && G.U.TYPE_COLOR[t]) || '#ffe14d';
+        ctx.fillText(txt, bx + 6, py + 45);
+        bx += tw + 5;
+      }
     }
 
     // ---------- reloj / bioma / kills ----------

@@ -53,14 +53,17 @@ G.Player = class Player {
     this.loadBase = null;      // stats de combate al empezar (para reconstruir al sustituir)
     this._castAnimT = 0;       // no reiniciar la animación en cada disparo si hay muchos
 
-    this.buffs = {
+    this.buffs = G.Buffs ? G.Buffs.emptyBuffs() : {
       atk: { n: 0, t: 0, amount: 0 },
       patk: { n: 0, t: 0, amount: 0 },
       satk: { n: 0, t: 0, amount: 0 },
       spd: { n: 0, t: 0, amount: 0 },
       def: { n: 0, t: 0, amount: 0 },
-      regen: { n: 0, t: 0, amount: 0 }
+      regen: { n: 0, t: 0, amount: 0 },
+      typeBoost: {},
+      defType: {}
     };
+    this.buffSrc = {};
 
     this.level = 1;
     this.xp = 0;
@@ -85,7 +88,7 @@ G.Player = class Player {
     this.traitReflect = 0;
     this.traitShotSlow = 0;
     this.traitTokens = 0;
-    this.banned = new Set();                 // (ya no se elige en Mejoras; se deja vacío)
+    this.banned = new Set();                 // movimientos vetados en esta run (no vuelven a salir)
     this.coins = 0;            // monedas recogidas en esta run
     this.t1 = 0; this.t10 = 0; // tickets del gacha recogidos en esta run
     this.dmgDealt = 0;
@@ -282,6 +285,9 @@ G.Player = class Player {
       eff = G.Types.label(k);
       amount *= k * G.Weather.mult(type);
       if (this.traitDefType && this.traitDefType[type]) amount *= (1 - this.traitDefType[type]);
+      if (this.buffs && this.buffs.defType && this.buffs.defType[type]) {
+        amount *= (1 - Math.min(0.7, this.buffs.defType[type]));
+      }
       if (this.masterySe && this.masteryOn !== false && G.Types.seAgainst) {
         const prim = this.masteryType || (this.mon.types && this.mon.types[0]);
         if (prim && G.Types.seAgainst(prim).indexOf(type) >= 0) amount *= (1 - this.masterySe);
@@ -384,6 +390,10 @@ G.Player = class Player {
   }
 
   addBuff(stat, amount, dur, maxStacks) {
+    if (G.Buffs) {
+      G.Buffs.cast(this, { id: '_' + stat, stat, amount, dur, stacks: maxStacks | 0, type: 'normal' });
+      return;
+    }
     const b = this.buffs[stat];
     if (!b) return;
     b.amount = amount;
@@ -400,9 +410,12 @@ G.Player = class Player {
     if (this.attackFace > 0) this.attackFace -= dt;
     if (this._castAnimT > 0) this._castAnimT -= dt;
 
-    for (const k in this.buffs) {
-      const b = this.buffs[k];
-      if (b.n > 0) { b.t -= dt; if (b.t <= 0) b.n = 0; }
+    if (G.Buffs) G.Buffs.tick(this, dt);
+    else {
+      for (const k in this.buffs) {
+        const b = this.buffs[k];
+        if (b && b.n > 0) { b.t -= dt; if (b.t <= 0) b.n = 0; }
+      }
     }
     if (this.slowT > 0) this.slowT -= dt;
     if (this.bellHeal > 0) { const h = Math.min(this.bellHeal, 4 * dt); this.hp = Math.min(this.maxHp, this.hp + h); this.bellHeal -= h; }
@@ -535,6 +548,7 @@ G.Player = class Player {
       this.bufMoves = [];
       G.Projectiles.clearOrbs(this);
     }
+    if (G.Buffs) G.Buffs.tickPersonal(this, dt);
     if (this.dead) return;
     this.walking = !!n.walk;
     this.moveAngle = n.ang;
@@ -583,12 +597,14 @@ G.Player = class Player {
       ctx.restore();
     }
 
+    if (G.Buffs) G.Buffs.drawAura(ctx, this);
+
     // Arcos de buff alrededor de los pies.
-    const COL = { atk: '#ff6b4d', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };
+    const COL = { atk: '#ff6b4d', patk: '#ff8a5c', satk: '#c9a0ff', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };
     let i = 0;
     for (const k in this.buffs) {
       const b = this.buffs[k];
-      if (b.n <= 0) continue;
+      if (!b || typeof b.n !== 'number' || b.n <= 0) continue;
       ctx.save();
       ctx.globalAlpha = 0.6;
       ctx.strokeStyle = COL[k];
