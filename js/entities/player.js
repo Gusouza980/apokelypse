@@ -300,6 +300,7 @@ G.Player = class Player {
     this.hp -= d;
     this.invuln = 0.45;
     this.flash = 0.14;
+    if (!this.remote && G.Game && G.Game.hurtEdge) G.Game.hurtEdge(d / this.maxHp);
     G.Audio.sfx('hurt');
     G.Camera.kick(0.28);
     if (!this.remote && G.Pad && G.Pad.rumble) G.Pad.rumble(0.25 + Math.min(0.75, d / this.maxHp * 3), 140);

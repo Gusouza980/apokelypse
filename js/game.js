@@ -159,6 +159,7 @@ G.Game = (() => {
     // Para el ranking: el servidor apunta cuándo empieza la partida (anti-trampas).
     if ((!coop || G.Coop.isHost) && !(coop && coop.pvp)) G.Ranking.runStarted(coop ? 'g' : 's');
     deathT = 0;
+    hurtEdgeT = 0;
 
     state = 'playing';
   }
@@ -181,6 +182,39 @@ G.Game = (() => {
   // Destello de pantalla completa (viaje a la grieta).
   let flashT = 0, flashDur = 1, flashCol = '#fff';
   function flash(col, dur) { flashCol = col; flashDur = dur; flashT = dur; }
+
+  /** Borde rojo al recibir daño (se apaga en render con el dt del fotograma). */
+  const HURT_EDGE_DUR = 0.32;
+  let hurtEdgeT = 0;
+  function hurtEdge(hpFrac) {
+    const f = G.U.clamp(hpFrac || 0.08, 0.04, 0.65);
+    hurtEdgeT = Math.max(hurtEdgeT, 0.14 + f * 0.3);
+  }
+
+  function drawHurtEdge(ctx, w, h) {
+    if (hurtEdgeT <= 0) return;
+    const k = hurtEdgeT / HURT_EDGE_DUR;
+    const calm = G.Settings.get('calm') ? 0.35 : 1;
+    const peak = Math.min(1, k * 1.35) * calm;
+    const thick = Math.max(16, Math.min(w, h) * 0.085);
+    const edge = (x0, y0, x1, y1, a0, a1) => {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, `rgba(255,48,72,${a0})`);
+      g.addColorStop(1, `rgba(255,48,72,${a1})`);
+      return g;
+    };
+    const a = 0.82 * peak;
+    ctx.save();
+    ctx.fillStyle = edge(0, 0, 0, thick, a, 0);
+    ctx.fillRect(0, 0, w, thick);
+    ctx.fillStyle = edge(0, h, 0, h - thick, a, 0);
+    ctx.fillRect(0, h - thick, w, thick);
+    ctx.fillStyle = edge(0, 0, thick, 0, a, 0);
+    ctx.fillRect(0, 0, thick, h);
+    ctx.fillStyle = edge(w, 0, w - thick, 0, a, 0);
+    ctx.fillRect(w - thick, 0, thick, h);
+    ctx.restore();
+  }
 
   function teamState() {
     return { time, level: pl.level, xp: pl.xp, xpNext: pl.xpNext, kills: pl.kills, bosses: pl.bosses, coins: pl.coins, t1: pl.t1, t10: pl.t10 };
@@ -698,6 +732,9 @@ G.Game = (() => {
     if (G.Coop.active && pl && state !== 'ui' && state !== 'over') G.Coop.tick(dt);
     if (G.Watch && G.Watch.hosting && state !== 'ui' && state !== 'over') G.Watch.tickHost(dt);
 
+    if (hurtEdgeT > 0 && pl && state !== 'ui' && state !== 'over') {
+      hurtEdgeT = Math.max(0, hurtEdgeT - Math.min(1 / 30, real) * speedK);
+    }
     if (pl && state !== 'ui') render(); else Backdrop.render(ctx, w, h, dpr, dt);
     G.UI.tick(dt);
 
@@ -916,6 +953,7 @@ G.Game = (() => {
       ctx.fillText(fpsShown + ' FPS', w - 10, h - 8);
       ctx.restore();
     }
+    drawHurtEdge(ctx, w, h);
     if (flashT > 0) {
       ctx.save();
       // "Menos destellos": el fogonazo de pantalla se queda en un tercio.
@@ -1109,7 +1147,7 @@ G.Game = (() => {
   })();
 
   return {
-    init, startRun, everyone, levelXp, flash, win: winRun,
+    init, startRun, everyone, levelXp, flash, hurtEdge, win: winRun,
     /** Para pruebas: salta el reloj de la run. */
     debugTime(t) { tampered = true; time = t; },
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */
