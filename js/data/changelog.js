@@ -6,6 +6,12 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-20', title: ['Potenciadores y cartas de nivel', 'Buffs and level-up cards'], chg: [
+    ['Clamor Escama, Maldición y Tambor ya no quitan un porcentaje fijo de vida al lanzarse: pagas por tu nivel (0,1 %, 0,1 % y 0,2 % de vida actual por nivel; p. ej. nivel 10 → 1 %, 1 % y 2 %).',
+     'Clangorous Soul, Curse and Belly Drum no longer cost a flat HP % per cast: you pay by level (0.1%, 0.1% and 0.2% of current HP per level; e.g. level 10 → 1%, 1% and 2%).'],
+    ['Al subir de nivel, las cartas de potenciadores muestran qué atributos suben o bajan y cuánto, con flechas verdes o rojas.',
+     'On level-up, buff cards show which stats go up or down and by how much, with green or red arrows.']
+  ]},
   { d: '2026-10-19', title: ['Físico y especial, 38 golpes e idiomas', 'Physical and special, 38 moves and languages'], new: [
     ['En partida en solitario, al derrotar un Pokémon hay un 1 % de que quede aturdido: acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola. Si lo capturas (40 %), lucha a tu lado con ataques aleatorios de su especie: hasta 2 ayudantes, experiencia compartida y, al acabar, desbloqueo o comparación de IVs como en el gacha.',
      'In solo runs, defeating a Pokémon has a 1% chance to leave it stunned: walk up and press C (or tap the prompt on mobile) to throw a Poké Ball. If you catch it (40%), it fights beside you with random moves from its species: up to 2 helpers, shared XP, and at run end unlock or IV comparison like the gacha.'],

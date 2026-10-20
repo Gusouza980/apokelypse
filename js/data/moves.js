@@ -204,8 +204,8 @@
       desc: 'Aura de equipo: acumula ATAQUE físico.',
       cd: 0.85, stat: 'patk', amount: 0.13, dur: 7, stacks: 5 },
     { id: 'belly-drum', name: 'Tambor', type: 'normal', kind: 'buff',
-      desc: 'Aura de equipo: gran ATAQUE físico. Tú pagas un 18 % de tu vida actual.',
-      cd: 1.00, stat: 'patk', amount: 0.20, dur: 7, stacks: 4, hpCost: 0.18 },
+      desc: 'Aura de equipo: gran ATAQUE físico. Tú pagas un 0,2 % de tu vida actual por nivel (p. ej. nivel 10 → 2 %).',
+      cd: 1.00, stat: 'patk', amount: 0.20, dur: 7, stacks: 4, hpCostPerLevel: 0.002 },
 
     // ---------------- FUEGO ----------------
     { id: 'ember', name: 'Ascuas', type: 'fire', kind: 'projectile',
@@ -681,15 +681,15 @@
       cd: 0.90, stats: { def: 0.04 }, typeBoost: { rock: 0.08 }, dur: 7, stacks: 5, wx: { sand: 1.25 } },
 
     { id: 'curse', name: 'Maldición', type: 'ghost', kind: 'buff',
-      desc: 'Aura de equipo: ATAQUE físico. Tú pagas un 10 % de tu vida actual.',
-      cd: 0.95, stat: 'patk', amount: 0.13, dur: 7, stacks: 5, hpCost: 0.10 },
+      desc: 'Aura de equipo: ATAQUE físico. Tú pagas un 0,1 % de tu vida actual por nivel (p. ej. nivel 10 → 1 %).',
+      cd: 0.95, stat: 'patk', amount: 0.13, dur: 7, stacks: 5, hpCostPerLevel: 0.001 },
     { id: 'phantom-force', name: 'Paso Fantasma', type: 'ghost', kind: 'buff',
       desc: 'Aura de equipo: acumula VELOCIDAD y DEFENSA.',
       cd: 0.85, stats: { spd: 0.08, def: 0.05 }, dur: 7, stacks: 5 },
 
     { id: 'clangorous-soul', name: 'Clamor Escama', type: 'dragon', kind: 'buff',
-      desc: 'Aura de equipo: sube varios atributos. Tú pagas un 12 % de tu vida actual.',
-      cd: 0.95, stats: { patk: 0.07, satk: 0.07, def: 0.05, spd: 0.07 }, dur: 7, stacks: 5, hpCost: 0.12 },
+      desc: 'Aura de equipo: sube varios atributos. Tú pagas un 0,1 % de tu vida actual por nivel (p. ej. nivel 10 → 1 %).',
+      cd: 0.95, stats: { patk: 0.07, satk: 0.07, def: 0.05, spd: 0.07 }, dur: 7, stacks: 5, hpCostPerLevel: 0.001 },
 
     { id: 'nasty-plot', name: 'Maquinación', type: 'dark', kind: 'buff',
       desc: 'Aura de equipo: acumula ATAQUE especial.',

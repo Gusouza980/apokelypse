@@ -163,14 +163,85 @@ G.Buffs = (() => {
     src.stacks = m.stacks | 0;
     src.type = m.type;
     src.potency = potency || 0.0001;
-    if (m.hpCost && !(opt && opt.ghost) && unit.hp != null) {
-      const lose = unit.hp * m.hpCost;
+    const hpFrac = m.hpCostPerLevel != null
+      ? Math.max(1, unit.level | 0) * m.hpCostPerLevel
+      : m.hpCost;
+    if (hpFrac && !(opt && opt.ghost) && unit.hp != null) {
+      const lose = unit.hp * hpFrac;
       unit.hp = Math.max(1, unit.hp - lose);
       if (G.FX && G.FX.dmgText) {
         G.FX.dmgText(unit.x, unit.y - (unit.bodyH || 20) - 4, '-' + Math.round(lose), '#ff9a3d');
       }
     }
     recompute(unit);
+  }
+
+  const LBL = { atk: 'ATK', patk: 'AT', satk: 'AE', spd: 'VEL', def: 'DEF', regen: 'REG' };
+  const WX_SHORT = { sun: 'Sol', rain: 'Lluvia', sand: 'Arena', snow: 'Nieve' };
+
+  function pct1(v) {
+    const p = Math.abs(v) * 100;
+    const r = Math.round(p * 10) / 10;
+    return (r % 1 === 0 ? String(r | 0) : r.toFixed(1)).replace('.', ',');
+  }
+
+  function typeName(t) {
+    const n = G.U.TYPE_NAME && G.U.TYPE_NAME[t];
+    return G.I18n && G.I18n.t && n ? G.I18n.t(n) : (n || t);
+  }
+
+  /** Efectos por acumulación para cartas de level-up (ES + plantillas {x}). */
+  function cardEffects(m, playerLevel) {
+    const effects = [];
+    const wx = [];
+    if (!m) return { effects, wx };
+
+    const stats = moveStats(m);
+    for (const k in stats) {
+      const v = stats[k];
+      if (v == null || v === 0) continue;
+      if (k === 'regen') {
+        const n = Math.round(v * 10) / 10;
+        effects.push({ dir: 'up', text: LBL.regen + ' +' + String(n).replace('.', ',') + '/s' });
+      } else {
+        const dir = v > 0 ? 'up' : 'down';
+        effects.push({
+          dir,
+          text: (LBL[k] || k.toUpperCase()) + ' ' + (v > 0 ? '+' : '−') + pct1(v) + '%'
+        });
+      }
+    }
+    if (m.typeBoost) {
+      for (const t in m.typeBoost) {
+        const v = m.typeBoost[t];
+        if (!(v > 0)) continue;
+        effects.push({ dir: 'up', i18n: 'Daño {x} +{x}%', args: [typeName(t), pct1(v)] });
+      }
+    }
+    if (m.defType) {
+      for (const t in m.defType) {
+        const v = m.defType[t];
+        if (!(v > 0)) continue;
+        effects.push({ dir: 'up', i18n: 'Res. {x} +{x}%', args: [typeName(t), pct1(v)] });
+      }
+    }
+    if (m.hpCostPerLevel != null) {
+      const lv = Math.max(1, playerLevel | 0);
+      effects.push({ dir: 'down', i18n: 'Vida −{x}% (tú)', args: [pct1(lv * m.hpCostPerLevel)] });
+    } else if (m.hpCost) {
+      effects.push({ dir: 'down', i18n: 'Vida −{x}% (tú)', args: [pct1(m.hpCost)] });
+    }
+    if (m.delay) {
+      const d = String(m.delay).replace('.', ',');
+      effects.push({ dir: 'neutral', i18n: 'REG tras {x} s', args: [d] });
+    }
+    if (m.wx) {
+      for (const k in m.wx) {
+        const lab = WX_SHORT[k] || k;
+        wx.push(lab + ' ×' + String(m.wx[k]).replace('.', ','));
+      }
+    }
+    return { effects, wx };
   }
 
   function drawAura(ctx, unit) {
@@ -192,5 +263,5 @@ G.Buffs = (() => {
     ctx.restore();
   }
 
-  return { RADIUS, emptyBuffs, radius, living, tick, tickPersonal, recompute, cast, drawAura };
+  return { RADIUS, emptyBuffs, radius, living, tick, tickPersonal, recompute, cast, drawAura, cardEffects };
 })();

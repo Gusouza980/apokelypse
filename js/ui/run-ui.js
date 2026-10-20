@@ -155,6 +155,36 @@ G.RunUI = (() => {
     renderCards(next);
   }
 
+  function buffFxLine(fx) {
+    if (fx.i18n && G.I18n && G.I18n.f) return G.I18n.f(fx.i18n, ...(fx.args || []));
+    const t = fx.text || '';
+    return G.T ? G.T(t) : t;
+  }
+
+  function buffEffectsHtml(c, pl) {
+    if (!G.Buffs || !G.Moves || !c.id) return '';
+    let def = G.Moves.BY_ID[c.id];
+    if (!def || def.kind !== 'buff') return '';
+    let lvl = 1;
+    if (c.type === 'up') {
+      const owned = pl && pl.bufMoves && pl.bufMoves.find(m => m.id === c.id);
+      if (owned && owned.lvl < owned.maxLvl) lvl = owned.lvl + 1;
+      else if (owned) lvl = owned.lvl;
+    }
+    const inst = G.Moves.instance(c.id, lvl);
+    const { effects, wx } = G.Buffs.cardEffects(inst, pl ? pl.level : 1);
+    if (!effects.length && !wx.length) return '';
+    let html = '<div class="buff-effects">';
+    for (const fx of effects) {
+      const cls = fx.dir === 'down' ? 'down' : fx.dir === 'neutral' ? 'neutral' : 'up';
+      const arrow = cls === 'down' ? '▼' : cls === 'up' ? '▲' : '·';
+      html += `<span class="buff-fx ${cls}">${arrow} ${buffFxLine(fx)}</span>`;
+    }
+    if (wx.length) html += `<span class="buff-fx-wx">${wx.join(' · ')}</span>`;
+    html += '</div>';
+    return html;
+  }
+
   function renderCards(list) {
     offers = list;
     $('cards').classList.remove('evo-pick');
@@ -179,9 +209,10 @@ G.RunUI = (() => {
           ? `<span class="tag-chip" style="background:${c.color}">${c.tag}</span>`
           : `<span class="tag-chip" style="background:${c.color === '#ffd23f' ? '#ffd23f' : '#9fb1c9'}">${c.tag}</span>`;
       if (c.type === 'evo') el.classList.add('evo');
+      const buffFx = buffEffectsHtml(c, pl);
       el.innerHTML =
         `<div class="ico" style="background:${c.color}33">${G.Icons.html(c.icon, 32)}</div>
-         <div class="txt"><div class="nm">${c.title} ${state} ${tag}</div><div class="ds">${c.desc}</div></div>
+         <div class="txt"><div class="nm">${c.title} ${state} ${tag}</div><div class="ds">${c.desc}${buffFx}</div></div>
          <div class="key">${i + 1}</div>`;
       el.dataset.sfx = 'none';             // el juego pone su propio sonido al elegir
       el.onclick = () => pick(i);

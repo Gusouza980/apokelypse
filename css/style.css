@@ -549,6 +549,12 @@ label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 4px;
 .card .txt { flex: 1; }
 .card .nm { font-weight: 700; font-size: 18px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .card .ds { color: var(--muted); font-size: 14px; }
+.buff-effects { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }
+.buff-fx { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.buff-fx.up { color: #3dd68c; }
+.buff-fx.down { color: #ff6b78; }
+.buff-fx.neutral { color: #9fb1c9; }
+.buff-fx-wx { width: 100%; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
 .card .key { font-size: 13px; color: var(--muted); border: 2px solid rgba(244,248,255,.3); border-radius: 6px; padding: 2px 8px; }
 .tag-chip { font-size: 11px; padding: 2px 7px; border-radius: 5px; color: #10131a; text-shadow: none; font-weight: 700; }
 .tag-chip.badge-new { background: #3dd68c; color: #10131a; }
