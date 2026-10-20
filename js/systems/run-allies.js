@@ -242,6 +242,8 @@ G.RunAllies = (() => {
     enemy.captureHidden = true;
     G.Game.setCapture(true);
     G.Audio.sfx('ball');
+    const dex = enemy.dex || (enemy.def && enemy.def.dex);
+    if (dex && G.Sprites) G.Sprites.preload(G.Evo ? G.Evo.family(dex) : [dex], 4000, false);
     return true;
   }
 
@@ -355,7 +357,6 @@ G.RunAllies = (() => {
     const pl = G.Game.player;
     if (pl) { a.x = pl.x; a.y = pl.y + 20; }
     allies.push(a);
-    if (G.Evo) G.Sprites.preload(G.Evo.family(dex), 4000, false);
     G.FX.ring(a.x, a.y, 6, 80, '#7dffb0', 0.55, 4);
   }
 

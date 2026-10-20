@@ -77,6 +77,7 @@ G.RunAlly = class RunAlly {
     this.masteryCdr = 0;
     this.masteryCrit = 0;
     this.item = null;
+    this.dmgDealt = 0;
     this.level = 1;
     this.xp = 0;
     this.xpNext = G.Player.xpFor(1);
@@ -92,6 +93,7 @@ G.RunAlly = class RunAlly {
     RunAlly.rollLoadout(this);
     this.snapshotLoad();
     this.rebuildLoad();
+    this.armMoves();
   }
 
   static rollLoadout(a) {
@@ -120,6 +122,17 @@ G.RunAlly = class RunAlly {
     bag.push(inst);
     return true;
   }
+
+  /** Cooldown lleno al nacer: instance() sale con t:0 y dispararía todo el loadout en el primer tick. */
+  armMoves() {
+    for (const m of this.allMoves()) {
+      const mul = G.Mastery ? G.Mastery.moveCdMul(this, m) : (this.cdMul || 1);
+      m.t = Math.max(0.05, (m.cd || 0.05) * mul);
+    }
+  }
+
+  /** Cascabel Concha vive en el jugador; el aliado sólo evita el TypeError de Combat.hit. */
+  onDealt() {}
 
   snapshotLoad() {
     this.loadBase = {
