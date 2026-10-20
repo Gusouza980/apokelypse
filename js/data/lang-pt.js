@@ -1879,5 +1879,58 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Los potenciadores ahora son un aura: compañeros y jugadores cercanos reciben el mismo efecto. Si varios lanzan el mismo, vale el más fuerte; al alejarte te quedas sólo con el tuyo. El tope de acumulaciones no se suma.':
     'Os potencializadores agora são uma aura: companheiros e jogadores perto recebem o mesmo efeito. Se vários lançam o mesmo, vale o mais forte; ao se afastar fica só o seu. O teto de stacks não se soma.',
   'Cada tipo tiene 2 potenciadores propios. Avivar, Rizo Defensa y Deseo los puede aprender cualquiera. Danza Espada queda en Normal, Maquinación pasa a Siniestro, y Agilidad y Fortaleza salen de la pool común.':
-    'Cada tipo tem 2 potencializadores próprios. Work Up, Defense Curl e Wish qualquer um pode aprender. Swords Dance fica no Normal, Nasty Plot passa a Sombrio, e Agility e Harden saem da pool comum.'
+    'Cada tipo tem 2 potencializadores próprios. Work Up, Defense Curl e Wish qualquer um pode aprender. Swords Dance fica no Normal, Nasty Plot passa a Sombrio, e Agility e Harden saem da pool comum.',
+
+  /* Novedades (changelog.js) — líneas aún no en lang-updates */
+  'Potenciadores y cartas de nivel': 'Potencializadores e cartas de nível',
+  'En Ajustes → Gráficos puedes elegir la opacidad de tus ataques y los de tus ayudantes y compañeros en cooperativo (0 % ocultos, 100 % visibles). No afecta a los enemigos.':
+    'Em Configurações → Gráficos você pode escolher a opacidade dos seus ataques e dos de ajudantes e companheiros no cooperativo (0 % ocultos, 100 % visíveis). Não afeta inimigos.',
+  'Al saltar las cartas de nivel, salen dos vitaminas al azar: eliges una y subes un stat base sólo en esa run (Más PS +5, Proteína +1 Ataque, Hierro +1 Defensa, Calcio +1 At. Especial, Zinc +1 Def. Especial, Carbos +1 Velocidad).':
+    'Ao pular as cartas de nível, saem duas vitaminas aleatórias: escolha uma e aumente um stat base só nesta run (HP Up +5 PS, Proteína +0,05× Ataque físico, Ferro +1 Defesa, Cálcio +0,05× At. Esp., Zinco +1 Def. Esp., Carbos +1 Velocidade).',
+  'En la barra de movimientos y mejoras, el nivel se muestra como número (p. ej. 2/5 o 12/40) en lugar de cuadraditos.':
+    'Na barra de movimentos e melhorias, o nível aparece como número (ex.: 2/5 ou 12/40) em vez de quadradinhos.',
+  'El popup de Novedades respeta el idioma de Ajustes: en portugués, francés, italiano y chino se traduce el texto en español del changelog; en inglés y español se muestra la columna que toca.':
+    'O popup de Novidades respeita o idioma das Configurações: em português, francês, italiano e chinês o texto em espanhol do changelog é traduzido; em inglês e espanhol aparece a coluna correspondente.',
+  'El popup de Novedades usa el idioma de Ajustes (traducciones en lang-pt / lang-updates) y queda por encima de la barra superior.':
+    'O popup de Novidades usa o idioma das Configurações (traduções em lang-pt / lang-updates) e fica acima da barra superior.',
+  'Proteína y Calcio suman +0,05× al multiplicador de Ataque (físico) y de At. Especial al saltar cartas (antes +1 entero). En pausa, esos multiplicadores se muestran con × y dos decimales.':
+    'Proteína e Cálcio somam +0,05× ao multiplicador de Ataque (físico) e de At. Esp. ao pular cartas (antes +1 inteiro). Na pausa, esses multiplicadores aparecem com × e duas casas decimais.',
+  'Clamor Escama, Maldición y Tambor ya no quitan un porcentaje fijo de vida al lanzarse: pagas por tu nivel (0,1 %, 0,1 % y 0,2 % de vida actual por nivel; p. ej. nivel 10 → 1 %, 1 % y 2 %).':
+    'Clangor Soul, Maldição e Belly Drum não tiram mais uma porcentagem fixa de vida ao lançar: você paga pelo seu nível (0,1 %, 0,1 % e 0,2 % da vida atual por nível; ex.: nível 10 → 1 %, 1 % e 2 %).',
+  'Al subir de nivel, las cartas de potenciadores muestran qué atributos suben o bajan y cuánto, con flechas verdes o rojas.':
+    'Ao subir de nível, as cartas de potencializadores mostram quais atributos sobem ou descem e quanto, com setas verdes ou vermelhas.',
+  'Al recibir daño, un borde rojo en la pantalla avisa del golpe (más intenso si te quitan mucha vida). Con «Menos sacudidas y destellos» se suaviza.':
+    'Ao receber dano, uma borda vermelha na tela avisa do golpe (mais intensa se você perder muita vida). Com «Menos tremores e flashes» fica mais suave.',
+  'Los ayudantes capturados en solitario pegan y potencian al 15 % de eficiencia (p. ej. 100 de daño → 15). Si tú lanzas el mismo potenciador, vale el tuyo. Nueva mejora de entrenador: +5 % por nivel (máx. 3, hasta 30 %).':
+    'Ajudantes capturados no solo causam dano e potencializam com 15 % de eficiência (ex.: 100 de dano → 15). Se você lançar o mesmo potencializador, vale o seu. Nova melhoria de treinador: +5 % por nível (máx. 3, até 30 %).',
+  'Cooperativo (no PvP): por cada jugador extra, los salvajes tienen +20 % de vida y +5 % de daño (2 → 120 % / 105 %; 3 → 140 % / 110 %; 4 → 160 % / 115 %).':
+    'Cooperativo (não PvP): a cada jogador extra, os selvagens têm +20 % de vida e +5 % de dano (2 → 120 % / 105 %; 3 → 140 % / 110 %; 4 → 160 % / 115 %).',
+  'La recarga de los movimientos no baja de 0,1 s y la reducción total de recarga tiene un tope del 75 % (incluye cartas, objetos, altar y maestría).':
+    'A recarga dos movimentos não cai abaixo de 0,1 s e a redução total de recarga tem teto de 75 % (inclui cartas, itens, altar e maestria).',
+  'Prueba de interfaz: fuente Silkscreen (OFL) en lugar de Pixelify Sans; cambio centralizado en G.FONT_FAMILY.':
+    'Teste de interface: fonte Silkscreen (OFL) no lugar de Pixelify Sans; troca centralizada em G.FONT_FAMILY.',
+  'Tamaños de texto reducidos (~87,5 %) para compensar que Silkscreen se ve más grande que Pixelify.':
+    'Tamanhos de texto reduzidos (~87,5 %) para compensar que a Silkscreen parece maior que a Pixelify.',
+  'Los legendarios de las grietas escalan más de vida con el tiempo de partida (+13 PV/s en lugar de +9).':
+    'Lendários das fendas escalam mais vida com o tempo de partida (+13 PS/s em vez de +9).',
+  'Capturar un segundo ayudante ya no congela la partida (los golpes cuerpo a cuerpo del aliado rompían el fotograma). Ahora espera un ciclo de ataques antes de pegar y carga el sprite durante la Pokébola, no al aparecer.':
+    'Capturar um segundo ajudante não congela mais a partida (os golpes corpo a corpo do aliado quebravam o frame). Agora espera um ciclo de ataques antes de atacar e carrega o sprite durante a Pokébola, não ao aparecer.',
+  'Si un ayudante llevaba Hiperrayo o Rayo Solar, un fallo al disparar el rayo se repetía cada fotograma y acababa la run con la vida llena. El disparo ya no se reintenta si falla.':
+    'Se um ajudante tinha Hyper Beam ou Solar Beam, uma falha ao disparar o raio repetia a cada frame e encerrava a run com a vida cheia. O disparo não é mais repetido se falhar.',
+  'En la ficha del Pokédex y en el menú, la lista de Traits al desplegar ya no queda tapada por los IVs ni recortada por el contenedor.':
+    'Na ficha da Pokédex e no menu, a lista de Traits ao abrir não fica mais atrás dos IVs nem cortada pelo contêiner.',
+  'Al subir de nivel, la ventana de cartas ya no deja un hueco vacío a la derecha cuando las descripciones son largas.':
+    'Ao subir de nível, a janela de cartas não deixa mais um vazio à direita quando as descrições são longas.',
+  'En la partida, la tarjeta de ayudantes vuelve a alinear el nivel y las etiquetas Potenciadores y Mejoras con el mismo estilo que Ataques.':
+    'Na partida, o card de ajudantes volta a alinhar o nível e os rótulos Potencializadores e Melhorias no mesmo estilo de Ataques.',
+  'En partida en solitario, al derrotar un Pokémon hay un 1 % de que quede aturdido: acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola. Si lo capturas (40 %), lucha a tu lado con ataques aleatorios de su especie: hasta 2 ayudantes, experiencia compartida y, al acabar, desbloqueo o comparación de IVs como en el gacha.':
+    'No solo, ao derrotar um Pokémon há 1 % de chance de deixá-lo atordoado: aproxime-se e pressione C (ou toque o aviso no celular) para lançar uma Pokébola. Se capturar (40 %), luta ao seu lado com ataques aleatórios da espécie: até 2 ajudantes, experiência compartida e, ao fim, desbloqueio ou comparação de IVs como no gacha.',
+  'Al lanzar la Pokébola, la pantalla se oscurece y la bola se agita en el centro. El resultado se confirma con un botón.':
+    'Ao lançar a Pokébola, a tela escurece e a bola balança no centro. O resultado se confirma com um botão.',
+  'Los ayudantes de la run se mueven a tu misma velocidad y te siguen de cerca.':
+    'Os ajudantes da run se movem na sua velocidade e ficam perto de você.',
+  'Al capturar un ayudante, a veces no aparecía a tu lado (si le tocaba la mejora Vigor). Al sustituir uno de los 2, el nuevo podía desaparecer y el juego no se pausaba; ahora se pausa y se elige con 1 o 2.':
+    'Ao capturar um ajudante, às vezes não aparecia ao seu lado (se caísse a melhoria Vigor). Ao substituir um dos 2, o novo podia sumir e o jogo não pausava; agora pausa e você escolhe com 1 ou 2.',
+  'Los ayudantes evolucionan en la run (nv. 15 y 40, o 20) con la misma animación que tu Pokémon, y te acompañan al entrar y salir de una grieta.':
+    'Os ajudantes evoluem na run (nv. 15 e 40, ou 20) com a mesma animação do seu Pokémon, e vão com você ao entrar e sair de uma fenda.'
 });

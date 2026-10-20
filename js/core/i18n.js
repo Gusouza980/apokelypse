@@ -181,20 +181,33 @@ G.I18n = (() => {
     location.reload();
   }
 
-  /** Par [es, en, pt?]: inglés usa [1]; portugués [2] o traduce [0]; los demás, el diccionario. */
+  /** Par [es, en, pt?]: en usa [1]; es usa [0]; resto traduce [0] (nunca cae en [1] si no es en). */
   function pick(arr) {
     if (arr == null) return '';
     if (typeof arr === 'string') return t(arr);
-    if (lang === 'en') return arr[1] != null ? arr[1] : arr[0];
-    if (lang === 'pt') return arr[2] != null ? arr[2] : t(arr[0]);
-    if (lang === 'es') return arr[0];
-    return t(arr[0]);
+    const es = arr[0];
+    if (lang === 'es') return es != null ? es : '';
+    if (lang === 'en') return arr[1] != null ? arr[1] : (es != null ? es : '');
+    if (lang === 'pt' && arr.length > 2 && arr[2] != null) return arr[2];
+    if (es != null && es !== '') {
+      const tr = t(es);
+      if (tr !== es) return tr;
+    }
+    return es != null ? es : '';
+  }
+
+  /** Texto de changelog.js ([es, en]): inglés la columna en; otros el español (traducir con walk o T). */
+  function changelogLine(pair) {
+    if (pair == null) return '';
+    if (typeof pair === 'string') return pair;
+    if (lang === 'en') return pair[1] != null ? pair[1] : (pair[0] || '');
+    return pair[0] || '';
   }
 
   function locale() {
     return { en: 'en-GB', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW' }[lang] || 'es-ES';
   }
 
-  return { lang, add, t, f, set, startDom, walk, pick, locale, choices };
+  return { lang, add, t, f, set, startDom, walk, pick, changelogLine, locale, choices };
 })();
 G.T = G.I18n.t;

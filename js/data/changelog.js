@@ -14,6 +14,8 @@ G.CHANGELOG = [
     ['En la barra de movimientos y mejoras, el nivel se muestra como número (p. ej. 2/5 o 12/40) en lugar de cuadraditos.',
      'On the move and upgrade bar, level is shown as numbers (e.g. 2/5 or 12/40) instead of little squares.']
   ], chg: [
+    ['El popup de Novedades usa el idioma de Ajustes (traducciones en lang-pt / lang-updates) y queda por encima de la barra superior.',
+     'The What\'s new popup follows Settings language (via lang-pt / lang-updates) and renders above the top bar.'],
     ['Proteína y Calcio suman +0,05× al multiplicador de Ataque (físico) y de At. Especial al saltar cartas (antes +1 entero). En pausa, esos multiplicadores se muestran con × y dos decimales.',
      'Protein and Calcium now add +0.05× to the physical Attack and Sp. Atk multipliers when you skip cards (was a flat +1). In pause, those multipliers show with × and two decimals.'],
     ['Clamor Escama, Maldición y Tambor ya no quitan un porcentaje fijo de vida al lanzarse: pagas por tu nivel (0,1 %, 0,1 % y 0,2 % de vida actual por nivel; p. ej. nivel 10 → 1 %, 1 % y 2 %).',
