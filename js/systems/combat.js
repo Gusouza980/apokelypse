@@ -34,7 +34,8 @@ G.Combat = (() => {
       m.t = 0.05;
       return;
     }
-    m.t = Math.max(0.05, m.cd * (G.Mastery ? G.Mastery.moveCdMul(pl, m) : pl.cdMul));
+    const next = m.cd * ((G.Mastery ? G.Mastery.moveCdMul(pl, m) : pl.cdMul) || 1);
+    m.t = Math.max(0.05, Number.isFinite(next) && next > 0 ? next : (m.cd || 1));
     pl.cast(m);
     if (G.Coop.active) G.Coop.cast(pl, m);
     // Destella el icono en el HUD al lanzarse.
@@ -241,11 +242,16 @@ G.Combat = (() => {
       if (along < -r || along > len + r) return false;
       return Math.abs(-px * sa + py * ca) <= w / 2 + r;
     };
-    for (const e of foes(pl,mx, my, len / 2 + w)) {
-      if (onBeam(e.x, e.y, e.r)) hit(pl, e, m.dmg * pl.atkFor(m), col, ca, sa, 0, m);
+    const dmg = m.dmg * pl.atkFor(m);
+    for (const e of foes(pl, mx, my, len / 2 + w)) {
+      if (!onBeam(e.x, e.y, e.r)) continue;
+      try { hit(pl, e, dmg, col, ca, sa, 0, m); }
+      catch (err) { console.error('[Combat] beam hit', err); }
     }
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
-      if (onBeam(p.x, p.y, p.r)) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
+      if (!onBeam(p.x, p.y, p.r)) continue;
+      try { G.World.damageProp(p, dmg, col); }
+      catch (err) { console.error('[Combat] beam prop', err); }
     }
   }
 
@@ -457,6 +463,7 @@ G.Combat = (() => {
   }
 
   function chargeUp(pl, m) {
+    for (const f of fields) if (f.kind === 'charge' && f.owner === pl && f.m === m) return;
     const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m), at = m.charge || 0.75;
     fields.push({ kind: 'charge', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, at });
     G.FX.ring(pl.x, pl.y - G.LIFT * 0.5, pl.r * 3.2, pl.r * 0.8, col, at, 2);
@@ -526,8 +533,9 @@ G.Combat = (() => {
   function tickNewField(f, dt) {
     const pl = f.owner, m = f.m;
     if (f.kind === 'charge') {
+      if (!pl) return true;
       f.x = pl.x; f.y = pl.y;
-      if (Math.random() < dt * 30 && G.Camera.sees(f.x, f.y, 40)) {
+      if (f.vis && Math.random() < dt * 30 && G.Camera.sees(f.x, f.y, 40)) {
         const a = Math.random() * 6.2832, r = G.U.rand(30, 60);
         G.FX.sp(f.vis.proj, f.vis.pal, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * 0.8 - G.LIFT,
                 { vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 2.4, life: 0.3 });
@@ -535,7 +543,9 @@ G.Combat = (() => {
       if (f.t < f.at) return false;
       if (pl.dead) return true;
       const g = ghost; ghost = f.ghost;
-      try { beam(pl, m); } finally { ghost = g; }
+      try { beam(pl, m); }
+      catch (err) { console.error('[Combat] charge beam', err); }
+      finally { ghost = g; }
       if (!f.ghost) G.Camera.kick(0.25);
       return true;
     }
@@ -619,7 +629,11 @@ G.Combat = (() => {
       const f = fields[i];
       f.t += dt;
       if (f.gone || !f.owner || (f.life && f.t >= f.life && f.kind !== 'mine')) { fields.splice(i, 1); continue; }
-      if (NEW_FIELDS.has(f.kind)) { if (tickNewField(f, dt)) fields.splice(i, 1); continue; }
+      if (NEW_FIELDS.has(f.kind)) {
+        try { if (tickNewField(f, dt)) fields.splice(i, 1); }
+        catch (err) { console.error('[Combat] field', f.kind, err); fields.splice(i, 1); }
+        continue;
+      }
       if (f.kind === 'mine') {
         const armed = f.t >= f.arm;
         const trig = armed && foes(f.owner, f.x, f.y, 14).length > 0;
@@ -972,7 +986,7 @@ G.Combat = (() => {
       const was = pl.invuln;
       pl.hurt(e.dmg, e.atkType, false, e.cat);
       if (was <= 0) bounce(pl, e.dmg, e);
-      if (pl.hasItem('rockyhelmet')) e.hurt(15 + pl.level * 4, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80);
+      if (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet')) e.hurt(15 + pl.level * 4, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80);
       const [nx, ny] = G.U.norm(e.x - pl.x, e.y - pl.y);
       e.kx += nx * 150; e.ky += ny * 150;
     }

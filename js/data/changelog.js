@@ -15,7 +15,9 @@ G.CHANGELOG = [
      'When you take damage, a red border on the screen shows you were hit (stronger when you lose a lot of HP). With “Less shake and flashes” it is softer.']
   ], fix: [
     ['Capturar un segundo ayudante ya no congela la partida (los golpes cuerpo a cuerpo del aliado rompían el fotograma). Ahora espera un ciclo de ataques antes de pegar y carga el sprite durante la Pokébola, no al aparecer.',
-     'Catching a second helper no longer freezes the run (the ally’s melee hits were crashing the frame). It now waits one attack cycle before firing, and the sprite loads during the Poké Ball cine, not on spawn.']
+     'Catching a second helper no longer freezes the run (the ally’s melee hits were crashing the frame). It now waits one attack cycle before firing, and the sprite loads during the Poké Ball cine, not on spawn.'],
+    ['Si un ayudante llevaba Hiperrayo o Rayo Solar, un fallo al disparar el rayo se repetía cada fotograma y acababa la run con la vida llena. El disparo ya no se reintenta si falla.',
+     'If a helper had Hyper Beam or Solar Beam, a failed beam shot retried every frame and ended the run at full HP. The shot is no longer retried if it fails.']
   ]},
   { d: '2026-10-19', title: ['Físico y especial, 38 golpes e idiomas', 'Physical and special, 38 moves and languages'], new: [
     ['En partida en solitario, al derrotar un Pokémon hay un 1 % de que quede aturdido: acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola. Si lo capturas (40 %), lucha a tu lado con ataques aleatorios de su especie: hasta 2 ayudantes, experiencia compartida y, al acabar, desbloqueo o comparación de IVs como en el gacha.',
