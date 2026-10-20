@@ -29,7 +29,9 @@ G.CHANGELOG = [
     ['Prueba de interfaz: fuente Silkscreen (OFL) en lugar de Pixelify Sans; cambio centralizado en G.FONT_FAMILY.',
      'UI trial: Silkscreen (OFL) instead of Pixelify Sans; switch via G.FONT_FAMILY.'],
     ['Tamaños de texto reducidos (~87,5 %) para compensar que Silkscreen se ve más grande que Pixelify.',
-     'Text sizes reduced (~87.5%) because Silkscreen reads larger than Pixelify at the same px.']
+     'Text sizes reduced (~87.5%) because Silkscreen reads larger than Pixelify at the same px.'],
+    ['Los legendarios de las grietas escalan más de vida con el tiempo de partida (+13 PV/s en lugar de +9).',
+     'Rift legendaries scale run time into more HP (+13 HP/s instead of +9).']
   ], fix: [
     ['Capturar un segundo ayudante ya no congela la partida (los golpes cuerpo a cuerpo del aliado rompían el fotograma). Ahora espera un ciclo de ataques antes de pegar y carga el sprite durante la Pokébola, no al aparecer.',
      'Catching a second helper no longer freezes the run (the ally’s melee hits were crashing the frame). It now waits one attack cycle before firing, and the sprite loads during the Poké Ball cine, not on spawn.'],
@@ -38,7 +40,9 @@ G.CHANGELOG = [
     ['En la ficha del Pokédex y en el menú, la lista de Traits al desplegar ya no queda tapada por los IVs ni recortada por el contenedor.',
      'On the Pokédex detail and menu, the Traits dropdown is no longer hidden behind IVs or clipped by its container.'],
     ['Al subir de nivel, la ventana de cartas ya no deja un hueco vacío a la derecha cuando las descripciones son largas.',
-     'On level-up, the card window no longer leaves an empty gap on the right when descriptions are long.']
+     'On level-up, the card window no longer leaves an empty gap on the right when descriptions are long.'],
+    ['En la partida, la tarjeta de ayudantes vuelve a alinear el nivel y las etiquetas Potenciadores y Mejoras con el mismo estilo que Ataques.',
+     'In-run helper cards again align level text correctly and style Potenciadores and Mejoras labels like Ataques.']
   ]},
   { d: '2026-10-19', title: ['Físico y especial, 38 golpes e idiomas', 'Physical and special, 38 moves and languages'], new: [
     ['En partida en solitario, al derrotar un Pokémon hay un 1 % de que quede aturdido: acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola. Si lo capturas (40 %), lucha a tu lado con ataques aleatorios de su especie: hasta 2 ayudantes, experiencia compartida y, al acabar, desbloqueo o comparación de IVs como en el gacha.',

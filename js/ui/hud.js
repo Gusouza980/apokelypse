@@ -106,21 +106,29 @@ G.HUD = (() => {
       ctx.fillText(nm, x0 + 8, y0 + 15);
       ctx.font = F(700, 11);
       ctx.fillStyle = '#ffcb3d';
-      ctx.fillText('Nv. ' + a.level, x0 + cardW - 44, y0 + 15);
+      ctx.textAlign = 'right';
+      ctx.fillText('Nv. ' + a.level, x0 + cardW - 58, y0 + 15);
+      ctx.textAlign = 'left';
 
       drawAllyPortrait(ctx, a, x0 + 4, y0 + 20, 58, cardH - 26);
 
       const bx = x0 + 66, bw = cardW - 74;
       bar(ctx, bx, y0 + 22, bw, 6, a.xp / a.xpNext, '#7dffb0');
 
-      ctx.font = F(700, 11);
-      ctx.fillStyle = '#8fa3c4';
+      const allyLbl = () => {
+        ctx.font = F(700, 11);
+        ctx.fillStyle = '#8fa3c4';
+        ctx.textAlign = 'left';
+      };
+      allyLbl();
       ctx.fillText(G.T ? G.T('Ataques') : 'Ataques', bx, y0 + 40);
       drawAllyIcons(ctx, a.dmgMoves.map(m => ({ icon: 'move:' + m.id, lvl: m.lvl })), bx, y0 + 43, bw);
 
+      allyLbl();
       ctx.fillText(G.T ? G.T('Potenciadores') : 'Potenciadores', bx, y0 + 78);
       drawAllyIcons(ctx, a.bufMoves.map(m => ({ icon: 'move:' + m.id, lvl: m.lvl })), bx, y0 + 81, bw);
 
+      allyLbl();
       ctx.fillText(G.T ? G.T('Mejoras') : 'Mejoras', bx, y0 + 116);
       const stats = Object.keys(a.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean);
       drawAllyIcons(ctx, stats.map(s => ({ icon: s.icon, lvl: a.statLoad[s.id] })), bx, y0 + 119, bw);
