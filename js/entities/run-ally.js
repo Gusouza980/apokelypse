@@ -37,7 +37,7 @@ G.RunAlly = class RunAlly {
     this.cdMul = perks.cdMul || 1;
     this.dmgReduce = 0;
     this.regenFlat = 0;
-    this.magnet = 0;
+    this.magnet = 1;
     this.xpMul = 1;
     this.coinMul = 1;
     this.dotDmgMul = 1;
@@ -77,6 +77,7 @@ G.RunAlly = class RunAlly {
     this.level = 1;
     this.xp = 0;
     this.xpNext = G.Player.xpFor(1);
+    this.evoDone = {};
     this.aim = Math.PI / 2;
     this.moveAngle = Math.PI / 2;
     this.target = null;
@@ -185,7 +186,34 @@ G.RunAlly = class RunAlly {
   }
 
   get spd() { return this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount); }
+  addMaxHp(amount) { this.maxHp += amount; this.hp += amount; }
+  heal(amount) { this.hp = Math.min(this.maxHp, this.hp + amount); }
   cy() { return this.y; }
+
+  evolveTo(dex) {
+    const next = G.DEX_BY[dex];
+    if (!next || next.dex === this.dex) return;
+    const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
+    const oldBase = G.U.playStats(this.mon, false, this.iv, false);
+    this.mon = next;
+    this.dex = next.dex;
+    const st = G.U.playStats(next, false, this.iv, false);
+    const dHp = st.hp - oldBase.hp;
+    this.maxHp += dHp;
+    if (this.loadBase) this.loadBase.maxHp += dHp;
+    this.hp = Math.max(1, hpRatio * this.maxHp);
+    this.baseAtk = st.atk;
+    this.basePa = st.pa != null ? st.pa : st.atk;
+    this.baseSa = st.sa != null ? st.sa : st.atk;
+    this.df = st.df || 75;
+    this.sd = st.sd || 75;
+    this.baseSpd = st.spd * 0.92;
+    this.r = G.Sprites.bodyRadius(next.dex);
+    this.bodyH = G.Sprites.bodyHeight(next.dex);
+    const dir = this.anim ? this.anim.dir : 0;
+    this.anim = new G.Sprites.Animator(next.dex, 1, false);
+    this.anim.dir = dir;
+  }
 
   gainXp(amount) {
     this.xp += amount;
@@ -205,17 +233,19 @@ G.RunAlly = class RunAlly {
     const tx = pl.x + off;
     const ty = pl.y + 22;
     const d = G.U.dist(this.x, this.y, tx, ty);
-    const keep = pl.r + this.r + 10;
-    this.walking = d > keep;
-    if (this.walking) {
-      const sp = Math.min(d - keep, this.spd * dt);
+    const spd = Math.max(pl.spd || 0, this.spd);
+    const catchUp = d > 48 ? 1.6 : d > 24 ? 1.25 : 1;
+    this.walking = d > 3 || !!pl.walking;
+    if (d > 1) {
+      const step = Math.min(d, spd * catchUp * dt);
       const [nx, ny] = G.U.norm(tx - this.x, ty - this.y);
-      this.x += nx * sp;
-      this.y += ny * sp;
-      G.World.collide(this);
+      this.x += nx * step;
+      this.y += ny * step;
       this.anim.dir = G.Sprites.dirFromAngle(Math.atan2(ny, nx));
+    } else if (pl.anim) {
+      this.anim.dir = pl.anim.dir;
     }
-    this.anim.loop(this.walking ? 'Walk' : 'Idle');
+    this.anim.loop(this.walking ? 'Walk' : 'Idle', this.walking ? (pl.baseSpd || 110) / 110 : 1);
     this.anim.update(dt);
     if (this._castAnimT > 0) this._castAnimT -= dt;
   }

@@ -709,6 +709,7 @@
     }
 
     draw(ctx) {
+      if (this.captureHidden) return;
       const alpha = this.dead ? G.U.clamp(this.fade / 0.5, 0, 1) : 1;
       if (alpha <= 0) return;
 
@@ -727,7 +728,21 @@
       // Los que flotan ya van en el aire en su sprite: sólo se mecen un poco.
       // (Y los que saltan, en arco.)
       const lift = (this.flying && !this.boss ? 1 + Math.sin(this.bob) * 1.5 : 0) + (this.jumpLift || 0);
-      this.anim.draw(ctx, this.x, this.y - lift, { flash: this.flash > 0, alpha });
+      const feetY = this.y - lift;
+      if (this.capturable) {
+        // Pulso de escala anclado a los pies (latido débil: lub-dub + pausa).
+        const t = performance.now() / 1000 + this.bob * 0.05;
+        const p = (t % 1.05) / 1.05;
+        let beat = 0;
+        if (p < 0.12) beat = Math.sin(p / 0.12 * Math.PI);
+        else if (p > 0.18 && p < 0.30) beat = Math.sin((p - 0.18) / 0.12 * Math.PI) * 0.55;
+        const k = 1 + beat * 0.1;
+        ctx.translate(this.x, feetY);
+        ctx.scale(k, k);
+        this.anim.draw(ctx, 0, 0, { flash: this.flash > 0, alpha });
+      } else {
+        this.anim.draw(ctx, this.x, feetY, { flash: this.flash > 0, alpha });
+      }
       ctx.restore();
 
       if (this.dead) return;

@@ -366,8 +366,11 @@ G.RunUI = (() => {
     return true;
   }
 
+  let allyReplaceCb = null;
+
   /** Sustituir un ayudante cuando ya hay 2 (captura en run). */
   function showAllyReplace(allies, cb) {
+    allyReplaceCb = cb;
     const box = $('ally-cards');
     box.innerHTML = '';
     allies.forEach((a, i) => {
@@ -376,11 +379,20 @@ G.RunUI = (() => {
       el.appendChild(G.UI.spriteCanvas(a.dex, 100, 88, { lively: true, scale: 2 }));
       el.insertAdjacentHTML('beforeend',
         `<div class="txt"><div class="nm">${a.mon.name}</div><div class="ds">Nv. ${a.level} · ayudante ${i + 1}</div></div><div class="key">${i + 1}</div>`);
-      el.onclick = () => { G.UI.hide('scr-ally'); cb(i); };
+      el.onclick = () => pickAllyReplace(i);
       box.appendChild(el);
     });
     G.UI.show('scr-ally');
     guard(box);
+  }
+
+  function pickAllyReplace(i) {
+    if (guarded()) return;
+    if (!allyReplaceCb) return;
+    const cb = allyReplaceCb;
+    allyReplaceCb = null;
+    G.UI.hide('scr-ally');
+    cb(i);
   }
 
   function showOver(r, onBack) {
@@ -697,5 +709,5 @@ G.RunUI = (() => {
       ${next}${evo}`;
   }
 
-  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, showAllyReplace, wirePause, showPause, pauseKey };
+  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, showAllyReplace, pickAllyReplace, wirePause, showPause, pauseKey };
 })();

@@ -417,11 +417,25 @@ G.Game = (() => {
     });
   }
 
+  function tryAllyEvolve(then) {
+    if (!G.RunAllies || G.Evolve.busy || (G.Coop && G.Coop.active)) return false;
+    const a = G.RunAllies.allies.find(x => G.Evo && G.Evo.pending(x));
+    if (!a) return false;
+    state = 'evolve';
+    G.Evolve.start(a, () => {
+      if (state === 'evolve') state = holdBy.length ? 'held' : 'playing';
+      then();
+    });
+    return true;
+  }
+
   function maybeLevelUp() {
-    if (pendingLevels <= 0 || state !== 'playing') return;
+    if (state !== 'playing') return;
     if (pl.dead && !G.Coop.active) return;
     if (G.Evolve.busy) return;
     if (G.Evo && G.Evo.pending(pl)) { tryEvolve(maybeLevelUp); return; }
+    if (tryAllyEvolve(maybeLevelUp)) return;
+    if (pendingLevels <= 0) return;
     if (G.Coop.active && !G.Coop.pvp) {
       // En grupo, las cartas salen a la vez para todos y se espera a que elijan.
       if (G.Coop.players().every(p => p.dead)) return;
@@ -598,6 +612,17 @@ G.Game = (() => {
       if (G.Input.tap('escape')) G.Watch.leaveView();
       return;
     }
+    if (state === 'capture') {
+      if (G.UI.isOpen('scr-ally')) {
+        for (let i = 0; i < 2; i++) {
+          if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pickAllyReplace(i);
+        }
+        return;
+      }
+      if (G.RunAllies && (G.Input.tap('space') || G.Input.tap('enter') || G.Input.tap('keyc')))
+        G.RunAllies.confirmCapture();
+      return;
+    }
     if (G.Input.tap('escape') || G.Input.tap('keyp')) { togglePause(); return; }
     if ((state === 'paused' || G.UI.isOpen('scr-pause')) && pl) {
       for (let i = 0; i < 4; i++) {
@@ -605,7 +630,6 @@ G.Game = (() => {
       }
       return;
     }
-    if (state === 'capture') return;
     if (state !== 'playing' || !pl) return;
     if (G.Input.tap('keyc') && G.RunAllies) {
       const e = G.RunAllies.nearestCapturable(pl);
@@ -879,8 +903,8 @@ G.Game = (() => {
       ctx.scale(G.Camera.scale, G.Camera.scale);
       G.Camera.apply(ctx);
       G.RunAllies.drawPrompt(ctx, G.Camera);
-      G.RunAllies.drawCine(ctx);
       ctx.restore();
+      G.RunAllies.drawCine(ctx, w, h);
     }
     if (state !== 'watch') G.Touch.draw(ctx);
     if (G.Settings.get('fps')) {

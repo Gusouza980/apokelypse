@@ -165,8 +165,8 @@ G.WIKI = {
         ] },
       { h: ['Ayudantes en la run', 'Run helpers'],
         p: [
-          ['Sólo en solitario: al derrotar un Pokémon (normal, jefe, legendario o shiny, no dorados ni ladrines) hay un 0,05 % de que quede aturdido. Acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola: 20 % de captura. Puedes llevar hasta 2; si ya tienes 2, eliges cuál sustituir.',
-           'Solo only: when you defeat a Pokémon (normal, boss, legendary or shiny — not golden or treasure imps) there is a 0.05% chance it stays stunned. Walk up and press C (or tap the prompt on mobile) to throw a Poké Ball: 20% catch rate. You can have up to 2; if you already have 2, you pick which one to replace.'],
+          ['Sólo en solitario: al derrotar un Pokémon (normal, jefe, legendario o shiny, no dorados ni ladrines) hay un 1 % de que quede aturdido. Acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola: 40 % de captura. Puedes llevar hasta 2; si ya tienes 2, eliges cuál sustituir.',
+           'Solo only: when you defeat a Pokémon (normal, boss, legendary or shiny — not golden or treasure imps) there is a 1% chance it stays stunned. Walk up and press C (or tap the prompt on mobile) to throw a Poké Ball: 40% catch rate. You can have up to 2; if you already have 2, you pick which one to replace.'],
           ['El ayudante pelea a tu lado (sin vida propia), con movimientos y mejoras aleatorias de su especie según los huecos que hayas comprado para esa línea. Gana el 40 % de tu experiencia y, al subir de nivel, a veces mejora una habilidad al azar. Puede salir con Trait (30 %). Si es nuevo en tu colección, se desbloquea; si no, al acabar la run comparas IVs como en el gacha.',
            'The helper fights beside you (no HP of its own), with random moves and stat picks from its species based on the upgrade slots you bought for that line. It earns 40% of your XP and sometimes levels a random skill on level-up. It can roll a Trait (30%). If new to your collection it unlocks; otherwise at run end you compare IVs like the gacha.']
         ] },

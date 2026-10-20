@@ -81,8 +81,10 @@ G.Evolve = (() => {
       G.DB.commit(true);
     }
     G.Sprites.preload(G.Evo.nextOf(toDex), 4000, pl.shiny);
-    if (G.Coop.active) G.Coop.partnerEvo(toDex);
-    if (G.Social.setPlayDex) G.Social.setPlayDex(toDex);
+    if (pl === G.Game.player) {
+      if (G.Coop.active) G.Coop.partnerEvo(toDex);
+      if (G.Social.setPlayDex) G.Social.setPlayDex(toDex);
+    }
     G.Spawner.say('¡' + fromName + ' evolucionó a ' + toName + '!', 3.4, true);
     G.UI.toast('¡' + fromName + ' evolucionó a ' + toName + '!', 3200);
     if (G.Coop.active) G.Coop.holdEnd();

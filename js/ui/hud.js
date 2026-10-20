@@ -34,6 +34,87 @@ G.HUD = (() => {
     }
   }
 
+  function drawAllyIcons(ctx, items, x, y, w, ico = 21) {
+    let cx = x;
+    const gap = 8;
+    for (const it of items) {
+      if (cx + ico > x + w) break;
+      G.Icons.draw(ctx, it.icon, cx, y, ico);
+      if (it.lvl != null) {
+        ctx.font = F(800, 12);
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = 'rgba(0,0,0,.85)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(String(it.lvl), cx + ico - 6, y + ico - 1);
+        ctx.fillText(String(it.lvl), cx + ico - 6, y + ico - 1);
+      }
+      cx += ico + gap;
+    }
+  }
+
+  /** Sprite del aliado a escala para caber en el hueco (Onix, Wailord…). */
+  function drawAllyPortrait(ctx, a, x, y, w, h) {
+    const m = G.Sprites.animMeta(a.dex, 'Idle') || G.Sprites.animMeta(a.dex, a.anim.cur);
+    const k0 = G.Sprites.PX * (a.anim.scale || 1);
+    const natW = (m ? m.w : 32) * k0;
+    const natH = (m ? m.h : 32) * k0;
+    const fit = Math.min((w - 4) / natW, (h - 6) / natH, 1);
+    ctx.save();
+    roundRect(ctx, x, y, w, h, 8);
+    ctx.clip();
+    ctx.translate(x + w / 2, y + h - 5);
+    ctx.scale(fit, fit);
+    G.Sprites.drawShadow(ctx, a.dex, 0, 0, 1);
+    a.anim.draw(ctx, 0, 0);
+    ctx.restore();
+  }
+
+  function drawAlliesPanel(ctx, w, h) {
+    if (!G.RunAllies || !G.RunAllies.allies.length) return;
+    const st = G.Game && G.Game.state;
+    if (st !== 'playing' && st !== 'capture') return;
+    const allies = G.RunAllies.allies;
+    const cardW = 204, cardH = 152, gap = 6;
+    const totalH = allies.length * cardH + (allies.length - 1) * gap;
+    let y0 = Math.max(72, (h - totalH) / 2);
+    const x0 = 8 + (G.Touch && G.Touch.active ? Math.min(12, G.Touch.safeArea().left) : 0);
+
+    for (const a of allies) {
+      roundRect(ctx, x0, y0, cardW, cardH, 10);
+      ctx.fillStyle = 'rgba(8,14,32,.78)'; ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(125,255,176,.45)'; ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = F(800, 11);
+      ctx.fillStyle = '#e8fff0';
+      const nm = a.mon.name.length > 12 ? a.mon.name.slice(0, 11) + '…' : a.mon.name;
+      ctx.fillText(nm, x0 + 8, y0 + 15);
+      ctx.font = F(700, 11);
+      ctx.fillStyle = '#ffcb3d';
+      ctx.fillText('Nv. ' + a.level, x0 + cardW - 44, y0 + 15);
+
+      drawAllyPortrait(ctx, a, x0 + 4, y0 + 20, 58, cardH - 26);
+
+      const bx = x0 + 66, bw = cardW - 74;
+      bar(ctx, bx, y0 + 22, bw, 6, a.xp / a.xpNext, '#7dffb0');
+
+      ctx.font = F(700, 11);
+      ctx.fillStyle = '#8fa3c4';
+      ctx.fillText(G.T ? G.T('Ataques') : 'Ataques', bx, y0 + 40);
+      drawAllyIcons(ctx, a.dmgMoves.map(m => ({ icon: 'move:' + m.id, lvl: m.lvl })), bx, y0 + 43, bw);
+
+      ctx.fillText(G.T ? G.T('Potenciadores') : 'Potenciadores', bx, y0 + 78);
+      drawAllyIcons(ctx, a.bufMoves.map(m => ({ icon: 'move:' + m.id, lvl: m.lvl })), bx, y0 + 81, bw);
+
+      ctx.fillText(G.T ? G.T('Mejoras') : 'Mejoras', bx, y0 + 116);
+      const stats = Object.keys(a.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean);
+      drawAllyIcons(ctx, stats.map(s => ({ icon: s.icon, lvl: a.statLoad[s.id] })), bx, y0 + 119, bw);
+
+      y0 += cardH + gap;
+    }
+  }
+
   function draw(ctx, w, h, pl, st) {
     ctx.save();
     ctx.textBaseline = 'alphabetic';
@@ -304,6 +385,8 @@ G.HUD = (() => {
       ctx.fillText(ban.text, w / 2, h * 0.3);
       ctx.restore();
     }
+
+    drawAlliesPanel(ctx, w, h);
 
     if (watching) { ctx.restore(); return; }
 

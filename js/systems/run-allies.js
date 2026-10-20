@@ -1,9 +1,9 @@
 /* ============ run-allies.js — captura y ayudantes en la run (solo) ============
- * 0,05 % de quedar aturdido al matar; captura con C / toque; hasta 2 ayudantes.
+ * 1 % de quedar aturdido al matar; captura con C / toque (40 %); hasta 2 ayudantes.
  */
 G.RunAllies = (() => {
-  const STUN_CHANCE = 0.0005;
-  const CAPTURE_CHANCE = 0.2;
+  const STUN_CHANCE = 0.01;
+  const CAPTURE_CHANCE = 0.4;
   const STUN_TIMEOUT = 55;
   const MAX = 2;
   /** QA: poner a 1 para forzar aturdimiento en cada muerte elegible. */
@@ -79,6 +79,7 @@ G.RunAllies = (() => {
   function update(dt, pl) {
     if (G.Coop && G.Coop.active) return;
     if (cine) { tickCine(dt); return; }
+    if (replaceQueue) return;
     for (const e of G.EnemyMgr.all()) if (e.capturable) tickCapturable(e, dt);
     near = nearestCapturable(pl);
     touchBtn = null;
@@ -103,58 +104,119 @@ G.RunAllies = (() => {
     const cam = G.Camera;
     const sx = (touchBtn.worldX - (cam.left() - cam._sx)) * cam.scale;
     const sy = (touchBtn.worldY - (cam.top() - cam._sy)) * cam.scale;
-    const pad = 36;
-    G.Touch.addButton(sx - pad, sy - pad, pad * 2, pad * 2, () => startCapture(touchBtn.enemy), 10);
+    const padX = 72, padY = 28;
+    G.Touch.addButton(sx - padX, sy - padY, padX * 2, padY * 2, () => startCapture(touchBtn.enemy), 10);
   }
 
   function drawPrompt(ctx, cam) {
     if (!near || cine || !G.Camera) return;
     const x = near.x;
-    const y = near.y - near.bodyH - 32;
-    if (!cam.sees(x, y, 40)) return;
+    const y = near.y - near.bodyH - 28;
+    if (!cam.sees(x, y, 80)) return;
+    const label = G.T ? G.T('Lanza la Pokébola (C)') : 'Lanza la Pokébola (C)';
     ctx.save();
     ctx.translate(x, y);
     const bob = Math.sin(performance.now() / 220) * 3;
     ctx.translate(0, bob);
+    ctx.font = '700 9px Pixelify, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const w = Math.ceil(ctx.measureText(label).width) + 16, h = 20;
+    const rx = -w / 2, ry = -h / 2;
     ctx.fillStyle = 'rgba(8,12,24,0.75)';
     ctx.strokeStyle = '#7dffb0';
     ctx.lineWidth = 2;
-    const w = 52, h = 28;
-    const rx = -w / 2, ry = -h / 2;
     ctx.beginPath();
-    ctx.moveTo(rx + 8, ry);
-    ctx.arcTo(rx + w, ry, rx + w, ry + h, 8);
-    ctx.arcTo(rx + w, ry + h, rx, ry + h, 8);
-    ctx.arcTo(rx, ry + h, rx, ry, 8);
-    ctx.arcTo(rx, ry, rx + w, ry, 8);
+    ctx.moveTo(rx + 7, ry);
+    ctx.arcTo(rx + w, ry, rx + w, ry + h, 7);
+    ctx.arcTo(rx + w, ry + h, rx, ry + h, 7);
+    ctx.arcTo(rx, ry + h, rx, ry, 7);
+    ctx.arcTo(rx, ry, rx + w, ry, 7);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.font = '700 14px Pixelify, monospace';
-    ctx.textAlign = 'center';
     ctx.fillStyle = '#e8fff0';
-    ctx.fillText('C', 0, 5);
+    ctx.fillText(label, 0, 1);
     ctx.restore();
   }
 
-  function drawCine(ctx) {
+  function T(s) { return G.T ? G.T(s) : s; }
+  function Tf(s, ...vals) { return G.I18n && G.I18n.f ? G.I18n.f(s, ...vals) : s.replace(/\{x\}/g, () => vals.shift()); }
+
+  function drawCine(ctx, sw, sh) {
     if (!cine || cine.phase === 'done') return;
-    const e = cine.enemy;
+    const C = cine;
+    const e = C.enemy;
     if (!e) return;
-    const bx = cine.ballX != null ? cine.ballX : e.x;
-    const by = cine.ballY != null ? cine.ballY : e.y - e.bodyH * 0.4;
+    let fade = 0.78;
+    if (C.phase === 'throw') fade = Math.min(0.78, (C.t / C.dur) * 0.78);
     ctx.save();
-    ctx.translate(bx, by);
-    if (cine.phase === 'shake') {
-      const wobble = Math.sin(cine.shakeT * 28) * (8 - cine.shakeN * 1.5);
-      ctx.rotate(wobble * 0.08);
+    ctx.fillStyle = `rgba(4,8,18,${fade.toFixed(3)})`;
+    ctx.fillRect(0, 0, sw, sh);
+
+    const cx = sw / 2, cy = sh * 0.4;
+    const size = Math.max(72, Math.min(120, Math.floor(Math.min(sw, sh) * 0.2)));
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (C.phase === 'throw') {
+      const u = Math.min(1, C.t / C.dur);
+      const k = 0.4 + u * 0.6;
+      ctx.translate(0, (1 - u) * 36);
+      ctx.scale(k, k);
     }
-    if (G.Icons && G.Icons.draw) G.Icons.draw(ctx, 'ball', 0, 0, 22);
+    if (C.phase === 'shake') {
+      const wobble = Math.sin(C.shakeT * 28) * (12 - C.shakesDone * 2);
+      ctx.rotate(wobble * 0.09);
+    }
+    if (C.phase === 'result' && C.success) {
+      ctx.shadowColor = '#7dffb0';
+      ctx.shadowBlur = 18 + Math.sin(C.t * 6) * 6;
+    }
+    if (G.Icons && G.Icons.draw) G.Icons.draw(ctx, 'ball', -size / 2, -size / 2, size);
     else {
       ctx.fillStyle = '#ff4d4d';
       ctx.beginPath();
-      ctx.arc(0, 0, 10, 0, 6.2832);
+      ctx.arc(0, 0, size / 2, 0, 6.2832);
       ctx.fill();
+    }
+    ctx.restore();
+
+    if (C.phase === 'result') {
+      const ok = !!C.success;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = ok ? '#7dffb0' : '#ff8a96';
+      const msg = ok
+        ? (C.alreadyOwned ? Tf('¡{x} se une como ayudante!', e.name) : Tf('¡Has capturado a {x}!', e.name))
+        : Tf('¡{x} se ha escapado!', e.name);
+      let fs = 22;
+      ctx.font = '800 ' + fs + 'px Pixelify,"Segoe UI",system-ui,sans-serif';
+      while (fs > 14 && ctx.measureText(msg).width > sw - 36) {
+        fs--;
+        ctx.font = '800 ' + fs + 'px Pixelify,"Segoe UI",system-ui,sans-serif';
+      }
+      ctx.fillText(msg, cx, cy + size / 2 + 28);
+      if (ok && C.alreadyOwned) {
+        ctx.font = '600 12px Pixelify,"Segoe UI",system-ui,sans-serif';
+        ctx.fillStyle = '#8fa3c4';
+        ctx.fillText(T('Podrás comparar IVs al acabar'), cx, cy + size / 2 + 48);
+      }
+
+      const label = ok ? T('¡Vamos!') : T('¡Qué pena!');
+      ctx.font = '800 16px Pixelify,"Segoe UI",system-ui,sans-serif';
+      const btnW = Math.max(168, Math.ceil(ctx.measureText(label).width) + 48);
+      const btnH = 42;
+      const bx = cx - btnW / 2, by = cy + size / 2 + 70;
+      if (G.HUD && G.HUD.roundRect) G.HUD.roundRect(ctx, bx, by, btnW, btnH, 12);
+      else { ctx.beginPath(); ctx.rect(bx, by, btnW, btnH); }
+      ctx.fillStyle = ok ? '#1e6b45' : '#6b2430';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = ok ? '#7dffb0' : '#ff8a96';
+      ctx.stroke();
+      ctx.fillStyle = '#e8fff0';
+      ctx.fillText(label, cx, by + btnH / 2 + 1);
+      if (C.t >= 0.22 && G.Touch) G.Touch.addButton(bx, by, btnW, btnH, confirmCapture, 10);
     }
     ctx.restore();
   }
@@ -169,17 +231,15 @@ G.RunAllies = (() => {
       enemy,
       phase: 'throw',
       t: 0,
-      dur: 0.35,
-      fromX: pl.x,
-      fromY: pl.y - pl.bodyH * 0.5,
-      ballX: pl.x,
-      ballY: pl.y - pl.bodyH * 0.5,
+      dur: 0.4,
       success: Math.random() < CAPTURE_CHANCE,
       failAt: cineFailShake(),
       shakeN: 0,
       shakeT: 0,
-      shakesDone: 0
+      shakesDone: 0,
+      alreadyOwned: false
     };
+    enemy.captureHidden = true;
     G.Game.setCapture(true);
     G.Audio.sfx('ball');
     return true;
@@ -194,22 +254,7 @@ G.RunAllies = (() => {
     if (!C) return;
     C.t += dt;
     const e = C.enemy;
-    const tx = e.x;
-    const ty = e.y - e.bodyH * 0.45;
     if (C.phase === 'throw') {
-      const u = Math.min(1, C.t / C.dur);
-      C.ballX = G.U.lerp(C.fromX, tx, u);
-      C.ballY = G.U.lerp(C.fromY, ty, u - u * u * 0.35);
-      if (u >= 1) {
-        C.phase = 'absorb';
-        C.t = 0;
-        C.dur = 0.25;
-        G.FX.burst(tx, ty, '#ffffff', 12, 120);
-        G.Audio.sfx('hit');
-      }
-      return;
-    }
-    if (C.phase === 'absorb') {
       if (C.t >= C.dur) {
         C.phase = 'shake';
         C.t = 0;
@@ -225,28 +270,25 @@ G.RunAllies = (() => {
         C.shakeT = 0;
         C.shakesDone++;
         G.Audio.sfx('ball');
-        G.Camera.kick(0.12);
         const failNow = !C.success && C.shakesDone >= C.failAt;
         const winNow = C.success && C.shakesDone >= 3;
         if (failNow || winNow) {
+          const dex = e.dex || (e.def && e.def.dex);
+          const root = G.Evo ? G.Evo.rootOf(+dex) : +dex;
+          C.alreadyOwned = !!(G.DB && G.DB.owns(root));
           C.phase = 'result';
           C.t = 0;
-          C.dur = 0.9;
-          if (winNow) {
-            G.FX.burst(tx, ty, '#5fe08a', 24, 200);
-            G.FX.ring(tx, ty, 8, 90, '#7dffb0', 0.6, 5);
-            G.Audio.sfx('confirm');
-          } else {
-            G.FX.burst(tx, ty, '#ff5f6d', 20, 180);
-            G.Audio.sfx('error');
-          }
+          if (winNow) G.Audio.sfx('confirm');
+          else G.Audio.sfx('error');
         }
       }
       return;
     }
-    if (C.phase === 'result') {
-      if (C.t >= C.dur) finishCapture(C.success);
-    }
+  }
+
+  function confirmCapture() {
+    if (!cine || cine.phase !== 'result' || cine.t < 0.22) return;
+    finishCapture(cine.success);
   }
 
   function metaFromEnemy(e) {
@@ -263,28 +305,33 @@ G.RunAllies = (() => {
     const e = cine.enemy;
     const meta = metaFromEnemy(e);
     cine = null;
-    G.Game.setCapture(false);
     e.capturable = false;
     e.dead = true;
     e.fade = 0.4;
     if (!success) {
       if (e.shiny && G.onShinyCaught) G.onShinyCaught(e);
-      G.Spawner.say('¡' + meta.name + ' se ha escapado!', 2.6, true);
+      G.Game.setCapture(false);
       return;
     }
     G.Audio.sfx('legend');
     applyMeta(meta);
     if (allies.length >= MAX) {
       replaceQueue = { meta, spawnDex: meta.dex };
-      G.RunUI.showAllyReplace(allies, idx => {
-        if (idx >= 0 && idx < allies.length) allies.splice(idx, 1);
-        spawnAlly(replaceQueue.meta, replaceQueue.spawnDex);
-        allies.forEach((a, i) => { a.slotIndex = i; });
-        replaceQueue = null;
-      });
+      G.RunUI.showAllyReplace(allies, idx => resolveReplace(idx));
       return;
     }
     spawnAlly(meta, meta.dex);
+    G.Game.setCapture(false);
+  }
+
+  function resolveReplace(idx) {
+    const q = replaceQueue;
+    replaceQueue = null;
+    if (!q) { G.Game.setCapture(false); return; }
+    if (idx >= 0 && idx < allies.length) allies.splice(idx, 1);
+    spawnAlly(q.meta, q.spawnDex);
+    allies.forEach((a, i) => { a.slotIndex = i; });
+    G.Game.setCapture(false);
   }
 
   function applyMeta(meta) {
@@ -295,21 +342,30 @@ G.RunAllies = (() => {
       if (meta.iv && G.IVs) G.IVs.set(root, meta.iv);
       G.DB.commit(true);
       runCaught.push({ dex: root, iv: meta.iv, traitId: meta.traitId, isNewMon: true, isNew: true });
-      G.Spawner.say('¡Has capturado a ' + meta.name + '!', 3.2, true);
     } else {
       pending.push({ dex: root, iv: meta.iv, traitId: meta.traitId, traitDup: meta.traitDup, isNewMon: false, name: meta.name });
       runCaught.push({ dex: root, iv: meta.iv, traitId: meta.traitId, isNewMon: false, isNew: false });
-      G.Spawner.say('¡' + meta.name + ' se une como ayudante! (repetido: podrás comparar IVs al acabar)', 3.6, true);
     }
   }
 
   function spawnAlly(meta, spawnDex) {
+    const dex = +(spawnDex != null ? spawnDex : meta.dex);
     const slotIndex = allies.length;
-    const a = new G.RunAlly(spawnDex, { iv: meta.iv, traitId: meta.traitId, slotIndex });
+    const a = new G.RunAlly(dex, { iv: meta.iv, traitId: meta.traitId, slotIndex });
     const pl = G.Game.player;
     if (pl) { a.x = pl.x; a.y = pl.y + 20; }
     allies.push(a);
+    if (G.Evo) G.Sprites.preload(G.Evo.family(dex), 4000, false);
     G.FX.ring(a.x, a.y, 6, 80, '#7dffb0', 0.55, 4);
+  }
+
+  function placeWith(pl) {
+    if (!pl) return;
+    for (const a of allies) {
+      const off = a.slotIndex === 0 ? -38 : 38;
+      a.x = pl.x + off;
+      a.y = pl.y + 22;
+    }
   }
 
   function onPlayerXp(amount) {
@@ -347,8 +403,8 @@ G.RunAllies = (() => {
 
   return {
     reset, tryStun, release, update, combatTick, registerTouchButtons,
-    drawPrompt, drawCine, startCapture, nearestCapturable,
-    onPlayerXp, levelRandomSkill, drawables, pendingCaptures, caughtSummary, flushPending,
+    drawPrompt, drawCine, startCapture, confirmCapture, nearestCapturable,
+    onPlayerXp, levelRandomSkill, placeWith, drawables, pendingCaptures, caughtSummary, flushPending,
     get allies() { return allies; },
     get busy() { return !!(cine || replaceQueue); },
     set DEBUG(v) { DEBUG_STUN = v; }
