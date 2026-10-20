@@ -84,6 +84,10 @@ G.SettingsUI = (() => {
         + toggle('calm', 'Menos sacudidas y destellos', 'La cámara tiembla menos y los fogonazos son suaves.')
         + toggle('gachaAnim', 'Animación del gacha', 'La tragaperras al tirar. Si no, ves las cartas al momento.')
         + toggle('fps', 'Mostrar FPS', 'Fotogramas por segundo, en la esquina de abajo.')
+        + `<div class="set-row" style="border-bottom:0;padding-bottom:4px"><div class="grow"><b>Opacidad de los ataques</b><small>Cuánto se ven tus ataques y los de tus ayudantes y compañeros en cooperativo. No afecta a los enemigos.</small></div>
+             <span id="set-skill-pct">${Math.round((G.Settings.get('skillOpacity') ?? 1) * 100)}%</span></div>
+           <div class="snd-row" style="margin-top:0;margin-bottom:14px"><span></span><span></span>
+             <input type="range" id="set-skill-opacity" min="0" max="100" value="${Math.round((G.Settings.get('skillOpacity') ?? 1) * 100)}"></div>`
         + (canFull() ? `<div class="set-row"><div class="grow"><b>Pantalla completa</b><small>Sin barras del navegador.</small></div>
              <button class="btn small" id="set-full">${isFull() ? 'Salir' : 'Activar'}</button></div>`
            : iosTip() ? `<div class="set-row"><div class="grow"><b>Pantalla completa</b><small>${esc(IOS_TIP)}</small></div></div>` : '');
@@ -171,6 +175,15 @@ G.SettingsUI = (() => {
     box.querySelectorAll('.chip[data-k]').forEach(b => {
       b.onclick = () => { const v = b.dataset.v; G.Settings.set(b.dataset.k, isNaN(+v) ? v : +v); render(); };
     });
+    const sk = box.querySelector('#set-skill-opacity');
+    const skPct = box.querySelector('#set-skill-pct');
+    if (sk) {
+      sk.oninput = () => {
+        G.Settings.set('skillOpacity', sk.value / 100);
+        if (skPct) skPct.textContent = sk.value + '%';
+      };
+      sk.onchange = () => G.Audio.sfx('click');
+    }
     const full = $('set-full'); if (full) full.onclick = toggleFull;
     const lay = $('set-layout'); if (lay) lay.onclick = () => G.LayoutUI.open();
     box.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => { if (b.dataset.lang !== G.I18n.lang) G.I18n.set(b.dataset.lang); }; });

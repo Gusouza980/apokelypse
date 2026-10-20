@@ -14,13 +14,15 @@
  *                                                 proporción a la pantalla); lo pone layout-ui.js
  *   gamepad     true/false                        jugar con mando (gamepad.js)
  *   padRumble   true/false                        que el mando vibre al recibir daño
+ *   skillOpacity 0..1                             opacidad al dibujar tus ataques y los de aliados/coop
  *
  *   G.Settings.get('quality')  ·  G.Settings.set('fps', true)  ·  G.Settings.on(fn)
+ *   G.Settings.skillAlpha(f)  multiplicador 0..1 para el dibujo de ataques amigos
  *   G.Settings.fx   nivel efectivo 0 (bajo) .. 2 (alto), ya resuelto el 'auto'
  */
 G.Settings = (() => {
   const KEY = 'ps.settings';
-  const DEF = { quality: 'auto', dmgNumbers: true, calm: false, gachaAnim: true, fps: false, stick: 1, stickMode: 'float', aim: 'auto', pad: null, gamepad: true, padRumble: true };
+  const DEF = { quality: 'auto', dmgNumbers: true, calm: false, gachaAnim: true, fps: false, stick: 1, stickMode: 'float', aim: 'auto', pad: null, gamepad: true, padRumble: true, skillOpacity: 1 };
   let s = Object.assign({}, DEF);
   try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* nada */ }
   const fns = new Set();
@@ -33,6 +35,13 @@ G.Settings = (() => {
   function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* nada */ } }
   function get(k) { return s[k]; }
   function set(k, v) { s[k] = v; save(); fns.forEach(fn => { try { fn(k, v); } catch (e) { /* nada */ } }); }
+
+  /** Opacidad de ataques amigos (0 ocultos, 1 completos). */
+  function skillAlpha(factor = 1) {
+    const v = s.skillOpacity;
+    const o = typeof v === 'number' && Number.isFinite(v) ? v : 1;
+    return G.U.clamp(o, 0, 1) * factor;
+  }
 
   /** Lo llama el bucle del juego en cada fotograma (sólo durante la partida). */
   function sample(dt) {
@@ -48,7 +57,7 @@ G.Settings = (() => {
   }
 
   return {
-    get, set, sample, DEF,
+    get, set, sample, skillAlpha, DEF,
     on(fn) { fns.add(fn); },
     get all() { return Object.assign({}, s); },
     get fx() { return s.quality === 'auto' ? autoLevel : s.quality === 'high' ? 2 : s.quality === 'mid' ? 1 : 0; },

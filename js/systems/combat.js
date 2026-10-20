@@ -24,7 +24,11 @@ G.Combat = (() => {
   }
 
   function tickMove(dt, pl, m, now) {
-    if (m.kind === 'orbit') { orbit(pl, m, dt, now); return; }
+    if (m.kind === 'orbit') {
+      G.FX.pushTeamFx();
+      try { orbit(pl, m, dt, now); } finally { G.FX.popTeamFx(); }
+      return;
+    }
 
     m.t -= dt;
     if (m.t > 0) return;
@@ -45,30 +49,33 @@ G.Combat = (() => {
   }
 
   function run(pl, m) {
-    switch (m.kind) {
-      case 'projectile': fireProjectiles(pl, m); break;
-      case 'melee':      melee(pl, m); break;
-      case 'beam':       beam(pl, m); break;
-      case 'nova':       nova(pl, m); break;
-      case 'aura':       aura(pl, m); break;
-      case 'buff':       buff(pl, m); break;
-      case 'boomerang':  boomerang(pl, m); break;
-      case 'chain':      chain(pl, m); break;
-      case 'mine':       mines(pl, m); break;
-      case 'meteor':     meteors(pl, m); break;
-      case 'turret':     turret(pl, m); break;
-      case 'dash':       dash(pl, m); break;
-      case 'trail':      trailPatch(pl, m); break;
-      case 'cone':       cone(pl, m); break;
-      case 'homing':     fireProjectiles(pl, m); break;
-      case 'bounce':     fireProjectiles(pl, m); break;
-      case 'charge':     chargeUp(pl, m); break;
-      case 'spin':       spin(pl, m); break;
-      case 'quake':      quake(pl, m); break;
-      case 'vortex':     vortex(pl, m); break;
-      case 'shove':      shove(pl, m); break;
-      case 'stun':       stunZone(pl, m); break;
-    }
+    G.FX.pushTeamFx();
+    try {
+      switch (m.kind) {
+        case 'projectile': fireProjectiles(pl, m); break;
+        case 'melee':      melee(pl, m); break;
+        case 'beam':       beam(pl, m); break;
+        case 'nova':       nova(pl, m); break;
+        case 'aura':       aura(pl, m); break;
+        case 'buff':       buff(pl, m); break;
+        case 'boomerang':  boomerang(pl, m); break;
+        case 'chain':      chain(pl, m); break;
+        case 'mine':       mines(pl, m); break;
+        case 'meteor':     meteors(pl, m); break;
+        case 'turret':     turret(pl, m); break;
+        case 'dash':       dash(pl, m); break;
+        case 'trail':      trailPatch(pl, m); break;
+        case 'cone':       cone(pl, m); break;
+        case 'homing':     fireProjectiles(pl, m); break;
+        case 'bounce':     fireProjectiles(pl, m); break;
+        case 'charge':     chargeUp(pl, m); break;
+        case 'spin':       spin(pl, m); break;
+        case 'quake':      quake(pl, m); break;
+        case 'vortex':     vortex(pl, m); break;
+        case 'shove':      shove(pl, m); break;
+        case 'stun':       stunZone(pl, m); break;
+      }
+    } finally { G.FX.popTeamFx(); }
   }
 
   const TARGETED = ['melee', 'beam', 'projectile', 'boomerang', 'chain', 'meteor', 'dash', 'cone',
@@ -625,6 +632,8 @@ G.Combat = (() => {
 
   const NEW_FIELDS = new Set(['charge', 'spin', 'quake', 'vortex', 'stunzone']);
   function updateFields(dt) {
+    G.FX.pushTeamFx();
+    try {
     for (let i = fields.length - 1; i >= 0; i--) {
       const f = fields[i];
       f.t += dt;
@@ -677,20 +686,23 @@ G.Combat = (() => {
         }
       }
     }
+    } finally { G.FX.popTeamFx(); }
   }
 
   /** Lo de los campos que va en el suelo (debajo de los Pokémon). */
   function drawGroundFields(ctx) {
     const now = performance.now() / 1000;
+    const sk = G.Settings.skillAlpha();
     for (const f of fields) {
       if (!G.Camera.sees(f.x, f.y, 60)) continue;
+      if (sk <= 0) continue;
       ctx.save();
       if (f.kind === 'vortex') {
         const a = Math.min(1, (f.life - f.t) * 2, f.t * 6);
-        ctx.globalAlpha = 0.22 * a;
+        ctx.globalAlpha = 0.22 * a * sk;
         ctx.fillStyle = f.col;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, 6.2832); ctx.fill();
-        ctx.globalAlpha = 0.6 * a;
+        ctx.globalAlpha = 0.6 * a * sk;
         ctx.strokeStyle = f.col; ctx.lineWidth = 2;
         for (let k = 0; k < 3; k++) {
           const rr = f.r * (0.35 + k * 0.28), a0 = now * (3 - k * 0.6) + k * 2;
@@ -698,37 +710,37 @@ G.Combat = (() => {
         }
       } else if (f.kind === 'stunzone') {
         const k = G.U.clamp(f.t / f.delay, 0, 1);
-        ctx.globalAlpha = 0.15 + 0.25 * k;
+        ctx.globalAlpha = (0.15 + 0.25 * k) * sk;
         ctx.fillStyle = f.col;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * k, f.r * k * 0.6, 0, 0, 6.2832); ctx.fill();
-        ctx.globalAlpha = 0.8;
+        ctx.globalAlpha = 0.8 * sk;
         ctx.strokeStyle = f.col; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, 6.2832); ctx.stroke();
       } else if (f.kind === 'patch') {
         const a = Math.min(1, (f.life - f.t) * 2, f.t * 6);
-        ctx.globalAlpha = 0.32 * a;
+        ctx.globalAlpha = 0.32 * a * sk;
         ctx.fillStyle = f.col;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.62, 0, 0, 6.2832); ctx.fill();
-        ctx.globalAlpha = 0.5 * a;
+        ctx.globalAlpha = 0.5 * a * sk;
         ctx.strokeStyle = f.col; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 0.8, f.r * 0.5, 0, 0, 6.2832); ctx.stroke();
       } else if (f.kind === 'mine') {
         const armed = f.t >= f.arm, blink = armed && Math.sin(now * 8 + f.x) > 0.3;
-        ctx.globalAlpha = 0.18;
+        ctx.globalAlpha = 0.18 * sk;
         ctx.fillStyle = f.col;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 0.45, f.r * 0.28, 0, 0, 6.2832); ctx.fill();
         ctx.globalAlpha = 1;
-        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 4, { scale: 1, alpha: blink ? 1 : 0.75, frame: 0 });
+        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 4, { scale: 1, alpha: sk * (blink ? 1 : 0.75), frame: 0 });
       } else if (f.kind === 'meteor') {
         const k = G.U.clamp(f.t / f.fall, 0, 1);
-        ctx.globalAlpha = 0.2 + k * 0.3;
+        ctx.globalAlpha = (0.2 + k * 0.3) * sk;
         ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.3 + k * 0.7), f.r * 0.6 * (0.3 + k * 0.7), 0, 0, 6.2832); ctx.fill();
-        ctx.globalAlpha = 0.6;
+        ctx.globalAlpha = 0.6 * sk;
         ctx.strokeStyle = f.col; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, 6.2832); ctx.stroke();
       } else if (f.kind === 'turret') {
-        ctx.globalAlpha = 0.3;
+        ctx.globalAlpha = 0.3 * sk;
         ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse(f.x, f.y, 11, 4.5, 0, 0, 6.2832); ctx.fill();
       }
@@ -739,16 +751,18 @@ G.Combat = (() => {
   /** Lo de los campos que va por encima (meteoros cayendo, torretas). */
   function drawAirFields(ctx) {
     const now = performance.now() / 1000;
+    const sk = G.Settings.skillAlpha();
     for (const f of fields) {
       if (!G.Camera.sees(f.x, f.y, 200)) continue;
+      if (sk <= 0) continue;
       if (f.kind === 'meteor' && f.t > 0) {
         const k = G.U.clamp(f.t / f.fall, 0, 1);
         G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x + (1 - k) * 40, f.y - (1 - k) * 170 - 6,
-                   { scale: 1.5, angle: Math.atan2(170, -40), frame: Math.floor(now * 12) });
+                   { scale: 1.5, angle: Math.atan2(170, -40), frame: Math.floor(now * 12), alpha: sk });
       } else if (f.kind === 'turret') {
         const fade = Math.min(1, (f.life - f.t) * 2, f.t * 5);
         const bob = Math.sin(now * 4 + f.x) * 2 - (f.kick > 0 ? 2 : 0);
-        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 16 + bob, { scale: 1.5, alpha: fade, frame: Math.floor(now * 8) });
+        G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 16 + bob, { scale: 1.5, alpha: fade * sk, frame: Math.floor(now * 8) });
       }
     }
   }
@@ -808,9 +822,12 @@ G.Combat = (() => {
 
   /** Orbes de un compañero que tiene un movimiento de órbita (sólo visual). */
   function ghostOrbit(pl, dt, now) {
-    const orbs = (pl.allMoves ? pl.allMoves() : []).filter(m => m.kind === 'orbit');
-    if (orbs.length && !pl.dead) for (const m of orbs) orbit(pl, m, dt, now, true);
-    else if (G.Projectiles.all().some(p => p.orb && p.owner === pl)) G.Projectiles.clearOrbs(pl);
+    G.FX.pushTeamFx();
+    try {
+      const orbs = (pl.allMoves ? pl.allMoves() : []).filter(m => m.kind === 'orbit');
+      if (orbs.length && !pl.dead) for (const m of orbs) orbit(pl, m, dt, now, true);
+      else if (G.Projectiles.all().some(p => p.orb && p.owner === pl)) G.Projectiles.clearOrbs(pl);
+    } finally { G.FX.popTeamFx(); }
   }
 
   // Golpe crítico (Mejoras → Golpe Crítico): x1,5 de daño, número naranja y grande.
@@ -885,6 +902,8 @@ G.Combat = (() => {
       }
 
       // --- disparos de jugadores ---
+      G.FX.pushTeamFx();
+      try {
       // Orbes de un compañero: sólo se ven.
       if (p.orb && p.ghost) continue;
       if (!p.orb) {
@@ -974,6 +993,7 @@ G.Combat = (() => {
           }
         }
       }
+      } finally { G.FX.popTeamFx(); }
     }
 
     // --- contacto enemigo <-> jugador ---

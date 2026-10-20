@@ -254,7 +254,7 @@ G.Buffs = (() => {
     if (!col) return;
     const r = radius(unit);
     ctx.save();
-    ctx.globalAlpha = 0.14;
+    ctx.globalAlpha = 0.14 * G.Settings.skillAlpha();
     ctx.strokeStyle = col;
     ctx.lineWidth = 2;
     ctx.beginPath();

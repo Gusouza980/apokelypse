@@ -720,6 +720,8 @@ if (G.I18n.lang === 'zh-Hans') G.I18n.add({
   "La cámara tiembla menos y los fogonazos son suaves.": "减少镜头震动，让闪光更柔和。",
   "Mostrar FPS": "显示 FPS",
   "Fotogramas por segundo, en la esquina de abajo.": "在下方角落显示每秒帧数。",
+  "Opacidad de los ataques": "招式透明度",
+  "Cuánto se ven tus ataques y los de tus ayudantes y compañeros en cooperativo. No afecta a los enemigos.": "你的招式以及助战与联机队友招式的可见度。不影响敌人。",
   "Pantalla completa": "全屏幕",
   "Sin barras del navegador.": "隐藏浏览器工具列。",
   "Activar": "启用",

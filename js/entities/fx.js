@@ -12,8 +12,14 @@ G.FX = (() => {
   const CAP_PARTS = [350, 800, 1400], CAP_SPRITES = [110, 210, 320], CAP_TEXTS = [25, 45, 70], DENS = [0.35, 0.65, 1];
   const q = () => G.Settings.fx;
   let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [];
+  let teamFxDepth = 0;
 
-  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; }
+  function teamFxActive() { return teamFxDepth > 0; }
+  function pushTeamFx() { teamFxDepth++; }
+  function popTeamFx() { if (teamFxDepth > 0) teamFxDepth--; }
+  function fa(base, team) { return team ? G.Settings.skillAlpha(base) : base; }
+
+  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; teamFxDepth = 0; }
 
   const snap = v => Math.round(v / PX) * PX;
 
@@ -23,7 +29,8 @@ G.FX = (() => {
   function px(x, y, color, o = {}) {
     if (parts.length >= CAP_PARTS[q()]) return;
     parts.push({ x, y, vx: o.vx || 0, vy: o.vy || 0, t: 0, life: o.life || 0.4, color,
-                 s: (o.size || 1) * PX, grav: o.grav || 0, drag: o.drag == null ? 0.9 : o.drag });
+                 s: (o.size || 1) * PX, grav: o.grav || 0, drag: o.drag == null ? 0.9 : o.drag,
+                 team: !!(o.team || teamFxActive()) });
   }
 
   function burst(x, y, color, n = 8, power = 110) {
@@ -48,7 +55,7 @@ G.FX = (() => {
     if (sprites.length >= CAP_SPRITES[q()]) return;
     sprites.push({ shape, pal, x, y, vx: o.vx || 0, vy: o.vy || 0, t: 0, life: o.life || 0.4,
                    scale: o.scale || 1, angle: o.angle || 0, spin: o.spin || 0, grav: o.grav || 0,
-                   fr: o.frameRate || 10, fade: o.fade !== false });
+                   fr: o.frameRate || 10, fade: o.fade !== false, team: !!(o.team || teamFxActive()) });
   }
 
   /** Centelleo de shiny (cruz de píxeles que nace y se apaga). */
@@ -58,18 +65,21 @@ G.FX = (() => {
   }
 
   /** Partículas de estela de los proyectiles, según el material. */
-  function trail(kind, pal, x, y, vx, vy) {
+  function trail(kind, pal, x, y, vx, vy, team = false) {
     if (Math.random() > DENS[q()]) return;          // en calidad baja, menos estela
+    const tm = team || teamFxActive();
+    if (tm && G.Settings.skillAlpha() <= 0) return;
     const P = G.VFX.PAL[pal] || G.VFX.PAL.normal;
     const back = Math.atan2(-vy, -vx);
     const j = () => G.U.rand(-3, 3);
+    const tag = { team: tm };
     switch (kind) {
-      case 'ember':   px(x + j(), y + j(), P[Math.random() < 0.5 ? 3 : 2], { vx: Math.cos(back) * 30, vy: -40, life: 0.35 }); break;
-      case 'drip':    px(x + j(), y + j(), P[3], { vx: Math.cos(back) * 20, vy: 10, grav: 260, life: 0.35 }); break;
-      case 'spark':   px(x + j() * 2, y + j() * 2, Math.random() < 0.5 ? P[4] : P[3], { vx: G.U.rand(-60, 60), vy: G.U.rand(-60, 60), life: 0.16 }); break;
-      case 'bubbles': px(x + j(), y + j(), P[3], { vy: -35, life: 0.45, size: Math.random() < 0.3 ? 2 : 1 }); break;
-      case 'dirt':    px(x + j(), y + j(), P[Math.random() < 0.5 ? 2 : 1], { vx: Math.cos(back) * 25, vy: -20, grav: 300, life: 0.35 }); break;
-      case 'wisp':    px(x + j() * 2, y + j() * 2, P[Math.random() < 0.5 ? 1 : 2], { vy: -30, life: 0.5, size: 2 }); break;
+      case 'ember':   px(x + j(), y + j(), P[Math.random() < 0.5 ? 3 : 2], Object.assign({ vx: Math.cos(back) * 30, vy: -40, life: 0.35 }, tag)); break;
+      case 'drip':    px(x + j(), y + j(), P[3], Object.assign({ vx: Math.cos(back) * 20, vy: 10, grav: 260, life: 0.35 }, tag)); break;
+      case 'spark':   px(x + j() * 2, y + j() * 2, Math.random() < 0.5 ? P[4] : P[3], Object.assign({ vx: G.U.rand(-60, 60), vy: G.U.rand(-60, 60), life: 0.16 }, tag)); break;
+      case 'bubbles': px(x + j(), y + j(), P[3], Object.assign({ vy: -35, life: 0.45, size: Math.random() < 0.3 ? 2 : 1 }, tag)); break;
+      case 'dirt':    px(x + j(), y + j(), P[Math.random() < 0.5 ? 2 : 1], Object.assign({ vx: Math.cos(back) * 25, vy: -20, grav: 300, life: 0.35 }, tag)); break;
+      case 'wisp':    px(x + j() * 2, y + j() * 2, P[Math.random() < 0.5 ? 1 : 2], Object.assign({ vy: -30, life: 0.5, size: 2 }, tag)); break;
     }
   }
 
@@ -85,13 +95,13 @@ G.FX = (() => {
   /** Anillo de onda (puntos de píxel). */
   function ring(x, y, r0, r1, color, life = 0.3, width = 3) {
     if (rings.length >= 28) rings.shift();
-    rings.push({ x, y, r0, r1, color, life, t: 0, width });
+    rings.push({ x, y, r0, r1, color, life, t: 0, width, team: teamFxActive() });
   }
 
   /** Golpe cuerpo a cuerpo. fx: { pal, melee } (ver G.VFX.forMove). */
   function slash(x, y, angle, radius, arc, color, fx = {}) {
     const pal = fx.pal || 'normal';
-    slashes.push({ x, y, angle, radius, arc, pal, t: 0, life: 0.22 });
+    slashes.push({ x, y, angle, radius, arc, pal, t: 0, life: 0.22, team: teamFxActive() });
     const mx = x + Math.cos(angle) * radius * 0.7, my = y + Math.sin(angle) * radius * 0.7;
     switch (fx.melee) {
       case 'impact': sp('impact', pal, mx, my, { life: 0.2, scale: 1.5, frameRate: 12, fade: false }); break;
@@ -111,7 +121,7 @@ G.FX = (() => {
   /** Rayo recto. fx: { pal, beam } — beam = forma que viaja por él o 'lightning'. */
   function beam(x, y, angle, len, width, color, fx = {}) {
     if (beams.length >= 8) beams.shift();
-    beams.push({ x, y, angle, len, width, pal: fx.pal || 'normal', shape: fx.beam || null, t: 0, life: 0.2, seed: Math.random() * 100 });
+    beams.push({ x, y, angle, len, width, pal: fx.pal || 'normal', shape: fx.beam || null, t: 0, life: 0.2, seed: Math.random() * 100, team: teamFxActive() });
     sp('impact', fx.pal || 'normal', x + Math.cos(angle) * 10, y + Math.sin(angle) * 10, { life: 0.12, scale: 1 });
     sp('impact', fx.pal || 'normal', x + Math.cos(angle) * len, y + Math.sin(angle) * len, { life: 0.18, scale: 1.5 });
   }
@@ -156,13 +166,14 @@ G.FX = (() => {
   const step = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
 
   function drawBeam(ctx, b) {
+    if (b.team && G.Settings.skillAlpha() <= 0) return;
     const k = 1 - b.t / b.life;
     const P = G.VFX.PAL[b.pal] || G.VFX.PAL.normal;
     const a = Math.round(b.angle / (Math.PI / 16)) * (Math.PI / 16);
     ctx.save();
     ctx.translate(snap(b.x), snap(b.y));
     ctx.rotate(a);
-    ctx.globalAlpha = step(k);
+    ctx.globalAlpha = fa(step(k), b.team);
     const seg = PX * 2, now = performance.now() / 1000;
 
     if (b.shape === 'lightning') {
@@ -190,7 +201,7 @@ G.FX = (() => {
         const gap = 26, off = (now * 420) % gap;
         for (let d = off; d < b.len - 6; d += gap) {
           const yo = Math.sin(d * 0.3 + b.seed) * b.width * 0.18;
-          G.VFX.draw(ctx, b.shape, b.pal, d, yo, { angle: 0.0001, scale: 1.5, frame: (d / gap + now * 12) | 0 });
+          G.VFX.draw(ctx, b.shape, b.pal, d, yo, { angle: 0.0001, scale: 1.5, frame: (d / gap + now * 12) | 0, alpha: fa(1, b.team) });
         }
       }
     }
@@ -198,12 +209,13 @@ G.FX = (() => {
   }
 
   function drawSlash(ctx, s) {
+    if (s.team && G.Settings.skillAlpha() <= 0) return;
     const k = 1 - s.t / s.life;
     const P = G.VFX.PAL[s.pal] || G.VFX.PAL.normal;
     const half = Math.min(s.arc, 6.2832) / 2;
     const r = s.radius * (0.72 + 0.28 * (1 - k));
     const n = Math.max(8, Math.ceil(r * half * 2 / PX));
-    ctx.globalAlpha = step(k);
+    ctx.globalAlpha = fa(step(k), s.team);
     for (let i = 0; i <= n; i++) {
       const u = i / n, a = s.angle - half + u * half * 2;
       const thick = Math.round(Math.sin(Math.PI * u) * 3 * k);      // grosor en píxeles de arte
@@ -217,11 +229,12 @@ G.FX = (() => {
   }
 
   function drawRing(ctx, r) {
+    if (r.team && G.Settings.skillAlpha() <= 0) return;
     const k = r.t / r.life;
     const rad = G.U.lerp(r.r0, r.r1, k);
     const n = Math.max(10, Math.ceil(rad * 6.2832 / (PX * 2)));
     const size = r.width >= 4 ? PX * 2 : PX;
-    ctx.globalAlpha = step(1 - k);
+    ctx.globalAlpha = fa(step(1 - k), r.team);
     ctx.fillStyle = r.color;
     for (let i = 0; i < n; i++) {
       const a = i / n * 6.2832;
@@ -236,7 +249,8 @@ G.FX = (() => {
     for (const r of rings) drawRing(ctx, r);
 
     for (const p of parts) {
-      ctx.globalAlpha = step(1 - p.t / p.life);
+      if (p.team && G.Settings.skillAlpha() <= 0) continue;
+      ctx.globalAlpha = fa(step(1 - p.t / p.life), p.team);
       ctx.fillStyle = p.color;
       ctx.fillRect(snap(p.x), snap(p.y), p.s, p.s);
     }
@@ -244,9 +258,11 @@ G.FX = (() => {
 
     for (const s of sprites) {
       const k = 1 - s.t / s.life;
+      if (s.team && G.Settings.skillAlpha() <= 0) continue;
       if (s.twinkle) { G.Icons.twinkle(ctx, s.x, s.y, s.t / s.life, PX); continue; }
+      const baseA = s.fade ? step(k) : 1;
       G.VFX.draw(ctx, s.shape, s.pal, s.x, s.y, {
-        angle: s.angle, scale: s.scale, alpha: s.fade ? step(k) : 1,
+        angle: s.angle, scale: s.scale, alpha: fa(baseA, s.team),
         frame: Math.floor(s.t * s.fr)
       });
     }
@@ -268,5 +284,6 @@ G.FX = (() => {
   }
 
   return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, beam, update, draw,
+           pushTeamFx, popTeamFx, teamFxActive,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();

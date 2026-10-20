@@ -435,6 +435,8 @@ if (G.I18n.lang === 'it') G.I18n.add({
   'Menos sacudidas y destellos': 'Meno scosse e bagliori',
   'La cámara tiembla menos y los fogonazos son suaves.': 'La visuale trema meno e i lampi sono attenuati.',
   'Mostrar FPS': 'Mostra FPS', 'Fotogramas por segundo, en la esquina de abajo.': 'Fotogrammi al secondo, nell\'angolo in basso.',
+  'Opacidad de los ataques': 'Opacità degli attacchi',
+  'Cuánto se ven tus ataques y los de tus ayudantes y compañeros en cooperativo. No afecta a los enemigos.': 'Quanto si vedono i tuoi attacchi e quelli di aiutanti e compagni in coop. Non influisce sui nemici.',
   'Pantalla completa': 'Schermo intero', 'Sin barras del navegador.': 'Senza barre del browser.', 'Activar': 'Attiva', 'Sí': 'Sì',
   'No': 'No', 'Idioma': 'Lingua', 'El juego se recarga al cambiarlo.': 'Il gioco si ricaricherà dopo la modifica.',
   'En móvil o tablet': 'Su smartphone o tablet', 'En PC': 'Su PC', 'Tamaño del joystick': 'Dimensione del joystick',

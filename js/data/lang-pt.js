@@ -1224,6 +1224,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'La tragaperras al tirar. Si no, ves las cartas al momento.': 'O caça-níquel na hora da tirada. Se estiver desligado, você vê as cartas na hora.',
   'Mostrar FPS': 'Mostrar FPS',
   'Fotogramas por segundo, en la esquina de abajo.': 'Quadros por segundo, no canto de baixo.',
+  'Opacidad de los ataques': 'Opacidade dos ataques',
+  'Cuánto se ven tus ataques y los de tus ayudantes y compañeros en cooperativo. No afecta a los enemigos.': 'Quanto se veem seus ataques e os de ajudantes e companheiros no cooperativo. Não afeta inimigos.',
   'Pantalla completa': 'Tela cheia',
   'Sin barras del navegador.': 'Sem as barras do navegador.',
   'Activar': 'Ativar',

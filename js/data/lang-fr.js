@@ -1082,6 +1082,8 @@ if (G.I18n.lang === 'fr') G.I18n.add({
   "La cámara tiembla menos y los fogonazos son suaves.": "La caméra tremble moins et les flashs sont adoucis.",
   "Mostrar FPS": "Afficher les FPS",
   "Fotogramas por segundo, en la esquina de abajo.": "Images par seconde, dans le coin en bas.",
+  "Opacidad de los ataques": "Opacité des attaques",
+  "Cuánto se ven tus ataques y los de tus ayudantes y compañeros en cooperativo. No afecta a los enemigos.": "Visibilité de vos attaques et de celles des aides et coéquipiers en coop. N'affecte pas les ennemis.",
   "Pantalla completa": "Plein écran",
   "Sin barras del navegador.": "Sans les barres du navigateur.",
   "En iPhone, Safari no deja poner las webs a pantalla completa. Pulsa Compartir y luego \"Añadir a pantalla de inicio\": abriendo el juego desde ese icono se juega a pantalla completa.": "Sur iPhone, Safari ne permet pas d'afficher les sites en plein écran. Appuie sur Partager puis sur «\u00a0Sur l'écran d'accueil\u00a0»\u00a0: en ouvrant le jeu depuis cette icône, il se joue en plein écran.",
