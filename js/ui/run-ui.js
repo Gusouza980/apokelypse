@@ -685,7 +685,7 @@ G.RunUI = (() => {
       ['Def. Esp.', `<b>${pl.sd || 75}</b> <small class="stat-over">${guardPct(esp)} especial</small>`],
       ['Daño', `<b>${signedPct(pl.atk / pl.baseAtk - 1)}</b>`],
       ['Velocidad', `<b>${signedPct(spdB - 1)}</b>`],
-      ['Recarga', `<b>${signedPct(pl.cdMul - 1)}</b>`],
+      ['Recarga', `<b>${signedPct((G.Mastery ? G.Mastery.cdMulFor(pl) : Math.max(0.25, pl.cdMul || 1)) - 1)}</b>`],
       ['Reducción', capAt(capR, rawR, capR >= 0.8 - 1e-9, pct)],
       ['Área', `<b>${signedPct(pl.radiusMul - 1)}</b>`],
       ['Proyectiles', `<b>+${pl.countAdd | 0}</b>`],
@@ -800,7 +800,8 @@ G.RunUI = (() => {
     const s = G.Moves.sheet(m, pl);
     const col = G.U.TYPE_COLOR[s.type];
     const stats = [];
-    const cdRaw = s.cd, cdCap = 0.05;
+    const cdCap = G.Mastery ? G.Mastery.CD_TIME_MIN : 0.1;
+    const cdRaw = s.cd;
     const cdUse = cdRaw > 0 ? Math.max(cdCap, cdRaw) : cdRaw;
     stats.push(['Recarga', capAt(cdUse, cdRaw, cdRaw > 0 && cdRaw <= cdCap + 1e-9, v => v.toFixed(2) + ' s')]);
     if (m.cat) stats.push(['Categoría', `<b>${G.Stats.NAME[m.cat]}</b>`]);

@@ -21,7 +21,9 @@ G.CHANGELOG = [
     ['Los ayudantes capturados en solitario pegan y potencian al 15 % de eficiencia (p. ej. 100 de daño → 15). Si tú lanzas el mismo potenciador, vale el tuyo. Nueva mejora de entrenador: +5 % por nivel (máx. 3, hasta 30 %).',
      'Helpers caught in solo runs deal damage and buff at 15% efficiency (e.g. 100 damage → 15). If you cast the same buff, yours wins. New trainer upgrade: +5% per level (max 3, up to 30%).'],
     ['Cooperativo (no PvP): por cada jugador extra, los salvajes tienen +20 % de vida y +5 % de daño (2 → 120 % / 105 %; 3 → 140 % / 110 %; 4 → 160 % / 115 %).',
-     'Co-op (not PvP): for each extra player, wild Pokémon get +20% HP and +5% damage (2 → 120% / 105%; 3 → 140% / 110%; 4 → 160% / 115%).']
+     'Co-op (not PvP): for each extra player, wild Pokémon get +20% HP and +5% damage (2 → 120% / 105%; 3 → 140% / 110%; 4 → 160% / 115%).'],
+    ['La recarga de los movimientos no baja de 0,1 s y la reducción total de recarga tiene un tope del 75 % (incluye cartas, objetos, altar y maestría).',
+     'Move cooldowns cannot go below 0.1 s and total cooldown reduction is capped at 75% (cards, items, altar and mastery included).']
   ], fix: [
     ['Capturar un segundo ayudante ya no congela la partida (los golpes cuerpo a cuerpo del aliado rompían el fotograma). Ahora espera un ciclo de ataques antes de pegar y carga el sprite durante la Pokébola, no al aparecer.',
      'Catching a second helper no longer freezes the run (the ally’s melee hits were crashing the frame). It now waits one attack cycle before firing, and the sprite loads during the Poké Ball cine, not on spawn.'],

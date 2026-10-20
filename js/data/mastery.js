@@ -7,6 +7,10 @@
  */
 G.Mastery = (() => {
   const MAX = 30, NEED = 5000, OVER = 10000, CAP = MAX * 10;
+  /** Intervalo mínimo entre usos de un movimiento (s). */
+  const CD_TIME_MIN = 0.1;
+  /** Tope de reducción de recarga (−75 % → cd × 0,25 como mucho). */
+  const CD_MUL_MIN = 0.25;
   const PERKS = [
     { dmg: 0.02 }, { hp: 2 }, { se: 0.02 }, { pa: 1 }, { evo: 1 },
     { dmg: 0.02 }, { cdr: 0.03 }, { se: 0.02 }, { sa: 1 }, { slot: 1 },
@@ -264,7 +268,11 @@ G.Mastery = (() => {
     if (pl && m && pl.masteryCdr && pl.masteryOn !== false && m.type === (pl.masteryType || (pl.mon && pl.mon.types[0]))) {
       k *= (1 - pl.masteryCdr);
     }
-    return k;
+    return Math.max(CD_MUL_MIN, k);
+  }
+
+  function cdMulFor(pl) {
+    return Math.max(CD_MUL_MIN, (pl && pl.cdMul) || 1);
   }
 
   function totalLevels() {
@@ -339,6 +347,7 @@ G.Mastery = (() => {
     MAX, NEED, OVER, PERKS,
     types, combatOn, of, level, xpOf, overOf, modsOf, perkAt, perkLabel, slotsOf,
     addBase, evoNeed, canOverflow, killsOf, roster, totalLevels, medalCount,
-    applyRun, beginRun, onKill, endRun, moveCdMul, recompute,     sanitize, mergeInto, rebuildXp
+    applyRun, beginRun, onKill, endRun, moveCdMul, cdMulFor, CD_TIME_MIN, CD_MUL_MIN,
+    recompute, sanitize, mergeInto, rebuildXp
   };
 })();

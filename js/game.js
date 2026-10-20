@@ -436,7 +436,7 @@ G.Game = (() => {
     if (time > (performance.now() - runReal) / 1000 * tMul + 10) return false;
     for (const k of ['hurt', 'update', 'heal', 'gainXp']) if (Object.prototype.hasOwnProperty.call(pl, k)) return false;
     if (!isFinite(pl.hp) || !isFinite(pl.maxHp) || pl.hp > pl.maxHp + 1 || pl.maxHp > 50000) return false;
-    if (pl.atkMul > 2000 || pl.spdMul > 25 || pl.cdMul < 0.03 || pl.level > 20 + time / 3) return false;
+    if (pl.atkMul > 2000 || pl.spdMul > 25 || pl.cdMul < 0.24 || pl.level > 20 + time / 3) return false;
     return true;
   }
 

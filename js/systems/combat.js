@@ -38,8 +38,10 @@ G.Combat = (() => {
       m.t = 0.05;
       return;
     }
-    const next = m.cd * ((G.Mastery ? G.Mastery.moveCdMul(pl, m) : pl.cdMul) || 1);
-    m.t = Math.max(0.05, Number.isFinite(next) && next > 0 ? next : (m.cd || 1));
+    const cdMin = G.Mastery ? G.Mastery.CD_TIME_MIN : 0.1;
+    const mul = G.Mastery ? G.Mastery.moveCdMul(pl, m) : Math.max(0.25, pl.cdMul || 1);
+    const next = m.cd * mul;
+    m.t = Math.max(cdMin, Number.isFinite(next) && next > 0 ? next : (m.cd || 1));
     pl.cast(m);
     if (G.Coop.active) G.Coop.cast(pl, m);
     // Destella el icono en el HUD al lanzarse.

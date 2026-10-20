@@ -268,7 +268,9 @@ G.Player = class Player {
     this._castAnimT = 0.2;
     const meta = G.Sprites.animMeta(this.dex, anim);
     const len = meta ? meta.d.reduce((a, b) => a + b, 0) / 60 : 0.4;
-    const cd = Math.max(0.12, m.cd * (G.Mastery ? G.Mastery.moveCdMul(this, m) : this.cdMul));
+    const cdMin = G.Mastery ? G.Mastery.CD_TIME_MIN : 0.1;
+    const mul = G.Mastery ? G.Mastery.moveCdMul(this, m) : Math.max(0.25, this.cdMul || 1);
+    const cd = Math.max(cdMin, m.cd * mul);
     this.anim.play(anim, { speed: Math.max(1, len / (cd * 0.9)) });
     this.attackFace = 0.35;
   }
