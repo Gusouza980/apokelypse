@@ -104,12 +104,12 @@ G.Evolve = (() => {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffe14d';
-      ctx.font = '800 28px Pixelify,"Segoe UI",system-ui,sans-serif';
+      ctx.font = G.font(800, 28);
       ctx.globalAlpha = Math.min(1, (ct - 0.15) * 3);
       ctx.fillText('¡Evolución!', w / 2, h * 0.18);
       if (ct > T_LOCK) {
         ctx.fillStyle = '#eaf2ff';
-        ctx.font = '700 18px Pixelify,"Segoe UI",system-ui,sans-serif';
+        ctx.font = G.font(700, 18);
         ctx.globalAlpha = Math.min(1, (ct - T_LOCK) * 3);
         ctx.fillText(fromName + ' → ' + toName, w / 2, h * 0.18 + 32);
       }

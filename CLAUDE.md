@@ -30,3 +30,8 @@ servidores, base de datos o costes NO van ahí.
   (Cloudflare Realtime) se quitaron el 15-10-2026: el cooperativo va sólo con conexión directa
   (STUN gratis de Google). No volver a añadir nada de pago.
 - Mantenimiento: `MAINTENANCE` en `js/main.js` (con `?dev` se puede entrar para probar).
+
+## Servidor local (pruebas en navegador)
+- Puerto fijo **5599** (`127.0.0.1`). URL: `http://127.0.0.1:5599/dev.html?dev`
+- Arrancar con `bash tools/dev_server.sh` desde la raíz del repo. Si la 5599 ya está en uso, el script **no** levanta otra instancia.
+- No usar otras puertas ni varios `http.server` a la vez (evita docenas de procesos colgados).

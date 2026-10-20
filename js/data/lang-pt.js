@@ -1316,6 +1316,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Contenido de terceros': 'Conteúdo de terceiros',
   'Sprites de': 'Sprites de',
   '(CC BY-NC 4.0, créditos completos en CREDITS.md del repositorio). Datos de la Pokédex de': '(CC BY-NC 4.0, créditos completos no CREDITS.md do repositório). Dados da Pokédex de',
+  '. Fuente Silkscreen (OFL). La música y los efectos de sonido son originales del proyecto.': '. Fonte Silkscreen (OFL). A música e os efeitos sonoros são originais do projeto.',
   '. Fuente Pixelify Sans (OFL). La música y los efectos de sonido son originales del proyecto.': '. Fonte Pixelify Sans (OFL). A música e os efeitos sonoros são originais do projeto.',
   'Contacto y retirada de contenido': 'Contato e remoção de conteúdo',
   'Si eres titular de derechos y quieres que retiremos algo, escríbenos y lo quitaremos lo antes posible:': 'Se você é titular de direitos e quer que retiremos algo, escreva para a gente e vamos tirar o mais rápido possível:',

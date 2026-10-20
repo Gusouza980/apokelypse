@@ -118,7 +118,7 @@ G.RunAllies = (() => {
     ctx.translate(x, y);
     const bob = Math.sin(performance.now() / 220) * 3;
     ctx.translate(0, bob);
-    ctx.font = '700 9px Pixelify, monospace';
+    ctx.font = G.font(700, 9);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const w = Math.ceil(ctx.measureText(label).width) + 16, h = 20;
@@ -190,20 +190,20 @@ G.RunAllies = (() => {
         ? (C.alreadyOwned ? Tf('¡{x} se une como ayudante!', e.name) : Tf('¡Has capturado a {x}!', e.name))
         : Tf('¡{x} se ha escapado!', e.name);
       let fs = 22;
-      ctx.font = '800 ' + fs + 'px Pixelify,"Segoe UI",system-ui,sans-serif';
+      ctx.font = G.font(800, fs);
       while (fs > 14 && ctx.measureText(msg).width > sw - 36) {
         fs--;
-        ctx.font = '800 ' + fs + 'px Pixelify,"Segoe UI",system-ui,sans-serif';
+        ctx.font = G.font(800, fs);
       }
       ctx.fillText(msg, cx, cy + size / 2 + 28);
       if (ok && C.alreadyOwned) {
-        ctx.font = '600 12px Pixelify,"Segoe UI",system-ui,sans-serif';
+        ctx.font = G.font(600, 12);
         ctx.fillStyle = '#8fa3c4';
         ctx.fillText(T('Podrás comparar IVs al acabar'), cx, cy + size / 2 + 48);
       }
 
       const label = ok ? T('¡Vamos!') : T('¡Qué pena!');
-      ctx.font = '800 16px Pixelify,"Segoe UI",system-ui,sans-serif';
+      ctx.font = G.font(800, 16);
       const btnW = Math.max(168, Math.ceil(ctx.measureText(label).width) + 48);
       const btnH = 42;
       const bx = cx - btnW / 2, by = cy + size / 2 + 70;

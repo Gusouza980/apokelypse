@@ -471,7 +471,7 @@ G.Judgment = (() => {
     ctx.restore();
   }
 
-  const F = (wt, s) => `${wt} ${s}px Pixelify,"Segoe UI",system-ui,sans-serif`;
+  const F = (wt, s) => G.font(wt, s);
 
   /** En pantalla: la animación, o el aviso de la pelea. */
   function drawOverlay(ctx, w, h) {

@@ -7,6 +7,16 @@ G.LIFT = 18;
 /** Multiplicador de vida, ataque y velocidad al jugar con la forma shiny. */
 G.SHINY_STAT = 1.15;
 
+/** Fuente UI (prueba: Silkscreen; antes Pixelify Sans local). */
+G.FONT_FAMILY = 'Silkscreen';
+/** Silkscreen ocupa más que Pixelify: escala global de tamaños (canvas). */
+G.FONT_SCALE = 0.875;
+G.FONT = `${G.FONT_FAMILY},"Segoe UI",system-ui,sans-serif`;
+G.font = (weight, sizePx) => {
+  const px = Math.max(6, Math.round(sizePx * G.FONT_SCALE));
+  return `${weight} ${px}px ${G.FONT}`;
+};
+
 G.U = {
   clamp(v, a, b) { return v < a ? a : v > b ? b : v; },
   lerp(a, b, t) { return a + (b - a) * t; },

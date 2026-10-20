@@ -10,7 +10,9 @@ G.CHANGELOG = [
     ['En Ajustes → Gráficos puedes elegir la opacidad de tus ataques y los de tus ayudantes y compañeros en cooperativo (0 % ocultos, 100 % visibles). No afecta a los enemigos.',
      'In Settings → Graphics you can set the opacity of your attacks and those of helpers and co-op teammates (0% hidden, 100% visible). Does not affect enemies.'],
     ['Al saltar las cartas de nivel, salen dos vitaminas al azar: eliges una y subes un stat base sólo en esa run (Más PS +5, Proteína +1 Ataque, Hierro +1 Defensa, Calcio +1 At. Especial, Zinc +1 Def. Especial, Carbos +1 Velocidad).',
-     'When you skip level-up cards, two random vitamins appear: pick one for a base-stat boost this run only (HP Up +5, Protein +1 Attack, Iron +1 Defense, Calcium +1 Sp. Atk, Zinc +1 Sp. Def, Carbos +1 Speed).']
+     'When you skip level-up cards, two random vitamins appear: pick one for a base-stat boost this run only (HP Up +5, Protein +1 Attack, Iron +1 Defense, Calcium +1 Sp. Atk, Zinc +1 Sp. Def, Carbos +1 Speed).'],
+    ['En la barra de movimientos y mejoras, el nivel se muestra como número (p. ej. 2/5 o 12/40) en lugar de cuadraditos.',
+     'On the move and upgrade bar, level is shown as numbers (e.g. 2/5 or 12/40) instead of little squares.']
   ], chg: [
     ['Clamor Escama, Maldición y Tambor ya no quitan un porcentaje fijo de vida al lanzarse: pagas por tu nivel (0,1 %, 0,1 % y 0,2 % de vida actual por nivel; p. ej. nivel 10 → 1 %, 1 % y 2 %).',
      'Clangorous Soul, Curse and Belly Drum no longer cost a flat HP % per cast: you pay by level (0.1%, 0.1% and 0.2% of current HP per level; e.g. level 10 → 1%, 1% and 2%).'],
@@ -23,12 +25,20 @@ G.CHANGELOG = [
     ['Cooperativo (no PvP): por cada jugador extra, los salvajes tienen +20 % de vida y +5 % de daño (2 → 120 % / 105 %; 3 → 140 % / 110 %; 4 → 160 % / 115 %).',
      'Co-op (not PvP): for each extra player, wild Pokémon get +20% HP and +5% damage (2 → 120% / 105%; 3 → 140% / 110%; 4 → 160% / 115%).'],
     ['La recarga de los movimientos no baja de 0,1 s y la reducción total de recarga tiene un tope del 75 % (incluye cartas, objetos, altar y maestría).',
-     'Move cooldowns cannot go below 0.1 s and total cooldown reduction is capped at 75% (cards, items, altar and mastery included).']
+     'Move cooldowns cannot go below 0.1 s and total cooldown reduction is capped at 75% (cards, items, altar and mastery included).'],
+    ['Prueba de interfaz: fuente Silkscreen (OFL) en lugar de Pixelify Sans; cambio centralizado en G.FONT_FAMILY.',
+     'UI trial: Silkscreen (OFL) instead of Pixelify Sans; switch via G.FONT_FAMILY.'],
+    ['Tamaños de texto reducidos (~87,5 %) para compensar que Silkscreen se ve más grande que Pixelify.',
+     'Text sizes reduced (~87.5%) because Silkscreen reads larger than Pixelify at the same px.']
   ], fix: [
     ['Capturar un segundo ayudante ya no congela la partida (los golpes cuerpo a cuerpo del aliado rompían el fotograma). Ahora espera un ciclo de ataques antes de pegar y carga el sprite durante la Pokébola, no al aparecer.',
      'Catching a second helper no longer freezes the run (the ally’s melee hits were crashing the frame). It now waits one attack cycle before firing, and the sprite loads during the Poké Ball cine, not on spawn.'],
     ['Si un ayudante llevaba Hiperrayo o Rayo Solar, un fallo al disparar el rayo se repetía cada fotograma y acababa la run con la vida llena. El disparo ya no se reintenta si falla.',
-     'If a helper had Hyper Beam or Solar Beam, a failed beam shot retried every frame and ended the run at full HP. The shot is no longer retried if it fails.']
+     'If a helper had Hyper Beam or Solar Beam, a failed beam shot retried every frame and ended the run at full HP. The shot is no longer retried if it fails.'],
+    ['En la ficha del Pokédex y en el menú, la lista de Traits al desplegar ya no queda tapada por los IVs ni recortada por el contenedor.',
+     'On the Pokédex detail and menu, the Traits dropdown is no longer hidden behind IVs or clipped by its container.'],
+    ['Al subir de nivel, la ventana de cartas ya no deja un hueco vacío a la derecha cuando las descripciones son largas.',
+     'On level-up, the card window no longer leaves an empty gap on the right when descriptions are long.']
   ]},
   { d: '2026-10-19', title: ['Físico y especial, 38 golpes e idiomas', 'Physical and special, 38 moves and languages'], new: [
     ['En partida en solitario, al derrotar un Pokémon hay un 1 % de que quede aturdido: acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola. Si lo capturas (40 %), lucha a tu lado con ataques aleatorios de su especie: hasta 2 ayudantes, experiencia compartida y, al acabar, desbloqueo o comparación de IVs como en el gacha.',

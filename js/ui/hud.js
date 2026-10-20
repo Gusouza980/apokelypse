@@ -2,7 +2,7 @@
  * Se dibuja en coordenadas de PANTALLA (sin la transformación de cámara).
  */
 G.HUD = (() => {
-  const F = (w, s) => `${w} ${s}px Pixelify,"Segoe UI",system-ui,sans-serif`;
+  const F = (w, s) => G.font(w, s);
 
   function clockText(st) {
     if (G.Coop.pvp && !G.Coop.pvpArena) return 'ARENA · ' + G.U.mmss(Math.max(0, G.Coop.AT - st.time));
@@ -32,6 +32,20 @@ G.HUD = (() => {
       ctx.fillRect(x, y, w * G.U.clamp(frac, 0, 1), h);
       ctx.restore();
     }
+  }
+
+  /** Nivel en la barra inferior: p. ej. 2/5 o 12/40 */
+  function drawSlotLevel(ctx, label, x, y, S, fillColor) {
+    const fs = S > 40 ? 10 : S > 34 ? 9 : 8;
+    ctx.font = F(700, fs);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const ty = y + S - 3;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,.88)';
+    ctx.fillStyle = fillColor || '#c8d4e8';
+    ctx.strokeText(label, x + S / 2, ty);
+    ctx.fillText(label, x + S / 2, ty);
   }
 
   function drawAllyIcons(ctx, items, x, y, w, ico = 21) {
@@ -586,12 +600,11 @@ G.HUD = (() => {
       return;
     }
     if (kind === 'stat') {
-      G.Icons.draw(ctx, it.s.icon, x + (S - ico) / 2, y + (S - ico) / 2 - 2, ico);
+      G.Icons.draw(ctx, it.s.icon, x + (S - ico) / 2, y + (S - ico) / 2 - 3, ico);
       const n = Math.max(1, it.n | 0);
-      const dw = S > 36 ? 4 : 3, dgap = 2;
-      const tw = n * dw + (n - 1) * dgap;
-      ctx.fillStyle = '#8fa3c4';
-      for (let d = 0; d < n; d++) ctx.fillRect(x + (S - tw) / 2 + d * (dw + dgap), y + S - 8, dw, 3);
+      const cap = it.s.max;
+      const label = cap != null ? `${n}/${cap}` : String(n);
+      drawSlotLevel(ctx, label, x, y, S, '#8fa3c4');
       return;
     }
 
@@ -605,14 +618,9 @@ G.HUD = (() => {
       ctx.fillRect(x, y, S, S * cdFrac);
       ctx.restore();
     }
-    G.Icons.draw(ctx, 'move:' + m.id, x + (S - ico) / 2, y + (S - ico) / 2 - 2, ico);
-    const dots = m.def.maxLvl;
-    const dw = S > 36 ? 4 : 3, dgap = 2;
-    const tw = dots * dw + (dots - 1) * dgap;
-    for (let d = 0; d < dots; d++) {
-      ctx.fillStyle = d < m.lvl ? col : 'rgba(255,255,255,.18)';
-      ctx.fillRect(x + (S - tw) / 2 + d * (dw + dgap), y + S - 8, dw, 3);
-    }
+    G.Icons.draw(ctx, 'move:' + m.id, x + (S - ico) / 2, y + (S - ico) / 2 - 3, ico);
+    const maxLvl = (m.def && m.def.maxLvl) || m.maxLvl || 5;
+    drawSlotLevel(ctx, `${m.lvl | 0}/${maxLvl}`, x, y, S, col);
     const fl = 1 - (performance.now() - (m.castAt || 0)) / 180;
     if (fl > 0) {
       ctx.save();

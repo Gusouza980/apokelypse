@@ -140,7 +140,7 @@ G.SettingsUI = (() => {
              <li><b>Sprites:</b> PMD SpriteCollab y sus artistas (CC BY-NC 4.0).</li>
              <li><b>Datos de los Pokémon:</b> PokéAPI.</li>
              <li><b>Música y sonidos:</b> originales, generados por el propio juego.</li>
-             <li><b>Fuente:</b> Pixelify Sans (OFL).</li>
+             <li><b>Fuente:</b> Silkscreen (OFL).</li>
            </ul>`
         + `<div class="row wrap" style="justify-content:center;gap:8px">
              <button class="btn small" data-legal>Aviso legal y privacidad</button>
