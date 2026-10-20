@@ -835,8 +835,24 @@ if (G.I18n.lang === 'en') G.I18n.add({
     'You start with 2 attack slots, 2 buff slots and 3 upgrade slots. Every equipped attack and buff fires at once. On level-up you pick cards to learn moves, upgrade them (up to level 5) or take run upgrades. Some moves evolve if you max them and their gold card shows up. Buffs do not evolve.',
   'Los potenciadores son un aura: compañeros y jugadores cercanos reciben el mismo efecto. Si varios lanzan el mismo, vale el más fuerte; al salir del círculo te quedas sólo con el tuyo. El tope de acumulaciones es el de esa skill: no se suman. Avivar, Rizo Defensa y Deseo los puede aprender cualquiera; el resto, según el tipo del Pokémon.':
     'Buffs are an aura: nearby helpers and players get the same effect. If several people use the same one, the strongest wins; if you leave the circle you keep only your own. The stack cap is that skill’s: they do not add. Anyone can learn Work Up, Defense Curl and Wish; the rest depend on the Pokémon’s type.',
-  'Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta un movimiento y no vuelve a salir en esa run (tampoco al evolucionar). Un Cambio sortea otras. Saltar sube de nivel sin coger ninguna. Si te toca elegir dos cartas, la segunda sale de una oferta nueva. Repertorio te hace empezar con 2 ataques. En Mejoras puedes comprar más huecos (hasta 6/4/6).':
-    'If a slot type is full, new cards of that type show up much less. If you pick one, it replaces another and enters at level 1. Upgrading one you already have does not use a new slot. Sitras Berry heals right away and does not take a slot. Ban discards a move and it does not show up again in that run (including after evolution). A reroll draws a new hand. Skip levels up without taking any. If you get to pick two cards, the second comes from a new offer. Repertoire starts you with 2 attacks. In Upgrades you can buy more slots (up to 6/4/6).',
+  'Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta un movimiento y no vuelve a salir en esa run (tampoco al evolucionar). Un Cambio sortea otras. Saltar te ofrece dos vitaminas al azar: eliges una y subes un stat base sólo en esta run (Más PS +5 PS, Proteína +1 Ataque, Hierro +1 Defensa, Calcio +1 At. Especial, Zinc +1 Def. Especial, Carbos +1 Velocidad). Si te toca elegir dos cartas, la segunda sale de una oferta nueva. Repertorio te hace empezar con 2 ataques. En Mejoras puedes comprar más huecos (hasta 6/4/6).':
+    'If a slot type is full, new cards of that type show up much less. If you pick one, it replaces another and enters at level 1. Upgrading one you already have does not use a new slot. Sitras Berry heals right away and does not take a slot. Ban discards a move and it does not show up again in that run (including after evolution). A reroll draws a new hand. Skip offers two random vitamins: pick one for a base-stat boost this run only (HP Up +5 HP, Protein +1 Attack, Iron +1 Defense, Calcium +1 Sp. Atk, Zinc +1 Sp. Def, Carbos +1 Speed). If you get to pick two cards, the second comes from a new offer. Repertoire starts you with 2 attacks. In Upgrades you can buy more slots (up to 6/4/6).',
+  'Elige una vitamina': 'Choose a vitamin',
+  'Más PS': 'HP Up',
+  '+5 PS base en esta run.': '+5 base HP this run.',
+  'Proteína': 'Protein',
+  '+1 Ataque base en esta run.': '+1 base Attack this run.',
+  'Hierro': 'Iron',
+  '+1 Defensa base en esta run.': '+1 base Defense this run.',
+  'Calcio': 'Calcium',
+  '+1 Ataque Especial base en esta run.': '+1 base Sp. Atk this run.',
+  'Zinc': 'Zinc',
+  '+1 Defensa Especial base en esta run.': '+1 base Sp. Def this run.',
+  'Carbos': 'Carbos',
+  '+1 Velocidad base en esta run.': '+1 base Speed this run.',
+  'Stats base': 'Base stats',
+  'Visión general': 'Overview',
+  'PS': 'HP',
   'De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12) y monedas.':
     'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12) and coins.',
   'Elegir ({x})': 'Choose ({x})',

@@ -8,7 +8,9 @@
 G.CHANGELOG = [
   { d: '2026-10-20', title: ['Potenciadores y cartas de nivel', 'Buffs and level-up cards'], new: [
     ['En Ajustes → Gráficos puedes elegir la opacidad de tus ataques y los de tus ayudantes y compañeros en cooperativo (0 % ocultos, 100 % visibles). No afecta a los enemigos.',
-     'In Settings → Graphics you can set the opacity of your attacks and those of helpers and co-op teammates (0% hidden, 100% visible). Does not affect enemies.']
+     'In Settings → Graphics you can set the opacity of your attacks and those of helpers and co-op teammates (0% hidden, 100% visible). Does not affect enemies.'],
+    ['Al saltar las cartas de nivel, salen dos vitaminas al azar: eliges una y subes un stat base sólo en esa run (Más PS +5, Proteína +1 Ataque, Hierro +1 Defensa, Calcio +1 At. Especial, Zinc +1 Def. Especial, Carbos +1 Velocidad).',
+     'When you skip level-up cards, two random vitamins appear: pick one for a base-stat boost this run only (HP Up +5, Protein +1 Attack, Iron +1 Defense, Calcium +1 Sp. Atk, Zinc +1 Sp. Def, Carbos +1 Speed).']
   ], chg: [
     ['Clamor Escama, Maldición y Tambor ya no quitan un porcentaje fijo de vida al lanzarse: pagas por tu nivel (0,1 %, 0,1 % y 0,2 % de vida actual por nivel; p. ej. nivel 10 → 1 %, 1 % y 2 %).',
      'Clangorous Soul, Curse and Belly Drum no longer cost a flat HP % per cast: you pay by level (0.1%, 0.1% and 0.2% of current HP per level; e.g. level 10 → 1%, 1% and 2%).'],

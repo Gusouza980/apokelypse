@@ -3,6 +3,7 @@ G.RunUI = (() => {
   const $ = G.UI.$;
   let offers = null, offerCb = null, coopMode = false;
   let needSecond = false, secondPick = false, banMode = false;
+  let vitaminPick = false;
   let replacing = null;       // { card, idx } cuando hay que elegir a quién echa
   const GUARD = 0.6;
   let guardUntil = 0, guardT = 0;
@@ -41,9 +42,11 @@ G.RunUI = (() => {
     $('lvl-second').classList.add('hidden');
     $('cards').classList.remove('done');
     banMode = false;
+    vitaminPick = false;
     replacing = null;
     setReplaceLook(false);
     if ($('lvl-replace-back')) $('lvl-replace-back').classList.add('hidden');
+    $('cards').classList.remove('vitamin-pick');
     hintKeys(list.length);
     renderCards(list);
     $('lvl-reroll').onclick = reroll;
@@ -92,11 +95,37 @@ G.RunUI = (() => {
     $('cards').classList.toggle('ban-pick', banMode && showBan);
   }
 
-  /** Sube de nivel sin coger carta. En cooperativo cuenta como ya elegido. */
+  function vitaminTitle() {
+    const h = document.querySelector('#scr-levelup h2');
+    if (h) h.textContent = G.T ? G.T('Elige una vitamina') : 'Elige una vitamina';
+  }
+
+  function renderVitaminCards(pair) {
+    offers = pair;
+    const box = $('cards');
+    box.classList.add('vitamin-pick');
+    box.classList.remove('done', 'ban-pick', 'evo-pick');
+    box.innerHTML = '';
+    pair.forEach((v, i) => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      const title = G.T ? G.T(v.title) : v.title;
+      const desc = G.T ? G.T(v.desc) : v.desc;
+      el.innerHTML =
+        `<div class="ico" style="background:${v.color}33"><img class="vitamin-ico" src="${v.sprite}" width="32" height="32" alt=""></div>
+         <div class="txt"><div class="nm">${title}</div><div class="ds">${desc}</div></div>
+         <div class="key">${i + 1}</div>`;
+      el.dataset.sfx = 'none';
+      el.onclick = () => pick(i);
+      box.appendChild(el);
+    });
+    $('lvl-hint').innerHTML = (G.T ? G.T('Elige una vitamina') : 'Elige una vitamina') + ' · <kbd>1</kbd> <kbd>2</kbd>';
+    guard(box);
+  }
+
+  /** Salta la carta: elige una de dos vitaminas (bonus solo en esta run). */
   function skip() {
-    if (!rewardPick() || replacing || !offerCb) return;
-    const cb = offerCb;
-    offers = null; offerCb = null;
+    if (vitaminPick || !rewardPick() || replacing || !offerCb || !G.Vitamins) return;
     banMode = false;
     secondPick = false;
     needSecond = false;
@@ -106,10 +135,33 @@ G.RunUI = (() => {
     $('cards').classList.remove('ban-pick');
     setReplaceLook(false);
     $('lvl-second').classList.add('hidden');
-    if (coopMode) $('cards').classList.add('done');
-    else G.UI.hide('scr-levelup');
+    vitaminPick = true;
+    vitaminTitle();
+    G.Audio.sfx('select');
+    renderVitaminCards(G.Vitamins.rollPair());
+  }
+
+  function finishVitaminPick(i) {
+    if (!vitaminPick || !offers || !offers[i] || !offerCb) return;
+    const v = offers[i];
+    const pl = G.Game.player;
+    if (pl) G.Vitamins.apply(pl, v.id);
+    const cb = offerCb;
+    offers = null; offerCb = null;
+    vitaminPick = false;
+    banMode = false;
+    secondPick = false;
+    restoreLvlTitle();
+    if ($('lvl-num') && pl) $('lvl-num').textContent = pl.level;
+    $('cards').classList.remove('vitamin-pick');
+    if (coopMode) {
+      $('cards').querySelectorAll('.card').forEach((el, j) => el.classList.toggle('picked', j === i));
+      $('cards').classList.add('done');
+    } else G.UI.hide('scr-levelup');
     cb({ apply() {} }, true);
   }
+
+  function inVitaminPick() { return vitaminPick; }
 
   function reroll() {
     if (!offers || replacing || rerollsLeft() <= 0) return;
@@ -289,6 +341,7 @@ G.RunUI = (() => {
   }
 
   function pick(i) {
+    if (vitaminPick) { finishVitaminPick(i); return; }
     if (guarded() && !replacing && !banMode) return;
     if (replacing) { pickReplace(i); return; }
     if (banMode) { banCard(i); return; }
@@ -342,8 +395,9 @@ G.RunUI = (() => {
   function closeLevelUp() {
     offers = null; offerCb = null;
     secondPick = false; needSecond = false; banMode = false; replacing = null;
+    vitaminPick = false;
     if ($('lvl-replace-back')) $('lvl-replace-back').classList.add('hidden');
-    $('cards').classList.remove('done', 'evo-pick', 'ban-pick');
+    $('cards').classList.remove('done', 'evo-pick', 'ban-pick', 'vitamin-pick');
     setReplaceLook(false);
     $('lvl-second').classList.add('hidden');
     if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
@@ -594,10 +648,28 @@ G.RunUI = (() => {
     return `<b class="stat-cap">${a}</b>`;
   }
 
+  function pauseBaseVal(total, vitBonus) {
+    const core = Math.round(total - vitBonus);
+    const vit = Math.round(vitBonus);
+    const extra = vit > 0 ? ` <b class="stat-cap">(+${vit})</b>` : '';
+    return `<b>${core}</b>${extra}`;
+  }
+
   function paintRun(pl) {
     const box = $('pause-run');
     if (!box) return;
     if (!pl) { box.innerHTML = ''; return; }
+    const vb = G.Vitamins ? G.Vitamins.stackBonus(pl) : {};
+    const baseTitle = G.T ? G.T('Stats base') : 'Stats base';
+    const overviewTitle = G.T ? G.T('Visión general') : 'Visión general';
+    const baseCells = [
+      ['PS', pauseBaseVal(pl.maxHp, vb.hp)],
+      ['Ataque', pauseBaseVal(pl.baseAtk, vb.atk)],
+      ['Defensa', pauseBaseVal(pl.df || 75, vb.df)],
+      ['At. Esp.', pauseBaseVal(pl.baseSa != null ? pl.baseSa : pl.baseAtk, vb.sa)],
+      ['Def. Esp.', pauseBaseVal(pl.sd || 75, vb.sd)],
+      ['Velocidad', pauseBaseVal(pl.baseSpd, vb.spd)]
+    ];
     const MAG0 = 78;
     const spdB = pl.spdMul * (1 + pl.buffs.spd.n * pl.buffs.spd.amount);
     const rawR = pl.reductionRaw, capR = pl.reduction;
@@ -638,7 +710,11 @@ G.RunUI = (() => {
       ? Object.keys(pl.buffs.typeBoost).filter(t => pl.buffs.typeBoost[t] > 0)
         .map(t => `<span>${G.U.TYPE_NAME[t] || t} +${Math.round(pl.buffs.typeBoost[t] * 100)}%</span>`).join('')
       : '';
-    box.innerHTML = cells.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')
+    box.innerHTML =
+      `<div class="pause-section-hdr">${baseTitle}</div>`
+      + baseCells.map(([k, v]) => `<div class="pause-base-cell"><span>${G.T ? G.T(k) : k}</span>${v}</div>`).join('')
+      + `<div class="pause-section-hdr pause-section-gap">${overviewTitle}</div>`
+      + cells.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')
       + ((buffs || types) ? `<div class="pause-run-buffs">${buffs}${types}</div>` : '');
   }
 
@@ -752,5 +828,5 @@ G.RunUI = (() => {
       ${next}${evo}`;
   }
 
-  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, showAllyReplace, pickAllyReplace, wirePause, showPause, pauseKey };
+  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, inVitaminPick, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, showAllyReplace, pickAllyReplace, wirePause, showPause, pauseKey };
 })();

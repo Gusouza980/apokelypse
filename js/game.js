@@ -624,9 +624,11 @@ G.Game = (() => {
       for (let i = 0; i < 8; i++) {
         if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pick(i);
       }
-      if (state === 'levelup' && G.Input.tap('keyr')) G.RunUI.reroll();
-      if (state === 'levelup' && G.Input.tap('keyb')) G.RunUI.ban();
-      if (state === 'levelup' && G.Input.tap('space')) G.RunUI.skip();
+      if (state === 'levelup' && !G.RunUI.inVitaminPick()) {
+        if (G.Input.tap('keyr')) G.RunUI.reroll();
+        if (G.Input.tap('keyb')) G.RunUI.ban();
+        if (G.Input.tap('space')) G.RunUI.skip();
+      }
       return;
     }
     if (state === 'evolve') return;

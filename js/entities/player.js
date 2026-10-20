@@ -109,6 +109,7 @@ G.Player = class Player {
     this.sashT = -999;         // última vez que salvó la Banda Focus
     this.bellHeal = 0;         // curación pendiente del Cascabel Concha
     this.statsTaken = {};      // mejoras de stat cogidas (condición de evolución)
+    this.vitaminStacks = {};   // vitaminas por Saltar en level-up (solo esta run)
   }
 
   /** Segundos que hay que estar junto a un compañero caído para levantarlo. */
@@ -206,6 +207,8 @@ G.Player = class Player {
     if (item) G.Items.BY[item].on(this);
     if (power) power.def.on(this);
     this.hp = Math.min(hpNow, this.maxHp);
+    const vHp = G.Vitamins && G.Vitamins.hpBonus(this);
+    if (vHp > 0) this.addMaxHp(vHp);
   }
 
   takeStat(s) {
@@ -353,6 +356,7 @@ G.Player = class Player {
     const dir = this.anim ? this.anim.dir : 0;
     this.anim = new G.Sprites.Animator(next.dex, 1, this.shiny);
     this.anim.dir = dir;
+    if (G.Vitamins) G.Vitamins.reapplyFlats(this);
   }
 
   /** Devuelve cuántos niveles ha subido (pueden ser varios de golpe). */
