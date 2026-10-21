@@ -825,7 +825,25 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '+20 % a los stats base. Solo legendarios.': '+20 % aos stats base. Só lendários.',
   'Cazador de grietas': 'Caçador de fendas',
   '+5% captura de legendarios en grieta': '+5% captura de lendários na fenda',
+  'Legendarios en las grietas': 'Lendários nas fendas',
+  'Al vencer a un legendario en una grieta tienes un 10 % de capturarlo (hasta 30 % con la mejora de entrenador Cazador de grietas). Puede traer la Trait exclusiva Poder Legendario (+20 % a los stats base, 30 % si aún no la tienes en esa especie).':
+    'Ao vencer um lendário numa fenda, você tem 10 % de chance de capturá-lo (até 30 % com a melhoria de treinador Caçador de fendas). Pode vir com a Trait exclusiva Poder Lendário (+20 % aos stats base, 30 % se você ainda não a tem nessa espécie).',
+  'Nueva mejora de entrenador: Cazador de grietas (+5 % de captura de legendarios por nivel, máx. 4).':
+    'Nova melhoria de treinador: Caçador de fendas (+5 % de captura de lendários por nível, máx. 4).',
+  'Los legendarios ya no salen en el gacha: el contador de cada región sólo cuenta formas que puedes tirar ahí. Las 5★ del banner son las líneas más fuertes (no legendarios). Los legendarios que tenías vuelven a estar por capturar en las grietas.':
+    'Os lendários não saem mais no gacha: o contador de cada região só conta formas que você pode tirar ali. As 5★ do banner são as linhas mais fortes (não lendários). Os lendários que você tinha precisam ser capturados de novo nas fendas.',
+  'Arceus ya no cae en el gacha: la primera vez que completas Difícil te lo garantiza; después, la misma probabilidad que en grieta.':
+    'Arceus não cai mais no gacha: na primeira vez que você completa o Difícil ele é garantido; depois, a mesma chance das fendas.',
   '¡Has capturado a {x}!': 'Você capturou {x}!',
+  '¡Has capturado a {x}! · {x}': 'Você capturou {x}! · {x}',
+  '¡Has vencido a {x}! · {x} ha escapado…': 'Você venceu {x}! · {x} escapou…',
+  '¡Poder Legendario!': 'Poder Lendário!',
+  'Al pasar el cursor por un ataque, un potenciador o una mejora de un ayudante, ves su nombre y qué hace.':
+    'Ao passar o cursor sobre um ataque, um potencializador ou uma melhoria de um ajudante, você vê o nome e o efeito.',
+  'Al intentar capturar un legendario de una grieta, la Pokébola aparece en el centro con el mismo fondo oscuro que al capturar un ayudante. Si trae Poder Legendario, la captura se celebra en dorado.':
+    'Ao tentar capturar um lendário numa fenda, a Pokébola aparece no centro com o mesmo fundo escuro da captura de ajudante. Se vier Poder Lendário, a captura é comemorada em dourado.',
+  'El aviso de captura o de escape de un legendario de grieta sale en el idioma de Ajustes.':
+    'O aviso de captura ou fuga de um lendário de fenda aparece no idioma dos Ajustes.',
   ' ha escapado…': ' escapou…',
   'Tienes {x} de {x} · Completo': 'Você tem {x} de {x} · Completo',
   'Tienes {x} de {x} · te faltan {x}': 'Você tem {x} de {x} · faltam {x}',

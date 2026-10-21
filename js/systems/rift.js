@@ -26,13 +26,201 @@ G.Rift = (() => {
   const ARENA_R = 11, ARENA_TIME = 120, FROM = 75;
   const LEG_CAPTURE = 0.10;
   let debugForceCapture = false;
+  let legCine = null;
   let rift = null;          // { x, y, ttl, t }
   let arena = null;         // { tx, ty, r, dex, shiny, x, y, back, biome, t, phase, endT, bossId }
   let checkT = CHECK, asked = false, downT = 0, misses = 0;
   const authority = () => !(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost);
   const TS = () => G.Tiles.T * G.Sprites.PX;
 
-  function reset() { rift = null; arena = null; checkT = CHECK; asked = false; downT = 0; misses = 0; }
+  function reset() { rift = null; arena = null; legCine = null; checkT = CHECK; asked = false; downT = 0; misses = 0; }
+
+  function T(s) { return G.T ? G.T(s) : s; }
+  function Tf(s, ...vals) { return G.I18n && G.I18n.f ? G.I18n.f(s, ...vals) : s.replace(/\{x\}/g, () => vals.shift()); }
+
+  function cineFailShake() {
+    return Math.random() < 0.34 ? 1 : Math.random() < 0.5 ? 2 : 3;
+  }
+
+  function confirmLegCapture(force) {
+    if (!legCine) return;
+    if (!force && (legCine.phase !== 'result' || legCine.t < 0.22)) return;
+    legCine = null;
+    if (arena) arena.endT = 0.35;
+  }
+
+  function tickLegCine(dt) {
+    const C = legCine;
+    if (!C || C.phase === 'done') return;
+    C.elapsed += dt;
+    if (C.elapsed > 12) { confirmLegCapture(true); return; }
+    C.t += dt;
+    if (C.phase === 'result') {
+      if (C.t >= 6) { confirmLegCapture(true); return; }
+      if (G.Input && (G.Input.tap('space') || G.Input.tap('enter'))) confirmLegCapture(false);
+      return;
+    }
+    if (C.phase === 'throw') {
+      if (C.t >= C.dur) {
+        C.phase = 'shake';
+        C.t = 0;
+        C.shakeT = 0;
+        C.shakesDone = 0;
+        G.Audio.sfx('select');
+      }
+      return;
+    }
+    if (C.phase === 'shake') {
+      C.shakeT += dt;
+      if (C.shakeT >= 0.55) {
+        C.shakeT = 0;
+        C.shakesDone++;
+        G.Audio.sfx('ball');
+        const failNow = !C.success && C.shakesDone >= C.failAt;
+        const winNow = C.success && C.shakesDone >= 3;
+        if (failNow || winNow) {
+          C.phase = 'result';
+          C.t = 0;
+          if (winNow) G.Audio.sfx('legend');
+          else G.Audio.sfx('error');
+        }
+      }
+    }
+  }
+
+  function startLegCine(meta) {
+    legCine = {
+      phase: 'throw',
+      t: 0,
+      elapsed: 0,
+      dur: 0.4,
+      success: !!meta.success,
+      failAt: cineFailShake(),
+      shakeT: 0,
+      shakesDone: 0,
+      name: meta.name,
+      traitName: meta.traitName || '',
+      celebrate: !!meta.celebrate
+    };
+    G.Audio.sfx('ball');
+  }
+
+  function drawLegCapture(ctx, sw, sh) {
+    if (!legCine || legCine.phase === 'done') return;
+    const C = legCine;
+    let fade = 0.78;
+    if (C.phase === 'throw') fade = Math.min(0.78, (C.t / C.dur) * 0.78);
+    ctx.save();
+    ctx.fillStyle = `rgba(4,8,18,${fade.toFixed(3)})`;
+    ctx.fillRect(0, 0, sw, sh);
+
+    const cx = sw / 2, cy = sh * 0.4;
+    const size = Math.max(72, Math.min(120, Math.floor(Math.min(sw, sh) * 0.2)));
+
+    if (C.phase === 'result' && C.celebrate && C.success) {
+      const rot = performance.now() / 900;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = '#ffd76a';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 10; i++) {
+        const a = rot + i * 0.6283;
+        const len = 34 + (i % 3) * 12;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (size * 0.55), Math.sin(a) * (size * 0.55));
+        ctx.lineTo(Math.cos(a) * (size * 0.55 + len), Math.sin(a) * (size * 0.55 + len));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (C.phase === 'throw') {
+      const u = Math.min(1, C.t / C.dur);
+      const k = 0.4 + u * 0.6;
+      ctx.translate(0, (1 - u) * 36);
+      ctx.scale(k, k);
+    }
+    if (C.phase === 'shake') {
+      const wobble = Math.sin(C.shakeT * 28) * (12 - C.shakesDone * 2);
+      ctx.rotate(wobble * 0.09);
+    }
+    if (C.phase === 'result' && C.success) {
+      ctx.shadowColor = C.celebrate ? '#ffd76a' : '#7dffb0';
+      ctx.shadowBlur = 18 + Math.sin(C.t * 6) * 6;
+    }
+    if (G.Icons && G.Icons.draw) G.Icons.draw(ctx, 'ball', -size / 2, -size / 2, size);
+    ctx.restore();
+
+    if (C.phase === 'result') {
+      const ok = !!C.success;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let msgY = cy + size / 2 + 28;
+      if (C.celebrate && ok) {
+        const title = Tf('¡Poder Legendario!');
+        ctx.font = G.font(800, 26);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(0,0,0,.85)';
+        ctx.strokeText(title, cx, cy + size / 2 + 8);
+        ctx.fillStyle = '#ffe7a0';
+        ctx.fillText(title, cx, cy + size / 2 + 8);
+        msgY = cy + size / 2 + 36;
+        const capLine = Tf('¡Has capturado a {x}!', C.name);
+        ctx.font = G.font(800, 20);
+        ctx.fillStyle = '#fff6d0';
+        ctx.fillText(capLine, cx, msgY);
+        msgY += 22;
+        const td = G.Traits ? G.Traits.desc(G.Traits.LEGPOW_ID) : '';
+        ctx.font = G.font(600, 13);
+        ctx.fillStyle = '#e4d4ff';
+        ctx.fillText(td, cx, msgY);
+        msgY += 20;
+      } else {
+        ctx.fillStyle = ok ? '#7dffb0' : '#ff8a96';
+        const msg = ok
+          ? (C.traitName
+            ? Tf('¡Has capturado a {x}! · {x}', C.name, C.traitName)
+            : Tf('¡Has capturado a {x}!', C.name))
+          : Tf('¡Has vencido a {x}! · {x} ha escapado…', C.name, C.name);
+        let fs = 22;
+        ctx.font = G.font(800, fs);
+        while (fs > 14 && ctx.measureText(msg).width > sw - 36) {
+          fs--;
+          ctx.font = G.font(800, fs);
+        }
+        ctx.fillText(msg, cx, msgY);
+        msgY += 24;
+      }
+
+      const label = ok ? T('¡Vamos!') : T('¡Qué pena!');
+      ctx.font = G.font(800, 16);
+      const btnW = Math.max(168, Math.ceil(ctx.measureText(label).width) + 48);
+      const btnH = 42;
+      const bx = cx - btnW / 2;
+      const by = (C.celebrate && ok) ? msgY + 16 : cy + size / 2 + 70;
+      if (G.HUD && G.HUD.roundRect) G.HUD.roundRect(ctx, bx, by, btnW, btnH, 12);
+      else { ctx.beginPath(); ctx.rect(bx, by, btnW, btnH); }
+      if (C.celebrate && ok) {
+        ctx.fillStyle = '#6a5420';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffd76a';
+      } else {
+        ctx.fillStyle = ok ? '#1e6b45' : '#6b2430';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = ok ? '#7dffb0' : '#ff8a96';
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#e8fff0';
+      ctx.fillText(label, cx, by + btnH / 2 + 1);
+      if (C.t >= 0.22 && G.Touch) G.Touch.addButton(bx, by, btnW, btnH, confirmLegCapture, 10);
+    }
+    ctx.restore();
+  }
 
   // ---------------- grieta en el mapa ----------------
 
@@ -273,6 +461,10 @@ G.Rift = (() => {
       if (downT > 1.4 || arena.t > ARENA_TIME) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['al']); lost(); }
       return;
     }
+    if (legCine && legCine.phase !== 'done') {
+      tickLegCine(dt);
+      return;
+    }
     arena.endT -= dt;
     if (arena.endT <= 0) finish();
   }
@@ -328,16 +520,26 @@ G.Rift = (() => {
     G.Progress.event('rift', { type: a.type });
     G.Pickups.pullAll();
     const monName = G.DEX_BY[a.dex].name;
-    let say = '¡Has vencido a ' + monName + '! Recoge el premio…';
+    let rolledCine = false;
     if (shouldRollCapture(a)) {
       const cap = tryCapture(G.DB.save, a.dex, { from: 'rift', shiny: a.shiny });
-      if (cap && cap.captured) {
-        say = '¡Has capturado a ' + cap.name + '!';
-        if (cap.traitId && !cap.traitDup && G.Traits) say += ' · ' + G.Traits.name(cap.traitId);
-      } else if (cap && !cap.captured) say = '¡Has vencido a ' + monName + '! · ' + monName + ' ha escapado…';
+      if (cap && (cap.captured || cap.captured === false)) {
+        const traitName = cap.traitId && !cap.traitDup && G.Traits ? G.Traits.name(cap.traitId) : '';
+        const celebrate = !!(cap.captured && cap.traitId && !cap.traitDup
+          && String(cap.traitId).indexOf('legpow') === 0);
+        startLegCine({
+          success: !!cap.captured,
+          name: cap.captured ? cap.name : monName,
+          traitName,
+          celebrate
+        });
+        rolledCine = true;
+      }
     }
-    G.Spawner.say(say, 3.8, true);
-    G.Audio.sfx('legend');
+    if (!rolledCine) {
+      G.Spawner.say(Tf('¡Has vencido a {x}! Recoge el premio…', monName), 3.8, true);
+      G.Audio.sfx('legend');
+    }
     const pl = G.Game.player;
     if (pl && (!a.uid || a.uid === pl.uid)) {
       G.FX.ring(pl.x, pl.y, 8, 90, '#c9a6ff', 0.7, 5);
@@ -356,6 +558,7 @@ G.Rift = (() => {
     const pl = G.Game.player;
     const a = arena;
     arena = null;
+    legCine = null;
     if (a.exclusive) {
       G.World.setArena(null);
       if (authority()) {
@@ -447,6 +650,7 @@ G.Rift = (() => {
     /** Para vídeos: la próxima grieta en la que entres será de este tipo. */
     debugNextType(type) { nextType = type; },
     tryCapture, captureRate, LEG_CAPTURE,
-    debugForceCapture(v) { debugForceCapture = !!v; }
+    debugForceCapture(v) { debugForceCapture = !!v; },
+    drawCapture: drawLegCapture
   };
 })();

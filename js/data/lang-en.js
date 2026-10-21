@@ -812,6 +812,15 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Ya tienes 2 ayudantes · elige cuál deja la run': 'You already have 2 helpers · choose which one leaves the run',
   'Ayudantes capturados': 'Helpers caught',
   '¡Has capturado a {x}!': 'You caught {x}!',
+  '¡Has capturado a {x}! · {x}': 'You caught {x}! · {x}',
+  '¡Has vencido a {x}! · {x} ha escapado…': 'You defeated {x}! · {x} got away…',
+  '¡Poder Legendario!': 'Legendary Power!',
+  'Al pasar el cursor por un ataque, un potenciador o una mejora de un ayudante, ves su nombre y qué hace.':
+    'Hovering an attack, a buff or an upgrade on a helper\'s card shows its name and what it does.',
+  'Al intentar capturar un legendario de una grieta, la Pokébola aparece en el centro con el mismo fondo oscuro que al capturar un ayudante. Si trae Poder Legendario, la captura se celebra en dorado.':
+    'Trying to catch a rift legendary shows the Poké Ball in the center on the same dark background as a helper catch. If it brings Legendary Power, the catch is celebrated in gold.',
+  'El aviso de captura o de escape de un legendario de grieta sale en el idioma de Ajustes.':
+    'The rift legendary catch or escape notice uses the language from Settings.',
   '¡{x} se une como ayudante! (repetido: podrás comparar IVs al acabar)': '{x} joins as a helper! (duplicate: you can compare IVs at run end)',
   '{x} se ha recuperado…': '{x} recovered…',
   ' · repetido': ' · duplicate',

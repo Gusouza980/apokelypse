@@ -6,6 +6,15 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-21', title: ['Ayudantes y captura de legendarios', 'Helpers and legendary capture'], new: [
+    ['Al pasar el cursor por un ataque, un potenciador o una mejora de un ayudante, ves su nombre y qué hace.',
+     'Hovering an attack, a buff or an upgrade on a helper\'s card shows its name and what it does.'],
+    ['Al intentar capturar un legendario de una grieta, la Pokébola aparece en el centro con el mismo fondo oscuro que al capturar un ayudante. Si trae Poder Legendario, la captura se celebra en dorado.',
+     'Trying to catch a rift legendary shows the Poké Ball in the center on the same dark background as a helper catch. If it brings Legendary Power, the catch is celebrated in gold.']
+  ], fix: [
+    ['El aviso de captura o de escape de un legendario de grieta sale en el idioma de Ajustes.',
+     'The rift legendary catch or escape notice uses the language from Settings.']
+  ] },
   { d: '2026-10-21', title: ['Legendarios en las grietas', 'Legendaries in rifts'], new: [
     ['Al vencer a un legendario en una grieta tienes un 10 % de capturarlo (hasta 30 % con la mejora de entrenador Cazador de grietas). Puede traer la Trait exclusiva Poder Legendario (+20 % a los stats base, 30 % si aún no la tienes en esa especie).',
      'When you beat a rift legendary you have a 10% chance to catch it (up to 30% with the trainer upgrade Rift hunter). It may bring the exclusive Trait Legendary Power (+20% to base stats, 30% if you do not have it on that species yet).'],

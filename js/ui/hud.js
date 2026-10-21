@@ -3,6 +3,151 @@
  */
 G.HUD = (() => {
   const F = (w, s) => G.font(w, s);
+  let allyHits = [];
+  let touchPinnedTip = null;
+  let touchListener = false;
+
+  function screenMouse(w, h) {
+    const cv = document.getElementById('game');
+    const r = cv ? cv.getBoundingClientRect() : { left: 0, top: 0, width: w, height: h };
+    const m = G.Input.mouse();
+    return {
+      x: (m.x - r.left) * (w / (r.width || w)),
+      y: (m.y - r.top) * (h / (r.height || h))
+    };
+  }
+
+  function wrapLines(ctx, text, maxW, maxLines) {
+    if (!text) return [];
+    const words = text.split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      const tryLine = line ? line + ' ' + word : word;
+      if (ctx.measureText(tryLine).width <= maxW) {
+        line = tryLine;
+        continue;
+      }
+      if (line) {
+        lines.push(line);
+        line = word;
+      } else {
+        let cut = word;
+        while (cut.length > 1 && ctx.measureText(cut + '…').width > maxW) cut = cut.slice(0, -1);
+        lines.push(cut + (cut.length < word.length ? '…' : ''));
+        line = '';
+      }
+      if (lines.length >= maxLines) break;
+    }
+    if (line && lines.length < maxLines) lines.push(line);
+    if (lines.length > maxLines) lines.length = maxLines;
+    if (words.length && lines.length === maxLines) {
+      const last = lines[maxLines - 1];
+      let cut = last;
+      while (cut.length > 1 && ctx.measureText(cut + '…').width > maxW) cut = cut.slice(0, -1);
+      if (cut !== last || last.length < text.length) lines[maxLines - 1] = cut + '…';
+    }
+    return lines;
+  }
+
+  function pickAllyTip(w, h) {
+    if (!allyHits.length) return null;
+    const touch = G.Touch && G.Touch.active;
+    const pad = touch ? 8 : 4;
+    const { x: mx, y: my } = screenMouse(w, h);
+    for (const h0 of allyHits) {
+      if (mx >= h0.x - pad && mx <= h0.x + h0.w + pad && my >= h0.y - pad && my <= h0.y + h0.h + pad)
+        return h0.tip;
+    }
+    if (touch) return touchPinnedTip;
+    return null;
+  }
+
+  function drawAllyTooltip(ctx, w, h, tip) {
+    if (!tip || !tip.name) return;
+    const panelW = Math.min(240, w - 16);
+    const pad = 10;
+    const innerW = panelW - pad * 2 - 6;
+    ctx.font = F(800, 13);
+    const nameW = ctx.measureText(tip.name).width;
+    ctx.font = F(700, 10);
+    const lvlW = ctx.measureText(tip.lvlLabel).width;
+    ctx.font = F(600, 11);
+    const descLines = wrapLines(ctx, tip.desc, innerW, 4);
+    const catLine = tip.typeName ? tip.cat + ' · ' + tip.typeName : tip.cat;
+    const panelH = 12 + 22 + 14 + descLines.length * 14 + 10;
+    let anchor = tip.anchor;
+    let px = anchor.x + anchor.w + 8;
+    if (px + panelW > w - 8) px = w - 8 - panelW;
+    px = G.U.clamp(px, 8, w - panelW - 8);
+    let py = anchor.y;
+    py = G.U.clamp(py, 8, h - panelH - 8);
+
+    roundRect(ctx, px, py, panelW, panelH, 10);
+    ctx.fillStyle = 'rgba(8,14,28,0.94)'; ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = tip.color || '#9eb0cc';
+    ctx.stroke();
+    ctx.fillStyle = tip.color || '#9eb0cc';
+    ctx.fillRect(px, py + 8, 3, panelH - 16);
+
+    const ix = px + pad + 4;
+    const iy = py + 12;
+    G.Icons.draw(ctx, tip.icon, ix, iy, 20);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = F(800, 13);
+    ctx.fillStyle = '#f4f8ff';
+    const nameX = ix + 26;
+    const maxNameW = panelW - pad - 26 - lvlW - 8;
+    let name = tip.name;
+    while (name.length > 1 && ctx.measureText(name + '…').width > maxNameW) name = name.slice(0, -1);
+    if (name !== tip.name) name += '…';
+    ctx.fillText(name, nameX, iy + 14);
+    ctx.font = F(700, 10);
+    ctx.fillStyle = '#ffcb3d';
+    ctx.textAlign = 'right';
+    ctx.fillText(tip.lvlLabel, px + panelW - pad, iy + 14);
+
+    ctx.textAlign = 'left';
+    ctx.font = F(700, 10);
+    ctx.fillStyle = '#8fa3c4';
+    ctx.fillText(catLine, px + pad + 4, iy + 30);
+
+    ctx.font = F(600, 11);
+    ctx.fillStyle = '#d7e3f5';
+    let dy = iy + 44;
+    for (const ln of descLines) {
+      ctx.fillText(ln, px + pad + 4, dy);
+      dy += 14;
+    }
+  }
+
+  function ensureTouchTipListener() {
+    if (touchListener) return;
+    touchListener = true;
+    const cv = document.getElementById('game');
+    if (!cv) return;
+    cv.addEventListener('pointerdown', e => {
+      if (!G.Touch || !G.Touch.active || !G.Game) return;
+      const st = G.Game.state;
+      if (st !== 'playing' && st !== 'capture') return;
+      const w = cv.clientWidth, h = cv.clientHeight;
+      const r = cv.getBoundingClientRect();
+      const mx = (e.clientX - r.left) * (w / r.width);
+      const my = (e.clientY - r.top) * (h / r.height);
+      const pad = 8;
+      let hit = null;
+      for (const h0 of allyHits) {
+        if (mx >= h0.x - pad && mx <= h0.x + h0.w + pad && my >= h0.y - pad && my <= h0.y + h0.h + pad) {
+          hit = h0.tip;
+          break;
+        }
+      }
+      touchPinnedTip = hit;
+    });
+  }
 
   function clockText(st) {
     if (G.Coop.pvp && !G.Coop.pvpArena) return 'ARENA · ' + G.U.mmss(Math.max(0, G.Coop.AT - st.time));
@@ -48,19 +193,56 @@ G.HUD = (() => {
     ctx.fillText(label, x + S / 2, ty);
   }
 
+  function moveTip(m, catKey) {
+    const maxLvl = (m.def && m.def.maxLvl) || m.maxLvl || 5;
+    return {
+      name: G.T ? G.T(m.name) : m.name,
+      desc: G.T ? G.T(m.desc || '') : (m.desc || ''),
+      lvlLabel: 'Nv. ' + (m.lvl | 0) + '/' + maxLvl,
+      cat: G.T ? G.T(catKey) : catKey,
+      typeName: G.T && G.U.TYPE_NAME ? G.T(G.U.TYPE_NAME[m.type] || '') : '',
+      color: G.U.TYPE_COLOR[m.type],
+      icon: 'move:' + m.id
+    };
+  }
+
+  function statTip(s, n) {
+    const lvl = '×' + (n | 0) + (s.max ? '/' + s.max : '');
+    return {
+      name: G.T ? G.T(s.title) : s.title,
+      desc: G.T ? G.T(s.desc || '') : (s.desc || ''),
+      lvlLabel: lvl,
+      cat: G.T ? G.T('Mejoras') : 'Mejoras',
+      typeName: '',
+      color: '#9eb0cc',
+      icon: s.icon
+    };
+  }
+
   function drawAllyIcons(ctx, items, x, y, w, ico = 21) {
     let cx = x;
     const gap = 8;
     for (const it of items) {
       if (cx + ico > x + w) break;
       G.Icons.draw(ctx, it.icon, cx, y, ico);
-      if (it.lvl != null) {
+      if (it.lvl != null && it.lvlDisplay == null) {
         ctx.font = F(800, 12);
         ctx.fillStyle = '#fff';
         ctx.strokeStyle = 'rgba(0,0,0,.85)';
         ctx.lineWidth = 3;
         ctx.strokeText(String(it.lvl), cx + ico - 6, y + ico - 1);
         ctx.fillText(String(it.lvl), cx + ico - 6, y + ico - 1);
+      } else if (it.lvlDisplay != null) {
+        ctx.font = F(800, 12);
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = 'rgba(0,0,0,.85)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(String(it.lvlDisplay), cx + ico - 6, y + ico - 1);
+        ctx.fillText(String(it.lvlDisplay), cx + ico - 6, y + ico - 1);
+      }
+      if (it.tip) {
+        const tip = Object.assign({}, it.tip, { anchor: { x: cx, y, w: ico, h: ico } });
+        allyHits.push({ x: cx, y, w: ico, h: ico, tip });
       }
       cx += ico + gap;
     }
@@ -122,16 +304,23 @@ G.HUD = (() => {
       };
       allyLbl();
       ctx.fillText(G.T ? G.T('Ataques') : 'Ataques', bx, y0 + 40);
-      drawAllyIcons(ctx, a.dmgMoves.map(m => ({ icon: 'move:' + m.id, lvl: m.lvl })), bx, y0 + 43, bw);
+      drawAllyIcons(ctx, a.dmgMoves.map(m => ({
+        icon: 'move:' + m.id, lvl: m.lvl, tip: moveTip(m, 'Ataques')
+      })), bx, y0 + 43, bw);
 
       allyLbl();
       ctx.fillText(G.T ? G.T('Potenciadores') : 'Potenciadores', bx, y0 + 78);
-      drawAllyIcons(ctx, a.bufMoves.map(m => ({ icon: 'move:' + m.id, lvl: m.lvl })), bx, y0 + 81, bw);
+      drawAllyIcons(ctx, a.bufMoves.map(m => ({
+        icon: 'move:' + m.id, lvl: m.lvl, tip: moveTip(m, 'Potenciadores')
+      })), bx, y0 + 81, bw);
 
       allyLbl();
       ctx.fillText(G.T ? G.T('Mejoras') : 'Mejoras', bx, y0 + 116);
       const stats = Object.keys(a.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean);
-      drawAllyIcons(ctx, stats.map(s => ({ icon: s.icon, lvl: a.statLoad[s.id] })), bx, y0 + 119, bw);
+      drawAllyIcons(ctx, stats.map(s => {
+        const n = a.statLoad[s.id];
+        return { icon: s.icon, lvlDisplay: n, tip: statTip(s, n) };
+      }), bx, y0 + 119, bw);
 
       y0 += cardH + gap;
     }
@@ -140,6 +329,8 @@ G.HUD = (() => {
   function draw(ctx, w, h, pl, st) {
     ctx.save();
     ctx.textBaseline = 'alphabetic';
+    allyHits = [];
+    ensureTouchTipListener();
     G.Touch.clearButtons();
     const watching = G.Watch && G.Watch.viewing;
     const touch = G.Touch.active && !watching;
@@ -424,6 +615,10 @@ G.HUD = (() => {
     }
 
     drawAlliesPanel(ctx, w, h);
+
+    const allyTip = pickAllyTip(w, h);
+    if (allyTip) drawAllyTooltip(ctx, w, h, allyTip);
+    if (G.Rift && G.Rift.drawCapture) G.Rift.drawCapture(ctx, w, h);
 
     if (watching) { ctx.restore(); return; }
 
