@@ -6,11 +6,13 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
-  { d: '2026-10-21', title: ['Redistribuir mejoras', 'Redistribute upgrades'], chg: [
-    ['Redistribuir entra en modo edición: quitas niveles con −, ves el reembolso acumulado (50 %) y confirmas con Aplicar. Mientras editas no puedes comprar mejoras; Cancelar o salir pregunta si descartas el borrador.',
-     'Redistribute opens edit mode: remove levels with −, see accumulated refund (50%), then confirm with Apply. While editing you cannot buy upgrades; Cancel or leaving asks to discard the draft.'],
+  { d: '2026-10-21', title: ['Tope de mejoras por dificultad', 'Upgrade cap by difficulty'], chg: [
     ['El tope de mejoras de cada Pokémon sube al ganar dificultades con él: 60 de base, 70 al vencer Fácil, 85 al vencer Normal y 100 al vencer Difícil. Si ya tenía más puntos, se quedan.',
      'Each Pokémon’s upgrade cap rises when you beat difficulties with it: 60 by default, 70 after Easy, 85 after Normal and 100 after Hard. If it already had more points, they stay.']
+  ] },
+  { d: '2026-10-21', title: ['Redistribuir mejoras', 'Redistribute upgrades'], chg: [
+    ['Redistribuir entra en modo edición: quitas niveles con −, ves el reembolso acumulado (50 %) y confirmas con Aplicar. Mientras editas no puedes comprar mejoras; Cancelar o salir pregunta si descartas el borrador.',
+     'Redistribute opens edit mode: remove levels with −, see accumulated refund (50%), then confirm with Apply. While editing you cannot buy upgrades; Cancel or leaving asks to discard the draft.']
   ], fix: [
     ['Al quitar puntos y volver a gastarlos, a veces el nivel quitado reaparecía tras salir de Mejoras: ahora los cambios se aplican de una vez y se sincronizan bien con la nube.',
      'After removing points and spending them elsewhere, the removed level sometimes came back when leaving Upgrades: changes now apply in one step and sync correctly with the cloud.']

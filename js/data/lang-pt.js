@@ -1892,6 +1892,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Cada tipo tem 2 potencializadores próprios. Work Up, Defense Curl e Wish qualquer um pode aprender. Swords Dance fica no Normal, Nasty Plot passa a Sombrio, e Agility e Harden saem da pool comum.',
 
   /* Novedades (changelog.js) — líneas aún no en lang-updates */
+  'Tope de mejoras por dificultad': 'Teto de melhorias por dificuldade',
   'Redistribuir mejoras': 'Redistribuir melhorias',
   'Redistribuir entra en modo edición: quitas niveles con −, ves el reembolso acumulado (50 %) y confirmas con Aplicar. Mientras editas no puedes comprar mejoras; Cancelar o salir pregunta si descartas el borrador.':
     'Redistribuir entra no modo edição: você remove níveis com −, vê o reembolso acumulado (50 %) e confirma com Aplicar. Enquanto edita não dá para comprar melhorias; Cancelar ou sair pergunta se descarta o rascunho.',

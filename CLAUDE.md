@@ -8,6 +8,10 @@ Normas fijas del dueño del proyecto. Se aplican SIEMPRE.
    - `build.js` genera `index.html`, `js/app.min.js` y **`version.json`** (la huella de esta versión).
 3. Commit (sin "Co-Authored-By" ni ninguna firma de IA) y `git push origin main` sólo cuando el dueño lo pida.
 
+Si piden **deploy** / publicar en producción: seguir la skill del repo
+`.cursor/skills/pokesurvivor-deploy/SKILL.md` (build, commit, push y webhook EasyPanel;
+atalho: `bash tools/deploy.sh` para build + webhook).
+
 ## Actualización automática de los jugadores (obligatorio)
 Al publicar, todos los jugadores deben pasar a la versión nueva sin perder nada
 (`js/core/updater.js`, mira `version.json` cada 5 min):

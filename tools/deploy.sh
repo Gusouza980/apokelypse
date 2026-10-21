@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Build de produção + webhook EasyPanel. Git commit/push: ver .cursor/skills/pokesurvivor-deploy/SKILL.md
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+DEPLOY_URL="http://137.184.184.109:3000/api/deploy/750042ae620c5b07ffe1714cad37e778c88669c07c9c2c67"
+HOOK_ONLY=0
+DISCORD=0
+for arg in "$@"; do
+  case "$arg" in
+    --hook-only) HOOK_ONLY=1 ;;
+    --discord) DISCORD=1 ;;
+    -h|--help)
+      echo "Uso: bash tools/deploy.sh [--hook-only] [--discord]"
+      echo "  (padrão) node build + export + SEO + POST EasyPanel"
+      echo "  --hook-only  só dispara o webhook (build já feito)"
+      echo "  --discord    após webhook OK, envia patch notes (tools/discord_patch_notes.js)"
+      exit 0
+      ;;
+  esac
+done
+
+if [[ "$HOOK_ONLY" -eq 0 ]]; then
+  node tools/build.js
+  node tools/export_data.js
+  python3 tools/make_seo_pages.py
+  if [[ -f version.json ]]; then
+    echo "ok: version.json $(cat version.json | tr -d '\n')"
+  fi
+fi
+
+echo "Disparando deploy EasyPanel…"
+curl -sf -X POST "$DEPLOY_URL"
+echo ""
+echo "ok: webhook deploy"
+
+if [[ "$DISCORD" -eq 1 ]]; then
+  echo "Enviando patch notes ao Discord (só delta desde HEAD~1)…"
+  node "$ROOT/tools/discord_patch_notes.js"
+fi
