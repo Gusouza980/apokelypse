@@ -193,7 +193,7 @@
       desc: 'Aura de equipo: acumula ATAQUE físico y especial.',
       cd: 0.85, stats: { patk: 0.08, satk: 0.08 }, dur: 7, stacks: 5 },
     { id: 'defense-curl', name: 'Rizo Defensa', type: 'normal', kind: 'buff',
-      desc: 'Aura de equipo: acumula DEFENSA.',
+      desc: 'Aura de equipo: acumula reducción de daño recibido.',
       cd: 0.85, stat: 'def', amount: 0.07, dur: 7, stacks: 5 },
     { id: 'wish', name: 'Deseo', type: 'normal', kind: 'buff',
       desc: 'Aura de equipo: a los 3 s empieza a regenerar vida (fuerte).',

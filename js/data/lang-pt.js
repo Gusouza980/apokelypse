@@ -191,6 +191,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'No hace daño: acumula VELOCIDAD mientras esté activo.': 'Não causa dano: acumula VELOCIDADE enquanto estiver ativo.',
   'Aura de equipo: acumula ATAQUE físico y especial.': 'Aura de equipe: acumula ATAQUE físico e especial.',
   'Aura de equipo: acumula DEFENSA.': 'Aura de equipe: acumula DEFESA.',
+  'Aura de equipo: acumula reducción de daño recibido.': 'Aura de equipe: acumula redução de dano recebido.',
   'Aura de equipo: a los 3 s empieza a regenerar vida (fuerte).': 'Aura de equipe: após 3 s começa a regenerar vida (forte).',
   'Aura de equipo: acumula ATAQUE físico.': 'Aura de equipe: acumula ATAQUE físico.',
   'Aura de equipo: gran ATAQUE físico. Tú pagas un 0,2 % de tu vida actual por nivel (p. ej. nivel 10 → 2 %).': 'Aura de equipe: grande ATAQUE físico. Você paga 0,2% da vida atual por nível (ex.: nível 10 → 2%).',
@@ -1917,6 +1918,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Cada tipo tiene 2 potenciadores propios. Avivar, Rizo Defensa y Deseo los puede aprender cualquiera. Danza Espada queda en Normal, Maquinación pasa a Siniestro, y Agilidad y Fortaleza salen de la pool común.':
     'Cada tipo tem 2 potencializadores próprios. Work Up, Defense Curl e Wish qualquer um pode aprender. Swords Dance fica no Normal, Nasty Plot passa a Sombrio, e Agility e Harden saem da pool comum.',
 
+  'La descripción de Rizo Defensa indica reducción de daño recibido, no la stat Defensa.':
+    'A descrição do Defense Curl indica redução de dano recebido, não o stat Defesa.',
   /* Novedades (changelog.js) — líneas aún no en lang-updates */
   'Tope de mejoras por dificultad': 'Teto de melhorias por dificuldade',
   'Redistribuir mejoras': 'Redistribuir melhorias',

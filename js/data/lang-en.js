@@ -83,6 +83,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'No hace daño: acumula VELOCIDAD mientras esté activo.': 'Deals no damage: builds SPEED while active.',
   'Aura de equipo: acumula ATAQUE físico y especial.': 'Team aura: builds physical and special ATTACK.',
   'Aura de equipo: acumula DEFENSA.': 'Team aura: builds DEFENSE.',
+  'Aura de equipo: acumula reducción de daño recibido.': 'Team aura: stacks damage reduction.',
   'Aura de equipo: a los 3 s empieza a regenerar vida (fuerte).': 'Team aura: after 3 s it starts regenerating HP (strongly).',
   'Aura de equipo: acumula ATAQUE físico.': 'Team aura: builds physical ATTACK.',
   'Aura de equipo: gran ATAQUE físico. Tú pagas un 0,2 % de tu vida actual por nivel (p. ej. nivel 10 → 2 %).': 'Team aura: big physical ATTACK. You pay 0.2% of current HP per level (e.g. level 10 → 2%).',

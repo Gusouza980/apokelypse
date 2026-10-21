@@ -13,7 +13,9 @@ G.CHANGELOG = [
      'Trying to catch a rift legendary shows the Poké Ball in the center on the same dark background as a helper catch. If it brings Legendary Power, the catch is celebrated in gold.']
   ], fix: [
     ['El aviso de captura o de escape de un legendario de grieta sale en el idioma de Ajustes.',
-     'The rift legendary catch or escape notice uses the language from Settings.']
+     'The rift legendary catch or escape notice uses the language from Settings.'],
+    ['La descripción de Rizo Defensa indica reducción de daño recibido, no la stat Defensa.',
+     'Defense Curl\'s description now says damage reduction, not the Defense stat.']
   ] },
   { d: '2026-10-21', title: ['Legendarios en las grietas', 'Legendaries in rifts'], new: [
     ['Al vencer a un legendario en una grieta tienes un 10 % de capturarlo (hasta 30 % con la mejora de entrenador Cazador de grietas). Puede traer la Trait exclusiva Poder Legendario (+20 % a los stats base, 30 % si aún no la tienes en esa especie).',
