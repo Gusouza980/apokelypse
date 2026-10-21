@@ -308,16 +308,16 @@ def legends(lang):
     if lang == 'es':
         h1 = 'Legendarios y grietas: las 18 arenas de Apokelypse'
         intro = ('<p class="lead">De vez en cuando se abre una <b>grieta misteriosa</b> en el mapa. Si entras, te enfrentas a un <b>Pokémon legendario</b> '
-                 'en una arena de su tipo, con su propio terreno y clima. Si ganas te llevas un <b>ticket ×10</b> para el gacha; si caes, vuelves al mapa sin premio. '
-                 'En grupo, entráis todos juntos.</p>')
+                 'en una arena de su tipo, con su propio terreno y clima. Si ganas, sueltas tickets y monedas y tienes un <b>10&nbsp;%</b> de capturarlo (hasta 30&nbsp;% con mejoras de entrenador); '
+                 'si caes, vuelves al mapa sin premio. En grupo, entráis todos juntos.</p>')
         h2a, h2b = '18 arenas, una por tipo', f'Los {len(LEG)} legendarios'
         tip = '<p>Los legendarios de dos tipos eligen uno al azar para la arena. El terreno cuenta: hay lava que quema, hielo que resbala, agua que frena…</p>'
         title, desc, c = 'Legendarios y grietas de Apokelypse: las 18 arenas por tipo', f'Cómo funcionan las grietas de Apokelypse, las 18 arenas legendarias (una por tipo) y los {len(LEG)} Pokémon legendarios a los que te puedes enfrentar.', 'Busca una grieta: jugar gratis'
     else:
         h1 = 'Legendaries and rifts: Apokelypse\'s 18 arenas'
         intro = ('<p class="lead">Every now and then a <b>mysterious rift</b> opens on the map. Step inside and you face a <b>legendary Pokémon</b> in an arena '
-                 'of its type, with its own terrain and weather. Win and you get a <b>×10 ticket</b> for the gacha; fall and you\'re sent back to the map with no reward. '
-                 'In a group, you all go in together.</p>')
+                 'of its type, with its own terrain and weather. Win and you get tickets and coins plus a <b>10%</b> chance to catch it (up to 30% with trainer upgrades); '
+                 'fall and you\'re sent back to the map with no reward. In a group, you all go in together.</p>')
         h2a, h2b = '18 arenas, one per type', f'The {len(LEG)} legendaries'
         tip = '<p>Dual-type legendaries pick one of their types at random for the arena. Terrain matters: lava burns, ice is slippery, water slows you down…</p>'
         title, desc, c = 'Apokelypse legendaries and rifts: the 18 type arenas', f'How rifts work in Apokelypse, the 18 legendary arenas (one per type) and the {len(LEG)} legendary Pokémon you can battle.', 'Find a rift: play free'

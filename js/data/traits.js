@@ -4,6 +4,8 @@
  */
 G.Traits = (() => {
   const CHANCE = 0.30;
+  const LEGPOW_ID = 'legpow:0';
+  const LEGPOW_CHANCE = 0.30;
   const RARITY = ['Común', 'Inusual', 'Raro', 'Épico', 'Legendario'];
   const RARITY_W = [58, 26, 12, 4, 1];
   const TYPES = () => Object.keys(G.U.TYPE_NAME);
@@ -31,7 +33,8 @@ G.Traits = (() => {
     { id: 'shots',    min: 4, vals: [null, null, null, null, 1],    name: 'Emblema de la Andanada {x}',           desc: '+1 proyectil.' },
     { id: 'shiny',    min: 4, vals: [null, null, null, null, 0.2 / 4096], name: 'Emblema Brillante {x}',          desc: '+0,2/4096 de shiny salvaje.' },
     { id: 'reflect',  min: 4, vals: [null, null, null, null, 0.08], name: 'Emblema del Espejo {x}',               desc: 'Devuelve el 8% del daño recibido.' },
-    { id: 'homing',   min: 4, vals: [null, null, null, null, 2.2],  name: 'Emblema Teledirigido {x}',             desc: 'Tus proyectiles persiguen al enemigo.' }
+    { id: 'homing',   min: 4, vals: [null, null, null, null, 2.2],  name: 'Emblema Teledirigido {x}',             desc: 'Tus proyectiles persiguen al enemigo.' },
+    { id: 'legpow',   min: 0, vals: [0.20],                          name: 'Poder Legendario',                     desc: '+20 % a los stats base. Solo legendarios.' }
   ];
   const BY = {};
   for (const f of FAM) BY[f.id] = f;
@@ -73,7 +76,7 @@ G.Traits = (() => {
     if (forceId) { const t = parse(forceId); forceId = null; return t; }
     if (Math.random() >= CHANCE) return null;
     const r = pickRarity();
-    const pool = FAM.filter(f => f.min <= r && f.vals[r] != null);
+    const pool = FAM.filter(f => f.id !== 'legpow' && f.min <= r && f.vals[r] != null);
     const f = G.U.pick(pool);
     const type = f.type ? G.U.pick(TYPES()) : null;
     return parse(makeId(f.id, type, r));
@@ -82,6 +85,7 @@ G.Traits = (() => {
   function name(id) {
     const t = typeof id === 'string' ? parse(id) : id;
     if (!t) return '';
+    if (t.fam.id === 'legpow') return G.I18n.t(t.fam.name);
     const rare = G.I18n.t(rarityName(t.r));
     if (t.fam.type) return G.I18n.f(t.fam.name, G.I18n.t(G.U.TYPE_NAME[t.type]), rare);
     return G.I18n.f(t.fam.name, rare);
@@ -92,7 +96,7 @@ G.Traits = (() => {
     if (!t) return '';
     const f = t.fam;
     if (f.id === 'hp') return G.I18n.f(f.desc, t.v);
-    if (f.id === 'shiny' || f.id === 'reflect' || f.id === 'homing' || f.id.indexOf('slot') === 0 || f.id === 'shots') return G.I18n.t(f.desc);
+    if (f.id === 'legpow' || f.id === 'shiny' || f.id === 'reflect' || f.id === 'homing' || f.id.indexOf('slot') === 0 || f.id === 'shots') return G.I18n.t(f.desc);
     if (f.type) return G.I18n.f(f.desc, pct(t.v), G.I18n.t(G.U.TYPE_NAME[t.type]));
     return G.I18n.f(f.desc, pct(t.v));
   }
@@ -100,6 +104,8 @@ G.Traits = (() => {
   function grant(save, dex, id) {
     if (!save || !parse(id)) return false;
     const d = root(dex);
+    const mon = G.DEX_BY[d];
+    if (typeof id === 'string' && id.indexOf('legpow') === 0 && (!mon || !mon.leg)) return false;
     save.ptraitOwn = save.ptraitOwn || {};
     const bag = save.ptraitOwn[d] = save.ptraitOwn[d] || {};
     if (bag[id]) return false;
@@ -117,7 +123,7 @@ G.Traits = (() => {
   function emptyMods() {
     return { hp: 0, atk: 0, spd: 0, cdr: 0, area: 0, xp: 0, coins: 0, dr: 0, shotSlow: 0,
       tickets: 0, tokens: 0, double: 0, crit: 0, slotDmg: 0, slotBuf: 0, slotStat: 0,
-      shots: 0, shiny: 0, reflect: 0, homing: 0, typeAtk: {}, typeDef: {} };
+      shots: 0, shiny: 0, reflect: 0, homing: 0, legpow: 0, typeAtk: {}, typeDef: {} };
   }
 
   function mods(ids) {
@@ -131,6 +137,29 @@ G.Traits = (() => {
       else m[k] = (m[k] || 0) + t.v;
     }
     return m;
+  }
+
+  /** Tras capturar un legendario en grieta: 30 % Poder Legendario (si no lo tienes), si no pool normal. */
+  function rollOnLegendary(save, dex) {
+    const d = root(dex);
+    const mon = G.DEX_BY[d];
+    if (!mon || !mon.leg) return roll();
+    const bag = (save && save.ptraitOwn && save.ptraitOwn[d]) || {};
+    if (!bag[LEGPOW_ID] && Math.random() < LEGPOW_CHANCE) return parse(LEGPOW_ID);
+    return roll();
+  }
+
+  function applyLegpow(pl, mul) {
+    if (!pl || !mul) return;
+    const k = 1 + mul;
+    pl.maxHp = Math.round(pl.maxHp * k);
+    pl.hp = Math.min(pl.maxHp, Math.round(pl.hp * k));
+    pl.baseAtk = Math.round(pl.baseAtk * k * 100) / 100;
+    pl.basePa = Math.round(pl.basePa * k * 100) / 100;
+    pl.baseSa = Math.round(pl.baseSa * k * 100) / 100;
+    pl.baseSpd = Math.round(pl.baseSpd * k);
+    pl.df = Math.round(pl.df * k);
+    pl.sd = Math.round(pl.sd * k);
   }
 
   function apply(pl, ids) {
@@ -155,6 +184,7 @@ G.Traits = (() => {
     pl.traitReflect = m.reflect;
     pl.traitShotSlow = m.shotSlow;
     pl.traitTokens = m.tokens;
+    if (m.legpow) applyLegpow(pl, m.legpow);
     if (G.Trainer && G.Trainer.run) {
       if (m.tickets) G.Trainer.run.ticketMul = (G.Trainer.run.ticketMul || 1) * (1 + m.tickets);
       if (m.shiny) G.Trainer.run.shinyBonus = (G.Trainer.run.shinyBonus || 0) + m.shiny;
@@ -269,7 +299,7 @@ G.Traits = (() => {
   }
 
   return {
-    CHANCE, RARITY, FAM, parse, roll, grant, name, desc, mods, apply,
+    CHANCE, LEGPOW_ID, LEGPOW_CHANCE, RARITY, FAM, parse, roll, rollOnLegendary, grant, name, desc, mods, apply,
     slotsOf, chipHtml, bindChip, mountSlot, rarityName,
     debugForce(id) { forceId = id; }
   };

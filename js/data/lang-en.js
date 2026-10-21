@@ -460,6 +460,12 @@ if (G.I18n.lang === 'en') G.I18n.add({
   // gacha
   'Gacha': 'Gacha', 'Misterioso': 'Mystery', 'Los {x} Pokémon de la generación {x}. ¡Los legendarios esperan!': 'The {x} Pokémon of generation {x}. The legendaries await!',
   'En este banner salen {x} formas iniciales. ¡Los legendarios esperan!': 'This banner has {x} first forms. The legendaries await!',
+  'En este banner salen {x} formas iniciales. Los legendarios se capturan en las grietas.': 'This banner has {x} first forms. Legendaries are caught in rifts.',
+  'Tiradas sin 5★ en {x}: {x} / {x}': 'Pulls without a 5★ in {x}: {x} / {x}',
+  'Poder Legendario': 'Legendary Power',
+  '+20 % a los stats base. Solo legendarios.': '+20% to base stats. Legendaries only.',
+  'Cazador de grietas': 'Rift hunter',
+  '+5% captura de legendarios en grieta': '+5% legendary capture in rifts',
   'Tienes {x} de {x} · Completo': 'You have {x} of {x} · Complete',
   'Tienes {x} de {x} · te faltan {x}': 'You have {x} of {x} · {x} to go',
   'Tienes {x} de {x}': 'You have {x} of {x}',

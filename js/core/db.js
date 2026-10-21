@@ -27,7 +27,7 @@
 G.DB = (() => {
   const K_ACC = 'ps.accounts', K_SES = 'ps.session', K_SAVE = 'ps.save.';
   const K_CLOUD = 'ps.cloud.', K_MIGRATED = 'ps.migrated.';
-  const VERSION = 3;
+  const VERSION = 4;
   const START_COINS = 500;
   const SDK = 'https://www.gstatic.com/firebasejs/13.0.0/';
   const NAME_DOMAIN = 'jugadores.pokesurvivor.net';   // sólo para el email interno
@@ -131,6 +131,7 @@ G.DB = (() => {
     if (s.watchOk == null) s.watchOk = true;
     if (s.diff == null) s.diff = 0;
     if (!s.heat || typeof s.heat !== 'object') s.heat = {};
+    if (!s.legWipe) wipeLegendaries(s);
     refundShots(s);
     sanitize(s);
     refundTrainer(s);
@@ -138,6 +139,54 @@ G.DB = (() => {
     fillIvs(s);
     s.v = VERSION;
     return s;
+  }
+
+  function legendaryOwnOk(dex, entry) {
+    const p = G.DEX_BY && G.DEX_BY[dex];
+    if (!p || !p.leg) return true;
+    const from = entry && entry.from;
+    return from === 'rift' || from === 'hard';
+  }
+
+  /** Quita legendarios obtenidos antes del cambio (gacha, ayudantes…). */
+  function wipeLegendaries(s) {
+    if (!G.DEX) { s.legWipe = true; return; }
+    for (const p of G.DEX) {
+      if (!p.leg) continue;
+      const d = String(p.dex);
+      if (s.owned) delete s.owned[d];
+      if (s.shiny) delete s.shiny[d];
+      if (s.dfav) delete s.dfav[d];
+      if (s.ptraitOwn) delete s.ptraitOwn[d];
+      if (s.ptraitSel) delete s.ptraitSel[d];
+    }
+    if (s.profile && Array.isArray(s.profile.favs)) {
+      s.profile.favs = s.profile.favs.filter(f => f && G.DEX_BY[f.dex] && !G.DEX_BY[f.dex].leg);
+    }
+    if (s.partner && G.DEX_BY[s.partner] && G.DEX_BY[s.partner].leg) {
+      let np = s.starter && s.owned && s.owned[s.starter] ? s.starter : null;
+      if (!np && s.owned) {
+        const k = Object.keys(s.owned).find(d => G.DEX_BY[d]);
+        np = k ? +k : null;
+      }
+      s.partner = np;
+      if (!s.partner) s.partnerShiny = false;
+    }
+    s.legWipe = true;
+  }
+
+  function stripInvalidLegendaries(s) {
+    if (!s || !G.DEX_BY) return;
+    for (const d of Object.keys(s.owned || {})) {
+      if (!legendaryOwnOk(d, s.owned[d])) delete s.owned[d];
+    }
+    for (const d of Object.keys(s.shiny || {})) {
+      const p = G.DEX_BY[d];
+      if (p && p.leg) {
+        const from = s.shiny[d] && s.shiny[d].from;
+        if (from !== 'rift' && from !== 'hard') delete s.shiny[d];
+      }
+    }
   }
 
   /** El compañero se juega desde la forma inicial: concede la raíz y junta mejoras. */
@@ -239,6 +288,7 @@ G.DB = (() => {
     if (G.DEX_BY) for (const coll of ['owned', 'shiny', 'dfav', 'pused']) {
       for (const d of Object.keys(s[coll] || {})) if (!G.DEX_BY[d]) delete s[coll][d];
     }
+    stripInvalidLegendaries(s);
     for (const coll of ['dfav', 'pused']) {
       if (!isObj(s[coll])) { s[coll] = {}; continue; }
       for (const d of Object.keys(s[coll])) if (!Number.isFinite(+s[coll][d])) delete s[coll][d];
@@ -314,6 +364,7 @@ G.DB = (() => {
         if (!bag || typeof bag !== 'object' || (G.DEX_BY && !G.DEX_BY[d])) { delete s.ptraitOwn[d]; continue; }
         for (const id of Object.keys(bag)) {
           if (G.Traits && !G.Traits.parse(id)) delete bag[id];
+          else if (id.indexOf('legpow') === 0 && G.DEX_BY && (!G.DEX_BY[d] || !G.DEX_BY[d].leg)) delete bag[id];
           else bag[id] = true;
         }
       }
@@ -487,9 +538,16 @@ G.DB = (() => {
     for (const coll of ['owned', 'shiny']) {
       r[coll] = r[coll] || {};
       for (const k in older[coll] || {}) {
-        if (!r[coll][k] || (older[coll][k].at || 0) < (r[coll][k].at || 0)) r[coll][k] = older[coll][k];
+        const ent = older[coll][k];
+        if (coll === 'owned' && !legendaryOwnOk(k, ent)) continue;
+        if (coll === 'shiny') {
+          const p = G.DEX_BY && G.DEX_BY[k];
+          if (p && p.leg && ent && ent.from !== 'rift' && ent.from !== 'hard') continue;
+        }
+        if (!r[coll][k] || (ent.at || 0) < (r[coll][k].at || 0)) r[coll][k] = ent;
       }
     }
+    stripInvalidLegendaries(r);
     if (G.IVs) for (const k in older.owned || {}) {
       if (!r.owned[k]) continue;
       const a = G.IVs.parse(r.owned[k].iv), b = G.IVs.parse(older.owned[k].iv);

@@ -6,6 +6,17 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-21', title: ['Legendarios en las grietas', 'Legendaries in rifts'], new: [
+    ['Al vencer a un legendario en una grieta tienes un 10 % de capturarlo (hasta 30 % con la mejora de entrenador Cazador de grietas). Puede traer la Trait exclusiva Poder Legendario (+20 % a los stats base, 30 % si aún no la tienes en esa especie).',
+     'When you beat a rift legendary you have a 10% chance to catch it (up to 30% with the trainer upgrade Rift hunter). It may bring the exclusive Trait Legendary Power (+20% to base stats, 30% if you do not have it on that species yet).'],
+    ['Nueva mejora de entrenador: Cazador de grietas (+5 % de captura de legendarios por nivel, máx. 4).',
+     'New trainer upgrade: Rift hunter (+5% legendary capture chance per level, max 4).']
+  ], chg: [
+    ['Los legendarios ya no salen en el gacha: el contador de cada región sólo cuenta formas que puedes tirar ahí. Las 5★ del banner son las líneas más fuertes (no legendarios). Los legendarios que tenías vuelven a estar por capturar en las grietas.',
+     'Legendaries no longer appear in the gacha: each region counter only counts forms you can pull there. Banner 5★ are the strongest lines (not legendaries). Legendaries you owned must be caught again in rifts.'],
+    ['Arceus ya no cae en el gacha: la primera vez que completas Difícil te lo garantiza; después, la misma probabilidad que en grieta.',
+     'Arceus is no longer from the gacha: the first time you complete Hard it is guaranteed; after that, the same rift capture odds apply.']
+  ] },
   { d: '2026-10-21', title: ['Tope de mejoras por dificultad', 'Upgrade cap by difficulty'], chg: [
     ['El tope de mejoras de cada Pokémon sube al ganar dificultades con él: 60 de base, 70 al vencer Fácil, 85 al vencer Normal y 100 al vencer Difícil. Si ya tenía más puntos, se quedan.',
      'Each Pokémon’s upgrade cap rises when you beat difficulties with it: 60 by default, 70 after Easy, 85 after Normal and 100 after Hard. If it already had more points, they stay.']

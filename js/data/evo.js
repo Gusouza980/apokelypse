@@ -992,10 +992,9 @@ G.Evo = (() => {
     }
     return out;
   }
-  // Rareza del gacha: sólo salen iniciales, así que se reparte por banner según
-  // el BST de la cría (~50 % común, 28 % poco común, 14 % rara, el resto épica).
-  // Legendarios y míticos son siempre 5★. Antes se usaba el máximo de la línea
-  // (Venusaur 4★) y en Kanto el único común era Ditto.
+  // Rareza del gacha: sólo salen iniciales (sin legendarios: van en las grietas).
+  // Pirámide por BST (~50 % común, 28 % poco común, 14 % rara); del resto, los
+  // de mayor BST son 5★ (mín. 3 por banner) y el resto épica.
   const rareCache = {};
   let rareBuilt = false;
   function buildGachaRarity() {
@@ -1004,26 +1003,36 @@ G.Evo = (() => {
     const gens = {};
     for (const p of G.DEX) {
       if (!isRoot(p.dex)) continue;
+      if (p.leg) continue;
       if (G.SPRITE_META && !G.SPRITE_META[p.dex]) continue;
       (gens[p.gen] = gens[p.gen] || []).push(p);
     }
     for (const list of Object.values(gens)) {
-      const rest = [];
-      for (const p of list) {
-        if (p.leg) rareCache[p.dex] = 5;
-        else rest.push(p);
-      }
+      const rest = list.slice();
       rest.sort((a, b) => a.bst - b.bst || a.dex - b.dex);
       const n = rest.length;
+      if (!n) continue;
       let n1 = Math.round(n * 0.50), n2 = Math.round(n * 0.28), n3 = Math.round(n * 0.14);
-      let n4 = n - n1 - n2 - n3;
+      let tail = n - n1 - n2 - n3;
+      let n5 = Math.min(tail, Math.max(3, Math.round(n * 0.015)));
+      let n4 = tail - n5;
       if (n >= 8) {
-        while (n4 < 1 && n1 > 1) { n4++; n1--; }
-        while (n3 < 1 && n1 > 1) { n3++; n1--; }
+        while (n4 < 1 && n5 > 1) { n4++; n5--; }
+        while (n3 < 1 && n1 > 1) { n3++; n1--; tail++; n5 = Math.min(tail, Math.max(3, Math.round(n * 0.015))); n4 = tail - n5; }
         while (n2 < 1 && n1 > 1) { n2++; n1--; }
+        tail = n - n1 - n2 - n3;
+        n5 = Math.min(tail, Math.max(3, Math.round(n * 0.015)));
+        n4 = tail - n5;
+        while (n4 < 1 && n5 > 1) { n4++; n5--; }
       }
       for (let i = 0; i < n; i++) {
-        rareCache[rest[i].dex] = i < n1 ? 1 : i < n1 + n2 ? 2 : i < n1 + n2 + n3 ? 3 : 4;
+        let r;
+        if (i < n1) r = 1;
+        else if (i < n1 + n2) r = 2;
+        else if (i < n1 + n2 + n3) r = 3;
+        else if (i >= n - n5) r = 5;
+        else r = 4;
+        rareCache[rest[i].dex] = r;
       }
     }
   }

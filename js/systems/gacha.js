@@ -5,7 +5,7 @@
  * Probabilidades por tirada:  1★ 45% · 2★ 30% · 3★ 17% · 4★ 6.5% · 5★ 1.5%
  * Garantías:
  *   - la tirada ×10 trae al menos un 4★ o superior
- *   - a las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro
+ *   - a las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro (no legendarios)
  * Shiny: 1 de cada 100 tiradas sale en su versión shiny.
  * Repetidos: se convierten en Pokémonedas (8 / 15 / 30 / 60 / 150 según
  * rareza; los shiny repetidos, el triple) y traen IVs nuevos: el jugador
@@ -45,7 +45,7 @@ G.Gacha = (() => {
   ];
 
   function inBanner(p, gen) {
-    return p.gen === gen && !!G.SPRITE_META[p.dex] && (!G.Evo || G.Evo.isRoot(p.dex));
+    return p.gen === gen && !p.leg && !!G.SPRITE_META[p.dex] && (!G.Evo || G.Evo.isRoot(p.dex));
   }
 
   /** Formas que realmente salen en el banner (iniciales, con sprite). */

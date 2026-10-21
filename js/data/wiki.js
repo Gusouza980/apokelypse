@@ -112,8 +112,8 @@ G.WIKI = {
     gacha: [
       { h: ['Tickets y tiradas', 'Tickets and pulls'],
         p: [
-          ['Hay 9 banners, uno por generación (Kanto a Paldea). Sólo salen las formas iniciales. Una tirada ×1 gasta 1 ticket; la ×10 gasta 10 tickets o 1 ticket ×10.',
-           'There are 9 banners, one per generation (Kanto to Paldea). Only first forms show up. A ×1 pull costs 1 ticket; ×10 costs 10 tickets or 1 ×10 ticket.'],
+          ['Hay 9 banners, uno por generación (Kanto a Paldea). Sólo salen las formas iniciales (los legendarios no están en el gacha). Una tirada ×1 gasta 1 ticket; la ×10 gasta 10 tickets o 1 ticket ×10.',
+           'There are 9 banners, one per generation (Kanto to Paldea). Only first forms show up (legendaries are not in the gacha). A ×1 pull costs 1 ticket; ×10 costs 10 tickets or 1 ×10 ticket.'],
           ['En Ajustes puedes quitar la animación: las cartas salen al momento.',
            'In Settings you can turn off the animation: the cards show up right away.']
         ] },
@@ -155,8 +155,8 @@ G.WIKI = {
         ] },
       { h: ['Grietas', 'Rifts'],
         p: [
-          ['De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12) y monedas.',
-           'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12) and coins.'],
+          ['De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12) y monedas, y tienes un 10 % de capturarlo (hasta 30 % con Cazador de grietas). Puede traer Poder Legendario u otra Trait.',
+           'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12) and coins, and you have a 10% chance to catch it (up to 30% with Rift hunter). It may bring Legendary Power or another Trait.'],
           ['Si perdéis o se acaba el tiempo, volvéis al mapa sin premio, con algo de vida. La partida sigue.',
            'If you lose or time runs out, you return to the map with no reward and some HP. The run goes on.']
         ] },
@@ -169,8 +169,8 @@ G.WIKI = {
         ] },
       { h: ['Ayudantes en la run', 'Run helpers'],
         p: [
-          ['Sólo en solitario: al derrotar un Pokémon (normal, jefe, legendario o shiny, no dorados ni ladrines) hay un 1 % de que quede aturdido. Acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola: 40 % de captura. Puedes llevar hasta 2; si ya tienes 2, eliges cuál sustituir.',
-           'Solo only: when you defeat a Pokémon (normal, boss, legendary or shiny — not golden or treasure imps) there is a 1% chance it stays stunned. Walk up and press C (or tap the prompt on mobile) to throw a Poké Ball: 40% catch rate. You can have up to 2; if you already have 2, you pick which one to replace.'],
+          ['Sólo en solitario: al derrotar un Pokémon salvaje o jefe (no legendarios de grieta, dorados ni ladrines) hay un 1 % de que quede aturdido. Acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola: 40 % de captura. Puedes llevar hasta 2; si ya tienes 2, eliges cuál sustituir.',
+           'Solo only: when you defeat a wild Pokémon or boss (not rift legendaries, golden enemies or treasure imps) there is a 1% chance it stays stunned. Walk up and press C (or tap the prompt on mobile) to throw a Poké Ball: 40% catch rate. You can have up to 2; if you already have 2, you pick which one to replace.'],
           ['El ayudante pelea a tu lado (sin vida propia), con movimientos y mejoras aleatorias de su especie según los huecos que hayas comprado para esa línea. Gana el 40 % de tu experiencia y, al subir de nivel, a veces mejora una habilidad al azar. Puede salir con Trait (30 %). Si es nuevo en tu colección, se desbloquea; si no, al acabar la run comparas IVs como en el gacha.',
            'The helper fights beside you (no HP of its own), with random moves and stat picks from its species based on the upgrade slots you bought for that line. It earns 40% of your XP and sometimes levels a random skill on level-up. It can roll a Trait (30%). If new to your collection it unlocks; otherwise at run end you compare IVs like the gacha.'],
           ['Sus ataques y potenciadores rinden al 15 % (100 de daño → 15; +10 % de defensa → +1,5 %). Si tú tienes el mismo potenciador activo, prevalece el tuyo. Entrenamiento de ayudantes (mejora de entrenador) suma +5 % por nivel, hasta 30 % con 3 niveles.',

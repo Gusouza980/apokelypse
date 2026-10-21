@@ -29,7 +29,7 @@ G.RunAllies = (() => {
 
   function eligible(e) {
     if (G.Coop && G.Coop.active) return false;
-    if (!e || e.remote || e.golden || e.judge) return false;
+    if (!e || e.remote || e.golden || e.judge || e.legend) return false;
     if (e.behavior === 'thief') return false;
     const dex = e.dex || (e.def && e.def.dex);
     if (!dex || !G.DEX_BY[dex] || !G.SPRITE_META[dex]) return false;
@@ -402,10 +402,13 @@ G.RunAllies = (() => {
 
   function flushPending() { pending = []; }
 
+  /** Captura de legendario en grieta (misma cola de IVs que ayudantes). */
+  function registerCapture(meta) { applyMeta(meta); }
+
   return {
     reset, tryStun, release, update, combatTick, registerTouchButtons,
     drawPrompt, drawCine, startCapture, confirmCapture, nearestCapturable,
-    onPlayerXp, levelRandomSkill, placeWith, drawables, pendingCaptures, caughtSummary, flushPending,
+    onPlayerXp, levelRandomSkill, placeWith, drawables, pendingCaptures, caughtSummary, flushPending, registerCapture,
     get allies() { return allies; },
     get busy() { return !!(cine || replaceQueue); },
     set DEBUG(v) { DEBUG_STUN = v; }

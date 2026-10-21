@@ -24,6 +24,8 @@ G.Rift = (() => {
   // Desde 2 min antes de la Sentencia de Arceus (minuto 30) ya no se abren.
   const CHECK = 30, CHANCE = 0.2, TTL = 45;
   const ARENA_R = 11, ARENA_TIME = 120, FROM = 75;
+  const LEG_CAPTURE = 0.10;
+  let debugForceCapture = false;
   let rift = null;          // { x, y, ttl, t }
   let arena = null;         // { tx, ty, r, dex, shiny, x, y, back, biome, t, phase, endT, bossId }
   let checkT = CHECK, asked = false, downT = 0, misses = 0;
@@ -275,15 +277,69 @@ G.Rift = (() => {
     if (arena.endT <= 0) finish();
   }
 
+  function captureRate() {
+    const tr = G.Trainer && G.Trainer.current ? G.Trainer.current() : {};
+    return Math.min(0.30, LEG_CAPTURE + (tr.legCapture || 0));
+  }
+
+  /** @returns {{ captured: boolean, dex?, name?, isNewMon?, traitId?, traitDup?, iv? }|null} */
+  function tryCapture(save, dex, opts = {}) {
+    if (!save || !G.DEX_BY[dex] || !G.DEX_BY[dex].leg) return null;
+    const root = G.Evo ? G.Evo.rootOf(+dex) : +dex;
+    const mon = G.DEX_BY[root] || G.DEX_BY[dex];
+    const name = mon.name;
+    const ok = !!opts.guaranteed || debugForceCapture || Math.random() < captureRate();
+    if (!ok) return { captured: false, dex: root, name };
+    const from = opts.from || 'rift';
+    const iv = G.IVs ? G.IVs.roll() : null;
+    const isNewMon = !save.owned[root];
+    if (opts.shiny && G.Sprites && G.Sprites.hasShiny(root) && !save.shiny[root]) {
+      save.shiny = save.shiny || {};
+      save.shiny[root] = { at: Date.now(), from };
+    }
+    if (isNewMon) {
+      save.owned[root] = { at: Date.now(), from, iv: iv || (G.IVs ? G.IVs.neutral() : { hp: 14, atk: 14, spd: 14 }) };
+    }
+    let traitId = null, traitDup = false;
+    if (G.Traits) {
+      const rolled = G.Traits.rollOnLegendary(save, root);
+      if (rolled) {
+        traitId = rolled.id;
+        traitDup = !G.Traits.grant(save, root, traitId);
+      }
+    }
+    if (G.DB && G.DB.commit) G.DB.commit(true);
+    const meta = { dex: root, root, iv, traitId, traitDup, isNewMon, name };
+    if (G.RunAllies) G.RunAllies.registerCapture(meta);
+    return Object.assign({ captured: true }, meta);
+  }
+
+  function shouldRollCapture(a) {
+    const pl = G.Game.player;
+    if (!pl || !G.DB || !G.DB.save) return false;
+    if (a.exclusive && pl.uid !== a.uid) return false;
+    return true;
+  }
+
   function won() {
     if (!arena || arena.phase !== 'fight') return;
+    const a = arena;
     arena.phase = 'won'; arena.endT = 5;
-    G.Progress.event('rift', { type: arena.type });
+    G.Progress.event('rift', { type: a.type });
     G.Pickups.pullAll();
-    G.Spawner.say('¡Has vencido a ' + G.DEX_BY[arena.dex].name + '! Recoge el premio…', 3.4, true);
+    const monName = G.DEX_BY[a.dex].name;
+    let say = '¡Has vencido a ' + monName + '! Recoge el premio…';
+    if (shouldRollCapture(a)) {
+      const cap = tryCapture(G.DB.save, a.dex, { from: 'rift', shiny: a.shiny });
+      if (cap && cap.captured) {
+        say = '¡Has capturado a ' + cap.name + '!';
+        if (cap.traitId && !cap.traitDup && G.Traits) say += ' · ' + G.Traits.name(cap.traitId);
+      } else if (cap && !cap.captured) say = '¡Has vencido a ' + monName + '! · ' + monName + ' ha escapado…';
+    }
+    G.Spawner.say(say, 3.8, true);
     G.Audio.sfx('legend');
     const pl = G.Game.player;
-    if (pl && (!arena.uid || arena.uid === pl.uid)) {
+    if (pl && (!a.uid || a.uid === pl.uid)) {
       G.FX.ring(pl.x, pl.y, 8, 90, '#c9a6ff', 0.7, 5);
     }
   }
@@ -389,6 +445,8 @@ G.Rift = (() => {
     debugArena(type) { start(type); },
     debugPvpArena() { startPvpArena(); },
     /** Para vídeos: la próxima grieta en la que entres será de este tipo. */
-    debugNextType(type) { nextType = type; }
+    debugNextType(type) { nextType = type; },
+    tryCapture, captureRate, LEG_CAPTURE,
+    debugForceCapture(v) { debugForceCapture = !!v; }
   };
 })();

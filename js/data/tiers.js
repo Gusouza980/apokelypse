@@ -154,9 +154,10 @@ G.Tiers = (() => {
       unlockedName = LIST[next].name;
     }
     let arceus = false;
-    if (run.id === 2 && s.owned && !s.owned[493]) {
-      G.DB.grant(493, 'hard');
-      arceus = true;
+    if (run.id === 2 && G.Rift && G.Rift.tryCapture) {
+      const firstHard = (s.diff | 0) < 3;
+      const cap = G.Rift.tryCapture(s, 493, { from: 'hard', guaranteed: firstHard, shiny: false });
+      if (cap && cap.captured) arceus = true;
     }
     let cap = 60, capRaised = false;
     if (G.Upgrades && G.Upgrades.recordWin) {
