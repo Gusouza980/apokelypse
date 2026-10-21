@@ -584,11 +584,10 @@ G.MenuUI = (() => {
   function fillUpgMon() {
     const s = G.DB.save;
     const sel = $('upg-mon');
-    const cap = G.Upgrades.CAP;
     const lv = d => G.Upgrades.spent(s.pupg[d] || {});
     const mons = Object.keys(s.owned).map(Number).filter(d => G.DEX_BY[d] && (!G.Evo || G.Evo.isRoot(d)))
       .sort((a, b) => (b === s.partner) - (a === s.partner) || lv(b) - lv(a) || a - b);
-    sel.innerHTML = mons.map(d => `<option value="${d}">${G.DEX_BY[d].name}${d === s.partner ? ' (compañero)' : ''} · ${lv(d)}/${cap}</option>`).join('');
+    sel.innerHTML = mons.map(d => `<option value="${d}">${G.DEX_BY[d].name}${d === s.partner ? ' (compañero)' : ''} · ${lv(d)}/${G.Upgrades.capOf(d)}</option>`).join('');
     sel.value = upgDex;
     sel.disabled = inRespecEdit();
   }
@@ -638,7 +637,7 @@ G.MenuUI = (() => {
     G.UI.sprite($('upg-stage'), upgDex, { lively: true, scale: 2, hero: true, shiny });
     $('upg-stage').style.setProperty('--stage-c', shiny ? '#9ae6ff' : G.U.TYPE_COLOR[mon.types[0]]);
     const spent = G.Upgrades.spent(levels);
-    const cap = G.Upgrades.CAP;
+    const cap = G.Upgrades.capOf(upgDex);
     const capped = spent >= cap;
     const editing = inRespecEdit();
     const pts = $('upg-points');
@@ -646,6 +645,13 @@ G.MenuUI = (() => {
       pts.textContent = editing && hasRespecPending()
         ? 'Puntos: ' + spent + ' / ' + cap + ' (borrador)'
         : 'Puntos: ' + spent + ' / ' + cap;
+    }
+    const hint = $('upg-cap-hint');
+    if (hint) {
+      hint.textContent = cap >= 100 ? 'Tope máximo (venciste Difícil).'
+        : cap >= 85 ? 'Vence Difícil para subir el tope a 100.'
+        : cap >= 70 ? 'Vence Normal para subir el tope a 85.'
+        : 'Vence Fácil para subir el tope a 70.';
     }
     fillUpgMon();
     updateRespecChrome(spent);
@@ -675,7 +681,7 @@ G.MenuUI = (() => {
       el.querySelector('[data-buy]').onclick = () => {
         if (inRespecEdit()) return;
         const sv = G.DB.save, lv = G.DB.upgradesOf(upgDex), now = lv[u.id] || 0;
-        if (now >= u.max || G.Upgrades.spent(lv) >= G.Upgrades.CAP) { renderUpgrades(); return; }
+        if (now >= u.max || G.Upgrades.spent(lv) >= G.Upgrades.capOf(upgDex)) { renderUpgrades(); return; }
         const price = G.Upgrades.cost(u.id, now);
         if (sv.coins < price) { renderUpgrades(); return; }
         sv.coins -= price;

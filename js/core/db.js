@@ -86,6 +86,7 @@ G.DB = (() => {
       pstart: {},             // dex -> movimiento inicial elegido (Mejoras → Movimiento inicial)
       pupgGen: {},            // dex -> n: generación del redistribuir (el mayor gana el saco entero)
       prespec: {},            // dex -> true: ya usó el redistribuir gratis de ese Pokémon
+      pdiff: {},              // dex raíz -> 0|1|2: mayor dificultad vencida (Fácil/Normal/Difícil)
       ptraitOwn: {},          // dex raíz -> { id de Trait: true }
       ptraitSel: {},          // dex raíz -> [id|null, …] huecos equipados
       pmastery: {},           // dex raíz -> { kills, done } medalla de maestría
@@ -206,6 +207,12 @@ G.DB = (() => {
       const a = bag[r] || { kills: 0, done: 0 }, b = bag[d] || { kills: 0, done: 0 };
       bag[r] = { kills: Math.max(a.kills | 0, b.kills | 0), done: a.done || b.done || 0 };
     });
+    fold(s.pdiff, (bag, r, d) => {
+      const a = bag[r] == null || bag[r] === '' ? -1 : bag[r] | 0;
+      const b = bag[d] == null || bag[d] === '' ? -1 : bag[d] | 0;
+      const v = Math.max(a, b);
+      if (v >= 0) bag[r] = v > 2 ? 2 : v;
+    });
   }
 
   /**
@@ -272,6 +279,14 @@ G.DB = (() => {
         else delete s.pupgGen[d];
       }
     } else s.pupgGen = {};
+    if (s.pdiff && typeof s.pdiff === 'object') {
+      for (const d of Object.keys(s.pdiff)) {
+        if (G.DEX_BY && !G.DEX_BY[d]) { delete s.pdiff[d]; continue; }
+        const n = Math.floor(+s.pdiff[d]);
+        if (!Number.isFinite(n) || n < 0 || n > 2) delete s.pdiff[d];
+        else s.pdiff[d] = n;
+      }
+    } else s.pdiff = {};
     if (G.Upgrades) for (const d of Object.keys(s.pupg || {})) {
       const u = s.pupg[d];
       if (!u || typeof u !== 'object') { delete s.pupg[d]; continue; }
@@ -529,6 +544,13 @@ G.DB = (() => {
     for (const d in older.pstart || {}) if (!(d in r.pstart)) r.pstart[d] = older.pstart[d];
     r.prespec = r.prespec || {};
     for (const d in older.prespec || {}) if (older.prespec[d]) r.prespec[d] = true;
+    r.pdiff = r.pdiff && typeof r.pdiff === 'object' ? r.pdiff : {};
+    for (const d in older.pdiff || {}) {
+      const a = r.pdiff[d] == null || r.pdiff[d] === '' ? -1 : r.pdiff[d] | 0;
+      const b = older.pdiff[d] == null || older.pdiff[d] === '' ? -1 : older.pdiff[d] | 0;
+      const v = Math.max(a, b);
+      if (v >= 0) r.pdiff[d] = v > 2 ? 2 : v;
+    }
     const newT = !!newer.tupgRefund, oldT = !!older.tupgRefund;
     r.tupgRefund = newT || oldT;
     const maxTupg = (a, b) => {

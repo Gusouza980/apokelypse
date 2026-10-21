@@ -495,6 +495,7 @@ G.RunUI = (() => {
     if (r.won && r.winInfo) {
       if (r.winInfo.arceus) winBits.push('¡Has conseguido a Arceus!');
       if (r.winInfo.unlocked) winBits.push(r.winInfo.unlocked + ' desbloqueado.');
+      if (r.winInfo.capRaised) winBits.push('Tope de mejoras: ' + r.winInfo.cap);
     }
     const winLine = winBits.length
       ? `<div style="grid-column:1/-1;text-align:center" class="gold">${winBits.join(' · ')}</div>` : '';

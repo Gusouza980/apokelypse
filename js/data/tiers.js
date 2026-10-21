@@ -145,7 +145,7 @@ G.Tiers = (() => {
   }
 
   function onWin() {
-    if (!run || run.pvp || run.id < 0) return { unlocked: null, arceus: false };
+    if (!run || run.pvp || run.id < 0) return { unlocked: null, arceus: false, cap: 60, capRaised: false };
     const s = save();
     const next = run.id + 1;
     let unlockedName = null;
@@ -158,7 +158,13 @@ G.Tiers = (() => {
       G.DB.grant(493, 'hard');
       arceus = true;
     }
-    return { unlocked: unlockedName, arceus };
+    let cap = 60, capRaised = false;
+    if (G.Upgrades && G.Upgrades.recordWin) {
+      const rec = G.Upgrades.recordWin(s.partner, run.id);
+      cap = rec.cap;
+      capRaised = !!rec.raised;
+    }
+    return { unlocked: unlockedName, arceus, cap, capRaised };
   }
 
   return {

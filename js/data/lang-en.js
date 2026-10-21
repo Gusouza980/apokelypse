@@ -186,6 +186,12 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '+0.2 vida/s': '+0.2 HP/s', '+12% recogida': '+12% pickup', '+8% Pokémonedas': '+8% PokéCoins', '+5% experiencia': '+5% experience',
   'Empiezas con 2 movimientos': 'Start with 2 moves', 'Máx.': 'Max.', 'Tope': 'Cap',
   'Puntos: {x} / {x}': 'Points: {x} / {x}',
+  'Puntos: {x} / {x} (borrador)': 'Points: {x} / {x} (draft)',
+  'Vence Fácil para subir el tope a 70.': 'Beat Easy to raise the cap to 70.',
+  'Vence Normal para subir el tope a 85.': 'Beat Normal to raise the cap to 85.',
+  'Vence Difícil para subir el tope a 100.': 'Beat Hard to raise the cap to 100.',
+  'Tope máximo (venciste Difícil).': 'Max cap (you beat Hard).',
+  'Tope de mejoras: {x}': 'Upgrade cap: {x}',
   'Redistribuir': 'Redistribute',
   '¿Redistribuir todas las mejoras de {x}? Recuperas el 50 % de las Pokémonedas gastadas (+{x}).':
     'Redistribute all of {x}’s upgrades? You get back 50% of the PokéCoins spent (+{x}).',

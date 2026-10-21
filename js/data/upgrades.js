@@ -29,6 +29,49 @@ G.Upgrades = (() => {
   for (const u of LIST) BY[u.id] = u;
   const CAP = 60;
 
+  function rootDex(dex) {
+    const n = +dex;
+    return (G.Evo && Number.isFinite(n)) ? G.Evo.rootOf(n) : n;
+  }
+
+  /** Mayor dificultad vencida con este Pokémon: −1 ninguna, 0 Fácil, 1 Normal, 2 Difícil. */
+  function beatenOf(dex) {
+    const s = G.DB && G.DB.save;
+    if (!s || !s.pdiff || dex == null || dex === '') return -1;
+    const d = rootDex(dex);
+    if (!Number.isFinite(+d)) return -1;
+    const raw = s.pdiff[d];
+    if (raw == null || raw === '') return -1;
+    const n = Math.floor(+raw);
+    if (!Number.isFinite(n) || n < 0) return -1;
+    return n > 2 ? 2 : n;
+  }
+
+  /** Tope de puntos de mejoras: 60 / 70 / 85 / 100 según lo que haya vencido. */
+  function capOf(dex) {
+    const b = beatenOf(dex);
+    if (b >= 2) return 100;
+    if (b >= 1) return 85;
+    if (b >= 0) return 70;
+    return CAP;
+  }
+
+  /** Anota una victoria Fácil/Normal/Difícil. PvP y Endless no cuentan. */
+  function recordWin(dex, tierId) {
+    const before = capOf(dex);
+    const id = tierId | 0;
+    if (id < 0 || id > 2 || dex == null || dex === '') return { raised: false, cap: before };
+    const s = G.DB && G.DB.save;
+    if (!s) return { raised: false, cap: before };
+    const d = rootDex(dex);
+    if (!Number.isFinite(+d)) return { raised: false, cap: before };
+    s.pdiff = s.pdiff || {};
+    const prev = beatenOf(d);
+    s.pdiff[d] = Math.max(prev, id);
+    const cap = capOf(d);
+    return { raised: cap > before, cap };
+  }
+
   function cost(id, lvl) {
     const u = BY[id];
     return Math.round(u.base * Math.pow(u.grow, lvl) / 10) * 10;
@@ -94,5 +137,5 @@ G.Upgrades = (() => {
     };
   }
 
-  return { LIST, BY, CAP, cost, spent, invested, refundForLevel, refundInvested, perks };
+  return { LIST, BY, CAP, capOf, beatenOf, recordWin, cost, spent, invested, refundForLevel, refundInvested, perks };
 })();

@@ -71,8 +71,8 @@ G.WIKI = {
     perks: [
       { h: ['Dos sitios distintos', 'Two different places'],
         p: [
-          ['Las mejoras del Pokémon se compran en Mejoras y sólo cuentan cuando juegas con ese Pokémon. Hay un tope de 60 puntos. Puedes redistribuir todo o quitar niveles de una en una: recuperas el 50 % de las Pokémonedas de ese nivel, sin tasas.',
-           'Pokémon upgrades are bought in Upgrades and only count when you play with that Pokémon. There is a cap of 60 points. You can redistribute all points or remove levels one at a time: you get back 50% of the PokéCoins for that level, with no fees.'],
+          ['Las mejoras del Pokémon se compran en Mejoras y sólo cuentan cuando juegas con ese Pokémon. El tope de puntos sube al ganar dificultades con él: 60 de base, 70 al vencer Fácil, 85 al vencer Normal y 100 al vencer Difícil. Puedes redistribuir todo o quitar niveles de una en una: recuperas el 50 % de las Pokémonedas de ese nivel, sin tasas.',
+           'Pokémon upgrades are bought in Upgrades and only count when you play with that Pokémon. The point cap rises when you beat difficulties with it: 60 by default, 70 after Easy, 85 after Normal and 100 after Hard. You can redistribute all points or remove levels one at a time: you get back 50% of the PokéCoins for that level, with no fees.'],
           ['Las de entrenador valen en todas las partidas, con cualquier compañero. Se compran en la pestaña Entrenador. En PvP no cuentan: todos juegan como si no tuvieran ninguna. En grupo, los baúles del mapa usan la suerte de baúles del anfitrión para que todos vean los mismos.',
            'Trainer upgrades apply in every run, with any partner. You buy them on the Trainer tab. In PvP they do not apply: everyone plays as if they had none. In a group, map chests use the host’s chest luck so everyone sees the same ones.']
         ] },

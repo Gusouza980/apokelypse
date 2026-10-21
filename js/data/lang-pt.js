@@ -351,6 +351,12 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Máx.': 'Máx.',
   'Tope': 'Limite',
   'Puntos: {x} / {x}': 'Pontos: {x} / {x}',
+  'Puntos: {x} / {x} (borrador)': 'Pontos: {x} / {x} (rascunho)',
+  'Vence Fácil para subir el tope a 70.': 'Vença Fácil para subir o teto a 70.',
+  'Vence Normal para subir el tope a 85.': 'Vença Normal para subir o teto a 85.',
+  'Vence Difícil para subir el tope a 100.': 'Vença Difícil para subir o teto a 100.',
+  'Tope máximo (venciste Difícil).': 'Teto máximo (você venceu Difícil).',
+  'Tope de mejoras: {x}': 'Teto de melhorias: {x}',
   'Redistribuir': 'Redistribuir',
   '¿Redistribuir todas las mejoras de {x}? Recuperas el 50 % de las Pokémonedas gastadas (+{x}).':
     'Redistribuir todas as melhorias de {x}? Você recupera 50% das Pokémoedas gastas (+{x}).',
@@ -1602,6 +1608,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'La tabla es la de los juegos, pero más suave: un ×2 vale ×1,6, un ×0,5 vale ×0,6 y una inmunidad vale ×0,3. Con dos tipos se multiplican, con tope entre ×0,3 y ×2,4. Cuenta en los dos sentidos: tus golpes y los de ellos.': 'A tabela é a dos jogos, mas mais suave: um ×2 vale ×1,6, um ×0,5 vale ×0,6 e uma imunidade vale ×0,3. Com dois tipos se multiplicam, com teto entre ×0,3 e ×2,4. Vale nos dois sentidos: seus golpes e os deles.',
   'Dos sitios distintos': 'Dois lugares diferentes',
   'Las mejoras del Pokémon se compran en Mejoras y sólo cuentan cuando juegas con ese Pokémon. Hay un tope de 60 puntos. Puedes redistribuir todo o quitar niveles de una en una: recuperas el 50 % de las Pokémonedas de ese nivel, sin tasas.': 'As melhorias do Pokémon se compram em Melhorias e só valem quando você joga com aquele Pokémon. Há um teto de 60 pontos. Você pode redistribuir tudo ou remover níveis um a um: recupera 50% das Pokémoedas daquele nível, sem taxas.',
+  'Las mejoras del Pokémon se compran en Mejoras y sólo cuentan cuando juegas con ese Pokémon. El tope de puntos sube al ganar dificultades con él: 60 de base, 70 al vencer Fácil, 85 al vencer Normal y 100 al vencer Difícil. Puedes redistribuir todo o quitar niveles de una en una: recuperas el 50 % de las Pokémonedas de ese nivel, sin tasas.': 'As melhorias do Pokémon se compram em Melhorias e só valem quando você joga com aquele Pokémon. O teto de pontos sobe ao vencer dificuldades com ele: 60 de base, 70 ao vencer Fácil, 85 ao vencer Normal e 100 ao vencer Difícil. Você pode redistribuir tudo ou remover níveis um a um: recupera 50% das Pokémoedas daquele nível, sem taxas.',
   'Las de entrenador valen en todas las partidas, con cualquier compañero. Se compran en la pestaña Entrenador. En PvP no cuentan: todos juegan como si no tuvieran ninguna. En grupo, los baúles del mapa usan la suerte de baúles del anfitrión para que todos vean los mismos.': 'As de treinador valem em todas as runs, com qualquer parceiro. Compram-se na aba Treinador. No PvP não valem: todos jogam como se não tivessem nenhuma. Em grupo, os baús do mapa usam a sorte de baús do anfitrião para todo mundo ver os mesmos.',
   'Mejoras del Pokémon': 'Melhorias do Pokémon',
   'Mejoras de entrenador': 'Melhorias de treinador',
@@ -1885,6 +1892,13 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Cada tipo tem 2 potencializadores próprios. Work Up, Defense Curl e Wish qualquer um pode aprender. Swords Dance fica no Normal, Nasty Plot passa a Sombrio, e Agility e Harden saem da pool comum.',
 
   /* Novedades (changelog.js) — líneas aún no en lang-updates */
+  'Redistribuir mejoras': 'Redistribuir melhorias',
+  'Redistribuir entra en modo edición: quitas niveles con −, ves el reembolso acumulado (50 %) y confirmas con Aplicar. Mientras editas no puedes comprar mejoras; Cancelar o salir pregunta si descartas el borrador.':
+    'Redistribuir entra no modo edição: você remove níveis com −, vê o reembolso acumulado (50 %) e confirma com Aplicar. Enquanto edita não dá para comprar melhorias; Cancelar ou sair pergunta se descarta o rascunho.',
+  'El tope de mejoras de cada Pokémon sube al ganar dificultades con él: 60 de base, 70 al vencer Fácil, 85 al vencer Normal y 100 al vencer Difícil. Si ya tenía más puntos, se quedan.':
+    'O teto de melhorias de cada Pokémon sobe ao vencer dificuldades com ele: 60 de base, 70 ao vencer Fácil, 85 ao vencer Normal e 100 ao vencer Difícil. Se já tinha mais pontos, eles ficam.',
+  'Al quitar puntos y volver a gastarlos, a veces el nivel quitado reaparecía tras salir de Mejoras: ahora los cambios se aplican de una vez y se sincronizan bien con la nube.':
+    'Ao tirar pontos e gastá-los de novo, às vezes o nível removido voltava ao sair de Melhorias: agora as mudanças são aplicadas de uma vez e sincronizam bem com a nuvem.',
   'Potenciadores y cartas de nivel': 'Potencializadores e cartas de nível',
   'En Ajustes → Gráficos puedes elegir la opacidad de tus ataques y los de tus ayudantes y compañeros en cooperativo (0 % ocultos, 100 % visibles). No afecta a los enemigos.':
     'Em Configurações → Gráficos você pode escolher a opacidade dos seus ataques e dos de ajudantes e companheiros no cooperativo (0 % ocultos, 100 % visíveis). Não afeta inimigos.',
