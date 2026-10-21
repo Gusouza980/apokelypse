@@ -136,6 +136,7 @@ G.DB = (() => {
     sanitize(s);
     refundTrainer(s);
     migrateEvoRoots(s);
+    if (G.ShinyFamily) G.ShinyFamily.backfillSave(s);
     fillIvs(s);
     s.v = VERSION;
     return s;
@@ -203,13 +204,7 @@ G.DB = (() => {
     if (s.partner && !s.owned[s.partner] && G.DEX_BY[s.partner]) {
       s.owned[s.partner] = { at: Date.now(), from: 'evo' };
     }
-    // Si jugabas la forma final shiny, la cría también cuenta como shiny.
-    if (s.partner && s.partnerShiny && s.shiny) {
-      const fam = G.Evo.family(s.partner);
-      if (fam.some(d => s.shiny[d]) && !s.shiny[s.partner]) {
-        s.shiny[s.partner] = { at: Date.now(), from: 'evo' };
-      }
-    }
+    // Shiny en toda la línea: G.ShinyFamily.backfillSave (migrate).
     const fold = (bag, merge) => {
       if (!bag || typeof bag !== 'object') return;
       const seen = {};
@@ -1314,12 +1309,15 @@ G.DB = (() => {
     return save.tupg;
   }
 
-  /** Da la versión shiny (y la normal, si no la tenía). Devuelve true si es nueva. */
+  /** Da la versión shiny (y la normal, si no la tenía). Propaga a toda la línea. Devuelve true si alguna forma nueva. */
   function grantShiny(dex, from) {
     grant(dex, from);
-    if (save.shiny[dex]) return false;
-    save.shiny[dex] = { at: Date.now(), from };
-    return true;
+    save.shiny = save.shiny || {};
+    return G.ShinyFamily ? G.ShinyFamily.grantLine(save, dex, from) : (() => {
+      if (save.shiny[dex]) return false;
+      save.shiny[dex] = { at: Date.now(), from };
+      return true;
+    })();
   }
 
   return {

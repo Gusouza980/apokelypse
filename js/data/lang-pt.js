@@ -443,6 +443,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '¡Un {x} shiny anda cerca!': 'Um {x} shiny está por perto!',
   '¡Marea de Pokémon!': 'Enxame de Pokémon!',
   '¡Has conseguido a {x} shiny!': 'Você conseguiu um {x} shiny!',
+  'Al conseguir un shiny de una forma evolucionada, también se desbloquea el shiny del resto de formas de esa misma línea (incluidas las previas).': 'Ao conseguir um shiny de uma forma evoluída, o shiny das outras formas da mesma linha também é desbloqueado (incluindo as anteriores).',
   '¡Otro {x} shiny! (+300 monedas)': 'Outro {x} shiny! (+300 moedas)',
   '¡{x} te esperaba en la grieta!': '{x} estava esperando na fenda!',
   '¡{x} shiny te esperaba en la grieta!': 'Um {x} shiny estava esperando na fenda!',

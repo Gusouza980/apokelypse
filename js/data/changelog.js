@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-21', title: ['Shiny en toda la línea', 'Shiny across the evolution line'], fix: [
+    ['Al conseguir un shiny de una forma evolucionada, también se desbloquea el shiny del resto de formas de esa misma línea (incluidas las previas).',
+     'When you obtain a shiny of an evolved form, shiny is also unlocked for every other form in that same evolution line (including prior stages).']
+  ] },
   { d: '2026-10-21', title: ['Ayudantes y captura de legendarios', 'Helpers and legendary capture'], new: [
     ['Al pasar el cursor por un ataque, un potenciador o una mejora de un ayudante, ves su nombre y qué hace.',
      'Hovering an attack, a buff or an upgrade on a helper\'s card shows its name and what it does.'],

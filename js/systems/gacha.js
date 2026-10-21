@@ -83,6 +83,11 @@ G.Gacha = (() => {
       .sort((a, b) => b.bst - a.bst).slice(0, 3).map(p => p.dex);
   }
 
+  function lineHasShiny(save, dex) {
+    if (!G.ShinyFamily) return !!(save.shiny && save.shiny[dex]);
+    return G.ShinyFamily.family(dex).some(d => save.shiny && (save.shiny[d] || save.shiny[String(d)]));
+  }
+
   /**
    * Hace `n` tiradas en el banner `gen` sobre el guardado `save` (lo modifica).
    * Devuelve null si no hay monedas, o la lista de resultados:
@@ -111,8 +116,8 @@ G.Gacha = (() => {
       let shiny = G.Sprites.hasShiny(mon.dex) && (forceShiny > 0 ? (forceShiny--, true) : Math.random() < SHINY_RATE);
       // Los shiny no se repiten: si ya tienes ese, sale otro de la misma rareza
       // cuyo shiny te falte; si los tienes todos, sale normal.
-      if (shiny && save.shiny[mon.dex]) {
-        const missing = list.filter(p => G.Sprites.hasShiny(p.dex) && !save.shiny[p.dex]);
+      if (shiny && lineHasShiny(save, mon.dex)) {
+        const missing = list.filter(p => G.Sprites.hasShiny(p.dex) && !lineHasShiny(save, p.dex));
         if (missing.length) mon = G.U.pick(missing);
         else shiny = false;
       }
@@ -121,9 +126,12 @@ G.Gacha = (() => {
       const iv = G.IVs ? G.IVs.roll() : { hp: 14, atk: 14, spd: 14 };
       const isNewMon = !save.owned[mon.dex];
       if (shiny) {
-        isNew = !save.shiny[mon.dex];
-        if (isNew) save.shiny[mon.dex] = { at: Date.now(), from: 'gacha' };
-        else refund = REFUND[rarity] * 3;
+        if (G.ShinyFamily) isNew = G.ShinyFamily.grantLine(save, mon.dex, 'gacha');
+        else {
+          isNew = !save.shiny[mon.dex];
+          if (isNew) save.shiny[mon.dex] = { at: Date.now(), from: 'gacha' };
+        }
+        if (!isNew) refund = REFUND[rarity] * 3;
         if (isNewMon) save.owned[mon.dex] = { at: Date.now(), from: 'gacha', iv };
       } else {
         isNew = isNewMon;
