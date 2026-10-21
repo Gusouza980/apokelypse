@@ -6,11 +6,13 @@
  * Por padrão anuncia só itens novos desde o commit anterior (deste deploy), não o bloco
  * inteiro do dia no changelog.
  *
- *   node tools/discord_patch_notes.js
- *   node tools/discord_patch_notes.js --dry-run
- *   node tools/discord_patch_notes.js --since-commit <hash>
- *   node tools/discord_patch_notes.js --full-entry
- *   node tools/discord_patch_notes.js --date 2026-10-20 --full-entry
+ *   node tools/discord_patch_notes.js --title "Texto curto em PT-BR"
+ *   node tools/discord_patch_notes.js --dry-run --title "Texto curto em PT-BR"
+ *   node tools/discord_patch_notes.js --since-commit <hash> --title "..."
+ *   node tools/discord_patch_notes.js --full-entry --title "..."
+ *   node tools/discord_patch_notes.js --date 2026-10-20 --full-entry --title "..."
+ *
+ * Título do embed: obrigatório (--title ou env DISCORD_PATCH_TITLE). Nunca se infere do changelog.
  *
  * Webhook: env DISCORD_PATCH_WEBHOOK ou o padrão do repo (canal de releases).
  * URL do jogo: env DISCORD_GAME_URL ou o fork EasyPanel (padrão no script).
@@ -46,6 +48,10 @@ const dateArg = (() => {
 const sinceCommitArg = (() => {
   const i = args.indexOf('--since-commit');
   return i >= 0 && args[i + 1] ? args[i + 1] : null;
+})();
+const titleArg = (() => {
+  const i = args.indexOf('--title');
+  return i >= 0 && args[i + 1] ? args[i + 1].trim() : (process.env.DISCORD_PATCH_TITLE || '').trim() || null;
 })();
 
 function evalChangelogSource(src) {
@@ -212,12 +218,46 @@ function lineText(pair) {
   const es = Array.isArray(pair) ? String(pair[0] || '').trim() : String(pair).trim();
   if (!es) return Array.isArray(pair) ? String(pair[1] || '').trim() : '';
   if (!translatePt) translatePt = loadPtTranslator();
-  return translatePt(es);
+  const pt = translatePt(es);
+  if (es.length >= 32 && pt === es) {
+    throw new Error(
+      'Discord PT-BR: falta tradução de frase inteira em js/data/lang-pt.js (ou lang-updates.js):\n' + es
+    );
+  }
+  return pt;
+}
+
+/** Bloqueia embed com espanhol visível (tradução por fragmentos). */
+function assertPayloadPtBr(payload) {
+  const spanishRe =
+    /\b(en una grieta|ya no salen|legendarios ya|tienes un|la mejora de entrenador|los legendarios que|primera vez que completas|probabilidad que en)\b/i;
+  const chunks = [];
+  for (const embed of payload.embeds || []) {
+    chunks.push(embed.title, embed.description);
+    for (const f of embed.fields || []) chunks.push(f.name, f.value);
+  }
+  for (const text of chunks) {
+    if (!text) continue;
+    if (spanishRe.test(text)) {
+      throw new Error(
+        'Discord PT-BR: o payload ainda contém espanhol. Adicione traduções completas em lang-pt.js e rode --dry-run de novo.\nTrecho: ' +
+          String(text).slice(0, 200)
+      );
+    }
+  }
 }
 
 function bullets(items) {
   if (!items || !items.length) return '';
   return items.map((p) => `• ${lineText(p)}`).join('\n');
+}
+
+/** Changelog `d` é YYYY-MM-DD; exibição no Discord em dd/mm/YYYY (PT-BR). */
+function formatDateBr(isoDay) {
+  const s = String(isoDay || '').trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return s;
+  return `${m[3]}/${m[2]}/${m[1]}`;
 }
 
 /** Discord field value max 1024; divide em vários fields se preciso. */
@@ -258,14 +298,12 @@ function sectionFields(kind, items) {
   return out;
 }
 
-function buildPayload(entry, version) {
+function buildPayload(entry, version, titleShort) {
   if (!translatePt) translatePt = loadPtTranslator();
-  const titleEs = entry.title && entry.title[0] ? entry.title[0] : 'Atualização';
-  const titlePt = translatePt(titleEs);
   const shortV = (version.v || 'dev').slice(0, 8);
-  const embedTitle = `Apokelypse · ${titlePt}`;
+  const embedTitle = `Apokelypse · ${titleShort}`;
   const description = [
-    `**Versão** \`${shortV}\` · **Data** ${entry.d}`,
+    `**Versão** \`${shortV}\` · **Data** ${formatDateBr(entry.d)}`,
     '',
     'Já disponível em produção. Abre o jogo para ver tudo no menu **Novidades**.',
     `[Jogar agora](${GAME_URL})`,
@@ -337,12 +375,21 @@ function main() {
     return;
   }
 
-  const payload = buildPayload(entry, version);
+  if (!titleArg) {
+    console.error(
+      'Erro: informe o título do embed em português: --title "Texto curto" (ou env DISCORD_PATCH_TITLE). ' +
+        'O título não é inferido do changelog — o dono do projeto define a cada deploy.'
+    );
+    process.exit(1);
+  }
+
+  const payload = buildPayload(entry, version, titleArg);
+  assertPayloadPtBr(payload);
 
   if (dryRun) {
     console.log(JSON.stringify(payload, null, 2));
     const mode = since ? `deploy-only desde ${since.slice(0, 7)}` : 'entrada completa';
-    console.error(`ok: dry-run (${entry.d}, ${entry.title && entry.title[0]}, ${mode})`);
+    console.error(`ok: dry-run (${entry.d}, título "${titleArg}", ${mode})`);
     return;
   }
 

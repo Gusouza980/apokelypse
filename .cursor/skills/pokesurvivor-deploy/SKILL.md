@@ -13,7 +13,7 @@ Fluxo obrigatório quando o usuário pedir **deploy** (ou equivalente: publicar,
 ## Pré-requisitos
 
 - Trabalhar na **raiz** do repo (`pokesurvivor`).
-- Seguir `CLAUDE.md`: editar só `dev.html` (nunca `index.html` à mão); changelog de jogo em `js/data/changelog.js` se houver mudanças de produto.
+- Seguir `CLAUDE.md`: editar só `dev.html` (nunca `index.html` à mão); changelog de jogo em `js/data/changelog.js` **e** tradução PT-BR de frase inteira em `js/data/lang-pt.js` na mesma alteração.
 - **Não** incluir no commit: `.env`, credenciais, `tools/out/`, scripts/sprites experimentais não pedidos.
 - Commits **sem** "Co-Authored-By" nem assinatura de IA.
 - Conventional Commits (`feat`, `fix`, `chore`, etc.).
@@ -70,11 +70,20 @@ Anunciar no canal de releases **depois** do webhook OK, **somente** se o deploy
 inclui mudanças de jogo (entrada correspondente em `js/data/changelog.js`).
 Infra, build vazio ou só servidor → pular este passo.
 
+**Idioma obrigatório:** português brasileiro em 100 % do embed (regra do repo
+`.cursor/rules/discord-pt-br.mdc`). **Proibido** publicar patch notes em espanhol
+ou misturado.
+
 **Padrão visual e de mensagem:** seguir integralmente
 `references/discord-patch-notes-prompt.md` (embed amarelo `#FFCC00`, seções
-🆕 Novidades / 🔧 Ajustes / 🐛 Correções, **texto em português**, versão + link
-do fork em EasyPanel). Novas linhas do changelog precisam de entrada em
-`lang-pt.js` ou `lang-updates.js` para não saírem em espanhol no Discord.
+🆕 Novidades / 🔧 Ajustes / 🐛 Correções, versão + link do fork em EasyPanel).
+Cada linha nova do changelog (coluna ES) precisa de tradução **de frase inteira**
+em `js/data/lang-pt.js` (ou `lang-updates.js`). O script aborta se faltar tradução
+ou se detectar espanhol no payload.
+
+**Título do embed (obrigatório):** não inferir do changelog. Se o usuário pediu deploy
+e **não** deu o título curto em PT-BR, **perguntar** e só então rodar o script.
+Usar `--title "…"` em todo `--dry-run` e envio (ou `DISCORD_PATCH_TITLE`).
 
 1. Conferir que `js/data/changelog.js` tem **só as linhas novas deste deploy** (pode ser
    uma entrada extra no mesmo dia; o in-game Novidades aceita vários blocos por data).
@@ -82,14 +91,14 @@ do fork em EasyPanel). Novas linhas do changelog precisam de entrada em
    commit anterior, não itens já anunciados em deploys passados.
 
 ```bash
-node tools/discord_patch_notes.js --dry-run
+node tools/discord_patch_notes.js --dry-run --title "Título curto que o dono passou"
 ```
 
-3. Se o JSON estiver correto, enviar (mesmo comando sem `--dry-run`). Por padrão usa
+3. Se o JSON estiver correto, enviar (mesmo `--title`). Por padrão usa
    `HEAD~1` como base; após push, isso é o commit **antes** do deploy atual.
 
 ```bash
-node tools/discord_patch_notes.js
+node tools/discord_patch_notes.js --title "Título curto que o dono passou"
 ```
 
 4. Repetir anúncio de um dia inteiro (exceção, não usar no fluxo normal):

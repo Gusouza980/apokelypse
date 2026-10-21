@@ -15,7 +15,7 @@ for arg in "$@"; do
       echo "Uso: bash tools/deploy.sh [--hook-only] [--discord]"
       echo "  (padrão) node build + export + SEO + POST EasyPanel"
       echo "  --hook-only  só dispara o webhook (build já feito)"
-      echo "  --discord    após webhook OK, envia patch notes (tools/discord_patch_notes.js)"
+      echo "  --discord    após webhook OK, envia patch notes (exige DISCORD_PATCH_TITLE ou --title manual)"
       exit 0
       ;;
   esac
@@ -37,5 +37,9 @@ echo "ok: webhook deploy"
 
 if [[ "$DISCORD" -eq 1 ]]; then
   echo "Enviando patch notes ao Discord (só delta desde HEAD~1)…"
-  node "$ROOT/tools/discord_patch_notes.js"
+  if [[ -z "${DISCORD_PATCH_TITLE:-}" ]]; then
+    echo "Erro: defina DISCORD_PATCH_TITLE=\"Título curto PT-BR\" antes de --discord (título não vem do changelog)."
+    exit 1
+  fi
+  node "$ROOT/tools/discord_patch_notes.js" --title "$DISCORD_PATCH_TITLE"
 fi

@@ -1,0 +1,25 @@
+---
+description: Notificações Discord sempre em português brasileiro
+alwaysApply: true
+---
+
+# Discord — só português (Brasil)
+
+Toda mensagem enviada ao Discord deste projeto (patch notes de deploy, anúncios manuais, webhooks de release) deve estar **100 % em português brasileiro**, inclusive título do embed, descrição, bullets e rodapé. Espanhol ou inglês visível ao jogador = falha.
+
+Língua principal do jogo: `.cursor/rules/idioma-pt-br.mdc`.
+
+## Patch notes de deploy
+
+**Título do embed:** o agente **nunca** inventa nem tira do `title` do changelog. O dono
+do projeto **passa** o título curto em PT-BR a cada deploy; se não passou, **perguntar**
+antes do `--dry-run` / envio. Comando: `--title "…"` (ou `DISCORD_PATCH_TITLE`).
+
+1. Antes de enviar, rodar `node tools/discord_patch_notes.js --dry-run --title "…"` e revisar o JSON: **não** pode sobrar espanhol nem inglês visível ao jogador.
+2. Cada linha nova do [`js/data/changelog.js`](js/data/changelog.js) (coluna ES) precisa, **na mesma alteração**, da tradução de **frase inteira** em [`js/data/lang-pt.js`](js/data/lang-pt.js) (ou [`js/data/lang-updates.js`](js/data/lang-updates.js)). Tradução só por “pedaços” no i18n deixa texto misturado e **não** serve para o Discord.
+3. O script [`tools/discord_patch_notes.js`](tools/discord_patch_notes.js) falha se faltar tradução exata ou se detectar espanhol típico no payload — corrigir o dicionário antes de postar.
+4. Seguir também [`.cursor/skills/pokesurvivor-deploy/references/discord-patch-notes-prompt.md`](.cursor/skills/pokesurvivor-deploy/references/discord-patch-notes-prompt.md).
+
+## Outros avisos Discord
+
+Novos scripts ou webhooks que postem no Discord devem usar PT-BR por padrão e documentar a regra no código (comentário no topo do arquivo).
