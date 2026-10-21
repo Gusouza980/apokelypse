@@ -1139,6 +1139,9 @@ a.btn { text-decoration: none; display: inline-block; color: var(--ink); }
 .upg-respec-minus { font-size: 17px; font-weight: 700; line-height: 1; margin-top: -1px; }
 .upg-respec-amt { font-size: 11px; white-space: nowrap; color: var(--muted); }
 .upg-respec-btn.danger .upg-respec-amt { color: #ffd3d8; }
+.upg-respec-bar { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 95, 109, 0.12); border: 1px solid rgba(255, 95, 109, 0.35); }
+.upg-respec-bar-note { margin: 0; font-size: 13px; color: #ffd3d8; }
+#scr-upgrades.in-respec-edit .upg-item [data-buy] { opacity: 0.45; pointer-events: none; }
 .ban-picker { grid-column: 1 / -1; }
 .bind-panel { grid-column: 1 / -1; }
 .bind-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }

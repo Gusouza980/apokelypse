@@ -362,95 +362,223 @@ G.MenuUI = (() => {
   // ---------------- mejoras ----------------
 
   let upgDex = null, upgTab = 'poke', startOpen = false;
+  /** Modo redistribución: { dex, draft: { id -> nivel } } */
+  let upgRespec = null;
+
+  function inRespecEdit() { return upgRespec && upgRespec.dex === upgDex; }
+
+  function savedLevelsOf(dex) {
+    return G.DB.upgradesOf(dex || upgDex);
+  }
+
+  function copyLevels(levels) {
+    const o = {};
+    for (const u of G.Upgrades.LIST) {
+      const v = Math.floor(+levels[u.id] || 0);
+      if (v > 0) o[u.id] = v;
+    }
+    return o;
+  }
+
+  function levelsDiffer(a, b) {
+    for (const u of G.Upgrades.LIST) {
+      const x = Math.floor(+a[u.id] || 0), y = Math.floor(+b[u.id] || 0);
+      if (x !== y) return true;
+    }
+    return false;
+  }
+
+  function respecRefundFromDraft(dex, draft) {
+    const saved = savedLevelsOf(dex);
+    let n = 0;
+    for (const u of G.Upgrades.LIST) {
+      const from = Math.floor(+draft[u.id] || 0);
+      const to = Math.floor(+saved[u.id] || 0);
+      for (let L = from; L < to; L++) n += G.Upgrades.refundForLevel(u.id, L);
+    }
+    return n;
+  }
+
+  function hasRespecPending() {
+    if (!upgRespec || upgRespec.dex !== upgDex) return false;
+    return levelsDiffer(upgRespec.draft, savedLevelsOf(upgDex));
+  }
+
+  function tryDiscardRespec() {
+    if (!inRespecEdit()) return true;
+    if (!hasRespecPending()) {
+      upgRespec = null;
+      return true;
+    }
+    const msg = G.I18n
+      ? G.I18n.t('Tienes cambios sin aplicar. ¿Descartarlos?')
+      : 'Tienes cambios sin aplicar. ¿Descartarlos?';
+    if (!confirm(msg)) return false;
+    upgRespec = null;
+    startOpen = false;
+    return true;
+  }
+
+  function enterRespecEdit() {
+    const levels = savedLevelsOf(upgDex);
+    if (!G.Upgrades.spent(levels)) return;
+    upgRespec = { dex: upgDex, draft: copyLevels(levels) };
+    startOpen = false;
+    G.Audio.sfx('select');
+    renderUpgrades();
+  }
+
+  function cancelRespecEdit() {
+    if (!inRespecEdit()) return;
+    if (!tryDiscardRespec()) return;
+    G.Audio.sfx('select');
+    renderUpgrades();
+  }
+
+  function quitarTodoDraft() {
+    if (!inRespecEdit()) return;
+    upgRespec.draft = {};
+    G.Audio.sfx('select');
+    renderUpgrades();
+  }
+
+  function respecDraftMinus(u) {
+    if (!inRespecEdit()) return;
+    const draft = upgRespec.draft;
+    const lvl = Math.floor(+draft[u.id] || 0);
+    if (lvl <= 0) return;
+    const next = lvl - 1;
+    if (next <= 0) delete draft[u.id];
+    else draft[u.id] = next;
+    if (u.id === 'start' && next <= 0) startOpen = false;
+    G.Audio.sfx('click');
+    renderUpgrades();
+  }
+
+  async function applyRespecEdit() {
+    if (!inRespecEdit()) return;
+    const dex = upgRespec.dex;
+    const draft = upgRespec.draft;
+    const saved = savedLevelsOf(dex);
+    if (!levelsDiffer(draft, saved)) {
+      upgRespec = null;
+      renderUpgrades();
+      return;
+    }
+    const back = respecRefundFromDraft(dex, draft);
+    const mon = G.DEX_BY[dex];
+    const s = G.DB.save;
+    const levels = savedLevelsOf(dex);
+    for (const u of G.Upgrades.LIST) {
+      const v = Math.floor(+draft[u.id] || 0);
+      if (v <= 0) delete levels[u.id];
+      else levels[u.id] = v;
+    }
+    if (!(Math.floor(+draft.start || 0) > 0) && s.pban) delete s.pban[dex];
+    s.coins += back;
+    s.pupgGen = s.pupgGen || {};
+    s.pupgGen[dex] = (s.pupgGen[dex] | 0) + 1;
+    G.DB.commit(true);
+    G.Audio.sfx('buy');
+    G.UI.refreshCoins();
+    G.UI.toast(mon.name + ': redistribución aplicada');
+    upgRespec = null;
+    startOpen = false;
+    if (G.DB.mode === 'cloud' && !G.DB.guest) {
+      const r = await G.DB.saveNow();
+      if (r && r.why === 'offline') {
+        G.UI.toast('Sin conexión: los cambios se subirán al volver');
+      } else if (r && r.why === 'wait' && r.secs) {
+        G.UI.toast('Sincronizando en unos ' + r.secs + ' s…');
+      }
+    }
+    renderUpgrades();
+  }
+
+  function levelsForRender() {
+    if (inRespecEdit()) return upgRespec.draft;
+    return savedLevelsOf(upgDex);
+  }
+
+  function leaveUpgrades() {
+    if (!tryDiscardRespec()) return;
+    open();
+  }
 
   function openUpgrades() {
     G.UI.show('scr-upgrades', true);
     const s = G.DB.save;
     if (!upgDex || !s.owned[upgDex] || (G.Evo && !G.Evo.isRoot(upgDex))) upgDex = s.partner;
+    const backBtn = document.querySelector('#scr-upgrades [data-back]');
+    if (backBtn) backBtn.onclick = () => leaveUpgrades();
     document.querySelectorAll('#upg-tabs [data-upg]').forEach(b => {
       b.classList.toggle('on', b.dataset.upg === upgTab);
-      b.onclick = () => { if (b.dataset.upg === upgTab) return; upgTab = b.dataset.upg; G.Audio.sfx('select'); openUpgrades(); };
+      b.onclick = () => {
+        if (b.dataset.upg === upgTab) return;
+        if (b.dataset.upg === 'trainer' && !tryDiscardRespec()) return;
+        upgTab = b.dataset.upg;
+        G.Audio.sfx('select');
+        openUpgrades();
+      };
     });
     $('upg-poke-head').classList.toggle('hidden', upgTab !== 'poke');
     $('upg-trainer-note').classList.toggle('hidden', upgTab !== 'trainer');
     if (upgTab === 'trainer') { renderTrainer(); return; }
-    $('upg-mon').onchange = () => { upgDex = +$('upg-mon').value; G.Audio.sfx('select'); renderUpgrades(); };
+    $('upg-mon').onchange = () => {
+      const next = +$('upg-mon').value;
+      if (next === upgDex) return;
+      if (!tryDiscardRespec()) {
+        $('upg-mon').value = upgDex;
+        return;
+      }
+      upgDex = next;
+      G.Audio.sfx('select');
+      renderUpgrades();
+    };
     renderUpgrades();
   }
 
   const RESPEC_MINUS = '<span class="upg-respec-minus" aria-hidden="true">−</span>';
 
-  function respecAllBtnContent(back) {
-    if (back == null) return 'Redistribuir';
-    return `Redistribuir <span class="upg-respec-amt">+${back} <span class="coin"></span></span>`;
-  }
-
-  function respecRowBtnHtml(back, titleEs) {
+  function respecRowBtnHtml(titleEs) {
     const title = titleEs.replace(/"/g, '&quot;');
     return `<button type="button" class="btn small upg-respec-btn danger" data-respec-one data-sfx="none" title="${title}">${RESPEC_MINUS}</button>`;
   }
 
-  function bindRespec(s, levels, spent) {
-    const btn = $('upg-respec');
-    if (!btn) return;
-    const back = G.Upgrades.refundInvested(levels);
-    const can = spent > 0;
-    btn.classList.toggle('danger', can);
-    btn.disabled = !can;
-    btn.title = can
-      ? 'Redistribuir todas las mejoras (50 % de reembolso)'
-      : 'Redistribuir';
-    btn.innerHTML = respecAllBtnContent(can ? back : null);
-    btn.onclick = () => respecPoke();
-  }
-
-  function respecPoke() {
-    const s = G.DB.save;
-    const levels = G.DB.upgradesOf(upgDex);
-    const spent = G.Upgrades.spent(levels);
-    if (!spent) { renderUpgrades(); return; }
-    const back = G.Upgrades.refundInvested(levels);
-    const mon = G.DEX_BY[upgDex];
-    const msg = G.I18n
-      ? G.I18n.f('¿Redistribuir todas las mejoras de {x}? Recuperas el 50 % de las Pokémonedas gastadas (+{x}).', mon.name, back)
-      : '¿Redistribuir todas las mejoras de ' + mon.name + '? Recuperas el 50 % de las Pokémonedas gastadas (+' + back + ').';
-    if (!confirm(msg)) return;
-    s.coins += back;
-    for (const k of Object.keys(levels)) delete levels[k];
-    if (s.pban) delete s.pban[upgDex];
-    s.pupgGen = s.pupgGen || {};
-    s.pupgGen[upgDex] = (s.pupgGen[upgDex] | 0) + 1;
-    G.DB.commit(true);
-    G.Audio.sfx('buy');
-    G.UI.refreshCoins();
-    G.UI.toast(mon.name + ': mejoras redistribuidas');
-    renderUpgrades();
-  }
-
-  function respecOne(u) {
-    const s = G.DB.save;
-    const levels = G.DB.upgradesOf(upgDex);
-    const lvl = levels[u.id] || 0;
-    if (lvl <= 0) { renderUpgrades(); return; }
-    const back = G.Upgrades.refundForLevel(u.id, lvl - 1);
-    const mon = G.DEX_BY[upgDex];
-    const msg = G.I18n
-      ? G.I18n.f('¿Quitar 1 nivel de {x}? Recuperas {x} Pokémonedas (50 %).', u.name, back)
-      : '¿Quitar 1 nivel de ' + u.name + '? Recuperas ' + back + ' Pokémonedas (50 %).';
-    if (!confirm(msg)) return;
-    s.coins += back;
-    const next = lvl - 1;
-    if (next <= 0) delete levels[u.id];
-    else levels[u.id] = next;
-    G.DB.commit(true);
-    G.Audio.sfx('buy');
-    G.UI.refreshCoins();
-    const toastMsg = G.I18n
-      ? G.I18n.f('{x} · {x}: −1 nivel · +{x} Pokémonedas', mon.name, u.name, back)
-      : mon.name + ' · ' + u.name + ': −1 nivel · +' + back + ' Pokémonedas';
-    G.UI.toast(toastMsg);
-    if (u.id === 'start' && next <= 0) startOpen = false;
-    renderUpgrades();
+  function updateRespecChrome(spent) {
+    const scr = $('scr-upgrades');
+    const editing = inRespecEdit();
+    if (scr) scr.classList.toggle('in-respec-edit', editing);
+    const enterBtn = $('upg-respec');
+    const bar = $('upg-respec-bar');
+    if (enterBtn) {
+      enterBtn.classList.toggle('hidden', editing);
+      if (!editing) {
+        const can = spent > 0;
+        enterBtn.classList.toggle('danger', can);
+        enterBtn.disabled = !can;
+        enterBtn.title = can ? 'Redistribuir mejoras (modo edición, 50 % de reembolso)' : 'Redistribuir';
+        enterBtn.textContent = 'Redistribuir';
+        enterBtn.onclick = () => enterRespecEdit();
+      }
+    }
+    if (bar) {
+      bar.classList.toggle('hidden', !editing);
+      if (editing) {
+        const back = respecRefundFromDraft(upgDex, upgRespec.draft);
+        const note = $('upg-respec-note');
+        if (note) note.innerHTML = 'Modo redistribución · Reembolso: +' + back + ' <span class="coin"></span>';
+        const clearBtn = $('upg-respec-clear');
+        const cancelBtn = $('upg-respec-cancel');
+        const applyBtn = $('upg-respec-apply');
+        if (clearBtn) clearBtn.onclick = () => quitarTodoDraft();
+        if (cancelBtn) cancelBtn.onclick = () => cancelRespecEdit();
+        if (applyBtn) {
+          applyBtn.disabled = !hasRespecPending();
+          applyBtn.onclick = () => { applyRespecEdit(); };
+        }
+      }
+    }
   }
 
   function fillUpgMon() {
@@ -462,6 +590,7 @@ G.MenuUI = (() => {
       .sort((a, b) => (b === s.partner) - (a === s.partner) || lv(b) - lv(a) || a - b);
     sel.innerHTML = mons.map(d => `<option value="${d}">${G.DEX_BY[d].name}${d === s.partner ? ' (compañero)' : ''} · ${lv(d)}/${cap}</option>`).join('');
     sel.value = upgDex;
+    sel.disabled = inRespecEdit();
   }
 
   function renderTrainer() {
@@ -503,7 +632,7 @@ G.MenuUI = (() => {
 
   function renderUpgrades() {
     const s = G.DB.save;
-    const levels = G.DB.upgradesOf(upgDex);
+    const levels = levelsForRender();
     const mon = G.DEX_BY[upgDex];
     const shiny = upgDex === s.partner && !!s.partnerShiny && G.DB.ownsShiny(upgDex);
     G.UI.sprite($('upg-stage'), upgDex, { lively: true, scale: 2, hero: true, shiny });
@@ -511,17 +640,22 @@ G.MenuUI = (() => {
     const spent = G.Upgrades.spent(levels);
     const cap = G.Upgrades.CAP;
     const capped = spent >= cap;
+    const editing = inRespecEdit();
     const pts = $('upg-points');
-    if (pts) pts.textContent = 'Puntos: ' + spent + ' / ' + cap;
+    if (pts) {
+      pts.textContent = editing && hasRespecPending()
+        ? 'Puntos: ' + spent + ' / ' + cap + ' (borrador)'
+        : 'Puntos: ' + spent + ' / ' + cap;
+    }
     fillUpgMon();
-    bindRespec(s, levels, spent);
+    updateRespecChrome(spent);
     const box = $('upg-list');
     box.innerHTML = '';
     for (const u of G.Upgrades.LIST) {
       const lvl = levels[u.id] || 0;
       const maxed = lvl >= u.max;
       const cost = maxed || capped ? 0 : G.Upgrades.cost(u.id, lvl);
-      const respecBack = lvl > 0 ? G.Upgrades.refundForLevel(u.id, lvl - 1) : 0;
+      const minusBack = lvl > 0 ? G.Upgrades.refundForLevel(u.id, lvl - 1) : 0;
       const el = document.createElement('div');
       el.className = 'panel upg-item';
       el.innerHTML = `
@@ -533,13 +667,13 @@ G.MenuUI = (() => {
           </div>
         </div>
         <div class="upg-btns">
-          ${lvl > 0 ? respecRowBtnHtml(respecBack, `Quitar 1 nivel de ${u.name} · +${respecBack} (50 %)`): ''}
-          <button class="btn small ${maxed || capped ? '' : 'gold'}" data-buy data-sfx="none" ${maxed || capped || s.coins < cost ? 'disabled' : ''}>
+          ${editing && lvl > 0 ? respecRowBtnHtml(`Quitar 1 nivel de ${u.name} · +${minusBack} (50 %)`): ''}
+          <button class="btn small ${maxed || capped ? '' : 'gold'}" data-buy data-sfx="none" ${editing || maxed || capped || s.coins < cost ? 'disabled' : ''}>
           ${maxed ? 'Máx.' : capped ? 'Tope' : `<span class="coin"></span> ${cost}`}</button>
-          ${u.id === 'start' && lvl > 0 ? `<button class="btn small" data-start>Elegir: ${G.Moves.BY_ID[G.startMoveOf(upgDex)].name}</button>` : ''}
+          ${!editing && u.id === 'start' && lvl > 0 ? `<button class="btn small" data-start>Elegir: ${G.Moves.BY_ID[G.startMoveOf(upgDex)].name}</button>` : ''}
         </div>`;
       el.querySelector('[data-buy]').onclick = () => {
-        // Se vuelve a leer todo al pulsar (la partida puede haber cambiado desde que se dibujó).
+        if (inRespecEdit()) return;
         const sv = G.DB.save, lv = G.DB.upgradesOf(upgDex), now = lv[u.id] || 0;
         if (now >= u.max || G.Upgrades.spent(lv) >= G.Upgrades.CAP) { renderUpgrades(); return; }
         const price = G.Upgrades.cost(u.id, now);
@@ -553,10 +687,10 @@ G.MenuUI = (() => {
         renderUpgrades();
       };
       const respecBtn = el.querySelector('[data-respec-one]');
-      if (respecBtn) respecBtn.onclick = () => respecOne(u);
-      if (u.id === 'start' && lvl > 0) el.querySelector('[data-start]').onclick = () => { startOpen = !startOpen; renderUpgrades(); };
+      if (respecBtn) respecBtn.onclick = () => respecDraftMinus(u);
+      if (!editing && u.id === 'start' && lvl > 0) el.querySelector('[data-start]').onclick = () => { startOpen = !startOpen; renderUpgrades(); };
       box.appendChild(el);
-      if (u.id === 'start' && lvl > 0 && startOpen) box.appendChild(startPicker());
+      if (!editing && u.id === 'start' && lvl > 0 && startOpen) box.appendChild(startPicker());
     }
   }
 

@@ -6,6 +6,13 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-21', title: ['Redistribuir mejoras', 'Redistribute upgrades'], chg: [
+    ['Redistribuir entra en modo edición: quitas niveles con −, ves el reembolso acumulado (50 %) y confirmas con Aplicar. Mientras editas no puedes comprar mejoras; Cancelar o salir pregunta si descartas el borrador.',
+     'Redistribute opens edit mode: remove levels with −, see accumulated refund (50%), then confirm with Apply. While editing you cannot buy upgrades; Cancel or leaving asks to discard the draft.']
+  ], fix: [
+    ['Al quitar puntos y volver a gastarlos, a veces el nivel quitado reaparecía tras salir de Mejoras: ahora los cambios se aplican de una vez y se sincronizan bien con la nube.',
+     'After removing points and spending them elsewhere, the removed level sometimes came back when leaving Upgrades: changes now apply in one step and sync correctly with the cloud.']
+  ] },
   { d: '2026-10-20', title: ['Potenciadores y cartas de nivel', 'Buffs and level-up cards'], new: [
     ['En Ajustes → Gráficos puedes elegir la opacidad de tus ataques y los de tus ayudantes y compañeros en cooperativo (0 % ocultos, 100 % visibles). No afecta a los enemigos.',
      'In Settings → Graphics you can set the opacity of your attacks and those of helpers and co-op teammates (0% hidden, 100% visible). Does not affect enemies.'],
