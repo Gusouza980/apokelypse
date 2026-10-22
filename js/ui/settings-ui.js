@@ -125,6 +125,7 @@ G.SettingsUI = (() => {
              <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o flechas</div><span>moverse</span>
              ${manual ? '<div>ratón</div><span>mirar (mira manual)</span>' : ''}
              <div><kbd>F</kbd></div><span>mira automática / manual</span>
+             <div><kbd>T</kbd></div><span>bloquear embestidas</span>
              <div><kbd>Esc</kbd> o <kbd>P</kbd></div><span>pausa</span>
              <div><kbd>1</kbd>–<kbd>3</kbd></div><span>elegir carta al subir de nivel</span>
              <div><kbd>R</kbd></div><span>cambiar las cartas</span>

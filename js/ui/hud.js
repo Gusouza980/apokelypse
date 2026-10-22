@@ -153,7 +153,7 @@ G.HUD = (() => {
     if (G.Coop.pvp && !G.Coop.pvpArena) return 'ARENA · ' + G.U.mmss(Math.max(0, G.Coop.AT - st.time));
     const winAt = G.Tiers && G.Tiers.winArena();
     if (winAt && G.Judgment && G.Judgment.active && !G.Judgment.cinematic)
-      return G.U.mmss(G.Judgment.arenaT) + ' / ' + G.U.mmss(winAt);
+      return G.U.mmss(st.time) + ' · ' + G.U.mmss(G.Judgment.arenaT) + ' / ' + G.U.mmss(winAt);
     const cap = G.Tiers && G.Tiers.cap();
     return cap ? G.U.mmss(st.time) + ' / ' + G.U.mmss(cap) : G.U.mmss(st.time);
   }
@@ -323,6 +323,63 @@ G.HUD = (() => {
       }), bx, y0 + 119, bw);
 
       y0 += cardH + gap;
+    }
+  }
+
+  function drawStunToasts(ctx, w, h, barRect) {
+    if (G.Coop && G.Coop.active) return;
+    if (G.Watch && G.Watch.viewing) return;
+    const gst = G.Game && G.Game.state;
+    if (gst !== 'playing' && gst !== 'capture') return;
+    if (!G.RunAllies) return;
+    const list = G.RunAllies.stunnedList();
+    if (!list.length) return;
+
+    const extra = Math.max(0, list.length - 5);
+    const shown = list.slice(0, 5);
+    const cardW = 168, cardH = 22, gap = 4, pad = 12;
+    const x = w - pad - cardW;
+    let yBottom = h - pad;
+    if (barRect) {
+      const overlapX = barRect.x < x + cardW && barRect.x + barRect.w > x;
+      if (overlapX) yBottom = Math.min(yBottom, barRect.y - 8);
+    }
+    let y = yBottom - cardH;
+    const paint = (fn) => {
+      roundRect(ctx, x, y, cardW, cardH, 6);
+      ctx.fillStyle = 'rgba(8,12,22,.78)'; ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(232,200,106,.42)'; ctx.stroke();
+      fn();
+      y -= cardH + gap;
+    };
+    if (extra) {
+      paint(() => {
+        ctx.font = F(700, 10);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#eaf2ff';
+        const label = G.I18n && G.I18n.f ? G.I18n.f('+{x} Pokémon más', extra) : ('+' + extra + ' Pokémon más');
+        ctx.fillText(label, x + cardW / 2, y + 15);
+      });
+    }
+    for (let i = shown.length - 1; i >= 0; i--) {
+      const row = shown[i];
+      paint(() => {
+        ctx.font = F(700, 10);
+        const time = G.U.mmss(Math.ceil(row.left));
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#e8c86a';
+        ctx.fillText(time, x + cardW - 8, y + 15);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#eaf2ff';
+        const maxW = cardW - 52;
+        let nm = row.name || '';
+        if (ctx.measureText(nm).width > maxW) {
+          while (nm.length > 1 && ctx.measureText(nm + '…').width > maxW) nm = nm.slice(0, -1);
+          nm += '…';
+        }
+        ctx.fillText(nm, x + 8, y + 15);
+      });
     }
   }
 
@@ -632,6 +689,7 @@ G.HUD = (() => {
       by0 = G.U.clamp(pb[1] * h - lay.height / 2, 24, h - lay.height - 6);
     }
     drawBar(ctx, pl, lay, bx0, by0);
+    drawStunToasts(ctx, w, h, { x: bx0, y: by0, w: lay.width, h: lay.height });
 
     // ---------- botón de pausa (táctil) ----------
     if (touch) {
@@ -645,6 +703,15 @@ G.HUD = (() => {
       ctx.fillStyle = '#f4f8ff';
       ctx.fillRect(bx + 13, by + 11, 5, 18); ctx.fillRect(bx + 22, by + 11, 5, 18);
       G.Touch.addButton(bx, by, bs, bs, () => G.Game.togglePause(), 8);
+      if (pl.allMoves && pl.allMoves().some(m => m.kind === 'dash')) {
+        const lx = G.U.clamp(bx - 8 - bs, 4, w - 44);
+        roundRect(ctx, lx, by, bs, bs, 10);
+        ctx.fillStyle = pl.dashLock ? 'rgba(24,20,12,.82)' : 'rgba(10,16,28,.7)'; ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = pl.dashLock ? 'rgba(232,200,106,.85)' : 'rgba(244,248,255,.8)'; ctx.stroke();
+        G.Icons.draw(ctx, 'lock', lx + 8, by + 8, 24);
+        G.Touch.addButton(lx, by, bs, bs, () => G.Game.toggleDashLock && G.Game.toggleDashLock(), 8);
+      }
     }
     if (G.RunAllies && st && G.Game.state === 'playing') G.RunAllies.registerTouchButtons(w, h);
 
@@ -653,8 +720,9 @@ G.HUD = (() => {
       ctx.font = F(600, 10);
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(180,200,230,.55)';
-      ctx.fillText(touch ? 'Arrastra el dedo para moverte'
-                         : 'WASD moverse  ·  F mira  ·  Esc pausa', w / 2, by0 - 6);
+      const hint = touch ? 'Arrastra el dedo para moverte'
+                         : 'WASD moverse  ·  F mira  ·  T embestidas  ·  Esc pausa';
+      ctx.fillText(G.T ? G.T(hint) : hint, w / 2, by0 - 6);
     }
 
     ctx.restore();
@@ -829,6 +897,7 @@ G.HUD = (() => {
     }
 
     const m = it;
+    const locked = (kind === 'dmg' || kind === 'buf') && m.kind === 'dash' && pl.dashLock;
     const col = G.U.TYPE_COLOR[m.type];
     const cdFrac = m.kind === 'orbit' ? 0 : G.U.clamp(m.t / (m.cd * (G.Mastery ? G.Mastery.moveCdMul(pl, m) : pl.cdMul)), 0, 1);
     if (cdFrac > 0) {
@@ -838,7 +907,9 @@ G.HUD = (() => {
       ctx.fillRect(x, y, S, S * cdFrac);
       ctx.restore();
     }
+    if (locked) ctx.globalAlpha = 0.45;
     G.Icons.draw(ctx, 'move:' + m.id, x + (S - ico) / 2, y + (S - ico) / 2 - 3, ico);
+    ctx.globalAlpha = 1;
     const maxLvl = (m.def && m.def.maxLvl) || m.maxLvl || 5;
     drawSlotLevel(ctx, `${m.lvl | 0}/${maxLvl}`, x, y, S, col);
     const fl = 1 - (performance.now() - (m.castAt || 0)) / 180;
@@ -848,6 +919,14 @@ G.HUD = (() => {
       ctx.fillStyle = 'rgba(255,255,255,' + (fl * 0.45).toFixed(2) + ')';
       ctx.fillRect(x, y, S, S);
       ctx.restore();
+    }
+    if (locked) {
+      ctx.save();
+      roundRect(ctx, x, y, S, S, r); ctx.clip();
+      ctx.fillStyle = 'rgba(12,16,28,.62)';
+      ctx.fillRect(x, y, S, S);
+      ctx.restore();
+      G.Icons.draw(ctx, 'lock', x + S - 14, y + 2, 12);
     }
   }
 

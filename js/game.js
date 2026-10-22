@@ -109,6 +109,7 @@ G.Game = (() => {
     G.EnemyMgr.clear();
     G.Pickups.clear();
     G.Spawner.reset();
+    if (G.SpawnTheme) G.SpawnTheme.reset();
     G.Rift.reset();
     G.Judgment.reset();
     G.Events.reset();
@@ -167,7 +168,20 @@ G.Game = (() => {
     hurtEdgeT = 0;
     watch = null;
 
-    state = 'playing';
+    if (G.SpawnTheme && G.SpawnTheme.shouldOffer()) {
+      if (!G.SpawnTheme.offer(0)) {
+        if (G.Spawner.rollCast) G.Spawner.rollCast(null, 0);
+        state = 'playing';
+      }
+    } else {
+      if (G.Spawner.rollCast) G.Spawner.rollCast(null, 0);
+      state = 'playing';
+    }
+  }
+
+  function setTide(on) {
+    if (on) state = 'tide';
+    else if (state === 'tide') state = 'playing';
   }
 
   function quitRun() {
@@ -310,6 +324,7 @@ G.Game = (() => {
         else G.Spawner.say(awayBy ? awayText() : '', awayBy ? 999 : 0, true);
       } else {
         if (state === 'held' && !awayBy) state = 'playing';
+        if (state === 'tide' && G.SpawnTheme) G.SpawnTheme.onHoldsEmpty();
         G.Spawner.say(awayBy ? awayText() : '', awayBy ? 999 : 0, true);
       }
     },
@@ -376,23 +391,24 @@ G.Game = (() => {
     G.Audio.sfx(dead ? 'gameover' : 'back');
     const save = G.DB.save;
     const mul = pl.coinMul * G.Tiers.goldMul();
+    const ranked = rankTime();
     const parts = {
-      tiempo: Math.floor(time / 5),
+      tiempo: Math.floor(ranked / 5),
       derrotados: Math.floor(pl.kills * 0.25),
       jefes: pl.bosses * 80,
       recogidas: pl.coins
     };
     const coins = Math.round((parts.tiempo + parts.derrotados + parts.jefes + parts.recogidas) * mul);
     if (won) winInfo = G.Tiers.onWin();
-    const record = time > save.stats.bestTime;
+    const record = ranked > save.stats.bestTime;
 
     save.coins += coins;
     if (time > 60) pl.t1++;
     bankTickets(false);
     save.stats.runs++;
     save.stats.totalKills += pl.kills;
-    save.stats.bestTime = Math.max(save.stats.bestTime, Math.floor(time));
-    if (coop) save.stats.bestGroupTime = Math.max(save.stats.bestGroupTime || 0, Math.floor(time));
+    save.stats.bestTime = Math.max(save.stats.bestTime, ranked);
+    if (coop) save.stats.bestGroupTime = Math.max(save.stats.bestGroupTime || 0, ranked);
     save.stats.bestLevel = Math.max(save.stats.bestLevel, pl.level);
     save.stats.coinsEarned += coins;
     const judge = G.Judgment.summary();
@@ -407,7 +423,7 @@ G.Game = (() => {
     if (G.Social.me) G.Social.publishProfile();
 
     // Ranking: en solitario cada uno lo suyo; en grupo lo sube el anfitrión.
-    const mark = { t: Math.floor(time), lv: pl.level, kills: pl.kills };
+    const mark = { t: ranked, lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
     const ok = clean() && !pvpOver && !(G.Tiers.hyper && G.Tiers.hyper());
     const tier = (G.Tiers.run && G.Tiers.run.id >= 0) ? G.Tiers.run.id : 0;
@@ -416,7 +432,7 @@ G.Game = (() => {
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
 
     G.RunUI.showOver({
-      dead, won, winInfo, time, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
+      dead, won, winInfo, time: ranked, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
       pvp: pvpOver, diff: G.Tiers.name(),
       moves: pl.moves, caught,
       allyCaptures: G.RunAllies ? G.RunAllies.caughtSummary() : [],
@@ -425,6 +441,14 @@ G.Game = (() => {
                  (mul > 1 ? ` · ×${mul.toFixed(2)} Fortuna` : '')
     }, () => { pl = null; G.Flow.afterRun(); });
     G.Tiers.end();
+  }
+
+  function rankTime() {
+    const j = G.Judgment && G.Judgment.summary();
+    const at = (G.Judgment && G.Judgment.AT) || 0;
+    if (j && isFinite(at) && at !== Infinity)
+      return Math.floor(Math.max(time, at + j.time));
+    return Math.floor(time);
   }
 
   /*
@@ -655,7 +679,21 @@ G.Game = (() => {
       if (G.Input.tap('escape')) G.Watch.leaveView();
       return;
     }
+    if (state === 'tide') {
+      if (G.Input.tap('space') || G.Input.tap('enter')) G.SpawnTheme.confirm();
+      return;
+    }
     if (state === 'capture') {
+      if (G.UI.isOpen('scr-ally-preview')) {
+        if (G.Input.tap('escape')) G.RunUI.allyPreviewDecline();
+        else if (G.Input.tap('space') || G.Input.tap('enter')) G.RunUI.allyPreviewAccept();
+        else {
+          for (let i = 0; i < 2; i++) {
+            if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.allyPreviewSwap(i);
+          }
+        }
+        return;
+      }
       if (G.UI.isOpen('scr-ally')) {
         for (let i = 0; i < 2; i++) {
           if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pickAllyReplace(i);
@@ -689,6 +727,14 @@ G.Game = (() => {
       G.Settings.set('aim', next);
       G.UI.toast(next === 'manual' ? 'Mira: manual' : 'Mira: automática', 1600);
     }
+    if (G.Input.tap('keyt')) toggleDashLock();
+  }
+
+  function toggleDashLock() {
+    if (!pl) return;
+    pl.dashLock = !pl.dashLock;
+    G.Audio.sfx('select');
+    G.UI.toast(pl.dashLock ? 'Embestidas bloqueadas' : 'Embestidas desbloqueadas', 1600);
   }
 
   // ---------------- bucle ----------------
@@ -816,8 +862,9 @@ G.Game = (() => {
       biome = b;
       G.World.setBiome(b);
       G.Audio.sfx('biome');
-      G.Spawner.say('— ' + G.World.biomeName() + ' —', 3);
       G.FX.ring(pl.x, pl.y, 10, G.Camera.outerRadius(), '#ffffff', 0.7, 6);
+      if (G.SpawnTheme && G.SpawnTheme.shouldOffer() && G.SpawnTheme.offer(time, { sfx: false })) return;
+      G.Spawner.say('— ' + G.World.biomeName() + ' —', 3);
     }
 
     pl.frozen = coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item') || (G.Coop.pvp && state === 'levelup'));
@@ -1184,7 +1231,7 @@ G.Game = (() => {
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */
     debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },
     startWatch, endWatch, syncWatch,
-    togglePause, cycleWatch,
+    togglePause, toggleDashLock, cycleWatch,
     get watching() { return watched(); },
     /** Abandona la partida en curso (p. ej. al cerrar sesión desde Ajustes). */
     quit() {
@@ -1194,7 +1241,7 @@ G.Game = (() => {
     /** Para grabar vídeos: abre las cartas de subir de nivel. */
     debugLevelUp() { tampered = true; pl.level++; pendingLevels++; },
     toUI() { state = 'ui'; Backdrop.restore(); },
-    setCapture,
+    setTide, setCapture,
     get state() { return state; }, get player() { return pl; },
     get runSeed() { return runSeed; }, get biome() { return biome; }, st
   };

@@ -6,9 +6,24 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
-  { d: '2026-10-22', title: ['Vitaminas y stats base', 'Vitamins and base stats'], fix: [
+  { d: '2026-10-22', title: ['Mareas, ayudantes y ranking', 'Tides, helpers and ranking'], new: [
+    ['Al empezar y en cada cambio de mapa sale una marea (región, defensas, resistencias…) que define qué Pokémon aparecen. El juego se pausa hasta que confirmas.',
+     'At the start and on every map change a tide (region, defenses, resistances…) decides which Pokémon appear. The run pauses until you confirm.'],
+    ['Tras capturar un ayudante ves su ficha (ataques y mejoras) y decides si entra al equipo. También puedes rechazarlo si ya llevas 2.',
+     'After catching a helper you see its sheet (moves and upgrades) and choose whether it joins. You can also refuse it if you already have 2.'],
+    ['Los Pokémon aturdidos salen en una lista abajo a la derecha, con el tiempo que les queda (hasta 5; el resto se agrupa).',
+     'Stunned Pokémon show in a list at the bottom right, with time left (up to 5; the rest are grouped).'],
+    ['Pulsa T para bloquear las embestidas (Ataque Rápido y similares). El hueco queda gris con un candado. En móvil hay un botón.',
+     'Press T to lock dashes (Quick Attack and the like). The slot turns gray with a padlock. On mobile there is a button.']
+  ], fix: [
     ['Proteína y Calcio al saltar cartas actualizan también el ataque de referencia (el mayor entre Ataque y At. Especial), no sólo el stat de la vitamina.',
-     'Protein and Calcium when skipping level-up cards now update the reference attack (the higher of Attack and Sp. Atk), not just the vitamin\'s stat.']
+     'Protein and Calcium when skipping level-up cards now update the reference attack (the higher of Attack and Sp. Atk), not just the vitamin\'s stat.'],
+    ['En pausa, los detalles de un ataque salen al tocarlo, no al pasar el cursor, y la ficha ya no salta de tamaño.',
+     'In pause, attack details show on tap, not hover, and the sheet no longer jumps in size.'],
+    ['El tiempo dentro de la Sentencia de Arceus cuenta en el ranking y en tu mejor marca.',
+     'Time spent in Arceus’s Judgment now counts toward the ranking and your best time.'],
+    ['Al cambiar de mapa (minuto 4, 8…) el juego se quedaba congelado unos segundos antes de mostrar la marea. Ahora el aviso sale al momento.',
+     'On map change (minute 4, 8…) the game froze for a few seconds before showing the tide. The notice now appears immediately.']
   ] },
   { d: '2026-10-21', title: ['Gacha y ayudantes', 'Gacha and helpers'], chg: [
     ['Los repetidos del gacha dan un 50 % más de Pokémonedas (12, 23, 45, 90 y 225 por rareza).',

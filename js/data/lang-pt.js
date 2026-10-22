@@ -2068,5 +2068,62 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'El ayudante pelea a tu lado (sin vida propia), con movimientos y mejoras aleatorias de su especie según los huecos que hayas comprado para esa línea. Gana el triple de tu experiencia hasta alcanzar tu nivel; después, la misma por orbe. Al subir de nivel, a veces mejora una habilidad al azar. Puede salir con Trait (30 %). Si es nuevo en tu colección, se desbloquea; si no, al acabar la run comparas IVs como en el gacha. En pausa (pestaña Ayudantes) ves stats, movimientos y mejoras al detalle.':
     'O ajudante luta ao seu lado (sem vida própria), com movimentos e melhorias aleatórias da espécie conforme os espaços que você comprou na linha. Ganha o triplo da sua experiência até alcançar seu nível; depois, a mesma por orbe. Ao subir de nível, às vezes melhora uma habilidade ao acaso. Pode vir com Trait (30 %). Se for novo na coleção, desbloqueia; senão, ao fim da run você compara IVs como no gacha. Na pausa (aba Ajudantes) você vê stats, movimentos e melhorias em detalhe.',
   'Sus ataques y potenciadores rinden al 35 % (100 de daño → 35; +10 % de defensa → +3,5 %). Si tú tienes el mismo potenciador activo, prevalece el tuyo. Entrenamiento de ayudantes (mejora de entrenador) suma +5 % por nivel, hasta 50 % con 3 niveles.':
-    'Os ataques e potenciadores rendem 35 % (100 de dano → 35; +10 % de defesa → +3,5 %). Se você tiver o mesmo potenciador ativo, prevalece o seu. Treinamento de ajudantes (melhoria de treinador) soma +5 % por nível, até 50 % com 3 níveis.'
+    'Os ataques e potenciadores rendem 35 % (100 de dano → 35; +10 % de defesa → +3,5 %). Se você tiver o mesmo potenciador ativo, prevalece o seu. Treinamento de ajudantes (melhoria de treinador) soma +5 % por nível, até 50 % com 3 níveis.',
+  'Nueva marea': 'Nova maré',
+  'Fiesta de {x}': 'Festa de {x}',
+  'Los salvajes de esta zona vienen sobre todo de {x}.': 'Os selvagens desta zona vêm sobretudo de {x}.',
+  'Marea antimagia': 'Maré antimágica',
+  'Los salvajes de esta zona tienen una defensa especial notable. Los ataques especiales rinden menos.':
+    'Os selvagens desta zona têm defesa especial alta. Ataques especiais rendem menos.',
+  'Marea de hierro': 'Maré de ferro',
+  'Los salvajes de esta zona tienen una defensa física notable. Los golpes físicos rinden menos.':
+    'Os selvagens desta zona têm defesa física alta. Golpes físicos rendem menos.',
+  'Ascensión frente a {x}': 'Ascensão contra {x}',
+  'Aparecen sobre todo Pokémon que resisten o son inmunes a los ataques de tipo {x}.':
+    'Aparecem sobretudo Pokémon que resistem ou são imunes a ataques do tipo {x}.',
+  'Marea veloz': 'Maré veloz',
+  'Esta zona se llena de Pokémon especialmente rápidos.': 'Esta zona se enche de Pokémon especialmente rápidos.',
+  'Enjambre de tipo {x}': 'Enxame do tipo {x}',
+  'Una marea de tipo {x} recorre el mapa.': 'Uma maré do tipo {x} percorre o mapa.',
+  'Formas básicas': 'Formas básicas',
+  'Salen sobre todo primeras formas, aún sin evolucionar.': 'Saem sobretudo primeiras formas, ainda sem evoluir.',
+  'Has llegado a {x}': 'Você chegou a {x}',
+  'Esperando a los demás…': 'Esperando os outros…',
+  '¿Lo quieres en tu equipo?': 'Quer ele no seu time?',
+  'Mira sus ataques y decide.': 'Veja os ataques e decida.',
+  'Unirse al equipo': 'Entrar no time',
+  'Dejarlo ir': 'Deixar ir',
+  'Quedarme con estos dos': 'Ficar com estes dois',
+  'Sustituir a {x}': 'Substituir {x}',
+  'Al empezar y en cada cambio de mapa sale una marea (región, defensas, resistencias…) que define qué Pokémon aparecen. El juego se pausa hasta que confirmas.':
+    'Ao começar e a cada mudança de mapa sai uma maré (região, defesas, resistências…) que define quais Pokémon aparecem. O jogo pausa até você confirmar.',
+  'Tras capturar un ayudante ves su ficha (ataques y mejoras) y decides si entra al equipo. También puedes rechazarlo si ya llevas 2.':
+    'Depois de capturar um ajudante você vê a ficha (ataques e melhorias) e decide se ele entra no time. Também pode recusar se já estiver com 2.',
+  'En pausa, los detalles de un ataque salen al tocarlo, no al pasar el cursor, y la ficha ya no salta de tamaño.':
+    'Na pausa, os detalhes de um ataque aparecem ao tocar, não ao passar o cursor, e a ficha não pula mais de tamanho.',
+  'El tiempo dentro de la Sentencia de Arceus cuenta en el ranking y en tu mejor marca.':
+    'O tempo dentro da Sentença de Arceus conta no ranking e na sua melhor marca.',
+  'Al cambiar de mapa (minuto 4, 8…) el juego se quedaba congelado unos segundos antes de mostrar la marea. Ahora el aviso sale al momento.':
+    'Ao mudar de mapa (minuto 4, 8…) o jogo congelava uns segundos antes de mostrar a maré. Agora o aviso aparece na hora.',
+  'Al empezar la partida y cada vez que cambia el mapa (cada 4 minutos) se sortea una marea: región, defensas altas, resistencias a un tipo u otras. Define qué salvajes salen a continuación. El juego se pausa y tienes que confirmar para seguir. No es lo mismo que la horda de un tipo a mitad de partida.':
+    'Ao começar a partida e cada vez que o mapa muda (a cada 4 minutos) sai uma maré: região, defesas altas, resistências a um tipo ou outras. Define quais selvagens saem em seguida. O jogo pausa e você confirma para seguir. Não é a mesma coisa que a horda de um tipo no meio da partida.',
+  'Sólo en solitario: al derrotar un Pokémon salvaje o jefe (no legendarios de grieta, dorados ni ladrines) hay un 1 % de que quede aturdido. Acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola: 40 % de captura. Tras capturarlo ves su ficha y decides si entra al equipo; puedes rechazarlo. Puedes llevar hasta 2; si ya tienes 2, eliges a quién sustituir o te quedas con los que ya llevas.':
+    'Só no solo: ao derrotar um Pokémon selvagem ou chefe (não lendários de fenda, dourados nem ladrões) há 1 % de chance de ficar atordoado. Chegue perto e aperte C (ou toque o aviso no celular) para lançar uma Pokébola: 40 % de captura. Depois de capturar você vê a ficha e decide se entra no time; pode recusar. Dá para levar até 2; se já tiver 2, escolhe quem sai ou fica com os que já tem.',
+  'Al minuto 30 (en Difícil y Endless) Arceus te lleva a su arena. En Difícil, aguantar 15 minutos es la victoria. En Endless la arena no tiene ese corte: la run sigue después. Arceus quita un 40 % de vida al tocarte; cada pocos segundos salen legendarios. El tiempo en la arena cuenta en el ranking y en tu mejor marca; en Difícil el reloj muestra el total y el de los 15:00.':
+    'No minuto 30 (no Difícil e no Endless) Arceus te leva à arena. No Difícil, aguentar 15 minutos é a vitória. No Endless a arena não tem esse corte: a run segue depois. Arceus tira 40 % de vida ao toque; a cada poucos segundos saem lendários. O tempo na arena conta no ranking e na sua melhor marca; no Difícil o relógio mostra o total e o dos 15:00.',
+  'Mareas': 'Marés',
+  'Mareas, ayudantes y ranking': 'Marés, ajudantes e ranking',
+  '+{x} Pokémon más': '+{x} Pokémon a mais',
+  'Embestidas bloqueadas': 'Embestidas bloqueadas',
+  'Embestidas desbloqueadas': 'Embestidas desbloqueadas',
+  'bloquear embestidas': 'travar embestidas',
+  'WASD moverse  ·  F mira  ·  T embestidas  ·  Esc pausa': 'WASD mover  ·  F mira  ·  T embestidas  ·  Esc pausa',
+  'Los Pokémon aturdidos salen en una lista abajo a la derecha, con el tiempo que les queda (hasta 5; el resto se agrupa).':
+    'Os Pokémon atordoados aparecem numa lista embaixo à direita, com o tempo que resta (até 5; o resto se agrupa).',
+  'Pulsa T para bloquear las embestidas (Ataque Rápido y similares). El hueco queda gris con un candado. En móvil hay un botón.':
+    'Aperte T para travar as embestidas (Ataque Rápido e similares). O espaço fica cinza com um cadeado. No celular há um botão.',
+  'Los aturdidos salen en una lista abajo a la derecha con el tiempo que les queda (hasta 5; el resto se agrupa).':
+    'Os atordoados aparecem numa lista embaixo à direita com o tempo que resta (até 5; o resto se agrupa).',
+  'Pulsa T para bloquear las embestidas (Ataque Rápido y similares): dejan de usarse y el hueco queda gris con un candado. En móvil hay un botón. Pulsa T otra vez para desbloquearlas.':
+    'Aperte T para travar as embestidas (Ataque Rápido e similares): deixam de ser usadas e o espaço fica cinza com um cadeado. No celular há um botão. Aperte T de novo para destravá-las.'
 });

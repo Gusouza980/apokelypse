@@ -24,6 +24,7 @@ G.Combat = (() => {
   }
 
   function tickMove(dt, pl, m, now) {
+    if (m.kind === 'dash' && pl.dashLock && G.Game && pl === G.Game.player) return;
     if (m.kind === 'orbit') {
       G.FX.pushTeamFx();
       try { orbit(pl, m, dt, now); } finally { G.FX.popTeamFx(); }

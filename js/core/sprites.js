@@ -105,14 +105,27 @@ G.Sprites = (() => {
 
   const ANIMS = ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'];
 
-  /** Precarga todas las animaciones de esos Pokémon. */
-  function preload(dexes, timeout = 8000, shiny = false) {
+  /** Precarga animaciones de esos Pokémon. En mareas sólo Idle/Walk, a trozos. */
+  function preload(dexes, timeout = 8000, shiny = false, anims = ANIMS) {
+    const list = anims && anims.length ? anims : ANIMS;
+    const jobs = [];
+    for (const d of dexes) for (const a of list) jobs.push([d, a, shiny]);
     const hs = [];
-    for (const d of dexes) for (const a of ANIMS) { const s = sheet(d, a, shiny); if (s) hs.push(s); }
+    let i = 0;
+    const CHUNK = 10;
+    function pump() {
+      const end = Math.min(i + CHUNK, jobs.length);
+      for (; i < end; i++) {
+        const s = sheet(jobs[i][0], jobs[i][1], jobs[i][2]);
+        if (s) hs.push(s);
+      }
+      if (i < jobs.length) requestAnimationFrame(pump);
+    }
+    pump();
     return new Promise(res => {
       const t0 = performance.now();
       (function check() {
-        if (hs.every(h => h.ready || h.failed) || performance.now() - t0 > timeout) return res();
+        if ((i >= jobs.length && hs.every(h => h.ready || h.failed)) || performance.now() - t0 > timeout) return res();
         setTimeout(check, 50);
       })();
     });

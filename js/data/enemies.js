@@ -129,13 +129,29 @@ G.Enemies = (() => {
     return t < 240 ? 1 : t < 480 ? 2 : 99;
   }
 
+  function weightFn(theme, pool) {
+    if (!theme || !G.SpawnTheme || !pool || !pool.length) return () => 1;
+    const hit = new Set();
+    for (const p of pool) if (G.SpawnTheme.match(p, theme, pool)) hit.add(p);
+    if (hit.size < 3) return () => 1;
+    return p => hit.has(p) ? 6 : 1;
+  }
+
+  function fillThemed(pool, n, wFn) {
+    if (n <= 0) return [];
+    if (G.U.pickWeightedN) return G.U.pickWeightedN(pool, n, wFn);
+    return G.U.pickN(pool, n);
+  }
+
   /**
    * Elenco de un tramo: siempre un "apoyo" (curandero, escudo o invocador)
    * y, desde el segundo tramo, también uno de los que atacan con aviso.
    * En el primero no hay más personalidades (para ir aprendiendo).
+   * `theme` sesga el resto (peso 6 si encaja, 1 si no).
    */
-  function castFor(tier) {
+  function castFor(tier, theme) {
     const all = candidates(tier);
+    const wFn = weightFn(theme, all);
     const kind = p => behaviorOf(p);
     // Primero el tipo de apoyo (a partes iguales) y luego el Pokémon.
     const kinds = SUPPORT.filter(k => all.some(p => kind(p) === k));
@@ -148,21 +164,42 @@ G.Enemies = (() => {
       if (!left.length) break;
       const sk = left[Math.floor(Math.random() * left.length)];
       usedK.add(sk);
-      pick.push(...G.U.pickN(all.filter(p => kind(p) === sk && !pick.includes(p)), 1));
+      const supPool = all.filter(p => kind(p) === sk && !pick.includes(p));
+      pick.push(...fillThemed(supPool, 1, wFn));
     }
-    if (tier.from > 0) pick.push(...G.U.pickN(all.filter(p => !PLAIN.includes(kind(p)) && !SUPPORT.includes(kind(p))), 1));
-    if (tier.from === 0) return pick.concat(G.U.pickN(all.filter(p => !pick.includes(p) && PLAIN.includes(kind(p))), tier.cast - pick.length));
-    return pick.concat(G.U.pickN(all.filter(p => !pick.includes(p)), tier.cast - pick.length));
+    if (tier.from > 0) {
+      const spec = all.filter(p => !PLAIN.includes(kind(p)) && !SUPPORT.includes(kind(p)) && !pick.includes(p));
+      pick.push(...fillThemed(spec, 1, wFn));
+    }
+    const need = tier.cast - pick.length;
+    if (tier.from === 0) return pick.concat(fillThemed(all.filter(p => !pick.includes(p) && PLAIN.includes(kind(p))), need, wFn));
+    return pick.concat(fillThemed(all.filter(p => !pick.includes(p)), need, wFn));
   }
 
   let cast = null;      // [{ from, list: [def] }]
   let bosses = null;    // [def de jefe]
 
-  /** Sortea el elenco de una run nueva. */
-  function rollRun() {
+  function bossDef(slot, p) {
+    return {
+      at: slot.at, dex: p.dex, name: p.name,
+      // (Desde 2026-10-10 más duros: ×1,35 de vida y ×1,2 de daño.)
+      hp: Math.round(slot.hp * 1.35), spd: Math.round(G.U.clamp(40 + baseSpd(p) * 0.5, 40, 100)),
+      dmg: Math.round(slot.dmg * 1.2), xp: slot.xp,
+      behavior: behaviorOf(p) === 'ranged' ? 'ranged' : (baseSpd(p) > 90 ? 'charger' : 'chase'),
+      shotDmg: Math.round(slot.dmg * 0.55), shotCd: 1.1, range: 260
+    };
+  }
+
+  /**
+   * Sortea el elenco. `theme` es una marea de G.SpawnTheme (opcional).
+   * `t0` = segundo de la run: los jefes con `at <= t0` se quedan (ya salieron).
+   */
+  function rollRun(theme, t0) {
+    t0 = t0 || 0;
+    const keep = (bosses && t0 > 0) ? bosses.slice() : null;
     cast = TIERS.map((tier, ti) => ({
       from: tier.from,
-      list: castFor(tier).map(p => defFor(p, tier, ti))
+      list: castFor(tier, theme).map(p => defFor(p, tier, ti))
     }));
     for (const tier of cast) {
       const plain = tier.list.filter(d => d.behavior === 'chase' || d.behavior === 'charger' || d.behavior === 'tank');
@@ -170,20 +207,15 @@ G.Enemies = (() => {
       if (r) { r.behavior = 'runner'; r.spd = Math.round(r.spd * 1.6); r.hp = Math.round(r.hp * 0.7); }
     }
     const used = new Set();
-    bosses = BOSS_SLOTS.map(slot => {
+    if (keep) keep.forEach((b, i) => { if (BOSS_SLOTS[i] && BOSS_SLOTS[i].at <= t0 && b) used.add(b.dex); });
+    bosses = BOSS_SLOTS.map((slot, i) => {
+      if (keep && slot.at <= t0 && keep[i]) return keep[i];
       const ok = p => !p.leg && G.SPRITE_META[p.dex] && !used.has(p.dex);
       let pool = G.DEX.filter(p => ok(p) && p.bst >= slot.bst[0] && p.bst <= slot.bst[1]);
       if (!pool.length) pool = G.DEX.filter(p => ok(p) && p.bst >= 580);
-      const p = G.U.pick(pool);
+      const p = fillThemed(pool, 1, weightFn(theme, pool))[0] || G.U.pick(pool);
       used.add(p.dex);
-      return {
-        at: slot.at, dex: p.dex, name: p.name,
-        // (Desde 2026-10-10 más duros: ×1,35 de vida y ×1,2 de daño.)
-        hp: Math.round(slot.hp * 1.35), spd: Math.round(G.U.clamp(40 + baseSpd(p) * 0.5, 40, 100)),
-        dmg: Math.round(slot.dmg * 1.2), xp: slot.xp,
-        behavior: behaviorOf(p) === 'ranged' ? 'ranged' : (baseSpd(p) > 90 ? 'charger' : 'chase'),
-        shotDmg: Math.round(slot.dmg * 0.55), shotCd: 1.1, range: 260
-      };
+      return bossDef(slot, p);
     });
     return { cast, bosses };
   }
@@ -250,7 +282,7 @@ G.Enemies = (() => {
   }
 
   return {
-    TIERS, BOSS_SLOTS, rollRun, scale, bossScale, bagAt, upcomingDex, candidates, hordeTypes, hordeDefs, fanCap,
+    TIERS, BOSS_SLOTS, rollRun, scale, bossScale, bagAt, upcomingDex, candidates, hordeTypes, hordeDefs, fanCap, tierAt,
     get BOSSES() { if (!bosses) rollRun(); return bosses; },
     get cast() { if (!cast) rollRun(); return cast; }
   };

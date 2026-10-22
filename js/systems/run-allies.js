@@ -8,6 +8,7 @@ G.RunAllies = (() => {
   const MAX = 2;
   /** QA: poner a 1 para forzar aturdimiento en cada muerte elegible. */
   let DEBUG_STUN = 0;
+  let forceStun = 0;
 
   let allies = [];
   let pending = [];       // repetidos: IV a conservar al final
@@ -25,6 +26,7 @@ G.RunAllies = (() => {
     touchBtn = null;
     cine = null;
     replaceQueue = null;
+    forceStun = 0;
   }
 
   function eligible(e) {
@@ -38,7 +40,8 @@ G.RunAllies = (() => {
 
   function tryStun(e) {
     if (!eligible(e)) return false;
-    if (DEBUG_STUN !== 1 && Math.random() >= STUN_CHANCE) return false;
+    if (forceStun > 0) forceStun--;
+    else if (DEBUG_STUN !== 1 && Math.random() >= STUN_CHANCE) return false;
     e.capturable = true;
     e.capturableT = 0;
     e.burn = 0;
@@ -317,24 +320,32 @@ G.RunAllies = (() => {
     }
     G.Audio.sfx('legend');
     applyMeta(meta);
-    if (allies.length >= MAX) {
-      replaceQueue = { meta, spawnDex: meta.dex };
-      G.RunUI.showAllyReplace(allies, idx => resolveReplace(idx));
-      return;
-    }
-    spawnAlly(meta, meta.dex);
-    G.Game.setCapture(false);
+    const preview = new G.RunAlly(meta.dex, { iv: meta.iv, traitId: meta.traitId, slotIndex: allies.length });
+    replaceQueue = { meta, ally: preview };
+    G.RunUI.showAllyPreview({
+      ally: preview,
+      current: allies.slice(),
+      onAccept: idx => resolvePreview(idx),
+      onDecline: () => resolvePreview(-1)
+    });
   }
 
-  function resolveReplace(idx) {
+  function resolvePreview(idx) {
     const q = replaceQueue;
     replaceQueue = null;
+    if (G.UI) G.UI.hide('scr-ally-preview');
     if (!q) { G.Game.setCapture(false); return; }
-    if (idx >= 0 && idx < allies.length) allies.splice(idx, 1);
-    spawnAlly(q.meta, q.spawnDex);
+    if (idx < 0) { G.Game.setCapture(false); return; }
+    if (allies.length >= MAX) {
+      if (idx >= allies.length) { G.Game.setCapture(false); return; }
+      allies.splice(idx, 1);
+    }
+    spawnReady(q.ally);
     allies.forEach((a, i) => { a.slotIndex = i; });
     G.Game.setCapture(false);
   }
+
+  function resolveReplace(idx) { resolvePreview(idx); }
 
   function applyMeta(meta) {
     const root = meta.root;
@@ -350,14 +361,17 @@ G.RunAllies = (() => {
     }
   }
 
-  function spawnAlly(meta, spawnDex) {
-    const dex = +(spawnDex != null ? spawnDex : meta.dex);
-    const slotIndex = allies.length;
-    const a = new G.RunAlly(dex, { iv: meta.iv, traitId: meta.traitId, slotIndex });
+  function spawnReady(a) {
     const pl = G.Game.player;
+    a.slotIndex = allies.length;
     if (pl) { a.x = pl.x; a.y = pl.y + 20; }
     allies.push(a);
     G.FX.ring(a.x, a.y, 6, 80, '#7dffb0', 0.55, 4);
+  }
+
+  function spawnAlly(meta, spawnDex) {
+    const dex = +(spawnDex != null ? spawnDex : meta.dex);
+    spawnReady(new G.RunAlly(dex, { iv: meta.iv, traitId: meta.traitId, slotIndex: allies.length }));
   }
 
   function placeWith(pl) {
@@ -403,6 +417,16 @@ G.RunAllies = (() => {
   function pendingCaptures() { return pending.slice(); }
   function caughtSummary() { return runCaught.slice(); }
 
+  function stunnedList() {
+    const out = [];
+    for (const e of G.EnemyMgr.all()) {
+      if (!e.capturable || e.remote) continue;
+      out.push({ name: e.name, left: Math.max(0, STUN_TIMEOUT - (e.capturableT || 0)) });
+    }
+    out.sort((a, b) => a.left - b.left || a.name.localeCompare(b.name));
+    return out;
+  }
+
   function flushPending() { pending = []; }
 
   /** Captura de legendario en grieta (misma cola de IVs que ayudantes). */
@@ -411,9 +435,11 @@ G.RunAllies = (() => {
   return {
     reset, tryStun, release, update, combatTick, registerTouchButtons,
     drawPrompt, drawCine, startCapture, confirmCapture, nearestCapturable,
-    onPlayerXp, levelRandomSkill, placeWith, drawables, pendingCaptures, caughtSummary, flushPending, registerCapture,
+    onPlayerXp, levelRandomSkill, placeWith, drawables, pendingCaptures, caughtSummary,
+    stunnedList, STUN_TIMEOUT, flushPending, registerCapture,
     get allies() { return allies; },
     get busy() { return !!(cine || replaceQueue); },
-    set DEBUG(v) { DEBUG_STUN = v; }
+    set DEBUG(v) { DEBUG_STUN = v; },
+    debugStunNext(n = 1) { forceStun = n; }
   };
 })();

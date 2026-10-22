@@ -1008,5 +1008,37 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 5.000 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.':
     'Type mastery: 30 levels with permanent buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level). Each first-form Pokémon gives a medal after 5,000 KOs. Levels 10, 20 and 30 open an extra Trait slot. There is a new screen on the menu and filters in the collection.',
   'La medalla de maestría pide 5.000 derrotados (antes 1.500). La barra extra pasa a 10.000.':
-    'The mastery medal now needs 5,000 KOs (was 1,500). The extra bar is now 10,000.'
+    'The mastery medal now needs 5,000 KOs (was 1,500). The extra bar is now 10,000.',
+  'Nueva marea': 'New tide',
+  'Fiesta de {x}': '{x} festival',
+  'Los salvajes de esta zona vienen sobre todo de {x}.': 'Wild Pokémon in this area come mostly from {x}.',
+  'Marea antimagia': 'Antimagic tide',
+  'Los salvajes de esta zona tienen una defensa especial notable. Los ataques especiales rinden menos.':
+    'Wild Pokémon here have high special defense. Special attacks deal less.',
+  'Marea de hierro': 'Iron tide',
+  'Los salvajes de esta zona tienen una defensa física notable. Los golpes físicos rinden menos.':
+    'Wild Pokémon here have high physical defense. Physical hits deal less.',
+  'Ascensión frente a {x}': 'Rise against {x}',
+  'Aparecen sobre todo Pokémon que resisten o son inmunes a los ataques de tipo {x}.':
+    'Mostly Pokémon that resist or are immune to {x}-type attacks appear.',
+  'Marea veloz': 'Swift tide',
+  'Esta zona se llena de Pokémon especialmente rápidos.': 'This area fills with especially fast Pokémon.',
+  'Enjambre de tipo {x}': '{x}-type swarm',
+  'Una marea de tipo {x} recorre el mapa.': 'A {x}-type tide sweeps the map.',
+  'Formas básicas': 'First forms',
+  'Salen sobre todo primeras formas, aún sin evolucionar.': 'Mostly unevolved first forms appear.',
+  'Has llegado a {x}': 'You have reached {x}',
+  'Esperando a los demás…': 'Waiting for the others…',
+  '¿Lo quieres en tu equipo?': 'Want it on your team?',
+  'Mira sus ataques y decide.': 'Check its moves and decide.',
+  'Unirse al equipo': 'Join the team',
+  'Dejarlo ir': 'Let it go',
+  'Quedarme con estos dos': 'Keep these two',
+  'Sustituir a {x}': 'Replace {x}',
+  'Mareas': 'Tides',
+  '+{x} Pokémon más': '+{x} more Pokémon',
+  'Embestidas bloqueadas': 'Dashes locked',
+  'Embestidas desbloqueadas': 'Dashes unlocked',
+  'bloquear embestidas': 'lock dashes',
+  'WASD moverse  ·  F mira  ·  T embestidas  ·  Esc pausa': 'WASD move  ·  F aim  ·  T dashes  ·  Esc pause'
 });

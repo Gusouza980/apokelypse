@@ -44,6 +44,7 @@ G.Player = class Player {
     this.df = st.df || 75;
     this.sd = st.sd || 75;
 
+    this.dashLock = false;     // T: no lanza movimientos kind dash
     this.dmgMoves = [];        // ataques que hacen daño
     this.bufMoves = [];        // potenciadores
     this.statLoad = {};        // id de mejora de run -> stacks (sin Baya Zidra)

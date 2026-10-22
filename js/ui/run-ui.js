@@ -825,8 +825,8 @@ G.RunUI = (() => {
       + ((buffs || types) ? `<div class="pause-run-buffs">${buffs}${types}</div>` : '');
   }
 
-  function paintAllyRun(a) {
-    const box = $('pause-run');
+  function paintAllyRun(a, boxEl) {
+    const box = boxEl || $('pause-run');
     if (!box) return;
     if (!a) { box.innerHTML = ''; return; }
     const st = G.U.playStats(a.mon, false, a.iv, false);
@@ -922,7 +922,6 @@ G.RunUI = (() => {
           btn.className = 'pause-mv' + (sel ? ' sel' : '');
           btn.innerHTML = `<div class="ico" style="background:#8fa3c433">${G.Icons.html(it.icon, 24)}</div>
             <div><div class="nm">${it.title}</div><small>×${n}${it.max ? '/' + it.max : ''}</small></div>`;
-          btn.onmouseenter = () => { pauseFocus = { type: 'stat', s: it, n }; paintSheet($('pause-sheet'), unit); };
           btn.onclick = () => { pauseFocus = { type: 'stat', s: it, n }; G.Audio.sfx('select'); renderPause(); };
         } else {
           const m = it;
@@ -931,7 +930,6 @@ G.RunUI = (() => {
           btn.className = 'pause-mv' + (sel ? ' sel' : '');
           btn.innerHTML = `<div class="ico" style="background:${colr}33">${G.Icons.html('move:' + m.id, 24)}</div>
             <div><div class="nm">${m.name}</div><small>Nv.${m.lvl}${m.evolved ? ' · Evo' : ''}</small></div>`;
-          btn.onmouseenter = () => { pauseFocus = { type: 'move', m }; paintSheet($('pause-sheet'), unit); };
           btn.onclick = () => { pauseFocus = { type: 'move', m }; G.Audio.sfx('select'); renderPause(); };
         }
         row.appendChild(btn);
@@ -939,11 +937,123 @@ G.RunUI = (() => {
       sec.appendChild(row);
       slotsEl.appendChild(sec);
     }
-    paintSheet(sheetEl, unit);
+    paintSheet(sheetEl, unit, pauseFocus);
   }
 
-  function paintSheet(el, unit) {
-    const f = pauseFocus;
+  let previewFocus = null, previewAlly = null, previewCbs = null;
+
+  function fillLoadout(unit, slotsEl, sheetEl, focus, setFocus, redraw) {
+    if (!slotsEl || !unit) return;
+    const groups = [
+      ['Ataques', unit.dmgMoves, unit.maxDmg, 'dmg'],
+      ['Potenciadores', unit.bufMoves, unit.maxBuf, 'buf'],
+      ['Mejoras', Object.keys(unit.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean), unit.maxStat, 'stat']
+    ];
+    slotsEl.innerHTML = '';
+    slotsEl.className = 'pause-groups';
+    for (const [title, items, cap, kind] of groups) {
+      const sec = document.createElement('section');
+      sec.className = 'pause-group';
+      sec.innerHTML = `<h3>${title} · ${items.length}/${cap}</h3>`;
+      const row = document.createElement('div');
+      row.className = 'pause-slots';
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'pause-slot empty';
+        empty.textContent = 'Vacío';
+        row.appendChild(empty);
+      }
+      items.forEach((it) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (kind === 'stat') {
+          const n = unit.statLoad[it.id] || 1;
+          const sel = focus && focus.type === 'stat' && focus.s.id === it.id;
+          btn.className = 'pause-mv' + (sel ? ' sel' : '');
+          btn.innerHTML = `<div class="ico" style="background:#8fa3c433">${G.Icons.html(it.icon, 24)}</div>
+            <div><div class="nm">${it.title}</div><small>×${n}${it.max ? '/' + it.max : ''}</small></div>`;
+          btn.onclick = () => { setFocus({ type: 'stat', s: it, n }); G.Audio.sfx('select'); redraw(); };
+        } else {
+          const m = it;
+          const colr = G.U.TYPE_COLOR[m.type];
+          const sel = focus && focus.type === 'move' && focus.m === m;
+          btn.className = 'pause-mv' + (sel ? ' sel' : '');
+          btn.innerHTML = `<div class="ico" style="background:${colr}33">${G.Icons.html('move:' + m.id, 24)}</div>
+            <div><div class="nm">${m.name}</div><small>Nv.${m.lvl}${m.evolved ? ' · Evo' : ''}</small></div>`;
+          btn.onclick = () => { setFocus({ type: 'move', m }); G.Audio.sfx('select'); redraw(); };
+        }
+        row.appendChild(btn);
+      });
+      sec.appendChild(row);
+      slotsEl.appendChild(sec);
+    }
+    paintSheet(sheetEl, unit, focus);
+  }
+
+  function renderPreview() {
+    if (!previewAlly) return;
+    paintAllyRun(previewAlly, $('ap-run'));
+    fillLoadout(previewAlly, $('ap-slots'), $('ap-sheet'), previewFocus,
+      f => { previewFocus = f; }, renderPreview);
+  }
+
+  function showAllyPreview({ ally, current, onAccept, onDecline }) {
+    previewAlly = ally;
+    previewFocus = null;
+    previewCbs = { onAccept, onDecline, current: current || [] };
+    const swap = $('ap-swap'), accept = $('ap-accept'), decline = $('ap-decline');
+    const full = previewCbs.current.length >= 2;
+    if (swap) {
+      swap.innerHTML = '';
+      swap.classList.toggle('hidden', !full);
+      if (full) {
+        previewCbs.current.forEach((a, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn';
+          b.textContent = (G.I18n && G.I18n.f ? G.I18n.f('Sustituir a {x}', a.mon.name) : ('Sustituir a ' + a.mon.name));
+          b.onclick = () => { if (!guarded()) allyPreviewSwap(i); };
+          swap.appendChild(b);
+        });
+      }
+    }
+    if (accept) {
+      accept.classList.toggle('hidden', full);
+      accept.onclick = () => allyPreviewAccept();
+    }
+    if (decline) {
+      decline.textContent = full ? 'Quedarme con estos dos' : 'Dejarlo ir';
+      decline.onclick = () => allyPreviewDecline();
+    }
+    renderPreview();
+    G.UI.show('scr-ally-preview');
+    guard($('ap-acts') || $('ap-accept'));
+  }
+
+  function allyPreviewAccept() {
+    if (guarded() || !previewCbs) return;
+    if (previewCbs.current.length >= 2) return;
+    const cb = previewCbs.onAccept;
+    previewCbs = null; previewAlly = null;
+    if (cb) cb(0);
+  }
+  function allyPreviewDecline() {
+    if (guarded() || !previewCbs) return;
+    const cb = previewCbs.onDecline;
+    previewCbs = null; previewAlly = null;
+    if (cb) cb();
+  }
+  function allyPreviewSwap(i) {
+    if (guarded() || !previewCbs) return;
+    if (previewCbs.current.length < 2) return;
+    const cb = previewCbs.onAccept;
+    previewCbs = null; previewAlly = null;
+    if (cb) cb(i);
+  }
+
+  function paintSheet(el, unit, focus) {
+    if (!el) return;
+    const f = focus !== undefined ? focus : pauseFocus;
     if (!f) {
       el.innerHTML = '<p class="ph">Toca un movimiento o una mejora para verlo.</p>';
       return;
@@ -994,5 +1104,5 @@ G.RunUI = (() => {
       ${next}${evo}`;
   }
 
-  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, inVitaminPick, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, showAllyReplace, pickAllyReplace, wirePause, showPause, pauseKey };
+  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, inVitaminPick, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, showAllyReplace, pickAllyReplace, showAllyPreview, allyPreviewAccept, allyPreviewDecline, allyPreviewSwap, wirePause, showPause, pauseKey };
 })();

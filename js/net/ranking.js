@@ -495,7 +495,7 @@ G.Ranking = (() => {
   /**
    * Admin: quita de TODAS las tablas las marcas de más de `maxT` segundos (las
    * filas de cada top 50 y las marcas sueltas del histórico). Con la Sentencia
-   * de Arceus nadie legal pasa de ~32 min. → { rows, boards }
+   * de Arceus en Difícil la victoria es ~45 min (30+15). → { rows, boards }
    */
   async function purgeAbove(maxT, onProgress) {
     const fs = fbx().fs;

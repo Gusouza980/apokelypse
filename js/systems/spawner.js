@@ -29,8 +29,13 @@ G.Spawner = (() => {
 
   function reset() {
     acc = 0; bossIdx = 0; surgeT = 50; announce = null; announceT = 0; preloadT = 0;
-    G.Enemies.rollRun();
-    G.Sprites.preload(G.Enemies.upcomingDex(0, 80));
+  }
+
+  /** Tras sortear la marea: elenco + Idle/Walk del tramo que viene. */
+  function rollCast(theme, t) {
+    G.Enemies.rollRun(theme, t || 0);
+    if (G.Sprites && G.Sprites.preload)
+      G.Sprites.preload(G.Enemies.upcomingDex(t || 0, 80), 8000, false, ['Idle', 'Walk']);
   }
 
   /** Enemigos por segundo según el minuto de la run. */
@@ -185,6 +190,6 @@ G.Spawner = (() => {
   /** Invitado en cooperativo: sólo corre el reloj del aviso. */
   function tickBanner(dt) { if (announceT > 0) announceT -= dt; }
 
-  return { reset, update, ahead, burst, tickBanner, banner, say, rate, SHINY_RATE, get CAP() { return cap(); },
+  return { reset, rollCast, update, ahead, burst, tickBanner, banner, say, rate, SHINY_RATE, get CAP() { return cap(); },
            debugForceShiny(n = 1) { forceShiny = n; } };
 })();

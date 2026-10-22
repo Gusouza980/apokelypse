@@ -32,6 +32,38 @@ G.U = {
     return out;
   },
 
+  /** Un elemento al azar con peso `wFn(item)` (≥ 0). Si todos pesan 0, `pick`. */
+  pickWeighted(arr, wFn) {
+    if (!arr || !arr.length) return undefined;
+    let total = 0;
+    const ws = new Array(arr.length);
+    for (let i = 0; i < arr.length; i++) {
+      const w = Math.max(0, +wFn(arr[i]) || 0);
+      ws[i] = w;
+      total += w;
+    }
+    if (total <= 0) return this.pick(arr);
+    let r = Math.random() * total;
+    for (let i = 0; i < arr.length; i++) {
+      r -= ws[i];
+      if (r <= 0) return arr[i];
+    }
+    return arr[arr.length - 1];
+  },
+
+  /** n elementos distintos con peso `wFn`. */
+  pickWeightedN(arr, n, wFn) {
+    const c = arr.slice();
+    const out = [];
+    while (out.length < n && c.length) {
+      const x = this.pickWeighted(c, wFn);
+      out.push(x);
+      const i = c.indexOf(x);
+      if (i >= 0) c.splice(i, 1);
+    }
+    return out;
+  },
+
   dist(ax, ay, bx, by) { return Math.hypot(bx - ax, by - ay); },
   dist2(ax, ay, bx, by) { const dx = bx - ax, dy = by - ay; return dx * dx + dy * dy; },
 

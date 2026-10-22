@@ -439,6 +439,7 @@ G.Coop = (() => {
       case 'jd': case 'jk': G.Judgment.onEvent(ev); break;
       case 'wx': G.Weather.onEvent(ev); break;
       case 'ev': G.Events.onNet(ev); break;
+      case 'td': if (G.SpawnTheme) G.SpawnTheme.onEvent(ev); break;
       case 'hz': G.Hazards.add(ev[1], true); break;
       case 'fxr': G.FX.ring(ev[1], ev[2], 8, ev[3], ev[4], 0.5, 3); break;
     }
@@ -582,6 +583,12 @@ G.Coop = (() => {
   /** Tú empiezas / terminas de elegir fusión. */
   function holdStart() { if (host) holdOn(me); else { outEv.push(['hs']); flushClient(true); } }
   function holdEnd() { if (host) holdOff(me); else { outEv.push(['he']); flushClient(true); } }
+  /** Anfitrión: todos (tú + conectados) entran en espera (marea). */
+  function holdAll() {
+    if (!host) return;
+    holdOn(me);
+    for (const m of mates.values()) if (m.connected) holdOn(m.uid);
+  }
 
   /** Has elegido tu carta. */
   function localPicked() {
@@ -599,7 +606,7 @@ G.Coop = (() => {
   return {
     ANIMS, COLORS, AT, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp, scaleDmg,
     cast, hit, status, strikePlayer, hurtShown, enemyAdded, enemyGone, enemyShot, pickupAdded, pickupGone, say,
-    propBroken, collected, shinyCaught, partnerEvo, levelStart, localPicked, over, holdStart, holdEnd,
+    propBroken, collected, shinyCaught, partnerEvo, levelStart, localPicked, over, holdStart, holdEnd, holdAll,
     setPvpArena(v) { pvpArena = !!v; },
     /** Anfitrión: evento para todos. Invitado: evento para el anfitrión. */
     broadcast(ev) { emit(ev); },
