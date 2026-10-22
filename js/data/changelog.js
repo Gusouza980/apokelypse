@@ -14,7 +14,9 @@ G.CHANGELOG = [
     ['Los ayudantes ganan el triple de tu experiencia hasta alcanzar tu nivel; después, la misma por orbe.',
      'Helpers earn triple your XP until they match your level; then the same per orb.'],
     ['En pausa puedes ver los stats, movimientos y mejoras de tus ayudantes (pestaña Ayudantes).',
-     'In pause you can view your helpers\' stats, moves and upgrades (Helpers tab).']
+     'In pause you can view your helpers\' stats, moves and upgrades (Helpers tab).'],
+    ['Maestría: los niveles que daban +1 de Ataque o +1 de Ataque Especial al stat base dan +0,3 a ambos a la vez.',
+     'Mastery: levels that granted +1 Attack or +1 Special Attack to base stats now grant +0.3 to both at once.']
   ] },
   { d: '2026-10-21', title: ['La Sentencia de Arceus', 'The Judgment of Arceus'], fix: [
     ['Al empezar la Sentencia de Arceus en Difícil, la partida se cerraba sola a los pocos segundos. Ahora la arena arranca y salen los legendarios.',

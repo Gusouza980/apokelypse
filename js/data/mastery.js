@@ -12,12 +12,12 @@ G.Mastery = (() => {
   /** Tope de reducción de recarga (−75 % → cd × 0,25 como mucho). */
   const CD_MUL_MIN = 0.25;
   const PERKS = [
-    { dmg: 0.02 }, { hp: 2 }, { se: 0.02 }, { pa: 1 }, { evo: 1 },
-    { dmg: 0.02 }, { cdr: 0.03 }, { se: 0.02 }, { sa: 1 }, { slot: 1 },
+    { dmg: 0.02 }, { hp: 2 }, { se: 0.02 }, { pa: 0.3, sa: 0.3 }, { evo: 1 },
+    { dmg: 0.02 }, { cdr: 0.03 }, { se: 0.02 }, { pa: 0.3, sa: 0.3 }, { slot: 1 },
     { dmg: 0.02 }, { df: 1 }, { se: 0.02 }, { xp: 0.05 }, { evo: 1 },
     { dmg: 0.03 }, { hp: 2 }, { se: 0.02 }, { spd: 1 }, { slot: 1 },
     { dmg: 0.03 }, { crit: 0.03 }, { se: 0.03 }, { sd: 1 }, { evo: 1 },
-    { dmg: 0.03 }, { pa: 1, sa: 1 }, { se: 0.03 }, { dmg: 0.04 }, { slot: 1 }
+    { dmg: 0.03 }, { pa: 0.3, sa: 0.3 }, { se: 0.03 }, { dmg: 0.04 }, { slot: 1 }
   ];
 
   let runDex = 0, runBase = 0, runSeen = 0;
@@ -107,6 +107,12 @@ G.Mastery = (() => {
 
   function pct(v) { return Math.round(v * 100); }
 
+  function statPlus(v) {
+    const n = +v;
+    const s = n % 1 ? n.toFixed(1).replace('.', ',') : String(n | 0);
+    return '+' + s;
+  }
+
   function perkLabel(n) {
     const p = perkAt(n);
     if (!p) return '';
@@ -114,9 +120,9 @@ G.Mastery = (() => {
     if (p.dmg) return '+' + pct(p.dmg) + '% de daño de ese tipo';
     if (p.se) return '+' + pct(p.se) + '% de resistencia frente a sus debilidades';
     if (p.hp) return '+' + p.hp + ' de PS al stat base';
-    if (p.pa && p.sa) return '+' + p.pa + ' de Ataque y Ataque Especial al stat base';
-    if (p.pa) return '+' + p.pa + ' de Ataque al stat base';
-    if (p.sa) return '+' + p.sa + ' de Ataque Especial al stat base';
+    if (p.pa && p.sa) return statPlus(p.pa) + ' de Ataque y Ataque Especial al stat base';
+    if (p.pa) return statPlus(p.pa) + ' de Ataque al stat base';
+    if (p.sa) return statPlus(p.sa) + ' de Ataque Especial al stat base';
     if (p.df) return '+' + p.df + ' de Defensa al stat base';
     if (p.sd) return '+' + p.sd + ' de Defensa Especial al stat base';
     if (p.spd) return '+' + p.spd + ' de Velocidad al stat base';

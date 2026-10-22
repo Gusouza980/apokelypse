@@ -1888,6 +1888,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '+1 de Defensa Especial al stat base': '+1 de Defesa Especial no status base',
   '+1 de Velocidad al stat base': '+1 de Velocidade no status base',
   '+1 de Ataque y Ataque Especial al stat base': '+1 de Ataque e Ataque Especial no status base',
+  '+0,3 de Ataque y Ataque Especial al stat base': '+0,3 de Ataque e Ataque Especial no status base',
   '−1 al nivel de evolución': '−1 no nível de evolução',
   '−3% de recarga de golpes de ese tipo': '−3% de recarga de golpes desse tipo',
   '+5% de experiencia': '+5% de experiência',
@@ -2055,6 +2056,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Os ajudantes ganham o triplo da sua experiência até alcançar seu nível; depois, a mesma por orbe.',
   'En pausa puedes ver los stats, movimientos y mejoras de tus ayudantes (pestaña Ayudantes).':
     'Na pausa você vê stats, movimentos e melhorias dos seus ajudantes (aba Ajudantes).',
+  'Maestría: los niveles que daban +1 de Ataque o +1 de Ataque Especial al stat base dan +0,3 a ambos a la vez.':
+    'Maestria: os níveis que davam +1 de Ataque ou +1 de Ataque Especial no status base passam a dar +0,3 nos dois ao mesmo tempo.',
   'Tu Pokémon': 'Seu Pokémon',
   'Ayudantes': 'Ajudantes',
   'Elige un ayudante y toca un movimiento o mejora.': 'Escolha um ajudante e toque um movimento ou melhoria.',

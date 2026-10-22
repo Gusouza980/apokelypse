@@ -52,7 +52,7 @@ G.MasteryUI = (() => {
 
     let nextBar = '';
     if (next) {
-      const nextLabel = M.perkLabel(next);
+      const nextLabel = G.T(M.perkLabel(next));
       nextBar = `<div class="ms-next"><span>Siguiente · Nv. ${next}</span><b>${nextLabel}</b></div>`;
     } else {
       nextBar = '<div class="ms-next max">Máximo alcanzado</div>';
@@ -71,7 +71,7 @@ G.MasteryUI = (() => {
       const got = i <= lv, cur = i === next;
       const slot = M.perkAt(i) && M.perkAt(i).slot;
       perks.push(`<li class="${got ? 'got' : cur ? 'next' : 'lock'}">
-        <em>${i}</em><span>${slot ? G.Icons.html('medal3', 14) + ' ' : ''}${M.perkLabel(i)}</span></li>`);
+        <em>${i}</em><span>${slot ? G.Icons.html('medal3', 14) + ' ' : ''}${G.T(M.perkLabel(i))}</span></li>`);
     }
 
     const { prim, sec } = M.roster(t);

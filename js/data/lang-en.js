@@ -983,6 +983,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '+1 de Defensa Especial al stat base': '+1 Special Defense to the base stat',
   '+1 de Velocidad al stat base': '+1 Speed to the base stat',
   '+1 de Ataque y Ataque Especial al stat base': '+1 Attack and Special Attack to the base stat',
+  '+0,3 de Ataque y Ataque Especial al stat base': '+0.3 Attack and Special Attack to the base stat',
   '−1 al nivel de evolución': '−1 evolution level',
   '−3% de recarga de golpes de ese tipo': '−3% cooldown of moves of that type',
   '+5% de experiencia': '+5% experience',
