@@ -152,7 +152,7 @@ G.Player = class Player {
     const w = G.Weather.speedFor(this.mon.types);
     const slow = this.inLiquid && !ab.steady ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
     let out = s * slow * w;
-    if (G.Judgment && G.Judgment.active) out = G.Judgment.capSpd(out);
+    if (G.Judgment && G.Judgment.active && typeof G.Judgment.capSpd === 'function') out = G.Judgment.capSpd(out);
     return out;
   }
   get reductionRaw() { return this.dmgReduce + this.buffs.def.n * this.buffs.def.amount; }

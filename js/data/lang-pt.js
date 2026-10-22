@@ -1657,6 +1657,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Cada tirada: 1★ 45 %, 2★ 30 %, 3★ 17 %, 4★ 6,5 %, 5★ 1,5 %. A las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro. Una ×10 trae al menos un 4★ o superior.': 'Cada tirada: 1★ 45 %, 2★ 30 %, 3★ 17 %, 4★ 6,5 %, 5★ 1,5 %. Nas 70 tiradas sem 5★ naquele banner, a seguinte é 5★ garantido. Uma ×10 traz pelo menos um 4★ ou superior.',
   'Repetidos e IVs': 'Repetidos e IVs',
   'Si ya lo tienes, ganas Pokémonedas según la rareza: 8, 15, 30, 60 o 150. Un shiny repetido da el triple. También ves tus IVs y los de la tirada: Conservar se queda con la copia nueva.': 'Se você já tem, ganha Pokémoedas conforme a raridade: 8, 15, 30, 60 ou 150. Um shiny repetido dá o triplo. Você também vê seus IVs e os da tirada: Manter fica com a cópia nova.',
+  'Si ya lo tienes, ganas Pokémonedas según la rareza: 12, 23, 45, 90 o 225. Un shiny repetido da el triple. También ves tus IVs y los de la tirada: Conservar se queda con la copia nueva.': 'Se você já tem, ganha Pokémoedas conforme a raridade: 12, 23, 45, 90 ou 225. Um shiny repetido dá o triplo. Você também vê seus IVs e os da tirada: Manter fica com a cópia nova.',
   'Shiny del gacha': 'Shiny do gacha',
   '1 de cada 100 tiradas sale shiny. Los shiny no se repiten: si ya tienes ese, intenta darte otro de la misma rareza cuyo shiny te falte. Suerte shiny del entrenador no cambia el gacha, sólo los salvajes.': '1 em cada 100 tiradas sai shiny. Os shiny não se repetem: se você já tem aquele, tenta te dar outro da mesma raridade cujo shiny falte. Sorte shiny do treinador não muda o gacha, só os selvagens.',
   'Orbes e imán': 'Orbes e ímã',
@@ -2043,5 +2044,24 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Ver barras': 'Ver barras',
   'En ficha': 'Na ficha',
   'Colección: botón para comparar los stats del Pokémon de la ficha con tu compañero actual (misma vista que al repetir en el gacha).':
-    'Coleção: botão para comparar os stats do Pokémon da ficha com seu companheiro atual (mesma visualização do gacha ao repetir).'
+    'Coleção: botão para comparar os stats do Pokémon da ficha com seu companheiro atual (mesma visualização do gacha ao repetir).',
+  'Al empezar la Sentencia de Arceus en Difícil, la partida se cerraba sola a los pocos segundos. Ahora la arena arranca y salen los legendarios.':
+    'Ao começar a Sentença de Arceus no Difícil, a partida fechava sozinha em poucos segundos. Agora a arena começa e os lendários aparecem.',
+  'Los repetidos del gacha dan un 50 % más de Pokémonedas (12, 23, 45, 90 y 225 por rareza).':
+    'Repetidos no gacha pagam 50 % a mais de Pokémoedas (12, 23, 45, 90 e 225 por raridade).',
+  'Los ayudantes rinden al 35 % de eficiencia (hasta el 50 % con Entrenamiento de ayudantes al máximo).':
+    'Os ajudantes rendem 35 % de eficiência (até 50 % com Treinamento de ajudantes no máximo).',
+  'Los ayudantes ganan el triple de tu experiencia hasta alcanzar tu nivel; después, la misma por orbe.':
+    'Os ajudantes ganham o triplo da sua experiência até alcançar seu nível; depois, a mesma por orbe.',
+  'En pausa puedes ver los stats, movimientos y mejoras de tus ayudantes (pestaña Ayudantes).':
+    'Na pausa você vê stats, movimentos e melhorias dos seus ajudantes (aba Ajudantes).',
+  'Tu Pokémon': 'Seu Pokémon',
+  'Ayudantes': 'Ajudantes',
+  'Elige un ayudante y toca un movimiento o mejora.': 'Escolha um ajudante e toque um movimento ou melhoria.',
+  'Eficiencia': 'Eficiência',
+  'Trait': 'Trait',
+  'El ayudante pelea a tu lado (sin vida propia), con movimientos y mejoras aleatorias de su especie según los huecos que hayas comprado para esa línea. Gana el triple de tu experiencia hasta alcanzar tu nivel; después, la misma por orbe. Al subir de nivel, a veces mejora una habilidad al azar. Puede salir con Trait (30 %). Si es nuevo en tu colección, se desbloquea; si no, al acabar la run comparas IVs como en el gacha. En pausa (pestaña Ayudantes) ves stats, movimientos y mejoras al detalle.':
+    'O ajudante luta ao seu lado (sem vida própria), com movimentos e melhorias aleatórias da espécie conforme os espaços que você comprou na linha. Ganha o triplo da sua experiência até alcançar seu nível; depois, a mesma por orbe. Ao subir de nível, às vezes melhora uma habilidade ao acaso. Pode vir com Trait (30 %). Se for novo na coleção, desbloqueia; senão, ao fim da run você compara IVs como no gacha. Na pausa (aba Ajudantes) você vê stats, movimentos e melhorias em detalhe.',
+  'Sus ataques y potenciadores rinden al 35 % (100 de daño → 35; +10 % de defensa → +3,5 %). Si tú tienes el mismo potenciador activo, prevalece el tuyo. Entrenamiento de ayudantes (mejora de entrenador) suma +5 % por nivel, hasta 50 % con 3 niveles.':
+    'Os ataques e potenciadores rendem 35 % (100 de dano → 35; +10 % de defesa → +3,5 %). Se você tiver o mesmo potenciador ativo, prevalece o seu. Treinamento de ajudantes (melhoria de treinador) soma +5 % por nível, até 50 % com 3 níveis.'
 });

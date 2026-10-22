@@ -26,7 +26,7 @@ G.Gacha = (() => {
   const RATES = [[1, 45], [2, 30], [3, 17], [4, 6.5], [5, 1.5]];
   const PITY_5 = 70;
   const SHINY_RATE = 1 / 100;
-  const REFUND = { 1: 8, 2: 15, 3: 30, 4: 60, 5: 150 };
+  const REFUND = { 1: 12, 2: 23, 3: 45, 4: 90, 5: 225 };
   let forceShiny = 0;           // para pruebas y vídeos: las N próximas salen shiny
 
   const RARITY_NAME = { 1: 'Común', 2: 'Poco común', 3: 'Rara', 4: 'Épica', 5: 'Legendaria' };

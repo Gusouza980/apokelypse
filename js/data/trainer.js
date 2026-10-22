@@ -43,7 +43,7 @@ G.Trainer = (() => {
       shinyPad: L('eye') * 90,
       ticketMagnet: 1 + L('tmag') * 0.40,
       startCoins: L('start') * 40,
-      allyEff: 0.15 + L('ally') * 0.05,
+      allyEff: 0.35 + L('ally') * 0.05,
       legCapture: L('legcap') * 0.05
     };
   }

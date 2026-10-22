@@ -131,8 +131,8 @@ G.WIKI = {
         ] },
       { h: ['Repetidos e IVs', 'Duplicates and IVs'],
         p: [
-          ['Si ya lo tienes, ganas Pokémonedas según la rareza: 8, 15, 30, 60 o 150. Un shiny repetido da el triple. También ves tus IVs y los de la tirada: Conservar se queda con la copia nueva.',
-           'If you already have it, you get PokéCoins by rarity: 8, 15, 30, 60 or 150. A duplicate shiny pays triple. You also see your IVs and the pull’s: Keep takes the new copy.'],
+          ['Si ya lo tienes, ganas Pokémonedas según la rareza: 12, 23, 45, 90 o 225. Un shiny repetido da el triple. También ves tus IVs y los de la tirada: Conservar se queda con la copia nueva.',
+           'If you already have it, you get PokéCoins by rarity: 12, 23, 45, 90 or 225. A duplicate shiny pays triple. You also see your IVs and the pull’s: Keep takes the new copy.'],
           ['Un 30 % de las tiradas trae una Trait. La carta muestra el nombre y la rareza; al pasar por encima ves qué hace. Si ya la tenías en esa especie, sale “Ya lo tienes” y no se guarda otra vez.',
            '30% of pulls bring a Trait. The card shows the name and rarity; hover to see what it does. If you already had it on that species, it shows “Already owned” and is not saved again.']
         ] },
@@ -178,10 +178,10 @@ G.WIKI = {
         p: [
           ['Sólo en solitario: al derrotar un Pokémon salvaje o jefe (no legendarios de grieta, dorados ni ladrines) hay un 1 % de que quede aturdido. Acércate y pulsa C (o toca el aviso en móvil) para lanzar una Pokébola: 40 % de captura. Puedes llevar hasta 2; si ya tienes 2, eliges cuál sustituir.',
            'Solo only: when you defeat a wild Pokémon or boss (not rift legendaries, golden enemies or treasure imps) there is a 1% chance it stays stunned. Walk up and press C (or tap the prompt on mobile) to throw a Poké Ball: 40% catch rate. You can have up to 2; if you already have 2, you pick which one to replace.'],
-          ['El ayudante pelea a tu lado (sin vida propia), con movimientos y mejoras aleatorias de su especie según los huecos que hayas comprado para esa línea. Gana el 40 % de tu experiencia y, al subir de nivel, a veces mejora una habilidad al azar. Puede salir con Trait (30 %). Si es nuevo en tu colección, se desbloquea; si no, al acabar la run comparas IVs como en el gacha.',
-           'The helper fights beside you (no HP of its own), with random moves and stat picks from its species based on the upgrade slots you bought for that line. It earns 40% of your XP and sometimes levels a random skill on level-up. It can roll a Trait (30%). If new to your collection it unlocks; otherwise at run end you compare IVs like the gacha.'],
-          ['Sus ataques y potenciadores rinden al 15 % (100 de daño → 15; +10 % de defensa → +1,5 %). Si tú tienes el mismo potenciador activo, prevalece el tuyo. Entrenamiento de ayudantes (mejora de entrenador) suma +5 % por nivel, hasta 30 % con 3 niveles.',
-           'Its attacks and buffs work at 15% efficiency (100 damage → 15; +10% defense → +1.5%). If you have the same buff active, yours takes priority. Helper Training (trainer upgrade) adds +5% per level, up to 30% at level 3.']
+          ['El ayudante pelea a tu lado (sin vida propia), con movimientos y mejoras aleatorias de su especie según los huecos que hayas comprado para esa línea. Gana el triple de tu experiencia hasta alcanzar tu nivel; después, la misma por orbe. Al subir de nivel, a veces mejora una habilidad al azar. Puede salir con Trait (30 %). Si es nuevo en tu colección, se desbloquea; si no, al acabar la run comparas IVs como en el gacha. En pausa (pestaña Ayudantes) ves stats, movimientos y mejoras al detalle.',
+           'The helper fights beside you (no HP of its own), with random moves and stat picks from its species based on the upgrade slots you bought for that line. It earns triple your XP until it matches your level; then the same per orb. On level-up it sometimes improves a random skill. It can roll a Trait (30%). If new to your collection it unlocks; otherwise at run end you compare IVs like the gacha. In pause (Helpers tab) you see stats, moves and upgrades in detail.'],
+          ['Sus ataques y potenciadores rinden al 35 % (100 de daño → 35; +10 % de defensa → +3,5 %). Si tú tienes el mismo potenciador activo, prevalece el tuyo. Entrenamiento de ayudantes (mejora de entrenador) suma +5 % por nivel, hasta 50 % con 3 niveles.',
+           'Its attacks and buffs work at 35% efficiency (100 damage → 35; +10% defense → +3.5%). If you have the same buff active, yours takes priority. Helper Training (trainer upgrade) adds +5% per level, up to 50% at level 3.']
         ] },
       { h: ['La Sentencia', 'Judgment'],
         p: [

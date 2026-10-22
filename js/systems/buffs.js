@@ -157,7 +157,7 @@ G.Buffs = (() => {
     let defType = cloneMap(m.defType);
     let amountExtra = m.amount && !m.stats && !m.stat ? m.amount : 0;
     if (unit instanceof G.RunAlly) {
-      const eff = (G.Trainer.run && G.Trainer.run.allyEff) || 0.15;
+      const eff = (G.Trainer.run && G.Trainer.run.allyEff) || 0.35;
       stats = scaleMap(stats, eff);
       typeBoost = scaleMap(typeBoost, eff);
       defType = scaleMap(defType, eff);

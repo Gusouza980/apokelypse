@@ -371,8 +371,11 @@ G.RunAllies = (() => {
 
   function onPlayerXp(amount) {
     if (!amount || !allies.length) return;
-    const share = amount * 0.4;
-    for (const a of allies) a.gainXp(share);
+    const pl = G.Game && G.Game.player;
+    for (const a of allies) {
+      const share = pl && a.level < pl.level ? amount * 3 : amount;
+      a.gainXp(share);
+    }
   }
 
   function levelRandomSkill(a) {

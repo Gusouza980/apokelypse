@@ -39,6 +39,11 @@ G.Judgment = (() => {
   const BOSS_EVERY = 5;               // sin tope: siguen saliendo mientras aguantes
   const TOUCH = 0.4;                  // vida que quita tocar a Arceus
   const ARCEUS = 493, SCALE = 1.5;
+  // player.js llama capSpd() en cuanto la Sentencia está activa. Si falta,
+  // cada fotograma de pelea tira y a los ~3 s game.js cierra la run.
+  // Aquí no recortamos velocidad: en Difícil hay que aguantar 15 min y
+  // Arceus ya te alcanza con su propia curva.
+  function capSpd(s) { return s; }
   // Línea de tiempo de la animación (segundos).
   const T_TITLE = 1.3, T_FLASH = 4.7, T_PORT = 5.1, T_DESC = 5.7, T_LAND = 7.9, T_BACK = 9.1, T_END = 10.1;
   const GOLD = '#ffd25e';
@@ -700,7 +705,7 @@ G.Judgment = (() => {
   }
 
   return {
-    get AT() { return at(); }, reset, noteDmg, update, cineTick, skip, bossDown, drawable, drawAir, drawOverlay, onEvent, netState, netApply,
+    get AT() { return at(); }, reset, noteDmg, capSpd, update, cineTick, skip, bossDown, drawable, drawAir, drawOverlay, onEvent, netState, netApply,
     get active() { return !!phase; },
     get cinematic() { return phase === 'cine'; },
     /** Lo que suena: nada en la animación hasta que aterriza. */

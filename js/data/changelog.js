@@ -6,6 +6,20 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-21', title: ['Gacha y ayudantes', 'Gacha and helpers'], chg: [
+    ['Los repetidos del gacha dan un 50 % más de Pokémonedas (12, 23, 45, 90 y 225 por rareza).',
+     'Duplicate gacha pulls pay 50% more PokéCoins (12, 23, 45, 90 and 225 by rarity).'],
+    ['Los ayudantes rinden al 35 % de eficiencia (hasta el 50 % con Entrenamiento de ayudantes al máximo).',
+     'Helpers work at 35% efficiency (up to 50% with Helper Training maxed).'],
+    ['Los ayudantes ganan el triple de tu experiencia hasta alcanzar tu nivel; después, la misma por orbe.',
+     'Helpers earn triple your XP until they match your level; then the same per orb.'],
+    ['En pausa puedes ver los stats, movimientos y mejoras de tus ayudantes (pestaña Ayudantes).',
+     'In pause you can view your helpers\' stats, moves and upgrades (Helpers tab).']
+  ] },
+  { d: '2026-10-21', title: ['La Sentencia de Arceus', 'The Judgment of Arceus'], fix: [
+    ['Al empezar la Sentencia de Arceus en Difícil, la partida se cerraba sola a los pocos segundos. Ahora la arena arranca y salen los legendarios.',
+     'When Arceus’s Judgment started on Hard, the run closed by itself after a few seconds. The arena now starts and legendaries spawn.']
+  ] },
   { d: '2026-10-21', title: ['Comparar stats en la colección', 'Compare stats in the collection'], new: [
     ['Colección: botón para comparar los stats del Pokémon de la ficha con tu compañero actual (misma vista que al repetir en el gacha).',
      'Collection: button to compare the selected Pokémon\'s stats with your current partner (same layout as a duplicate gacha pull).']

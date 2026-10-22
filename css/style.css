@@ -963,6 +963,10 @@ body.touch .touch-hint { display: block; }
 
 /* ---------- pausa: huecos y ficha de movimientos ---------- */
 .pause-box { width: min(920px, 100%); text-align: left; }
+.pause-tabs { margin-bottom: 10px; }
+.pause-tabs .tab { flex: 1; font-size: 12px; padding: 7px 10px; }
+.pause-ally-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pause-ally-pick .tab { flex: 1 1 auto; min-width: 0; font-size: 11px; padding: 6px 10px; }
 .pause-top { align-items: center; gap: 10px; margin-bottom: 4px; }
 .pause-top h2 { margin: 0; }
 .pause-actions { justify-content: flex-end; }

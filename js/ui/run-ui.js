@@ -613,12 +613,111 @@ G.RunUI = (() => {
   // ---------------- pausa: ficha de movimientos y mejoras ----------------
 
   let pauseFocus = null;    // { type:'move', m } | { type:'stat', s, n }
+  let pauseTab = 'player';  // 'player' | 'ally'
+  let pauseAllyIx = 0;
+  let pauseTabsWired = false;
+
+  function pauseAllies() {
+    return (G.RunAllies && G.RunAllies.allies) || [];
+  }
+
+  function pauseUnit() {
+    const pl = G.Game.player;
+    if (pauseTab === 'ally') {
+      const a = pauseAllies()[pauseAllyIx];
+      if (a) return a;
+    }
+    return pl;
+  }
+
+  function defaultPauseFocus(unit) {
+    if (!unit) return null;
+    if (unit.dmgMoves && unit.dmgMoves[0]) return { type: 'move', m: unit.dmgMoves[0] };
+    if (unit.bufMoves && unit.bufMoves[0]) return { type: 'move', m: unit.bufMoves[0] };
+    const stats = Object.keys(unit.statLoad || {}).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean);
+    if (stats[0]) return { type: 'stat', s: stats[0], n: unit.statLoad[stats[0].id] || 1 };
+    return null;
+  }
+
+  function paintAllyPick(allies) {
+    const pick = $('pause-ally-pick');
+    if (!pick) return;
+    pick.innerHTML = '';
+    allies.forEach((a, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tab' + (pauseTab === 'ally' && pauseAllyIx === i ? ' on' : '');
+      btn.textContent = (a.mon && a.mon.name ? a.mon.name : 'Ayudante') + ' · ' + (i + 1);
+      btn.onclick = () => {
+        pauseAllyIx = i;
+        pauseFocus = defaultPauseFocus(a);
+        G.Audio.sfx('select');
+        renderPause();
+      };
+      pick.appendChild(btn);
+    });
+  }
+
+  function updatePauseTabsUI(coop) {
+    const allies = pauseAllies();
+    const show = !coop && allies.length > 0;
+    const tabs = $('pause-tabs');
+    const pick = $('pause-ally-pick');
+    if (tabs) tabs.classList.toggle('hidden', !show);
+    if (!show) {
+      pauseTab = 'player';
+      pauseAllyIx = 0;
+      if (pick) pick.classList.add('hidden');
+      return;
+    }
+    const tp = $('pause-tab-player');
+    const ta = $('pause-tab-ally');
+    if (tp) {
+      tp.textContent = G.T('Tu Pokémon');
+      tp.classList.toggle('on', pauseTab === 'player');
+    }
+    if (ta) {
+      ta.textContent = G.T('Ayudantes');
+      ta.classList.toggle('on', pauseTab === 'ally');
+    }
+    if (pick) {
+      pick.classList.toggle('hidden', pauseTab !== 'ally');
+      if (pauseTab === 'ally') paintAllyPick(allies);
+    }
+    if (pauseAllyIx >= allies.length) pauseAllyIx = 0;
+  }
+
+  function wirePauseTabs() {
+    if (pauseTabsWired) return;
+    pauseTabsWired = true;
+    const tp = $('pause-tab-player');
+    const ta = $('pause-tab-ally');
+    if (tp) tp.onclick = () => {
+      if (pauseTab === 'player') return;
+      pauseTab = 'player';
+      pauseFocus = defaultPauseFocus(G.Game.player);
+      G.Audio.sfx('select');
+      renderPause();
+    };
+    if (ta) ta.onclick = () => {
+      if (pauseTab === 'ally') return;
+      pauseTab = 'ally';
+      pauseAllyIx = 0;
+      pauseFocus = defaultPauseFocus(pauseAllies()[0]);
+      G.Audio.sfx('select');
+      renderPause();
+    };
+  }
 
   function showPause(coop = false) {
     $('pause-coop').classList.toggle('hidden', !coop);
     $('btn-quit').textContent = coop ? 'Salir de la partida' : 'Abandonar run';
-    const pl = G.Game.player;
-    pauseFocus = pl && pl.dmgMoves[0] ? { type: 'move', m: pl.dmgMoves[0] } : null;
+    pauseTab = 'player';
+    pauseAllyIx = 0;
+    wirePauseTabs();
+    updatePauseTabsUI(coop);
+    const unit = pauseUnit();
+    pauseFocus = defaultPauseFocus(unit);
     renderPause();
     G.UI.show('scr-pause');
   }
@@ -629,9 +728,9 @@ G.RunUI = (() => {
   }
 
   function pauseKey(i) {
-    const pl = G.Game.player;
-    if (!pl) return;
-    const all = pl.allMoves();
+    const unit = pauseUnit();
+    if (!unit) return;
+    const all = unit.allMoves ? unit.allMoves() : [];
     if (all[i]) { pauseFocus = { type: 'move', m: all[i] }; renderPause(); }
   }
 
@@ -726,21 +825,79 @@ G.RunUI = (() => {
       + ((buffs || types) ? `<div class="pause-run-buffs">${buffs}${types}</div>` : '');
   }
 
+  function paintAllyRun(a) {
+    const box = $('pause-run');
+    if (!box) return;
+    if (!a) { box.innerHTML = ''; return; }
+    const st = G.U.playStats(a.mon, false, a.iv, false);
+    const baseTitle = G.T ? G.T('Stats base') : 'Stats base';
+    const overviewTitle = G.T ? G.T('Visión general') : 'Visión general';
+    const baseCells = [
+      ['PS', `<b>${Math.round(st.hp)}</b>`],
+      ['Ataque', `<b>×${(st.pa != null ? st.pa : st.atk).toFixed(2)}</b>`],
+      ['Defensa', `<b>${st.df || 75}</b>`],
+      ['At. Esp.', `<b>×${(st.sa != null ? st.sa : st.atk).toFixed(2)}</b>`],
+      ['Def. Esp.', `<b>${st.sd || 75}</b>`],
+      ['Velocidad', `<b>${Math.round(st.spd)}</b>`]
+    ];
+    const spdB = a.spdMul * (1 + a.buffs.spd.n * a.buffs.spd.amount);
+    const allyEff = (G.Trainer.run && G.Trainer.run.allyEff) || 0.35;
+    const cdMul = G.Mastery && a.masteryOn ? G.Mastery.cdMulFor(a) : Math.max(0.25, a.cdMul || 1);
+    const cells = [
+      ['Nivel', `<b>${a.level}</b> <small class="stat-over">XP ${Math.round(a.xp)} / ${Math.round(a.xpNext)}</small>`],
+      ['Ataque', `<b>×${a.atkFor({ cat: 'physical' }).toFixed(2)}</b>`],
+      ['At. Esp.', `<b>×${a.atkFor({ cat: 'special' }).toFixed(2)}</b>`],
+      ['Velocidad', `<b>${signedPct(spdB - 1)}</b>`],
+      ['Recarga', `<b>${signedPct(cdMul - 1)}</b>`],
+      ['Área', `<b>${signedPct(a.radiusMul - 1)}</b>`],
+      ['Proyectiles', `<b>+${a.countAdd | 0}</b>`],
+      ['Eficiencia', `<b>${pct(allyEff)}</b>`]
+    ];
+    if (a.traitId && G.Traits) {
+      cells.push(['Trait', `<b>${G.Traits.name(a.traitId)}</b>`]);
+    }
+    const BUFF = { atk: 'ATK', patk: 'AT', satk: 'AE', spd: 'VEL', def: 'DEF', regen: 'REG' };
+    const buffs = Object.keys(BUFF).filter(k => a.buffs[k] && a.buffs[k].n > 0)
+      .map(k => `<span>${BUFF[k]} ×${a.buffs[k].n} · ${(a.buffs[k].t || 0).toFixed(1)} s</span>`).join('');
+    const types = a.buffs && a.buffs.typeBoost
+      ? Object.keys(a.buffs.typeBoost).filter(t => a.buffs.typeBoost[t] > 0)
+        .map(t => `<span>${G.U.TYPE_NAME[t] || t} +${Math.round(a.buffs.typeBoost[t] * 100)}%</span>`).join('')
+      : '';
+    const name = a.mon && a.mon.name ? a.mon.name : 'Ayudante';
+    box.innerHTML =
+      `<div class="pause-section-hdr pause-ally-title">${name}</div>`
+      + `<div class="pause-section-hdr">${baseTitle}</div>`
+      + baseCells.map(([k, v]) => `<div class="pause-base-cell"><span>${G.T ? G.T(k) : k}</span>${v}</div>`).join('')
+      + `<div class="pause-section-hdr pause-section-gap">${overviewTitle}</div>`
+      + cells.map(([k, v]) => `<div><span>${G.T ? G.T(k) : k}</span>${v}</div>`).join('')
+      + ((buffs || types) ? `<div class="pause-run-buffs">${buffs}${types}</div>` : '');
+  }
+
   function renderPause() {
     const pl = G.Game.player;
     const slotsEl = $('pause-slots');
     const sheetEl = $('pause-sheet');
+    const hintEl = $('pause-loadout-hint');
+    const coopOpen = !$('pause-coop').classList.contains('hidden');
+    updatePauseTabsUI(coopOpen);
     if (!pl) {
       paintRun(null);
       slotsEl.innerHTML = '';
       sheetEl.innerHTML = '<p class="ph">No hay partida.</p>';
       return;
     }
-    paintRun(pl);
+    const unit = pauseUnit() || pl;
+    if (pauseTab === 'ally' && unit !== pl) paintAllyRun(unit);
+    else paintRun(pl);
+    if (hintEl) {
+      hintEl.textContent = G.T(pauseTab === 'ally' && unit !== pl
+        ? 'Elige un ayudante y toca un movimiento o mejora.'
+        : 'Toca un movimiento o una mejora para verlo.');
+    }
     const groups = [
-      ['Ataques', pl.dmgMoves, pl.maxDmg, 'dmg'],
-      ['Potenciadores', pl.bufMoves, pl.maxBuf, 'buf'],
-      ['Mejoras', Object.keys(pl.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean), pl.maxStat, 'stat']
+      ['Ataques', unit.dmgMoves, unit.maxDmg, 'dmg'],
+      ['Potenciadores', unit.bufMoves, unit.maxBuf, 'buf'],
+      ['Mejoras', Object.keys(unit.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean), unit.maxStat, 'stat']
     ];
     slotsEl.innerHTML = '';
     slotsEl.className = 'pause-groups';
@@ -756,16 +913,16 @@ G.RunUI = (() => {
         empty.textContent = 'Vacío';
         row.appendChild(empty);
       }
-      items.forEach((it, i) => {
+      items.forEach((it) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         if (kind === 'stat') {
-          const n = pl.statLoad[it.id] || 1;
+          const n = unit.statLoad[it.id] || 1;
           const sel = pauseFocus && pauseFocus.type === 'stat' && pauseFocus.s.id === it.id;
           btn.className = 'pause-mv' + (sel ? ' sel' : '');
           btn.innerHTML = `<div class="ico" style="background:#8fa3c433">${G.Icons.html(it.icon, 24)}</div>
             <div><div class="nm">${it.title}</div><small>×${n}${it.max ? '/' + it.max : ''}</small></div>`;
-          btn.onmouseenter = () => { pauseFocus = { type: 'stat', s: it, n }; paintSheet($('pause-sheet'), pl); };
+          btn.onmouseenter = () => { pauseFocus = { type: 'stat', s: it, n }; paintSheet($('pause-sheet'), unit); };
           btn.onclick = () => { pauseFocus = { type: 'stat', s: it, n }; G.Audio.sfx('select'); renderPause(); };
         } else {
           const m = it;
@@ -774,7 +931,7 @@ G.RunUI = (() => {
           btn.className = 'pause-mv' + (sel ? ' sel' : '');
           btn.innerHTML = `<div class="ico" style="background:${colr}33">${G.Icons.html('move:' + m.id, 24)}</div>
             <div><div class="nm">${m.name}</div><small>Nv.${m.lvl}${m.evolved ? ' · Evo' : ''}</small></div>`;
-          btn.onmouseenter = () => { pauseFocus = { type: 'move', m }; paintSheet($('pause-sheet'), pl); };
+          btn.onmouseenter = () => { pauseFocus = { type: 'move', m }; paintSheet($('pause-sheet'), unit); };
           btn.onclick = () => { pauseFocus = { type: 'move', m }; G.Audio.sfx('select'); renderPause(); };
         }
         row.appendChild(btn);
@@ -782,10 +939,10 @@ G.RunUI = (() => {
       sec.appendChild(row);
       slotsEl.appendChild(sec);
     }
-    paintSheet(sheetEl, pl);
+    paintSheet(sheetEl, unit);
   }
 
-  function paintSheet(el, pl) {
+  function paintSheet(el, unit) {
     const f = pauseFocus;
     if (!f) {
       el.innerHTML = '<p class="ph">Toca un movimiento o una mejora para verlo.</p>';
@@ -805,7 +962,7 @@ G.RunUI = (() => {
       return;
     }
     const m = f.m;
-    const s = G.Moves.sheet(m, pl);
+    const s = G.Moves.sheet(m, unit);
     const col = G.U.TYPE_COLOR[s.type];
     const stats = [];
     const cdCap = G.Mastery ? G.Mastery.CD_TIME_MIN : 0.1;
