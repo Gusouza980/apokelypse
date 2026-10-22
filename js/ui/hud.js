@@ -741,6 +741,23 @@ G.HUD = (() => {
       ctx.fillText(msg, w / 2, h * 0.62);
       const f = (pl.reviveT || 0) / G.Player.REVIVE_TIME;
       if (f > 0 && !G.Coop.pvp) bar(ctx, w / 2 - 110, h * 0.62 + 12, 220, 10, f, '#5fe08a');
+      if (!G.Coop.pvp) {
+        const w0 = G.Game.watching;
+        if (w0 || G.Coop.puppets().some(p => !p.dead)) {
+          const m = w0 && G.Coop.mates.find(x => x.pl === w0);
+          const label = (m ? (G.I18n && G.I18n.f ? G.I18n.f('Viendo a {x}', m.name) : 'Viendo a ' + m.name) + ' · ' + (G.T ? G.T('cambiar') : 'cambiar')
+            : (G.T ? G.T('Ver a un compañero') : 'Ver a un compañero')) + (G.Touch && G.Touch.active ? '' : '  (E)');
+          ctx.font = F(800, 13);
+          const bw = ctx.measureText(label).width + 28, bh = 28, bx = w / 2 - bw / 2, by = h * 0.62 + 32;
+          roundRect(ctx, bx, by, bw, bh, 8);
+          ctx.fillStyle = 'rgba(10,16,28,.75)'; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = m ? m.color : 'rgba(244,248,255,.8)'; ctx.stroke();
+          ctx.fillStyle = '#f4f8ff';
+          if (G.I18n && G.I18n.rawCanvas) G.I18n.rawCanvas(ctx, 'fillText', label, w / 2, by + 19);
+          else { ctx.textAlign = 'center'; ctx.fillText(label, w / 2, by + 19); }
+          if (G.Touch && G.Touch.addButton) G.Touch.addButton(bx, by, bw, bh, () => G.Game.cycleWatch(1), 8);
+        }
+      }
       ctx.restore();
     }
   }

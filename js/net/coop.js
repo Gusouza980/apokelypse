@@ -161,13 +161,24 @@ G.Coop = (() => {
     return [r1(local.x), r1(local.y), r2(local.moveAngle), local.walking ? 1 : 0, r1(local.hp), r1(local.maxHp),
             local.dead ? 1 : 0, m ? m.id : '', m ? m.lvl : 1, r1(local.magnet), r2(local.aim), r2(local.xpMul),
             r2(local.reviveT || 0), api.choosing && api.choosing() ? 1 : 0, doneSeq, local.dex,
-            r2(local.radiusMul || 1), local.countAdd | 0, orbs.map(o => o.id + ':' + o.lvl).join(',')];
+            r2(local.radiusMul || 1), local.countAdd | 0, orbs.map(o => o.id + ':' + o.lvl).join(','),
+            api.watching ? api.watching() : ''];
   }
 
   function readState(a) {
     return { x: a[0], y: a[1], ang: a[2], walk: a[3], hp: a[4], maxHp: a[5], dead: a[6], mv: a[7], ml: a[8],
              mag: a[9], aim: a[10], xpMul: a[11], rev: a[12], ch: a[13], ld: a[14], dex: a[15],
-             rm: a[16] || 1, ca: a[17] | 0, orbs: a[18] || '' };
+             rm: a[16] || 1, ca: a[17] | 0, orbs: a[18] || '',
+             wa: typeof a[19] === 'string' ? a[19].slice(0, 64) : '' };
+  }
+
+  function viewOf(m) {
+    if (!m || !m.pl) return m && m.pl;
+    if (m.pl.dead && m.pl.net && m.pl.net.wa) {
+      const tgt = mates.get(m.pl.net.wa);
+      if (tgt && tgt.pl && !tgt.pl.dead) return tgt.pl;
+    }
+    return m.pl;
   }
 
   // ---------------- envío ----------------
@@ -208,7 +219,7 @@ G.Coop = (() => {
     }
     const ev = m.q; m.q = [];
     const f = { k: 'f', t: r2(st.time), lv: st.level, xp: r2(st.xp), xn: st.xpNext, ki: st.kills, bo: st.bosses, co: st.coins, tk: [st.t1, st.t10],
-                p, e: enemyList(m.pl), ev };
+                p, e: enemyList(viewOf(m)), ev };
     const ja = G.Judgment.netState();       // Arceus en la Sentencia
     if (ja) f.ja = ja;
     // Siempre: quién está eligiendo y, si hay cartas de nivel, cuáles (ver arriba).

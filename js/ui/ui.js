@@ -8,7 +8,7 @@
 G.UI = (() => {
   const $ = id => document.getElementById(id);
   const SCREENS = ['scr-login', 'scr-test', 'scr-result', 'scr-starters', 'scr-menu',
-                   'scr-dex', 'scr-upgrades', 'scr-gacha', 'scr-mastery', 'scr-levelup', 'scr-pause', 'scr-over',
+                   'scr-dex', 'scr-upgrades', 'scr-shop', 'scr-bag', 'scr-gacha', 'scr-mastery', 'scr-levelup', 'scr-pause', 'scr-over',
                    'scr-nick', 'scr-friends', 'scr-lobby', 'scr-rank', 'scr-item', 'scr-goals', 'scr-bond', 'scr-mod', 'scr-diff', 'scr-ally'];
 
   function show(id, keepMenu = false) {
@@ -297,6 +297,38 @@ G.UI = (() => {
     return cv;
   }
 
+  /** Tabla estilo gacha: stats de juego del compañero (izq.) vs ficha (der.). */
+  function statCompareHtml(leftSt, rightSt, opts = {}) {
+    const T = G.T || (s => s);
+    const headL = opts.headLeft != null ? opts.headLeft : T('Compañero');
+    const headR = opts.headRight != null ? opts.headRight : T('En ficha');
+    const fmtAtk = v => '×' + Number(v).toFixed(2);
+    const fmtDef = v => (v == null || v === '' ? '—' : v);
+    const cmpArrow = (a, b) => {
+      if (typeof a !== 'number' || typeof b !== 'number') return { cls: 'eq', html: '<span class="pcard-eq">=</span>' };
+      if (b > a) return { cls: 'up', html: G.Icons.html('up', 12) };
+      if (b < a) return { cls: 'down', html: G.Icons.html('down', 12) };
+      return { cls: 'eq', html: '<span class="pcard-eq">=</span>' };
+    };
+    const rows = [
+      [T('Vida'), leftSt.hp, rightSt.hp, v => String(v)],
+      [T('Ataque'), leftSt.pa != null ? leftSt.pa : leftSt.atk, rightSt.pa != null ? rightSt.pa : rightSt.atk, fmtAtk],
+      [T('At. Esp.'), leftSt.sa != null ? leftSt.sa : leftSt.atk, rightSt.sa != null ? rightSt.sa : rightSt.atk, fmtAtk],
+      [T('Defensa'), leftSt.df, rightSt.df, fmtDef],
+      [T('Def. Esp.'), leftSt.sd, rightSt.sd, fmtDef],
+      [T('Velocidad'), leftSt.spd, rightSt.spd, v => String(v)]
+    ];
+    const body = rows.map(([lab, a, b, fmt]) => {
+      const na = typeof a === 'number' ? a : null;
+      const nb = typeof b === 'number' ? b : null;
+      const ar = cmpArrow(na, nb);
+      return `<div class="pcard-iv-row${ar.cls !== 'eq' ? ' ' + ar.cls : ''}"><span class="k">${lab}</span>` +
+        `<span class="old">${fmt(a)}</span><span class="arr">${ar.html}</span><span class="new">${fmt(b)}</span></div>`;
+    }).join('');
+    return `<div class="pcard-iv dex-stat-cmp"><div class="pcard-iv-row head" translate="no">` +
+      `<span></span><span>${headL}</span><span></span><span>${headR}</span></div>${body}</div>`;
+  }
+
   return { $, show, hide, hideAll, isOpen, chrome, refreshCoins, toast, typeChips, stars, confirmDelete,
-           sprite, spriteCanvas, tick, initChrome, soundControls };
+           sprite, spriteCanvas, tick, initChrome, soundControls, statCompareHtml };
 })();

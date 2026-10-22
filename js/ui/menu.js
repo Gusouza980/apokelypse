@@ -8,7 +8,7 @@ G.MenuUI = (() => {
   const SORTS = [['num', 'Nº'], ['name', 'Nombre'], ['rar', 'Rareza'], ['new', 'Recién conseguidos'], ['used', 'Más usados']];
 
   function init() {
-    const ICON = { play: 'ball', dex: 'book', upgrades: 'up', mastery: 'medal2', gacha: 'ball4', goals: 'medal3', friends: 'friends', rank: 'trophy', settings: 'gear' };
+    const ICON = { play: 'ball', dex: 'book', upgrades: 'up', mastery: 'medal2', gacha: 'ball4', shop: 'shop', goals: 'medal3', friends: 'friends', rank: 'trophy', settings: 'gear' };
     document.querySelectorAll('#scr-menu [data-go]').forEach(b => {
       b.insertAdjacentHTML('afterbegin', `<span class="mi-ico">${G.Icons.html(ICON[b.dataset.go], 26)}</span>`);
       b.dataset.sfx = b.dataset.go === 'play' ? 'confirm' : 'click';
@@ -19,6 +19,7 @@ G.MenuUI = (() => {
         else if (go === 'upgrades') openUpgrades();
         else if (go === 'mastery') G.MasteryUI.open();
         else if (go === 'gacha') G.GachaUI.open();
+        else if (go === 'shop') G.ShopUI.open();
         else if (go === 'goals') G.GoalsUI.open();
         else if (go === 'friends') G.FriendsUI.open();
         else if (go === 'rank') G.RankingUI.open();
@@ -278,6 +279,7 @@ G.MenuUI = (() => {
   }
 
   let viewShiny = false;
+  let dexStatCmp = false;
 
   function showDetail(dex) {
     const s = G.DB.save;
@@ -287,19 +289,43 @@ G.MenuUI = (() => {
     const isPartner = dex === s.partner;
     if (!hasSh) viewShiny = false;
     else if (isPartner && dex !== showDetail.last) viewShiny = !!s.partnerShiny;
+    if (dex !== showDetail.last) {
+      dexStatCmp = false;
+      if (G.DexExtras) G.DexExtras.resetScroll();
+    }
     showDetail.last = dex;
 
     const max = { hp: 340, atk: 3.1, spd: 230, def: 160 };
-    const st = G.U.playStats(p, viewShiny);
+    const qMon = own && G.Mons ? G.Mons.monFor(dex) : p;
+    const st = G.U.playStats(qMon, viewShiny);
+    const natCls = own && G.DexExtras ? G.DexExtras.natCls(dex) : () => '';
     const iv = G.IVs.of(dex);
     const rare = G.Evo ? G.Evo.gachaRarity(p) : p.rarity;
     const root = G.Evo ? G.Evo.isRoot(dex) : true;
     const hint = G.Evo ? G.Evo.playHint(dex) : '';
     const line = G.Evo && G.Evo.of(dex).len > 1 ? G.Evo.lineLabel(dex) : '';
-    const bar = (label, v, m, txt) =>
-      `<div class="stat${viewShiny ? ' boost' : ''}"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><span>${txt}</span></div>`;
+    const bar = (label, v, m, txt, k) =>
+      `<div class="stat${viewShiny ? ' boost' : ''}${k ? natCls(k) : ''}"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><span>${txt}</span></div>`;
     const usingThis = isPartner && (!hasSh || !!s.partnerShiny === viewShiny);
     const pa = st.pa != null ? st.pa : st.atk, sa = st.sa != null ? st.sa : st.atk;
+    const barsHtml =
+      bar('Vida', st.hp, max.hp, st.hp) +
+      bar('Ataque', pa, max.atk, '×' + pa.toFixed(2), 'pa') +
+      bar('At. Esp.', sa, max.atk, '×' + sa.toFixed(2), 'sa') +
+      bar('Defensa', st.df || 75, max.def, st.df || '—', 'df') +
+      bar('Def. Esp.', st.sd || 75, max.def, st.sd || '—', 'sd') +
+      bar('Velocidad', st.spd, max.spd, st.spd, 'spd');
+    const partnerDex = s.partner;
+    const partnerMon = partnerDex && G.DEX_BY[partnerDex];
+    const canCmp = own && partnerMon && dex !== partnerDex;
+    let statsHtml = barsHtml;
+    if (dexStatCmp && canCmp && G.UI.statCompareHtml && G.Mons) {
+      const partnerSt = G.U.playStats(G.Mons.monFor(partnerDex), !!s.partnerShiny);
+      statsHtml = G.UI.statCompareHtml(partnerSt, st, { headLeft: partnerMon.name, headRight: p.name });
+    }
+    const cmpBtn = canCmp
+      ? `<button type="button" id="dex-cmp-toggle" class="btn small" style="width:100%;margin:6px 0 4px">${G.T(dexStatCmp ? 'Ver barras' : 'Comparar con el actual')}</button>`
+      : '';
 
     const box = $('dex-detail');
     box.innerHTML = `
@@ -319,12 +345,9 @@ G.MenuUI = (() => {
         ${viewShiny ? `<p class="shiny-bonus">${G.Icons.html('shiny', 14)} +15% a los atributos</p>` : ''}
         ${iv ? `<p class="iv-line" title="${G.IVs.tip(iv)}">IVs ${G.IVs.pct(iv)}% · PS ${iv.hp} · AT ${iv.atk} · AE ${iv.spa} · DF ${iv.def} · DE ${iv.sdf} · VE ${iv.spd}</p>` : ''}
         ${G.Mastery ? masteryLine(p) : ''}
-        ${bar('Vida', st.hp, max.hp, st.hp)}
-        ${bar('Ataque', pa, max.atk, '×' + pa.toFixed(2))}
-        ${bar('At. Esp.', sa, max.atk, '×' + sa.toFixed(2))}
-        ${bar('Defensa', st.df || 75, max.def, st.df || '—')}
-        ${bar('Def. Esp.', st.sd || 75, max.def, st.sd || '—')}
-        ${bar('Velocidad', st.spd, max.spd, st.spd)}
+        <div id="dex-stats-area">${statsHtml}</div>
+        ${cmpBtn}
+        ${G.DexExtras ? G.DexExtras.monExtras(dex) : ''}
         <p class="sub center" style="margin:6px 0 0">Pega mejor con ataques <b class="gold">${G.Stats.sideOf(p) === 'special' ? 'especiales' : 'físicos'}</b></p>
         ${p.types.length === 1 ? `<p class="sub center" style="margin:2px 0 0">Monotipo: +20 % de daño con sus ataques de tipo ${G.U.TYPE_NAME[p.types[0]]}</p>` : ''}
         <p style="font-size:14px;margin:10px 0 4px">Empieza con <b class="gold">${G.Moves.BY_ID[G.startMoveOf(dex)].name}</b></p>
@@ -357,11 +380,14 @@ G.MenuUI = (() => {
       G.UI.toast(p.name + (s.partnerShiny ? ' shiny' : '') + ' es ahora tu compañero');
       renderGrid(true); showDetail(dex);
     };
+    const cmpToggle = $('dex-cmp-toggle');
+    if (cmpToggle) cmpToggle.onclick = () => { dexStatCmp = !dexStatCmp; showDetail(dex); };
+    if (own && G.DexExtras) G.DexExtras.wireExtras(dex, box);
   }
 
   // ---------------- mejoras ----------------
 
-  let upgDex = null, upgTab = 'poke', startOpen = false;
+  let upgDex = null, upgTab = 'poke', startOpen = false, start2Open = false;
   /** Modo redistribución: { dex, draft: { id -> nivel } } */
   let upgRespec = null;
 
@@ -660,7 +686,9 @@ G.MenuUI = (() => {
     for (const u of G.Upgrades.LIST) {
       const lvl = levels[u.id] || 0;
       const maxed = lvl >= u.max;
-      const cost = maxed || capped ? 0 : G.Upgrades.cost(u.id, lvl);
+      const locked = !maxed && u.needs && !levels[u.needs];
+      const pick2 = u.id === 'start2' && lvl > 0 ? G.startMove2Of(upgDex) : null;
+      const cost = maxed || capped || locked ? 0 : G.Upgrades.cost(u.id, lvl);
       const minusBack = lvl > 0 ? G.Upgrades.refundForLevel(u.id, lvl - 1) : 0;
       const el = document.createElement('div');
       el.className = 'panel upg-item';
@@ -674,14 +702,15 @@ G.MenuUI = (() => {
         </div>
         <div class="upg-btns">
           ${editing && lvl > 0 ? respecRowBtnHtml(`Quitar 1 nivel de ${u.name} · +${minusBack} (50 %)`): ''}
-          <button class="btn small ${maxed || capped ? '' : 'gold'}" data-buy data-sfx="none" ${editing || maxed || capped || s.coins < cost ? 'disabled' : ''}>
-          ${maxed ? 'Máx.' : capped ? 'Tope' : `<span class="coin"></span> ${cost}`}</button>
+          <button class="btn small ${maxed || capped || locked ? '' : 'gold'}" data-buy data-sfx="none" ${editing || maxed || capped || locked || s.coins < cost ? 'disabled' : ''}>
+          ${maxed ? 'Máx.' : capped ? 'Tope' : locked ? G.T('Necesita Repertorio') : `<span class="coin"></span> ${cost}`}</button>
           ${!editing && u.id === 'start' && lvl > 0 ? `<button class="btn small" data-start>Elegir: ${G.Moves.BY_ID[G.startMoveOf(upgDex)].name}</button>` : ''}
+          ${!editing && u.id === 'start2' && lvl > 0 ? `<button class="btn small" data-start2>Elegir: ${pick2 ? G.Moves.BY_ID[pick2].name : G.T('Al azar')}</button>` : ''}
         </div>`;
       el.querySelector('[data-buy]').onclick = () => {
         if (inRespecEdit()) return;
         const sv = G.DB.save, lv = G.DB.upgradesOf(upgDex), now = lv[u.id] || 0;
-        if (now >= u.max || G.Upgrades.spent(lv) >= G.Upgrades.capOf(upgDex)) { renderUpgrades(); return; }
+        if (now >= u.max || (u.needs && !lv[u.needs]) || G.Upgrades.spent(lv) >= G.Upgrades.capOf(upgDex)) { renderUpgrades(); return; }
         const price = G.Upgrades.cost(u.id, now);
         if (sv.coins < price) { renderUpgrades(); return; }
         sv.coins -= price;
@@ -695,9 +724,33 @@ G.MenuUI = (() => {
       const respecBtn = el.querySelector('[data-respec-one]');
       if (respecBtn) respecBtn.onclick = () => respecDraftMinus(u);
       if (!editing && u.id === 'start' && lvl > 0) el.querySelector('[data-start]').onclick = () => { startOpen = !startOpen; renderUpgrades(); };
+      if (!editing && u.id === 'start2' && lvl > 0) el.querySelector('[data-start2]').onclick = () => { start2Open = !start2Open; renderUpgrades(); };
       box.appendChild(el);
       if (!editing && u.id === 'start' && lvl > 0 && startOpen) box.appendChild(startPicker());
+      if (!editing && u.id === 'start2' && lvl > 0 && start2Open) box.appendChild(start2Picker());
     }
+  }
+
+  function start2Picker() {
+    const s = G.DB.save, cur = G.startMove2Of(upgDex), first = G.startMoveOf(upgDex);
+    const ids = G.startChoices(upgDex).filter(id => id !== first)
+      .sort((a, b) => G.Moves.BY_ID[a].name.localeCompare(G.Moves.BY_ID[b].name, 'es'));
+    const el = document.createElement('div');
+    el.className = 'panel ban-picker';
+    el.innerHTML = `<p class="sub" style="margin:0 0 8px">${G.T('Eliges el segundo ataque con el que empiezas (necesita Repertorio)')}</p>
+      <div class="ban-moves"><button class="chip ${!cur ? 'on' : ''}" data-id="">${G.T('Al azar')}</button>${ids.map(id => `<button class="chip ${id === cur ? 'on' : ''}" data-id="${id}">${G.Icons.html('move:' + id, 16)} ${G.Moves.BY_ID[id].name}</button>`).join('')}</div>`;
+    el.querySelectorAll('[data-id]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.id;
+        s.pstart2 = s.pstart2 || {};
+        if (!id) delete s.pstart2[upgDex]; else s.pstart2[upgDex] = id;
+        G.DB.commit();
+        G.Audio.sfx('select');
+        G.UI.toast(id ? G.DEX_BY[upgDex].name + ' · ' + G.Moves.BY_ID[id].name : G.T('El segundo ataque saldrá al azar'));
+        renderUpgrades();
+      };
+    });
+    return el;
   }
 
   function startPicker() {
@@ -722,5 +775,5 @@ G.MenuUI = (() => {
     return el;
   }
 
-  return { init, open, GEN_NAMES };
+  return { init, open, GEN_NAMES, refreshDetail: showDetail };
 })();

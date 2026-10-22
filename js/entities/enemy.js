@@ -966,6 +966,7 @@
               pl.kills++;
               if (e.boss && !e.judge) pl.bosses++;
               if (G.Mastery) G.Mastery.onKill(pl);
+              if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);
               G.Progress.kill(e);
             }
             continue;
@@ -975,6 +976,7 @@
             pl.kills++;
             if (e.boss && !e.judge) pl.bosses++;
             if (G.Mastery) G.Mastery.onKill(pl);
+            if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);
             G.Progress.kill(e);
           }
           corpses.push(e);

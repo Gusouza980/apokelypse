@@ -110,6 +110,17 @@ G.Player = class Player {
     this.bellHeal = 0;         // curación pendiente del Cascabel Concha
     this.statsTaken = {};      // mejoras de stat cogidas (condición de evolución)
     this.vitaminStacks = {};   // vitaminas por Saltar en level-up (solo esta run)
+    this.abil = null;          // efecto de su habilidad (data/ability-fx.js)
+    this.abilId = '';
+    this.sturdyAt = -999;      // última vez que le salvó Robustez
+  }
+
+  /** Pone la habilidad (G.AbilityFX.of) y aplica lo que hace al empezar. */
+  setAbility(id) {
+    this.abilId = id || '';
+    this.abil = G.AbilityFX ? G.AbilityFX.of(id, this.mon) : null;
+    if (this.abil && this.abil.cdMul) this.cdMul *= this.abil.cdMul;
+    if (this.abil && this.abil.start) this.abil.start(this);
   }
 
   /** Segundos que hay que estar junto a un compañero caído para levantarlo. */
@@ -136,10 +147,13 @@ G.Player = class Player {
     return this.atk * G.Stats.fit(fitMon, cat) * (b ? 1 + b.n * b.amount : 1) * (m && this.monoType(m.type) ? Player.MONO_K : 1);
   }
   get spd() {
-    const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (this.slowT > 0 ? 0.5 : 1);
+    const ab = this.abil || {}, stuck = this.slowT > 0 && !ab.steady;
+    const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (stuck ? 0.5 : 1) * (ab.speed ? ab.speed(this) : 1);
     const w = G.Weather.speedFor(this.mon.types);
-    const slow = this.inLiquid ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
-    return s * slow * w;
+    const slow = this.inLiquid && !ab.steady ? G.World.liquidEffect(this.mon.types).slow || 1 : 1;
+    let out = s * slow * w;
+    if (G.Judgment && G.Judgment.active) out = G.Judgment.capSpd(out);
+    return out;
   }
   get reductionRaw() { return this.dmgReduce + this.buffs.def.n * this.buffs.def.amount; }
   get reduction() { return Math.min(0.8, this.reductionRaw); }
@@ -283,6 +297,20 @@ G.Player = class Player {
    */
   hurt(amount, type = null, pure = false, cat = null) {
     if (this.invuln > 0 || this.dead) return;
+    const ab = this.abil, cls = cat === 'physical' ? 'p' : cat === 'special' ? 's' : '';
+    if (ab && !pure) {
+      if (type && ab.absorb === type) {
+        this.invuln = 0.3;
+        this.heal(this.maxHp * 0.03);
+        return;
+      }
+      if (ab.dodge && Math.random() < ab.dodge(this, type, cls)) {
+        this.invuln = 0.3;
+        G.FX.dmgText(this.x, this.y - this.bodyH - 4, G.T ? G.T('¡Esquiva!') : '¡Esquiva!', '#bfe8ff');
+        return;
+      }
+      if (ab.inMul) amount *= ab.inMul(this, type, cls);
+    }
     if (!pure) amount *= G.Stats.taken({ df: this.df, sd: this.sd }, cat);
     let eff = null;
     if (type) {
@@ -318,6 +346,13 @@ G.Player = class Player {
       G.FX.dmgText(this.x, this.y - this.bodyH - 16, '¡Banda Focus!', '#ff9a3d', true);
       G.FX.ring(this.x, this.y, 6, 70, '#ff9a3d', 0.5, 4);
     }
+    if (this.hp <= 0 && ab && ab.sturdy && performance.now() - this.sturdyAt > 90000) {
+      this.sturdyAt = performance.now();
+      this.hp = 1; this.invuln = 1.2;
+      G.FX.dmgText(this.x, this.y - this.bodyH - 16, G.T ? G.T('¡Robustez!') : '¡Robustez!', '#c9b48a', true);
+      G.FX.ring(this.x, this.y, 6, 70, '#c9b48a', 0.5, 4);
+    }
+    if (ab && ab.hurt && this.hp > 0) ab.hurt(this, type, cls);
     if (this.hp <= 0) {
       this.hp = 0; this.dead = true;
       this.anim.play('Faint', { hold: true });
@@ -327,6 +362,7 @@ G.Player = class Player {
   }
 
   heal(amount) {
+    if (this.abil && this.abil.healMul) amount *= this.abil.healMul;
     const before = this.hp;
     this.hp = Math.min(this.maxHp, this.hp + amount);
     const got = Math.round(this.hp - before);
@@ -341,10 +377,11 @@ G.Player = class Player {
     if (!next || next.dex === this.dex) return;
     const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
     const oldBase = G.U.playStats(this.mon, this.shinyWanted, null, this.masteryOn).hp;
-    this.mon = next;
+    const natMon = G.Mons && G.Mons.applyNature ? G.Mons.applyNature(next, G.Mons.natureOf(next.dex).id) : next;
+    this.mon = natMon;
     this.dex = next.dex;
     this.shiny = this.shinyWanted && G.Sprites.hasShiny(next.dex);
-    const st = G.U.playStats(next, this.shinyWanted, null, this.masteryOn);
+    const st = G.U.playStats(natMon, this.shinyWanted, null, this.masteryOn);
     this.maxHp += st.hp - oldBase;
     this.hp = Math.max(1, hpRatio * this.maxHp);
     this.baseAtk = st.atk;
@@ -428,6 +465,11 @@ G.Player = class Player {
     if (this.bellHeal > 0) { const h = Math.min(this.bellHeal, 4 * dt); this.hp = Math.min(this.maxHp, this.hp + h); this.bellHeal -= h; }
     if (this.power && (this.power.t -= dt) <= 0) { this.power.def.off(this); this.power = null; }
     if (this.regen > 0) this.hp = Math.min(this.maxHp, this.hp + this.regen * dt);
+    if (this.abil && this.abil.tick) this.abil.tick(this, dt);
+    if (this.abil && this.abil.summon && (!G.Coop.active || G.Coop.isHost) && (this.sumT = (this.sumT || 0) - dt) <= 0) {
+      this.sumT = 180;
+      if (!G.Weather.current) G.Weather.debugStart(this.abil.summon, 60);
+    }
 
     // --- movimiento con colisiones ---
     // (En cooperativo la pausa no para el juego: sólo te quedas quieto.)
@@ -444,10 +486,10 @@ G.Player = class Player {
     if (this.walking) this.moveAngle = Math.atan2(ay, ax);
 
     // --- terreno líquido ---
-    this.inLiquid = G.World.isLiquid(this.x, this.y);
+    this.inLiquid = !(this.abil && this.abil.levitate) && G.World.isLiquid(this.x, this.y);
     if (this.inLiquid) {
       const le = G.World.liquidEffect(this.mon.types);
-      if (le.dmg) {
+      if (le.dmg && !(this.abil && this.abil.lavaProof)) {
         this.lavaTick -= dt;
         if (this.lavaTick <= 0) {
           this.lavaTick = le.every; this.invuln = 0;

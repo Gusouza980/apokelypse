@@ -834,6 +834,15 @@ G.Combat = (() => {
 
   // Golpe crítico (Mejoras → Golpe Crítico): x1,5 de daño, número naranja y grande.
   const CRIT_MUL = 1.5;
+  const abilOut = (pl, m, e) => (pl.abil && pl.abil.out && m ? pl.abil.out(pl, m, e) : 1);
+  const critMul = pl => (pl.abil && pl.abil.critMul) || CRIT_MUL;
+  const statusK = pl => (!pl.abil ? 1 : pl.abil.sheer ? 0 : pl.abil.serene ? 2 : 1);
+  function afterHit(pl, e, m) {
+    const a = pl.abil;
+    if (!a || e.dead) return;
+    if (a.hit) a.hit(pl, e, m);
+    if (a.touchPoison && m && (m.kind === 'melee' || m.kind === 'dash') && e.applyPoison) e.applyPoison(1);
+  }
   const isCrit = (pl, m) => {
     if (ghost) return false;
     let p = pl.critChance || 0;
@@ -847,26 +856,29 @@ G.Combat = (() => {
     const defK = G.Stats.taken(e.mon || e, m && m.cat);
     if (e.uid) {
       if (ghost) return;
-      const k = typeK(m && m.type, e, pl) * defK;
+      const sk = statusK(pl);
+      const k = typeK(m && m.type, e, pl) * defK * abilOut(pl, m, e);
       const crit = isCrit(pl, m);
-      dmg *= k * (crit ? CRIT_MUL : 1);
+      dmg *= k * (crit ? critMul(pl) : 1);
       G.Coop.strikePlayer(e, dmg, m && m.type);
       if (typeof pl.onDealt === 'function') pl.onDealt(dmg);
       pl.dmgDealt = (pl.dmgDealt || 0) + dmg;
       if (m) m.dealt = (m.dealt || 0) + dmg;
       return;
     }
-    const k = typeK(m.type, e, pl) * defK;
+    const sk = statusK(pl);
+    const k = typeK(m.type, e, pl) * defK * abilOut(pl, m, e);
     const crit = isCrit(pl, m);
-    dmg *= k * (crit ? CRIT_MUL : 1);
-    e.hurt(dmg, col, dx, dy, knock, crit ? 'crit' : G.Types.label(G.Types.mult(m.type, e.types)));
+    dmg *= k * (crit ? critMul(pl) : 1);
+    e.hurt(dmg, col, dx, dy, sk ? knock : 0, crit ? 'crit' : G.Types.label(G.Types.mult(m.type, e.types)));
     if (!ghost && typeof pl.onDealt === 'function') pl.onDealt(dmg);
     pl.dmgDealt = (pl.dmgDealt || 0) + dmg;
     if (m) m.dealt = (m.dealt || 0) + dmg;
-    if (m.burn && e.applyBurn) e.applyBurn(m.burn);
-    if (m.poison && e.applyPoison) e.applyPoison(m.poison);
-    if (m.slow && e.applySlow) e.applySlow(m.slow);
+    if (m.burn && sk && e.applyBurn) e.applyBurn(m.burn * sk);
+    if (m.poison && sk && e.applyPoison) e.applyPoison(m.poison * sk);
+    if (m.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, m.slow * sk));
     if (m.drain) pl.heal(m.drain);
+    afterHit(pl, e, m);
   }
 
   // ---------------- colisiones ----------------
@@ -972,18 +984,20 @@ G.Combat = (() => {
         }
 
         const crit = isCrit(pl, p.src || { type: p.mtype });
-        const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? CRIT_MUL : 1);
+        const sk = statusK(pl);
+        const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? critMul(pl) : 1) * abilOut(pl, p.src, e);
         if (e.uid) G.Coop.strikePlayer(e, p.dmg * k, p.mtype);
-        else e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), p.knock,
+        else e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), sk ? p.knock : 0,
                crit ? 'crit' : p.mtype ? G.Types.label(G.Types.mult(p.mtype, e.types)) : null);
         if (Math.random() < 0.5) G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
         pl.dmgDealt = (pl.dmgDealt || 0) + p.dmg * k;
         if (typeof pl.onDealt === 'function') pl.onDealt(p.dmg * k);
         if (p.src) p.src.dealt = (p.src.dealt || 0) + p.dmg * k;
-        if (p.burn && e.applyBurn) e.applyBurn(p.burn);
-        if (p.poison && e.applyPoison) e.applyPoison(p.poison);
-        if (p.slow && e.applySlow) e.applySlow(p.slow);
+        if (p.burn && sk && e.applyBurn) e.applyBurn(p.burn * sk);
+        if (p.poison && sk && e.applyPoison) e.applyPoison(p.poison * sk);
+        if (p.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, p.slow * sk));
         if (p.drain) pl.heal(p.drain);
+        afterHit(pl, e, p.src);
 
         if (!p.orb && rebound(p, e)) break;
         if (!p.orb) {
@@ -1009,6 +1023,7 @@ G.Combat = (() => {
       pl.hurt(e.dmg, e.atkType, false, e.cat);
       if (was <= 0) bounce(pl, e.dmg, e);
       if (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet')) e.hurt(15 + pl.level * 4, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80);
+      if (pl.abil && pl.abil.contact && !pl.dead && !e.dead) pl.abil.contact(pl, e);
       const [nx, ny] = G.U.norm(e.x - pl.x, e.y - pl.y);
       e.kx += nx * 150; e.ky += ny * 150;
     }

@@ -67,6 +67,15 @@ G.startMoveOf = dex => {
   return G.baseStartOf(dex);
 };
 
+/** Segundo movimiento inicial (Repertorio + start2), o null si toca al azar. */
+G.startMove2Of = dex => {
+  const s = G.DB && G.DB.save, pick = s && s.pstart2 && s.pstart2[dex];
+  const up = G.DB && G.DB.upgradesOf && G.DB.upgradesOf(dex);
+  if (!pick || !up || !up.start2 || !up.moves) return null;
+  if (pick === G.startMoveOf(dex) || !G.startChoices(dex).includes(pick)) return null;
+  return pick;
+};
+
 /** Descripción corta de cada rasgo, para la pantalla de resultado. */
 G.TRAIT_TEXT = {
   valiente:  'No te lo piensas dos veces cuando alguien necesita ayuda.',

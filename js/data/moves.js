@@ -761,6 +761,7 @@
       if (d && d.kind !== 'buff') ids.add(id);
     }
     for (const t of mon.types) for (const id of (POOL[t] || [])) ids.add(id);
+    if (G.Mons && mon.dex != null) for (const id of G.Mons.taught(mon.dex)) ids.add(id);
     return [...ids];
   }
 

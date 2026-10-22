@@ -94,7 +94,7 @@ G.Game = (() => {
       const root = G.DEX_BY[G.Evo.rootOf(save.partner)];
       if (root) { save.partner = root.dex; G.DB.commit(); }
     }
-    const mon = G.DEX_BY[save.partner];
+    const mon = G.Mons ? G.Mons.monFor(save.partner) : G.DEX_BY[save.partner];
     const perks = G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
     G.Trainer.run = G.Trainer.snapshot(coop);
     G.Tiers.begin(coop && coop.pvp ? -1 : (coop && coop.tier != null ? coop.tier : G.Tiers.picked),
@@ -124,6 +124,7 @@ G.Game = (() => {
     runReal = performance.now(); tampered = false;
 
     pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));
+    if (G.Mons) pl.setAbility(G.Mons.abilityOf(pl.dex).id);
     save.pused = save.pused || {};
     save.pused[pl.dex] = (+save.pused[pl.dex] || 0) + 1;
     pl.spdMul *= G.Tiers.spdMul();
@@ -134,8 +135,12 @@ G.Game = (() => {
     pl.addMove(G.startMoveOf(mon.dex));
     // Mejora "Repertorio": un segundo movimiento de ataque al azar.
     if (perks.startMoves >= 2) {
-      const pool = G.Moves.poolFor(mon).filter(id => !pl.hasMove(id) && G.Moves.BY_ID[id].kind !== 'buff');
-      if (pool.length) pl.addMove(G.U.pick(pool));
+      const pick2 = G.startMove2Of && G.startMove2Of(mon.dex);
+      if (pick2 && !pl.hasMove(pick2) && G.Moves.BY_ID[pick2].kind !== 'buff') pl.addMove(pick2);
+      else {
+        const pool = G.Moves.poolFor(mon).filter(id => !pl.hasMove(id) && G.Moves.BY_ID[id].kind !== 'buff');
+        if (pool.length) pl.addMove(G.U.pick(pool));
+      }
     }
     if (G.Traits) G.Traits.apply(pl, G.DB.traitsSel(mon.dex));
     if (G.Mastery) { G.Mastery.applyRun(pl); G.Mastery.beginRun(pl); }
@@ -160,6 +165,7 @@ G.Game = (() => {
     if ((!coop || G.Coop.isHost) && !(coop && coop.pvp)) G.Ranking.runStarted(coop ? 'g' : 's');
     deathT = 0;
     hurtEdgeT = 0;
+    watch = null;
 
     state = 'playing';
   }
@@ -317,7 +323,8 @@ G.Game = (() => {
         if (state === 'held') state = 'playing';
         G.Spawner.say('', 0, true);
       }
-    }
+    },
+    watching() { return watched() ? watched().uid : ''; }
   };
   let awayBy = null;
   const awayText = () => 'Pausa: esperando a ' + awayBy + ' (anfitrión)…';
@@ -640,7 +647,7 @@ G.Game = (() => {
     }
     if (state === 'ui') {
       // Esc en una subpantalla del menú vuelve al menú.
-      if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals', 'scr-diff'].some(G.UI.isOpen)
+      if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-shop', 'scr-bag', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals', 'scr-diff'].some(G.UI.isOpen)
           && document.getElementById('pull-fx').classList.contains('hidden')) G.MenuUI.open();
       return;
     }
@@ -667,6 +674,11 @@ G.Game = (() => {
       return;
     }
     if (state !== 'playing' || !pl) return;
+    if (pl.dead && G.Coop.active && !G.Coop.pvp) {
+      if (G.Input.tap('keyq')) cycleWatch(-1);
+      if (G.Input.tap('keye') || G.Input.tap('tab')) cycleWatch(1);
+      return;
+    }
     if (G.Input.tap('keyc') && G.RunAllies) {
       const e = G.RunAllies.nearestCapturable(pl);
       if (e) G.RunAllies.startCapture(e);
@@ -683,6 +695,22 @@ G.Game = (() => {
 
   let deathT = 0;
   let pvpOver = null;
+  let watch = null;
+  function watched() {
+    if (!pl || !pl.dead || !G.Coop.active || G.Coop.pvp) return (watch = null);
+    if (watch && (watch.dead || !G.Coop.puppets().includes(watch))) watch = G.Coop.puppets().find(p => !p.dead) || null;
+    return watch;
+  }
+  function cycleWatch(dir) {
+    if (G.Coop.pvp) return;
+    const list = [null, ...G.Coop.puppets().filter(p => !p.dead)];
+    if (list.length < 2) return;
+    watch = list[(list.indexOf(watched()) + dir + list.length) % list.length];
+    pl.net = pl.net || {};
+    pl.net.wa = watch && watch.uid ? watch.uid : '';
+    G.Audio.sfx('click');
+  }
+  function cameraTarget() { return (watched() || pl); }
 
   let frameDt = 0, speedK = 1;
   let fpsShown = 60, fpsAcc = 0, fpsN = 0;
@@ -794,6 +822,7 @@ G.Game = (() => {
 
     pl.frozen = coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item') || (G.Coop.pvp && state === 'levelup'));
     pl.update(dt);
+    const cam = cameraTarget();
     if (G.Coop.pvp && pl.dead && !pl.eliminated && !G.Coop.pvpArena && !G.Rift.holds(pl)) {
       pl.eliminated = true;
       G.Spawner.say('Has sido eliminado', 2.6, true);
@@ -802,7 +831,7 @@ G.Game = (() => {
       for (const p of G.Coop.puppets()) { p.netUpdate(dt); G.Combat.ghostOrbit(p, dt, time); }
       if (pl.dead && !G.Coop.pvp) reviveTick(dt);
     }
-    G.Camera.follow(pl.x, pl.y, dt);
+    G.Camera.follow(cam.x, cam.y, dt);
     G.World.update(dt, G.Camera);
 
     const all = everyone();
@@ -1155,7 +1184,8 @@ G.Game = (() => {
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */
     debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },
     startWatch, endWatch, syncWatch,
-    togglePause,
+    togglePause, cycleWatch,
+    get watching() { return watched(); },
     /** Abandona la partida en curso (p. ej. al cerrar sesión desde Ajustes). */
     quit() {
       if (state === 'watch') { G.Watch.leaveView(); return; }

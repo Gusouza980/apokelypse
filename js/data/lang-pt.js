@@ -1980,5 +1980,68 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Al capturar un ayudante, a veces no aparecía a tu lado (si le tocaba la mejora Vigor). Al sustituir uno de los 2, el nuevo podía desaparecer y el juego no se pausaba; ahora se pausa y se elige con 1 o 2.':
     'Ao capturar um ajudante, às vezes não aparecia ao seu lado (se caísse a melhoria Vigor). Ao substituir um dos 2, o novo podia sumir e o jogo não pausava; agora pausa e você escolhe com 1 ou 2.',
   'Los ayudantes evolucionan en la run (nv. 15 y 40, o 20) con la misma animación que tu Pokémon, y te acompañan al entrar y salir de una grieta.':
-    'Os ajudantes evoluem na run (nv. 15 e 40, ou 20) com a mesma animação do seu Pokémon, e vão com você ao entrar e sair de uma fenda.'
+    'Os ajudantes evoluem na run (nv. 15 e 40, ou 20) com a mesma animação do seu Pokémon, e vão com você ao entrar e sair de uma fenda.',
+  'Tienda Kecleon': 'Loja Kecleon',
+  'Mochila': 'Mochila',
+  'Menta': 'Menta',
+  'Cápsula Habilidad': 'Cápsula de Habilidade',
+  'Cápsula Habilidad Oculta': 'Cápsula de Habilidade Oculta',
+  'Naturaleza': 'Natureza',
+  'Habilidad': 'Habilidade',
+  'oculta': 'oculta',
+  'Enseñar MT': 'Ensinar MT',
+  'Aún no ha aprendido ninguna': 'Ainda não aprendeu nenhuma',
+  'neutra': 'neutra',
+  'Segundo movimiento inicial': 'Segundo movimento inicial',
+  'Eliges el segundo ataque con el que empiezas (necesita Repertorio)': 'Você escolhe o segundo ataque com que começa (precisa de Repertório)',
+  'Necesita Repertorio': 'Precisa de Repertório',
+  'Al azar': 'Aleatório',
+  'El segundo ataque saldrá al azar': 'O segundo ataque sairá aleatório',
+  'Ver a un compañero': 'Olhar um companheiro',
+  'cambiar': 'trocar',
+  'Viendo a {x}': 'Vendo {x}',
+  '¡Esquiva!': 'Esquiva!',
+  '¡Robustez!': 'Robustez!',
+  'No tienes Pokémonedas suficientes.': 'Você não tem Pokémoedas suficientes.',
+  'Esa MT ya no está a la venta.': 'Essa MT não está mais à venda.',
+  '¿Usar una Menta en este Pokémon?': 'Usar uma Menta neste Pokémon?',
+  '¿Usar una cápsula en este Pokémon?': 'Usar uma cápsula neste Pokémon?',
+  'Tienda Kecleon en el menú: Mentas, Cápsulas de habilidad y 8 MT al día (gracias a TheAdro7). Cada Pokémon tiene naturaleza y habilidad con efecto en la partida; puedes enseñar MTs desde la ficha de la colección.':
+    'Loja Kecleon no menu: Mentas, Cápsulas de habilidade e 8 MTs por dia (obrigado, TheAdro7). Cada Pokémon tem natureza e habilidade com efeito na partida; você pode ensinar MTs na ficha da coleção.',
+  'Segundo movimiento inicial: con Repertorio comprado, eliges el segundo ataque con el que empiezas (o lo dejas al azar).':
+    'Segundo movimento inicial: com Repertório comprado, você escolhe o segundo ataque com que começa (ou deixa aleatório).',
+  'En cooperativo, si caes puedes mirar a un compañero vivo (botón, Q/E, Tab o LB/RB) y la cámara sigue a quien elijas.':
+    'No cooperativo, se você cair pode olhar um companheiro vivo (botão, Q/E, Tab ou LB/RB) e a câmera segue quem você escolher.',
+  'Mentas, Cápsulas y MT': 'Mentas, Cápsulas e MTs',
+  '¡Bienvenido! Mentas, Cápsulas y MT. Lo que compres va a tu Mochila; úsalo desde la ficha de cada Pokémon en la colección.':
+    'Bem-vindo! Mentas, Cápsulas e MTs. O que você comprar vai para a Mochila; use na ficha de cada Pokémon na coleção.',
+  'Cambia la naturaleza de un Pokémon por la que tú elijas.':
+    'Muda a natureza de um Pokémon para a que você escolher.',
+  'Cambia la habilidad de un Pokémon por otra de las suyas (no la oculta).':
+    'Muda a habilidade de um Pokémon para outra que ele tenha (não a oculta).',
+  'Cambia la habilidad de un Pokémon por cualquiera de las suyas, también la oculta.':
+    'Muda a habilidade de um Pokémon para qualquer uma que ele tenha, inclusive a oculta.',
+  'MT de hoy': 'MTs de hoje',
+  'Cada día hay otras 8. Una MT enseña su ataque a un Pokémon que lo aprenda en los juegos, para siempre (se gasta al usarla).':
+    'Todo dia são outras 8. Uma MT ensina o ataque a um Pokémon que aprenda nos jogos, para sempre (gasta ao usar).',
+  'MT': 'MT',
+  'tienes {x}': 'você tem {x}',
+  '{x} la puede aprender': '{x} pode aprender',
+  '{x} ya la sabe': '{x} já sabe',
+  'Tu Mochila está vacía.': 'Sua Mochila está vazia.',
+  'Ir a la Tienda Kecleon': 'Ir à Loja Kecleon',
+  'Para usarlo, abre la colección, elige un Pokémon y pulsa Menta, Cápsula o Enseñar MT en su ficha.':
+    'Para usar, abra a coleção, escolha um Pokémon e toque Menta, Cápsula ou Ensinar MT na ficha dele.',
+  'Ir a la colección': 'Ir à coleção',
+  'La pueden aprender {x} de tus Pokémon': '{x} dos seus Pokémon podem aprender',
+  'Ninguno de tus Pokémon la puede aprender': 'Nenhum dos seus Pokémon pode aprender',
+  '¡Muchas gracias!': 'Muito obrigado!',
+  '¡Gracias, vuelve pronto!': 'Obrigado, volte logo!',
+  '¡Bienvenido a la Tienda Kecleon!': 'Bem-vindo à Loja Kecleon!',
+  '¡Hola! Echa un vistazo, ¿eh?': 'Olá! Dá uma olhada, hein?',
+  'Comparar con el actual': 'Comparar com o atual',
+  'Ver barras': 'Ver barras',
+  'En ficha': 'Na ficha',
+  'Colección: botón para comparar los stats del Pokémon de la ficha con tu compañero actual (misma vista que al repetir en el gacha).':
+    'Coleção: botão para comparar os stats do Pokémon da ficha com seu companheiro atual (mesma visualização do gacha ao repetir).'
 });

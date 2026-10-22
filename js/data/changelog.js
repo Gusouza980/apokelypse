@@ -6,6 +6,18 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-21', title: ['Comparar stats en la colección', 'Compare stats in the collection'], new: [
+    ['Colección: botón para comparar los stats del Pokémon de la ficha con tu compañero actual (misma vista que al repetir en el gacha).',
+     'Collection: button to compare the selected Pokémon\'s stats with your current partner (same layout as a duplicate gacha pull).']
+  ] },
+  { d: '2026-10-21', title: ['Loja Kecleon', 'Kecleon Shop'], new: [
+    ['Tienda Kecleon en el menú: Mentas, Cápsulas de habilidad y 8 MT al día (gracias a TheAdro7). Cada Pokémon tiene naturaleza y habilidad con efecto en la partida; puedes enseñar MTs desde la ficha de la colección.',
+     'Kecleon Shop in the menu: Mints, Ability Capsules and 8 TMs per day (thanks to TheAdro7). Each Pokémon has a nature and ability that affect the run; you can teach TMs from the collection screen.'],
+    ['Segundo movimiento inicial: con Repertorio comprado, eliges el segundo ataque con el que empiezas (o lo dejas al azar).',
+     'Second starting move: with Repertoire purchased, choose the second attack you start with (or leave it random).'],
+    ['En cooperativo, si caes puedes mirar a un compañero vivo (botón, Q/E, Tab o LB/RB) y la cámara sigue a quien elijas.',
+     'In co-op, when you fall you can watch a living teammate (button, Q/E, Tab or LB/RB) and the camera follows who you pick.']
+  ] },
   { d: '2026-10-21', title: ['Shiny en toda la línea', 'Shiny across the evolution line'], fix: [
     ['Al conseguir un shiny de una forma evolucionada, también se desbloquea el shiny del resto de formas de esa misma línea (incluidas las previas).',
      'When you obtain a shiny of an evolved form, shiny is also unlocked for every other form in that same evolution line (including prior stages).']
