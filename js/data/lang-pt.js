@@ -1945,6 +1945,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'O popup de Novidades usa o idioma das Configurações (traduções em lang-pt / lang-updates) e fica acima da barra superior.',
   'Proteína y Calcio suman +0,05× al multiplicador de Ataque (físico) y de At. Especial al saltar cartas (antes +1 entero). En pausa, esos multiplicadores se muestran con × y dos decimales.':
     'Proteína e Cálcio somam +0,05× ao multiplicador de Ataque (físico) e de At. Esp. ao pular cartas (antes +1 inteiro). Na pausa, esses multiplicadores aparecem com × e duas casas decimais.',
+  'Proteína y Calcio al saltar cartas actualizan también el ataque de referencia (el mayor entre Ataque y At. Especial), no sólo el stat de la vitamina.':
+    'Proteína e Cálcio ao pular cartas também atualizam o ataque de referência (o maior entre Ataque e At. Esp.), não só o stat da vitamina.',
   'Clamor Escama, Maldición y Tambor ya no quitan un porcentaje fijo de vida al lanzarse: pagas por tu nivel (0,1 %, 0,1 % y 0,2 % de vida actual por nivel; p. ej. nivel 10 → 1 %, 1 % y 2 %).':
     'Clangor Soul, Maldição e Belly Drum não tiram mais uma porcentagem fixa de vida ao lançar: você paga pelo seu nível (0,1 %, 0,1 % e 0,2 % da vida atual por nível; ex.: nível 10 → 1 %, 1 % e 2 %).',
   'Al subir de nivel, las cartas de potenciadores muestran qué atributos suben o bajan y cuánto, con flechas verdes o rojas.':

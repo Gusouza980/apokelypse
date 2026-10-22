@@ -27,6 +27,14 @@ G.Vitamins = (() => {
   const BY = {};
   for (const v of LIST) BY[v.id] = v;
 
+  /** Ataque de referencia (max. físico / especial), igual que al montar el compañero. */
+  function syncBaseAtk(pl) {
+    if (!pl) return;
+    const pa = pl.basePa != null ? pl.basePa : pl.baseAtk;
+    const sa = pl.baseSa != null ? pl.baseSa : pl.baseAtk;
+    pl.baseAtk = Math.round(Math.max(pa, sa) * 100) / 100;
+  }
+
   function rollPair() {
     return G.U.pickN(LIST, 2);
   }
@@ -37,6 +45,7 @@ G.Vitamins = (() => {
     pl.vitaminStacks = pl.vitaminStacks || {};
     pl.vitaminStacks[id] = (pl.vitaminStacks[id] || 0) + 1;
     v.applyOnce(pl);
+    syncBaseAtk(pl);
   }
 
   /** Tras evolucionar: las bases vienen del dex; se vuelven a sumar los flat de vitaminas. */
@@ -48,6 +57,7 @@ G.Vitamins = (() => {
     pl.df += (s.iron || 0);
     pl.sd += (s.zinc || 0);
     pl.baseSpd += (s.carbos || 0);
+    syncBaseAtk(pl);
   }
 
   function hpBonus(pl) {

@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-22', title: ['Vitaminas y stats base', 'Vitamins and base stats'], fix: [
+    ['Proteína y Calcio al saltar cartas actualizan también el ataque de referencia (el mayor entre Ataque y At. Especial), no sólo el stat de la vitamina.',
+     'Protein and Calcium when skipping level-up cards now update the reference attack (the higher of Attack and Sp. Atk), not just the vitamin\'s stat.']
+  ] },
   { d: '2026-10-21', title: ['Gacha y ayudantes', 'Gacha and helpers'], chg: [
     ['Los repetidos del gacha dan un 50 % más de Pokémonedas (12, 23, 45, 90 y 225 por rareza).',
      'Duplicate gacha pulls pay 50% more PokéCoins (12, 23, 45, 90 and 225 by rarity).'],
