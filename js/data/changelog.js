@@ -6,6 +6,16 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-26', title: ['Vida tardía y vitaminas', 'Late-game HP and vitamins'], chg: [
+    ['Los salvajes ganan picos extra de vida a los 9, 12, 15, 20, 25 y 30 minutos (×8 de vida por esta curva al minuto 30, además del escalado habitual).',
+     'Wild Pokémon get extra HP bumps at 9, 12, 15, 20, 25 and 30 minutes (×8 from this curve at minute 30, on top of the usual scaling).'],
+    ['Los legendarios de grieta escalan +18 PV por segundo de run (antes +13).',
+     'Rift legendaries scale +18 HP per run second (was +13).'],
+    ['Proteína y Calcio al saltar cartas suman +0,01× al multiplicador de Ataque y At. Especial (antes +0,05×).',
+     'Protein and Calcium when skipping cards add +0.01× to Attack and Sp. Atk multipliers (was +0.05×).'],
+    ['Al saltar cartas, cambio extra, veto extra o baya salen mucho menos a menudo (≈8 %, antes ≈30 %).',
+     'When skipping cards, extra reroll, extra ban or downside berry show up much less often (~8%, was ~30%).']
+  ] },
   { d: '2026-10-25', title: ['Campeones, mareas y builds', 'Champions, tides and builds'], new: [
     ['De vez en cuando un salvaje sale campeón: escudo, explosión al caer, más velocidad, cura a los suyos, tipo reforzado o golpe que ignora tu reducción de daño.',
      'Now and then a wild Pokémon spawns as a champion: shield, explosion on death, extra speed, healing allies, a boosted type, or a hit that ignores your damage reduction.'],

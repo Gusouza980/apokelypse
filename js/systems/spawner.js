@@ -23,6 +23,21 @@ G.Spawner = (() => {
   // hacia el minuto 6 la vida extra ya es ×5 y el daño el de siempre.
   const hpK = t => 2.4 + Math.min(2.6, t / 140);
   const dmgK = t => 1.7 + Math.min(DMG_K - 1.7, t / 210);
+  // Picos extra de vida (min 9…30): ×8 al min 30, además de scale/hpK.
+  const HP_MILE = [[540, 2.167], [720, 3.333], [900, 4.5], [1200, 5.667], [1500, 6.833], [1800, 8]];
+  function milestoneHpMul(t) {
+    if (t < HP_MILE[0][0]) return 1;
+    if (t >= HP_MILE[HP_MILE.length - 1][0]) return HP_MILE[HP_MILE.length - 1][1];
+    for (let i = 0; i < HP_MILE.length; i++) {
+      if (t < HP_MILE[i][0]) {
+        const lo = i ? HP_MILE[i - 1] : [0, 1];
+        const hi = HP_MILE[i];
+        const f = (t - lo[0]) / (hi[0] - lo[0]);
+        return lo[1] + (hi[1] - lo[1]) * f;
+      }
+    }
+    return 8;
+  }
   const SHINY_RATE = 1 / 4096;
   const CHAMP_FROM = 120, CHAMP_P = 0.035, CHAMP_MAX = 3;
   let acc = 0, bossIdx = 0, surgeT = 50, announce = null, announceT = 0, preloadT = 0;
@@ -118,7 +133,7 @@ G.Spawner = (() => {
     const pt = freePoint(pl, angle == null ? Math.random() * 6.2832 : angle, isFlyer(def));
     if (!pt) return null;
     const shiny = rollShiny(def.dex);
-    const e = new G.Enemy(def, pt[0], pt[1], scaled(G.Enemies.scale(t), G.Coop.scaleHp(players.length) * hpK(t)));
+    const e = new G.Enemy(def, pt[0], pt[1], scaled(G.Enemies.scale(t), G.Coop.scaleHp(players.length) * hpK(t) * milestoneHpMul(t)));
     e.dmg *= dmgK(t) * G.Coop.scaleDmg(players.length);
     e.xp = Math.round(e.xp * XP_K);
     if (G.EnemyMgr.count >= cap() * ELITE_FROM) { e.maxHp = e.hp = Math.round(e.maxHp * 1.6); e.dmg *= 1.25; e.xp = Math.round(e.xp * 1.6); }
@@ -140,7 +155,7 @@ G.Spawner = (() => {
 
   function spawnBoss(pl, t, b) {
     const [x, y] = ringPoint(pl, Math.random() * 6.2832);
-    const e = new G.Enemy(b, x, y, scaled(G.Enemies.bossScale(t), G.Coop.scaleHp(players.length) * (players.length > 1 ? 1.4 : 1)), true);
+    const e = new G.Enemy(b, x, y, scaled(G.Enemies.bossScale(t), G.Coop.scaleHp(players.length) * milestoneHpMul(t) * (players.length > 1 ? 1.4 : 1)), true);
     e.dmg *= G.Coop.scaleDmg(players.length);
     if (rollShiny(b.dex)) e.makeShiny();
     G.EnemyMgr.add(e);

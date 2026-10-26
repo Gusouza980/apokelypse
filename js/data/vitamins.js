@@ -2,19 +2,19 @@
  * Bonus flat a stats base solo durante la run (ver Player.vitaminStacks).
  */
 G.Vitamins = (() => {
-  const ATK_MUL = 0.05;
+  const ATK_MUL = 0.01;
 
   const LIST = [
     { id: 'hp_up', title: 'Más PS', desc: '+5 PS base en esta run.',
       sprite: 'assets/items/hp-up.png', color: '#ff6b8a',
       applyOnce(p) { p.addMaxHp(5); } },
-    { id: 'protein', title: 'Proteína', desc: '+0,05× al multiplicador de Ataque (físico) en esta run.',
+    { id: 'protein', title: 'Proteína', desc: '+0,01× al multiplicador de Ataque (físico) en esta run.',
       sprite: 'assets/items/protein.png', color: '#e85d5d',
       applyOnce(p) { p.basePa += ATK_MUL; } },
     { id: 'iron', title: 'Hierro', desc: '+1 Defensa base en esta run.',
       sprite: 'assets/items/iron.png', color: '#8fa3c4',
       applyOnce(p) { p.df += 1; } },
-    { id: 'calcium', title: 'Calcio', desc: '+0,05× al multiplicador de At. Especial en esta run.',
+    { id: 'calcium', title: 'Calcio', desc: '+0,01× al multiplicador de At. Especial en esta run.',
       sprite: 'assets/items/calcium.png', color: '#7b9cff',
       applyOnce(p) { p.baseSa += ATK_MUL; } },
     { id: 'zinc', title: 'Zinc', desc: '+1 Defensa Especial base en esta run.',
@@ -51,9 +51,9 @@ G.Vitamins = (() => {
     return G.U.pickN(LIST, 2);
   }
 
-  /** 70 % vitaminas; 30 % cambio/veto/baya con contraprestación. */
+  /** ~92 % vitaminas; ~8 % cambio/veto/baya con contraprestación. */
   function rollSkip() {
-    if (Math.random() < 0.3) return G.U.pickN(IDENTITY, 2);
+    if (Math.random() < 0.08) return G.U.pickN(IDENTITY, 2);
     return rollPair();
   }
 
