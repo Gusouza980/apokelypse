@@ -122,6 +122,36 @@ input { font: inherit; }
 }
 .tide-box #tide-desc { font-size: 14px; margin: 0 0 18px; }
 .tide-box #tide-go { min-width: 160px; }
+.tide-opts {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+}
+.tide-opt {
+  appearance: none;
+  cursor: pointer;
+  width: min(280px, 100%);
+  text-align: left;
+  padding: 12px 14px;
+  border: 3px solid var(--edge);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #2a3a68, #1c2748);
+  box-shadow: 0 0 0 2px var(--edge-out), 0 4px 0 var(--edge-out);
+  color: #fff;
+}
+.tide-opt b { display: block; font-size: 16px; margin: 0 0 6px; }
+.tide-opt small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.tide-opt.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold), 0 4px 0 var(--edge-out);
+}
+.tide-opts-lock { pointer-events: none; opacity: .85; }
+@media (max-width: 520px) {
+  .tide-opts { flex-direction: column; align-items: stretch; }
+  .tide-opt { width: 100%; }
+}
 .ally-preview-box { width: min(960px, 100%); }
 .ap-acts { justify-content: center; margin-top: 12px; }
 .ap-swap { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 0 0 10px; }
@@ -606,6 +636,11 @@ label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px;
 .buff-fx.down { color: #ff6b78; }
 .buff-fx.neutral { color: #9fb1c9; }
 .buff-fx-wx { width: 100%; margin-top: 2px; font-size: 10px; font-weight: 600; color: var(--muted); }
+.stat-hits { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }
+.stat-hits-lab { font-size: 10px; font-weight: 700; color: #9fb1c9; text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
+.stat-hit { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #e8eef8;
+  background: rgba(244,248,255,.08); border: 1px solid rgba(244,248,255,.16); border-radius: 6px; padding: 2px 6px 2px 4px; }
+.stat-hit canvas, .stat-hit img { width: 14px; height: 14px; }
 .card .key { font-size: 11px; color: var(--muted); border: 2px solid rgba(244,248,255,.3); border-radius: 6px; padding: 2px 8px; }
 .tag-chip { font-size: 10px; padding: 2px 7px; border-radius: 5px; color: #10131a; text-shadow: none; font-weight: 700; }
 .tag-chip.badge-new { background: #3dd68c; color: #10131a; }

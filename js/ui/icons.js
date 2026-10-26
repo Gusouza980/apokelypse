@@ -204,6 +204,21 @@ G.Icons = (() => {
     assaultvest: { pal: { g: '#4f8a3a', d: '#2f5a22', y: '#ffd23f' }, rows: [
       '............', '.kkk....kkk.', 'kggk....kggk', 'kgggkkkkgggk', 'kgggyggygggk', 'kgggggggggdk',
       'kggyggggygdk', 'kgggggggggdk', 'kgggggggggdk', 'kddddddddddk', 'kkkkkkkkkkkk', '............'] },
+    kingsrock: { pal: { g: '#c9b48a', d: '#7a6540', w: '#fff3c8', y: '#ffd23f' }, rows: [
+      '............', '.k...k...k..', 'kgk.kgk.kgk.', '.kkkkkkkkk..', 'kwggggggggk.', 'kwgyyyyygdk.',
+      'kggggggggdk.', 'kgggkkkkgdk.', 'kggk....kdk.', 'kkk......kk.', '............', '............'] },
+    metronome: { pal: { r: '#ff5f6d', d: '#b8283a', w: '#ffe0e4', y: '#ffd23f' }, rows: [
+      '....kkkk....', '..kkwwwwkk..', '.kwyrrrrywk.', '.kwrrrrrrwk.', 'kwrrkkkkrrdk', 'kwrk....krdk',
+      'kwrk.kk.krdk', 'kwrrkwwkrrdk', '.kwrrrrrrdk.', '.kdrrrrrddk.', '..kkddddkk..', '....kkkk....'] },
+    typegem: { pal: { p: '#7f93ff', d: '#4a5bc4', w: '#e6ecff', r: '#ff5f6d' }, rows: [
+      '....kkkk....', '..kkpppdkk..', '.kwwpppppdk.', '.kwpprrpppk.', 'kppprrrrppdk', 'kpprrrrrrpdk',
+      'kpprrrrrrpdk', 'kppprrrrppdk', '.kpppprppdk.', '.kdpppppddk.', '..kkddddkk..', '....kkkk....'] },
+    eviolite: { pal: { g: '#5fe08a', d: '#2f9a52', w: '#d6ffe2', y: '#ffd23f' }, rows: [
+      '....kkkk....', '...kggggk...', '..kggygggk..', '..kggggggk..', '.kgyggggygk.', '.kggggggggk.',
+      '.kgggygggdk.', '.kgggggggdk.', '.kgyggggddk.', '..kggggddk..', '...kkkkkk...', '............'] },
+    weatherrock: { pal: { y: '#7fb8ff', o: '#2a6fb0', w: '#e6f4ff', r: '#ffcb3d' }, rows: [
+      '..kk....kk..', '..krk..krk..', '...krkkrk...', '....kkkk....', '...kyyyyk...', '..kywyyyok..',
+      '..kyyooyok..', '..kyyooyok..', '..kyyyyyok..', '...kooook...', '....kkkk....', '............'] },
     // ---------- medallas de logros (bronce, plata, oro) ----------
     medal1: { pal: { r: '#ff5f6d', q: '#b8283a', m: '#d08a4a', n: '#8a5226', w: '#ffd0a0', s: '#ffe8c8' }, rows: MEDAL },
     medal2: { pal: { r: '#4fb4ff', q: '#2a6fb0', m: '#c9d2de', n: '#7d8899', w: '#ffffff', s: '#ffffff' }, rows: MEDAL },

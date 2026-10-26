@@ -149,7 +149,8 @@ G.World = (() => {
       let type = null, kind = 0;
       // Interactivos (raros), lejos del claro del principio.
       const hs = H(tx, ty, seed + 909);
-      if (open && Math.hypot(tx, ty) > 12 && hs < 0.0032) {
+      const trapHi = (biome < G.Tiles.ARENA && biome % 3 === 0) ? 0.0055 : 0.0032;
+      if (open && Math.hypot(tx, ty) > 12 && hs < trapHi) {
         type = hs < 0.0004 ? 'altar' : hs < 0.0008 ? 'spring' : hs < 0.0011 ? 'bigchest' : 'trap';
         kind = Math.floor(H(tx, ty, seed + 910) * (type === 'altar' ? 4 : 3));
       }

@@ -52,10 +52,12 @@ G.WIKI = {
            'You start with 2 attack slots, 2 buff slots and 3 upgrade slots. Every equipped attack and buff fires at once. On level-up you pick cards to learn moves, upgrade them (up to level 5) or take run upgrades. Some moves evolve if you max them and their gold card shows up. Buffs do not evolve.'],
           ['Los potenciadores son un aura: compañeros y jugadores cercanos reciben el mismo efecto. Si varios lanzan el mismo, vale el más fuerte; al salir del círculo te quedas sólo con el tuyo. El tope de acumulaciones es el de esa skill: no se suman. Avivar, Rizo Defensa y Deseo los puede aprender cualquiera; el resto, según el tipo del Pokémon.',
            'Buffs are an aura: nearby helpers and players get the same effect. If several people use the same one, the strongest wins; if you leave the circle you keep only your own. The stack cap is that skill’s: they do not add. Anyone can learn Work Up, Defense Curl and Wish; the rest depend on the Pokémon’s type.'],
-          ['Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta un movimiento y no vuelve a salir en esa run (tampoco al evolucionar). Un Cambio sortea otras. Saltar te ofrece dos vitaminas al azar: eliges una y subes un stat base sólo en esta run (Más PS +5 PS, Proteína +0,05× Ataque físico, Hierro +1 Defensa, Calcio +0,05× At. Especial, Zinc +1 Def. Especial, Carbos +1 Velocidad). Si te toca elegir dos cartas, la segunda sale de una oferta nueva. Repertorio te hace empezar con 2 ataques; con Segundo movimiento inicial eliges cuál es el segundo (si no, al azar). En Mejoras puedes comprar más huecos (hasta 6/4/6).',
-           'If a slot type is full, new cards of that type show up much less. If you pick one, it replaces another and enters at level 1. Upgrading one you already have does not use a new slot. Sitras Berry heals right away and does not take a slot. Ban discards a move and it does not show up again in that run (including after evolution). A reroll draws a new hand. Skip offers two random vitamins: pick one for a base-stat boost this run only (HP Up +5 HP, Protein +0.05× physical Attack, Iron +1 Defense, Calcium +0.05× Sp. Atk, Zinc +1 Sp. Def, Carbos +1 Speed). If you get to pick two cards, the second comes from a new offer. Repertoire starts you with 2 attacks; with Second starting move you pick the second (otherwise random). In Upgrades you can buy more slots (up to 6/4/6).'],
+          ['Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta un movimiento y no vuelve a salir en esa run (tampoco al evolucionar). Un Cambio sortea otras. Saltar te ofrece dos vitaminas al azar o, a veces, un cambio extra, un veto extra o una baya con contraprestación. Las vitaminas suben un stat base sólo en esta run (Más PS +5 PS, Proteína +0,05× Ataque físico, Hierro +1 Defensa, Calcio +0,05× At. Especial, Zinc +1 Def. Especial, Carbos +1 Velocidad). Las cartas favorecen el tipo de ataque que ya usas y hay sinergias (minas, embestidas, orbes, cobertura…). Si te toca elegir dos cartas, la segunda sale de una oferta nueva. Repertorio te hace empezar con 2 ataques; con Segundo movimiento inicial eliges cuál es el segundo (si no, al azar). En Mejoras puedes comprar más huecos (hasta 6/4/6).',
+           'If a slot type is full, new cards of that type show up much less. If you pick one, it replaces another and enters at level 1. Upgrading one you already have does not use a new slot. Sitras Berry heals right away and does not take a slot. Ban discards a move and it does not show up again in that run (including after evolution). A reroll draws a new hand. Skip offers two random vitamins or, sometimes, an extra reroll, an extra ban or a berry with a downside. Vitamins boost a base stat this run only (HP Up +5 HP, Protein +0.05× physical Attack, Iron +1 Defense, Calcium +0.05× Sp. Atk, Zinc +1 Sp. Def, Carbos +1 Speed). Cards favor the attack kind you already use and there are synergies (mines, dashes, orbs, coverage…). If you get to pick two cards, the second comes from a new offer. Repertoire starts you with 2 attacks; with Second starting move you pick the second (otherwise random). In Upgrades you can buy more slots (up to 6/4/6).'],
           ['Pulsa T para bloquear las embestidas (Ataque Rápido y similares): dejan de usarse y el hueco queda gris con un candado. En móvil hay un botón. Pulsa T otra vez para desbloquearlas.',
-           'Press T to lock dashes (Quick Attack and the like): they stop firing and the slot turns gray with a padlock. On mobile there is a button. Press T again to unlock them.']
+           'Press T to lock dashes (Quick Attack and the like): they stop firing and the slot turns gray with a padlock. On mobile there is a button. Press T again to unlock them.'],
+          ['Las cartas de mejora muestran qué ataques tuyos cambian. Andanada sólo sale si ya disparas y se puede coger 2 veces.',
+           'Upgrade cards show which of your attacks they change. Volley only appears if you already shoot and can be taken twice.']
         ] },
       { h: ['Shinies', 'Shinies'],
         p: [
@@ -93,14 +95,14 @@ G.WIKI = {
         p: [
           ['Ganas una para desbloquear la siguiente. Cada una tiene su propio ranking.',
            'Win one to unlock the next. Each has its own leaderboard.'],
-          ['Fácil: 15 minutos. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido. Los enemigos van un 15 % más lentos, disparan un solo proyectil y salen un 40 % menos de apoyos. Salen un 45 % menos de tickets.',
-           'Easy: 15 minutes. You move 20% faster, deal 15% more damage and level 25% faster. Enemies are 15% slower, fire a single projectile and 40% fewer supports spawn. 45% fewer tickets drop.'],
+          ['Fácil: 15 minutos. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido. Los enemigos van un 15 % más lentos, disparan un solo proyectil y salen un 40 % menos de apoyos. Salen un 30 % menos de tickets.',
+           'Easy: 15 minutes. You move 20% faster, deal 15% more damage and level 25% faster. Enemies are 15% slower, fire a single projectile and 40% fewer supports spawn. 30% fewer tickets drop.'],
           ['Normal: la run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.',
            'Normal: the usual run, up to minute 30. No bonuses or penalties.'],
           ['Difícil: el mapa es como Normal. Al minuto 30 llega la Sentencia de Arceus. Si aguantas 15 minutos en esa arena, ganas: te quedas a Arceus, hay un 60 % más de tickets y un ticket ×10 extra. Salen más curanderos, escudos e invocadores. Arceus no suelta tickets: el extra es al vencer.',
            'Hard: the map is like Normal. At minute 30 Arceus’s Judgment begins. Last 15 minutes in that arena and you win: you keep Arceus, tickets are 60% higher and you get an extra ×10 ticket. More healers, shields and summoners spawn. Arceus does not drop tickets: the extra is for winning.'],
-          ['Endless: sin límite de tiempo. La Sentencia sigue al minuto 30. Antes de empezar eliges affixes: cada punto pone la run más dura y sube un 8 % los tickets y un 6 % las Pokémonedas.',
-           'Endless: no time cap. Judgment still hits at minute 30. Before you start you pick affixes: each point makes the run harder and raises tickets by 8% and PokéCoins by 6%.']
+          ['Endless: sin límite de tiempo. La Sentencia sigue al minuto 30. Antes de empezar eliges affixes: cada punto pone la run más dura y sube un 8 % los tickets y un 6 % las Pokémonedas. A partir de 8 minutos en la arena el clima va rotando.',
+           'Endless: no time cap. Judgment still hits at minute 30. Before you start you pick affixes: each point makes the run harder and raises tickets by 8% and PokéCoins by 6%. After 8 minutes in the arena the weather starts rotating.']
         ] },
       { h: ['Hyper', 'Hyper'],
         p: [
@@ -171,15 +173,27 @@ G.WIKI = {
         ] },
       { h: ['Eventos', 'Events'],
         p: [
-          ['Cada 4–5 minutos (nunca con un jefe vivo ni en la grieta) pasa uno: horda de un tipo, hora dorada (enemigos dorados, más experiencia y a veces monedas) o un Pokémon perdido que tienes que escoltar. El perdido te cura, da monedas y un ticket; 1 de cada 5 se une a tu colección.',
-           'Every 4–5 minutes (never with a boss up or in a rift) one happens: a type horde, golden hour (golden enemies, more XP and sometimes coins) or a lost Pokémon you have to escort. The lost one heals you, gives coins and a ticket; 1 in 5 joins your collection.'],
+          ['Cada 4–5 minutos (nunca con un jefe vivo ni en la grieta) pasa uno: horda de un tipo, hora dorada, un Pokémon perdido, el imán seco, presión (más experiencia y más daño recibido), clima fijo o un enjambre. El perdido te cura, da monedas y un ticket; 1 de cada 5 se une a tu colección.',
+           'Every 4–5 minutes (never with a boss up or in a rift) one happens: a type horde, golden hour, a lost Pokémon, a dry magnet, pressure (more XP and more damage taken), locked weather or a swarm. The lost one heals you, gives coins and a ticket; 1 in 5 joins your collection.'],
           ['También salen 1 o 2 duendes por partida: un Meowth de monedas o, 1 de cada 8, un Gholdengo con un ticket ×10. Huyen y se van a los 15 s si no los cazas.',
            '1 or 2 treasure imps also show up per run: a Meowth loaded with coins or, 1 in 8, a Gholdengo with a ×10 ticket. They flee and leave after 15 s if you do not catch them.']
         ] },
+      { h: ['Campeones', 'Champions'],
+        p: [
+          ['De vez en cuando un salvaje sale campeón: lleva un anillo y un icono. Puede traer escudo, explotar al caer, ir más rápido, curar a los suyos, reforzar su tipo o golpear ignorando tu reducción de daño. No se pueden capturar como ayudantes.',
+           'Now and then a wild Pokémon spawns as a champion: it has a ring and an icon. It may have a shield, explode on death, move faster, heal allies, boost its type or hit through your damage reduction. They cannot be caught as helpers.']
+        ] },
+      { h: ['Salvajes', 'Wild Pokémon'],
+        p: [
+          ['Los salvajes ya no se amontonan tanto: van a por ti desde ángulos distintos y se apartan unos de otros.',
+           'Wild Pokémon no longer pile up as much: they come at you from different angles and keep space from each other.']
+        ] },
       { h: ['Mareas', 'Tides'],
         p: [
-          ['Al empezar la partida y cada vez que cambia el mapa (cada 4 minutos) se sortea una marea: región, defensas altas, resistencias a un tipo u otras. Define qué salvajes salen a continuación. El juego se pausa y tienes que confirmar para seguir. No es lo mismo que la horda de un tipo a mitad de partida.',
-           'At the start of the run and every time the map changes (every 4 minutes) a tide is rolled: region, high defenses, resistances to a type, or others. It decides which wild Pokémon spawn next. The run pauses and you have to confirm to continue. It is not the same as the mid-run type horde.']
+          ['Al empezar la partida y cada vez que cambia el mapa (cada 4 minutos) eliges entre dos mareas: región, defensas, resistencias a un tipo u otras. El elenco se arma cuando confirmas. El juego se pausa hasta que eliges. No es lo mismo que la horda de un tipo a mitad de partida.',
+           'At the start of the run and every time the map changes (every 4 minutes) you pick between two tides: region, defenses, resistances to a type, or others. The cast is built when you confirm. The run pauses until you choose. It is not the same as the mid-run type horde.'],
+          ['Cada bioma cambia un poco el combate: más trampas en el bosque, más ataques a distancia en la cueva y zonas de fuego en el volcán.',
+           'Each biome changes combat a bit: more traps in the forest, more ranged attacks in the cave and fire zones in the volcano.']
         ] },
       { h: ['Ayudantes en la run', 'Run helpers'],
         p: [

@@ -32,6 +32,15 @@ G.Player = class Player {
     this.dotCdMul = perks.dotCdMul == null ? 1 : perks.dotCdMul;
     this.radiusMul = perks.radiusMul || 1;
     this.countAdd = perks.countAdd || 0;
+    this.synMine = 1;
+    this.synMineDmg = 1;
+    this.synDash = false;
+    this.synAura = 1;
+    this.synCover = 0;
+    this.metro = 0;
+    this.gemType = null;
+    this.gemT = 0;
+    this._evtMag = false;
 
     this.masteryOn = !(G.Tiers && G.Tiers.run && G.Tiers.run.pvp);
     const st = G.U.playStats(mon, this.shinyWanted, null, this.masteryOn);
@@ -145,7 +154,12 @@ G.Player = class Player {
     const cat = m && m.cat;
     const b = cat === 'physical' ? this.buffs.patk : cat === 'special' ? this.buffs.satk : null;
     const fitMon = { pa: this.basePa, sa: this.baseSa, atk: this.baseAtk };
-    return this.atk * G.Stats.fit(fitMon, cat) * (b ? 1 + b.n * b.amount : 1) * (m && this.monoType(m.type) ? Player.MONO_K : 1);
+    let v = this.atk * G.Stats.fit(fitMon, cat) * (b ? 1 + b.n * b.amount : 1) * (m && this.monoType(m.type) ? Player.MONO_K : 1);
+    if (this.metro) v *= (1 + this.metro);
+    if (this.hasItem && this.hasItem('weatherrock') && G.Weather && G.Weather.current) v *= 1.2;
+    const prim = this.mon && this.mon.types && this.mon.types[0];
+    if (this.synCover && m && m.type && prim && m.type !== prim) v *= Math.pow(1.12, this.synCover);
+    return v;
   }
   get spd() {
     const ab = this.abil || {}, stuck = this.slowT > 0 && !ab.steady;
@@ -213,6 +227,7 @@ G.Player = class Player {
     this.dmgReduce = b.dmgReduce; this.regenFlat = b.regenFlat; this.magnet = b.magnet;
     this.xpMul = b.xpMul; this.radiusMul = b.radiusMul; this.countAdd = b.countAdd;
     this.maxHp = b.maxHp; this.coinMul = b.coinMul;
+    this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0;
     this.hp = Math.min(hpNow, this.maxHp);
     for (const s of G.LevelUp.STATS) {
       if (s.id === 'heal') continue;
@@ -224,6 +239,9 @@ G.Player = class Player {
     this.hp = Math.min(hpNow, this.maxHp);
     const vHp = G.Vitamins && G.Vitamins.hpBonus(this);
     if (vHp > 0) this.addMaxHp(vHp);
+    if (this._evtMag) this.magnet *= 0.15;
+    const bitter = this.vitaminStacks && this.vitaminStacks.bitter;
+    if (bitter) for (let i = 0; i < bitter; i++) this.atkMul *= 0.92;
   }
 
   takeStat(s) {
@@ -312,6 +330,7 @@ G.Player = class Player {
       }
       if (ab.inMul) amount *= ab.inMul(this, type, cls);
     }
+    if (!pure && G.Events && G.Events.hurtMul && G.Events.hurtMul !== 1) amount *= G.Events.hurtMul;
     if (!pure) amount *= G.Stats.taken({ df: this.df, sd: this.sd }, cat);
     let eff = null;
     if (type) {
@@ -331,6 +350,7 @@ G.Player = class Player {
     // estar encima de los enemigos para pegar (iban muy por detrás).
     const close = this.dmgMoves.some(m => m.kind === 'melee') ? 0.75 : 1;
     const d = pure ? Math.max(1, amount) : Math.max(1, amount * (1 - this.reduction) * close);
+    if (this.metro) this.metro = 0;
     this.hp -= d;
     this.invuln = 0.45;
     this.flash = 0.14;
@@ -397,11 +417,16 @@ G.Player = class Player {
     this.anim = new G.Sprites.Animator(next.dex, 1, this.shiny);
     this.anim.dir = dir;
     if (G.Vitamins) G.Vitamins.reapplyFlats(this);
+    if (this.item === 'eviolite' && G.Items && G.Items.BY.eviolite) {
+      G.Items.BY.eviolite.off(this);
+      G.Items.BY.eviolite.on(this);
+    }
   }
 
   /** Devuelve cuántos niveles ha subido (pueden ser varios de golpe). */
   gainXp(amount) {
-    this.xp += amount * this.xpMul;
+    const ev = (G.Events && G.Events.xpMul) ? G.Events.xpMul : 1;
+    this.xp += amount * this.xpMul * ev;
     let leveled = 0;
     while (this.xp >= this.xpNext) {
       this.xp -= this.xpNext;
@@ -464,6 +489,7 @@ G.Player = class Player {
     }
     if (this.slowT > 0) this.slowT -= dt;
     if (this.bellHeal > 0) { const h = Math.min(this.bellHeal, 4 * dt); this.hp = Math.min(this.maxHp, this.hp + h); this.bellHeal -= h; }
+    if (this.gemT > 0) { this.gemT -= dt; if (this.gemT <= 0) { this.gemT = 0; this.gemType = null; } }
     if (this.power && (this.power.t -= dt) <= 0) { this.power.def.off(this); this.power = null; }
     if (this.regen > 0) this.hp = Math.min(this.maxHp, this.hp + this.regen * dt);
     if (this.abil && this.abil.tick) this.abil.tick(this, dt);

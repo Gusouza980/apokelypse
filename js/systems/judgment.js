@@ -50,6 +50,8 @@ G.Judgment = (() => {
   const authority = () => !(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost);
   const TS = () => G.Tiles.T * G.Sprites.PX;
 
+  const WX_ROT = ['sun', 'rain', 'sand', 'snow', 'fog'];
+  let wxT = 0, wxI = 0;
   let phase = null;                   // null | 'cine' | 'fight'
   let ct = 0;                         // reloj de la animación
   let cfg = null;                     // { tx, ty, q: [dex de los legendarios] }
@@ -67,6 +69,7 @@ G.Judgment = (() => {
   function reset() {
     phase = null; ct = 0; cfg = null; ported = landed = canSkip = false; cues = {};
     A = null; center = null; arenaT = bossT = 0; bossN = 0; base = 0; downs = 0;
+    wxT = 0; wxI = 0;
     hits = new Map(); hitT = 0; samples = []; embers = []; cam = null;
   }
 
@@ -234,6 +237,16 @@ G.Judgment = (() => {
       keepInside();
       bossT -= dt;
       if (bossT <= 0) { bossT = bossEvery(); spawnBoss(); }
+      if (!winAt && arenaT >= 480) {
+        wxT -= dt;
+        if (wxT <= 0) {
+          wxT = 70;
+          const kind = WX_ROT[wxI % WX_ROT.length];
+          wxI++;
+          if (G.Weather && G.Weather.force) G.Weather.force(kind, 75);
+          if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['wx', kind, 75]);
+        }
+      }
     } else netTick(dt);
     A.anim.update(dt);
     touch(pl);

@@ -111,8 +111,11 @@ G.RunUI = (() => {
       el.className = 'card';
       const title = G.T ? G.T(v.title) : v.title;
       const desc = G.T ? G.T(v.desc) : v.desc;
+      const ico = v.sprite
+        ? `<img class="vitamin-ico" src="${v.sprite}" width="32" height="32" alt="">`
+        : (G.Icons ? G.Icons.html(v.icon || 'berry', 32) : '');
       el.innerHTML =
-        `<div class="ico" style="background:${v.color}33"><img class="vitamin-ico" src="${v.sprite}" width="32" height="32" alt=""></div>
+        `<div class="ico" style="background:${v.color}33">${ico}</div>
          <div class="txt"><div class="nm">${title}</div><div class="ds">${desc}</div></div>
          <div class="key">${i + 1}</div>`;
       el.dataset.sfx = 'none';
@@ -138,7 +141,7 @@ G.RunUI = (() => {
     vitaminPick = true;
     vitaminTitle();
     G.Audio.sfx('select');
-    renderVitaminCards(G.Vitamins.rollPair());
+    renderVitaminCards(G.Vitamins.rollSkip ? G.Vitamins.rollSkip() : G.Vitamins.rollPair());
   }
 
   function finishVitaminPick(i) {
@@ -237,6 +240,15 @@ G.RunUI = (() => {
     return html;
   }
 
+  function statHitsHtml(c) {
+    if (!c.hits || !c.hits.length) return '';
+    const chips = c.hits.map(h => {
+      const nm = G.T ? G.T(h.name) : h.name;
+      return `<span class="stat-hit">${G.Icons.html('move:' + h.id, 14)} ${nm}</span>`;
+    }).join('');
+    return `<div class="stat-hits" translate="no"><span class="stat-hits-lab">${G.T ? G.T('Afecta') : 'Afecta'}</span>${chips}</div>`;
+  }
+
   function renderCards(list) {
     offers = list;
     $('cards').classList.remove('evo-pick');
@@ -262,9 +274,10 @@ G.RunUI = (() => {
           : `<span class="tag-chip" style="background:${c.color === '#ffd23f' ? '#ffd23f' : '#9fb1c9'}">${c.tag}</span>`;
       if (c.type === 'evo') el.classList.add('evo');
       const buffFx = buffEffectsHtml(c, pl);
+      const hits = statHitsHtml(c);
       el.innerHTML =
         `<div class="ico" style="background:${c.color}33">${G.Icons.html(c.icon, 32)}</div>
-         <div class="txt"><div class="nm">${c.title} ${state} ${tag}</div><div class="ds">${c.desc}${buffFx}</div></div>
+         <div class="txt"><div class="nm">${c.title} ${state} ${tag}</div><div class="ds">${c.desc}${buffFx}${hits}</div></div>
          <div class="key">${i + 1}</div>`;
       el.dataset.sfx = 'none';             // el juego pone su propio sonido al elegir
       el.onclick = () => pick(i);

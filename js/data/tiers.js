@@ -10,10 +10,10 @@ G.Tiers = (() => {
 
   const LIST = [
     { id: 0, key: 'easy',    name: 'Fácil',    cap: 15 * 60, label: '15:00', judge: false,
-      spdMul: 1.20, atkMul: 1.15, xpMul: 1.25, ticketMul: 0.55,
+      spdMul: 1.20, atkMul: 1.15, xpMul: 1.25,       ticketMul: 0.70,
       blurb: 'Para aprender. 15 minutos. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets.',
       perks: [['+20% movimiento', 1], ['+15% daño', 1], ['+25% experiencia', 1],
-              ['−15% velocidad enemiga', 1], ['1 proyectil enemigo', 1], ['−40% apoyos', 1], ['−45% tickets', -1]] },
+              ['−15% velocidad enemiga', 1], ['1 proyectil enemigo', 1], ['−40% apoyos', 1], ['−30% tickets', -1]] },
     { id: 1, key: 'normal',  name: 'Normal',   cap: 30 * 60, label: '30:00', judge: false,
       spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1,
       blurb: 'La run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.',

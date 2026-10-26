@@ -1610,7 +1610,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Empiezas con 2 huecos de ataque, 2 de potenciador y 3 de mejora. Todos los ataques y potenciadores equipados se lanzan a la vez. Al subir de nivel eliges cartas para aprender movimientos, subirlos (hasta el nivel 5) o coger mejoras. Algunos movimientos evolucionan si los maxeas y sale su carta dorada. Los potenciadores no evolucionan.': 'Você começa com 2 espaços de ataque, 2 de potencializador e 3 de melhoria. Todos os ataques e potencializadores equipados disparam ao mesmo tempo. Ao subir de nível, escolha cartas para aprender movimentos, melhorá-los (até o nível 5) ou pegar melhorias. Alguns movimentos evoluem se você maxear e sair a carta dourada. Potencializadores não evoluem.',
   'Los potenciadores son un aura: compañeros y jugadores cercanos reciben el mismo efecto. Si varios lanzan el mismo, vale el más fuerte; al salir del círculo te quedas sólo con el tuyo. El tope de acumulaciones es el de esa skill: no se suman. Avivar, Rizo Defensa y Deseo los puede aprender cualquiera; el resto, según el tipo del Pokémon.': 'Os potencializadores são uma aura: companheiros e jogadores perto recebem o mesmo efeito. Se vários lançam o mesmo, vale o mais forte; ao sair do círculo fica só o seu. O teto de stacks é o da skill: não se somam. Work Up, Defense Curl e Wish qualquer um pode aprender; o resto depende do tipo do Pokémon.',
   'En Mejoras puedes fijar atajos (qué movimiento va en cada hueco). Veto te da cargas para descartar una carta al subir de nivel, sin que salga otra: eliges entre las que quedan. Un Cambio después vuelve a sortear 3 o 4 y la carta vetada puede salir otra vez. Repertorio te hace empezar con 2 movimientos. El vínculo de las grietas se explica en Mecánica.': 'Em Melhorias você pode fixar atalhos (qual movimento vai em cada espaço). Bloqueio te dá cargas para descartar uma carta ao subir de nível, sem sair outra: você escolhe entre as que restam. Uma Troca depois sorteia de novo 3 ou 4 e a carta bloqueada pode sair outra vez. Repertório faz você começar com 2 movimentos. O vínculo das fendas se explica em Mecânica.',
-  'Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta un movimiento y no vuelve a salir en esa run (tampoco al evolucionar). Un Cambio sortea otras. Saltar te ofrece dos vitaminas al azar: eliges una y subes un stat base sólo en esta run (Más PS +5 PS, Proteína +1 Ataque, Hierro +1 Defensa, Calcio +1 At. Especial, Zinc +1 Def. Especial, Carbos +1 Velocidad). Si te toca elegir dos cartas, la segunda sale de una oferta nueva. Repertorio te hace empezar con 2 ataques. En Mejoras puedes comprar más huecos (hasta 6/4/6).': 'Se um tipo de espaço está cheio, as cartas novas daquele tipo saem bem menos. Se você escolher uma, ela substitui outra e entra no nível 1. Melhorar uma que você já tem não gasta um espaço novo. A Sitras Berry cura na hora e não ocupa espaço. Bloqueio descarta um movimento e ele não volta a sair nessa run (nem ao evoluir). Uma Troca sorteia outras. Pular oferece duas vitaminas aleatórias: escolha uma e aumente um stat base só nesta run (HP Up +5 PS, Proteína +0,05× Ataque físico, Ferro +1 Defesa, Cálcio +0,05× At. Esp., Zinco +1 Def. Esp., Carbos +1 Velocidade). Se você puder escolher duas cartas, a segunda sai de uma oferta nova. Repertório faz você começar com 2 ataques. Em Melhorias você pode comprar mais espaços (até 6/4/6).',
+  'Si un tipo de hueco está lleno, las cartas nuevas de ese tipo salen mucho menos. Si eliges una, sustituye a otra y entra al nivel 1. Subir una que ya tienes no gasta un hueco nuevo. La Baya Zidra cura al momento y no ocupa hueco. Veto descarta un movimiento y no vuelve a salir en esa run (tampoco al evolucionar). Un Cambio sortea otras. Saltar te ofrece dos vitaminas al azar o, a veces, un cambio extra, un veto extra o una baya con contraprestación. Las vitaminas suben un stat base sólo en esta run (Más PS +5 PS, Proteína +0,05× Ataque físico, Hierro +1 Defensa, Calcio +0,05× At. Especial, Zinc +1 Def. Especial, Carbos +1 Velocidad). Las cartas favorecen el tipo de ataque que ya usas y hay sinergias (minas, embestidas, orbes, cobertura…). Si te toca elegir dos cartas, la segunda sale de una oferta nueva. Repertorio te hace empezar con 2 ataques; con Segundo movimiento inicial eliges cuál es el segundo (si no, al azar). En Mejoras puedes comprar más huecos (hasta 6/4/6).': 'Se um tipo de espaço está cheio, as cartas novas daquele tipo saem bem menos. Se você escolher uma, ela substitui outra e entra no nível 1. Melhorar uma que você já tem não gasta um espaço novo. A Sitras Berry cura na hora e não ocupa espaço. Bloqueio descarta um movimento e ele não volta a sair nessa run (nem ao evoluir). Uma Troca sorteia outras. Pular oferece duas vitaminas aleatórias ou, às vezes, um reroll extra, um veto extra ou uma baga com contrapartida. As vitaminas sobem um stat base só nesta run (HP Up +5 PS, Proteína +0,05× Ataque físico, Ferro +1 Defesa, Cálcio +0,05× At. Esp., Zinco +1 Def. Esp., Carbos +1 Velocidade). As cartas favorecem o tipo de ataque que você já usa e há sinergias (minas, investidas, orbes, cobertura…). Se você puder escolher duas cartas, a segunda sai de uma oferta nova. Repertório faz você começar com 2 ataques; com Segundo movimento inicial você escolhe qual é o segundo (se não, ao acaso). Em Melhorias você pode comprar mais espaços (até 6/4/6).',
   'Elige una vitamina': 'Escolha uma vitamina',
   'Más PS': 'HP Up',
   '+5 PS base en esta run.': '+5 PS base nesta run.',
@@ -2125,5 +2125,93 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Los aturdidos salen en una lista abajo a la derecha con el tiempo que les queda (hasta 5; el resto se agrupa).':
     'Os atordoados aparecem numa lista embaixo à direita com o tempo que resta (até 5; o resto se agrupa).',
   'Pulsa T para bloquear las embestidas (Ataque Rápido y similares): dejan de usarse y el hueco queda gris con un candado. En móvil hay un botón. Pulsa T otra vez para desbloquearlas.':
-    'Aperte T para travar as embestidas (Ataque Rápido e similares): deixam de ser usadas e o espaço fica cinza com um cadeado. No celular há um botão. Aperte T de novo para destravá-las.'
+    'Aperte T para travar as embestidas (Ataque Rápido e similares): deixam de ser usadas e o espaço fica cinza com um cadeado. No celular há um botão. Aperte T de novo para destravá-las.',
+  'Campeones, mareas y builds': 'Campeões, marés e builds',
+  'Campeón': 'Campeão',
+  'Escudo': 'Escudo',
+  'Estalla': 'Explode',
+  'Presteza': 'Presteza',
+  'Cura a los suyos': 'Cura os aliados',
+  'Tipo reforzado': 'Tipo reforçado',
+  'Golpe puro': 'Golpe puro',
+  '¡El imán se seca!': 'O ímã seca!',
+  '¡Presión! Más experiencia, más daño recibido': 'Pressão! Mais experiência, mais dano recebido',
+  '¡El clima se queda: {x}!': 'O clima fica: {x}!',
+  '¡Enjambre! Salen más salvajes': 'Enxame! Saem mais selvagens',
+  'IMÁN SECO': 'ÍMÃ SECO',
+  'PRESIÓN': 'PRESSÃO',
+  'CLIMA FIJO': 'CLIMA FIXO',
+  'ENJAMBRE': 'ENXAME',
+  '−30% tickets': '−30% tickets',
+  'Elige la marea': 'Escolha a maré',
+  'El anfitrión elige la marea': 'O anfitrião escolhe a maré',
+  'Andanada afín': 'Salva afim',
+  '+1 proyectil en ataques a distancia que ya usas.': '+1 projétil nos ataques à distância que você já usa.',
+  'Campo minado': 'Campo minado',
+  'Tus minas son un 30 % más grandes y pegan un 20 % más.': 'Suas minas ficam 30 % maiores e batem 20 % mais.',
+  'Embiste': 'Arremete',
+  'Tus embestidas pegan un 20 % más y recargan un 15 % más rápido.': 'Suas investidas batem 20 % mais e recarregam 15 % mais rápido.',
+  'Órbita extra': 'Órbita extra',
+  '+1 orbe en los ataques que giran a tu alrededor.': '+1 orbe nos ataques que giram à sua volta.',
+  'Aura amplia': 'Aura ampla',
+  '+25 % de área en auras y rastros.': '+25 % de área em auras e rastros.',
+  'Cobertura': 'Cobertura',
+  '+12 % de daño con ataques que no son de tu tipo principal.': '+12 % de dano com ataques que não são do seu tipo principal.',
+  'Roca del Rey': 'Rocha do Rei',
+  'Un 12 % de tus golpes deja al salvaje aturdido un instante.': '12 % dos seus golpes deixam o selvagem atordoado por um instante.',
+  'Metrónomo': 'Metrônomo',
+  'Cada derrota suma daño (hasta +15 %). Recibir un golpe lo reinicia.': 'Cada derrota soma dano (até +15 %). Levar um golpe zera o bônus.',
+  'Gema': 'Gema',
+  'Al derrotar a uno, 8 s tus ataques copian su tipo principal.': 'Ao derrotar um, por 8 s seus ataques copiam o tipo principal dele.',
+  'Evolución': 'Evolução',
+  'Si aún no has evolucionado, +18 % de reducción de daño.': 'Se ainda não evoluiu, +18 % de redução de dano.',
+  'Roca clima': 'Rocha clima',
+  'Con clima: +20 % de daño y no te come la arena ni la nieve.': 'Com clima: +20 % de dano e a areia e a neve não te comem.',
+  'Cambio extra': 'Reroll extra',
+  '+1 cambio de cartas en esta run.': '+1 reroll de cartas nesta run.',
+  'Veto extra': 'Veto extra',
+  '+1 veto de carta en esta run.': '+1 veto de carta nesta run.',
+  'Baya amarga': 'Baga amarga',
+  'Recuperas el 25 % de la vida, pero −8 % de daño el resto de la run.': 'Recupera 25 % da vida, mas −8 % de dano no resto da run.',
+  'De vez en cuando un salvaje sale campeón: escudo, explosión al caer, más velocidad, cura a los suyos, tipo reforzado o golpe que ignora tu reducción de daño.':
+    'De vez em quando um selvagem nasce campeão: escudo, explosão ao cair, mais velocidade, cura os aliados, tipo reforçado ou golpe que ignora a sua redução de dano.',
+  'Los eventos de mitad de partida también pueden secar el imán, subir experiencia y daño recibido, fijar el clima o soltar un enjambre.':
+    'Os eventos no meio da partida também podem secar o ímã, subir experiência e dano recebido, fixar o clima ou soltar um enxame.',
+  'Las cartas de nivel favorecen el tipo de ataque que ya usas (minas, embestidas, orbes…) y hay mejoras de sinergia, incluida Cobertura para ataques de otro tipo.':
+    'As cartas de nível favorecem o tipo de ataque que você já usa (minas, investidas, orbes…) e há melhorias de sinergia, inclusive Cobertura para ataques de outro tipo.',
+  'Cinco objetos nuevos: Roca del Rey, Metrónomo, Gema, Evolución y Roca clima.':
+    'Cinco objetos novos: Rocha do Rei, Metrônomo, Gema, Evolução e Rocha clima.',
+  'Cada bioma cambia un poco el combate: más trampas en el bosque, más ataques a distancia en la cueva y zonas de fuego en el volcán.':
+    'Cada bioma muda um pouco o combate: mais armadilhas no bosque, mais ataques à distância na caverna e zonas de fogo no vulcão.',
+  'En Fácil los tickets bajan un 30 % (antes un 45 %).':
+    'No Fácil os tickets caem 30 % (antes 45 %).',
+  'En Endless, a partir de 8 minutos en la arena de Arceus el clima va rotando.':
+    'No Endless, a partir de 8 minutos na arena de Arceus o clima vai rotacionando.',
+  'Al saltar cartas, a veces eliges un cambio extra, un veto extra o una baya con contraprestación, no sólo vitaminas.':
+    'Ao pular cartas, às vezes você escolhe um reroll extra, um veto extra ou uma baga com contrapartida, não só vitaminas.',
+  'Al cambiar de mapa eliges entre dos mareas; el elenco se arma cuando confirmas.':
+    'Ao mudar de mapa você escolhe entre duas marés; o elenco é montado quando você confirma.',
+  'Doce ataques ganan forma propia (cometa, cubo de hielo, ola, pilar, cruz, ojo, luna, sol, gema, tornado, pétalo y hueso), en el mismo pixel art de Mundo Misterioso.':
+    'Doze ataques ganham forma própria (cometa, cubo de gelo, onda, pilar, cruz, olho, lua, sol, gema, tornado, pétala e osso), no mesmo pixel art de Mundo Misterioso.',
+  'Fácil: 15 minutos. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido. Los enemigos van un 15 % más lentos, disparan un solo proyectil y salen un 40 % menos de apoyos. Salen un 30 % menos de tickets.':
+    'Fácil: 15 minutos. Você vai 20 % mais rápido, causa 15 % mais dano e sobe 25 % mais rápido. Os inimigos vão 15 % mais lentos, disparam um só projétil e saem 40 % menos apoios. Saem 30 % menos tickets.',
+  'Endless: sin límite de tiempo. La Sentencia sigue al minuto 30. Antes de empezar eliges affixes: cada punto pone la run más dura y sube un 8 % los tickets y un 6 % las Pokémonedas. A partir de 8 minutos en la arena el clima va rotando.':
+    'Endless: sem limite de tempo. A Sentença segue no minuto 30. Antes de começar você escolhe affixes: cada ponto deixa a run mais dura e sobe 8 % os tickets e 6 % as Pokémoedas. A partir de 8 minutos na arena o clima vai rotacionando.',
+  'Campeones': 'Campeões',
+  'De vez en cuando un salvaje sale campeón: lleva un anillo y un icono. Puede traer escudo, explotar al caer, ir más rápido, curar a los suyos, reforzar su tipo o golpear ignorando tu reducción de daño. No se pueden capturar como ayudantes.':
+    'De vez em quando um selvagem nasce campeão: leva um anel e um ícone. Pode trazer escudo, explodir ao cair, ir mais rápido, curar os aliados, reforçar o tipo ou golpear ignorando a sua redução de dano. Não dá para capturar como ajudante.',
+  'Cada 4–5 minutos (nunca con un jefe vivo ni en la grieta) pasa uno: horda de un tipo, hora dorada, un Pokémon perdido, el imán seco, presión (más experiencia y más daño recibido), clima fijo o un enjambre. El perdido te cura, da monedas y un ticket; 1 de cada 5 se une a tu colección.':
+    'A cada 4–5 minutos (nunca com um chefe vivo nem na fenda) passa um: horda de um tipo, hora dourada, um Pokémon perdido, o ímã seco, pressão (mais experiência e mais dano recebido), clima fixo ou um enxame. O perdido te cura, dá moedas e um ticket; 1 em cada 5 entra na coleção.',
+  'Al empezar la partida y cada vez que cambia el mapa (cada 4 minutos) eliges entre dos mareas: región, defensas, resistencias a un tipo u otras. El elenco se arma cuando confirmas. El juego se pausa hasta que eliges. No es lo mismo que la horda de un tipo a mitad de partida.':
+    'Ao começar a partida e cada vez que o mapa muda (a cada 4 minutos) você escolhe entre duas marés: região, defesas, resistências a um tipo ou outras. O elenco é montado quando você confirma. O jogo pausa até você escolher. Não é a mesma coisa que a horda de um tipo no meio da partida.',
+  'Salvajes': 'Selvagens',
+  'Los salvajes ya no se amontonan tanto: van a por ti desde ángulos distintos y se apartan unos de otros.':
+    'Os selvagens já não se amontoam tanto: vêm para cima de você em ângulos diferentes e se afastam uns dos outros.',
+  'Afecta': 'Afeta',
+  'Andanada y Andanada afín son una sola carta: sólo sale si ya disparas y se coge hasta 2 veces.':
+    'Salva e Salva afim viram uma só carta: só aparece se você já atira e dá para pegar até 2 vezes.',
+  'Las cartas de mejora de nivel muestran qué ataques tuyos van a cambiar.':
+    'As cartas de melhoria de nível mostram quais ataques seus vão mudar.',
+  'Las cartas de mejora muestran qué ataques tuyos cambian. Andanada sólo sale si ya disparas y se puede coger 2 veces.':
+    'As cartas de melhoria mostram quais ataques seus mudam. Salva só aparece se você já atira e dá para pegar 2 vezes.'
 });

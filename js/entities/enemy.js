@@ -11,6 +11,14 @@
  * separación entre enemigos y las colisiones de proyectiles.
  */
 (() => {
+  const CHAMP = {
+    shield: { w: 2, color: '#9fd8ff', icon: 'shield', title: 'Escudo' },
+    boom:   { w: 2, color: '#ff8d3d', icon: 'bomb',   title: 'Estalla' },
+    haste:  { w: 2, color: '#ffd23f', icon: 'boot',   title: 'Presteza' },
+    heal:   { w: 2, color: '#5fe08a', icon: 'heart',  title: 'Cura a los suyos' },
+    typed:  { w: 2, color: '#fff',    icon: 'star',   title: 'Tipo reforzado' },
+    pierce: { w: 1, color: '#f4f8ff', icon: 'fist',   title: 'Golpe puro' }
+  };
   let nextId = 1;
   /** Los jefes se agrandan hasta ~110 de alto, según lo grande que ya sea su sprite. */
   function bossScale(dex) {
@@ -82,6 +90,8 @@
       // Rezagados: si se quedan atrás, fuera de la vista, mientras huyes,
       // vuelven a salir por delante (ver EnemyMgr.update).
       this.lagT = 0;
+      this.champ = null;         // modificador visible (spawn-theme de campeón)
+      this.healT = 0;
     }
 
     cy() { return this.y; }
@@ -100,6 +110,46 @@
       if (this.golden || this.boss || this.behavior === 'thief') return;
       this.golden = true;
       this.xp *= 2;
+    }
+
+    /**
+     * Campeón del mapa: 1 modificador visible. `visualOnly` = copia de red
+     * (el anfitrión ya mandó la vida; aquí sólo el anillo y el id).
+     */
+    makeChamp(id, visualOnly = false) {
+      const d = CHAMP[id];
+      if (!d || this.boss || this.behavior === 'thief') return;
+      this.champ = id;
+      if (visualOnly) return;
+      if (id === 'pierce') {
+        this.maxHp = this.hp = Math.round(this.maxHp * 1.3);
+        this.dmg *= 0.85;
+      } else {
+        this.maxHp = this.hp = Math.round(this.maxHp * 1.5);
+        this.dmg *= 1.2;
+      }
+      this.xp = Math.round(this.xp * 1.8);
+      if (id === 'shield') this.shield = Math.round(this.maxHp * 0.4);
+      if (id === 'haste') this.spd *= 1.45;
+      if (id === 'typed') this.dmg *= 1.35;
+    }
+
+    champColor() {
+      if (this.champ === 'typed') return (G.U.TYPE_COLOR && G.U.TYPE_COLOR[this.atkType]) || '#fff';
+      const d = CHAMP[this.champ];
+      return (d && d.color) || '#ffe14d';
+    }
+
+    champTitle() {
+      const d = CHAMP[this.champ];
+      if (!d) return '';
+      return G.T ? G.T(d.title) : d.title;
+    }
+
+    champIcon() {
+      if (this.champ === 'typed') return 'type:' + this.atkType;
+      const d = CHAMP[this.champ];
+      return (d && d.icon) || 'star';
     }
 
     /** @param eff  'super' | 'weak' | null (tabla de tipos, sólo para enseñarlo) */
@@ -202,6 +252,13 @@
         G.Pickups.drop('ticket', this.x + G.U.rand(-30, 30), this.y + G.U.rand(-20, 20), 1);
         for (let i = 0; i < 10; i++) G.Pickups.drop('coin', this.x + G.U.rand(-50, 50), this.y + G.U.rand(-35, 35), 8);
       }
+      if (this.champ === 'boom' && G.Hazards) {
+        G.Hazards.add({
+          kind: 'zone', x: this.x, y: this.y, r: 70, delay: 0.35,
+          dmg: this.dmg * 2, type: this.atkType,
+          color: (G.U.TYPE_COLOR && G.U.TYPE_COLOR[this.atkType]) || '#ff8d3d'
+        });
+      }
       G.Audio.sfx(this.boss ? 'bossDown' : 'faint');
       if (G.RunAllies && G.RunAllies.tryStun(this)) return;
       if (this.shiny) {
@@ -292,6 +349,17 @@
       if (this.dead) return;
       if (this.stunT > 0) { this.stunT -= dt; this.anim.loop('Idle'); return; }
 
+      if (this.champ === 'heal' && !this.remote && (!G.Coop.active || G.Coop.isHost) && G.EnemyMgr) {
+        this.healT -= dt;
+        if (this.healT <= 0) {
+          this.healT = 1.2;
+          for (const o of G.EnemyMgr.queryCircle(this.x, this.y, 110)) {
+            if (o.dead || o.remote) continue;
+            o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.04);
+          }
+        }
+      }
+
       // --- terreno ---
       let terrainMul = 1;
       // (El legendario está en su casa: su arena no le afecta. Los de Arceus, tampoco.)
@@ -361,6 +429,8 @@
         const pd = G.Path.dirFor(this, pl);
         if (pd && !(this.keepsDistance() && dist < (this.def.range || 200) * 0.82)) { dx = pd[0]; dy = pd[1]; }
       }
+
+      [dx, dy] = this.steerCrowd(pl, dx, dy, dist);
 
       let vx = dx * spd, vy = dy * spd;
       let animBase = 'Walk';
@@ -571,6 +641,36 @@
 
     keepsDistance() { return ['ranged', 'fan', 'beamer', 'zoner', 'healer', 'summoner'].includes(this.behavior); }
 
+    /**
+     * Abre el abanico: cada salvaje aborda al jugador en un ángulo propio
+     * (id estable) y, si hay un bolo, se despega del centroide.
+     */
+    steerCrowd(pl, dx, dy, dist) {
+      if (this.boss || this.legend || this.judge || this.behavior === 'thief' || this.jump
+          || this.phase === 'dash' || this.phase === 'aim' || this.phase === 'fuse') {
+        return [dx, dy];
+      }
+      const slotA = (this.id * 2.399963229728653) % (Math.PI * 2);
+      let ring = 40;
+      if (this.behavior === 'shielder') ring = 95;
+      else if (this.keepsDistance()) ring = (this.def.range || 200) * 0.82;
+      const [sx, sy] = G.U.norm(pl.x + Math.cos(slotA) * ring - this.x, pl.y + Math.sin(slotA) * ring - this.y);
+      const w = G.U.clamp((220 - dist) / 140, 0, 0.65);
+      dx += (sx - dx) * w;
+      dy += (sy - dy) * w;
+      [dx, dy] = G.U.norm(dx, dy);
+      if (G.EnemyMgr && G.EnemyMgr.queryCircle) {
+        const near = G.EnemyMgr.queryCircle(this.x, this.y, 52).filter(o => o !== this && !o.dead);
+        if (near.length >= 4) {
+          let cx = 0, cy = 0;
+          for (const o of near) { cx += o.x; cy += o.y; }
+          const [px, py] = G.U.norm(this.x - cx / near.length, this.y - cy / near.length);
+          [dx, dy] = G.U.norm(dx + px * 0.40, dy + py * 0.40);
+        }
+      }
+      return [dx, dy];
+    }
+
     shotDmg() { return (this.def.shotDmg || 10) * (this.dmg / this.def.dmg); }
 
     /** Disparo normal de enemigo (uno, o varios en abanico). */
@@ -714,11 +814,12 @@
       if (alpha <= 0) return;
 
       const gold = this.golden || this.behavior === 'thief' || (this.remote && !this.boss && G.Events.golden);
-      if ((this.boss || this.shiny || gold) && !this.dead) {
+      if ((this.boss || this.shiny || gold || this.champ) && !this.dead) {
         ctx.save();
-        ctx.globalAlpha = (gold && !this.boss ? 0.32 : 0.22) + Math.sin(this.bob * 0.5) * 0.06;
-        ctx.fillStyle = this.ai && this.ai.fury ? '#ff4a4a' : this.shiny ? '#9ae6ff' : gold ? '#ffd23f' : '#ffd95e';
-        ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * 1.6, this.r * 0.6, 0, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = (gold && !this.boss ? 0.32 : this.champ ? 0.38 : 0.22) + Math.sin(this.bob * 0.5) * 0.06;
+        ctx.fillStyle = this.champ ? this.champColor()
+          : this.ai && this.ai.fury ? '#ff4a4a' : this.shiny ? '#9ae6ff' : gold ? '#ffd23f' : '#ffd95e';
+        ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * (this.champ ? 1.85 : 1.6), this.r * 0.6, 0, 0, 6.2832); ctx.fill();
         ctx.restore();
       }
 
@@ -768,9 +869,11 @@
 
       // Apoyos: icono encima, para saber a quién ir primero.
       const SUP = { healer: 'heart', shielder: 'shield', summoner: 'friends' };
-      if (SUP[this.behavior]) G.Icons.draw(ctx, SUP[this.behavior], Math.round(this.x - 6), Math.round(this.y - this.bodyH - (this.hp < this.maxHp ? 26 : 18)), 12);
+      const iconY = Math.round(this.y - this.bodyH - (this.hp < this.maxHp || this.champ || this.boss ? 26 : 18));
+      if (SUP[this.behavior]) G.Icons.draw(ctx, SUP[this.behavior], Math.round(this.x - 6), iconY, 12);
+      if (this.champ && G.Icons) G.Icons.draw(ctx, this.champIcon(), Math.round(this.x + (SUP[this.behavior] ? 8 : -6)), iconY, 12);
 
-      if (this.boss || this.hp < this.maxHp) {
+      if (this.boss || this.champ || this.hp < this.maxHp) {
         const w = this.boss ? 90 : Math.max(22, this.r * 2);
         const y = this.y - this.bodyH - 10;
         ctx.fillStyle = 'rgba(0,0,0,.6)';
@@ -784,6 +887,7 @@
   // ---------------- gestor ----------------
 
   G.Enemy = Enemy;
+  G.Enemy.CHAMP = CHAMP;
 
   G.EnemyMgr = (() => {
     let list = [];            // vivos
@@ -811,6 +915,7 @@
       e.remote = true;
       if (o.shiny) e.makeShiny();
       e.maxHp = o.hp; e.hp = o.hp;
+      if (o.champ) e.makeChamp(o.champ, true);
       e.net = { x: o.x, y: o.y, vx: 0, vy: 0, age: 0, dir: 0, anim: 0, st: 0 };
       list.push(e);
       byId.set(e.id, e);
@@ -896,20 +1001,20 @@
             if (!b) continue;
             for (const o of b) {
               if (o === e || o.dead) continue;
-              const min = (e.r + o.r) * 0.82;
+              const min = (e.r + o.r) * 1.55;
               const dx = e.x - o.x, dy = e.y - o.y;
               const d2 = dx * dx + dy * dy;
               if (d2 > min * min || d2 < 1e-4) continue;
               const d = Math.sqrt(d2);
               const f = (min - d) / min;
               px += (dx / d) * f; py += (dy / d) * f;
-              if (++n > 6) break;
+              if (++n > 10) break;
             }
           }
         }
         if (n) {
-          e.x += px * 42 * dt;
-          e.y += py * 42 * dt;
+          e.x += px * 88 * dt;
+          e.y += py * 88 * dt;
           if (!e.flying) G.World.collide(e);
         }
       }

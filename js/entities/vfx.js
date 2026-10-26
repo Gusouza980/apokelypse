@@ -1,12 +1,13 @@
 /* ============ vfx.js — sprites pixel art de los ataques ============
- * Formas (llama, gota, burbuja, hoja, rayo...) generadas por código a
- * resolución de arte, igual que los tiles, y coloreadas con la paleta del tipo.
+ * Formas (llama, gota, burbuja, hoja, rayo... y prototipos nuevos) generadas
+ * por código a resolución de arte, igual que los tiles, y coloreadas con la paleta del tipo.
  * Así una misma burbuja sale azul de agua o morada de veneno, y todo comparte
  * píxel y contorno oscuro con los sprites de Mundo Misterioso.
  *
  *   G.VFX.draw(ctx, shape, pal, x, y, { angle, scale, frame, alpha })
  *   G.VFX.forMove(m)  -> cómo se ve ese movimiento (proyectil, rayo, golpe...)
  *   G.VFX.forType(t)  -> forma por defecto de un tipo (disparos enemigos)
+ *   G.VFX.prototypes() -> formas nuevas aún no mapeadas (tools/vfx-preview.html)
  */
 G.VFX = (() => {
   const PX = G.Sprites.PX;
@@ -252,6 +253,194 @@ G.VFX = (() => {
       ['.ll...ll.', 'lwll.llll', 'lllllllll', 'lllllllll', '.lllllll.', '..lllll..', '...lll...', '....l....']
         .forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') P.set(x, y, c === 'w' ? 'w' : 'l'); }));
       P.outline();
+    } },
+
+    // ---------------- prototipos aprobados (2026-10-25) ----------------
+    // Mapeados en MOVE. Lista y status: docs/vfx-prototipos.md
+    // Preview: tools/vfx-preview.html. proto = { name, pal, uses }.
+
+    comet: { w: 15, h: 9, frames: 3, dir: true, proto: { name: 'Cometa', pal: 'dragon', uses: 'Hiperrayo, Cometa Draco, Golpe Meteoro' }, gen(P, f) {
+      for (let x = 0; x <= 10; x++) {
+        const t = x / 10;
+        const th = 0.15 + t * 1.15;
+        const yc = 4 + Math.sin(x * 0.9 + f * 1.6) * 0.45 * (1 - t);
+        for (let y = 0; y < P.h; y++) {
+          const d = Math.abs(y - yc);
+          if (d > th) continue;
+          if (t < 0.4 && H(x, f, 6) < 0.35) continue;
+          P.set(x, y, t > 0.7 ? 'l' : t > 0.4 ? 'm' : 'd');
+        }
+      }
+      P.fill((x, y) => {
+        const d = Math.hypot(x - 12, (y - 4) * 1.2);
+        return d < 1.1 ? 'w' : d < 2 ? 'l' : d < 2.7 ? 'm' : null;
+      });
+      P.set(f, 2 + (f % 2) * 4, 'l');
+      P.set(2 + f, f === 2 ? 1 : 7, 'w');
+      P.outline();
+    } },
+
+    cube: { w: 13, h: 13, frames: 2, spin: true, proto: { name: 'Cubo', pal: 'ice', uses: 'Granizo, Frío Polar, Alud' }, gen(P, f) {
+      const rows = [
+        '......d......',
+        '....dllld....',
+        '..dlllwllld..',
+        '.dlwllllllld.',
+        'dllllllllllld',
+        'dmmmddddddddd',
+        'dmmmddddddddd',
+        'dmmmddddddddd',
+        '.dmmmddddddd.',
+        '.dmmmdddddd..',
+        '..dmmddddd...',
+        '...dddddd....',
+        '....dddd.....'
+      ];
+      rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') P.set(x, y, c === 'w' && f ? 'l' : c); }));
+      if (f) P.set(4, 3, 'w');
+    } },
+
+    wave: { w: 15, h: 11, frames: 3, dir: true, proto: { name: 'Onda', pal: 'water', uses: 'Surf, Remolino, Hidrobomba' }, gen(P, f) {
+      P.fill((x, y) => {
+        const crest = 4.2 + Math.sin((x + f * 2) * 0.55) * 1.6;
+        if (y < crest - 0.7 || y > crest + 3.6) return null;
+        const k = (y - crest) / 3.6;
+        if (k < 0.12) return 'w';
+        if (k < 0.38) return 'l';
+        if (k < 0.72) return 'm';
+        return 'd';
+      });
+      for (let i = 0; i < 5; i++) P.set(1 + i * 3 + (f % 2), 3 + ((i + f) % 2), 'w');
+      P.outline();
+    } },
+
+    pillar: { w: 9, h: 15, frames: 3, proto: { name: 'Pilar', pal: 'electric', uses: 'Raio Solar, meteoros, atordoar' }, gen(P, f) {
+      const pulse = f === 1 ? 0.45 : 0;
+      P.fill((x, y) => {
+        const dx = Math.abs(x - 4);
+        const flare = y < 2 || y > 12 ? 0.55 : 0;
+        const half = 1.35 + pulse + flare;
+        if (dx > half + 1.15) return null;
+        if (dx < 0.55) return 'w';
+        if (dx < 1.35 + pulse) return 'l';
+        if (dx < 2.15 + pulse) return 'm';
+        return 'd';
+      });
+      P.set(0, 2 + f * 4, 'l');
+      P.set(8, 5 + (2 - f) * 3, 'w');
+      P.outline();
+    } },
+
+    cross: { w: 13, h: 13, frames: 2, proto: { name: 'Cruz', pal: 'bug', uses: 'Tijera X, Garra Dragón, Tajo Umbrío' }, gen(P, f) {
+      const s = f ? 0.6 : 0;
+      P.line(1 - s, 1 - s, 11 + s, 11 + s, 'w', 1, 'l');
+      P.line(11 + s, 1 - s, 1 - s, 11 + s, 'w', 1, 'l');
+      P.set(6, 6, 'w');
+      if (f) { P.set(5, 5, 'l'); P.set(7, 7, 'l'); P.set(7, 5, 'l'); P.set(5, 7, 'l'); }
+      P.outline();
+    } },
+
+    eye: { w: 13, h: 9, frames: 3, proto: { name: 'Olho', pal: 'ghost', uses: 'Pesadilla, Pulso Umbrío, Tinieblas' }, gen(P, f) {
+      if (f === 2) {
+        for (let x = 2; x <= 10; x++) P.set(x, 4, 'm');
+        P.set(1, 4, 'd'); P.set(11, 4, 'd');
+        P.set(3, 3, 'l'); P.set(9, 5, 'l');
+        P.outline();
+        return;
+      }
+      P.fill((x, y) => {
+        const dx = (x - 6) / 5.7, dy = (y - 4) / 2.7, e = dx * dx + dy * dy;
+        if (e > 1) return null;
+        return e > 0.7 ? 'm' : 'l';
+      });
+      const px = 6 + (f ? 1 : -1);
+      P.fill((x, y) => Math.hypot(x - px, y - 4) < 1.7 ? 'd' : null);
+      P.set(px, 3, 'w');
+      P.outline();
+    } },
+
+    moon: { w: 13, h: 13, frames: 2, proto: { name: 'Lua', pal: 'fairy', uses: 'Luz Lunar, Fuerza Lunar, Pulso Umbrío' }, gen(P, f) {
+      const ox = f ? 9.4 : 8.7;
+      P.fill((x, y) => {
+        const d = Math.hypot(x - 6, y - 6);
+        const hole = Math.hypot(x - ox, y - 5.6);
+        if (d > 5.3 || hole < 4.5) return null;
+        if (d < 3.2) return 'w';
+        return 'l';
+      });
+      P.outline();
+    } },
+
+    sun: { w: 15, h: 15, frames: 3, proto: { name: 'Sol', pal: 'fire', uses: 'Día Soleado, Rayo Solar, Sol Matinal' }, gen(P, f) {
+      P.fill((x, y) => {
+        const d = Math.hypot(x - 7, y - 7);
+        return d < 1.3 ? 'w' : d < 2.4 ? 'l' : d < 3.5 ? 'm' : null;
+      });
+      P.outline();
+      const ray = f === 1 ? 6.9 : f === 2 ? 5.5 : 6.3;
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4 + (f ? 0.1 : 0);
+        P.line(7 + Math.cos(a) * 4.2, 7 + Math.sin(a) * 4.2,
+               7 + Math.cos(a) * ray, 7 + Math.sin(a) * ray,
+               k % 2 ? 'l' : 'w');
+      }
+    } },
+
+    gem: { w: 11, h: 13, frames: 2, proto: { name: 'Gema', pal: 'rock', uses: 'Joya de Luz, Poder Pasado, Foco Resplandor' }, gen(P, f) {
+      P.fill((x, y) => {
+        const cx = 5, top = 1, mid = 5, bot = 11;
+        if (y < top || y > bot) return null;
+        const half = y <= mid ? (y - top) / (mid - top) * 4.5 : (bot - y) / (bot - mid) * 4.5;
+        const dx = Math.abs(x - cx);
+        if (dx > half) return null;
+        if (dx < 0.7 && y < mid - 0.5) return 'w';
+        if (y === mid) return 'd';
+        if (x < cx) return y < mid ? 'l' : 'm';
+        return y < mid ? 'm' : 'd';
+      });
+      if (f) P.set(3, 3, 'w');
+      P.outline();
+    } },
+
+    tornado: { w: 13, h: 15, frames: 3, proto: { name: 'Tornado', pal: 'flying', uses: 'Remolino, Torbellino, Tumba Arena' }, gen(P, f) {
+      for (let y = 1; y <= 13; y++) {
+        const t = (y - 1) / 12;
+        const half = 4.6 - t * 3.4;
+        const cx = 6 + Math.sin(t * 5.5 + f * 1.4) * 0.7;
+        for (let x = 0; x < 13; x++) {
+          const d = Math.abs(x - cx);
+          if (d > half) continue;
+          const rim = d > half - 0.9;
+          P.set(x, y, rim ? 'm' : (d < 0.7 ? 'w' : 'l'));
+        }
+      }
+      P.outline();
+    } },
+
+    petal: { w: 11, h: 11, spin: true, proto: { name: 'Pétala', pal: 'grass', uses: 'Danza Pétalo, Viento Feérico, Lluevehojas' }, gen(P) {
+      P.fill((x, y) => {
+        const dx = (x - 5) / 3.6, dy = (y - 6.2) / 5.4;
+        if (dy > 0.15) return null;
+        const e = dx * dx + dy * dy;
+        if (e > 1) return null;
+        if (y < 3) return 'w';
+        if (Math.abs(x - 5) < 0.6) return 'd';
+        return x < 5 ? 'l' : 'm';
+      });
+      P.set(5, 1, 'w');
+      P.outline();
+    } },
+
+    bone: { w: 15, h: 7, spin: true, proto: { name: 'Osso', pal: 'ground', uses: 'Huesomerang, Ataque Óseo' }, gen(P) {
+      for (let x = 3; x <= 11; x++) { P.set(x, 2, 'l'); P.set(x, 3, 'w'); P.set(x, 4, 'm'); }
+      const knob = (cx) => {
+        P.fill((x, y) => {
+          if (Math.hypot(x - cx, y - 1.4) < 1.65 || Math.hypot(x - cx, y - 4.6) < 1.65) return x < cx ? 'l' : 'm';
+          return null;
+        });
+      };
+      knob(2); knob(12);
+      P.outline();
     } }
   };
 
@@ -323,20 +512,20 @@ G.VFX = (() => {
     'flamethrower':  { proj: 'fire', trail: 'ember', beam: 'fire' },
     'water-gun':     { proj: 'drop', trail: 'drip' },
     'bubble':        { proj: 'bubble' },
-    'hydro-pump':    { beam: 'drop' },
+    'hydro-pump':    { beam: 'wave', proj: 'wave' },
     'aqua-ring':     { buff: 'bubble' },
     'wish':          { buff: 'heart' },
-    'morning-sun':   { buff: 'fire' },
+    'morning-sun':   { buff: 'sun' },
     'roost':         { buff: 'heart' },
     'shore-up':      { buff: 'rock' },
-    'moonlight':     { buff: 'star', pal: 'fairy' },
-    'sunny-day':     { buff: 'fire' },
+    'moonlight':     { buff: 'moon', pal: 'fairy' },
+    'sunny-day':     { buff: 'sun' },
     'rain-dance':    { buff: 'bubble' },
     'snowscape':     { buff: 'star', pal: 'ice' },
     'sandstorm':     { buff: 'rock' },
     'vine-whip':     { melee: 'vine' },
-    'razor-leaf':    { proj: 'leaf' },
-    'leaf-storm':    { proj: 'leaf' },
+    'razor-leaf':    { proj: 'petal' },
+    'leaf-storm':    { proj: 'petal' },
     'giga-drain':    { aura: 'heart', inward: true },
     'thunder-shock': { proj: 'bolt', trail: 'spark' },
     'discharge':     { aura: 'bolt' },
@@ -354,7 +543,7 @@ G.VFX = (() => {
     'tackle':        { melee: 'impact' },
     'body-slam':     { melee: 'impact' },
     'hyper-voice':   { proj: 'note' },
-    'bug-bite':      { melee: 'jaws' },
+    'bug-bite':      { melee: 'cross' },
     'string-shot':   { proj: 'web' },
     'bug-buzz':      { aura: 'note' },
     'rock-throw':    { proj: 'rock', trail: 'dirt' },
@@ -365,15 +554,15 @@ G.VFX = (() => {
     'aura-sphere':   { proj: 'ball', pal: 'aura', trail: 'spark' },
     'lick':          { melee: 'impact' },
     'shadow-ball':   { proj: 'shadow', trail: 'wisp' },
-    'dragon-rage':   { beam: 'fire' },
+    'dragon-rage':   { beam: 'comet', proj: 'comet' },
     'dragon-dance':  { buff: 'arrow' },
-    'fairy-wind':    { proj: 'star' },
+    'fairy-wind':    { proj: 'petal' },
     'dazzling-gleam': { aura: 'star' },
     'metal-claw':    { melee: 'claw' },
-    'flash-cannon':  { beam: 'shard' },
+    'flash-cannon':  { beam: 'gem', proj: 'gem' },
     'bite':          { melee: 'jaws' },
-    'dark-pulse':    { proj: 'crescent' },
-    'night-shade':   { aura: 'shadow', rise: true },
+    'dark-pulse':    { proj: 'eye' },
+    'night-shade':   { aura: 'eye', rise: true },
     'swords-dance':  { buff: 'arrow', pal: 'fighting' },
     'work-up':       { buff: 'arrow', pal: 'normal' },
     'defense-curl':  { buff: 'arrow', pal: 'steel' },
@@ -385,48 +574,48 @@ G.VFX = (() => {
     'shift-gear':    { buff: 'arrow', pal: 'steel' },
     'iron-defense':  { buff: 'arrow', pal: 'steel' },
     'acid-armor':    { buff: 'arrow', pal: 'poison' },
-    'bonemerang':    { proj: 'crescent' },
+    'bonemerang':    { proj: 'bone' },
     'psycho-cut':    { proj: 'crescent' },
     'spikes':        { proj: 'star' },
     'toxic-spikes':  { proj: 'star' },
-    'hail':          { proj: 'shard' },
-    'meteor-mash':   { proj: 'rock', trail: 'spark' },
+    'hail':          { proj: 'cube' },
+    'meteor-mash':   { proj: 'comet', trail: 'spark' },
     'will-o-wisp':   { proj: 'ball', trail: 'ember' },
     'substitute':    { proj: 'star' },
     'aerial-ace':    { proj: 'wind' },
     'flame-wheel':   { proj: 'fire', aura: 'fire' },
     'bubble-beam':   { proj: 'bubble' },
     'hex':           { beam: 'shadow', proj: 'shadow' },
-    'hyper-beam':    { beam: 'star', proj: 'star' },
+    'hyper-beam':    { beam: 'comet', proj: 'comet' },
     'rapid-spin':    { melee: 'impact' },
     'flame-charge':  { proj: 'fire', trail: 'ember' },
-    'whirlpool':     { proj: 'drop', trail: 'drip' },
+    'whirlpool':     { proj: 'tornado', trail: 'drip' },
     'seed-bomb':     { proj: 'leaf' },
     'energy-ball':   { proj: 'ball', trail: 'spark' },
-    'solar-beam':    { beam: 'star', proj: 'leaf' },
-    'thunder-wave':  { proj: 'bolt', trail: 'spark' },
+    'solar-beam':    { beam: 'sun', proj: 'sun' },
+    'thunder-wave':  { proj: 'pillar', trail: 'spark' },
     'electro-ball':  { proj: 'bolt', trail: 'spark' },
     'extrasensory':  { proj: 'ring' },
     'mist-ball':     { proj: 'ring', trail: 'wisp' },
     'acid-spray':    { proj: 'blob', trail: 'bubbles' },
-    'sand-tomb':     { proj: 'rock', trail: 'dirt' },
+    'sand-tomb':     { proj: 'tornado', trail: 'dirt' },
     'magnitude':     { proj: 'rock', trail: 'dirt' },
-    'whirlwind':     { proj: 'wind' },
+    'whirlwind':     { proj: 'tornado' },
     'air-slash':     { proj: 'crescent' },
     'signal-beam':   { proj: 'star', trail: 'spark' },
     'u-turn':        { proj: 'needle' },
     'rock-tomb':     { proj: 'rock', trail: 'dirt' },
-    'ancient-power': { proj: 'rock' },
-    'power-gem':     { proj: 'shard', trail: 'spark' },
+    'ancient-power': { proj: 'gem' },
+    'power-gem':     { proj: 'gem', trail: 'spark' },
     'ice-shard':     { proj: 'shard' },
-    'freeze-dry':    { proj: 'shard' },
+    'freeze-dry':    { proj: 'cube' },
     'rolling-kick':  { melee: 'impact' },
     'vacuum-wave':   { proj: 'ring', pal: 'aura' },
     'dynamic-punch': { proj: 'impact' },
     'shadow-sneak':  { proj: 'shadow', trail: 'wisp' },
     'ominous-wind':  { proj: 'shadow', trail: 'wisp' },
     'dragon-breath': { proj: 'fire', trail: 'ember' },
-    'dragon-claw':   { melee: 'claw' },
+    'dragon-claw':   { melee: 'cross' },
     'outrage':       { melee: 'claw' },
     'draining-kiss': { proj: 'heart' },
     'play-rough':    { melee: 'impact' },
@@ -434,7 +623,7 @@ G.VFX = (() => {
     'mirror-shot':   { proj: 'shard', trail: 'spark' },
     'gyro-ball':     { melee: 'impact' },
     'sucker-punch':  { proj: 'crescent' },
-    'night-slash':   { melee: 'claw' }
+    'night-slash':   { melee: 'cross' }
   };
 
   const TYPE_SHAPE = {
@@ -449,5 +638,15 @@ G.VFX = (() => {
   }
   function forType(type) { return { proj: TYPE_SHAPE[type] || 'ball', pal: PAL[type] ? type : 'normal' }; }
 
-  return { PAL, SHAPES, draw, sprite, forMove, forType, isDir, spins, frames };
+  /** Formas nuevas (validación en tools/vfx-preview.html / docs/vfx-prototipos.md). */
+  function prototypes() {
+    return Object.entries(SHAPES)
+      .filter(([, S]) => S.proto)
+      .map(([id, S]) => ({
+        id, name: S.proto.name, pal: S.proto.pal, uses: S.proto.uses,
+        w: S.w, h: S.h, frames: S.frames || 1, dir: !!S.dir, spin: !!S.spin
+      }));
+  }
+
+  return { PAL, SHAPES, draw, sprite, forMove, forType, isDir, spins, frames, prototypes };
 })();

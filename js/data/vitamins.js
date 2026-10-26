@@ -35,8 +35,26 @@ G.Vitamins = (() => {
     pl.baseAtk = Math.round(Math.max(pa, sa) * 100) / 100;
   }
 
+  const IDENTITY = [
+    { id: 'rr_tok', title: 'Cambio extra', desc: '+1 cambio de cartas en esta run.',
+      color: '#5fe08a', icon: 'up',
+      applyOnce(p) { p.rerollTok = (p.rerollTok || 0) + 1; } },
+    { id: 'ban_tok', title: 'Veto extra', desc: '+1 veto de carta en esta run.',
+      color: '#ff5f6d', icon: 'ban',
+      applyOnce(p) { p.banTok = (p.banTok || 0) + 1; } },
+    { id: 'bitter', title: 'Baya amarga', desc: 'Recuperas el 25 % de la vida, pero −8 % de daño el resto de la run.',
+      color: '#c86bdc', icon: 'berry',
+      applyOnce(p) { p.heal(p.maxHp * 0.25); p.atkMul *= 0.92; } }
+  ];
+
   function rollPair() {
     return G.U.pickN(LIST, 2);
+  }
+
+  /** 70 % vitaminas; 30 % cambio/veto/baya con contraprestación. */
+  function rollSkip() {
+    if (Math.random() < 0.3) return G.U.pickN(IDENTITY, 2);
+    return rollPair();
   }
 
   function apply(pl, id) {
@@ -77,5 +95,7 @@ G.Vitamins = (() => {
     };
   }
 
-  return { LIST, BY, ATK_MUL, rollPair, apply, reapplyFlats, hpBonus, stackBonus };
+  for (const v of IDENTITY) BY[v.id] = v;
+
+  return { LIST, IDENTITY, BY, ATK_MUL, rollPair, rollSkip, apply, reapplyFlats, hpBonus, stackBonus };
 })();

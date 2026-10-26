@@ -6,6 +6,35 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-25', title: ['Campeones, mareas y builds', 'Champions, tides and builds'], new: [
+    ['De vez en cuando un salvaje sale campeón: escudo, explosión al caer, más velocidad, cura a los suyos, tipo reforzado o golpe que ignora tu reducción de daño.',
+     'Now and then a wild Pokémon spawns as a champion: shield, explosion on death, extra speed, healing allies, a boosted type, or a hit that ignores your damage reduction.'],
+    ['Los eventos de mitad de partida también pueden secar el imán, subir experiencia y daño recibido, fijar el clima o soltar un enjambre.',
+     'Mid-run events can also dry your magnet, raise XP and damage taken, lock the weather or start a swarm.'],
+    ['Las cartas de nivel favorecen el tipo de ataque que ya usas (minas, embestidas, orbes…) y hay mejoras de sinergia, incluida Cobertura para ataques de otro tipo.',
+     'Level-up cards favor the attack kind you already use (mines, dashes, orbs…) and there are synergy upgrades, including Coverage for off-type attacks.'],
+    ['Cinco objetos nuevos: Roca del Rey, Metrónomo, Gema, Evolución y Roca clima.',
+     'Five new items: King\'s Rock, Metronome, Gem, Eviolite and Weather Rock.'],
+    ['Cada bioma cambia un poco el combate: más trampas en el bosque, más ataques a distancia en la cueva y zonas de fuego en el volcán.',
+     'Each biome changes combat a bit: more traps in the forest, more ranged attacks in the cave and fire zones in the volcano.']
+  ], chg: [
+    ['En Fácil los tickets bajan un 30 % (antes un 45 %).',
+     'On Easy, tickets are 30% lower (was 45%).'],
+    ['En Endless, a partir de 8 minutos en la arena de Arceus el clima va rotando.',
+     'In Endless, after 8 minutes in Arceus’s arena the weather starts rotating.'],
+    ['Al saltar cartas, a veces eliges un cambio extra, un veto extra o una baya con contraprestación, no sólo vitaminas.',
+     'When you skip cards, you sometimes pick an extra reroll, an extra ban or a berry with a downside, not just vitamins.'],
+    ['Al cambiar de mapa eliges entre dos mareas; el elenco se arma cuando confirmas.',
+     'On map change you pick between two tides; the cast is built when you confirm.'],
+    ['Doce ataques ganan forma propia (cometa, cubo de hielo, ola, pilar, cruz, ojo, luna, sol, gema, tornado, pétalo y hueso), en el mismo pixel art de Mundo Misterioso.',
+     'Twelve moves get their own shape (comet, ice cube, wave, pillar, cross, eye, moon, sun, gem, tornado, petal and bone), in the same Mystery Dungeon pixel art.'],
+    ['Los salvajes ya no se amontonan tanto: van a por ti desde ángulos distintos y se apartan unos de otros.',
+     'Wild Pokémon no longer pile up as much: they come at you from different angles and keep space from each other.'],
+    ['Andanada y Andanada afín son una sola carta: sólo sale si ya disparas y se coge hasta 2 veces.',
+     'Volley and Kindred volley are now one card: it only appears if you already shoot, and you can take it twice.'],
+    ['Las cartas de mejora de nivel muestran qué ataques tuyos van a cambiar.',
+     'Level-up upgrade cards show which of your attacks they will change.']
+  ] },
   { d: '2026-10-22', title: ['Mareas, ayudantes y ranking', 'Tides, helpers and ranking'], new: [
     ['Al empezar y en cada cambio de mapa sale una marea (región, defensas, resistencias…) que define qué Pokémon aparecen. El juego se pausa hasta que confirmas.',
      'At the start and on every map change a tide (region, defenses, resistances…) decides which Pokémon appear. The run pauses until you confirm.'],

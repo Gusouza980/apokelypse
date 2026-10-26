@@ -31,7 +31,7 @@ G.RunAllies = (() => {
 
   function eligible(e) {
     if (G.Coop && G.Coop.active) return false;
-    if (!e || e.remote || e.golden || e.judge || e.legend) return false;
+    if (!e || e.remote || e.golden || e.judge || e.legend || e.champ) return false;
     if (e.behavior === 'thief') return false;
     const dex = e.dex || (e.def && e.def.dex);
     if (!dex || !G.DEX_BY[dex] || !G.SPRITE_META[dex]) return false;

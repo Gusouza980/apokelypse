@@ -24,11 +24,35 @@ G.Spawner = (() => {
   const hpK = t => 2.4 + Math.min(2.6, t / 140);
   const dmgK = t => 1.7 + Math.min(DMG_K - 1.7, t / 210);
   const SHINY_RATE = 1 / 4096;
+  const CHAMP_FROM = 120, CHAMP_P = 0.035, CHAMP_MAX = 3;
   let acc = 0, bossIdx = 0, surgeT = 50, announce = null, announceT = 0, preloadT = 0;
   let forceShiny = 0;           // para pruebas: los N próximos salen shiny
+  let forceChamp = null;        // ?dev: el próximo spawn sale campeón con este id
+  let fireT = 14;               // Volcán: zona de fuego en el suelo
 
   function reset() {
     acc = 0; bossIdx = 0; surgeT = 50; announce = null; announceT = 0; preloadT = 0;
+    forceChamp = null; fireT = 14;
+  }
+
+  function champCount() {
+    return G.EnemyMgr.all().filter(e => e.champ && !e.dead).length;
+  }
+
+  function pickChamp() {
+    const bag = [];
+    const src = (G.Enemy && G.Enemy.CHAMP) || {};
+    for (const id in src) {
+      const w = src[id].w || 1;
+      for (let i = 0; i < w; i++) bag.push(id);
+    }
+    return bag.length ? G.U.pick(bag) : 'shield';
+  }
+
+  function overworldBiome() {
+    if (!G.World || G.World.biome == null) return -1;
+    const cap = (G.Tiles && G.Tiles.ARENA) || 3;
+    return G.World.biome < cap ? G.World.biome % 3 : -1;
   }
 
   /** Tras sortear la marea: elenco + Idle/Walk del tramo que viene. */
@@ -40,7 +64,8 @@ G.Spawner = (() => {
 
   /** Enemigos por segundo según el minuto de la run. */
   function rate(t) {
-    return (1.6 + t * 0.028 + Math.pow(t / 60, 1.6) * 0.5) * DENSITY * (G.Tiers ? G.Tiers.spawnMul() : 1);
+    const ev = (G.Events && G.Events.spawnMul) ? G.Events.spawnMul : 1;
+    return (1.6 + t * 0.028 + Math.pow(t / 60, 1.6) * 0.5) * DENSITY * (G.Tiers ? G.Tiers.spawnMul() : 1) * ev;
   }
 
   function ringPoint(pl, angle) {
@@ -84,7 +109,12 @@ G.Spawner = (() => {
   }
 
   function spawnOne(pl, t, angle) {
-    const def = G.U.pick(G.Enemies.bagAt(t));
+    let bag = G.Enemies.bagAt(t);
+    if (overworldBiome() === 1 && Math.random() < 0.35) {
+      const ranged = bag.filter(d => d.behavior === 'beamer' || d.behavior === 'zoner' || d.behavior === 'fan');
+      if (ranged.length) bag = ranged;
+    }
+    const def = G.U.pick(bag);
     const pt = freePoint(pl, angle == null ? Math.random() * 6.2832 : angle, isFlyer(def));
     if (!pt) return null;
     const shiny = rollShiny(def.dex);
@@ -94,6 +124,12 @@ G.Spawner = (() => {
     if (G.EnemyMgr.count >= cap() * ELITE_FROM) { e.maxHp = e.hp = Math.round(e.maxHp * 1.6); e.dmg *= 1.25; e.xp = Math.round(e.xp * 1.6); }
     if (shiny) e.makeShiny();
     if (G.Events.golden) e.makeGolden();
+    const want = forceChamp;
+    forceChamp = null;
+    if (!e.boss && def.behavior !== 'thief' &&
+        (want || (t >= CHAMP_FROM && champCount() < CHAMP_MAX && Math.random() < CHAMP_P))) {
+      e.makeChamp(want || pickChamp());
+    }
     G.EnemyMgr.add(e);
     if (shiny) {
       say('¡Un ' + e.name + ' shiny anda cerca!', 3.4);
@@ -154,6 +190,25 @@ G.Spawner = (() => {
       say('¡Marea de Pokémon!', 2.2);
       G.Audio.sfx('surge');
     }
+
+    // Volcán: residual de fuego cerca de un jugador vivo.
+    if (!bossFight && overworldBiome() === 2 && G.Hazards) {
+      fireT -= dt;
+      if (fireT <= 0) {
+        fireT = 14;
+        const pl = anchor();
+        if (pl && !pl.dead) {
+          const a = Math.random() * 6.2832, d = G.U.rand(40, 90);
+          G.Hazards.add({
+            kind: 'zone',
+            x: pl.x + Math.cos(a) * d,
+            y: pl.y + Math.sin(a) * d * 0.8,
+            r: 38, delay: 0.9, type: 'fire', color: '#ff8d3d',
+            dmg: 10 + Math.floor(t / 50)
+          });
+        }
+      }
+    }
   }
 
   /** Unos cuantos de golpe desde un lado (al empezar una horda). */
@@ -191,5 +246,6 @@ G.Spawner = (() => {
   function tickBanner(dt) { if (announceT > 0) announceT -= dt; }
 
   return { reset, rollCast, update, ahead, burst, tickBanner, banner, say, rate, SHINY_RATE, get CAP() { return cap(); },
-           debugForceShiny(n = 1) { forceShiny = n; } };
+           debugForceShiny(n = 1) { forceShiny = n; },
+           debugChamp(id) { forceChamp = id || 'shield'; } };
 })();

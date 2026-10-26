@@ -40,7 +40,8 @@ G.Combat = (() => {
       return;
     }
     const cdMin = G.Mastery ? G.Mastery.CD_TIME_MIN : 0.1;
-    const mul = G.Mastery ? G.Mastery.moveCdMul(pl, m) : Math.max(0.25, pl.cdMul || 1);
+    let mul = G.Mastery ? G.Mastery.moveCdMul(pl, m) : Math.max(0.25, pl.cdMul || 1);
+    if (m.kind === 'dash' && pl.synDash) mul *= 0.85;
     const next = m.cd * mul;
     m.t = Math.max(cdMin, Number.isFinite(next) && next > 0 ? next : (m.cd || 1));
     pl.cast(m);
@@ -90,7 +91,12 @@ G.Combat = (() => {
     return TARGETED.includes(m.kind) && !(manual && FREE_AIM.includes(m.kind));
   }
   function radMul(pl) { return pl && pl.radiusMul > 0 ? pl.radiusMul : 1; }
-  function rad(pl, m) { return (m.radius || 0) * radMul(pl); }
+  function rad(pl, m) {
+    let r = (m.radius || 0) * radMul(pl);
+    if (pl && m.kind === 'mine' && pl.synMine && pl.synMine !== 1) r *= pl.synMine;
+    if (pl && (m.kind === 'aura' || m.kind === 'trail') && pl.synAura && pl.synAura !== 1) r *= pl.synAura;
+    return r;
+  }
   function wid(pl, m) { return (m.width || 0) * radMul(pl); }
   function sz(pl, m) { return (m.size || 0) * radMul(pl); }
   function shots(pl, m, min) {
@@ -119,6 +125,7 @@ G.Combat = (() => {
 
   /** Tabla de tipos × clima para un ataque de tipo `type` contra `e`. */
   function typeK(type, e, pl) {
+    if (pl && pl.gemType) type = pl.gemType;
     let k = G.Types.mult(type, e.types || (e.mon && e.mon.types) || ['normal']) * G.Weather.mult(type);
     if (pl && type && pl.traitAtkType && pl.traitAtkType[type]) k *= (1 + pl.traitAtkType[type]);
     if (pl && type && pl.buffs && pl.buffs.typeBoost && pl.buffs.typeBoost[type]) {
@@ -362,7 +369,8 @@ G.Combat = (() => {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.2832, d = n === 1 ? 0 : G.U.rand(18, 46);
       fields.push({ kind: 'mine', owner: pl, ghost, m, col, vis, x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d * 0.8,
-                    t: 0, arm: 0.35, life: m.dur || 7, r: rad(pl, m), dmg: m.dmg * pl.atkFor(m) });
+                    t: 0, arm: 0.35, life: m.dur || 7, r: rad(pl, m),
+                    dmg: m.dmg * pl.atkFor(m) * (pl.synMineDmg || 1) });
     }
     // Como mucho unas pocas por jugador: las más viejas se van.
     const mine = fields.filter(f => f.kind === 'mine' && f.owner === pl);
@@ -425,7 +433,9 @@ G.Combat = (() => {
     const w = wid(pl, m) || 34;
     const mx = sx + ca * len / 2, my = sy + sa * len / 2;
     for (const e of foes(pl,mx, my, len / 2 + w)) {
-      if (segDist2(sx, sy, pl.x, pl.y, e.x, e.y) <= (w / 2 + e.r) ** 2) hit(pl, e, m.dmg * pl.atkFor(m), col, ca, sa, m.knock || 0, m);
+      if (segDist2(sx, sy, pl.x, pl.y, e.x, e.y) <= (w / 2 + e.r) ** 2) {
+        hit(pl, e, m.dmg * pl.atkFor(m) * (pl.synDash ? 1.2 : 1), col, ca, sa, m.knock || 0, m);
+      }
     }
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
       if (segDist2(sx, sy, pl.x, pl.y, p.x, p.y) <= (w / 2 + p.r) ** 2) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
@@ -872,6 +882,13 @@ G.Combat = (() => {
     const crit = isCrit(pl, m);
     dmg *= k * (crit ? critMul(pl) : 1);
     e.hurt(dmg, col, dx, dy, sk ? knock : 0, crit ? 'crit' : G.Types.label(G.Types.mult(m.type, e.types)));
+    if (!ghost && pl.hasItem && pl.hasItem('kingsrock') && !e.dead && !e.boss && !e.judge && e.applyStun && Math.random() < 0.12) {
+      e.applyStun(0.6);
+    }
+    if (!ghost && e.dead && pl.hasItem) {
+      if (pl.hasItem('metronome')) pl.metro = Math.min(0.15, (pl.metro || 0) + 0.03);
+      if (pl.hasItem('typegem') && e.types && e.types[0]) { pl.gemType = e.types[0]; pl.gemT = 8; }
+    }
     if (!ghost && typeof pl.onDealt === 'function') pl.onDealt(dmg);
     pl.dmgDealt = (pl.dmgDealt || 0) + dmg;
     if (m) m.dealt = (m.dealt || 0) + dmg;
@@ -1021,7 +1038,7 @@ G.Combat = (() => {
       e.touchCd = 0.55;
       e.strike(pl);
       const was = pl.invuln;
-      pl.hurt(e.dmg, e.atkType, false, e.cat);
+      pl.hurt(e.dmg, e.atkType, e.champ === 'pierce', e.cat);
       if (was <= 0) bounce(pl, e.dmg, e);
       if (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet')) e.hurt(15 + pl.level * 4, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80);
       if (pl.abil && pl.abil.contact && !pl.dead && !e.dead) pl.abil.contact(pl, e);

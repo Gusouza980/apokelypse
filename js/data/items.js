@@ -32,7 +32,20 @@ G.Items = (() => {
     { id: 'rockyhelmet', name: 'Casco Dentado', desc: 'Los que te golpean cuerpo a cuerpo reciben daño.',
       on: () => {}, off: () => {} },
     { id: 'assaultvest', name: 'Chaleco Asalto', desc: '+20% de reducción de daño recibido.',
-      on: p => { p.dmgReduce += 0.2; }, off: p => { p.dmgReduce -= 0.2; } }
+      on: p => { p.dmgReduce += 0.2; }, off: p => { p.dmgReduce -= 0.2; } },
+    { id: 'kingsrock', name: 'Roca del Rey', desc: 'Un 12 % de tus golpes deja al salvaje aturdido un instante.',
+      on: () => {}, off: () => {} },
+    { id: 'metronome', name: 'Metrónomo', desc: 'Cada derrota suma daño (hasta +15 %). Recibir un golpe lo reinicia.',
+      on: p => { p.metro = 0; }, off: p => { p.metro = 0; } },
+    { id: 'typegem', name: 'Gema', desc: 'Al derrotar a uno, 8 s tus ataques copian su tipo principal.',
+      on: p => { p.gemType = null; p.gemT = 0; }, off: p => { p.gemType = null; p.gemT = 0; } },
+    { id: 'eviolite', name: 'Evolución', desc: 'Si aún no has evolucionado, +18 % de reducción de daño.',
+      on: p => {
+        if (G.Evo && G.Evo.isRoot(p.mon.dex)) { p.dmgReduce += 0.18; p._eviolite = true; }
+      },
+      off: p => { if (p._eviolite) { p.dmgReduce -= 0.18; p._eviolite = false; } } },
+    { id: 'weatherrock', name: 'Roca clima', desc: 'Con clima: +20 % de daño y no te come la arena ni la nieve.',
+      on: () => {}, off: () => {} }
   ];
   const BY = {};
   for (const it of LIST) BY[it.id] = it;

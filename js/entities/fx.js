@@ -115,6 +115,12 @@ G.FX = (() => {
              { vx: Math.cos(a) * 40, vy: Math.sin(a) * 40 + 20, life: 0.45, spin: G.U.rand(-8, 8), grav: 60 });
         }
         break;
+      default:
+        if (fx.melee && G.VFX.SHAPES[fx.melee]) {
+          const o = { life: 0.22, scale: 1.5, frameRate: 10, fade: false };
+          if (G.VFX.isDir(fx.melee)) o.angle = angle;
+          sp(fx.melee, pal, mx, my, o);
+        }
     }
   }
 

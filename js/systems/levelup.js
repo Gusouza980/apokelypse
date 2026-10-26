@@ -28,8 +28,55 @@ G.LevelUp = (() => {
     { id: 'area', icon: 'area',  title: 'Extensión',    desc: '+12% de área en todos los ataques.',
       apply: pl => pl.radiusMul *= 1.12, max: 8 },
     { id: 'shots', icon: 'shots', title: 'Andanada',    desc: '+1 proyectil en los ataques que disparan.',
-      apply: pl => pl.countAdd += 1, max: 3 }
+      needKinds: ['projectile', 'cone', 'homing', 'bounce', 'boomerang', 'nova'],
+      apply: pl => pl.countAdd += 1, max: 2, synW: 6 },
+    { id: 'syn_mine', icon: 'area', title: 'Campo minado',
+      desc: 'Tus minas son un 30 % más grandes y pegan un 20 % más.',
+      needKinds: ['mine'],
+      apply: pl => { pl.synMine = (pl.synMine || 1) * 1.3; pl.synMineDmg = (pl.synMineDmg || 1) * 1.2; },
+      max: 2, synW: 6 },
+    { id: 'syn_dash', icon: 'boot', title: 'Embiste',
+      desc: 'Tus embestidas pegan un 20 % más y recargan un 15 % más rápido.',
+      needKinds: ['dash'],
+      apply: pl => { pl.synDash = true; }, max: 1, synW: 6 },
+    { id: 'syn_orbit', icon: 'area', title: 'Órbita extra',
+      desc: '+1 orbe en los ataques que giran a tu alrededor.',
+      needKinds: ['orbit'],
+      apply: pl => pl.countAdd += 1, max: 2, synW: 6 },
+    { id: 'syn_aura', icon: 'area', title: 'Aura amplia',
+      desc: '+25 % de área en auras y rastros.',
+      needKinds: ['aura', 'trail'],
+      apply: pl => { pl.synAura = (pl.synAura || 1) * 1.25; }, max: 2, synW: 6 },
+    { id: 'syn_cover', icon: 'fist', title: 'Cobertura',
+      desc: '+12 % de daño con ataques que no son de tu tipo principal.',
+      apply: pl => { pl.synCover = (pl.synCover || 0) + 1; }, max: 3, synW: 6 }
   ];
+
+  function hasKind(pl, kind) {
+    return pl.allMoves().some(m => m.kind === kind);
+  }
+  function kindCount(pl, kind) {
+    return pl.allMoves().filter(m => m.kind === kind).length;
+  }
+  function statOk(s, pl) {
+    if (!s.needKinds) return true;
+    return s.needKinds.some(k => hasKind(pl, k));
+  }
+
+  /** Ataques actuales a los que aplica esta mejora (para pintarlos en la carta). */
+  const SHOT_HIT = ['projectile', 'nova', 'cone', 'boomerang', 'orbit', 'mine', 'meteor', 'turret', 'homing', 'bounce'];
+  function hitMoves(s, pl) {
+    if (!pl || !s || !pl.allMoves) return [];
+    const bag = pl.allMoves();
+    let list;
+    if (s.id === 'shots') list = bag.filter(m => SHOT_HIT.includes(m.kind));
+    else if (s.id === 'syn_cover') {
+      const prim = pl.mon && pl.mon.types && pl.mon.types[0];
+      list = bag.filter(m => m.kind !== 'buff' && m.type && prim && m.type !== prim);
+    } else if (s.needKinds) list = bag.filter(m => s.needKinds.includes(m.kind));
+    else return [];
+    return list.map(m => ({ id: m.id, name: m.name }));
+  }
 
   function slotOfMove(id) { return G.Moves.BY_ID[id] && G.Moves.BY_ID[id].kind === 'buff' ? 'buf' : 'dmg'; }
   function bagFull(pl, slot) {
@@ -56,8 +103,10 @@ G.LevelUp = (() => {
       if (!d) continue;
       const slot = slotOfMove(id);
       const full = bagFull(pl, slot);
+      const same = d.kind ? kindCount(pl, d.kind) : 0;
+      const kindW = same >= 2 ? 2 : same >= 1 ? 1.6 : 1;
       out.push({
-        w: (full ? 2 : 10) * weight(id), type: 'new', key: 'new:' + id,
+        w: (full ? 2 : 10) * weight(id) * kindW, type: 'new', key: 'new:' + id,
         icon: 'move:' + id, color: G.U.TYPE_COLOR[d.type],
         tag: G.U.TYPE_NAME[d.type] + (d.cat ? ' · ' + G.Stats.NAME[d.cat] : ''),
         title: d.name, desc: d.desc + fitNote(pl.mon, d.cat),
@@ -108,20 +157,21 @@ G.LevelUp = (() => {
     // Cada mejora tiene un tope de veces (`max`). Baya Zidra no ocupa hueco.
     // Un tipo nuevo con los huecos llenos sale al 20 % y sustituye.
     const room = s => !s.max || (pl.statsTaken[s.id] || 0) < s.max;
-    const pickStats = G.U.pickN(STATS.filter(s => !waiting[s.id] && room(s)), 5).concat(STATS.filter(s => waiting[s.id]));
+    const pickStats = G.U.pickN(STATS.filter(s => !waiting[s.id] && room(s) && statOk(s, pl)), 5).concat(STATS.filter(s => waiting[s.id]));
     const movesFull = bagFull(pl, 'dmg') && bagFull(pl, 'buf');
     const statsFull = bagFull(pl, 'stat');
     for (const s of pickStats) {
       const evoFor = waiting[s.id];
       const isNew = s.id !== 'heal' && !pl.statLoad[s.id];
       const replace = isNew && statsFull;
-      let w = evoFor ? 14 : movesFull ? 7 : 4;
+      let w = evoFor ? 14 : s.synW ? s.synW : movesFull ? 7 : 4;
       if (replace && !evoFor) w *= 0.2;
       out.push({
         w, type: 'stat', key: 'stat:' + s.id,
         icon: s.icon, color: evoFor ? '#ffd23f' : '#8fa3c4', tag: evoFor ? 'Evoluciona ' + evoFor.name : 'Mejora',
         title: s.title, desc: s.desc,
         slot: s.id === 'heal' ? null : 'stat', replace, id: s.id,
+        hits: hitMoves(s, pl),
         apply: p => p.takeStat(s)
       });
     }

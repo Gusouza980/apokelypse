@@ -19,17 +19,38 @@
  * mismo y el premio es para todos.
  */
 G.Events = (() => {
-  const EVERY = [240, 300], DUR = 30, LOST_TIME = 120;
+  const EVERY = [240, 300], DUR = 30, RULE_DUR = 40, LOST_TIME = 120;
   const THIEF_FIRST = [120, 240], THIEF_NEXT = [240, 360], THIEF_LIFE = 15;
+  const POOL = ['horde', 'gold', 'lost', 'nomag', 'pressure', 'wlock', 'swarm'];
+  const RULE = { nomag: 1, pressure: 1, wlock: 1, swarm: 1 };
   const authority = () => !(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost);
 
   let nextT = 0, cur = null, last = null, thiefT = 0, thieves = 0;
   let lost = null;      // { dex, name, x, y, hp, maxHp, state, follow, tx, ty, t, anim, r, hitCd, netT, grant }
 
   function reset() {
+    applyNomag(false);
     nextT = G.U.rand(EVERY[0], EVERY[1]);
     cur = null; last = null; lost = null;
     thiefT = G.U.rand(THIEF_FIRST[0], THIEF_FIRST[1]); thieves = 0;
+  }
+
+  function everyone() {
+    return (G.Game && G.Game.everyone) ? G.Game.everyone() : (G.Game && G.Game.player ? [G.Game.player] : []);
+  }
+
+  function applyNomag(on) {
+    for (const p of everyone()) {
+      if (!p) continue;
+      if (on) {
+        if (p._evtMag) continue;
+        p.magnet *= 0.15;
+        p._evtMag = true;
+      } else if (p._evtMag) {
+        p.magnet /= 0.15;
+        p._evtMag = false;
+      }
+    }
   }
 
   // ---------------- ciclo ----------------
@@ -40,6 +61,7 @@ G.Events = (() => {
       if (cur.id !== 'lost' && cur.t >= cur.dur && authority()) end();
     }
     if (lost) lostTick(dt, players);
+    if (G.Judgment && G.Judgment.active && cur && cur.id !== 'lost' && authority()) { end(); return; }
     if (!authority() || G.Rift.inArena || G.Judgment.active) return;
 
     if (thieves < 2) {
@@ -55,7 +77,7 @@ G.Events = (() => {
     if (nextT > 0) return;
     if (G.EnemyMgr.bossAlive()) { nextT = 10; return; }
     nextT = G.U.rand(EVERY[0], EVERY[1]);
-    const ids = ['horde', 'gold', 'lost'].filter(id => id !== last);
+    const ids = POOL.filter(id => id !== last);
     start(G.U.pick(ids), time, players);
   }
 
@@ -72,18 +94,42 @@ G.Events = (() => {
     } else if (id === 'gold') {
       cur = { id, t: 0, dur: DUR };
       for (const e of G.EnemyMgr.all()) if (!e.remote) e.makeGolden();
+    } else if (id === 'nomag') {
+      cur = { id, t: 0, dur: RULE_DUR };
+      applyNomag(true);
+    } else if (id === 'pressure') {
+      cur = { id, t: 0, dur: RULE_DUR };
+    } else if (id === 'wlock') {
+      const kinds = G.Weather && G.Weather.KINDS ? Object.keys(G.Weather.KINDS) : ['rain'];
+      const type = G.U.pick(kinds);
+      cur = { id, t: 0, dur: RULE_DUR, type };
+      if (G.Weather && G.Weather.force) G.Weather.force(type, RULE_DUR);
+      if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['wx', type, RULE_DUR]);
+    } else if (id === 'swarm') {
+      cur = { id, t: 0, dur: RULE_DUR };
     } else {
       if (!spawnLost(players)) return;
       cur = { id, t: 0, dur: Infinity };
     }
     announce();
-    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['ev', 's', id, cur.type || '']);
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) {
+      G.Coop.broadcast(['ev', 's', id, cur.type || '', cur.dur === Infinity ? 0 : cur.dur]);
+    }
   }
+
+  function T(s) { return G.T ? G.T(s) : s; }
 
   function announce() {
     if (!cur) return;
     if (cur.id === 'horde') say('¡Horda de tipo ' + G.U.TYPE_NAME[cur.type] + '!', 3, G.U.TYPE_COLOR[cur.type]);
     else if (cur.id === 'gold') say('¡Hora dorada! Doble de experiencia', 3, '#ffd23f');
+    else if (cur.id === 'nomag') say(T('¡El imán se seca!'), 3, '#ff8ad8');
+    else if (cur.id === 'pressure') say(T('¡Presión! Más experiencia, más daño recibido'), 3, '#ff5f6d');
+    else if (cur.id === 'wlock') {
+      const nm = G.Weather && G.Weather.KINDS && G.Weather.KINDS[cur.type] ? G.T(G.Weather.KINDS[cur.type].name) : cur.type;
+      const msg = G.I18n && G.I18n.f ? G.I18n.f('¡El clima se queda: {x}!', nm) : ('¡El clima se queda: ' + nm + '!');
+      say(msg, 3.2, '#7fb8ff');
+    } else if (cur.id === 'swarm') say(T('¡Enjambre! Salen más salvajes'), 3, '#ffe14d');
     else if (lost) say('¡Un ' + lost.name + ' se ha perdido! Búscalo y llévalo a la marca', 3.4, '#7dffb0');
     G.Audio.sfx(cur.id === 'gold' ? 'shiny' : 'surge');
   }
@@ -92,6 +138,7 @@ G.Events = (() => {
 
   function end() {
     if (!cur) return;
+    applyNomag(false);
     cur = null;
     if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['ev', 'e']);
   }
@@ -234,8 +281,15 @@ G.Events = (() => {
 
   function onNet(ev) {
     switch (ev[1]) {
-      case 's': cur = { id: ev[2], t: 0, dur: ev[2] === 'lost' ? Infinity : DUR, type: ev[3] || null }; break;
-      case 'e': cur = null; break;
+      case 's': {
+        const id = ev[2];
+        cur = { id, t: 0, dur: id === 'lost' ? Infinity : (ev[4] || (RULE[id] ? RULE_DUR : DUR)), type: ev[3] || null };
+        if (id === 'nomag') applyNomag(true);
+        if (id === 'wlock' && cur.type && G.Weather && G.Weather.force) G.Weather.force(cur.type, cur.dur);
+        if (id !== 'lost') announce();
+        break;
+      }
+      case 'e': applyNomag(false); cur = null; break;
       case 'lp': {
         const [, , dex, x, y, hp, follow, tx, ty, dir, moving] = ev;
         if (!lost || lost.dex !== dex) makeLost({ dex, x, y, tx, ty, hp, state: follow ? 'follow' : 'wait' });
@@ -308,15 +362,35 @@ G.Events = (() => {
     }
     for (const e of G.EnemyMgr.all()) {
       if (e.behavior === 'thief' && !e.dead) edgeArrow(ctx, w, h, cam, e.x, e.y - 10, '#ffd23f', e.name, F);
+      if (e.champ && !e.dead) {
+        const label = e.name + ' · ' + (e.champTitle ? e.champTitle() : e.champ);
+        edgeArrow(ctx, w, h, cam, e.x, e.y - 10, e.champColor ? e.champColor() : '#ffe14d', label, F);
+      }
     }
     if (cur && cur.id !== 'lost') {
       const left = Math.max(0, Math.ceil(cur.dur - cur.t));
-      const txt = (cur.id === 'gold' ? 'HORA DORADA' : 'HORDA ' + G.U.TYPE_NAME[cur.type].toUpperCase()) + ' · ' + left + ' s';
+      const HUD = {
+        gold: ['HORA DORADA', '#ffd23f'],
+        nomag: ['IMÁN SECO', '#ff8ad8'],
+        pressure: ['PRESIÓN', '#ff5f6d'],
+        wlock: ['CLIMA FIJO', '#7fb8ff'],
+        swarm: ['ENJAMBRE', '#ffe14d']
+      };
+      let txt, col;
+      if (cur.id === 'horde') {
+        txt = 'HORDA ' + G.U.TYPE_NAME[cur.type].toUpperCase();
+        col = G.U.TYPE_COLOR[cur.type] || '#fff';
+      } else {
+        const h = HUD[cur.id] || ['EVENTO', '#fff'];
+        txt = G.T ? G.T(h[0]) : h[0];
+        col = h[1];
+      }
+      txt += ' · ' + left + ' s';
       ctx.save();
       ctx.font = F(800, 12); ctx.textAlign = 'center';
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.8)';
       ctx.strokeText(txt, w / 2, 112);
-      ctx.fillStyle = cur.id === 'gold' ? '#ffd23f' : G.U.TYPE_COLOR[cur.type] || '#fff';
+      ctx.fillStyle = col;
       ctx.fillText(txt, w / 2, 112);
       ctx.restore();
     }
@@ -351,6 +425,9 @@ G.Events = (() => {
     reset, update, bag, onNet, drawables, drawHud,
     get golden() { return !!cur && cur.id === 'gold'; },
     get current() { return cur ? cur.id : null; },
+    get hurtMul() { return cur && cur.id === 'pressure' ? 1.35 : 1; },
+    get xpMul() { return cur && cur.id === 'pressure' ? 1.8 : 1; },
+    get spawnMul() { return cur && cur.id === 'swarm' ? 1.8 : 1; },
     /** Para pruebas. */
     debugStart(id) { start(id, G.Game.st.time, G.Game.everyone()); },
     debugThief() { spawnThief(G.Game.everyone(), G.Game.st.time); },

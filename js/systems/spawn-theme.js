@@ -18,6 +18,7 @@ G.SpawnTheme = (() => {
   let catalog = null, byIdMap = null;
   let lastId = null, current = null, forceId = null;
   let guardUntil = 0, waiting = false;
+  let pending = null, selected = null, offerT = 0, guestPick = false;
 
   function types() { return Object.keys(G.U.TYPE_NAME); }
 
@@ -167,21 +168,80 @@ G.SpawnTheme = (() => {
     current = null;
     waiting = false;
     guardUntil = 0;
+    pending = null;
+    selected = null;
+    offerT = 0;
+    guestPick = false;
   }
 
   function $id(id) { return document.getElementById(id); }
 
+  function paintBiome() {
+    const biomeEl = $id('tide-biome');
+    if (!biomeEl) return;
+    const bn = G.World && G.World.biomeName ? G.World.biomeName() : '';
+    biomeEl.textContent = bn ? Tf('Has llegado a {x}', G.T ? G.T(bn) : bn) : '';
+  }
+
+  function showChoice(themes, opts) {
+    pending = themes.filter(Boolean);
+    selected = null;
+    current = null;
+    waiting = false;
+    guestPick = !!(opts && opts.guest);
+    const optsEl = $id('tide-opts'), titleEl = $id('tide-title'), descEl = $id('tide-desc');
+    const waitEl = $id('tide-wait'), go = $id('tide-go'), kicker = document.querySelector('#scr-tide .tide-kicker');
+    if (kicker) kicker.textContent = G.T ? G.T('Elige la marea') : 'Elige la marea';
+    paintBiome();
+    if (titleEl) { titleEl.textContent = ''; titleEl.classList.add('hidden'); }
+    if (descEl) { descEl.textContent = ''; descEl.classList.add('hidden'); }
+    if (optsEl) {
+      optsEl.innerHTML = pending.map((th, i) =>
+        `<button type="button" class="tide-opt" data-i="${i}">
+           <b>${title(th)}</b>
+           <small>${desc(th)}</small>
+         </button>`).join('');
+      optsEl.classList.toggle('tide-opts-lock', guestPick);
+    }
+    if (waitEl) {
+      if (guestPick) {
+        waitEl.textContent = G.T ? G.T('El anfitrión elige la marea') : 'El anfitrión elige la marea';
+        waitEl.classList.remove('hidden');
+      } else { waitEl.textContent = ''; waitEl.classList.add('hidden'); }
+    }
+    if (go) {
+      go.disabled = true;
+      if (guestPick) go.classList.add('hidden');
+      else go.classList.remove('hidden');
+    }
+    if (G.UI && G.UI.show) G.UI.show('scr-tide');
+    guardUntil = performance.now() + GUARD * 1000;
+    if (!(opts && opts.sfx === false) && G.Audio) G.Audio.sfx('biome');
+    if (G.I18n && G.I18n.walk && $id('scr-tide')) G.I18n.walk($id('scr-tide'));
+  }
+
+  function pickOpt(i) {
+    if (guestPick || !pending || !pending[i]) return;
+    selected = pending[i];
+    const optsEl = $id('tide-opts'), go = $id('tide-go');
+    if (optsEl) optsEl.querySelectorAll('.tide-opt').forEach((el, j) => el.classList.toggle('on', j === i));
+    if (go) { go.disabled = false; go.classList.remove('hidden'); }
+    if (G.Audio) G.Audio.sfx('select');
+  }
+
   function show(theme, opts) {
     current = theme;
+    selected = theme;
     waiting = false;
-    const titleEl = $id('tide-title'), descEl = $id('tide-desc'), biomeEl = $id('tide-biome');
-    const waitEl = $id('tide-wait'), go = $id('tide-go');
-    if (titleEl) titleEl.textContent = title(theme);
-    if (descEl) descEl.textContent = desc(theme);
-    if (biomeEl) {
-      const bn = G.World && G.World.biomeName ? G.World.biomeName() : '';
-      biomeEl.textContent = bn ? Tf('Has llegado a {x}', G.T ? G.T(bn) : bn) : '';
-    }
+    guestPick = false;
+    const titleEl = $id('tide-title'), descEl = $id('tide-desc');
+    const waitEl = $id('tide-wait'), go = $id('tide-go'), optsEl = $id('tide-opts');
+    const kicker = document.querySelector('#scr-tide .tide-kicker');
+    if (kicker) kicker.textContent = G.T ? G.T('Nueva marea') : 'Nueva marea';
+    if (titleEl) { titleEl.textContent = title(theme); titleEl.classList.remove('hidden'); }
+    if (descEl) { descEl.textContent = desc(theme); descEl.classList.remove('hidden'); }
+    if (optsEl) { optsEl.innerHTML = ''; optsEl.classList.remove('tide-opts-lock'); }
+    paintBiome();
     if (waitEl) { waitEl.textContent = ''; waitEl.classList.add('hidden'); }
     if (go) { go.disabled = false; go.classList.remove('hidden'); }
     if (G.UI && G.UI.show) G.UI.show('scr-tide');
@@ -191,32 +251,48 @@ G.SpawnTheme = (() => {
     if (G.I18n && G.I18n.walk && $id('scr-tide')) G.I18n.walk($id('scr-tide'));
   }
 
+  function rollPair(t) {
+    const prim = G.Game && G.Game.player && G.Game.player.mon && G.Game.player.mon.types && G.Game.player.mon.types[0];
+    let a = null;
+    if (prim && Math.random() < 0.4) {
+      const forced = byId('resist:' + prim);
+      if (forced && viable(forced, t) && forced.id !== lastId) a = forced;
+    }
+    if (!a) a = roll(t, lastId);
+    let b = roll(t, a && a.id);
+    if (b && a && b.id === a.id) b = roll(t, a.id);
+    if (!b || (a && b.id === a.id)) {
+      const rest = (catalog || []).filter(th => th.id !== (a && a.id) && th.id !== lastId && viable(th, t));
+      if (rest.length) b = G.U.pick(rest);
+    }
+    return [a, b || a];
+  }
+
   function offer(t, opts) {
     if (!shouldOffer()) return false;
     if (G.Rift && (G.Rift.inArena || G.Rift.exclusive)) return false;
     if (G.Judgment && G.Judgment.active) return false;
+    offerT = t || 0;
     if (!authority()) {
       if (G.Game && G.Game.setTide) G.Game.setTide(true);
-      if (!current) {
+      if (!current && !pending) {
         const titleEl = $id('tide-title'), go = $id('tide-go');
-        if (titleEl) titleEl.textContent = 'Nueva marea';
+        if (titleEl) { titleEl.textContent = G.T ? G.T('Nueva marea') : 'Nueva marea'; titleEl.classList.remove('hidden'); }
         if (go) go.classList.add('hidden');
         if (G.UI && G.UI.show) G.UI.show('scr-tide');
       }
       return true;
     }
-    const theme = roll(t || 0, lastId);
-    lastId = theme.id;
-    current = theme;
-    if (G.Coop && (G.Coop.isHost || (G.Watch && G.Watch.hosting))) G.Coop.broadcast(['td', theme.id]);
+    const pair = rollPair(offerT);
+    pending = pair;
+    selected = null;
+    current = null;
+    if (G.Coop && (G.Coop.isHost || (G.Watch && G.Watch.hosting))) {
+      G.Coop.broadcast(['td', 'offer', pair[0] && pair[0].id, pair[1] && pair[1].id]);
+    }
     if (G.Coop && G.Coop.isHost && G.Coop.holdAll) G.Coop.holdAll();
     if (G.Game && G.Game.setTide) G.Game.setTide(true);
-    show(theme, opts);
-    const t0 = t || 0;
-    requestAnimationFrame(() => {
-      if (current !== theme) return;
-      if (G.Spawner && G.Spawner.rollCast) G.Spawner.rollCast(theme, t0);
-    });
+    showChoice(pair, opts);
     return true;
   }
 
@@ -225,16 +301,28 @@ G.SpawnTheme = (() => {
     if (!theme) return;
     lastId = id;
     current = theme;
+    selected = theme;
     if (G.Game && G.Game.setTide) G.Game.setTide(true);
     show(theme, { sfx: false });
   }
 
   function onEvent(ev) {
-    if (ev && ev[0] === 'td') applyRemote(ev[1]);
+    if (!ev || ev[0] !== 'td') return;
+    if (ev[1] === 'offer') {
+      const a = byId(ev[2]), b = byId(ev[3]);
+      if (G.Game && G.Game.setTide) G.Game.setTide(true);
+      showChoice([a, b].filter(Boolean), { guest: true, sfx: false });
+      return;
+    }
+    if (ev[1] === 'apply') { applyRemote(ev[2]); return; }
+    applyRemote(ev[1]);
   }
 
   function finish() {
     waiting = false;
+    pending = null;
+    selected = null;
+    guestPick = false;
     if (G.UI) G.UI.hide('scr-tide');
     if (G.Game && G.Game.setTide) G.Game.setTide(false);
   }
@@ -242,13 +330,22 @@ G.SpawnTheme = (() => {
   function confirm() {
     if (performance.now() < guardUntil) return;
     if (waiting) return;
+    if (!selected && pending) return;
     if (G.Audio) G.Audio.sfx('confirm');
+    if (selected && authority()) {
+      current = selected;
+      lastId = current.id;
+      if (G.Spawner && G.Spawner.rollCast) G.Spawner.rollCast(current, offerT);
+      if (G.Coop && (G.Coop.isHost || (G.Watch && G.Watch.hosting))) {
+        G.Coop.broadcast(['td', 'apply', current.id]);
+      }
+    }
     const coop = G.Coop && G.Coop.active && !G.Coop.pvp;
     if (!coop) { finish(); return; }
     waiting = true;
     const go = $id('tide-go'), waitEl = $id('tide-wait');
     if (go) go.classList.add('hidden');
-    if (waitEl) { waitEl.textContent = 'Esperando a los demás…'; waitEl.classList.remove('hidden'); }
+    if (waitEl) { waitEl.textContent = G.T ? G.T('Esperando a los demás…') : 'Esperando a los demás…'; waitEl.classList.remove('hidden'); }
     if (G.Coop.holdEnd) G.Coop.holdEnd();
   }
 
@@ -259,6 +356,12 @@ G.SpawnTheme = (() => {
   function wire() {
     const go = $id('tide-go');
     if (go) go.onclick = () => confirm();
+    const optsEl = $id('tide-opts');
+    if (optsEl) optsEl.addEventListener('click', e => {
+      const btn = e.target.closest && e.target.closest('.tide-opt');
+      if (!btn) return;
+      pickOpt(+btn.dataset.i);
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
