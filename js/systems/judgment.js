@@ -39,6 +39,11 @@ G.Judgment = (() => {
   const BOSS_EVERY = 5;               // sin tope: siguen saliendo mientras aguantes
   const TOUCH = 0.4;                  // vida que quita tocar a Arceus
   const ARCEUS = 493, SCALE = 1.5;
+  // Persecución: 30 % más lento que el k inicial 0,74; +1 % de k por minuto
+  // en la arena, hasta +60 % (≈49 min = tu velocidad base, sin affix Juicio).
+  const ARCEUS_K0 = 0.74 * 0.7;
+  const ARCEUS_K_PER_MIN = 0.01;
+  const ARCEUS_K_RAMP_MAX = 0.60;
   // player.js llama capSpd() en cuanto la Sentencia está activa. Si falta,
   // cada fotograma de pelea tira y a los ~3 s game.js cierra la run.
   // Aquí no recortamos velocidad: en Difícil hay que aguantar 15 min y
@@ -269,8 +274,11 @@ G.Judgment = (() => {
     const tg = target();
     if (A.cast) { castTick(dt, tg); return; }
     if (!tg) { A.anim.loop('Idle'); return; }
-    // Más lento que tú al principio; a los ~35 s ya te alcanza.
-    const k = Math.min(1.22, 0.74 + arenaT * 0.013) * (1 + 0.08 * (G.Tiers ? G.Tiers.heatLv('juicio') : 0));
+    // Más lento que tú al principio; sube +1 % del coeficiente k por minuto
+    // en la arena, hasta +60 % (≈49 min ≈ tu velocidad base, sin affix).
+    const heat = 1 + 0.08 * (G.Tiers ? G.Tiers.heatLv('juicio') : 0);
+    const ramp = Math.min(ARCEUS_K_RAMP_MAX, (arenaT / 60) * ARCEUS_K_PER_MIN);
+    const k = (ARCEUS_K0 + ramp) * heat;
     const spd = Math.max(70, (tg.spd || 100) * k);
     const [dx, dy] = G.U.norm(tg.x - A.x, tg.y - A.y);
     A.x += dx * spd * dt; A.y += dy * spd * dt;

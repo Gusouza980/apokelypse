@@ -2199,6 +2199,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Proteína e Cálcio ao pular cartas somam +0,01× ao multiplicador de Ataque e At. Esp. (antes +0,05×).',
   'Al saltar cartas, cambio extra, veto extra o baya salen mucho menos a menudo (≈8 %, antes ≈30 %).':
     'Ao pular cartas, reroll extra, veto extra ou baga com contrapartida saem bem menos (≈8 %, antes ≈30 %).',
+  'En la Sentencia, Arceus empieza un 30 % más lento y gana +1 % de velocidad de movimiento por minuto en la arena (hasta +60 %).':
+    'Na Sentencia, o Arceus começa 30% mais lento e ganha +1% de velocidade de movimento por minuto na arena (até +60%).',
   'Al cambiar de mapa eliges entre dos mareas; el elenco se arma cuando confirmas.':
     'Ao mudar de mapa você escolhe entre duas marés; o elenco é montado quando você confirma.',
   'Doce ataques ganan forma propia (cometa, cubo de hielo, ola, pilar, cruz, ojo, luna, sol, gema, tornado, pétalo y hueso), en el mismo pixel art de Mundo Misterioso.':

@@ -14,7 +14,9 @@ G.CHANGELOG = [
     ['Proteína y Calcio al saltar cartas suman +0,01× al multiplicador de Ataque y At. Especial (antes +0,05×).',
      'Protein and Calcium when skipping cards add +0.01× to Attack and Sp. Atk multipliers (was +0.05×).'],
     ['Al saltar cartas, cambio extra, veto extra o baya salen mucho menos a menudo (≈8 %, antes ≈30 %).',
-     'When skipping cards, extra reroll, extra ban or downside berry show up much less often (~8%, was ~30%).']
+     'When skipping cards, extra reroll, extra ban or downside berry show up much less often (~8%, was ~30%).'],
+    ['En la Sentencia, Arceus empieza un 30 % más lento y gana +1 % de velocidad de movimiento por minuto en la arena (hasta +60 %).',
+     'In Judgment, Arceus starts 30% slower and gains +1% movement speed per minute in the arena (up to +60%).']
   ] },
   { d: '2026-10-25', title: ['Campeones, mareas y builds', 'Champions, tides and builds'], new: [
     ['De vez en cuando un salvaje sale campeón: escudo, explosión al caer, más velocidad, cura a los suyos, tipo reforzado o golpe que ignora tu reducción de daño.',
