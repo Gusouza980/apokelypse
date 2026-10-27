@@ -1,5 +1,5 @@
-# Vídeos de demostración (pesan mucho; se pueden subir aparte)
-videos/
+# Vídeos sueltos en la raíz (demos locales). El del menú va en assets/videos/ y sí se publica.
+/videos/
 
 # Cachés de los scripts de descarga
 tools/cache/

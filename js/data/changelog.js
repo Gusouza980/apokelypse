@@ -17,7 +17,9 @@ G.CHANGELOG = [
      'Desktop level-up: full-width options with details on the right. Pause: attacks, buffs and upgrades in a 3-column grid.']
   ], fix: [
     ['El menú ya no se recarga sin parar al detectar una actualización (pasaba si la versión nueva se publicaba a medias).',
-     'The menu no longer reloads over and over when detecting an update (it happened if a new version was only partly published).']
+     'The menu no longer reloads over and over when detecting an update (it happened if a new version was only partly published).'],
+    ['El vídeo de fondo del menú y otros archivos en assets/videos/ vuelven a incluirse al publicar (antes el .gitignore los dejaba fuera).',
+     'The menu background video and other files under assets/videos/ are included in deploys again (they were excluded by .gitignore).']
   ] },
   { d: '2026-10-26', title: ['Vida tardía y vitaminas', 'Late-game HP and vitamins'], chg: [
     ['Los salvajes ganan picos extra de vida a los 9, 12, 15, 20, 25 y 30 minutos (×8 de vida por esta curva al minuto 30, además del escalado habitual).',
