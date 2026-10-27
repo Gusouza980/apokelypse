@@ -85,7 +85,9 @@
 
     function open() {
       withNick(() => {
-        G.UI.show('scr-friends', true); msg(''); render(); G.Social.refreshPresence();
+        G.UI.chrome(true);
+        G.UI.show('scr-friends');
+        msg(''); render(); G.Social.refreshPresence();
         clearInterval(tick);
         tick = setInterval(() => { if (G.UI.isOpen('scr-friends')) render(); }, 15000);
       });

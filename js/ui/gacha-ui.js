@@ -24,7 +24,7 @@ G.GachaUI = (() => {
   }
 
   function open() {
-    G.UI.show('scr-gacha', true);
+    G.UI.show('scr-gacha');
     refresh();
   }
 

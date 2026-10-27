@@ -70,6 +70,7 @@ G.Combat = (() => {
         case 'dash':       dash(pl, m); break;
         case 'trail':      trailPatch(pl, m); break;
         case 'cone':       cone(pl, m); break;
+        case 'jet':        jet(pl, m); break;
         case 'homing':     fireProjectiles(pl, m); break;
         case 'bounce':     fireProjectiles(pl, m); break;
         case 'charge':     chargeUp(pl, m); break;
@@ -82,9 +83,9 @@ G.Combat = (() => {
     } finally { G.FX.popTeamFx(); }
   }
 
-  const TARGETED = ['melee', 'beam', 'projectile', 'boomerang', 'chain', 'meteor', 'dash', 'cone',
+  const TARGETED = ['melee', 'beam', 'projectile', 'boomerang', 'chain', 'meteor', 'dash', 'cone', 'jet',
                     'homing', 'bounce', 'charge', 'spin', 'quake', 'vortex', 'shove', 'stun'];
-  const FREE_AIM = ['melee', 'beam', 'projectile', 'boomerang', 'dash', 'cone', 'homing', 'bounce', 'charge', 'spin', 'quake', 'shove'];
+  const FREE_AIM = ['melee', 'beam', 'projectile', 'boomerang', 'dash', 'cone', 'jet', 'homing', 'bounce', 'charge', 'spin', 'quake', 'shove'];
   const SHOT_KINDS = new Set(['projectile', 'nova', 'cone', 'boomerang', 'orbit', 'mine', 'meteor', 'turret', 'homing', 'bounce']);
   function needsTarget(m, pl) {
     const manual = pl && G.Settings.get('aim') === 'manual';
@@ -100,6 +101,7 @@ G.Combat = (() => {
   function wid(pl, m) { return (m.width || 0) * radMul(pl); }
   function sz(pl, m) { return (m.size || 0) * radMul(pl); }
   function shots(pl, m, min) {
+    if (m.kind === 'jet') return min;
     const extra = SHOT_KINDS.has(m.kind) ? (pl.countAdd | 0) : 0;
     return Math.max(min, (m.count | 0) + extra);
   }
@@ -112,6 +114,10 @@ G.Combat = (() => {
     if (m.kind === 'meteor') return 340;
     if (m.kind === 'dash') return r + 60;
     if (m.kind === 'cone') return m.speed * m.life + 30;
+    if (m.kind === 'jet') {
+      const vis = G.VFX.forMove(m);
+      return jetMetrics(pl, m, vis).len + 24;
+    }
     if (m.kind === 'spin' || m.kind === 'shove' || m.kind === 'charge') return r + 20;
     if (m.kind === 'quake') return (m.count | 0) * QSTEP + r;
     if (m.kind === 'vortex' || m.kind === 'stun') return 300;
@@ -446,15 +452,154 @@ G.Combat = (() => {
   /** Rastro: vas dejando charcos que dañan a lo que pasa por encima. */
   function trailPatch(pl, m) {
     const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const pm = trailPatchMetrics(pl, m, vis);
     // Parado no deja uno nuevo encima del anterior (sólo de vez en cuando).
     const last = pl.lastPatch;
-    if (last && G.U.dist2(last.x, last.y, pl.x, pl.y) < (rad(pl, m) * 0.9) ** 2 && last.t < 1) return;
-    const f = { kind: 'patch', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, life: m.dur || 3, r: rad(pl, m),
-                tick: 0, dmg: m.dmg * pl.atkFor(m) };
+    if (last && G.U.dist2(last.x, last.y, pl.x, pl.y) < (pm.patchR * 0.9) ** 2 && last.t < 1) return;
+    const f = { kind: 'patch', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, life: m.dur || 3, r: pm.patchR,
+                vfxScale: pm.scale, tick: 0, dmg: m.dmg * pl.atkFor(m) };
     fields.push(f);
     pl.lastPatch = f;
     const mine = fields.filter(o => o.kind === 'patch' && o.owner === pl && !o.gone);
     for (const o of mine.slice(0, Math.max(0, mine.length - 18))) o.gone = true;
+  }
+
+  const JET_FLAME_SCALE = 3.41;
+  const JET_PAD = 10;
+
+  /** Orbes (Fire Spin / firearc): radio de órbita, hitbox y escala del sprite alineados. */
+  function orbMetrics(pl, m, vis) {
+    const shape = vis && vis.proj;
+    const def = m.def || (G.Moves && G.Moves.BY_ID[m.id]);
+    const orad = rad(pl, m);
+    if (shape === 'firearc') {
+      const S = G.VFX.SHAPES.firearc;
+      const PX = G.Sprites.PX;
+      const r0 = (def && def.radius) || 62;
+      const s0 = (def && def.size) || 9;
+      const mul = Math.sqrt(((m.radius != null ? m.radius : r0) / r0) *
+        ((m.size != null ? m.size : s0) / s0)) * radMul(pl);
+      const scale = 1.55 * mul;
+      const hitR = Math.max(6, Math.max(S.w, S.h) * PX * scale * 0.36);
+      return { orad, hitR, scale };
+    }
+    return { orad, hitR: sz(pl, m), scale: null };
+  }
+
+  /** Charcos (Flame Wheel / groundfire): radio de daño y escala del sprite. */
+  function trailPatchMetrics(pl, m, vis) {
+    const patchR = rad(pl, m);
+    const shape = (vis && (vis.proj || vis.aura)) || 'groundfire';
+    if (shape === 'groundfire') {
+      const S = G.VFX.SHAPES.groundfire;
+      const PX = G.Sprites.PX;
+      const scale = (patchR * 2 * 0.82) / (S.w * PX);
+      return { patchR, scale };
+    }
+    return { patchR, scale: null };
+  }
+
+  /** Alcance, grosor y escala del chorro: radius/width del movimiento + radiusMul (Extensión). */
+  function jetMetrics(pl, m, vis) {
+    const shape = (vis && (vis.beam || vis.proj)) || 'flamejet';
+    const S = G.VFX.SHAPES[shape] || G.VFX.SHAPES.flamejet;
+    const PX = G.Sprites.PX;
+    const def = m.def || (G.Moves && G.Moves.BY_ID[m.id]);
+    const r0 = (def && def.radius) || 118;
+    const w0 = (def && def.width) || 22;
+    const reachMul = ((m.radius != null ? m.radius : r0) / r0) * radMul(pl);
+    const thickMul = ((m.width != null ? m.width : w0) / w0) * radMul(pl);
+    const scale = JET_FLAME_SCALE * Math.sqrt(reachMul * thickMul);
+    const pad = JET_PAD;
+    const len = pad + S.w * PX * scale * 0.92;
+    const width = wid(pl, m) || (S.h * PX * scale * 0.52);
+    return { len, width, scale };
+  }
+
+  /** Boca del chorro: delante del Pokémon (misma referencia que disparos y chispas). */
+  function jetMouth(pl, aim) {
+    const a = aim != null ? aim : pl.aim;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const lead = (pl.r || 12) + 14;
+    return {
+      x: pl.x + ca * lead,
+      y: pl.y + sa * lead * 0.85,
+      bx: pl.x + ca * lead,
+      by: pl.y - G.LIFT + sa * lead
+    };
+  }
+
+  /** Chorro sostenido en la mira (lanza llamas): daño por tick mientras dura `dur`. */
+  function jetStrike(pl, f) {
+    if (f.ghost) return;
+    const m = f.m, col = f.col;
+    const ca = Math.cos(f.aim), sa = Math.sin(f.aim);
+    const mouth = jetMouth(pl, f.aim);
+    let len = f.len;
+    for (let d = 8; d < len; d += 8) {
+      if (G.World.isWall(mouth.x + ca * d, mouth.y + sa * d)) { len = d; break; }
+    }
+    f.lenNow = len;
+    const mx = mouth.x + ca * len / 2, my = mouth.y + sa * len / 2;
+    const onBeam = (x, y, r) => {
+      const px = x - mouth.x, py = y - mouth.y;
+      const along = px * ca + py * sa;
+      if (along < -2 || along > len + r) return false;
+      return Math.abs(-px * sa + py * ca) <= f.w / 2 + r;
+    };
+    const dmg = f.dmg;
+    for (const e of foes(pl, mx, my, len / 2 + f.w)) {
+      if (!onBeam(e.x, e.y, e.r)) continue;
+      hit(pl, e, dmg, col, ca, sa, m.knock || 0, m);
+    }
+    for (const p of G.World.propsInCircle(mx, my, len / 2 + f.w)) {
+      if (!onBeam(p.x, p.y, p.r)) G.World.damageProp(p, dmg, col);
+    }
+  }
+
+  function jet(pl, m) {
+    const col = G.U.TYPE_COLOR[m.type];
+    const vis = G.VFX.forMove(m);
+    const jm = jetMetrics(pl, m, vis);
+    const dur = m.dur || 0.45;
+    let f = fields.find(o => o.kind === 'jet' && o.owner === pl && o.m.id === m.id);
+    if (!f) {
+      f = { kind: 'jet', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, aim: pl.aim,
+            t: 0, life: dur, tick: 0, tickEvery: m.rate || 0.085, len: jm.len, w: jm.width, scale: jm.scale,
+            dmg: m.dmg * pl.atkFor(m), lenNow: jm.len, visT: 0 };
+      fields.push(f);
+    } else {
+      f.t = 0;
+      f.life = dur;
+      f.aim = pl.aim;
+      f.len = jm.len;
+      f.w = jm.width;
+      f.scale = jm.scale;
+      f.dmg = m.dmg * pl.atkFor(m);
+      f.ghost = ghost;
+      f.visT = 0;
+      f.m = m;
+    }
+    const mouth = jetMouth(pl, f.aim);
+    const shape = vis.beam || vis.proj || 'flamejet';
+    G.FX.beam(mouth.bx, mouth.by, f.aim, f.len, f.w, col, {
+      pal: vis.pal, beam: shape, life: dur, shapeScale: f.scale, sustain: true,
+      startPad: JET_PAD, shapeSingle: true, beamBody: false, noImpact: true,
+      track: () => {
+        const p = f.owner;
+        if (!p || f.t >= f.life) return null;
+        const jm2 = jetMetrics(p, f.m, f.vis);
+        f.len = jm2.len;
+        f.w = jm2.width;
+        f.scale = jm2.scale;
+        const m0 = jetMouth(p, f.aim);
+        return { x: m0.bx, y: m0.by, angle: f.aim, len: f.len, width: f.w, shapeScale: f.scale };
+      }
+    });
+    if (!ghost) {
+      jetStrike(pl, f);
+      G.Camera.kick(0.04);
+    }
   }
 
   /** Abanico corto: muchos disparos rápidos que no llegan lejos (aliento, chorro...). */
@@ -552,6 +697,27 @@ G.Combat = (() => {
 
   function tickNewField(f, dt) {
     const pl = f.owner, m = f.m;
+    if (f.kind === 'jet') {
+      if (!pl || pl.dead) return true;
+      f.x = pl.x; f.y = pl.y; f.aim = pl.aim;
+      const jm = jetMetrics(pl, m, f.vis);
+      f.len = jm.len;
+      f.w = jm.width;
+      f.scale = jm.scale;
+      f.dmg = m.dmg * pl.atkFor(m);
+      f.tick -= dt;
+      if (f.tick <= 0) {
+        f.tick = f.tickEvery;
+        jetStrike(pl, f);
+      }
+      const mouth = jetMouth(pl, f.aim);
+      if (f.vis && f.vis.trail && !f.ghost && Math.random() < dt * 22) {
+        const ca = Math.cos(f.aim), sa = Math.sin(f.aim);
+        const d = Math.random() * (f.lenNow || f.len);
+        G.FX.trail(f.vis.trail, f.vis.pal, mouth.bx + ca * d, mouth.by + sa * d * 0.6, ca * 50, sa * 50, true);
+      }
+      return f.t >= f.life;
+    }
     if (f.kind === 'charge') {
       if (!pl) return true;
       f.x = pl.x; f.y = pl.y;
@@ -643,7 +809,7 @@ G.Combat = (() => {
     for (const p of G.World.propsInCircle(f.x, f.y, r)) G.World.damageProp(p, f.dmg * k, f.col);
   }
 
-  const NEW_FIELDS = new Set(['charge', 'spin', 'quake', 'vortex', 'stunzone']);
+  const NEW_FIELDS = new Set(['jet', 'charge', 'spin', 'quake', 'vortex', 'stunzone']);
   function updateFields(dt) {
     G.FX.pushTeamFx();
     try {
@@ -694,8 +860,13 @@ G.Combat = (() => {
       } else if (f.kind === 'patch') {
         f.tick -= dt;
         if (f.tick <= 0) { f.tick = 0.5; blast(f, f.r); }
+        const pm = trailPatchMetrics(f.owner, f.m, f.vis);
+        f.r = pm.patchR;
+        f.vfxScale = pm.scale;
         if (f.vis.aura && Math.random() < dt * 3 && G.Camera.sees(f.x, f.y, 20)) {
-          G.FX.sp(f.vis.aura, f.vis.pal, f.x + G.U.rand(-f.r, f.r) * 0.6, f.y - 4, { vy: -40, life: 0.4 });
+          G.FX.sp(f.vis.aura, f.vis.pal, f.x + G.U.rand(-f.r, f.r) * 0.6, f.y - 4, {
+            vy: -40, life: 0.4, scale: f.vfxScale != null ? f.vfxScale * 0.45 : 1
+          });
         }
       }
     }
@@ -731,12 +902,20 @@ G.Combat = (() => {
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, 6.2832); ctx.stroke();
       } else if (f.kind === 'patch') {
         const a = Math.min(1, (f.life - f.t) * 2, f.t * 6);
-        ctx.globalAlpha = 0.32 * a * sk;
+        ctx.globalAlpha = 0.22 * a * sk;
         ctx.fillStyle = f.col;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.62, 0, 0, 6.2832); ctx.fill();
-        ctx.globalAlpha = 0.5 * a * sk;
-        ctx.strokeStyle = f.col; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 0.8, f.r * 0.5, 0, 0, 6.2832); ctx.stroke();
+        if (f.vfxScale != null && f.vis) {
+          ctx.globalAlpha = 1;
+          const sh = f.vis.proj || f.vis.aura || 'groundfire';
+          G.VFX.draw(ctx, sh, f.vis.pal, f.x, f.y - 4, {
+            scale: f.vfxScale, frame: Math.floor(now * 8), alpha: sk * a
+          });
+        } else {
+          ctx.globalAlpha = 0.5 * a * sk;
+          ctx.strokeStyle = f.col; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 0.8, f.r * 0.5, 0, 0, 6.2832); ctx.stroke();
+        }
       } else if (f.kind === 'mine') {
         const armed = f.t >= f.arm, blink = armed && Math.sin(now * 8 + f.x) > 0.3;
         ctx.globalAlpha = 0.18 * sk;
@@ -784,8 +963,10 @@ G.Combat = (() => {
 
   function orbit(pl, m, dt, now, isGhost = false) {
     const col = G.U.TYPE_COLOR[m.type];
+    const vis = G.VFX.forMove(m);
+    const om = orbMetrics(pl, m, vis);
     const want = shots(pl, m, 1);
-    const R = rad(pl, m), S = sz(pl, m);
+    const R = om.orad, S = om.hitR;
     // Cada movimiento de órbita tiene sus orbes (puede haber dos en un vínculo).
     const mine = p => p.orb && p.owner === pl && p.mid === m.id;
     const orbs = G.Projectiles.all().filter(mine);
@@ -798,7 +979,8 @@ G.Combat = (() => {
     for (let i = orbs.length; i < want; i++) {
       G.Projectiles.spawnOrb({
         owner: pl, ghost: isGhost, mid: m.id,
-        x: pl.x, y: pl.y, r: S, color: col, vis: G.VFX.forMove(m),
+        x: pl.x, y: pl.y, r: S, color: col, vis,
+        drawScale: om.scale,
         dmg: m.dmg * pl.atkFor(m),
         oa: (i / want) * 6.2832, orad: R, ospeed: m.speed,
         rehit: Math.max(0.12, m.cd),
@@ -811,6 +993,7 @@ G.Combat = (() => {
       p.orad = R;
       p.ospeed = m.speed;
       p.r = S;
+      p.drawScale = om.scale;
       if (relayout) p.oa = base + (i / live.length) * 6.2832;
     });
 
@@ -1047,6 +1230,11 @@ G.Combat = (() => {
     }
   }
 
+  function jetReach(pl, m) {
+    return jetMetrics(pl, m, G.VFX.forMove(m)).len;
+  }
+
   return { tick, resolve, ghostCast, ghostOrbit, updateFields, drawGroundFields, drawAirFields, clearFields,
+           jetReach,
            get fieldCount() { return fields.length; } };
 })();

@@ -8,7 +8,7 @@ G.MasteryUI = (() => {
   function open(type) {
     if (type) sel = type;
     if (!sel) sel = G.Mastery.types()[0];
-    G.UI.show('scr-mastery', true);
+    G.UI.show('scr-mastery');
     render();
   }
 

@@ -6,6 +6,8 @@ G.WikiUI = (() => {
   const $ = G.UI.$;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let tab = 'poke';
+  let backScreen = 'scr-menu';
+  const MENU_SCREENS = ['scr-menu', 'scr-dex', 'scr-diff', 'scr-upgrades', 'scr-mastery', 'scr-gacha', 'scr-shop', 'scr-goals', 'scr-friends', 'scr-rank', 'scr-news'];
 
   function init() {
     const b = $('btn-wiki');
@@ -22,10 +24,19 @@ G.WikiUI = (() => {
 
   function open(t) {
     if (t) tab = t;
-    $('scr-wiki').classList.remove('hidden');
+    const cur = MENU_SCREENS.find(id => G.UI.isOpen(id));
+    if (cur) backScreen = cur;
+    G.UI.chrome(true);
+    G.UI.show('scr-wiki');
+    if (G.Shell) G.Shell.syncScreen('');
     render();
   }
-  function close() { $('scr-wiki').classList.add('hidden'); }
+  function close() {
+    G.UI.chrome(true);
+    G.UI.show(backScreen);
+    if (G.Shell) G.Shell.syncScreen(backScreen);
+    if (backScreen === 'scr-menu' && G.MenuUI) G.MenuUI.open();
+  }
 
   function txt(pair) { return G.I18n.pick(pair); }
 

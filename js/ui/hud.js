@@ -270,6 +270,21 @@ G.HUD = (() => {
     const st = G.Game && G.Game.state;
     if (st !== 'playing' && st !== 'capture') return;
     const allies = G.RunAllies.allies;
+    const compact = G.Touch && G.Touch.active;
+    if (compact) {
+      const size = 44, gap = 6;
+      let y0 = Math.max(72, (h - (allies.length * size + (allies.length - 1) * gap)) / 2);
+      const x0 = 8 + (G.Touch.safeArea ? Math.min(12, G.Touch.safeArea().left) : 0);
+      for (const a of allies) {
+        roundRect(ctx, x0, y0, size, size, 10);
+        ctx.fillStyle = 'rgba(8,14,32,.78)'; ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(125,255,176,.45)'; ctx.stroke();
+        drawAllyPortrait(ctx, a, x0 + 2, y0 + 2, size - 4, size - 4);
+        y0 += size + gap;
+      }
+      return;
+    }
     const cardW = 204, cardH = 152, gap = 6;
     const totalH = allies.length * cardH + (allies.length - 1) * gap;
     let y0 = Math.max(72, (h - totalH) / 2);
@@ -391,38 +406,44 @@ G.HUD = (() => {
     G.Touch.clearButtons();
     const watching = G.Watch && G.Watch.viewing;
     const touch = G.Touch.active && !watching;
+    const useChrome = G.RunChrome && G.RunChrome.visible() && !watching;
+    if (useChrome) G.RunChrome.update(pl, st);
 
     // ---------- barra de experiencia (borde superior) ----------
-    const xpF = pl.xp / pl.xpNext;
-    ctx.fillStyle = 'rgba(0,0,0,.5)';
-    ctx.fillRect(0, 0, w, 7);
-    const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, '#4fd1ff'); g.addColorStop(1, '#a98bff');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w * G.U.clamp(xpF, 0, 1), 7);
+    if (!useChrome) {
+      const xpF = pl.xp / pl.xpNext;
+      ctx.fillStyle = 'rgba(0,0,0,.5)';
+      ctx.fillRect(0, 0, w, 7);
+      const g = ctx.createLinearGradient(0, 0, w, 0);
+      g.addColorStop(0, '#4fd1ff'); g.addColorStop(1, '#a98bff');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w * G.U.clamp(xpF, 0, 1), 7);
+    }
 
     // ---------- vida + nivel ----------
-    const px = 16, py = 20;
-    ctx.font = F(800, 13);
-    ctx.fillStyle = '#eaf2ff';
-    ctx.textAlign = 'left';
-    ctx.fillText(pl.mon.name, px, py + 10);
-
-    ctx.font = F(700, 11);
-    ctx.fillStyle = '#ffcb3d';
-    ctx.fillText('Nv. ' + pl.level, px, py + 26);
-
-    bar(ctx, px + 48, py + 17, 168, 11, pl.hp / pl.maxHp, '#ff5f6d');
-    ctx.font = F(700, 10);
-    ctx.fillStyle = 'rgba(255,255,255,.95)';
-    ctx.textAlign = 'center';
-    ctx.fillText(Math.ceil(pl.hp) + ' / ' + Math.round(pl.maxHp), px + 48 + 84, py + 26);
-    const evoAt = G.Evo && G.Evo.nextAt(pl.dex);
-    if (evoAt) {
+    const px = 16, py = useChrome ? 58 : 20;
+    if (!useChrome) {
+      ctx.font = F(800, 13);
+      ctx.fillStyle = '#eaf2ff';
       ctx.textAlign = 'left';
+      ctx.fillText(pl.mon.name, px, py + 10);
+
+      ctx.font = F(700, 11);
+      ctx.fillStyle = '#ffcb3d';
+      ctx.fillText('Nv. ' + pl.level, px, py + 26);
+
+      bar(ctx, px + 48, py + 17, 168, 11, pl.hp / pl.maxHp, '#ff5f6d');
       ctx.font = F(700, 10);
-      ctx.fillStyle = '#e8c86a';
-      ctx.fillText('Evo Nv.' + evoAt, px + 226, py + 26);
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.ceil(pl.hp) + ' / ' + Math.round(pl.maxHp), px + 48 + 84, py + 26);
+      const evoAt = G.Evo && G.Evo.nextAt(pl.dex);
+      if (evoAt) {
+        ctx.textAlign = 'left';
+        ctx.font = F(700, 10);
+        ctx.fillStyle = '#e8c86a';
+        ctx.fillText('Evo Nv.' + evoAt, px + 226, py + 26);
+      }
     }
 
     // buffs activos
@@ -458,44 +479,49 @@ G.HUD = (() => {
       }
     }
 
-    // ---------- reloj / bioma / kills ----------
-    ctx.textAlign = 'center';
-    ctx.font = F(800, 26);
-    ctx.fillStyle = 'rgba(255,255,255,.95)';
-    ctx.fillText(clockText(st), w / 2, 42);
-    if (G.Tiers && G.Tiers.hyper && G.Tiers.hyper()) {
-      ctx.font = F(800, 11);
-      ctx.fillStyle = '#ffd23f';
-      ctx.fillText('HYPER', w / 2, 20);
-    }
-    ctx.font = F(600, 10);
-    ctx.fillStyle = '#8fa3c4';
-    const diff = G.Tiers && G.Tiers.name();
-    ctx.fillText((diff ? diff.toUpperCase() + '  ·  ' : '') + G.World.biomeName().toUpperCase() + '  ·  ' + pl.kills + ' DERROTADOS  ·  ' + pl.coins + ' MONEDAS', w / 2, 58);
+    let boss = null;
+    if (!useChrome) {
+      // ---------- reloj / bioma / kills ----------
+      ctx.textAlign = 'center';
+      ctx.font = F(800, 26);
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.fillText(clockText(st), w / 2, 42);
+      if (G.Tiers && G.Tiers.hyper && G.Tiers.hyper()) {
+        ctx.font = F(800, 11);
+        ctx.fillStyle = '#ffd23f';
+        ctx.fillText('HYPER', w / 2, 20);
+      }
+      ctx.font = F(600, 10);
+      ctx.fillStyle = '#8fa3c4';
+      const diff = G.Tiers && G.Tiers.name();
+      ctx.fillText((diff ? diff.toUpperCase() + '  ·  ' : '') + G.World.biomeName().toUpperCase() + '  ·  ' + pl.kills + ' DERROTADOS  ·  ' + pl.coins + ' MONEDAS', w / 2, 58);
 
-    // ---------- clima (arriba a la derecha) ----------
-    const wx = G.Weather.current;
-    if (wx) {
-      ctx.font = F(800, 11);
-      ctx.textAlign = 'left';
-      const txt = wx.name.toUpperCase() + ' · ' + Math.ceil(wx.left) + 's';
-      const tw = ctx.measureText(txt).width + 40;
-      const x0 = w - tw - 16 - (touch ? 56 : 0), y0 = 14;
-      roundRect(ctx, x0, y0, tw, 26, 9);
-      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill();
-      G.Icons.draw(ctx, wx.icon, x0 + 6, y0 + 3, 20);
-      ctx.fillStyle = wx.color;
-      ctx.fillText(txt, x0 + 32, y0 + 17);
-    }
+      // ---------- clima (arriba a la derecha) ----------
+      const wx = G.Weather.current;
+      if (wx) {
+        ctx.font = F(800, 11);
+        ctx.textAlign = 'left';
+        const txt = wx.name.toUpperCase() + ' · ' + Math.ceil(wx.left) + 's';
+        const tw = ctx.measureText(txt).width + 40;
+        const x0 = w - tw - 16 - (touch ? 56 : 0), y0 = 14;
+        roundRect(ctx, x0, y0, tw, 26, 9);
+        ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill();
+        G.Icons.draw(ctx, wx.icon, x0 + 6, y0 + 3, 20);
+        ctx.fillStyle = wx.color;
+        ctx.fillText(txt, x0 + 32, y0 + 17);
+      }
 
-    // ---------- barra del jefe ----------
-    const boss = G.EnemyMgr.all().find(e => e.boss && !e.dead);
-    if (boss) {
-      const bw = Math.min(420, w - 80);
-      bar(ctx, (w - bw) / 2, 70, bw, 12, boss.hp / boss.maxHp, '#ffcb3d');
-      ctx.font = F(800, 10);
-      ctx.fillStyle = '#20160a';
-      ctx.fillText(boss.name.toUpperCase(), w / 2, 80);
+      // ---------- barra del jefe ----------
+      boss = G.EnemyMgr.all().find(e => e.boss && !e.dead);
+      if (boss) {
+        const bw = Math.min(420, w - 80);
+        bar(ctx, (w - bw) / 2, 70, bw, 12, boss.hp / boss.maxHp, '#ffcb3d');
+        ctx.font = F(800, 10);
+        ctx.fillStyle = '#20160a';
+        ctx.fillText(boss.name.toUpperCase(), w / 2, 80);
+      }
+    } else {
+      boss = G.EnemyMgr.all().find(e => e.boss && !e.dead);
     }
 
     // ---------- aviso ----------
@@ -673,7 +699,7 @@ G.HUD = (() => {
 
     drawAlliesPanel(ctx, w, h);
 
-    const allyTip = pickAllyTip(w, h);
+    const allyTip = !(G.Touch && G.Touch.active) ? pickAllyTip(w, h) : null;
     if (allyTip) drawAllyTooltip(ctx, w, h, allyTip);
     if (G.Rift && G.Rift.drawCapture) G.Rift.drawCapture(ctx, w, h);
 

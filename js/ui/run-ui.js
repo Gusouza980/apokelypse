@@ -33,6 +33,7 @@ G.RunUI = (() => {
 
   function showLevelUp(level, list, cb, coop = false) {
     restoreLvlTitle();
+    lvlHover = 0;
     offerCb = cb; coopMode = coop;
     secondPick = false;
     needSecond = rollDouble(list);
@@ -249,6 +250,35 @@ G.RunUI = (() => {
     return `<div class="stat-hits" translate="no"><span class="stat-hits-lab">${G.T ? G.T('Afecta') : 'Afecta'}</span>${chips}</div>`;
   }
 
+  let lvlHover = 0;
+
+  function paintLvlDetail(c, pl) {
+    const el = $('lvl-detail');
+    if (!el) return;
+    if (!c) {
+      el.innerHTML = '<p class="ph">' + (G.T ? G.T('Pasa el cursor sobre una opción.') : 'Pasa el cursor sobre una opción.') + '</p>';
+      return;
+    }
+    const p0 = pl || (G.Game && G.Game.player);
+    const buffFx = buffEffectsHtml(c, p0);
+    const hits = statHitsHtml(c);
+    el.innerHTML =
+      `<div class="sh-top">
+        <div class="sh-ico" style="background:${c.color}33">${G.Icons.html(c.icon, 32)}</div>
+        <div>
+          <h3>${c.title}</h3>
+          <div class="sh-meta">${c.tag || ''}</div>
+        </div>
+      </div>
+      <p class="sh-desc">${c.desc}${buffFx}${hits}</p>`;
+  }
+
+  function markLvlPick(i) {
+    const box = $('cards');
+    if (!box) return;
+    box.querySelectorAll('.card').forEach((el, j) => el.classList.toggle('lvl-pick', j === i));
+  }
+
   function renderCards(list) {
     offers = list;
     $('cards').classList.remove('evo-pick');
@@ -256,6 +286,7 @@ G.RunUI = (() => {
     const box = $('cards');
     box.innerHTML = '';
     if (!replacing) setReplaceLook(false);
+    const hover = list.length ? G.U.clamp(lvlHover, 0, list.length - 1) : 0;
     list.forEach((c, i) => {
       const el = document.createElement('div');
       el.className = 'card';
@@ -280,9 +311,16 @@ G.RunUI = (() => {
          <div class="txt"><div class="nm">${c.title} ${state} ${tag}</div><div class="ds">${c.desc}${buffFx}${hits}</div></div>
          <div class="key">${i + 1}</div>`;
       el.dataset.sfx = 'none';             // el juego pone su propio sonido al elegir
+      el.tabIndex = 0;
+      el.onmouseenter = () => { lvlHover = i; markLvlPick(i); paintLvlDetail(c, pl); };
+      el.onfocus = () => { lvlHover = i; markLvlPick(i); paintLvlDetail(c, pl); };
       el.onclick = () => pick(i);
       box.appendChild(el);
     });
+    if (list.length) {
+      markLvlPick(hover);
+      paintLvlDetail(list[hover], G.Game && G.Game.player);
+    } else paintLvlDetail(null);
   }
 
   function occupants(pl, slot) {

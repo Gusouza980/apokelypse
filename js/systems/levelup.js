@@ -64,7 +64,7 @@ G.LevelUp = (() => {
   }
 
   /** Ataques actuales a los que aplica esta mejora (para pintarlos en la carta). */
-  const SHOT_HIT = ['projectile', 'nova', 'cone', 'boomerang', 'orbit', 'mine', 'meteor', 'turret', 'homing', 'bounce'];
+  const SHOT_HIT = ['projectile', 'nova', 'cone', 'boomerang', 'orbit', 'mine', 'meteor', 'turret', 'homing', 'bounce']; // jet excluido
   function hitMoves(s, pl) {
     if (!pl || !s || !pl.allMoves) return [];
     const bag = pl.allMoves();

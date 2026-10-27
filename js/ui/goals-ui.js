@@ -23,7 +23,8 @@
 
     function open(t) {
       if (t) tab = t;
-      G.UI.show('scr-goals', true);
+      G.UI.chrome(true);
+      G.UI.show('scr-goals');
       G.Progress.ensure(G.DB.save);
       G.Progress.checkAch();
       render();

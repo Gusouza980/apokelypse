@@ -8,6 +8,8 @@ G.SettingsUI = (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const VERSION = '1.2 · 2026-10-09';
   let tab = 'sound';
+  let backScreen = 'scr-menu';
+  const MENU_SCREENS = ['scr-menu', 'scr-dex', 'scr-diff', 'scr-upgrades', 'scr-mastery', 'scr-gacha', 'scr-shop', 'scr-goals', 'scr-friends', 'scr-rank', 'scr-news', 'scr-wiki'];
 
   function init() {
     document.querySelectorAll('#set-tabs .gen-tab').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });
@@ -24,12 +26,46 @@ G.SettingsUI = (() => {
     }
   }
 
+  function mountShell(el) {
+    el.classList.remove('settings-pause-overlay', 'dim');
+    el.classList.add('shell-view', 'scr');
+    const stage = $('shell-stage');
+    if (stage && el.parentElement !== stage) stage.appendChild(el);
+  }
+
+  function mountPauseOverlay(el) {
+    el.classList.add('settings-pause-overlay', 'dim', 'scr');
+    el.classList.remove('shell-view');
+    if (el.parentElement !== document.body) document.body.appendChild(el);
+  }
+
   function open(t) {
     if (t) tab = t;
-    $('scr-settings').classList.remove('hidden');
+    const el = $('scr-settings');
+    const fromPause = G.UI.isOpen('scr-pause');
+    if (fromPause) {
+      mountPauseOverlay(el);
+      el.classList.remove('hidden');
+    } else {
+      const cur = MENU_SCREENS.find(id => G.UI.isOpen(id));
+      if (cur) backScreen = cur;
+      mountShell(el);
+      G.UI.chrome(true);
+      G.UI.show('scr-settings');
+    }
     render();
   }
-  function close() { $('scr-settings').classList.add('hidden'); }
+  function close() {
+    const el = $('scr-settings');
+    const wasPause = el.classList.contains('settings-pause-overlay');
+    el.classList.add('hidden');
+    if (wasPause) mountShell(el);
+    else {
+      G.UI.chrome(true);
+      G.UI.show(backScreen);
+      if (G.Shell) G.Shell.syncScreen(backScreen);
+    }
+  }
   const isOpen = () => !$('scr-settings').classList.contains('hidden');
 
   // ---------------- pantalla completa ----------------

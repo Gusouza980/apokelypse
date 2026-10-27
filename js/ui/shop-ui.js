@@ -451,14 +451,15 @@ G.ShopUI = (() => {
     const hello = $('shop-hello');
     if (hello) hello.textContent = G.T(HELLO);
     const scr = $('scr-shop');
-    const h2 = scr && scr.querySelector('.shop-inner h2');
+    const h2 = scr && scr.querySelector('.shell-page-head h2');
     if (h2) h2.textContent = G.T('Tienda Kecleon');
     const sign = $('shop-sign')?.querySelector('span');
     if (sign) sign.textContent = G.T('Tienda Kecleon');
   }
 
   function open() {
-    G.UI.show('scr-shop', true);
+    G.UI.chrome(true);
+    G.UI.show('scr-shop');
     applyChrome();
     const sg = $('shop-sign');
     sg.classList.remove('lit', 'show', 'shown');

@@ -35,7 +35,8 @@ G.RankingUI = (() => {
   function open() {
     if (!G.SocialUI.needOnline()) return;
     diff = G.Tiers.unlocked();
-    G.UI.show('scr-rank', true);
+    G.UI.chrome(true);
+    G.UI.show('scr-rank');
     if (!G.Social.started) G.Social.start();
     $('rk-mod').classList.toggle('hidden', !G.Ranking.isAdmin());
     tabs();

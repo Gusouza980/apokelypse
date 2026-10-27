@@ -103,6 +103,7 @@ G.Game = (() => {
 
     G.UI.hideAll();
     G.UI.chrome(false);
+    if (G.RunChrome) G.RunChrome.show();
     G.FX.clear();
     G.Projectiles.clear();
     G.Combat.clearFields();
@@ -379,6 +380,7 @@ G.Game = (() => {
 
   function endRun(dead = true) {
     G.Trainer.run = null;
+    if (G.RunChrome) G.RunChrome.hide();
     if (state === 'over' || !pl) return;
     const coop = !!pl.uid;                    // sólo las partidas en grupo le ponen uid
     const wasHost = !!pl.coopHost;
@@ -1082,6 +1084,7 @@ G.Game = (() => {
   function startWatch(cfg) {
     G.UI.hideAll();
     G.UI.chrome(false);
+    if (G.RunChrome) G.RunChrome.hide();
     G.FX.clear();
     G.Projectiles.clear();
     G.Combat.clearFields();
@@ -1251,7 +1254,7 @@ G.Game = (() => {
 G.Flow = {
   boot() {
     G.UI.initChrome();
-    G.LoginUI.init(); G.TestUI.init(); G.MenuUI.init(); G.DiffUI.init(); G.GachaUI.init(); G.MasteryUI.init();
+    G.LoginUI.init(); G.TestUI.init(); G.Shell.init(); G.MenuUI.init(); G.DiffUI.init(); G.GachaUI.init(); G.MasteryUI.init();
     G.SocialUI.init(); G.RankingUI.init(); G.ModUI.init(); G.GoalsUI.init(); G.ProfileUI.init(); G.SettingsUI.init(); G.SupportUI.init(); G.NewsUI.init(); G.WikiUI.init(); G.Updater.init();
     // Tu nombre arriba a la derecha abre tu perfil.
     document.getElementById('user-pill').onclick = () => G.GoalsUI.open('profile');

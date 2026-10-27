@@ -1410,7 +1410,7 @@ html:lang(zh-TW) .btn, html:lang(zh-CN) .btn, html:lang(zh-TW) .chip, html:lang(
 .mon-extra .mx-row .btn + .btn { margin-left: 0; }
 .mon-extra .mx-desc { margin: 0 0 6px; font-size: 13px; }
 .mon-extra .ban-picker { margin-top: 6px; }
- * El puesto entero se dibuja en pixel art en #shop-scene (Scene, shop-ui.js);
+/* El puesto entero se dibuja en pixel art en #shop-scene (Scene, shop-ui.js);
  * aquí sólo el lienzo, el cartel (para que se traduzca), el bocadillo, el
  * objeto que vuela a la Mochila y la aparición del contenido. */
 #scr-shop .shop-box { overflow-x: hidden; }

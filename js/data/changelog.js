@@ -6,6 +6,16 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-10-27', title: ['HUD da run e pausa', 'Run HUD and pause'], chg: [
+    ['Lanzallamas ya no dispara proyectiles: mantiene un chorro grande de llamas un instante que quema en la mira.',
+     'Flamethrower no longer fires projectiles: it holds a large flame jet for a moment that burns along your aim.'],
+    ['Lanzallamas: chorro más grande al empezar; mejoras con más alcance; al nivel 5 duplica el área acumulada; Sofoco amplía más y quema más rápido.',
+     'Flamethrower: larger base jet; upgrades grant more reach; at level 5 double stacked area; Overheat adds more area and faster burn ticks.'],
+    ['Durante la partida, barra superior con vida, reloj, clima y jefe (estilo del menú). En móvil, los ayudantes sólo muestran icono; detalle en pausa.',
+     'During a run, a top bar shows HP, timer, weather and boss (menu-style). On mobile, allies show icons only; details in pause.'],
+    ['Level up en escritorio: opciones a ancho completo y explicación a la derecha. Pausa: ataques, potenciadores y mejoras en rejilla de 3 columnas.',
+     'Desktop level-up: full-width options with details on the right. Pause: attacks, buffs and upgrades in a 3-column grid.']
+  ] },
   { d: '2026-10-26', title: ['Vida tardía y vitaminas', 'Late-game HP and vitamins'], chg: [
     ['Los salvajes ganan picos extra de vida a los 9, 12, 15, 20, 25 y 30 minutos (×8 de vida por esta curva al minuto 30, además del escalado habitual).',
      'Wild Pokémon get extra HP bumps at 9, 12, 15, 20, 25 and 30 minutes (×8 from this curve at minute 30, on top of the usual scaling).'],
@@ -16,7 +26,27 @@ G.CHANGELOG = [
     ['Al saltar cartas, cambio extra, veto extra o baya salen mucho menos a menudo (≈8 %, antes ≈30 %).',
      'When skipping cards, extra reroll, extra ban or downside berry show up much less often (~8%, was ~30%).'],
     ['En la Sentencia, Arceus empieza un 30 % más lento y gana +1 % de velocidad de movimiento por minuto en la arena (hasta +60 %).',
-     'In Judgment, Arceus starts 30% slower and gains +1% movement speed per minute in the arena (up to +60%).']
+     'In Judgment, Arceus starts 30% slower and gains +1% movement speed per minute in the arena (up to +60%).'],
+    ['Menú con barra lateral y colección en lista compacta con ficha grande al elegir un Pokémon.',
+     'Side navigation menu and collection as a compact list with a large detail panel when you pick a Pokémon.'],
+    ['La lista duplicada de botones del menú desaparece: la navegación queda sólo en la barra lateral.',
+     'The duplicate menu button list is gone: navigation lives only in the side bar.'],
+    ['La pantalla de dificultad usa el mismo diseño que el menú lateral (sin caja modal encima).',
+     'The difficulty screen uses the same side-menu layout (no modal box on top).'],
+    ['Mejoras de Pokémon y entrenador integradas en el menú lateral, con el mismo estilo que Dificultad y la colección.',
+     'Pokémon and trainer upgrades use the side menu layout, matching Difficulty and the collection screen.'],
+    ['Maestría por tipo con el mismo diseño del menú lateral: tipos a la izquierda y detalle a la derecha.',
+     'Type mastery uses the side menu layout: types on the left and details on the right.'],
+    ['Gacha integrado al menú lateral: banner y tiradas a la izquierda, probabilidades a la derecha.',
+     'Gacha uses the side menu layout: banner and pulls on the left, rates on the right.'],
+    ['Tienda Kecleon con el mismo diseño del menú lateral: puesto animado y lista de compra en paneles planos.',
+     'Kecleon Shop uses the side menu layout: animated stall and purchase list in flat panels.'],
+    ['Misiones, Amigos y Ranking integrados al menú lateral, con paneles planos y scroll en la zona principal.',
+     'Missions, Friends and Ranking use the side menu layout with flat panels and scroll in the main area.'],
+    ['Novedades y Wiki dejan la caja modal: mismas pestañas y contenido dentro del shell del menú.',
+     'News and Wiki drop the modal box: same tabs and content inside the menu shell.'],
+    ['Ajustes en el menú lateral (desde la pausa sigue abriéndose encima de la partida).',
+     'Settings in the side menu (from pause it still opens on top of the run).']
   ] },
   { d: '2026-10-25', title: ['Campeones, mareas y builds', 'Champions, tides and builds'], new: [
     ['De vez en cuando un salvaje sale campeón: escudo, explosión al caer, más velocidad, cura a los suyos, tipo reforzado o golpe que ignora tu reducción de daño.',

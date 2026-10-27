@@ -253,6 +253,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '+25% alcance': '+25% alcance',
   'Golpea en 360° y +50% daño': 'Atinge em 360° e +50% dano',
   '+30% alcance y grosor': '+30% alcance e espessura',
+  '+45% alcance y grosor': '+45% alcance e espessura',
+  '+100% área del chorro, +35% duración y +40% daño': '+100% de área do jato, +35% de duração e +40% de dano',
+  '+35% duración y +40% daño': '+35% de duração e +40% de dano',
+  '×1,7 daño, chorro más ancho y quema más rápido': '×1,7 dano, jato mais largo e queima mais rápido',
   '+50% daño': '+50% dano',
   '+1 orbe': '+1 orbe',
   '+55% daño': '+55% dano',
@@ -528,6 +532,9 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Toca un movimiento para verlo. Toca otro para cambiarlo de hueco. Un grupo y un hueco vacío para separar.': 'Toque um movimento para vê-lo. Toque outro para trocar de espaço. Um grupo e um espaço vazio para separar.',
   'Toca un movimiento para ver daño, recarga, proyectiles y área.': 'Toque um movimento para ver dano, recarga, projéteis e área.',
   'Toca un movimiento o una mejora para verlo.': 'Toque um movimento ou uma melhoria para vê-lo.',
+  'Pasa el cursor sobre una opción.': 'Passe o cursor sobre uma opção.',
+  'Durante la partida, barra superior con vida, reloj, clima y jefe (estilo del menú). En móvil, los ayudantes sólo muestran icono; detalle en pausa.': 'Durante a partida, barra superior com vida, relógio, clima e chefe (estilo do menu). No celular, os ajudantes só mostram ícone; detalhes na pausa.',
+  'Level up en escritorio: opciones a ancho completo y explicación a la derecha. Pausa: ataques, potenciadores y mejoras en rejilla de 3 columnas.': 'Level up no desktop: opções em linha inteira e explicação à direita. Pausa: ataques, potencializadores e melhorias em grade de 3 colunas.',
   '¿Cuál sustituyes? El nuevo entra al nivel 1': 'Qual você substitui? O novo entra no nível 1',
   'Sale y entra {x} al nivel 1.': 'Sai e entra {x} no nível 1.',
   'Huecos de ataque': 'Espaços de ataque',
@@ -700,6 +707,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Tu amabilidad tranquiliza a todos los que te rodean.': 'Sua gentileza acalma todos à sua volta.',
   'Jugar': 'Jogar',
   'Entra en la mazmorra': 'Entre na masmorra',
+  'Seleccionar dificultad': 'Selecionar dificuldade',
   'Pokémon': 'Pokémon',
   'Tu colección': 'Sua coleção',
   'Dificultad': 'Dificuldade',
@@ -1433,6 +1441,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Poltergeist': 'Poltergeist',
   'Cruzas como un rayo hacia el enemigo y golpeas todo el camino.': 'Você avança como um raio até o inimigo e acerta tudo no caminho.',
   'Chorro de llamas en abanico corto que quema.': 'Jato de chamas em leque curto que queima.',
+  'Sostiene un gran lanza llamas un instante; quema lo que toca.': 'Segura um grande lança-chamas por um instante; queima quem encosta.',
   'Dos hojas que van y vuelven cortando a la ida y a la vuelta.': 'Duas folhas que vão e voltam cortando na ida e na volta.',
   'Un rayo que salta de un enemigo a otro.': 'Um raio que pula de um inimigo para o outro.',
   'Vas dejando charcos de veneno que intoxican a quien los pisa.': 'Você vai deixando poças de veneno que envenenam gravemente quem pisa.',
@@ -1876,6 +1885,27 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Usar mando': 'Usar controle', 'Con mando': 'Com controle', 'Vibración': 'Vibração',
   'Maquinación': 'Nasty Plot',
   'Maestría': 'Maestria', 'Sin maestría': 'Sem maestria', 'Maestría obtenida': 'Maestria obtida',
+  'Menú principal': 'Menu principal',
+  'Menú con barra lateral y colección en lista compacta con ficha grande al elegir un Pokémon.':
+    'Menu com barra lateral e coleção em lista compacta, com ficha grande ao escolher um Pokémon.',
+  'La lista duplicada de botones del menú desaparece: la navegación queda sólo en la barra lateral.':
+    'A lista duplicada de botões do menu some: a navegação fica só na barra lateral.',
+  'La pantalla de dificultad usa el mismo diseño que el menú lateral (sin caja modal encima).':
+    'A tela de dificuldade usa o mesmo visual do menu lateral (sem caixa modal por cima).',
+  'Mejoras de Pokémon y entrenador integradas en el menú lateral, con el mismo estilo que Dificultad y la colección.':
+    'Melhorias de Pokémon e treinador integradas ao menu lateral, no mesmo estilo de Dificuldade e da coleção.',
+  'Maestría por tipo con el mismo diseño del menú lateral: tipos a la izquierda y detalle a la derecha.':
+    'Maestria por tipo no mesmo visual do menu lateral: tipos à esquerda e detalhe à direita.',
+  'Gacha integrado al menú lateral: banner y tiradas a la izquierda, probabilidades a la derecha.':
+    'Gacha integrado ao menu lateral: banner e tiradas à esquerda, probabilidades à direita.',
+  'Tienda Kecleon con el mismo diseño del menú lateral: puesto animado y lista de compra en paneles planos.':
+    'Loja Kecleon no mesmo visual do menu lateral: barraca animada e lista de compras em painéis planos.',
+  'Misiones, Amigos y Ranking integrados al menú lateral, con paneles planos y scroll en la zona principal.':
+    'Missões, Amigos e Ranking integrados ao menu lateral, com painéis planos e rolagem na área principal.',
+  'Novedades y Wiki dejan la caja modal: mismas pestañas y contenido dentro del shell del menú.':
+    'Novidades e Wiki sem caixa modal: mesmas abas e conteúdo dentro do shell do menu.',
+  'Ajustes en el menú lateral (desde la pausa sigue abriéndose encima de la partida).':
+    'Ajustes no menu lateral (na pausa continua abrindo por cima da partida).',
   '¡Maestría de {x}!': 'Maestria de {x}!', '¡Maestría de {x} Nv. {x}!': 'Maestria de {x} Nv. {x}!',
   'Nuevo hueco de Trait': 'Novo espaço de Trait',
   '+2% de daño de ese tipo': '+2% de dano desse tipo',

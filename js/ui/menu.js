@@ -7,25 +7,38 @@ G.MenuUI = (() => {
   let dexF = DEX0();
   const SORTS = [['num', 'Nº'], ['name', 'Nombre'], ['rar', 'Rareza'], ['new', 'Recién conseguidos'], ['used', 'Más usados']];
 
+  function startRun() {
+    menuBg(false);
+    if (G.Social.room) G.LobbyUI.open();
+    else G.DiffUI.open();
+  }
+
+  function menuBg(on) {
+    const v = $('menu-bg-video');
+    if (!v || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (on) v.play().catch(() => {});
+    else v.pause();
+  }
+
+  function navigate(go) {
+    if (go === 'play') open();
+    else {
+      menuBg(false);
+      if (go === 'dex') openDex();
+      else if (go === 'upgrades') openUpgrades();
+      else if (go === 'mastery') G.MasteryUI.open();
+      else if (go === 'gacha') G.GachaUI.open();
+      else if (go === 'shop') G.ShopUI.open();
+      else if (go === 'goals') G.GoalsUI.open();
+      else if (go === 'friends') G.FriendsUI.open();
+      else if (go === 'rank') G.RankingUI.open();
+      else if (go === 'settings') G.SettingsUI.open();
+    }
+  }
+
   function init() {
-    const ICON = { play: 'ball', dex: 'book', upgrades: 'up', mastery: 'medal2', gacha: 'ball4', shop: 'shop', goals: 'medal3', friends: 'friends', rank: 'trophy', settings: 'gear' };
-    document.querySelectorAll('#scr-menu [data-go]').forEach(b => {
-      b.insertAdjacentHTML('afterbegin', `<span class="mi-ico">${G.Icons.html(ICON[b.dataset.go], 26)}</span>`);
-      b.dataset.sfx = b.dataset.go === 'play' ? 'confirm' : 'click';
-      b.onclick = () => {
-        const go = b.dataset.go;
-        if (go === 'play') { if (G.Social.room) G.LobbyUI.open(); else G.DiffUI.open(); }
-        else if (go === 'dex') openDex();
-        else if (go === 'upgrades') openUpgrades();
-        else if (go === 'mastery') G.MasteryUI.open();
-        else if (go === 'gacha') G.GachaUI.open();
-        else if (go === 'shop') G.ShopUI.open();
-        else if (go === 'goals') G.GoalsUI.open();
-        else if (go === 'friends') G.FriendsUI.open();
-        else if (go === 'rank') G.RankingUI.open();
-        else if (go === 'settings') G.SettingsUI.open();
-      };
-    });
+    const playCta = $('menu-play-cta');
+    if (playCta) playCta.onclick = () => startRun();
     document.querySelectorAll('[data-back]').forEach(b => { b.onclick = open; });
     G.Social.on(() => { if (G.UI.isOpen('scr-menu')) socialLine(); });
     $('btn-logout').onclick = () => {
@@ -66,9 +79,11 @@ G.MenuUI = (() => {
 
     const owned = Object.keys(s.owned).filter(d => G.DEX_BY[d]).length;
     const shinies = Object.keys(s.shiny || {}).length;
-    $('menu-dex-count').textContent = `${owned} / ${G.DEX.length}` + (shinies ? ` · ${shinies} shiny` : '');
-    if ($('menu-mastery-sub') && G.Mastery)
-      $('menu-mastery-sub').textContent = G.Mastery.totalLevels() + ' / ' + (G.Mastery.types().length * G.Mastery.MAX);
+    if (G.Shell) {
+      G.Shell.setSub('dex', `${owned} / ${G.DEX.length}` + (shinies ? ` · ${shinies} shiny` : ''));
+      if (G.Mastery)
+        G.Shell.setSub('mastery', G.Mastery.totalLevels() + ' / ' + (G.Mastery.types().length * G.Mastery.MAX));
+    }
 
     const st = s.stats;
     $('menu-stats').innerHTML =
@@ -80,8 +95,9 @@ G.MenuUI = (() => {
     // Premios de misiones por recoger.
     G.Progress.checkAch();
     const pend = G.Progress.pending();
-    $('menu-goals-sub').textContent = pend ? pend + (pend === 1 ? ' premio por recoger' : ' premios por recoger') : 'Misiones, logros y perfil';
-    $('menu-goals-sub').classList.toggle('gold', pend > 0);
+    if (G.Shell) {
+      G.Shell.setSub('goals', pend ? pend + (pend === 1 ? ' premio por recoger' : ' premios por recoger') : G.T('Misiones, logros y perfil'), pend > 0);
+    }
     // Con cuenta en la nube: amigos en línea, invitaciones y (una vez) el apodo.
     if (G.DB.online && !G.Social.started) {
       G.Social.start().then(r => {
@@ -89,28 +105,31 @@ G.MenuUI = (() => {
         socialLine();
       });
     }
+    const playCta = $('menu-play-cta');
+    if (playCta) playCta.textContent = G.T('Seleccionar dificultad');
+    menuBg(true);
     G.InvitePop.refresh();
   }
 
   /** Texto bajo "Amigos" y "Jugar": quién está en línea, solicitudes, sala. */
   function socialLine() {
     const room = G.Social.room;
-    const play = document.querySelector('#scr-menu [data-go=play] small');
-    if (play) play.textContent = room ? 'Volver a tu sala (' + room.members.length + '/' + G.Social.MAX_PLAYERS + ')' : 'Entra en la mazmorra';
+    if (G.Shell) {
+      G.Shell.setSub('play', room ? 'Volver a tu sala (' + room.members.length + '/' + G.Social.MAX_PLAYERS + ')' : '');
+    }
     const fr = G.Social.friends;
     const on = fr.filter(f => f.status === 'ok' && f.online).length;
     const req = fr.filter(f => f.status === 'in').length;
     const parts = [];
     if (on) parts.push(on + ' en línea');
     if (req) parts.push(req + (req === 1 ? ' solicitud' : ' solicitudes'));
-    $('menu-friends-sub').textContent = parts.length ? parts.join(' · ') : 'Juega en grupo, hasta 4';
-    $('menu-friends-sub').classList.toggle('gold', req > 0);
+    if (G.Shell) G.Shell.setSub('friends', parts.length ? parts.join(' · ') : G.T('Juega en grupo, hasta 4'), req > 0);
   }
 
   // ---------------- colección ----------------
 
   function openDex() {
-    G.UI.show('scr-dex', true);
+    G.UI.show('scr-dex');
     const s = G.DB.save;
     if (dexSel == null) { dexSel = s.partner; dexGen = G.DEX_BY[s.partner].gen; }
     const owned = Object.keys(s.owned).filter(d => G.DEX_BY[d]).length;
@@ -223,7 +242,7 @@ G.MenuUI = (() => {
     const f = dexF, busy = f.q || f.status !== 'all' || f.shiny || f.fav || f.mastery !== 'all' || f.rar.size || f.type || f.sort !== 'num';
     if ($('dex-count')) $('dex-count').textContent = gridList.length === 1 ? '1 Pokémon' : gridList.length + ' Pokémon';
     if ($('dex-clear')) $('dex-clear').classList.toggle('hidden', !busy);
-    if (!gridList.length) { grid.innerHTML = '<p class="sub" style="grid-column:1/-1">Ninguno con estos filtros.</p>'; return; }
+    if (!gridList.length) { grid.innerHTML = '<p class="sub" style="padding:12px">Ninguno con estos filtros.</p>'; return; }
     moreCells(want);
     if (keep) grid.scrollTop = top;
   }
@@ -255,23 +274,44 @@ G.MenuUI = (() => {
     return `<p class="mastery-line sub">Maestría ${n.toLocaleString('es')} / ${need.toLocaleString('es')}<span class="ms-mini"><i style="width:${pct}%"></i></span></p>`;
   }
 
+  function dexRowSub(p, own, s) {
+    const num = '#' + String(p.dex).padStart(3, '0');
+    if (!own) return num;
+    if (p.dex === s.partner) return num + ' · ' + G.T('Es tu compañero');
+    if (G.Mastery) {
+      const rec = G.Mastery.of(p.dex);
+      if (rec.done) return num + ' · ' + G.T('Maestría obtenida');
+      const n = G.Mastery.killsOf(p.dex);
+      const need = G.Mastery.NEED;
+      const pct = Math.min(100, Math.round(n / need * 100));
+      return num + ' · ' + G.T('Maestría') + ' ' + pct + '%';
+    }
+    const iv = G.IVs.of(p.dex);
+    if (iv) return num + ' · IV ' + G.IVs.pct(iv) + '%';
+    return num;
+  }
+
   function dexCell(p) {
     const s = G.DB.save;
     const own = !!s.owned[p.dex], sh = !!(s.shiny && s.shiny[p.dex]);
     const cell = document.createElement('div');
-    cell.className = 'cell' + (own ? '' : ' locked') + (p.dex === dexSel ? ' on' : '');
+    cell.className = 'dex-row' + (own ? '' : ' locked') + (p.dex === dexSel ? ' on' : '');
     cell.dataset.pad = '1';
-    cell.insertAdjacentHTML('beforeend', `<span class="no">${String(p.dex).padStart(3, '0')}${G.DB.isFav(p.dex) ? ' ' + G.Icons.html('star', 10) : ''}</span>`);
-    if (p.dex === s.partner) cell.insertAdjacentHTML('beforeend', `<span class="badge-r" title="Compañero">${G.Icons.html('crown', 14)}</span>`);
-    else if (sh) cell.insertAdjacentHTML('beforeend', `<span class="badge-r" title="Tienes su shiny">${G.Icons.html('shiny', 12)}</span>`);
-    if (own && G.Mastery && G.Mastery.of(p.dex).done)
-      cell.insertAdjacentHTML('beforeend', `<span class="badge-l" title="Maestría obtenida">${G.Icons.html('medal3', 14)}</span>`);
+    const sprWrap = document.createElement('div');
+    sprWrap.className = 'dex-row-spr';
     const useShiny = sh && p.dex === s.partner && s.partnerShiny;
-    cell.appendChild(G.UI.spriteCanvas(p.dex, 92, 80, { scale: 2, silhouette: !own, shadow: own, shiny: useShiny }));
-    cell.insertAdjacentHTML('beforeend', `<b>${own ? p.name : '???'}</b>${G.UI.stars(G.Evo ? G.Evo.gachaRarity(p) : p.rarity, 9)}`);
+    sprWrap.appendChild(G.UI.spriteCanvas(p.dex, 48, 44, { scale: 2, silhouette: !own, shadow: own, shiny: useShiny }));
+    cell.appendChild(sprWrap);
+    const badges = [];
+    if (p.dex === s.partner) badges.push(G.Icons.html('crown', 14));
+    else if (sh) badges.push(G.Icons.html('shiny', 12));
+    if (G.DB.isFav(p.dex)) badges.push(G.Icons.html('star', 10));
+    if (own && G.Mastery && G.Mastery.of(p.dex).done) badges.push(G.Icons.html('medal3', 14));
+    cell.insertAdjacentHTML('beforeend', `<div class="dex-row-txt"><b>${own ? p.name : '???'}</b><small>${dexRowSub(p, own, s)}</small></div>
+      <div class="dex-row-badges">${badges.join('')}${G.UI.stars(G.Evo ? G.Evo.gachaRarity(p) : p.rarity, 9)}</div>`);
     cell.onclick = () => {
       dexSel = p.dex;
-      $('dex-grid').querySelectorAll('.cell').forEach(c => c.classList.remove('on'));
+      $('dex-grid').querySelectorAll('.dex-row').forEach(c => c.classList.remove('on'));
       cell.classList.add('on');
       showDetail(p.dex);
     };
@@ -532,7 +572,7 @@ G.MenuUI = (() => {
   }
 
   function openUpgrades() {
-    G.UI.show('scr-upgrades', true);
+    G.UI.show('scr-upgrades');
     const s = G.DB.save;
     if (!upgDex || !s.owned[upgDex] || (G.Evo && !G.Evo.isRoot(upgDex))) upgDex = s.partner;
     const backBtn = document.querySelector('#scr-upgrades [data-back]');
@@ -631,8 +671,9 @@ G.MenuUI = (() => {
       el.className = 'panel upg-item';
       el.innerHTML = `
         <div class="ic">${G.Icons.html(u.icon, 32)}</div>
-        <div>
-          <b>${u.name}</b> <span style="color:var(--muted);font-size:13px">${u.unit}</span>
+        <div class="upg-copy">
+          <b>${u.name}</b>
+          <span class="upg-unit">${u.unit}</span>
           <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
         </div>
         <div class="upg-btns">
@@ -695,7 +736,8 @@ G.MenuUI = (() => {
       el.innerHTML = `
         <div class="ic">${G.Icons.html(u.icon, 32)}</div>
         <div class="upg-copy">
-          <b>${u.name}</b> <span class="upg-unit">${u.unit}</span>
+          <b>${u.name}</b>
+          <span class="upg-unit">${u.unit}</span>
           <div class="pips-row">
             <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
           </div>
@@ -775,5 +817,5 @@ G.MenuUI = (() => {
     return el;
   }
 
-  return { init, open, GEN_NAMES, refreshDetail: showDetail };
+  return { init, open, navigate, startRun, GEN_NAMES, refreshDetail: showDetail };
 })();

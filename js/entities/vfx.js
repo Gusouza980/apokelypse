@@ -441,6 +441,99 @@ G.VFX = (() => {
       };
       knob(2); knob(12);
       P.outline();
+    } },
+
+    // ---------------- prototipos novos (2026-10-27) ----------------
+
+    // Arco de fogo curvado: ao girar ou orbitar em 360º fecha um anel fluido.
+    firearc: { w: 15, h: 15, frames: 3, dir: true, proto: { name: 'Anel de Fogo', pal: 'fire', uses: 'Giro Fuego (Fire Spin)' }, gen(P, f) {
+      const cx = -3, cy = 7.5, R = 13.5;
+      const aSpan = 0.52;
+      for (let y = 0; y < P.h; y++) {
+        for (let x = 0; x < P.w; x++) {
+          const dx = x - cx, dy = y - cy;
+          const r = Math.hypot(dx, dy);
+          const a = Math.atan2(dy, dx);
+          if (Math.abs(a) > aSpan) continue;
+          // u vai de 0 (cauda em cima) a 1 (cabeça da chama embaixo, sentido horário)
+          const u = (a + aSpan) / (2 * aSpan);
+          const wave = Math.sin(u * 6.5 - f * 2.1) * 0.45 * (1 - u * 0.5);
+          const dr = Math.abs(r - (R + wave));
+          const halfW = 0.45 + Math.sin(Math.pow(u, 0.75) * Math.PI) * 1.65;
+          if (dr > halfW) continue;
+          if (u < 0.22 && H(x, y + f * 5, 11) < 0.35) continue;
+          if (u > 0.68 && dr < halfW * 0.42) P.set(x, y, 'w');
+          else if (dr < halfW * 0.58 && u > 0.25) P.set(x, y, 'l');
+          else if (dr < halfW * 0.85) P.set(x, y, 'm');
+          else P.set(x, y, 'd');
+        }
+      }
+      // Faíscas acompanhando a curva
+      const sa = -0.35 + (f * 0.22);
+      P.set(cx + Math.cos(sa) * (R + 2.2), cy + Math.sin(sa) * (R + 2.2), 'l');
+      P.outline();
+    } },
+
+    // Jato frontal de lança-chamas: bico concentrado que abre em cone turbulento.
+    flamejet: { w: 17, h: 13, frames: 3, dir: true, proto: { name: 'Lança-chamas', pal: 'fire', uses: 'Lanzallamas (Flamethrower)' }, gen(P, f) {
+      const cy = 6;
+      for (let x = 1; x <= 15; x++) {
+        const t = (x - 1) / 14; // 0 = bico, 1 = ponta larga
+        const env = t < 0.82 ? (0.9 + t * 3.8) : (4.0 - (t - 0.82) * 11);
+        const wave = Math.sin(x * 0.85 - f * 2.1) * (0.35 + t * 0.75);
+        for (let y = 0; y < P.h; y++) {
+          const dy = y - (cy + wave);
+          const d = Math.abs(dy);
+          const edge = env + (H(x, y + f * 3, 7) - 0.5) * (0.6 + t * 1.1);
+          if (d > edge) continue;
+          if (t > 0.78 && d > edge * 0.65 && H(x + f, y, 13) < 0.45) continue;
+          const core = d / Math.max(0.8, edge);
+          if (t < 0.55 && core < 0.38) P.set(x, y, 'w');
+          else if (core < 0.58 && t < 0.88) P.set(x, y, 'l');
+          else if (core < 0.84) P.set(x, y, 'm');
+          else P.set(x, y, 'd');
+        }
+      }
+      // Brasas soltas na frente do jato
+      P.set(14 + (f % 2), 2 + f, 'l');
+      P.set(15 - (f % 2), 10 - f, 'm');
+      P.outline();
+    } },
+
+    // Fogo brotando do chão: rachadura incandescente na base e língua de fogo subindo.
+    groundfire: { w: 13, h: 15, frames: 3, proto: { name: 'Chama do Chão', pal: 'fire', uses: 'Rueda Fuego (Flame Wheel)' }, gen(P, f) {
+      // Base / fissura no solo (y = 11..13)
+      for (let y = 11; y <= 13; y++) {
+        const hw = y === 12 ? 5.2 : 4.2;
+        for (let x = 0; x < P.w; x++) {
+          const dx = Math.abs(x - 6);
+          if (dx > hw) continue;
+          P.set(x, y, y === 12 && dx < 2.6 ? 'w' : dx < hw - 1.1 ? 'l' : 'd');
+        }
+      }
+      // Coluna/línguas de fogo subindo da fissura (y = 1..11)
+      for (let y = 1; y <= 11; y++) {
+        const u = (11 - y) / 10; // 0 na base, 1 no topo
+        const sway = Math.sin(u * 4.2 - f * 2.1) * (0.4 + u * 0.8);
+        const cx = 6 + sway;
+        const half = (1 - u * 0.72) * 4.3 + Math.sin(u * 7 + f * 2) * 0.45;
+        for (let x = 0; x < P.w; x++) {
+          const d = Math.abs(x - cx);
+          // Duas línguas laterais menores na metade inferior
+          const sideL = u < 0.65 ? Math.max(0, 1.5 - Math.abs(x - (3.2 - sway * 0.4)) - u * 1.4) : 0;
+          const sideR = u < 0.65 ? Math.max(0, 1.5 - Math.abs(x - (8.8 - sway * 0.4)) - u * 1.4) : 0;
+          if (d > half && sideL <= 0 && sideR <= 0) continue;
+          if (u > 0.75 && H(x, y + f * 5, 19) < 0.35) continue;
+          if (d < half * 0.34 && u < 0.58) P.set(x, y, 'w');
+          else if (d < half * 0.65 || sideL > 0.6 || sideR > 0.6) P.set(x, y, 'l');
+          else if (d < half * 0.88 || sideL > 0 || sideR > 0) P.set(x, y, 'm');
+          else P.set(x, y, 'd');
+        }
+      }
+      // Fagulhas subindo
+      P.set(3 + (f % 2), 2 + f, 'w');
+      P.set(9 - (f % 2), 3 + ((f + 1) % 2), 'l');
+      P.outline();
     } }
   };
 
@@ -508,8 +601,8 @@ G.VFX = (() => {
     'quick-attack':  { proj: 'streak' },
     'ember':         { proj: 'fire', trail: 'ember' },
     'heat-wave':     { proj: 'fire', trail: 'ember' },
-    'fire-spin':     { proj: 'fire', trail: 'ember' },
-    'flamethrower':  { proj: 'fire', trail: 'ember', beam: 'fire' },
+    'fire-spin':     { proj: 'firearc', trail: 'ember' },
+    'flamethrower':  { proj: 'flamejet', beam: 'flamejet', trail: 'ember' },
     'water-gun':     { proj: 'drop', trail: 'drip' },
     'bubble':        { proj: 'bubble' },
     'hydro-pump':    { beam: 'wave', proj: 'wave' },
@@ -583,7 +676,7 @@ G.VFX = (() => {
     'will-o-wisp':   { proj: 'ball', trail: 'ember' },
     'substitute':    { proj: 'star' },
     'aerial-ace':    { proj: 'wind' },
-    'flame-wheel':   { proj: 'fire', aura: 'fire' },
+    'flame-wheel':   { proj: 'groundfire', aura: 'groundfire' },
     'bubble-beam':   { proj: 'bubble' },
     'hex':           { beam: 'shadow', proj: 'shadow' },
     'hyper-beam':    { beam: 'comet', proj: 'comet' },

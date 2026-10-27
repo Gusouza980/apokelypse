@@ -17,6 +17,7 @@
  *   dash        cruzas hacia el enemigo golpeando todo el camino (sin recibir daño)
  *   trail       vas dejando charcos que dañan a lo que los pisa
  *   cone        muchos disparos cortos en abanico (aliento, chorro...)
+ *   jet         chorro sostenido en la mira (lanza llamas): dura `dur` s y daña por tick
  *   ---- desde 2026-10-19 (más ataques por tipo; mismos gráficos) ----
  *   homing      proyectiles que persiguen al enemigo
  *   bounce      un proyectil que rebota de enemigo en enemigo `bounce` veces
@@ -122,6 +123,13 @@
       { t: '+30% alcance',                  m: { life: 1.30 } },
       { t: '+3 disparos y +1 perforación',  m: { count: 3, pierce: 1 } }
     ],
+    jet: [
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '+45% alcance y grosor',         m: { radius: 1.45, width: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+100% área del chorro, +35% duración y +40% daño',
+        m: { radius: 1.414, width: 1.414, dur: 1.35, dmg: 1.40 } }
+    ],
     homing: [
       { t: '+1 proyectil',                  m: { count: 1, spread: 1.3 } },
       { t: '+45% daño',                     m: { dmg: 1.45 } },
@@ -212,9 +220,9 @@
       desc: 'Bola de fuego al enemigo más cercano.',
       cd: 0.52, dmg: 18, speed: 310, count: 1, spread: 0.12, pierce: 0, life: 1.6, size: 7, burn: 1 },
 
-    { id: 'flamethrower', name: 'Lanzallamas', type: 'fire', kind: 'cone',
-      desc: 'Chorro de llamas en abanico corto que quema.',
-      cd: 0.70, dmg: 7, count: 7, arc: 0.9, speed: 380, life: 0.42, size: 6, pierce: 1, burn: 1 },
+    { id: 'flamethrower', name: 'Lanzallamas', type: 'fire', kind: 'jet',
+      desc: 'Sostiene un gran lanza llamas un instante; quema lo que toca.',
+      cd: 1.05, dmg: 9, radius: 118, width: 22, dur: 0.46, rate: 0.085, burn: 1 },
 
     { id: 'fire-spin', name: 'Giro Fuego', type: 'fire', kind: 'orbit',
       desc: 'Llamas que giran a tu alrededor. Defensa constante.',
@@ -906,6 +914,7 @@
     dash:       { t: '×1,9 daño, más distancia y menos recarga', m: { dmg: 1.9, radius: 1.25, cd: 0.8 } },
     trail:      { t: '×1,8 daño, charcos más grandes y duraderos', m: { dmg: 1.8, radius: 1.25, dur: 1.3 } },
     cone:       { t: '×1,7 daño, +4 disparos y +1 perforación', m: { dmg: 1.7, count: 4, pierce: 1 } },
+    jet:        { t: '×1,7 daño, chorro más ancho y quema más rápido', m: { dmg: 1.7, radius: 1.38, width: 1.38, dur: 1.25, rate: 0.68 } },
     homing:     { t: '×1,8 daño, +2 proyectiles y más grandes', m: { dmg: 1.8, count: 2, size: 1.3, spread: 1.2 } },
     bounce:     { t: '×1,8 daño, +2 rebotes y +1 proyectil', m: { dmg: 1.8, bounce: 2, count: 1, spread: 1.3 } },
     charge:     { t: '×1,8 daño, rayo un 50% más grueso y carga más rápido', m: { dmg: 1.8, width: 1.5, charge: 0.7 } },
@@ -941,11 +950,12 @@
     projectile: 'Proyectil', melee: 'Cuerpo a cuerpo', beam: 'Rayo',
     orbit: 'Orbes giratorios', nova: 'Ráfaga radial', aura: 'Aura continua', buff: 'Potenciador',
     boomerang: 'Bumerán', chain: 'Cadena de golpes', mine: 'Minas en el suelo', meteor: 'Caída de meteoros',
-    turret: 'Torreta', dash: 'Embestida', trail: 'Rastro en el suelo', cone: 'Abanico',
+    turret: 'Torreta', dash: 'Embestida', trail: 'Rastro en el suelo', cone: 'Abanico', jet: 'Chorro sostenido',
     homing: 'Teledirigido', bounce: 'Rebote', charge: 'Carga', spin: 'Giro',
     quake: 'Terremoto', vortex: 'Remolino', shove: 'Empujón', stun: 'Aturdir'
   };
   const SHOT_KINDS = new Set(['projectile', 'nova', 'cone', 'boomerang', 'orbit', 'mine', 'meteor', 'turret', 'homing', 'bounce']);
+  /** jet no usa count ni countAdd (ver combat.js shots). */
   const COUNT_LABEL = {
     projectile: 'Proyectiles', nova: 'Proyectiles', cone: 'Disparos', homing: 'Proyectiles', bounce: 'Proyectiles',
     boomerang: 'Bumeranes', orbit: 'Orbes', mine: 'Minas', meteor: 'Meteoros',
@@ -955,10 +965,14 @@
   /** Ficha de un movimiento en pausa: números reales de esta run. */
   function sheet(m, pl) {
     if (!m) return null;
-    const extra = SHOT_KINDS.has(m.kind) && pl ? (pl.countAdd | 0) : 0;
-    const count = (m.count | 0) + extra;
+    const extra = (m.kind === 'jet' || !SHOT_KINDS.has(m.kind) || !pl) ? 0 : (pl.countAdd | 0);
+    const count = m.kind === 'jet' ? 1 : (m.count | 0) + extra;
     const rMul = (pl && pl.radiusMul) || 1;
     const evo = evoInfo(m, pl && pl.statsTaken);
+    let radius = m.radius ? m.radius * rMul : 0;
+    if (m.kind === 'jet' && pl && G.Combat && G.Combat.jetReach) {
+      radius = G.Combat.jetReach(pl, m);
+    }
     return {
       name: m.name, type: m.type, kind: m.kind, cat: m.cat,
       kindName: KIND_NAME[m.kind] || m.kind,
@@ -968,7 +982,7 @@
       cd: m.cd * (G.Mastery && pl ? G.Mastery.moveCdMul(pl, m) : ((pl && pl.cdMul) || 1)),
       dmg: m.dmg,
       count, countLabel: COUNT_LABEL[m.kind] || null,
-      radius: m.radius ? m.radius * rMul : 0,
+      radius,
       pierce: m.pierce | 0,
       next: nextUpText(m),
       evo

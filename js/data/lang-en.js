@@ -141,7 +141,12 @@ if (G.I18n.lang === 'en') G.I18n.add({
   // mejoras de los movimientos
   '+1 proyectil': '+1 projectile', '+1 proyectil y +1 perforación': '+1 projectile and +1 pierce', '+45% daño': '+45% damage',
   '-25% recarga': '-25% cooldown', '+40% daño': '+40% damage', '+25% alcance': '+25% range', 'Golpea en 360° y +50% daño': 'Hits in 360° and +50% damage',
-  '+30% alcance y grosor': '+30% range and width', '+50% daño': '+50% damage', '+1 orbe': '+1 orb', '+55% daño': '+55% damage',
+  '+30% alcance y grosor': '+30% range and width',
+  '+45% alcance y grosor': '+45% range and width',
+  '+100% área del chorro, +35% duración y +40% daño': '+100% jet area, +35% duration and +40% damage',
+  '+35% duración y +40% daño': '+35% duration and +40% damage',
+  '×1,7 daño, chorro más ancho y quema más rápido': '×1.7 damage, wider jet and faster burn ticks',
+  '+50% daño': '+50% damage', '+1 orbe': '+1 orb', '+55% daño': '+55% damage',
   '+25% radio y gira más rápido': '+25% radius and spins faster', '+1 orbe y +55% daño': '+1 orb and +55% damage',
   '+4 proyectiles': '+4 projectiles', '+4 proyectiles y +1 perforación': '+4 projectiles and +1 pierce', '+30% radio': '+30% radius',
   '+30% radio y +50% daño': '+30% radius and +50% damage', '+40% potencia': '+40% power', '+1 acumulación máxima': '+1 max stack',
@@ -397,7 +402,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Tu amabilidad tranquiliza a todos los que te rodean.': 'Your kindness calms everyone around you.',
 
   // ---------------- menú ----------------
-  'Jugar': 'Play', 'Entra en la mazmorra': 'Enter the dungeon', 'Pokémon': 'Pokémon', 'Tu colección': 'Your collection',
+  'Jugar': 'Play', 'Entra en la mazmorra': 'Enter the dungeon', 'Seleccionar dificultad': 'Select difficulty', 'Pokémon': 'Pokémon', 'Tu colección': 'Your collection',
   'Dificultad': 'Difficulty',
   'Gana una para desbloquear la siguiente. El ranking es distinto en cada una.': 'Win one to unlock the next. Each has its own leaderboard.',
   'Fácil': 'Easy', 'Normal': 'Normal', 'Difícil': 'Hard', 'Sin límite': 'No limit',
@@ -764,6 +769,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Envite Ígneo': 'Flare Blitz', 'Acua Cola': 'Aqua Tail', 'Poltergeist': 'Poltergeist',
   'Cruzas como un rayo hacia el enemigo y golpeas todo el camino.': 'You dash at the enemy like lightning and hit everything on the way.',
   'Chorro de llamas en abanico corto que quema.': 'A short fan of flames that burns.',
+  'Sostiene un gran lanza llamas un instante; quema lo que toca.': 'Holds a large flamethrower jet for a moment; burns whatever it touches.',
   'Dos hojas que van y vuelven cortando a la ida y a la vuelta.': 'Two leaves that fly out and back, cutting both ways.',
   'Un rayo que salta de un enemigo a otro.': 'A bolt that jumps from one enemy to the next.',
   'Vas dejando charcos de veneno que intoxican a quien los pisa.': 'You leave pools of poison that badly poison whoever steps on them.',

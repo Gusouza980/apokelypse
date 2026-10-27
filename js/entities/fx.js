@@ -127,9 +127,22 @@ G.FX = (() => {
   /** Rayo recto. fx: { pal, beam } — beam = forma que viaja por él o 'lightning'. */
   function beam(x, y, angle, len, width, color, fx = {}) {
     if (beams.length >= 8) beams.shift();
-    beams.push({ x, y, angle, len, width, pal: fx.pal || 'normal', shape: fx.beam || null, t: 0, life: 0.2, seed: Math.random() * 100, team: teamFxActive() });
-    sp('impact', fx.pal || 'normal', x + Math.cos(angle) * 10, y + Math.sin(angle) * 10, { life: 0.12, scale: 1 });
-    sp('impact', fx.pal || 'normal', x + Math.cos(angle) * len, y + Math.sin(angle) * len, { life: 0.18, scale: 1.5 });
+    beams.push({
+      x, y, angle, len, width,
+      pal: fx.pal || 'normal', shape: fx.beam || null,
+      t: 0, life: fx.life != null ? fx.life : 0.2,
+      shapeScale: fx.shapeScale != null ? fx.shapeScale : 1.5,
+      sustain: !!fx.sustain,
+      startPad: fx.startPad || 0,
+      shapeSingle: !!fx.shapeSingle,
+      beamBody: fx.beamBody !== false,
+      track: fx.track || null,
+      seed: Math.random() * 100, team: teamFxActive()
+    });
+    if (!fx.noImpact) {
+      sp('impact', fx.pal || 'normal', x + Math.cos(angle) * 10, y + Math.sin(angle) * 10, { life: 0.12, scale: 1 });
+      sp('impact', fx.pal || 'normal', x + Math.cos(angle) * len, y + Math.sin(angle) * len, { life: 0.18, scale: 1.5 });
+    }
   }
 
   // ---------------- actualización ----------------
@@ -160,8 +173,16 @@ G.FX = (() => {
     }
     for (const arr of [rings, slashes, beams]) {
       for (let i = arr.length - 1; i >= 0; i--) {
-        arr[i].t += dt;
-        if (arr[i].t >= arr[i].life) arr.splice(i, 1);
+        const b = arr[i];
+        if (b.track) {
+          const u = b.track();
+          if (u) {
+            b.x = u.x; b.y = u.y; b.angle = u.angle; b.len = u.len; b.width = u.width;
+            if (u.shapeScale != null) b.shapeScale = u.shapeScale;
+          }
+        }
+        b.t += dt;
+        if (b.t >= b.life) arr.splice(i, 1);
       }
     }
   }
@@ -173,7 +194,9 @@ G.FX = (() => {
 
   function drawBeam(ctx, b) {
     if (b.team && G.Settings.skillAlpha() <= 0) return;
-    const k = 1 - b.t / b.life;
+    const k = b.sustain
+      ? (b.t >= b.life - 0.07 ? Math.max(0, (b.life - b.t) / 0.07) : 1)
+      : (1 - b.t / b.life);
     const P = G.VFX.PAL[b.pal] || G.VFX.PAL.normal;
     const a = Math.round(b.angle / (Math.PI / 16)) * (Math.PI / 16);
     ctx.save();
@@ -193,21 +216,35 @@ G.FX = (() => {
         py = ny;
       }
     } else {
-      // Cuerpo del rayo a bloques, con el borde vibrando.
-      for (let d = 0; d < b.len; d += seg) {
-        const wob = 0.7 + 0.3 * Math.sin(d * 0.18 + now * 30 + b.seed);
-        const hw = Math.max(PX, snap(b.width / 2 * wob * (0.6 + 0.4 * k)));
-        ctx.fillStyle = P[1]; ctx.fillRect(d, -hw - PX, seg, hw * 2 + PX * 2);
-        ctx.fillStyle = P[2]; ctx.fillRect(d, -hw, seg, hw * 2);
-        ctx.fillStyle = P[3]; ctx.fillRect(d, -snap(hw * 0.55), seg, snap(hw * 0.55) * 2);
-        ctx.fillStyle = P[4]; ctx.fillRect(d, -PX, seg, PX * 2);
+      const pad = b.startPad || 0;
+      if (b.beamBody !== false) {
+        // Cuerpo del rayo a bloques, con el borde vibrando.
+        for (let d = pad; d < b.len; d += seg) {
+          const wob = 0.7 + 0.3 * Math.sin(d * 0.18 + now * 30 + b.seed);
+          const hw = Math.max(PX, snap(b.width / 2 * wob * (0.6 + 0.4 * k)));
+          ctx.fillStyle = P[1]; ctx.fillRect(d, -hw - PX, seg, hw * 2 + PX * 2);
+          ctx.fillStyle = P[2]; ctx.fillRect(d, -hw, seg, hw * 2);
+          ctx.fillStyle = P[3]; ctx.fillRect(d, -snap(hw * 0.55), seg, snap(hw * 0.55) * 2);
+          ctx.fillStyle = P[4]; ctx.fillRect(d, -PX, seg, PX * 2);
+        }
       }
-      // Sprites que viajan por el rayo (llamas, gotas, cristales, ondas).
+      // Sprites en el rayo: por defecto varios; jet = un solo sprite en la boca.
       if (b.shape) {
-        const gap = 26, off = (now * 420) % gap;
-        for (let d = off; d < b.len - 6; d += gap) {
-          const yo = Math.sin(d * 0.3 + b.seed) * b.width * 0.18;
-          G.VFX.draw(ctx, b.shape, b.pal, d, yo, { angle: 0.0001, scale: 1.5, frame: (d / gap + now * 12) | 0, alpha: fa(1, b.team) });
+        const sc = b.shapeScale || 1.5;
+        if (b.shapeSingle) {
+          const cx = pad + Math.max(0, b.len - pad) * 0.38;
+          G.VFX.draw(ctx, b.shape, b.pal, cx, 0, {
+            angle: 0.0001, scale: sc, frame: (now * 12) | 0, alpha: fa(1, b.team)
+          });
+        } else {
+          const gap = Math.max(14, 26 / (sc / 1.5));
+          const off = pad + (now * 420) % gap;
+          for (let d = off; d < b.len - 6; d += gap) {
+            const yo = Math.sin(d * 0.3 + b.seed) * b.width * 0.18;
+            G.VFX.draw(ctx, b.shape, b.pal, d, yo, {
+              angle: 0.0001, scale: sc, frame: (d / gap + now * 12) | 0, alpha: fa(1, b.team)
+            });
+          }
         }
       }
     }
