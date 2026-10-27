@@ -24,9 +24,20 @@
  */
 G.Updater = (() => {
   const EVERY = 5 * 60 * 1000, COUNTDOWN = 5, FORCED = 10;
+  const SEEN = 'ps.upd.reloaded';
   const tag = document.querySelector('script[src*="app.min.js?v="]');
   const mine = tag ? (tag.getAttribute('src').match(/v=([0-9a-f]+)/) || [])[1] : null;
-  let pending = false, forced = false, lastCheck = 0, timer = 0, counting = false;
+  let pending = false, forced = false, lastCheck = 0, timer = 0, counting = false, want = '';
+
+  function alreadyTried(v) {
+    try { return sessionStorage.getItem(SEEN) === v; } catch (e) { return false; }
+  }
+  function markTried(v) {
+    try { if (v) sessionStorage.setItem(SEEN, v); } catch (e) { /* nada */ }
+  }
+  function clearTried() {
+    try { sessionStorage.removeItem(SEEN); } catch (e) { /* nada */ }
+  }
 
   async function check() {
     if (!mine || pending) return;
@@ -35,7 +46,18 @@ G.Updater = (() => {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return;
       const j = await r.json();
-      if (j && j.v && j.v !== mine) { pending = true; forced = !!j.force; console.log('[Actualizar] versión nueva', j.v, '(esta es', mine + ')', forced ? 'OBLIGATORIA' : ''); }
+      if (!j || !j.v) return;
+      if (j.v === mine) { clearTried(); return; }
+      // Si version.json y la página no coinciden, recargar no lo arregla.
+      // Sin esto el menú recarga para siempre (aviso cada ~35 s).
+      if (alreadyTried(j.v)) {
+        console.warn('[Actualizar] version.json', j.v, '≠ página', mine, '— ya recargué, no sigo');
+        return;
+      }
+      pending = true;
+      forced = !!j.force;
+      want = j.v;
+      console.log('[Actualizar] versión nueva', j.v, '(esta es', mine + ')', forced ? 'OBLIGATORIA' : '');
     } catch (e) { /* sin red: se mira la próxima vez */ }
   }
 
@@ -52,6 +74,7 @@ G.Updater = (() => {
   }
 
   async function reload() {
+    markTried(want);
     // Que lo guardado suba a la nube antes de recargar (como mucho 6 s).
     const dirty = G.DB.syncState && G.DB.syncState !== 'ok' && G.DB.syncState !== 'local';
     if (dirty) { try { await Promise.race([G.DB.flush(), new Promise(r => setTimeout(r, 6000))]); } catch (e) { /* queda en este navegador */ } }

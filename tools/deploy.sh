@@ -30,6 +30,14 @@ if [[ "$HOOK_ONLY" -eq 0 ]]; then
   fi
 fi
 
+html_v=$(grep -oE 'app\.min\.js\?v=[0-9a-f]+' index.html | head -1 | sed 's/.*v=//')
+json_v=$(node -p "require('./version.json').v")
+en_v=$(grep -oE 'app\.min\.js\?v=[0-9a-f]+' en/index.html | head -1 | sed 's/.*v=//')
+if [[ -z "$html_v" || -z "$json_v" || "$html_v" != "$json_v" || "$en_v" != "$json_v" ]]; then
+  echo "erro: hashes dessincronizados (index=$html_v en=$en_v version.json=$json_v) — o updater entra em loop"
+  exit 1
+fi
+
 echo "Disparando deploy EasyPanel…"
 curl -sf -X POST "$DEPLOY_URL"
 echo ""

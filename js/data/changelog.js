@@ -15,6 +15,9 @@ G.CHANGELOG = [
      'During a run, a top bar shows HP, timer, weather and boss (menu-style). On mobile, allies show icons only; details in pause.'],
     ['Level up en escritorio: opciones a ancho completo y explicación a la derecha. Pausa: ataques, potenciadores y mejoras en rejilla de 3 columnas.',
      'Desktop level-up: full-width options with details on the right. Pause: attacks, buffs and upgrades in a 3-column grid.']
+  ], fix: [
+    ['El menú ya no se recarga sin parar al detectar una actualización (pasaba si la versión nueva se publicaba a medias).',
+     'The menu no longer reloads over and over when detecting an update (it happened if a new version was only partly published).']
   ] },
   { d: '2026-10-26', title: ['Vida tardía y vitaminas', 'Late-game HP and vitamins'], chg: [
     ['Los salvajes ganan picos extra de vida a los 9, 12, 15, 20, 25 y 30 minutos (×8 de vida por esta curva al minuto 30, además del escalado habitual).',
