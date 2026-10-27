@@ -533,6 +533,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Toca un movimiento para ver daño, recarga, proyectiles y área.': 'Toque um movimento para ver dano, recarga, projéteis e área.',
   'Toca un movimiento o una mejora para verlo.': 'Toque um movimento ou uma melhoria para vê-lo.',
   'Pasa el cursor sobre una opción.': 'Passe o cursor sobre uma opção.',
+  'Lanzallamas ya no dispara proyectiles: mantiene un chorro grande de llamas un instante que quema en la mira.': 'Flamethrower não dispara mais projéteis: mantém um jato grande de chamas por um instante que queima na mira.',
+  'Lanzallamas: chorro más grande al empezar; mejoras con más alcance; al nivel 5 duplica el área acumulada; Sofoco amplía más y quema más rápido.': 'Flamethrower: jato maior desde o início; melhorias com mais alcance; no nível 5 dobra a área acumulada; Overheat amplia ainda mais e queima mais rápido.',
   'Durante la partida, barra superior con vida, reloj, clima y jefe (estilo del menú). En móvil, los ayudantes sólo muestran icono; detalle en pausa.': 'Durante a partida, barra superior com vida, relógio, clima e chefe (estilo do menu). No celular, os ajudantes só mostram ícone; detalhes na pausa.',
   'Level up en escritorio: opciones a ancho completo y explicación a la derecha. Pausa: ataques, potenciadores y mejoras en rejilla de 3 columnas.': 'Level up no desktop: opções em linha inteira e explicação à direita. Pausa: ataques, potencializadores e melhorias em grade de 3 colunas.',
   '¿Cuál sustituyes? El nuevo entra al nivel 1': 'Qual você substitui? O novo entra no nível 1',
