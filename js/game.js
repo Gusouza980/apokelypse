@@ -99,7 +99,8 @@ G.Game = (() => {
     G.Trainer.run = G.Trainer.snapshot(coop);
     G.Tiers.begin(coop && coop.pvp ? -1 : (coop && coop.tier != null ? coop.tier : G.Tiers.picked),
                   coop && coop.heat,
-                  coop && coop.pvp ? false : (coop ? !!coop.hyper : undefined));
+                  coop && coop.pvp ? false : (coop ? !!coop.hyper : undefined),
+                  coop ? coop.region : undefined);
 
     G.UI.hideAll();
     G.UI.chrome(false);
@@ -113,6 +114,7 @@ G.Game = (() => {
     if (G.SpawnTheme) G.SpawnTheme.reset();
     G.Rift.reset();
     G.Judgment.reset();
+    if (G.RegionBoss) G.RegionBoss.reset();
     G.Events.reset();
     if (G.RunAllies) G.RunAllies.reset();
     G.Weather.reset();
@@ -123,7 +125,7 @@ G.Game = (() => {
     G.World.setBiome(0, true);
     biome = 0;
     time = 0; pendingLevels = 0;
-    runReal = performance.now(); tampered = false;
+    runReal = performance.now(); tampered = !!(G.Tiers.sprint && G.Tiers.sprint());
 
     pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));
     if (G.Mons) pl.setAbility(G.Mons.abilityOf(pl.dex).id);
@@ -401,7 +403,7 @@ G.Game = (() => {
       recogidas: pl.coins
     };
     const coins = Math.round((parts.tiempo + parts.derrotados + parts.jefes + parts.recogidas) * mul);
-    if (won) winInfo = G.Tiers.onWin();
+    if (won && !(G.Tiers.sprint && G.Tiers.sprint())) winInfo = G.Tiers.onWin();
     const record = ranked > save.stats.bestTime;
 
     save.coins += coins;
@@ -414,8 +416,10 @@ G.Game = (() => {
     save.stats.bestLevel = Math.max(save.stats.bestLevel, pl.level);
     save.stats.coinsEarned += coins;
     const judge = G.Judgment.summary();
+    const finale = G.RegionBoss && G.RegionBoss.summary ? G.RegionBoss.summary() : null;
     if (judge) G.Progress.event('judgeEnd', judge);
     G.Judgment.reset();
+    if (G.RegionBoss) G.RegionBoss.reset();
     G.Progress.event('runEnd', { time, level: pl.level, coins: pl.coins, types: pl.mon.types, group: coop });
     G.Progress.checkAch();
     if (G.Mastery) G.Mastery.endRun(pl);
@@ -427,14 +431,15 @@ G.Game = (() => {
     // Ranking: en solitario cada uno lo suyo; en grupo lo sube el anfitrión.
     const mark = { t: ranked, lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
-    const ok = clean() && !pvpOver && !(G.Tiers.hyper && G.Tiers.hyper());
+    const region = (G.Tiers.run && G.Tiers.run.region) | 0;
+    const ok = clean() && !pvpOver && !(G.Tiers.hyper && G.Tiers.hyper()) && !(G.Tiers.sprint && G.Tiers.sprint()) && (region === 0 || won);
     const tier = (G.Tiers.run && G.Tiers.run.id >= 0) ? G.Tiers.run.id : 0;
-    const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny, tier }))
-               : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team, tier })) : null;
+    const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny, tier, region }))
+               : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team, tier, region })) : null;
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
 
     G.RunUI.showOver({
-      dead, won, winInfo, time: ranked, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge,
+      dead, won, winInfo, time: ranked, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge, finale,
       pvp: pvpOver, diff: G.Tiers.name(),
       moves: pl.moves, caught,
       allyCaptures: G.RunAllies ? G.RunAllies.caughtSummary() : [],
@@ -647,9 +652,13 @@ G.Game = (() => {
 
   function handleKeys() {
     if (G.SettingsUI.isOpen) { if (G.Input.tap('escape')) G.SettingsUI.close(); return; }
-    // La Sentencia de Arceus: Espacio, Intro o Esc saltan la animación (si se puede).
+    // La Sentencia de Arceus / jefe de región: Espacio, Intro o Esc saltan la animación (si se puede).
     if (G.Judgment.cinematic && state === 'playing') {
       if (['space', 'enter', 'escape'].some(k => G.Input.tap(k))) G.Judgment.skip();
+      return;
+    }
+    if (G.RegionBoss && G.RegionBoss.cinematic && state === 'playing') {
+      if (['space', 'enter', 'escape'].some(k => G.Input.tap(k))) G.RegionBoss.skip();
       return;
     }
     if (state === 'levelup' || (state === 'evolve' && G.UI.isOpen('scr-levelup'))) {
@@ -835,7 +844,7 @@ G.Game = (() => {
   function update(dt) {
     const coop = G.Coop.active;
     if (flashT > 0) flashT -= dt;
-    // La Sentencia de Arceus: mientras dura la animación, todo lo demás se para.
+    // La Sentencia de Arceus / jefe de región: mientras dura la animación, todo lo demás se para.
     if (G.Judgment.cinematic) {
       G.Judgment.cineTick(dt);
       pl.anim.update(dt);
@@ -845,9 +854,20 @@ G.Game = (() => {
       G.Audio.music(G.Judgment.music);
       return;
     }
+    if (G.RegionBoss && G.RegionBoss.cinematic) {
+      G.RegionBoss.cineTick(dt);
+      pl.anim.update(dt);
+      if (coop) for (const p of G.Coop.puppets()) p.netUpdate(dt);
+      G.World.update(dt, G.Camera);
+      G.FX.update(dt);
+      G.Audio.music(G.RegionBoss.music);
+      return;
+    }
     // Tras caer, deja que se vea la animación de Faint antes del resumen.
     // (En la arena de la grieta no: allí caer sólo te echa de vuelta.)
     if (pl.dead && !coop && !G.Rift.inArena) {
+      if (G.RegionBoss && G.RegionBoss.active) G.RegionBoss.update(dt, pl, time);
+      if (state === 'over') return;
       deathT += dt;
       pl.update(dt);
       G.EnemyMgr.update(dt * 0.3, pl);
@@ -860,7 +880,7 @@ G.Game = (() => {
     time += tdt;
 
     const b = Math.floor(time / 240);
-    if (b !== biome && !G.Rift.inArena && !G.Rift.exclusive && !G.Judgment.active) {
+    if (b !== biome && !G.Rift.inArena && !G.Rift.exclusive && !G.Judgment.active && !(G.RegionBoss && G.RegionBoss.active)) {
       biome = b;
       G.World.setBiome(b);
       G.Audio.sfx('biome');
@@ -902,11 +922,13 @@ G.Game = (() => {
     G.Interact.update(dt, pl);
     G.Rift.update(dt, pl, time);
     G.Judgment.update(dt, pl, time);
+    if (G.RegionBoss) G.RegionBoss.update(dt, pl, time);
     G.Events.update(dt, all, time);
     G.Weather.update(dt, time, pl);
     G.FX.update(dt);
 
-    G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+    G.Audio.music(G.RegionBoss && G.RegionBoss.active ? G.RegionBoss.music
+      : G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
     if (!coop || G.Coop.isHost || G.Coop.pvp) maybeLevelUp();
     if (G.Coop.isHost) checkAllDown(dt);
     const cap = G.Tiers.cap();
@@ -1013,8 +1035,9 @@ G.Game = (() => {
       ctx.fillRect(0, 0, w, h);
     }
     cv.classList.toggle('aim-manual', state === 'playing' && G.Settings.get('aim') === 'manual' && !(G.Touch && G.Touch.active));
-    if (!G.Judgment.cinematic && !(G.Evolve && G.Evolve.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
+    if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
     G.Judgment.drawOverlay(ctx, w, h);
+    if (G.RegionBoss) G.RegionBoss.drawOverlay(ctx, w, h);
     if (G.Evolve) G.Evolve.drawOverlay(ctx, w, h);
     if (G.RunAllies && state !== 'ui') {
       ctx.save();
@@ -1051,7 +1074,7 @@ G.Game = (() => {
     if (sub) sub.textContent = G.U.mmss(time);
     G.Spawner.tickBanner(dt);
     const b = Math.floor(time / 240);
-    if (b !== biome && !G.Rift.inArena && !G.Judgment.active) {
+    if (b !== biome && !G.Rift.inArena && !G.Judgment.active && !(G.RegionBoss && G.RegionBoss.active)) {
       biome = b;
       G.World.setBiome(b);
     }
@@ -1061,6 +1084,14 @@ G.Game = (() => {
       G.World.update(dt, G.Camera);
       G.FX.update(dt);
       G.Audio.music(G.Judgment.music);
+      return;
+    }
+    if (G.RegionBoss && G.RegionBoss.cinematic) {
+      G.RegionBoss.cineTick(dt);
+      if (pl) pl.anim.update(dt);
+      G.World.update(dt, G.Camera);
+      G.FX.update(dt);
+      G.Audio.music(G.RegionBoss.music);
       return;
     }
     if (pl) {
@@ -1077,8 +1108,10 @@ G.Game = (() => {
     G.Events.update(dt, pl ? [pl] : [], time);
     G.Rift.update(dt, pl, time);
     G.Judgment.update(dt, pl, time);
+    if (G.RegionBoss) G.RegionBoss.update(dt, pl, time);
     G.Weather.update(dt, time, pl);
-    G.Audio.music(G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+    G.Audio.music(G.RegionBoss && G.RegionBoss.active ? G.RegionBoss.music
+      : G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
   }
 
   function startWatch(cfg) {
@@ -1093,6 +1126,7 @@ G.Game = (() => {
     G.Spawner.reset();
     G.Rift.reset();
     G.Judgment.reset();
+    if (G.RegionBoss) G.RegionBoss.reset();
     G.Events.reset();
     G.Weather.reset();
     G.Path.clear();

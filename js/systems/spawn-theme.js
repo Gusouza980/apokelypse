@@ -99,6 +99,17 @@ G.SpawnTheme = (() => {
     return n >= 3;
   }
 
+  function runGen() {
+    return G.Regions && G.Regions.genOfRun ? G.Regions.genOfRun() : 0;
+  }
+
+  /** En run regional no sale “Fiesta de Kanto/Johto…”: el elenco ya es de esa gen. */
+  function allowed(th, t, pool) {
+    if (!th) return false;
+    if (runGen() > 0 && th.family === 'region') return false;
+    return viable(th, t, pool);
+  }
+
   function roll(t, avoidId) {
     build();
     if (forceId) {
@@ -107,15 +118,17 @@ G.SpawnTheme = (() => {
       if (forced) return forced;
     }
     const pool = poolAt(t);
+    const gen = runGen();
+    const fams = gen > 0 ? FAMILIES.filter(f => f !== 'region') : FAMILIES;
     const ok = new Map();
     const isOk = th => {
       if (ok.has(th.id)) return ok.get(th.id);
-      const v = viable(th, t, pool);
+      const v = allowed(th, t, pool);
       ok.set(th.id, v);
       return v;
     };
     for (let i = 0; i < 8; i++) {
-      const fam = G.U.pick(FAMILIES);
+      const fam = G.U.pick(fams);
       const vars = catalog.filter(th => th.family === fam && th.id !== avoidId && isOk(th));
       if (vars.length) return G.U.pick(vars);
     }
@@ -262,7 +275,7 @@ G.SpawnTheme = (() => {
     let b = roll(t, a && a.id);
     if (b && a && b.id === a.id) b = roll(t, a.id);
     if (!b || (a && b.id === a.id)) {
-      const rest = (catalog || []).filter(th => th.id !== (a && a.id) && th.id !== lastId && viable(th, t));
+      const rest = (catalog || []).filter(th => th.id !== (a && a.id) && th.id !== lastId && allowed(th, t));
       if (rest.length) b = G.U.pick(rest);
     }
     return [a, b || a];
@@ -272,6 +285,7 @@ G.SpawnTheme = (() => {
     if (!shouldOffer()) return false;
     if (G.Rift && (G.Rift.inArena || G.Rift.exclusive)) return false;
     if (G.Judgment && G.Judgment.active) return false;
+    if (G.RegionBoss && G.RegionBoss.active) return false;
     offerT = t || 0;
     if (!authority()) {
       if (G.Game && G.Game.setTide) G.Game.setTide(true);

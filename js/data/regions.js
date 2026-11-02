@@ -1,0 +1,49 @@
+/* ============ regions.js — región de la run (Kanto, Johto, …) ============
+ * Fácil, Normal y Difícil se juegan en una región. Endless no usa región
+ * (gen 0). Kanto siempre está abierta; Johto se desbloquea al ganar Kanto
+ * (`save.regionUnlock`). Hoenn+ siguen cerradas.
+ */
+G.Regions = (() => {
+  const LIST = [
+    { gen: 1, name: 'Kanto',   boss: 150, bossName: 'Mewtwo',  open: true },
+    { gen: 2, name: 'Johto',   boss: 249, bossName: 'Lugia',   open: false },
+    { gen: 3, name: 'Hoenn',   boss: 0,   bossName: '',        open: false },
+    { gen: 4, name: 'Sinnoh',  boss: 0,   bossName: '',        open: false },
+    { gen: 5, name: 'Teselia', boss: 0,   bossName: '',        open: false },
+    { gen: 6, name: 'Kalos',   boss: 0,   bossName: '',        open: false },
+    { gen: 7, name: 'Alola',   boss: 0,   bossName: '',        open: false },
+    { gen: 8, name: 'Galar',   boss: 0,   bossName: '',        open: false },
+    { gen: 9, name: 'Paldea',  boss: 0,   bossName: '',        open: false }
+  ];
+  const BY = Object.fromEntries(LIST.map(r => [r.gen, r]));
+
+  let picked = 1;
+
+  function isOpen(gen) {
+    gen = gen | 0;
+    if (gen === 1) return true;
+    if (gen === 2) return ((G.DB && G.DB.save && G.DB.save.regionUnlock) | 0) >= 2;
+    const r = BY[gen];
+    return !!(r && r.open);
+  }
+  function pick(gen) {
+    gen = gen | 0;
+    picked = isOpen(gen) ? gen : 1;
+    return picked;
+  }
+  function of(gen) { return BY[gen | 0] || LIST[0]; }
+  function current() {
+    const run = G.Tiers && G.Tiers.run;
+    const g = run && run.region ? run.region : picked;
+    return of(g);
+  }
+  function genOfRun() {
+    const run = G.Tiers && G.Tiers.run;
+    return (run && run.region) | 0;
+  }
+
+  return {
+    LIST, BY, isOpen, pick, of, current, genOfRun,
+    get picked() { return picked; }
+  };
+})();

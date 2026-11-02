@@ -261,18 +261,21 @@
           <header class="shell-page-head row between">
             <div>
               <h2>Dificultad</h2>
-              <p class="sub shell-page-desc">Gana una para desbloquear la siguiente. El ranking es distinto en cada una.</p>
+              <p class="sub shell-page-desc">Kanto está abierta. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.</p>
             </div>
             <button type="button" class="btn small ghost" id="diff-back">Volver</button>
           </header>
           <div class="diff2-split">
             <div class="shell-pane diff-pane-pick">
+              <div class="shell-pane-label">Región</div>
+              <div id="diff-regions" class="diff-cards region-cards"></div>
               <div class="shell-pane-label">Modo</div>
               <div id="diff-cards" class="diff-cards shell-diff-cards"></div>
             </div>
             <div class="shell-pane diff-pane-detail">
               <div id="diff-detail" class="diff-detail"></div>
               <div id="diff-hyper" class="diff-hyper hidden"></div>
+              <div id="diff-sprint" class="diff-hyper hidden"></div>
               <div id="diff-heat" class="diff-heat hidden">
                 <h3>Affixes</h3>
                 <p class="sub">Cada punto hace la run más dura y sube las recompensas.</p>
@@ -443,7 +446,7 @@
       <section id="scr-rank" class="scr shell-view hidden">
         <div class="shell-page rank-page">
           <header class="shell-page-head row between">
-            <h2>Ranking <span class="sub rank-head-sub">· tiempo aguantado</span></h2>
+            <h2>Ranking <span class="sub rank-head-sub" id="rk-rule">· tiempo aguantado</span></h2>
             <span class="row" style="gap:6px">
               <button type="button" id="rk-mod" class="btn small ghost hidden">Moderación</button>
               <button type="button" class="btn small ghost" data-back>Volver</button>
@@ -452,6 +455,7 @@
           <div class="rank-toolbar">
             <div class="gen-tabs" id="rk-mode"></div>
             <div class="filters" id="rk-diff"></div>
+            <div class="filters" id="rk-region"></div>
             <div class="filters" id="rk-period"></div>
             <div class="row rk-tools">
               <div class="filters" id="rk-scope" style="margin:0"></div>
@@ -871,6 +875,7 @@
 <script defer src="js/data/upgrades.js"></script>
 <script defer src="js/data/trainer.js"></script>
 <script defer src="js/data/tiers.js"></script>
+<script defer src="js/data/regions.js"></script>
 <script defer src="js/data/ivs.js"></script>
 <script defer src="js/data/traits.js"></script>
 <script defer src="js/data/mastery.js"></script>
@@ -905,6 +910,7 @@
 <script defer src="js/systems/interact.js"></script>
 <script defer src="js/systems/rift.js"></script>
 <script defer src="js/systems/judgment.js"></script>
+<script defer src="js/systems/region-boss.js"></script>
 <script defer src="js/systems/events.js"></script>
 <script defer src="js/systems/weather.js"></script>
 <script defer src="js/systems/pathing.js"></script>

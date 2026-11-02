@@ -28,6 +28,12 @@ G.RunChrome = (() => {
     const winAt = G.Tiers && G.Tiers.winArena();
     if (winAt && G.Judgment && G.Judgment.active && !G.Judgment.cinematic)
       return G.U.mmss(st.time) + ' · ' + G.U.mmss(G.Judgment.arenaT) + ' / ' + G.U.mmss(winAt);
+    const finale = G.Tiers && G.Tiers.finaleAt && G.Tiers.finaleAt();
+    if (finale && G.RegionBoss && G.RegionBoss.active && !G.RegionBoss.cinematic)
+      return (G.RegionBoss.bossName || 'MEWTWO').toUpperCase() + ' · ' + G.U.mmss(G.RegionBoss.arenaT);
+    if (finale) return G.U.mmss(st.time) + ' / ' + G.U.mmss(finale);
+    if (G.Tiers && G.Tiers.sprint && G.Tiers.sprint() && G.Tiers.hasJudgment() && G.Judgment && !G.Judgment.active)
+      return G.U.mmss(st.time) + ' / ' + G.U.mmss(G.Tiers.SPRINT_AT || 60);
     const cap = G.Tiers && G.Tiers.cap();
     return cap ? G.U.mmss(st.time) + ' / ' + G.U.mmss(cap) : G.U.mmss(st.time);
   }
@@ -75,8 +81,12 @@ G.RunChrome = (() => {
     if (metaEl) metaEl.textContent = metaLine(pl);
 
     if (hyperEl) {
-      const on = G.Tiers && G.Tiers.hyper && G.Tiers.hyper();
-      hyperEl.classList.toggle('hidden', !on);
+      const hyper = G.Tiers && G.Tiers.hyper && G.Tiers.hyper();
+      const sprint = G.Tiers && G.Tiers.sprint && G.Tiers.sprint();
+      hyperEl.classList.toggle('hidden', !hyper && !sprint);
+      if (hyper && sprint) hyperEl.textContent = 'HYPER · SPRINT · ';
+      else if (sprint) hyperEl.textContent = 'SPRINT · ';
+      else hyperEl.textContent = 'HYPER · ';
     }
 
     const wx = G.Weather && G.Weather.current;
@@ -100,6 +110,18 @@ G.RunChrome = (() => {
         bossWrap.classList.remove('hidden');
         if (bossFill) bossFill.style.width = (G.U.clamp(boss.hp / boss.maxHp, 0, 1) * 100).toFixed(1) + '%';
         if (bossName) bossName.textContent = boss.name.toUpperCase();
+        const bar = bossWrap.querySelector('.run-boss-bar');
+        if (bar) {
+          bar.querySelectorAll('.run-boss-mark').forEach(m => m.remove());
+          if (boss.finale) {
+            [70, 35].forEach(p => {
+              const m = document.createElement('span');
+              m.className = 'run-boss-mark';
+              m.style.left = p + '%';
+              bar.appendChild(m);
+            });
+          }
+        }
       }
     }
   }

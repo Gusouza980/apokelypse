@@ -28,10 +28,28 @@ G.DiffUI = (() => {
     return `<li${cls ? ` class="${cls}"` : ''}>${t}</li>`;
   }
 
+  function fillRegions(box, onPick) {
+    if (!box || !G.Regions) return;
+    box.innerHTML = '';
+    box.classList.toggle('dim', G.Tiers.picked === 3);
+    const sel = G.Regions.picked;
+    for (const r of G.Regions.LIST) {
+      const locked = !G.Regions.isOpen(r.gen);
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'diff-card' + (r.gen === sel ? ' on' : '') + (locked ? ' locked' : '');
+      el.disabled = locked;
+      el.innerHTML = `<b>${r.name}</b><small>${locked ? G.Icons.html('lock', 14) + ' ' + (G.T ? G.T('Pronto') : 'Pronto') : (r.bossName || '')}</small>`;
+      el.onclick = () => { G.Regions.pick(r.gen); if (onPick) onPick(); };
+      box.appendChild(el);
+    }
+  }
+
   function render() {
     const box = $('diff-cards');
     box.innerHTML = '';
     const sel = G.Tiers.picked;
+    fillRegions($('diff-regions'), render);
     for (const d of G.Tiers.LIST) {
       const locked = !G.Tiers.isOpen(d.id);
       const el = document.createElement('button');
@@ -47,6 +65,7 @@ G.DiffUI = (() => {
     $('diff-detail').innerHTML = d
       ? `<p>${d.blurb}</p><ul>${d.perks.map(perkLi).join('')}</ul>` : '';
     fillHyper($('diff-hyper'));
+    fillSprint($('diff-sprint'));
     const heat = $('diff-heat');
     heat.classList.toggle('hidden', sel !== 3);
     if (sel === 3) fillHeat($('diff-heat-list'), $('diff-reward'));
@@ -62,6 +81,17 @@ G.DiffUI = (() => {
     el.innerHTML = `<div class="set-row"><div class="grow"><b translate="no">Hyper</b><small>El reloj va al doble. Salen más Pokémon y el tope es mayor. No cuenta para el ranking.</small></div>
       <button type="button" class="btn small switch ${on ? 'gold' : ''}">${on ? 'Sí' : 'No'}</button></div>`;
     el.querySelector('button').onclick = () => { G.Tiers.setHyper(!G.Tiers.wantHyper); fillHyper(el); };
+  }
+
+  function fillSprint(el) {
+    if (!el) return;
+    const ok = !!(G.Tiers.isDev && G.Tiers.isDev());
+    el.classList.toggle('hidden', !ok);
+    if (!ok) { G.Tiers.setSprint(false); el.innerHTML = ''; return; }
+    const on = G.Tiers.wantSprint;
+    el.innerHTML = `<div class="set-row"><div class="grow"><b translate="no">Sprint</b><small>El jefe sale al minuto 1. Sólo para pruebas. No cuenta para el ranking.</small></div>
+      <button type="button" class="btn small switch ${on ? 'gold' : ''}">${on ? 'Sí' : 'No'}</button></div>`;
+    el.querySelector('button').onclick = () => { G.Tiers.setSprint(!G.Tiers.wantSprint); fillSprint(el); };
   }
 
   function fillHeat(list, rewardEl, onChange) {
@@ -104,6 +134,9 @@ G.DiffUI = (() => {
     }
     const wrap = document.createElement('div');
     wrap.innerHTML = '<h3>Dificultad</h3>';
+    const regions = document.createElement('div');
+    regions.className = 'diff-cards region-cards lobby';
+    wrap.appendChild(regions);
     const cards = document.createElement('div');
     cards.className = 'diff-cards lobby';
     wrap.appendChild(cards);
@@ -117,6 +150,7 @@ G.DiffUI = (() => {
     el.appendChild(wrap);
 
     const paint = () => {
+      fillRegions(regions, paint);
       cards.innerHTML = '';
       for (const d of G.Tiers.LIST) {
         const locked = !G.Tiers.isOpen(d.id);

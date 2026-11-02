@@ -171,8 +171,14 @@
         if (a >= d) { G.FX.dmgText(this.x, this.y - this.bodyH - 4, d, '#9fd8ff'); this.flash = 0.05; return; }
         amount = d - a;
       }
-      this.hp -= Math.max(1, Math.round(amount));
+      if (this.finale && G.RegionBoss && G.RegionBoss.clampHit) {
+        amount = G.RegionBoss.clampHit(this, amount);
+        this.hp -= Math.max(0, Math.round(amount));
+      } else {
+        this.hp -= Math.max(1, Math.round(amount));
+      }
       G.Judgment.noteDmg(amount, this);
+      if (G.RegionBoss) G.RegionBoss.noteDmg(amount, this);
       this.showHurt(d, color, dirX, dirY, eff);
       if (knock > 0 && !this.boss) {
         const [nx, ny] = G.U.norm(dirX, dirY);
@@ -196,6 +202,7 @@
 
     /** Aturdido: se queda quieto y no ataca `dur` s. */
     applyStun(dur) {
+      if (this.finale) dur = Math.min(dur, 0.15);
       if (this.remote) { G.Coop.status(this, 't', dur); return; }
       this.stunT = Math.max(this.stunT || 0, dur);
     }
@@ -219,6 +226,7 @@
       this.dead = true;
       this.fade = 0.9;
       this.anim.play('Faint', { hold: true });
+      if (this.finale && G.RegionBoss && G.RegionBoss.onDead) G.RegionBoss.onDead(this);
       const col = this.boss ? '#ffd95e' : '#ffffff';
       const cy = this.y - this.bodyH * 0.5;
       G.FX.burst(this.x, cy, col, this.boss ? 34 : 9, this.boss ? 260 : 120);
@@ -231,7 +239,7 @@
         return;
       }
       // (Los legendarios de la Sentencia de Arceus sólo dan experiencia.)
-      if (this.boss && !this.judge) {
+      if (this.boss && !this.judge && !this.finale) {
         G.Camera.kick(0.9);
         for (let i = 0; i < 10; i++) G.Pickups.drop('coin', this.x + G.U.rand(-40, 40), this.y + G.U.rand(-30, 30), 5);
         // Los jefes siempre sueltan un objeto equipable.
@@ -436,6 +444,11 @@
       let animBase = 'Walk';
 
       if (this.boss) {
+        // Mewtwo (finale) mueve y anima en drive(); no devuelve [vx, vy].
+        if (this.finale && G.RegionBoss && G.RegionBoss.drive) {
+          G.RegionBoss.drive(this, dt, pl);
+          return;
+        }
         [vx, vy, animBase] = this.bossMove(dt, pl, dist, dx, dy, spd);
       } else if (this.behavior === 'charger') {
         this.pt -= dt;
@@ -519,6 +532,10 @@
     }
 
     bossMove(dt, pl, dist, dx, dy, spd) {
+      if (this.finale && G.RegionBoss && G.RegionBoss.drive) {
+        G.RegionBoss.drive(this, dt, pl);
+        return [0, 0, 'Walk'];
+      }
       if (!this.ai) this.bossInit();
       const ai = this.ai;
       if (!ai.fury && this.hp < this.maxHp * 0.5) this.enrage();
@@ -916,6 +933,8 @@
       if (o.shiny) e.makeShiny();
       e.maxHp = o.hp; e.hp = o.hp;
       if (o.champ) e.makeChamp(o.champ, true);
+      if (o.finale || (o.boss && o.dex === 150 && G.RegionBoss && G.RegionBoss.active)) e.finale = true;
+      if (o.summon) e.summon = true;
       e.net = { x: o.x, y: o.y, vx: 0, vy: 0, age: 0, dir: 0, anim: 0, st: 0 };
       list.push(e);
       byId.set(e.id, e);
@@ -1099,7 +1118,7 @@
           if (G.Coop.isHost) G.Coop.enemyGone(e, false);
           continue;
         }
-        if (e.boss || e.shiny || G.Rift.inArena) continue;
+        if (e.boss || e.shiny || G.Rift.inArena || (G.RegionBoss && G.RegionBoss.active)) continue;
         // Rezagados: los que se quedan atrás mientras corres y llevan un rato
         // FUERA DE LA VISTA (de todos) vuelven a salir por delante de ti. Así
         // no se puede huir sin más, y nunca desaparece uno que estés viendo.

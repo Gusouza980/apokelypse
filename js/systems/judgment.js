@@ -30,7 +30,11 @@
  */
 G.Judgment = (() => {
   const AT0 = 30 * 60;
-  function at() { return G.Tiers && !G.Tiers.hasJudgment() ? Infinity : AT0; }
+  function at() {
+    if (G.Tiers && !G.Tiers.hasJudgment()) return Infinity;
+    if (G.Tiers && G.Tiers.sprint && G.Tiers.sprint()) return G.Tiers.SPRINT_AT || 60;
+    return AT0;
+  }
   function bossEvery() {
     const n = G.Tiers ? G.Tiers.heatLv('juicio') : 0;
     return Math.max(2.5, BOSS_EVERY / (1 + 0.15 * n));

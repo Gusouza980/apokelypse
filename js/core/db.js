@@ -110,6 +110,7 @@ G.DB = (() => {
       profile: { favs: [], title: '' },   // perfil público: 3 favoritos y título
       watchOk: true,          // los amigos pueden ver tus partidas solo
       diff: 0,                // índice de dificultad más alto desbloqueado (0 = Fácil)
+      regionUnlock: 1,        // mayor generación abierta (1 = Kanto; 2 = Johto)
       endless30: false,       // llegó a la Sentencia al menos una vez en Endless (desbloquea Hyper)
       shotsRefund: false,     // Ráfaga recortada: se devolvieron los niveles viejos
       tupgRefund: false,      // Entrenador más caro: se devolvieron y se vaciaron las perks
@@ -136,6 +137,7 @@ G.DB = (() => {
     s.tickets = Object.assign({ t1: 0, t10: 0 }, s.tickets);
     if (s.watchOk == null) s.watchOk = true;
     if (s.diff == null) s.diff = 0;
+    if (s.regionUnlock == null) s.regionUnlock = 1;
     if (!s.heat || typeof s.heat !== 'object') s.heat = {};
     if (!s.legWipe) wipeLegendaries(s);
     refundShots(s);

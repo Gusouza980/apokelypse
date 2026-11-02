@@ -148,5 +148,91 @@ G.MUSIC.judgment = {
   drums: { kick: 'X..xX..xX..xX.xx', snare: '....X.......X..X', hat: 'x.x.x.x.x.x.x.x.' }
 };
 
+/* ---------------- Jefe de Kanto: Mewtwo ---------------- */
+G.MUSIC.mewtwo = {
+  bpm: 132,
+  chords: ['Am', 'F', 'Dm', 'E', 'Am', 'F', 'Dm', 'E',
+           'Am', 'F', 'Dm', 'E', 'Am', 'F', 'Dm', 'E'],
+  melody: [{ inst: 'lead', vel: 1, bars: [
+    'A5:4 C6:4 E6:6 D6:2', 'C6:4 A5:4 F5:8',
+    'D6:4 F6:4 A6:4 G6:2 F6:2', 'E6:8 G#6:4 B6:4',
+    'A6:6 G6:2 E6:4 C6:4', 'F6:4 D6:4 A5:4 C6:4',
+    'E6:4 C6:2 A5:2 E6:4 A6:4', 'G#6:12 -:4',
+    'A5:2 A5:2 C6:4 A5:4 F5:4', 'G5:2 G5:2 B5:4 G5:4 E5:4',
+    'A5:4 E6:4 A6:4 G6:2 E6:2', 'E6:12 -:4',
+    'F6:4 A6:4 C7:4 B6:2 A6:2', 'B6:4 G#6:4 E6:4 B6:4',
+    'C7:4 B6:2 A6:2 E6:4 C6:4', 'B5:4 E6:4 G#6:4 B6:4'] }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 1, pattern: 'R.RRR.RRF.FFO.OF' },
+    { inst: 'bell', octave: 4, vel: 0.55, pattern: '0.......2.......' },
+    { inst: 'pad', octave: 3, vel: 0.7, pattern: 'C---------------' }
+  ],
+  drums: { kick: 'X.x.X.x.X.x.X.xx', snare: '....X.......X..X', hat: 'x.x.x.x.x.x.x.x.' }
+};
+
+G.MUSIC.mewtwoRage = {
+  bpm: 156,
+  chords: ['Am', 'F', 'Dm', 'E', 'Am', 'F', 'Dm', 'E',
+           'Am', 'F', 'Dm', 'E', 'Am', 'F', 'Dm', 'E'],
+  melody: [{ inst: 'lead', vel: 1, bars: [
+    'A5:2 C6:2 E6:4 A6:4 E6:4', 'F6:4 D6:2 A5:2 F6:4 E6:2 D6:2',
+    'E6:2 G#6:2 B6:4 E7:4 B6:4', 'A6:8 C7:4 E7:4',
+    'A6:4 E6:2 C6:2 A5:4 C6:4', 'F6:2 E6:2 C6:4 A5:4 F5:4',
+    'E6:4 C6:2 A5:2 E6:4 A6:4', 'G#6:8 B6:4 E7:4',
+    'A6:2 A6:2 C7:4 A6:4 E6:4', 'G6:2 G6:2 B6:4 G6:4 D6:4',
+    'E6:4 A6:4 C7:4 B6:2 A6:2', 'A6:12 -:4',
+    'F6:4 A6:4 D7:4 C7:2 A6:2', 'B6:4 G#6:4 E6:4 B6:4',
+    'C7:4 A6:2 E6:2 C6:4 A5:4', 'B5:4 E6:4 G#6:4 B6:4'] }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 1, pattern: 'R.RRR.RRR.RRF.OF' },
+    { inst: 'bell', octave: 4, vel: 0.7, pattern: '0.2.0.2.0.2.0.2.' },
+    { inst: 'pad', octave: 3, vel: 0.75, pattern: 'C-------C-------' }
+  ],
+  drums: { kick: 'X.x.X.x.X.x.X.xx', snare: '....X...X...X..X', hat: 'xoxoxoxoxoxoxoxo' }
+};
+
+/* ---------------- Jefe de Johto: Lugia ---------------- */
+G.MUSIC.lugia = {
+  bpm: 128,
+  chords: ['Am', 'C', 'Em', 'G', 'Am', 'C', 'Em', 'G',
+           'Am', 'C', 'Em', 'G', 'Am', 'C', 'Em', 'G'],
+  melody: [{ inst: 'lead', vel: 1, bars: [
+    'A5:4 C6:4 E6:6 D6:2', 'C6:4 A5:4 G5:8',
+    'E6:4 G6:4 B6:4 A6:2 G6:2', 'G6:8 B6:4 D6:4',
+    'A6:6 G6:2 E6:4 C6:4', 'G6:4 E6:4 C6:4 E6:4',
+    'E6:4 C6:2 A5:2 E6:4 A6:4', 'G6:12 -:4',
+    'A5:2 A5:2 C6:4 A5:4 E5:4', 'G5:2 G5:2 B5:4 G5:4 D5:4',
+    'A5:4 E6:4 A6:4 G6:2 E6:2', 'E6:12 -:4',
+    'G6:4 B6:4 D7:4 C7:2 B6:2', 'C7:4 A6:4 E6:4 G6:4',
+    'C7:4 B6:2 A6:2 E6:4 C6:4', 'B5:4 E6:4 G6:4 B6:4'] }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 1, pattern: 'R.RRR.RRF.FFO.OF' },
+    { inst: 'bell', octave: 4, vel: 0.55, pattern: '0.......2.......' },
+    { inst: 'pad', octave: 3, vel: 0.7, pattern: 'C---------------' }
+  ],
+  drums: { kick: 'X.x.X.x.X.x.X.xx', snare: '....X.......X..X', hat: 'x.x.x.x.x.x.x.x.' }
+};
+
+G.MUSIC.lugiaRage = {
+  bpm: 152,
+  chords: ['Am', 'C', 'Em', 'G', 'Am', 'C', 'Em', 'G',
+           'Am', 'C', 'Em', 'G', 'Am', 'C', 'Em', 'G'],
+  melody: [{ inst: 'lead', vel: 1, bars: [
+    'A5:2 C6:2 E6:4 A6:4 E6:4', 'G6:4 E6:2 C6:2 G6:4 E6:2 D6:2',
+    'E6:2 G6:2 B6:4 E7:4 B6:4', 'A6:8 C7:4 E7:4',
+    'A6:4 E6:2 C6:2 A5:4 C6:4', 'G6:2 E6:2 C6:4 A5:4 G5:4',
+    'E6:4 C6:2 A5:2 E6:4 A6:4', 'G6:8 B6:4 E7:4',
+    'A6:2 A6:2 C7:4 A6:4 E6:4', 'G6:2 G6:2 B6:4 G6:4 D6:4',
+    'E6:4 A6:4 C7:4 B6:2 A6:2', 'A6:12 -:4',
+    'G6:4 B6:4 D7:4 C7:2 A6:2', 'C7:4 A6:4 E6:4 G6:4',
+    'C7:4 A6:2 E6:2 C6:4 A5:4', 'B5:4 E6:4 G6:4 B6:4'] }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 1, pattern: 'R.RRR.RRR.RRF.OF' },
+    { inst: 'bell', octave: 4, vel: 0.7, pattern: '0.2.0.2.0.2.0.2.' },
+    { inst: 'pad', octave: 3, vel: 0.75, pattern: 'C-------C-------' }
+  ],
+  drums: { kick: 'X.x.X.x.X.x.X.xx', snare: '....X...X...X..X', hat: 'xoxoxoxoxoxoxoxo' }
+};
+
 /** Tema de cada bioma durante la run. */
 G.BIOME_MUSIC = ['forest', 'cave', 'volcano'];

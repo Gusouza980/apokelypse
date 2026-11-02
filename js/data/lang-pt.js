@@ -716,13 +716,23 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Tu colección': 'Sua coleção',
   'Dificultad': 'Dificuldade',
   'Gana una para desbloquear la siguiente. El ranking es distinto en cada una.': 'Vença uma para desbloquear a seguinte. O ranking é diferente em cada uma.',
+  'Kanto está abierta. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto está aberta. Fácil, Normal e Difícil duram 15 minutos e terminam contra o chefe. O Endless não usa região.',
+  'Región': 'Região',
+  'Pronto': 'Em breve',
+  'Endless no usa región.': 'O Endless não usa região.',
   'Fácil': 'Fácil',
   'Normal': 'Normal',
   'Difícil': 'Difícil',
   'Sin límite': 'Sem limite',
   'Para aprender. 15 minutos. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets.': 'Para aprender. 15 minutos. Mais velocidade, mais dano e mais experiência; inimigos mais lentos e com um só disparo; menos tickets.',
+  '15 minutos de Pokémon de Kanto y después Mewtwo. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets. El jefe pega menos y avisa antes.': '15 minutos de Pokémon de Kanto e depois o Mewtwo. Mais velocidade, mais dano e mais experiência; inimigos mais lentos e com um só disparo; menos tickets. O chefe bate menos e avisa antes.',
+  '15 minutos de Pokémon de esta región y después el jefe. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets. El jefe pega menos y avisa antes.': '15 minutos de Pokémon desta região e depois o chefe. Mais velocidade, mais dano e mais experiência; inimigos mais lentos e com um só disparo; menos tickets. O chefe bate menos e avisa antes.',
   'La run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.': 'A run de sempre, até o minuto 30. Sem bônus nem penalidades.',
+  '15 minutos de Pokémon de Kanto y después Mewtwo. Sin bonificaciones ni penalizaciones.': '15 minutos de Pokémon de Kanto e depois o Mewtwo. Sem bónus nem penalizações.',
+  '15 minutos de Pokémon de esta región y después el jefe. Sin bonificaciones ni penalizaciones.': '15 minutos de Pokémon desta região e depois o chefe. Sem bônus nem penalizações.',
   'Aguanta 15 minutos ante Arceus (minuto 30). Si ganas, te quedas a Arceus.': 'Aguente 15 minutos contra Arceus (minuto 30). Se vencer, você fica com Arceus.',
+  '15 minutos de Pokémon de Kanto y después Mewtwo en su peor forma. Más apoyos enemigos. Si ganas, puedes quedarte a Mewtwo. +60% tickets y un ticket ×10.': '15 minutos de Pokémon de Kanto e depois o Mewtwo na pior forma. Mais Pokémon de apoio. Se ganhares, podes ficar com o Mewtwo. +60% de tickets e um ticket ×10.',
+  '15 minutos de Pokémon de esta región y después el jefe en su peor forma. Más apoyos enemigos. Si ganas, puedes quedarte al jefe. +60% tickets y un ticket ×10.': '15 minutos de Pokémon desta região e depois o chefe na pior forma. Mais Pokémon de apoio. Se você vencer, pode ficar com o chefe. +60% de tickets e um ticket ×10.',
   'Sin límite. La Sentencia sigue al minuto 30. Los affixes suben la dificultad y las recompensas.': 'Sem limite. O Julgamento continua no minuto 30. Os affixes sobem a dificuldade e as recompensas.',
   '+20% movimiento': '+20% movimento',
   '+15% daño': '+15% dano',
@@ -734,9 +744,15 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '+60% tickets': '+60% tickets',
   'Sin bonificaciones': 'Sem bônus',
   'Hasta 30:00': 'Até 30:00',
+  '15:00 y luego Mewtwo': '15:00 e depois o Mewtwo',
+  '15:00 y luego el jefe': '15:00 e depois o chefe',
+  'Hasta 15:00, luego el jefe': 'Até 15:00, depois o chefe',
   'Más curanderos, escudos e invocadores': 'Mais curandeiros, escudos e invocadores',
   'Sentencia al minuto 30': 'Julgamento no minuto 30',
   'Victoria a los 15 min de arena': 'Vitória aos 15 min de arena',
+  'Jefe final: Mewtwo': 'Chefe final: Mewtwo',
+  'Jefe final de la región': 'Chefe final da região',
+  'Victoria al derrotarlo': 'Vitória ao derrotá-lo',
   'Sin límite de tiempo': 'Sem limite de tempo',
   'Affixes a tu gusto': 'Affixes à sua escolha',
   'Affixes': 'Affixes',
@@ -759,9 +775,21 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Empezar': 'Começar',
   'Gana la anterior para desbloquearla': 'Vença a anterior para desbloqueá-la',
   'El reloj va al doble. Salen más Pokémon y el tope es mayor. No cuenta para el ranking.': 'O relógio corre duas vezes mais rápido. Saem mais Pokémon e o limite é maior. Não conta para o ranking.',
+  'El jefe sale al minuto 1. Sólo para pruebas. No cuenta para el ranking.': 'O chefe sai no minuto 1. Só para testes. Não conta para o ranking.',
   'El anfitrión elige la dificultad al empezar.': 'O anfitrião escolhe a dificuldade ao começar.',
   '¡Has ganado!': 'Você venceu!',
   '¡Victoria!': 'Vitória!',
+  'Mewtwo ha despertado': 'Mewtwo despertou',
+  '{x} ha despertado': '{x} despertou',
+  'Cueva Desconocida': 'Caverna Desconhecida',
+  'Islas Remolino': 'Ilhas Remoinho',
+  'Mewtwo concentra su poder': 'Mewtwo concentra o poder',
+  '{x} concentra su poder': '{x} concentra o poder',
+  'Mewtwo pierde el control': 'Mewtwo perde o controle',
+  '{x} pierde el control': '{x} perde o controle',
+  'Ante {x}': 'Contra {x}',
+  '¡Has conseguido a {x}!': 'Você conseguiu {x}!',
+  'Espacio para saltar': 'Espaço para pular',
   '¡Has conseguido a Arceus!': 'Você conseguiu Arceus!',
   '{x} desbloqueado.': '{x} desbloqueado.',
   'Normal desbloqueado.': 'Normal desbloqueado.',
@@ -2259,5 +2287,56 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Las cartas de mejora de nivel muestran qué ataques tuyos van a cambiar.':
     'As cartas de melhoria de nível mostram quais ataques seus vão mudar.',
   'Las cartas de mejora muestran qué ataques tuyos cambian. Andanada sólo sale si ya disparas y se puede coger 2 veces.':
-    'As cartas de melhoria mostram quais ataques seus mudam. Salva só aparece se você já atira e dá para pegar 2 vezes.'
+    'As cartas de melhoria mostram quais ataques seus mudam. Salva só aparece se você já atira e dá para pegar 2 vezes.',
+
+  'Kanto ya se puede jugar: Fácil, Normal y Difícil duran 15 minutos con Pokémon de esa región y terminan contra Mewtwo.':
+    'Kanto já pode ser jogada: Fácil, Normal e Difícil duram 15 minutos com Pokémon dessa região e terminam contra o Mewtwo.',
+  'Mewtwo cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Abra.':
+    'O Mewtwo muda de comportamento aos 70% e aos 35% de vida: mais rápido, outros ataques e, no Normal e no Difícil, clones de Abra.',
+  'El ranking de cada región y dificultad cuenta sólo las victorias: gana el menor tiempo y, si empatan, quien derrotó a más Pokémon. Endless no cambia.':
+    'O ranking de cada região e dificuldade conta só as vitórias: vence o menor tempo e, no empate, quem derrotou mais Pokémon. O Endless não muda.',
+  'La primera victoria en Difícil de Kanto entrega a Mewtwo. Arceus ya no se garantiza al ganar Difícil.':
+    'A primeira vitória no Difícil de Kanto entrega o Mewtwo. O Arceus deixa de ser garantido ao vencer o Difícil.',
+  'Al saltar las cartas de nivel, la ficha de la derecha muestra qué hace cada vitamina.':
+    'Ao pular as cartas de nível, o painel da direita mostra o que cada vitamina faz.',
+  'Mewtwo ya no cae al instante al llegar (pasaba en Fácil, sobre todo en Hyper): hay que pasar las tres fases.':
+    'O Mewtwo já não cai na hora ao chegar (acontecia no Fácil, principalmente no Hyper): é preciso passar as três fases.',
+  'Al aparecer Mewtwo el juego se cerraba y guardaba la run: ya se puede pelear contra él.':
+    'Quando o Mewtwo aparecia o jogo fechava e salvava a run: agora dá para lutar contra ele.',
+
+  'Ganas una para desbloquear la siguiente. Fácil, Normal y Difícil tienen ranking por región (sólo victorias, menor tiempo). Endless sigue contando el mayor tiempo, sin región.':
+    'Você vence uma para desbloquear a seguinte. Fácil, Normal e Difícil têm ranking por região (só vitórias, menor tempo). O Endless continua contando o maior tempo, sem região.',
+  'Fácil: 15 minutos de Pokémon de Kanto y después Mewtwo. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido. Los enemigos van un 15 % más lentos, disparan un solo proyectil y salen un 40 % menos de apoyos. Salen un 30 % menos de tickets. El jefe pega menos y avisa antes.':
+    'Fácil: 15 minutos de Pokémon de Kanto e depois o Mewtwo. Você vai 20 % mais rápido, causa 15 % mais dano e sobe 25 % mais rápido. Os inimigos vão 15 % mais lentos, disparam um só projétil e saem 40 % menos apoios. Saem 30 % menos tickets. O chefe bate menos e avisa antes.',
+  'Normal: 15 minutos de Pokémon de Kanto y después Mewtwo. Sin bonificaciones ni penalizaciones.':
+    'Normal: 15 minutos de Pokémon de Kanto e depois o Mewtwo. Sem bónus nem penalizações.',
+  'Difícil: 15 minutos de Pokémon de Kanto y después Mewtwo en su peor forma. Si lo derrotas, ganas: puedes quedarte a Mewtwo, hay un 60 % más de tickets y un ticket ×10 extra. Salen más curanderos, escudos e invocadores.':
+    'Difícil: 15 minutos de Pokémon de Kanto e depois o Mewtwo na pior forma. Se o derrotar, você vence: pode ficar com o Mewtwo, há 60 % mais tickets e um ticket ×10 extra. Saem mais curandeiros, escudos e invocadores.',
+  'Endless: sin región y sin límite de tiempo. La Sentencia de Arceus sigue al minuto 30. Antes de empezar eliges affixes: cada punto pone la run más dura y sube un 8 % los tickets y un 6 % las Pokémonedas. A partir de 8 minutos en la arena el clima va rotando.':
+    'Endless: sem região e sem limite de tempo. O Julgamento de Arceus continua no minuto 30. Antes de começar você escolhe affixes: cada ponto deixa a run mais dura e sobe 8 % os tickets e 6 % as Pokémoedas. A partir de 8 minutos na arena o clima vai rotacionando.',
+  'Al minuto 30 en Endless Arceus te lleva a su arena. La run sigue después. Arceus quita un 40 % de vida al tocarte; cada pocos segundos salen legendarios. El tiempo en la arena cuenta en el ranking y en tu mejor marca.':
+    'No minuto 30 no Endless o Arceus te leva à arena dele. A run continua depois. O Arceus tira 40 % de vida ao te tocar; a cada poucos segundos saem lendários. O tempo na arena conta no ranking e na sua melhor marca.',
+
+  '· Más tiempo es mejor.': '· Maior tempo vence.',
+  'Más tiempo es mejor.': 'Maior tempo vence.',
+  '· Menos tiempo es mejor. Si empatan, gana quien derrotó a más Pokémon.':
+    '· Menor tempo vence. No empate, ganha quem derrotou mais Pokémon.',
+  'Menos tiempo es mejor. Si empatan, gana quien derrotó a más Pokémon.':
+    'Menor tempo vence. No empate, ganha quem derrotou mais Pokémon.',
+  'Ante Mewtwo': 'Contra Mewtwo',
+  '¡Has conseguido a Mewtwo!': 'Você conseguiu Mewtwo!',
+  'Kanto y Mewtwo': 'Kanto e Mewtwo',
+
+  'Johto ya se puede jugar al ganar Kanto: 15 minutos con Pokémon de esa región y terminan contra Lugia.':
+    'Johto já pode ser jogada ao vencer Kanto: 15 minutos com Pokémon dessa região e terminam contra o Lugia.',
+  'En una run de región (Kanto, Johto…) ya no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.':
+    'Numa run de região (Kanto, Johto…) já não sai a maré dessa mesma região: o elenco já é só dali. No Endless as marés de região continuam.',
+  'La primera victoria en Difícil de cada región entrega a su jefe (Lugia en Johto), aunque ya hayas conseguido a Mewtwo.':
+    'A primeira vitória no Difícil de cada região entrega o chefe dela (Lugia em Johto), mesmo se você já tiver o Mewtwo.',
+  'Johto se desbloquea al ganar Kanto: mismos 15 minutos y el jefe es Lugia. Las mareas de región (Fiesta de Kanto, Johto…) sólo salen en Endless.':
+    'Johto se desbloqueia ao vencer Kanto: mesmos 15 minutos e o chefe é Lugia. As marés de região (Festa de Kanto, Johto…) só saem no Endless.',
+  'En una run de región (Kanto, Johto…) no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.':
+    'Numa run de região (Kanto, Johto…) não sai a maré dessa mesma região: o elenco já é só dali. No Endless as marés de região continuam.',
+  'Mewtwo y Lugia tienen más vida mínima: 35 por cada segundo de la run (antes 3200 + 18 por segundo).':
+    'Mewtwo e Lugia têm mais vida mínima: 35 por cada segundo da run (antes 3200 + 18 por segundo).'
 });

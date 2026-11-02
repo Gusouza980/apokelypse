@@ -24,6 +24,22 @@ G.Rift = (() => {
   // Desde 2 min antes de la Sentencia de Arceus (minuto 30) ya no se abren.
   const CHECK = 30, CHANCE = 0.2, TTL = 45;
   const ARENA_R = 11, ARENA_TIME = 120, FROM = 75;
+
+  function riftCut() {
+    const finale = G.Tiers && G.Tiers.finaleAt ? G.Tiers.finaleAt() : 0;
+    if (finale > 0) return finale - 120;
+    return (G.Judgment && G.Judgment.AT ? G.Judgment.AT : 30 * 60) - 120;
+  }
+
+  function legendPool() {
+    let pool = G.DEX.filter(p => p.leg && G.SPRITE_META[p.dex]);
+    const gen = G.Regions && G.Regions.genOfRun ? G.Regions.genOfRun() : 0;
+    if (gen) {
+      const bossDex = (G.Regions.current() && G.Regions.current().boss) || 0;
+      pool = pool.filter(p => p.gen === gen && p.dex !== bossDex);
+    }
+    return pool;
+  }
   const LEG_CAPTURE = 0.10;
   let debugForceCapture = false;
   let legCine = null;
@@ -230,7 +246,7 @@ G.Rift = (() => {
       rift.ttl -= dt;
       if (rift.ttl <= 0) { rift = null; return; }
       if (!arena && !(G.Watch && G.Watch.viewing) && !pl.dead && !pl.eliminated && G.U.dist2(pl.x, pl.y, rift.x, rift.y - 10) < 30 * 30) enter();
-    } else if (!arena && authority() && time > FROM && time < G.Judgment.AT - 120) {
+    } else if (!arena && authority() && time > FROM && time < riftCut()) {
       checkT -= dt;
       if (checkT <= 0) {
         checkT = CHECK;
@@ -281,7 +297,8 @@ G.Rift = (() => {
   function start(forceType) {
     if (arena) return;
     forceType = forceType || nextType; nextType = null;
-    let pool = G.DEX.filter(p => p.leg && G.SPRITE_META[p.dex]);
+    let pool = legendPool();
+    if (!pool.length) return;
     if (forceType && pool.some(p => p.types.includes(forceType))) pool = pool.filter(p => p.types.includes(forceType));
     // Los legendarios que aún no has vencido salen 4 veces más (menos repetidos).
     const beaten = (G.DB.save && G.DB.save.legends) || {};
@@ -307,7 +324,8 @@ G.Rift = (() => {
   /** PvP: el primero entra solo; el mapa sigue para los demás. */
   function startExclusive(uid) {
     if (arena) return;
-    let pool = G.DEX.filter(p => p.leg && G.SPRITE_META[p.dex]);
+    let pool = legendPool();
+    if (!pool.length) return;
     const beaten = (G.DB.save && G.DB.save.legends) || {};
     const ws = pool.map(p => (beaten[p.dex] ? 1 : 4));
     let r = Math.random() * ws.reduce((a, b) => a + b, 0), mi = 0;

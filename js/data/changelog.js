@@ -6,6 +6,32 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-02', title: ['Kanto y Mewtwo', 'Kanto and Mewtwo'], new: [
+    ['Kanto ya se puede jugar: Fácil, Normal y Difícil duran 15 minutos con Pokémon de esa región y terminan contra Mewtwo.',
+     'Kanto is now playable: Easy, Normal and Hard last 15 minutes with Pokémon from that region and end against Mewtwo.'],
+    ['Mewtwo cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Abra.',
+     'Mewtwo changes behavior at 70% and 35% HP: faster, different attacks and, on Normal and Hard, Abra clones.'],
+    ['El ranking de cada región y dificultad cuenta sólo las victorias: gana el menor tiempo y, si empatan, quien derrotó a más Pokémon. Endless no cambia.',
+     'Each region and difficulty leaderboard counts wins only: lowest time wins and, on a tie, whoever defeated more Pokémon. Endless is unchanged.'],
+    ['La primera victoria en Difícil de Kanto entrega a Mewtwo. Arceus ya no se garantiza al ganar Difícil.',
+     'The first Hard win in Kanto awards Mewtwo. Arceus is no longer guaranteed for winning Hard.'],
+    ['Johto ya se puede jugar al ganar Kanto: 15 minutos con Pokémon de esa región y terminan contra Lugia.',
+     'Johto becomes playable after beating Kanto: 15 minutes with that region’s Pokémon and they end against Lugia.'],
+    ['La primera victoria en Difícil de cada región entrega a su jefe (Lugia en Johto), aunque ya hayas conseguido a Mewtwo.',
+     'The first Hard win in each region awards its boss (Lugia in Johto), even if you already have Mewtwo.']
+  ], chg: [
+    ['En una run de región (Kanto, Johto…) ya no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.',
+     'In a regional run (Kanto, Johto…) that region’s tide no longer appears: the cast is already only from there. In Endless, region tides still appear.'],
+    ['Mewtwo y Lugia tienen más vida mínima: 35 por cada segundo de la run (antes 3200 + 18 por segundo).',
+     'Mewtwo and Lugia have a higher HP floor: 35 per run second (was 3200 + 18 per second).']
+  ], fix: [
+    ['Al saltar las cartas de nivel, la ficha de la derecha muestra qué hace cada vitamina.',
+     'When you skip level-up cards, the right-hand panel shows what each vitamin does.'],
+    ['Mewtwo ya no cae al instante al llegar (pasaba en Fácil, sobre todo en Hyper): hay que pasar las tres fases.',
+     'Mewtwo no longer drops the moment you arrive (it happened on Easy, especially Hyper): you have to go through the three phases.'],
+    ['Al aparecer Mewtwo el juego se cerraba y guardaba la run: ya se puede pelear contra él.',
+     'When Mewtwo appeared the game closed and saved the run: you can now fight him.']
+  ] },
   { d: '2026-10-27', title: ['HUD da run e pausa', 'Run HUD and pause'], chg: [
     ['Lanzallamas ya no dispara proyectiles: mantiene un chorro grande de llamas un instante que quema en la mira.',
      'Flamethrower no longer fires projectiles: it holds a large flame jet for a moment that burns along your aim.'],

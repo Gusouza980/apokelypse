@@ -112,9 +112,17 @@ G.Enemies = (() => {
     return d;
   }
 
+  function runGen() { return (G.Regions && G.Regions.genOfRun && G.Regions.genOfRun()) || 0; }
+  function inGen(p, gen) { return !gen || p.gen === gen; }
+
   /** Todos los candidatos de un tramo (sin legendarios ni míticos). */
   function candidates(tier) {
-    return G.DEX.filter(p => p.rarity < 5 && p.bst >= tier.bst[0] && p.bst <= tier.bst[1] && G.SPRITE_META[p.dex]);
+    const gen = runGen();
+    const ok = p => p.rarity < 5 && G.SPRITE_META[p.dex] && inGen(p, gen);
+    let list = G.DEX.filter(p => ok(p) && p.bst >= tier.bst[0] && p.bst <= tier.bst[1]);
+    if (gen && list.length < 4)
+      list = G.DEX.filter(p => ok(p) && p.bst >= tier.bst[0] - 80 && p.bst <= tier.bst[1] + 80);
+    return list;
   }
 
   // ---------------- elenco de la run ----------------
@@ -208,12 +216,19 @@ G.Enemies = (() => {
     }
     const used = new Set();
     if (keep) keep.forEach((b, i) => { if (BOSS_SLOTS[i] && BOSS_SLOTS[i].at <= t0 && b) used.add(b.dex); });
+    const finale = G.Tiers && G.Tiers.finaleAt ? G.Tiers.finaleAt() : 0;
+    const gen = runGen();
     bosses = BOSS_SLOTS.map((slot, i) => {
+      if (finale && slot.at >= finale) return null;
       if (keep && slot.at <= t0 && keep[i]) return keep[i];
-      const ok = p => !p.leg && G.SPRITE_META[p.dex] && !used.has(p.dex);
+      const ok = p => !p.leg && G.SPRITE_META[p.dex] && !used.has(p.dex) && inGen(p, gen);
       let pool = G.DEX.filter(p => ok(p) && p.bst >= slot.bst[0] && p.bst <= slot.bst[1]);
+      if (gen && pool.length < 1)
+        pool = G.DEX.filter(p => ok(p) && p.bst >= slot.bst[0] - 80 && p.bst <= slot.bst[1] + 80);
       if (!pool.length) pool = G.DEX.filter(p => ok(p) && p.bst >= 580);
+      if (!pool.length) return null;
       const p = fillThemed(pool, 1, weightFn(theme, pool))[0] || G.U.pick(pool);
+      if (!p) return null;
       used.add(p.dex);
       return bossDef(slot, p);
     });
@@ -277,7 +292,7 @@ G.Enemies = (() => {
     if (!cast) rollRun();
     const out = [];
     for (const tier of cast) if (tier.from <= t + ahead) for (const e of tier.list) out.push(e.dex);
-    for (const b of bosses) if (b.at <= t + ahead) out.push(b.dex);
+    for (const b of bosses) if (b && b.dex && b.at <= t + ahead) out.push(b.dex);
     return out;
   }
 

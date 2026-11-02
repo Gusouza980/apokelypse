@@ -93,16 +93,18 @@ G.WIKI = {
     modes: [
       { h: ['Dificultades', 'Difficulties'],
         p: [
-          ['Ganas una para desbloquear la siguiente. Cada una tiene su propio ranking.',
-           'Win one to unlock the next. Each has its own leaderboard.'],
-          ['Fácil: 15 minutos. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido. Los enemigos van un 15 % más lentos, disparan un solo proyectil y salen un 40 % menos de apoyos. Salen un 30 % menos de tickets.',
-           'Easy: 15 minutes. You move 20% faster, deal 15% more damage and level 25% faster. Enemies are 15% slower, fire a single projectile and 40% fewer supports spawn. 30% fewer tickets drop.'],
-          ['Normal: la run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.',
-           'Normal: the usual run, up to minute 30. No bonuses or penalties.'],
-          ['Difícil: el mapa es como Normal. Al minuto 30 llega la Sentencia de Arceus. Si aguantas 15 minutos en esa arena, ganas: te quedas a Arceus, hay un 60 % más de tickets y un ticket ×10 extra. Salen más curanderos, escudos e invocadores. Arceus no suelta tickets: el extra es al vencer.',
-           'Hard: the map is like Normal. At minute 30 Arceus’s Judgment begins. Last 15 minutes in that arena and you win: you keep Arceus, tickets are 60% higher and you get an extra ×10 ticket. More healers, shields and summoners spawn. Arceus does not drop tickets: the extra is for winning.'],
-          ['Endless: sin límite de tiempo. La Sentencia sigue al minuto 30. Antes de empezar eliges affixes: cada punto pone la run más dura y sube un 8 % los tickets y un 6 % las Pokémonedas. A partir de 8 minutos en la arena el clima va rotando.',
-           'Endless: no time cap. Judgment still hits at minute 30. Before you start you pick affixes: each point makes the run harder and raises tickets by 8% and PokéCoins by 6%. After 8 minutes in the arena the weather starts rotating.']
+          ['Ganas una para desbloquear la siguiente. Fácil, Normal y Difícil tienen ranking por región (sólo victorias, menor tiempo). Endless sigue contando el mayor tiempo, sin región.',
+           'Win one to unlock the next. Easy, Normal and Hard have a per-region leaderboard (wins only, lowest time). Endless still ranks by longest time, with no region.'],
+          ['Fácil: 15 minutos de Pokémon de Kanto y después Mewtwo. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido. Los enemigos van un 15 % más lentos, disparan un solo proyectil y salen un 40 % menos de apoyos. Salen un 30 % menos de tickets. El jefe pega menos y avisa antes.',
+           'Easy: 15 minutes of Kanto Pokémon and then Mewtwo. You move 20% faster, deal 15% more damage and level 25% faster. Enemies are 15% slower, fire a single projectile and 40% fewer supports spawn. 30% fewer tickets drop. The boss hits less and telegraphs earlier.'],
+          ['Normal: 15 minutos de Pokémon de Kanto y después Mewtwo. Sin bonificaciones ni penalizaciones.',
+           'Normal: 15 minutes of Kanto Pokémon and then Mewtwo. No bonuses or penalties.'],
+          ['Difícil: 15 minutos de Pokémon de Kanto y después Mewtwo en su peor forma. Si lo derrotas, ganas: puedes quedarte a Mewtwo, hay un 60 % más de tickets y un ticket ×10 extra. Salen más curanderos, escudos e invocadores.',
+           'Hard: 15 minutes of Kanto Pokémon and then Mewtwo at its worst. Defeat it to win: you can keep Mewtwo, tickets are 60% higher and you get an extra ×10 ticket. More healers, shields and summoners spawn.'],
+          ['Johto se desbloquea al ganar Kanto: mismos 15 minutos y el jefe es Lugia. Las mareas de región (Fiesta de Kanto, Johto…) sólo salen en Endless.',
+           'Johto unlocks when you beat Kanto: same 15 minutes and the boss is Lugia. Region tides (Kanto/Johto Festival…) only appear in Endless.'],
+          ['Endless: sin región y sin límite de tiempo. La Sentencia de Arceus sigue al minuto 30. Antes de empezar eliges affixes: cada punto pone la run más dura y sube un 8 % los tickets y un 6 % las Pokémonedas. A partir de 8 minutos en la arena el clima va rotando.',
+           'Endless: no region and no time cap. Arceus’s Judgment still hits at minute 30. Before you start you pick affixes: each point makes the run harder and raises tickets by 8% and PokéCoins by 6%. After 8 minutes in the arena the weather starts rotating.']
         ] },
       { h: ['Hyper', 'Hyper'],
         p: [
@@ -192,6 +194,8 @@ G.WIKI = {
         p: [
           ['Al empezar la partida y cada vez que cambia el mapa (cada 4 minutos) eliges entre dos mareas: región, defensas, resistencias a un tipo u otras. El elenco se arma cuando confirmas. El juego se pausa hasta que eliges. No es lo mismo que la horda de un tipo a mitad de partida.',
            'At the start of the run and every time the map changes (every 4 minutes) you pick between two tides: region, defenses, resistances to a type, or others. The cast is built when you confirm. The run pauses until you choose. It is not the same as the mid-run type horde.'],
+          ['En una run de región (Kanto, Johto…) no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.',
+           'In a regional run (Kanto, Johto…) that region’s tide does not appear: the cast is already only from there. In Endless, region tides still appear.'],
           ['Cada bioma cambia un poco el combate: más trampas en el bosque, más ataques a distancia en la cueva y zonas de fuego en el volcán.',
            'Each biome changes combat a bit: more traps in the forest, more ranged attacks in the cave and fire zones in the volcano.']
         ] },
@@ -208,8 +212,8 @@ G.WIKI = {
         ] },
       { h: ['La Sentencia', 'Judgment'],
         p: [
-          ['Al minuto 30 (en Difícil y Endless) Arceus te lleva a su arena. En Difícil, aguantar 15 minutos es la victoria. En Endless la arena no tiene ese corte: la run sigue después. Arceus quita un 40 % de vida al tocarte; cada pocos segundos salen legendarios. El tiempo en la arena cuenta en el ranking y en tu mejor marca; en Difícil el reloj muestra el total y el de los 15:00.',
-           'At minute 30 (on Hard and Endless) Arceus takes you to his arena. On Hard, lasting 15 minutes is the win. In Endless that arena has no such cutoff: the run goes on after. Arceus takes 40% HP on contact; legendaries spawn every few seconds. Time in the arena counts toward the ranking and your best time; on Hard the clock shows the total and the 15:00 timer.']
+          ['Al minuto 30 en Endless Arceus te lleva a su arena. La run sigue después. Arceus quita un 40 % de vida al tocarte; cada pocos segundos salen legendarios. El tiempo en la arena cuenta en el ranking y en tu mejor marca.',
+           'At minute 30 in Endless Arceus takes you to his arena. The run goes on after. Arceus takes 40% HP on contact; legendaries spawn every few seconds. Time in the arena counts toward the ranking and your best time.']
         ] },
       { h: ['Estados', 'Status'],
         p: [

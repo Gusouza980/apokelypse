@@ -9,10 +9,11 @@
  *
  *   tabla = modo + periodo (el modo lleva la dificultad 0–3: s0 Fácil … s3 Endless):
  *     s0_d20261008  solitario Fácil, hoy      g2_...  grupo Difícil
+ *     s0_k1_d20261102  Kanto Fácil solo (victoria, menor tiempo)
  *     s1_w2026-41   semana ISO                s2_m202610  mes
  *     s3_all2       histórico Endless
- *     s0_all2_p25   histórico Fácil sólo con Pikachu
- *                   (las tablas viejas s_all2 sin número se quedan sin usarse)
+ *     s0_k1_all2_p25  histórico Kanto Fácil sólo con Pikachu
+ *                   (las tablas viejas s0/s1/s2 sin _k ya no se muestran)
  *   id = tu uid (solitario) o los uid del equipo ordenados y unidos con "_".
  *
  * Ahorros:
@@ -85,6 +86,42 @@ G.Ranking = (() => {
     return mode + '_' + boardIds()[period] + (dex && period === 'a' ? '_p' + dex : '');
   }
   const isSolo = m => m.charAt(0) === 's';
+  /** Tablas regionales (Kanto…): menor tiempo gana; empate, más kills. */
+  function isFast(board) { return /^[sg][0-2]_k\d/.test(board); }
+  function modeId(tier, region, solo) {
+    const p = solo ? 's' : 'g';
+    const t = tier | 0;
+    if ((region | 0) > 0 && t >= 0 && t <= 2) return p + t + '_k' + (region | 0);
+    return p + t;
+  }
+  function asMark(v) {
+    if (v == null || v === 0) return null;
+    if (typeof v === 'number') return { t: v, kills: 0 };
+    return { t: v.t | 0, kills: v.kills | 0 };
+  }
+  /** true si `a` es mejor que `b` en esa tabla. */
+  function better(board, a, b) {
+    a = asMark(a); b = asMark(b);
+    if (!a) return false;
+    if (!b) return true;
+    if (isFast(board)) {
+      if (a.t !== b.t) return a.t < b.t;
+      return a.kills > b.kills;
+    }
+    return a.t > b.t;
+  }
+  function periodOf(board) {
+    const m = String(board || '').match(/_(d\d{8}|w[\d-]+j?|m\d{6}j?|y\d+|all2)(?:_p\d+)?$/);
+    return m ? m[1] : '';
+  }
+  function remember(entry, board) {
+    return isFast(board) ? { t: entry.t | 0, kills: entry.kills | 0 } : entry.t | 0;
+  }
+  function cmpRows(board, a, c) {
+    if (better(board, a, c)) return -1;
+    if (better(board, c, a)) return 1;
+    return 0;
+  }
 
   const col = b => fbx().fs.collection('lb').doc(b).collection('e');
   const sumRef = b => fbx().fs.collection('lbs').doc(b);
@@ -127,7 +164,7 @@ G.Ranking = (() => {
   function saveBests(b) {
     // Sólo se conservan las tablas de los periodos actuales y las históricas.
     const cur = Object.values(boardIds());
-    for (const k of Object.keys(b)) if (!cur.some(p => k.split(':')[0].split('_')[1] === p)) delete b[k];
+    for (const k of Object.keys(b)) if (!cur.some(p => periodOf(k.split(':')[0]) === p)) delete b[k];
     try { localStorage.setItem(bestKey(), JSON.stringify(b)); } catch (e) { /* lleno */ }
   }
 
@@ -143,20 +180,21 @@ G.Ranking = (() => {
   function noteTop(b, top) {
     const vals = Object.values(top || {});
     if (vals.length < TOP) return;
-    const low = Math.min(...vals.map(v => v.t));
+    const worst = sorted(top, b).pop();
+    if (!worst) return;
+    const mark = remember(worst, b);
     const t = thresholds();
-    if ((t[b] || 0) >= low) return;
-    t[b] = low;
-    // Sólo las tablas de los periodos de ahora (y las históricas).
+    if (t[b] && !better(b, mark, t[b])) return;
+    t[b] = mark;
     const cur = Object.values(boardIds());
-    for (const k of Object.keys(t)) if (!cur.some(p => k.split('_')[1] === p)) delete t[k];
+    for (const k of Object.keys(t)) if (!cur.some(p => periodOf(k) === p)) delete t[k];
     try { localStorage.setItem(THR, JSON.stringify(t)); } catch (e) { /* lleno */ }
   }
 
   // ---------------- guardar ----------------
 
   const rowOf = (id, v) => ({ id, t: v.t, uids: v.uids || [], names: v.names || [], dex: v.dex || [], shiny: v.shiny || [], lv: v.lv, kills: v.kills });
-  const sorted = top => Object.entries(top || {}).map(([id, v]) => rowOf(id, v)).sort((a, b) => b.t - a.t);
+  const sorted = (top, board) => Object.entries(top || {}).map(([id, v]) => rowOf(id, v)).sort((a, c) => cmpRows(board, a, c));
   const now = () => firebase.firestore.FieldValue.serverTimestamp();
 
   // ---------------- anti-trampas ----------------
@@ -187,7 +225,7 @@ G.Ranking = (() => {
   /** Guarda la entrada en cada tabla donde mejore. → periodos mejorados */
   async function store(boards, id, entry) {
     const fb = fbx();
-    const better = [];
+    const gains = [];
     const known = bests();
     await Promise.all(boards.map(async ([b, period]) => {
       const key = b + ':' + id;
@@ -195,23 +233,23 @@ G.Ranking = (() => {
         const topOnly = TOP_ONLY.has(period);
         // Si no llegas a la 50.ª marca que conoce este navegador, no entras: en
         // diario, semanal, mensual y por Pokémon no hay nada que hacer (ni leer).
-        const thr = thresholds()[b] || 0;
-        if (topOnly && thr && entry.t <= thr) return;
+        const thr = thresholds()[b];
+        if (topOnly && thr && !better(b, entry, thr)) return;
         // ¿Ya tenías una marca mejor? En el histórico, si este navegador no lo
         // sabe, se mira una vez tu marca (pequeña). En las demás lo dice el
         // resumen, que se lee igualmente dentro de la transacción de abajo.
         if (known[key] === undefined && !topOnly) {
           const old = await col(b).doc(id).get();
-          known[key] = old.exists ? old.data().t : 0;
+          known[key] = old.exists ? remember(old.data(), b) : 0;
         }
-        if ((known[key] || 0) >= entry.t) return;
+        if (known[key] && !better(b, entry, known[key])) return;
         const data = Object.assign({}, entry, { at: firebase.firestore.FieldValue.serverTimestamp() });
         // Si la tabla ya está llena y no llegas al top 50, no hace falta tocar el resumen
         // (y en diario, semanal y mensual, ni siquiera se guarda la marca).
         const cached = cacheGet('s:' + b);
-        if (thr && entry.t <= thr && !(cached && id in cached)) {
+        if (thr && !better(b, entry, thr) && !(cached && id in cached)) {
           if (!topOnly) await col(b).doc(id).set(data);
-          else { known[key] = entry.t; return; }
+          else { known[key] = remember(entry, b); return; }
         } else {
           let entered = true;
           let newTop = null;
@@ -223,10 +261,10 @@ G.Ranking = (() => {
             if (entry.shiny.some(Boolean)) mine.shiny = entry.shiny;
             let ev = '';
             // Ya estabas con una marca mejor (otro ordenador): nada que escribir.
-            if (id in top && top[id].t >= entry.t) { entered = false; newTop = top; return; }
+            if (id in top && !better(b, entry, top[id])) { entered = false; newTop = top; return; }
             if (!(id in top) && Object.keys(top).length >= TOP) {
-              const low = sorted(top).pop();
-              if (low.t >= entry.t) {                                // no entra en el top
+              const low = sorted(top, b).pop();
+              if (!better(b, entry, low)) {                          // no entra en el top
                 if (!topOnly) tx.set(col(b).doc(id), data);
                 entered = false; newTop = top; return;
               }
@@ -238,22 +276,25 @@ G.Ranking = (() => {
             newTop = top;
           });
           if (newTop) { cacheSet('s:' + b, newTop); noteTop(b, newTop); }
-          if (topOnly && !entered) { known[key] = entry.t; return; }
+          if (topOnly && !entered) { known[key] = remember(entry, b); return; }
         }
-        known[key] = entry.t;
-        if (/^g\d_/.test(b)) known[b + ':*'] = Math.max(known[b + ':*'] || 0, entry.t);
+        known[key] = remember(entry, b);
+        if (/^g/.test(b)) {
+          const gk = b + ':*';
+          if (!known[gk] || better(b, entry, known[gk])) known[gk] = remember(entry, b);
+        }
         mem.delete('r:' + b); try { localStorage.removeItem('ps.rk.c.r:' + b); } catch (e) { /* nada */ }
-        if (period && period !== 'p' && !better.includes(period)) better.push(period);
+        if (period && period !== 'p' && !gains.includes(period)) gains.push(period);
       } catch (e) { console.warn('[Ranking] no se pudo guardar en', b, e.code || e.message); }
     }));
     saveBests(known);
-    return better;
+    return gains;
   }
 
-  function announce(better) {
-    if (!better.length) return;
+  function announce(gains) {
+    if (!gains.length) return;
     const names = { d: 'de hoy', w: 'de la semana', m: 'del mes', a: 'histórico' };
-    const best = PERIODS.map(p => p[0]).filter(p => better.includes(p)).pop();
+    const best = PERIODS.map(p => p[0]).filter(p => gains.includes(p)).pop();
     G.UI.toast('¡Nueva mejor marca ' + names[best] + ' en el ranking!', 3400);
   }
 
@@ -263,9 +304,10 @@ G.Ranking = (() => {
     if (!fb || !G.Social.me || r.t < MIN_T) return [];
     const ids = boardIds();
     const d = r.tier == null ? 0 : r.tier;
+    const mode = modeId(d, r.region, true);
     const entry = { t: r.t, uids: [fb.uid], names: [G.Social.me.name], dex: [r.dex], shiny: [!!r.shiny], lv: r.lv, kills: r.kills };
-    const boards = PERIODS.map(([p]) => ['s' + d + '_' + ids[p], p]);
-    boards.push(['s' + d + '_' + ALL + '_p' + r.dex, 'p']);
+    const boards = PERIODS.map(([p]) => [mode + '_' + ids[p], p]);
+    boards.push([mode + '_' + ALL + '_p' + r.dex, 'p']);
     const better = await store(boards, fb.uid, entry);
     announce(better);
     return better;
@@ -282,8 +324,9 @@ G.Ranking = (() => {
                     shiny: ms.map(m => !!m.shiny), lv: r.lv, kills: r.kills };
     const ids = boardIds();
     const t = r.tier == null ? 0 : r.tier;
-    const boards = PERIODS.map(([p]) => ['g' + t + '_' + ids[p], p]);
-    for (const dex of new Set(entry.dex)) boards.push(['g' + t + '_' + ALL + '_p' + dex, 'p']);
+    const mode = modeId(t, r.region, false);
+    const boards = PERIODS.map(([p]) => [mode + '_' + ids[p], p]);
+    for (const dex of new Set(entry.dex)) boards.push([mode + '_' + ALL + '_p' + dex, 'p']);
     const better = await store(boards, id, entry);
     announce(better);
     return better;
@@ -315,7 +358,7 @@ G.Ranking = (() => {
     const fb = fbx();
     if (!fb) return [];
     const b = board(mode, period, dex);
-    const rows = sorted(await summary(b));
+    const rows = sorted(await summary(b), b);
     if (!friendsOnly) return rows.slice(0, TOP);
     const circle = [fb.uid, ...G.Social.friends.filter(f => f.status === 'ok').map(f => f.uid)].slice(0, 30);
     const inTop = rows.filter(r => r.uids.some(u => circle.includes(u)));
@@ -337,7 +380,7 @@ G.Ranking = (() => {
     }
     const all = new Map();
     for (const r of [...inTop, ...extra]) all.set(r.id, r);
-    return [...all.values()].sort((a, c) => c.t - a.t).slice(0, TOP);
+    return [...all.values()].sort((a, c) => cmpRows(b, a, c)).slice(0, TOP);
   }
 
   /** Tu puesto en la tabla (aunque no salgas en el top). → { pos, t, row } | null */
@@ -346,7 +389,7 @@ G.Ranking = (() => {
     if (!fb) return null;
     const b = board(mode, period, dex);
     // ¿Estás en el top 50? Entonces el puesto sale del resumen, sin gastar nada.
-    const rows = sorted(await summary(b));
+    const rows = sorted(await summary(b), b);
     const i = rows.findIndex(r => r.uids.includes(fb.uid));
     if (i >= 0) return { pos: i + 1, t: rows[i].t, row: rows[i] };
     if (TOP_ONLY.has(period) || dex) return { out: true };
@@ -362,12 +405,12 @@ G.Ranking = (() => {
       if (d.exists) mine = rowOf(d.id, d.data());
     } else {
       const s = await col(b).where('uids', 'array-contains', fb.uid).get();
-      for (const d of s.docs) { const r = rowOf(d.id, d.data()); if (!mine || r.t > mine.t) mine = r; }
+      for (const d of s.docs) { const r = rowOf(d.id, d.data()); if (!mine || better(b, r, mine)) mine = r; }
     }
-    kb[mk] = mine ? mine.t : 0;
+    kb[mk] = mine ? remember(mine, b) : 0;
     saveBests(kb);
     let res = null;
-    if (mine) res = { pos: (await countAbove(b, mine.t)) + 1, t: mine.t, row: mine };
+    if (mine) res = { pos: (await countAbove(b, mine)) + 1, t: mine.t, row: mine };
     cacheSet(ck, res);
     return res;
   }
@@ -377,7 +420,7 @@ G.Ranking = (() => {
    * count(), así que se usa la API REST de agregación (1 lectura por cada
    * 1.000 entradas, en vez de leerlas todas). Sólo se usa si no estás en el top 50.
    */
-  async function countAbove(b, t) {
+  async function aggCount(b, where) {
     const fb = fbx();
     const cfg = G.FIREBASE_CONFIG;
     const host = (fb && fb.emulatorHost) || '127.0.0.1';
@@ -386,8 +429,7 @@ G.Ranking = (() => {
     const url = `${base}/projects/${cfg.projectId}/databases/(default)/documents/lb/${encodeURIComponent(b)}:runAggregationQuery`;
     const token = await fb.auth.currentUser.getIdToken();
     const body = { structuredAggregationQuery: {
-      structuredQuery: { from: [{ collectionId: 'e' }],
-        where: { fieldFilter: { field: { fieldPath: 't' }, op: 'GREATER_THAN', value: { integerValue: String(t) } } } },
+      structuredQuery: { from: [{ collectionId: 'e' }], where },
       aggregations: [{ alias: 'n', count: {} }] } };
     try {
       const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -398,6 +440,18 @@ G.Ranking = (() => {
       console.warn('[Ranking] puesto:', e.message);
       return 0;
     }
+  }
+  const fieldOp = (path, op, n) => ({ fieldFilter: { field: { fieldPath: path }, op, value: { integerValue: String(n) } } });
+  async function countAbove(b, mine) {
+    const t = (mine && mine.t) | 0;
+    if (!isFast(b)) return aggCount(b, fieldOp('t', 'GREATER_THAN', t));
+    const faster = await aggCount(b, fieldOp('t', 'LESS_THAN', t));
+    const same = await aggCount(b, {
+      compositeFilter: { op: 'AND', filters: [
+        fieldOp('t', 'EQUAL', t),
+        fieldOp('kills', 'GREATER_THAN', (mine && mine.kills) | 0)
+      ] } });
+    return faster + same;
   }
 
   /** Al borrar la cuenta: quita tus filas de los resúmenes que conoce este navegador. */
@@ -483,8 +537,10 @@ G.Ranking = (() => {
   async function removeEverywhere(e, mode, dexes = [], also = null) {
     const ids = boardIds();
     const boards = new Set();
-    const modes = /^[sg]\d$/.test(mode) ? [mode] : [0, 1, 2, 3].map(t => (mode || 's').charAt(0) + t);
-    for (const m of modes) {
+    const modes = /^[sg]\d(_k\d+)?$/.test(mode) ? [mode] : [0, 1, 2, 3].map(t => (mode || 's').charAt(0) + t);
+    const extra = [];
+    for (const m of modes) if (/^[sg][0-2]$/.test(m)) extra.push(m + '_k1');
+    for (const m of [...modes, ...extra]) {
       for (const [p] of PERIODS) boards.add(m + '_' + ids[p]);
       for (const d of dexes) boards.add(m + '_' + ALL + '_p' + d);
     }
@@ -539,6 +595,6 @@ G.Ranking = (() => {
       t1: (v.tickets || {}).t1 || 0, t10: (v.tickets || {}).t10 || 0, owned: Object.keys(v.owned || {}).length }; });
   }
 
-  return { PERIODS, periodIds, board, runStarted, submitSolo, submitGroup, top, myRank, removeMine,
+  return { PERIODS, periodIds, board, modeId, better, isFast, runStarted, submitSolo, submitGroup, top, myRank, removeMine,
            report, reported, isAdmin, reports, entryInfo, removeEntry, purgeAbove, removeEverywhere, setMarked, dismiss, markedAccounts };
 })();

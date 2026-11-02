@@ -9,20 +9,20 @@ G.Tiers = (() => {
   const GOLD_PCT = 6;
 
   const LIST = [
-    { id: 0, key: 'easy',    name: 'Fácil',    cap: 15 * 60, label: '15:00', judge: false,
+    { id: 0, key: 'easy',    name: 'Fácil',    cap: 0, finaleAt: 15 * 60, label: '15:00', judge: false,
       spdMul: 1.20, atkMul: 1.15, xpMul: 1.25,       ticketMul: 0.70,
-      blurb: 'Para aprender. 15 minutos. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets.',
-      perks: [['+20% movimiento', 1], ['+15% daño', 1], ['+25% experiencia', 1],
+      blurb: '15 minutos de Pokémon de esta región y después el jefe. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets. El jefe pega menos y avisa antes.',
+      perks: [['15:00 y luego el jefe', 0], ['+20% movimiento', 1], ['+15% daño', 1], ['+25% experiencia', 1],
               ['−15% velocidad enemiga', 1], ['1 proyectil enemigo', 1], ['−40% apoyos', 1], ['−30% tickets', -1]] },
-    { id: 1, key: 'normal',  name: 'Normal',   cap: 30 * 60, label: '30:00', judge: false,
+    { id: 1, key: 'normal',  name: 'Normal',   cap: 0, finaleAt: 15 * 60, label: '15:00', judge: false,
       spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1,
-      blurb: 'La run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.',
-      perks: [['Sin bonificaciones', 0], ['Hasta 30:00', 0]] },
-    { id: 2, key: 'hard',    name: 'Difícil',  cap: 0, label: '45:00', judge: true, winArena: 15 * 60,
+      blurb: '15 minutos de Pokémon de esta región y después el jefe. Sin bonificaciones ni penalizaciones.',
+      perks: [['Sin bonificaciones', 0], ['Hasta 15:00, luego el jefe', 0]] },
+    { id: 2, key: 'hard',    name: 'Difícil',  cap: 0, finaleAt: 15 * 60, label: '15:00', judge: false,
       spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1.60,
-      blurb: 'Aguanta 15 minutos ante Arceus (minuto 30). Si ganas, te quedas a Arceus.',
-      perks: [['Más curanderos, escudos e invocadores', -1], ['Sentencia al minuto 30', -1],
-              ['Victoria a los 15 min de arena', 1], ['+60% tickets', 1]] },
+      blurb: '15 minutos de Pokémon de esta región y después el jefe en su peor forma. Más apoyos enemigos. Si ganas, puedes quedarte al jefe. +60% tickets y un ticket ×10.',
+      perks: [['Más curanderos, escudos e invocadores', -1], ['Jefe final de la región', -1],
+              ['Victoria al derrotarlo', 1], ['+60% tickets', 1]] },
     { id: 3, key: 'endless', name: 'Endless',  cap: 0, label: 'Sin límite', judge: true,
       spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1,
       blurb: 'Sin límite. La Sentencia sigue al minuto 30. Los affixes suben la dificultad y las recompensas.',
@@ -40,9 +40,14 @@ G.Tiers = (() => {
     { id: 'juicio',      icon: 'star',    name: 'Juicio',       desc: 'Arceus más rápido y legendarios más a menudo (tras el minuto 30).' }
   ];
 
+  const SPRINT_AT = 60;      // ?dev: jefe a 1:00 para probarlo
+
   let picked = 0;
   let wantHyper = false;     // interruptor de la pantalla de dificultad
+  let wantSprint = false;    // ?dev: run de 1 min (solo local)
   let run = null;            // { id, cap, judge, winArena, spdMul, …, heat, hyper, pvp }
+
+  function isDev() { return /[?&]dev\b/.test(location.search); }
 
   function save() { return (G.DB && G.DB.save) || {}; }
   function unlocked() { return Math.max(0, Math.min(3, save().diff | 0)); }
@@ -57,6 +62,10 @@ G.Tiers = (() => {
   function setHyper(on) {
     wantHyper = !!on && canHyper(picked);
     return wantHyper;
+  }
+  function setSprint(on) {
+    wantSprint = !!on && isDev();
+    return wantSprint;
   }
   function markEndless30() {
     const s = save();
@@ -89,6 +98,7 @@ G.Tiers = (() => {
     picked = G.U.clamp(id | 0, 0, 3);
     if (!isOpen(picked)) picked = unlocked();
     if (!canHyper(picked)) wantHyper = false;
+    if (!isDev()) wantSprint = false;
     return picked;
   }
   function setHeat(id, lv) {
@@ -100,23 +110,38 @@ G.Tiers = (() => {
   }
 
   function blank() {
-    return { id: 0, key: 'easy', cap: 0, judge: false, winArena: 0,
-             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, hyper: false, pvp: false };
+    return { id: 0, key: 'easy', cap: 0, judge: false, winArena: 0, finaleAt: 0, region: 0,
+             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, hyper: false, sprint: false, pvp: false };
+  }
+
+  function regionOf(id, region) {
+    if (id < 0 || id === 3) return 0;
+    const explicit = region != null;
+    const g = explicit ? (region | 0) : (G.Regions ? G.Regions.picked : 1);
+    if (g <= 0) return 1;
+    // El invitado juega la región de la sala aunque no la tenga desbloqueada.
+    if (explicit) return g;
+    return (G.Regions && G.Regions.isOpen(g)) ? g : 1;
   }
 
   /** Empieza la run: `id` −1 = PvP (sin cap ni Sentencia de dificultad). */
-  function begin(id, heat, hyper) {
-    if (id < 0) { run = Object.assign(blank(), { id: -1, pvp: true }); return run; }
+  function begin(id, heat, hyper, region) {
+    if (id < 0) { run = Object.assign(blank(), { id: -1, pvp: true, region: 0 }); return run; }
     const d = LIST[G.U.clamp(id | 0, 0, 3)] || LIST[0];
     const on = hyper != null ? !!hyper : wantHyper;
+    // Sprint sólo en solitario con ?dev (en coop `hyper` llega definido).
+    const sprintOn = isDev() && wantSprint && hyper === undefined;
+    const reg = regionOf(d.id, region);
     run = {
       id: d.id, key: d.key, cap: d.cap, judge: d.judge, winArena: d.winArena || 0,
-      spdMul: d.spdMul, atkMul: d.atkMul, xpMul: d.xpMul, ticketMul: d.ticketMul,
-      heat: d.id === 3 ? heatOf(heat) : {}, hyper: !!on, pvp: false
+      finaleAt: sprintOn && d.finaleAt ? SPRINT_AT : (d.finaleAt || 0), region: reg,
+      spdMul: d.spdMul, atkMul: d.atkMul, xpMul: d.xpMul * (sprintOn ? 15 : 1), ticketMul: d.ticketMul,
+      heat: d.id === 3 ? heatOf(heat) : {}, hyper: !!on, sprint: sprintOn, pvp: false
     };
     return run;
   }
   function hyper() { return !!(run && run.hyper && !run.pvp); }
+  function sprint() { return !!(run && run.sprint && !run.pvp); }
   function timeMul() { return hyper() ? 2 : 1; }
   function enemyCapMul() { return hyper() ? 1.5 : 1; }
   function end() { run = null; }
@@ -145,19 +170,37 @@ G.Tiers = (() => {
   }
 
   function onWin() {
-    if (!run || run.pvp || run.id < 0) return { unlocked: null, arceus: false, cap: 60, capRaised: false };
+    if (!run || run.pvp || run.id < 0) return { unlocked: null, unlockedRegion: null, arceus: false, boss: null, cap: 60, capRaised: false };
     const s = save();
+    const firstHard = (s.diff | 0) < 3;
     const next = run.id + 1;
     let unlockedName = null;
     if (next <= 3 && (s.diff | 0) < next) {
       s.diff = next;
       unlockedName = LIST[next].name;
     }
-    let arceus = false;
+    let unlockedRegion = null;
+    if (run.region > 0) {
+      const prev = s.regionUnlock | 0;
+      const nextGen = Math.min(9, run.region + 1);
+      if (nextGen > prev) {
+        s.regionUnlock = nextGen;
+        const r = G.Regions && G.Regions.of && G.Regions.of(nextGen);
+        unlockedRegion = (r && r.name) || null;
+      }
+    }
+    let arceus = false, boss = null;
     if (run.id === 2 && G.Rift && G.Rift.tryCapture) {
-      const firstHard = (s.diff | 0) < 3;
-      const cap = G.Rift.tryCapture(s, 493, { from: 'hard', guaranteed: firstHard, shiny: false });
-      if (cap && cap.captured) arceus = true;
+      if (run.region > 0) {
+        const reg = G.Regions && G.Regions.current();
+        const dex = (reg && reg.boss) || 150;
+        const owned = !!(s.owned && s.owned[dex]);
+        const cap = G.Rift.tryCapture(s, dex, { from: 'hard', guaranteed: !owned, shiny: false });
+        if (cap && cap.captured) boss = (G.DEX_BY[dex] && G.DEX_BY[dex].name) || (reg && reg.bossName) || 'Mewtwo';
+      } else {
+        const cap = G.Rift.tryCapture(s, 493, { from: 'hard', guaranteed: firstHard, shiny: false });
+        if (cap && cap.captured) arceus = true;
+      }
     }
     let cap = 60, capRaised = false;
     if (G.Upgrades && G.Upgrades.recordWin) {
@@ -165,19 +208,21 @@ G.Tiers = (() => {
       cap = rec.cap;
       capRaised = !!rec.raised;
     }
-    return { unlocked: unlockedName, arceus, cap, capRaised };
+    return { unlocked: unlockedName, unlockedRegion, arceus, boss, cap, capRaised };
   }
 
   return {
-    LIST, HEAT, MAX, TICKET_PCT, GOLD_PCT,
-    unlocked, isOpen, canHyper, setHyper, markEndless30, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
-    hyper, timeMul, enemyCapMul,
+    LIST, HEAT, MAX, TICKET_PCT, GOLD_PCT, SPRINT_AT,
+    unlocked, isOpen, canHyper, setHyper, setSprint, isDev, markEndless30, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
+    hyper, sprint, timeMul, enemyCapMul,
     get picked() { return picked; },
     get wantHyper() { return wantHyper; },
+    get wantSprint() { return wantSprint; },
     get run() { return run; },
     cap() { return run && run.cap ? run.cap : 0; },
     hasJudgment() { return !!(run && run.judge); },
     winArena() { return (run && run.winArena) || 0; },
+    finaleAt() { return (run && run.region > 0 && run.finaleAt) ? run.finaleAt : 0; },
     spdMul() { return (run && run.spdMul) || 1; },
     atkMul() { return (run && run.atkMul) || 1; },
     xpMul() { return (run && run.xpMul) || 1; },

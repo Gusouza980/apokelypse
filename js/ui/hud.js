@@ -154,6 +154,12 @@ G.HUD = (() => {
     const winAt = G.Tiers && G.Tiers.winArena();
     if (winAt && G.Judgment && G.Judgment.active && !G.Judgment.cinematic)
       return G.U.mmss(st.time) + ' · ' + G.U.mmss(G.Judgment.arenaT) + ' / ' + G.U.mmss(winAt);
+    const finale = G.Tiers && G.Tiers.finaleAt && G.Tiers.finaleAt();
+    if (finale && G.RegionBoss && G.RegionBoss.active && !G.RegionBoss.cinematic)
+      return (G.RegionBoss.bossName || 'MEWTWO').toUpperCase() + ' · ' + G.U.mmss(G.RegionBoss.arenaT);
+    if (finale) return G.U.mmss(st.time) + ' / ' + G.U.mmss(finale);
+    if (G.Tiers && G.Tiers.sprint && G.Tiers.sprint() && G.Tiers.hasJudgment() && G.Judgment && !G.Judgment.active)
+      return G.U.mmss(st.time) + ' / ' + G.U.mmss(G.Tiers.SPRINT_AT || 60);
     const cap = G.Tiers && G.Tiers.cap();
     return cap ? G.U.mmss(st.time) + ' / ' + G.U.mmss(cap) : G.U.mmss(st.time);
   }
@@ -489,7 +495,11 @@ G.HUD = (() => {
       if (G.Tiers && G.Tiers.hyper && G.Tiers.hyper()) {
         ctx.font = F(800, 11);
         ctx.fillStyle = '#ffd23f';
-        ctx.fillText('HYPER', w / 2, 20);
+        ctx.fillText(G.Tiers.sprint && G.Tiers.sprint() ? 'HYPER · SPRINT' : 'HYPER', w / 2, 20);
+      } else if (G.Tiers && G.Tiers.sprint && G.Tiers.sprint()) {
+        ctx.font = F(800, 11);
+        ctx.fillStyle = '#ffd23f';
+        ctx.fillText('SPRINT', w / 2, 20);
       }
       ctx.font = F(600, 10);
       ctx.fillStyle = '#8fa3c4';
@@ -515,7 +525,13 @@ G.HUD = (() => {
       boss = G.EnemyMgr.all().find(e => e.boss && !e.dead);
       if (boss) {
         const bw = Math.min(420, w - 80);
-        bar(ctx, (w - bw) / 2, 70, bw, 12, boss.hp / boss.maxHp, '#ffcb3d');
+        const bx = (w - bw) / 2;
+        bar(ctx, bx, 70, bw, 12, boss.hp / boss.maxHp, '#ffcb3d');
+        if (boss.finale) {
+          ctx.fillStyle = '#f2e6ff';
+          ctx.fillRect(bx + bw * 0.70 - 1, 70, 2, 12);
+          ctx.fillRect(bx + bw * 0.35 - 1, 70, 2, 12);
+        }
         ctx.font = F(800, 10);
         ctx.fillStyle = '#20160a';
         ctx.fillText(boss.name.toUpperCase(), w / 2, 80);

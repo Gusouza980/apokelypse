@@ -6,8 +6,8 @@
 G.RankingUI = (() => {
   const $ = G.UI.$;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let mode = 's', diff = 0, period = 'w', scope = 'all', dex = null;
-  const tag = () => mode + diff;
+  let mode = 's', diff = 0, region = 1, period = 'w', scope = 'all', dex = null;
+  const tag = () => G.Ranking.modeId(diff, diff === 3 ? 0 : region, mode === 's');
   let token = 0;
 
   function init() {
@@ -57,6 +57,22 @@ G.RankingUI = (() => {
     mk($('rk-mode'), [['s', `<b>${G.Icons.html('user', 16)} Solo</b>`], ['g', `<b>${G.Icons.html('friends', 16)} Grupo</b>`]],
        mode, k => { mode = k; }, 'gen-tab');
     mk($('rk-diff'), G.Tiers.LIST.map(d => [String(d.id), d.name]), String(diff), k => { diff = +k; }, 'chip');
+    const regBox = $('rk-region');
+    if (regBox) {
+      const endless = diff === 3;
+      mk(regBox, (G.Regions ? G.Regions.LIST : []).map(r => [String(r.gen), r.name + (G.Regions.isOpen(r.gen) ? '' : ' <small>' + (G.T ? G.T('Pronto') : 'Pronto') + '</small>')]),
+         String(region), k => { if (G.Regions.isOpen(+k)) region = +k; }, 'chip');
+      [...regBox.children].forEach((b, i) => {
+        const r = G.Regions.LIST[i];
+        if (r && !G.Regions.isOpen(r.gen)) { b.disabled = true; b.classList.add('locked'); }
+      });
+      regBox.classList.toggle('dim', endless);
+      regBox.classList.toggle('hidden', endless);
+    }
+    const rule = $('rk-rule');
+    if (rule) rule.textContent = diff === 3
+      ? '· Más tiempo es mejor.'
+      : '· Menos tiempo es mejor. Si empatan, gana quien derrotó a más Pokémon.';
     mk($('rk-period'), G.Ranking.PERIODS, period, k => {
       period = k;
       if (k !== 'a' && dex) { dex = null; $('rk-poke').value = ''; $('rk-clear').classList.add('hidden'); }

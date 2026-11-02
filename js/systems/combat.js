@@ -1109,6 +1109,8 @@ G.Combat = (() => {
         if (G.U.dist2(p.x, p.y, pl.x, pl.y) < (p.r + pl.r) * (p.r + pl.r)) {
           const was = pl.invuln;
           pl.hurt(p.dmg, p.mtype, false, p.cat || p.mcat);
+          if (p.slowPl) pl.slowT = Math.max(pl.slowT || 0, p.slowPl);
+          if (p.onHitPl) p.onHitPl(p);
           if (was <= 0) bounce(pl, p.dmg, p.owner);
           G.FX.burst(p.x, p.y - G.LIFT, p.color, 7, 110);
           projectiles.splice(i, 1);
@@ -1216,6 +1218,7 @@ G.Combat = (() => {
     // --- contacto enemigo <-> jugador ---
     if (pl.dead) return;
     for (const e of G.EnemyMgr.queryCircle(pl.x, pl.y, pl.r + 40)) {
+      if (e.finale) continue;
       if (G.U.dist2(e.x, e.y, pl.x, pl.y) > (e.r + pl.r) * (e.r + pl.r)) continue;
       if (e.touchCd > 0 || e.behavior === 'thief' || e.stunT > 0) continue;
       e.touchCd = 0.55;

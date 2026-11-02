@@ -141,7 +141,11 @@ service cloud.firestore {
         && (board.matches('s[0-3]_.*')
               ? (d.uids.size() == 1 && id == me())
               : (d.uids.size() >= 2 && d.uids.size() <= 4 && id == d.uids.join('_')))
-        && (resource == null || d.t > resource.data.t);
+        && (board.matches('[sg][0-2]_k.*')
+              ? (d.t >= 900 && d.t <= 3600
+                  && (resource == null || d.t < resource.data.t
+                      || (d.t == resource.data.t && d.kills > resource.data.kills)))
+              : (resource == null || d.t > resource.data.t));
     }
 
     match /lb/{board}/e/{id} {
@@ -175,7 +179,10 @@ service cloud.firestore {
       return me() in e.uids
         && changed.hasOnly([d.me, d.ev])
         && row.t == e.t && row.uids == e.uids && row.names == e.names && row.dex == e.dex
-        && (d.ev == '' || (!(d.ev in d.top) && d.ev in old && old[d.ev].t <= e.t));
+        && (d.ev == '' || (!(d.ev in d.top) && d.ev in old && (
+              board.matches('[sg][0-2]_k.*')
+                ? (old[d.ev].t > e.t || (old[d.ev].t == e.t && old[d.ev].kills <= e.kills))
+                : old[d.ev].t <= e.t)));
     }
     function removeMine(d, old, changed) {
       return d.ev in old && me() in old[d.ev].uids && !(d.ev in d.top) && changed.hasOnly([d.ev]);

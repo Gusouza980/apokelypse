@@ -62,10 +62,10 @@ G.Hazards = (() => {
 
   function detonate(h) {
     const near = G.Camera.sees(h.x, h.y, 120);
-    if (h.vis === 'pillar') {
-      // Pilar de luz que cae del cielo.
-      G.FX.beam(h.x, h.y, -Math.PI / 2, 420, h.r * 1.1, h.color, G.VFX.forType('electric'));
-      G.FX.ring(h.x, h.y, 4, h.r * 1.3, '#fff3c8', 0.4, 5);
+    if (h.vis === 'pillar' || h.vis === 'psy-pillar') {
+      const psy = h.vis === 'psy-pillar';
+      G.FX.beam(h.x, h.y, -Math.PI / 2, 420, h.r * 1.1, h.color, G.VFX.forType(psy ? 'psychic' : 'electric'));
+      G.FX.ring(h.x, h.y, 4, h.r * 1.3, psy ? '#c9a6ff' : '#fff3c8', 0.4, 5);
       G.FX.burst(h.x, h.y - 6, h.color, 10, 180);
       if (near) { G.Audio.sfx('judge'); G.Camera.kick(0.2); }
     } else if (h.kind === 'zone') {

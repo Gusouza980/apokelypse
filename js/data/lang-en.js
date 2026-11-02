@@ -410,6 +410,34 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'La run de siempre, hasta el minuto 30. Sin bonificaciones ni penalizaciones.': 'The usual run, up to minute 30. No bonuses or penalties.',
   'Aguanta 15 minutos ante Arceus (minuto 30). Si ganas, te quedas a Arceus.': 'Last 15 minutes against Arceus (minute 30). If you win, you keep Arceus.',
   'Sin límite. La Sentencia sigue al minuto 30. Los affixes suben la dificultad y las recompensas.': 'No time limit. The Judgment still starts at minute 30. Affixes raise the difficulty and the rewards.',
+  'Kanto está abierta. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto is open. Easy, Normal and Hard last 15 minutes and end against the boss. Endless does not use a region.',
+  'Endless no usa región.': 'Endless does not use a region.',
+  'Región': 'Region', 'Pronto': 'Soon',
+  '15 minutos de Pokémon de Kanto y después Mewtwo. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets. El jefe pega menos y avisa antes.': '15 minutes of Kanto Pokémon and then Mewtwo. More speed, more damage and more XP; slower enemies with a single shot; fewer tickets. The boss hits less and telegraphs earlier.',
+  '15 minutos de Pokémon de esta región y después el jefe. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets. El jefe pega menos y avisa antes.': '15 minutes of Pokémon from this region and then the boss. More speed, more damage and more XP; slower enemies with a single shot; fewer tickets. The boss hits less and telegraphs earlier.',
+  '15 minutos de Pokémon de Kanto y después Mewtwo. Sin bonificaciones ni penalizaciones.': '15 minutes of Kanto Pokémon and then Mewtwo. No bonuses or penalties.',
+  '15 minutos de Pokémon de esta región y después el jefe. Sin bonificaciones ni penalizaciones.': '15 minutes of Pokémon from this region and then the boss. No bonuses or penalties.',
+  '15 minutos de Pokémon de Kanto y después Mewtwo en su peor forma. Más apoyos enemigos. Si ganas, puedes quedarte a Mewtwo. +60% tickets y un ticket ×10.': '15 minutes of Kanto Pokémon and then Mewtwo at its worst. More support enemies. If you win, you can keep Mewtwo. +60% tickets and a ×10 ticket.',
+  '15 minutos de Pokémon de esta región y después el jefe en su peor forma. Más apoyos enemigos. Si ganas, puedes quedarte al jefe. +60% tickets y un ticket ×10.': '15 minutes of Pokémon from this region and then the boss at its worst. More support enemies. If you win, you can keep the boss. +60% tickets and a ×10 ticket.',
+  '15:00 y luego Mewtwo': '15:00 then Mewtwo',
+  '15:00 y luego el jefe': '15:00 then the boss',
+  'Hasta 15:00, luego el jefe': 'Until 15:00, then the boss',
+  'Jefe final: Mewtwo': 'Final boss: Mewtwo',
+  'Jefe final de la región': 'Region’s final boss',
+  'Victoria al derrotarlo': 'Win by defeating it',
+  'Mewtwo ha despertado': 'Mewtwo has awakened',
+  '{x} ha despertado': '{x} has awakened',
+  'Cueva Desconocida': 'Unknown Cave',
+  'Islas Remolino': 'Whirl Islands',
+  'Mewtwo concentra su poder': 'Mewtwo gathers its power',
+  '{x} concentra su poder': '{x} gathers its power',
+  'Mewtwo pierde el control': 'Mewtwo loses control',
+  '{x} pierde el control': '{x} loses control',
+  'Ante {x}': 'Vs. {x}',
+  '¡Has conseguido a {x}!': 'You got {x}!',
+  'Espacio para saltar': 'Space to skip',
+  'Ante Mewtwo': 'Vs. Mewtwo',
+  '¡Has conseguido a Mewtwo!': 'You got Mewtwo!',
   '+20% movimiento': '+20% movement', '+15% daño': '+15% damage', '+25% experiencia': '+25% XP',
   '−15% velocidad enemiga': '−15% enemy speed', '1 proyectil enemigo': '1 enemy projectile', '−40% apoyos': '−40% supports', '−45% tickets': '−45% tickets',
   '+60% tickets': '+60% tickets',
@@ -431,6 +459,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Sube affixes para ganar más tickets y Pokémonedas.': 'Raise affixes to earn more tickets and PokéCoins.',
   'Empezar': 'Start', 'Gana la anterior para desbloquearla': 'Win the previous one to unlock it',
   'El reloj va al doble. Salen más Pokémon y el tope es mayor. No cuenta para el ranking.': 'The clock runs twice as fast. More Pokémon spawn and the cap is higher. It does not count for the leaderboard.',
+  'El jefe sale al minuto 1. Sólo para pruebas. No cuenta para el ranking.': 'The boss appears at minute 1. Dev testing only. It does not count for the leaderboard.',
   'El anfitrión elige la dificultad al empezar.': 'The host picks the difficulty when starting.',
   '¡Has ganado!': 'You won!', '¡Victoria!': 'Victory!',
   '¡Has conseguido a Arceus!': 'You got Arceus!', '{x} desbloqueado.': '{x} unlocked.',
@@ -659,7 +688,11 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Unirme': 'Join', 'No, gracias': 'No, thanks', 'Ir a la sala': 'Go to the room',
 
   // ---------------- ranking ----------------
-  'tiempo aguantado': 'survival time', '· tiempo aguantado': '· survival time', 'Diario': 'Daily', 'Semanal': 'Weekly', 'Mensual': 'Monthly', 'Anual': 'Yearly',
+  'tiempo aguantado': 'survival time', '· tiempo aguantado': '· survival time',
+  '· Más tiempo es mejor.': '· Highest time wins.', 'Más tiempo es mejor.': 'Highest time wins.',
+  '· Menos tiempo es mejor. Si empatan, gana quien derrotó a más Pokémon.': '· Lowest time wins. On a tie, whoever defeated more Pokémon wins.',
+  'Menos tiempo es mejor. Si empatan, gana quien derrotó a más Pokémon.': 'Lowest time wins. On a tie, whoever defeated more Pokémon wins.',
+  'Diario': 'Daily', 'Semanal': 'Weekly', 'Mensual': 'Monthly', 'Anual': 'Yearly',
   'Histórico': 'All-time', 'Sólo amigos': 'Friends only', 'Filtrar por Pokémon (histórico)': 'Filter by Pokémon (all-time)', 'Quitar filtro': 'Clear filter',
   '{x} Solo': '{x} Solo', '{x} Grupo': '{x} Group', 'Grupo': 'Group', 'Todavía no hay marcas aquí. ¡Sé el primero!': 'No records here yet. Be the first!',
   'No hay ningún Pokémon con ese nombre': 'There\'s no Pokémon with that name', 'No se pudo cargar el ranking ({x}).': 'Couldn\'t load the leaderboard ({x}).',
@@ -1095,5 +1128,19 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '+1 veto de carta en esta run.': '+1 card ban this run.',
   'Baya amarga': 'Bitter berry',
   'Recuperas el 25 % de la vida, pero −8 % de daño el resto de la run.': 'Heal 25% HP, but −8% damage for the rest of the run.',
-  'Campeones': 'Champions'
+  'Campeones': 'Champions',
+  'Al aparecer Mewtwo el juego se cerraba y guardaba la run: ya se puede pelear contra él.':
+    'When Mewtwo appeared the game closed and saved the run: you can now fight him.',
+  'Johto ya se puede jugar al ganar Kanto: 15 minutos con Pokémon de esa región y terminan contra Lugia.':
+    'Johto becomes playable after beating Kanto: 15 minutes with that region’s Pokémon and they end against Lugia.',
+  'En una run de región (Kanto, Johto…) ya no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.':
+    'In a regional run (Kanto, Johto…) that region’s tide no longer appears: the cast is already only from there. In Endless, region tides still appear.',
+  'La primera victoria en Difícil de cada región entrega a su jefe (Lugia en Johto), aunque ya hayas conseguido a Mewtwo.':
+    'The first Hard win in each region awards its boss (Lugia in Johto), even if you already have Mewtwo.',
+  'Johto se desbloquea al ganar Kanto: mismos 15 minutos y el jefe es Lugia. Las mareas de región (Fiesta de Kanto, Johto…) sólo salen en Endless.':
+    'Johto unlocks when you beat Kanto: same 15 minutes and the boss is Lugia. Region tides (Kanto/Johto Festival…) only appear in Endless.',
+  'En una run de región (Kanto, Johto…) no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.':
+    'In a regional run (Kanto, Johto…) that region’s tide does not appear: the cast is already only from there. In Endless, region tides still appear.',
+  'Mewtwo y Lugia tienen más vida mínima: 35 por cada segundo de la run (antes 3200 + 18 por segundo).':
+    'Mewtwo and Lugia have a higher HP floor: 35 per run second (was 3200 + 18 per second).'
 });

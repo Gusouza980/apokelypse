@@ -414,7 +414,7 @@
 /* ——— dificultad (Dex-2 style split) ——— */
 .diff2-split {
   display: grid;
-  grid-template-columns: min(240px, 34%) minmax(0, 1fr);
+  grid-template-columns: min(340px, 42%) minmax(0, 1fr);
   gap: 12px;
   flex: 1;
   min-height: 0;
@@ -440,6 +440,20 @@
   flex: 1;
   min-height: 0;
 }
+#scr-diff .region-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+  flex: 0 0 auto;
+  overflow-x: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+#scr-diff .region-cards.dim { opacity: .45; pointer-events: none; }
+#scr-diff .region-cards .diff-card { min-height: 0; min-width: 0; padding: 10px 10px; width: auto; }
+#scr-diff .region-cards .diff-card b { font-size: 15px; }
 #scr-diff .diff-card {
   appearance: none;
   text-align: left;
@@ -497,6 +511,7 @@
     max-height: 140px;
   }
   #scr-diff .diff-card { flex: 1 1 calc(50% - 6px); min-width: 120px; }
+  #scr-diff .region-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
 }
 
 /* ——— mejoras ——— */
@@ -897,6 +912,8 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+#rk-region { flex-wrap: wrap; }
+#rk-region.dim { opacity: .45; pointer-events: none; }
 #scr-rank .rk-list {
   max-height: none;
 }

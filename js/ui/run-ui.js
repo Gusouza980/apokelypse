@@ -107,6 +107,7 @@ G.RunUI = (() => {
     box.classList.add('vitamin-pick');
     box.classList.remove('done', 'ban-pick', 'evo-pick');
     box.innerHTML = '';
+    lvlHover = 0;
     pair.forEach((v, i) => {
       const el = document.createElement('div');
       el.className = 'card';
@@ -115,15 +116,30 @@ G.RunUI = (() => {
       const ico = v.sprite
         ? `<img class="vitamin-ico" src="${v.sprite}" width="32" height="32" alt="">`
         : (G.Icons ? G.Icons.html(v.icon || 'berry', 32) : '');
+      const detail = { title, desc, color: v.color, sprite: v.sprite, icon: v.icon || 'berry' };
       el.innerHTML =
         `<div class="ico" style="background:${v.color}33">${ico}</div>
          <div class="txt"><div class="nm">${title}</div><div class="ds">${desc}</div></div>
          <div class="key">${i + 1}</div>`;
       el.dataset.sfx = 'none';
+      el.tabIndex = 0;
+      el.onmouseenter = () => { lvlHover = i; markLvlPick(i); paintLvlDetail(detail); };
+      el.onfocus = () => { lvlHover = i; markLvlPick(i); paintLvlDetail(detail); };
       el.onclick = () => pick(i);
       box.appendChild(el);
     });
     $('lvl-hint').innerHTML = (G.T ? G.T('Elige una vitamina') : 'Elige una vitamina') + ' · <kbd>1</kbd> <kbd>2</kbd>';
+    if (pair.length) {
+      const v0 = pair[0];
+      markLvlPick(0);
+      paintLvlDetail({
+        title: G.T ? G.T(v0.title) : v0.title,
+        desc: G.T ? G.T(v0.desc) : v0.desc,
+        color: v0.color,
+        sprite: v0.sprite,
+        icon: v0.icon || 'berry'
+      });
+    } else paintLvlDetail(null);
     guard(box);
   }
 
@@ -252,6 +268,12 @@ G.RunUI = (() => {
 
   let lvlHover = 0;
 
+  function lvlDetailIco(c) {
+    if (c.sprite) return `<img class="vitamin-ico" src="${c.sprite}" width="32" height="32" alt="">`;
+    if (G.Icons) return G.Icons.html(c.icon || 'berry', 32);
+    return '';
+  }
+
   function paintLvlDetail(c, pl) {
     const el = $('lvl-detail');
     if (!el) return;
@@ -264,7 +286,7 @@ G.RunUI = (() => {
     const hits = statHitsHtml(c);
     el.innerHTML =
       `<div class="sh-top">
-        <div class="sh-ico" style="background:${c.color}33">${G.Icons.html(c.icon, 32)}</div>
+        <div class="sh-ico" style="background:${c.color}33">${lvlDetailIco(c)}</div>
         <div>
           <h3>${c.title}</h3>
           <div class="sh-meta">${c.tag || ''}</div>
@@ -545,7 +567,9 @@ G.RunUI = (() => {
     const winBits = [];
     if (r.won && r.winInfo) {
       if (r.winInfo.arceus) winBits.push('¡Has conseguido a Arceus!');
+      if (r.winInfo.boss) winBits.push('¡Has conseguido a ' + r.winInfo.boss + '!');
       if (r.winInfo.unlocked) winBits.push(r.winInfo.unlocked + ' desbloqueado.');
+      if (r.winInfo.unlockedRegion) winBits.push(r.winInfo.unlockedRegion + ' desbloqueado.');
       if (r.winInfo.capRaised) winBits.push('Tope de mejoras: ' + r.winInfo.cap);
     }
     const winLine = winBits.length
@@ -556,6 +580,7 @@ G.RunUI = (() => {
       <div><span>Nivel</span><b>${r.level}</b></div>
       <div><span>Derrotados</span><b>${r.kills}</b></div>
       <div><span>Jefes</span><b>${r.bosses}</b></div>
+      ${r.finale ? `<div style="grid-column:1/-1"><span>Ante ${r.finale.name}</span><b class="gold">${G.U.mmss(r.finale.time)}</b></div>` : ''}
       ${r.judge ? `<div style="grid-column:1/-1"><span>Ante Arceus</span><b class="gold">${G.U.mmss(r.judge.time)} · ${r.judge.bosses} ${r.judge.bosses === 1 ? 'legendario' : 'legendarios'}</b></div>` : ''}
       <div style="grid-column:1/-1"><span>Pokémonedas ganadas</span>
         <b class="gold"><span class="coin"></span> +${r.coins}</b>

@@ -53,7 +53,10 @@ G.Projectiles = (() => {
         continue;
       }
 
-      if (p.t >= p.life) { list.splice(i, 1); continue; }
+      if (p.t >= p.life) {
+        if (p.onExpire) p.onExpire(p);
+        list.splice(i, 1); continue;
+      }
 
       // Bumerán: a los `boom` segundos se da la vuelta (y puede volver a
       // golpear a los mismos) y vuelve a su dueño; al llegar, desaparece.
