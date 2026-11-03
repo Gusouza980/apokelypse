@@ -413,7 +413,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Kanto está abierta. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto is open. Easy, Normal and Hard last 15 minutes and end against the boss. Endless does not use a region.',
   'Kanto está abierta. Johto se abre al ganar Kanto y Hoenn al ganar Johto. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto is open. Johto opens after beating Kanto, and Hoenn after beating Johto. Easy, Normal and Hard last 15 minutes and end against the boss. Endless does not use a region.',
   'Endless no usa región.': 'Endless does not use a region.',
-  'Región': 'Region', 'Pronto': 'Soon',
+  'Región': 'Region', 'Pronto': 'Soon', 'Bloqueada': 'Locked',
   '15 minutos de Pokémon de Kanto y después Mewtwo. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets. El jefe pega menos y avisa antes.': '15 minutes of Kanto Pokémon and then Mewtwo. More speed, more damage and more XP; slower enemies with a single shot; fewer tickets. The boss hits less and telegraphs earlier.',
   '15 minutos de Pokémon de esta región y después el jefe. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets. El jefe pega menos y avisa antes.': '15 minutes of Pokémon from this region and then the boss. More speed, more damage and more XP; slower enemies with a single shot; fewer tickets. The boss hits less and telegraphs earlier.',
   '15 minutos de Pokémon de Kanto y después Mewtwo. Sin bonificaciones ni penalizaciones.': '15 minutes of Kanto Pokémon and then Mewtwo. No bonuses or penalties.',

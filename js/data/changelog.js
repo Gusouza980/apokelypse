@@ -11,7 +11,9 @@ G.CHANGELOG = [
      'When you enter Rayquaza’s arena, Groudon and Kyogre face off between lava and water. The sky darkens, Rayquaza descends roaring and the two flee. The arena stays split: lava on one side, water on the other.']
   ], fix: [
     ['El juego gasta menos memoria y aguanta mejor en equipos justos, con menos tirones al rato de partida.',
-     'The game uses less memory and holds up better on modest machines, with fewer freezes mid-run.']
+     'The game uses less memory and holds up better on modest machines, with fewer freezes mid-run.'],
+    ['Johto y Hoenn bloqueadas por progreso ya no dicen «Pronto»: muestran «Bloqueada». Las regiones que aún no existen siguen con «Pronto».',
+     'Progress-locked Johto and Hoenn no longer say “Soon”; they show “Locked”. Regions not in the game yet still say “Soon”.'],
   ] },
   { d: '2026-11-02', title: ['Kanto y Mewtwo', 'Kanto and Mewtwo'], new: [
     ['Kanto ya se puede jugar: Fácil, Normal y Difícil duran 15 minutos con Pokémon de esa región y terminan contra Mewtwo.',

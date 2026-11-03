@@ -720,6 +720,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Kanto está abierta. Johto se abre al ganar Kanto y Hoenn al ganar Johto. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto está aberta. Johto abre ao vencer Kanto e Hoenn ao vencer Johto. Fácil, Normal e Difícil duram 15 minutos e terminam contra o chefe. O Endless não usa região.',
   'Región': 'Região',
   'Pronto': 'Em breve',
+  'Bloqueada': 'Bloqueada',
   'Endless no usa región.': 'O Endless não usa região.',
   'Fácil': 'Fácil',
   'Normal': 'Normal',
@@ -2366,5 +2367,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Rayquaza y desempeño': 'Rayquaza e desempenho',
   'Desempeño': 'Desempenho',
   'El juego gasta menos memoria y aguanta mejor en equipos justos, con menos tirones al rato de partida.':
-    'O jogo gasta menos memória e aguanta melhor em aparelhos fracos, com menos travadas no meio da partida.'
+    'O jogo gasta menos memória e aguanta melhor em aparelhos fracos, com menos travadas no meio da partida.',
+  'Johto y Hoenn bloqueadas por progreso ya no dicen «Pronto»: muestran «Bloqueada». Las regiones que aún no existen siguen con «Pronto».':
+    'Johto e Hoenn bloqueadas por progresso não mostram mais «Em breve»: aparece «Bloqueada». Regiões que ainda não existem continuam com «Em breve».'
 });

@@ -27,6 +27,12 @@ G.Regions = (() => {
     const r = BY[gen];
     return !!(r && r.open);
   }
+  /** Clave i18n (ES) para región cerrada: progreso (Johto/Hoenn) vs aún no disponible (Sinnoh+). */
+  function lockLabelKey(gen) {
+    gen = gen | 0;
+    if (gen >= 2 && gen <= 3) return 'Bloqueada';
+    return 'Pronto';
+  }
   function pick(gen) {
     gen = gen | 0;
     picked = isOpen(gen) ? gen : 1;
@@ -44,7 +50,7 @@ G.Regions = (() => {
   }
 
   return {
-    LIST, BY, isOpen, pick, of, current, genOfRun,
+    LIST, BY, isOpen, lockLabelKey, pick, of, current, genOfRun,
     get picked() { return picked; }
   };
 })();

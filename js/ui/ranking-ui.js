@@ -60,7 +60,10 @@ G.RankingUI = (() => {
     const regBox = $('rk-region');
     if (regBox) {
       const endless = diff === 3;
-      mk(regBox, (G.Regions ? G.Regions.LIST : []).map(r => [String(r.gen), r.name + (G.Regions.isOpen(r.gen) ? '' : ' <small>' + (G.T ? G.T('Pronto') : 'Pronto') + '</small>')]),
+      mk(regBox, (G.Regions ? G.Regions.LIST : []).map(r => {
+        const lockKey = G.Regions.lockLabelKey ? G.Regions.lockLabelKey(r.gen) : 'Pronto';
+        return [String(r.gen), r.name + (G.Regions.isOpen(r.gen) ? '' : ' <small>' + (G.T ? G.T(lockKey) : lockKey) + '</small>')];
+      }),
          String(region), k => { if (G.Regions.isOpen(+k)) region = +k; }, 'chip');
       [...regBox.children].forEach((b, i) => {
         const r = G.Regions.LIST[i];

@@ -39,7 +39,8 @@ G.DiffUI = (() => {
       el.type = 'button';
       el.className = 'diff-card' + (r.gen === sel ? ' on' : '') + (locked ? ' locked' : '');
       el.disabled = locked;
-      el.innerHTML = `<b>${r.name}</b><small>${locked ? G.Icons.html('lock', 14) + ' ' + (G.T ? G.T('Pronto') : 'Pronto') : (r.bossName || '')}</small>`;
+      const lockKey = locked && G.Regions.lockLabelKey ? G.Regions.lockLabelKey(r.gen) : 'Pronto';
+      el.innerHTML = `<b>${r.name}</b><small>${locked ? G.Icons.html('lock', 14) + ' ' + (G.T ? G.T(lockKey) : lockKey) : (r.bossName || '')}</small>`;
       el.onclick = () => { G.Regions.pick(r.gen); if (onPick) onPick(); };
       box.appendChild(el);
     }
