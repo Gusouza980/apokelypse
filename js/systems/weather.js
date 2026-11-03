@@ -143,7 +143,9 @@ G.Weather = (() => {
     ctx.fillStyle = `rgba(${r},${g},${b},${a * k})`;
     ctx.fillRect(0, 0, w, h);
 
-    const want = { rain: 70, snow: 45, sand: 40, sun: 14, fog: 0 }[cur.kind] * k * (w / 1280);
+    const fx = G.Settings ? G.Settings.fx : 2;
+    const dens = [0.35, 0.65, 1][fx];
+    const want = { rain: 70, snow: 45, sand: 40, sun: 14, fog: 0 }[cur.kind] * k * (w / 1280) * dens;
     while (parts.length < want) parts.push(spawn(w, h, true));
     if (parts.length > want + 4) parts.length = Math.ceil(want);
     const s = Math.max(2, Math.round(w / 640));          // un "píxel" del juego
@@ -153,7 +155,10 @@ G.Weather = (() => {
       if (p.y > h + 20 || p.x < -40 || p.x > w + 40 || p.t > p.life) { parts[i] = spawn(w, h, false); continue; }
       ctx.globalAlpha = p.a * k;
       ctx.fillStyle = p.c;
-      if (cur.kind === 'rain') { for (let j = 0; j < 4; j++) ctx.fillRect(Math.round(p.x - j * s * 0.5), Math.round(p.y - j * s * 1.5), s * 0.5, s * 1.5); }
+      if (cur.kind === 'rain') {
+        if (fx === 0) ctx.fillRect(Math.round(p.x), Math.round(p.y), s * 0.5, s * 1.5);
+        else for (let j = 0; j < 4; j++) ctx.fillRect(Math.round(p.x - j * s * 0.5), Math.round(p.y - j * s * 1.5), s * 0.5, s * 1.5);
+      }
       else if (cur.kind === 'sand') ctx.fillRect(Math.round(p.x), Math.round(p.y), s * 3, s * 0.5);
       else ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s);
     }

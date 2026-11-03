@@ -176,7 +176,7 @@ G.Spawner = (() => {
 
     // Precarga lo que va a salir en el próximo minuto.
     preloadT -= dt;
-    if (preloadT <= 0) { preloadT = 10; G.Sprites.preload(G.Enemies.upcomingDex(t, 60)); }
+    if (preloadT <= 0) { preloadT = 10; G.Sprites.preload(G.Enemies.upcomingDex(t, 60), 8000, false, ['Idle', 'Walk']); }
 
     // --- jefes ---
     const b = G.Enemies.BOSSES[bossIdx];

@@ -11,12 +11,17 @@
 G.Projectiles = (() => {
   let list = [];
   let nextId = 1;
+  const MAX_FLY = 180;
 
   function clear() { list = []; }
   function all() { return list; }
 
   /** Proyectil del jugador. */
   function spawn(o) {
+    if (!(o && o.orb) && list.length >= MAX_FLY) {
+      const i = list.findIndex(p => !p.orb);
+      if (i >= 0) list.splice(i, 1);
+    }
     const p = Object.assign({
       id: nextId++, x: 0, y: 0, vx: 0, vy: 0,
       dmg: 10, r: 6, life: 1.4, t: 0,

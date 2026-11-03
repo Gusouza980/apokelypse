@@ -52,8 +52,14 @@ G.Settings = (() => {
     acc = 0; frames = 0;
     // 3 s seguidos por debajo de 45 FPS: baja un nivel; 8 s por encima de 57: sube.
     if (fps < 45) { slowT++; fastT = 0; } else if (fps > 57) { fastT++; slowT = 0; } else { slowT = fastT = 0; }
-    if (slowT >= 3 && autoLevel > 0) { autoLevel--; slowT = 0; }
-    if (fastT >= 8 && autoLevel < (touchy ? 1 : 2)) { autoLevel++; fastT = 0; }
+    if (slowT >= 3 && autoLevel > 0) {
+      autoLevel--; slowT = 0;
+      fns.forEach(fn => { try { fn('quality', s.quality); } catch (e) { /* nada */ } });
+    }
+    if (fastT >= 8 && autoLevel < (touchy ? 1 : 2)) {
+      autoLevel++; fastT = 0;
+      fns.forEach(fn => { try { fn('quality', s.quality); } catch (e) { /* nada */ } });
+    }
   }
 
   return {

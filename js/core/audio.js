@@ -82,10 +82,26 @@ G.Audio = (() => {
 
   const midiFreq = m => 440 * Math.pow(2, (m - 69) / 12);
 
+  // Nodos que ya sonaron: se desconectan cuando ctx.currentTime pasa de `at`.
+  const trash = [];
+  function bye(node, at) { if (node) trash.push(node, at); }
+  function reap() {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    let w = 0;
+    for (let i = 0; i < trash.length; i += 2) {
+      const node = trash[i], at = trash[i + 1];
+      if (at <= now) { try { node.disconnect(); } catch (e) { /* ya cortado */ } }
+      else { trash[w] = node; trash[w + 1] = at; w += 2; }
+    }
+    trash.length = w;
+  }
+
   function osc(type, f, t, end, dest) {
     const o = ctx.createOscillator();
     o.type = type; o.frequency.setValueAtTime(f, t);
     o.connect(dest); o.start(t); o.stop(end + 0.05);
+    bye(o, end + 0.1);
     return o;
   }
 
@@ -103,6 +119,7 @@ G.Audio = (() => {
     const s = ctx.createBufferSource();
     s.buffer = noiseBuf;
     s.connect(dest); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+    bye(s, t + dur + 0.1);
     return s;
   }
 
@@ -113,9 +130,10 @@ G.Audio = (() => {
     return b;
   }
 
-  function send(node, amount) {
+  function send(node, amount, until) {
     const s = ctx.createGain(); s.gain.value = amount;
     node.connect(s).connect(reverb);
+    bye(s, until);
   }
 
   // ---------------- instrumentos ----------------
@@ -124,7 +142,8 @@ G.Audio = (() => {
     flute(t, f, d, v, bus) {
       const lp = filt('lowpass', 3600, 0.5, bus);
       const g = gainEnv(lp, t, 0.045, 0.2 * v, d, 0.14, 0.82);
-      send(g, 0.35);
+      send(g, 0.35, t + d + 1.2);
+      bye(lp, t + d + 1.2);
       const o1 = osc('triangle', f, t, t + d + 0.3, g);
       const g2 = ctx.createGain(); g2.gain.value = 0.18; g2.connect(g);
       const o2 = osc('sine', f * 2, t, t + d + 0.3, g2);
@@ -134,13 +153,15 @@ G.Audio = (() => {
       lg.gain.linearRampToValueAtTime(f * 0.007, t + Math.min(0.35, d));
       lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
       lfo.start(t); lfo.stop(t + d + 0.35);
+      bye(lfo, t + d + 0.4);
       // Soplo al atacar la nota.
       const bp = filt('bandpass', f * 2.2, 2, g);
       const ng = ctx.createGain(); ng.gain.setValueAtTime(0.25, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
       ng.connect(bp); noise(t, 0.09, ng);
     },
     bell(t, f, d, v, bus) {
-      const g = ctx.createGain(); g.connect(bus); send(g, 0.3);
+      const g = ctx.createGain(); g.connect(bus); send(g, 0.3, t + 1.2);
+      bye(g, t + 1.2);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.22 * v, t + 0.004);
       g.gain.exponentialRampToValueAtTime(0.0008, t + Math.min(d, 0.45) + 0.45);
@@ -153,7 +174,8 @@ G.Audio = (() => {
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
       lp.frequency.setValueAtTime(3200, t);
       lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.8), t + 0.22);
-      const g = ctx.createGain(); g.connect(bus); send(g, 0.2);
+      const g = ctx.createGain(); g.connect(bus); send(g, 0.2, t + 1.2);
+      bye(g, t + 1.2);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.11 * v, t + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0008, t + Math.min(d, 0.35) + 0.25);
@@ -162,6 +184,7 @@ G.Audio = (() => {
     },
     bass(t, f, d, v, bus) {
       const lp = filt('lowpass', 900, 0.7, bus);
+      bye(lp, t + d + 1.2);
       const g = gainEnv(lp, t, 0.008, 0.34 * v, d * 0.9, 0.08, 0.65);
       osc('triangle', f, t, t + d + 0.2, g);
       const g2 = ctx.createGain(); g2.gain.value = 0.25; g2.connect(g);
@@ -170,14 +193,16 @@ G.Audio = (() => {
     pad(t, f, d, v, bus) {
       const lp = filt('lowpass', 1100, 0.6, bus);
       const g = gainEnv(lp, t, 0.35, 0.05 * v, d, 0.7, 0.9);
-      send(g, 0.5);
+      send(g, 0.5, t + d + 1.5);
+      bye(lp, t + d + 1.5);
       osc('sawtooth', f * 1.004, t, t + d + 1, g);
       osc('sawtooth', f * 0.996, t, t + d + 1, g);
     },
     lead(t, f, d, v, bus) {
       const lp = filt('lowpass', 2600, 1, bus);
       const g = gainEnv(lp, t, 0.01, 0.075 * v, d, 0.08, 0.75);
-      send(g, 0.2);
+      send(g, 0.2, t + d + 1.2);
+      bye(lp, t + d + 1.2);
       const o1 = osc('square', f, t, t + d + 0.2, g);
       const o2 = osc('square', f * 1.006, t, t + d + 0.2, g);
       const lfo = ctx.createOscillator(); lfo.frequency.value = 6;
@@ -185,30 +210,36 @@ G.Audio = (() => {
       lg.gain.linearRampToValueAtTime(f * 0.008, t + 0.2);
       lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
       lfo.start(t); lfo.stop(t + d + 0.25);
+      bye(lfo, t + d + 0.3); bye(lg, t + d + 0.3);
     },
     kick(t, v, bus) {
       const g = ctx.createGain(); g.connect(bus);
+      bye(g, t + 0.4);
       g.gain.setValueAtTime(0.55 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
       const o = osc('sine', 150, t, t + 0.25, g);
       o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
     },
     snare(t, v, bus) {
       const hp = filt('highpass', 1300, 0.7, bus);
-      const g = ctx.createGain(); g.connect(hp); send(g, 0.15);
+      const g = ctx.createGain(); g.connect(hp); send(g, 0.15, t + 0.4);
+      bye(hp, t + 0.4);
       g.gain.setValueAtTime(0.22 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
       noise(t, 0.15, g);
       const g2 = ctx.createGain(); g2.connect(bus);
+      bye(g2, t + 0.4);
       g2.gain.setValueAtTime(0.12 * v, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
       osc('triangle', 190, t, t + 0.1, g2);
     },
     hat(t, v, bus) {
       const hp = filt('highpass', 7500, 0.7, bus);
+      bye(hp, t + 0.2);
       const g = ctx.createGain(); g.connect(hp);
       g.gain.setValueAtTime(0.08 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
       noise(t, 0.05, g);
     },
     shaker(t, v, bus) {
       const bp = filt('bandpass', 5200, 1.2, bus);
+      bye(bp, t + 0.3);
       const g = ctx.createGain(); g.connect(bp);
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.07 * v, t + 0.012);
@@ -331,6 +362,7 @@ G.Audio = (() => {
 
   // Planificador: programa con 150 ms de antelación.
   setInterval(() => {
+    reap();
     if (!ctx || !current || ctx.state !== 'running') return;
     const c = current, sd = 60 / c.song.bpm / 4;
     while (c.next < ctx.currentTime + 0.15) {
@@ -360,6 +392,7 @@ G.Audio = (() => {
   function tone(type, f0, f1, dur, vol, at = 0, bus = sfxBus) {
     const t = ctx.currentTime + at;
     const g = ctx.createGain(); g.connect(bus);
+    bye(g, t + dur + 0.15);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
@@ -373,6 +406,7 @@ G.Audio = (() => {
     b.frequency.setValueAtTime(f0, t);
     if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + dur);
     const g = ctx.createGain(); b.connect(g); g.connect(sfxBus);
+    bye(g, t + dur + 0.15); bye(b, t + dur + 0.15);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
     noise(t, dur, b);
   }

@@ -68,15 +68,43 @@ G.Sprites = (() => {
   // Hojas en memoria como mucho. Antes no se soltaba ninguna: en partidas de
   // más de una hora pasaban cientos de especies, se llenaba la memoria gráfica
   // y la pantalla se quedaba en negro hasta que el navegador recargaba la página.
-  const MAX_SHEETS = 200, IDLE_MS = 20000;   // ~0,66 MB cada una ya dibujada: ~130 MB
-  function evict(now) {
-    const old = [...sheets].filter(([, s]) => now - s.at > IDLE_MS).sort((a, b) => a[1].at - b[1].at);
-    const drop = old.slice(0, Math.max(sheets.size - Math.floor(MAX_SHEETS * 0.75), 0));
-    for (const [k, s] of drop) {
-      sheets.delete(k);
-      s.img.onload = s.img.onerror = null;
-      s.img.src = '';                 // suelta la imagen decodificada
+  // El techo es duro: la precarga periódica tocaba todas las hojas cada 10 s y
+  // ninguna llegaba a "ociosa", así que el recorte no cortaba nada.
+  const MAX_SHEETS = 200, KEEP_MS = 1500, HARD_SHEETS = 240;
+  function dropSheet(k, s) {
+    sheets.delete(k);
+    if (!s || !s.img) return;
+    s.img.onload = s.img.onerror = null;
+    // data: suelta el bitmap sin pedir de nuevo el HTML (src '' recarga la página como imagen).
+    try { s.img.src = 'data:,'; } catch (e) { try { s.img.src = ''; } catch (e2) { /* igual */ } }
+  }
+  function dropOldest() {
+    let oldestK = null, oldestAt = Infinity, oldestS = null;
+    for (const [k, s] of sheets) {
+      const at = s.at || 0;
+      if (at < oldestAt) { oldestAt = at; oldestK = k; oldestS = s; }
     }
+    if (oldestK == null) return false;
+    dropSheet(oldestK, oldestS);
+    return true;
+  }
+  function evict(now) {
+    if (sheets.size < MAX_SHEETS) return;
+    const target = Math.floor(MAX_SHEETS * 0.75);
+    const byAge = [];
+    for (const [k, s] of sheets) byAge.push(k, s.at || 0);
+    // Pares [clave, at] en índices pares; los más viejos primero.
+    const idx = [];
+    for (let i = 0; i < byAge.length; i += 2) idx.push(i);
+    idx.sort((a, b) => byAge[a + 1] - byAge[b + 1]);
+    for (let n = 0; n < idx.length && sheets.size > target; n++) {
+      const k = byAge[idx[n]];
+      const s = sheets.get(k);
+      if (!s) continue;
+      if (now - (s.at || 0) < KEEP_MS) continue;
+      dropSheet(k, s);
+    }
+    while (sheets.size > HARD_SHEETS && dropOldest()) { /* teto duro */ }
   }
 
   function sheet(dex, anim, shiny = false) {
@@ -87,6 +115,7 @@ G.Sprites = (() => {
     const k = dex + '/' + name + (shiny ? '/s' : '');
     let s = sheets.get(k);
     const now = Date.now();
+    if (sheets.size > HARD_SHEETS) evict(now);
     if (s) {
       s.at = now;
       // Si la descarga se cortó (red mala, servidor saturado), reintenta más tarde.
@@ -94,6 +123,7 @@ G.Sprites = (() => {
       return s;
     }
     if (sheets.size >= MAX_SHEETS) evict(now);
+    while (sheets.size >= HARD_SHEETS && dropOldest()) { /* abre hueco */ }
     s = { ready: false, failed: false, img: new Image(), tries: 0, retryAt: 0, at: now,
           src: `assets/pokemon/${dex}/${shiny ? 's/' : ''}${name}.png` };
     s.img.onload = () => { s.ready = true; };
@@ -262,8 +292,10 @@ G.Sprites = (() => {
       const prev = ctx.globalAlpha;
       if (alpha < 1) ctx.globalAlpha = prev * alpha;
       // Destello: blanco entero (enemigos) o medio blanco encima (tu Pokémon).
-      if (!opts.flash || opts.softFlash) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
-      if (opts.flash) {
+      // En gráficos bajos no se crea la copia blanca (otra hoja entera en GPU).
+      const noWhite = opts.flash && G.Settings && G.Settings.fx === 0;
+      if (!opts.flash || opts.softFlash || noWhite) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+      if (opts.flash && !noWhite) {
         if (opts.softFlash) ctx.globalAlpha = prev * alpha * 0.55;
         ctx.drawImage(white(s.img), sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
       }

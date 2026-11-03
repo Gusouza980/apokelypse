@@ -59,7 +59,7 @@ G.Path = (() => {
   function update(dt, players) {
     timer -= dt;
     if (timer > 0) return;
-    timer = EVERY;
+    timer = G.Settings && G.Settings.fx === 0 ? 0.6 : EVERY;
     for (const p of [...fields.keys()]) if (!players.includes(p)) fields.delete(p);
     for (const p of players) if (!p.dead) build(p);
   }
@@ -79,7 +79,7 @@ G.Path = (() => {
     // Con vista despejada hasta el jugador, en línea recta (más natural).
     // Se comprueba cada 0,2 s por enemigo (es lo más caro).
     const now = performance.now();
-    if (!e.losAt || now - e.losAt > 200) { e.losAt = now; e.los = clearLine(f, e.x, e.y, pl.x, pl.y, e.r); }
+    if (!e.losAt || now - e.losAt > (G.Settings && G.Settings.fx === 0 ? 450 : 200)) { e.losAt = now; e.los = clearLine(f, e.x, e.y, pl.x, pl.y, e.r); }
     if (e.los) return null;
     // Siguiente casilla del camino (la vecina con menos pasos, sin cortar esquinas).
     let bx = tx, by = ty, best = here;

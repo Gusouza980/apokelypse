@@ -2359,5 +2359,9 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Al entrar en la arena de Mewtwo te espera un ejército de Kanto: un aura psíquica los envuelve y él los lanza fuera al descender.':
     'Ao entrar na arena do Mewtwo um exército de Kanto te espera: uma aura psíquica envolve todos e ele os lança para fora da tela ao descer.',
   'Al entrar en la arena de Lugia, un remolino crece en el lago, brillan sus ojos y él salta echando agua a los lados. Empieza a llover y comienza el combate.':
-    'Ao entrar na arena do Lugia, um redemoinho cresce no lago, os olhos dele brilham e ele salta jogando água para os lados. Começa a chover e a batalha começa.'
+    'Ao entrar na arena do Lugia, um redemoinho cresce no lago, os olhos dele brilham e ele salta jogando água para os lados. Começa a chover e a batalha começa.',
+
+  'Desempeño': 'Desempenho',
+  'El juego gasta menos memoria y aguanta mejor en equipos justos, con menos tirones al rato de partida.':
+    'O jogo gasta menos memória e aguanta melhor em aparelhos fracos, com menos travadas no meio da partida.'
 });

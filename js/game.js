@@ -37,15 +37,16 @@ G.Game = (() => {
     // En móvil: al cambiar de app o girarlo en vertical, la partida se pausa.
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
     G.RunUI.wirePause(() => { state = 'playing'; G.UI.hideAll(); }, quitRun);
+    if (G.Settings && G.Settings.on) G.Settings.on(() => resize());
     Backdrop.init();
     last = performance.now();
     requestAnimationFrame(loop);
   }
 
   function resize() {
-    // Resolución interna como mucho ×1,5: en pantallas ×2 dibujar el doble de
-    // píxeles era de lo que más costaba, y con el pixel art no se nota.
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    // Resolución interna según gráficos: alto ×1,5; medio ×1,25; bajo ×1.
+    const fx = G.Settings ? G.Settings.fx : 2;
+    dpr = fx <= 0 ? 1 : fx === 1 ? Math.min(1.25, window.devicePixelRatio || 1) : Math.min(1.5, window.devicePixelRatio || 1);
     w = cv.clientWidth; h = cv.clientHeight;
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);

@@ -44,6 +44,7 @@ G.World = (() => {
   const MAX_IMAGES = 48, MAX_DATA = 400;
   const broken = new Set();                // props destruidos: "tx,ty"
   let nextPropId = 1;
+  let baked = 0;                           // paintChunk de este fotograma (tope 2)
 
   // ---------------- ruido ----------------
 
@@ -437,6 +438,8 @@ G.World = (() => {
     const k = cx + ',' + cy;
     let img = cache.get(k);
     if (img) return img;
+    if (baked >= 2) return null;
+    baked++;
     const at = (tx, ty) => KIND[terrainAt(tx, ty)];
     // Campo continuo de "tierra"; tiles.js lo muestrea en rejilla y lo
     // interpola por píxel para que las manchas tengan bordes orgánicos.
@@ -459,22 +462,38 @@ G.World = (() => {
     return out;
   }
 
+  function fillChunk(ctx, cx, cy, bi) {
+    ctx.fillStyle = G.Tiles.BIOMES[bi].floor[0];
+    ctx.fillRect(cx * CW, cy * CW, CW + 1, CW + 1);
+  }
+
   function drawGround(ctx, cam) {
     ctx.imageSmoothingEnabled = false;
+    baked = 0;
     const k = fadeK();
     for (const [cx, cy] of visibleChunks(cam)) {
       // +1 de solape: con escalas no enteras evita juntas entre chunks.
-      if (k == null) { ctx.drawImage(chunkImage(cx, cy), cx * CW, cy * CW, CW + 1, CW + 1); continue; }
+      if (k == null) {
+        const img = chunkImage(cx, cy);
+        if (img) ctx.drawImage(img, cx * CW, cy * CW, CW + 1, CW + 1);
+        else fillChunk(ctx, cx, cy, biome);
+        continue;
+      }
       // Fundido: el bioma viejo debajo y el nuevo apareciendo encima.
-      ctx.drawImage(chunkImage(cx, cy, fade.from, fade.images), cx * CW, cy * CW, CW + 1, CW + 1);
+      const old = chunkImage(cx, cy, fade.from, fade.images);
+      if (old) ctx.drawImage(old, cx * CW, cy * CW, CW + 1, CW + 1);
+      else fillChunk(ctx, cx, cy, fade.from);
       ctx.globalAlpha = k;
-      ctx.drawImage(chunkImage(cx, cy), cx * CW, cy * CW, CW + 1, CW + 1);
+      const img = chunkImage(cx, cy);
+      if (img) ctx.drawImage(img, cx * CW, cy * CW, CW + 1, CW + 1);
+      else fillChunk(ctx, cx, cy, biome);
       ctx.globalAlpha = 1;
     }
   }
 
   /** Brillos animados sobre el agua / burbujas de la lava (y del veneno y la electricidad). */
   function drawLiquid(ctx, cam, t) {
+    if (G.Settings && G.Settings.fx === 0) return;
     const B = G.Tiles.BIOMES[biome];
     const lava = B.liquid === 'lava' || B.liquid === 'poison' || B.liquid === 'spark';
     ctx.fillStyle = B.foam;
