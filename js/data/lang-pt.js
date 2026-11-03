@@ -718,6 +718,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Gana una para desbloquear la siguiente. El ranking es distinto en cada una.': 'Vença uma para desbloquear a seguinte. O ranking é diferente em cada uma.',
   'Kanto está abierta. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto está aberta. Fácil, Normal e Difícil duram 15 minutos e terminam contra o chefe. O Endless não usa região.',
   'Kanto está abierta. Johto se abre al ganar Kanto y Hoenn al ganar Johto. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto está aberta. Johto abre ao vencer Kanto e Hoenn ao vencer Johto. Fácil, Normal e Difícil duram 15 minutos e terminam contra o chefe. O Endless não usa região.',
+  'Kanto está abierta. Johto se abre al ganar Kanto, Hoenn al ganar Johto y Sinnoh al ganar Hoenn. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto está aberta. Johto abre ao vencer Kanto, Hoenn ao vencer Johto e Sinnoh ao vencer Hoenn. Fácil, Normal e Difícil duram 15 minutos e terminam contra o chefe. O Endless não usa região.',
   'Región': 'Região',
   'Pronto': 'Em breve',
   'Bloqueada': 'Bloqueada',
@@ -786,6 +787,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Cueva Desconocida': 'Caverna Desconhecida',
   'Islas Remolino': 'Ilhas Remoinho',
   'Pilar Celeste': 'Pilar Celeste',
+  'Monte Corona': 'Monte Coronet',
   'Mewtwo concentra su poder': 'Mewtwo concentra o poder',
   '{x} concentra su poder': '{x} concentra o poder',
   'Mewtwo pierde el control': 'Mewtwo perde o controle',
@@ -2365,9 +2367,18 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Ao entrar na arena do Rayquaza, Groudon e Kyogre se enfrentam entre lava e água. O céu escurece, o Rayquaza desce rugindo e os dois fogem. A arena fica partida: lava de um lado, água do outro.',
 
   'Rayquaza y desempeño': 'Rayquaza e desempenho',
+  'Arceus, Rayquaza y desempeño': 'Arceus, Rayquaza e desempenho',
   'Desempeño': 'Desempenho',
   'El juego gasta menos memoria y aguanta mejor en equipos justos, con menos tirones al rato de partida.':
     'O jogo gasta menos memória e aguanta melhor em aparelhos fracos, com menos travadas no meio da partida.',
   'Johto y Hoenn bloqueadas por progreso ya no dicen «Pronto»: muestran «Bloqueada». Las regiones que aún no existen siguen con «Pronto».':
-    'Johto e Hoenn bloqueadas por progresso não mostram mais «Em breve»: aparece «Bloqueada». Regiões que ainda não existem continuam com «Em breve».'
+    'Johto e Hoenn bloqueadas por progresso não mostram mais «Em breve»: aparece «Bloqueada». Regiões que ainda não existem continuam com «Em breve».',
+  'Sinnoh ya se puede jugar al ganar Hoenn: 15 minutos con Pokémon de esa región y terminan contra Arceus.':
+    'Sinnoh já pode ser jogada ao vencer Hoenn: 15 minutos com Pokémon dessa região e terminam contra o Arceus.',
+  'Arceus cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Gible.':
+    'O Arceus muda de comportamento aos 70% e aos 35% de vida: mais rápido, outros ataques e, no Normal e no Difícil, clones de Gible.',
+  'La primera victoria en Difícil de Sinnoh entrega a Arceus. En las grietas de Sinnoh siguen los otros legendarios de esa región.':
+    'A primeira vitória no Difícil de Sinnoh entrega o Arceus. Nas fendas de Sinnoh continuam os outros lendários dessa região.',
+  'Al entrar en la arena de Arceus, en la cima del Monte Corona, el viento para y los Pokémon se congelan. Un círculo dorado se enciende, el cielo se abre y Arceus desciende. Toca el suelo en silencio; una onda empuja a los demás y empieza el combate.':
+    'Ao entrar na arena do Arceus, no cume do Monte Coronet, o vento para e os Pokémon congelam. Um círculo dourado acende, o céu se abre e o Arceus desce. Ele toca o chão em silêncio; uma onda empurra os outros e a batalha começa.'
 });

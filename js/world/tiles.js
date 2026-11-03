@@ -120,7 +120,10 @@ G.Tiles = (() => {
                 floorR: '#163a5c', liqR: '#1f6fbf', foamR: '#d4eeff',
                 strip: '#2c2a28',
                 leaf: '#6fbf62', trunk: '#243028', flowers: ['#7dce4a', '#eaffc8', '#c6a15a'], grass: '#4a6850', rock: '#5a6858',
-                pools: 0, pillars: 0.04, props: { rock: 0.015 }, weather: null, clear: 4.5 }
+                pools: 0, pillars: 0.04, props: { rock: 0.015 }, weather: null, clear: 4.5 },
+    arceus:   { name: 'Monte Corona', floor: '#3a3e48', wall: '#2a2e36', liquid: 'water', liq: '#8aa0b8', foam: '#d5dde6', prop: 'rock',
+                leaf: '#c8d0dc', trunk: '#4a4642', flowers: ['#d5dde6', '#ffd25e', '#c8d4e8'], grass: '#5a6270', rock: '#6a6560',
+                pools: 0, pillars: 0.02, props: { rock: 0.03 }, weather: null, clear: 4.5 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
 
@@ -171,6 +174,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('mewtwo')].name = ARENA_THEMES.mewtwo.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('lugia')].name = ARENA_THEMES.lugia.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('rayquaza')].name = ARENA_THEMES.rayquaza.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('arceus')].name = ARENA_THEMES.arceus.name;
 
   // ---------------- utilidades de color / píxel ----------------
 

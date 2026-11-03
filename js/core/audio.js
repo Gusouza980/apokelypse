@@ -486,6 +486,9 @@ G.Audio = (() => {
       hiss(0.9, 0.12, 'bandpass', 380, 800);
       INST.kick(ctx.currentTime, 1.2, sfxBus);
     },
+    shimmer: () => tone('sine', 740, 740, 0.35, 0.04),
+    whoosh:  () => hiss(0.55, 0.14, 'bandpass', 200, 1200),
+    pulse:   () => [523, 659, 784].forEach(f => tone('sine', f, f, 0.5, 0.06)),
     judge:   () => { tone('sine', 1760, 700, 0.45, 0.04); hiss(0.35, 0.07, 'highpass', 1800, 6000); tone('triangle', 120, 50, 0.3, 0.1); },
     pause:   () => arp('square', [784, 523], 0.06, 0.07, 0.04),
     buy:     () => { SFX.coin(); arp('triangle', [659, 784, 1047], 0.05, 0.12, 0.06); }

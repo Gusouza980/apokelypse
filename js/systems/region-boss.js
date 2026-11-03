@@ -1,8 +1,8 @@
 /* ============ region-boss.js — jefe final de la región ============
  *
  * A los 15:00 de una run regional, el jefe lleva al grupo a su arena.
- * Kanto: Mewtwo. Johto: Lugia. Hoenn: Rayquaza. Tres fases (100–70 %, 70–35 %, 35–0 %).
- * Victoria al derrotarlo.
+ * Kanto: Mewtwo. Johto: Lugia. Hoenn: Rayquaza. Sinnoh: Arceus.
+ * Tres fases (100–70 %, 70–35 %, 35–0 %). Victoria al derrotarlo.
  *
  * Cooperativo: lo decide el anfitrión. Mensajes (ver coop.js):
  *   'rb' cfg (empieza) · 'rk' (salta la animación)
@@ -18,7 +18,10 @@ G.RegionBoss = (() => {
          main: '#9ec8ff', shadow: '#14243c', flash: '#e8f4ff', kit: 'lugia' },
     3: { dex: 384, clone: 371, arena: 'rayquaza', music: 'rayquaza', rage: 'rayquazaRage',
          title: 'RAYQUAZA', place: 'Pilar Celeste',
-         main: '#7dce4a', shadow: '#142818', flash: '#eaffc8', kit: 'rayquaza' }
+         main: '#7dce4a', shadow: '#142818', flash: '#eaffc8', kit: 'rayquaza' },
+    4: { dex: 493, clone: 443, arena: 'arceus', music: 'arceus', rage: 'arceusRage',
+         title: 'ARCEUS', place: 'Monte Corona',
+         main: '#ffd25e', shadow: '#3a2a10', flash: '#fff3c8', kit: 'arceus' }
   };
   const T_DEFAULT = { TITLE: 0.8, FLASH: 3.2, PORT: 3.5, DESC: 4.0, LAND: 6.0, BACK: 7.0, END: 7.8 };
   /* Após o teleporte (3,5 s): mesma sequência do protótipo tools/mewtwo-intro-preview.html. */
@@ -39,6 +42,13 @@ G.RegionBoss = (() => {
     ROAR: 10.10, ROAR_HOLD: 10.80, LAND: 10.80, FLEE: 11.00,
     BACK: 13.00, END: 13.70
   };
+  /* Após o teleporte (3,5 s): mesma sequência do protótipo tools/arceus-intro-preview.html. */
+  const T_ARCEUS = {
+    TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
+    FREEZE: 4.40, MARKS: 5.00, SKYFLASH: 6.10, STONES: 6.70,
+    DESC: 7.30, ALIGN: 9.70, LAND: 11.10, WAVE: 11.80,
+    CAM: 12.90, PULSE: 13.60, BACK: 14.50, END: 15.20
+  };
   const SHORE_TILES = 4.9;
   const STRIP_SOUTH = 210;
   const HOVER_LIFT = 48;
@@ -56,6 +66,23 @@ G.RegionBoss = (() => {
     { dex: 65, x: -165, y: 90 }, { dex: 94, x: -55, y: 90 }, { dex: 38, x: 55, y: 90 }, { dex: 26, x: 165, y: 90 }
   ];
   const ARMY_DEX = ARMY_DEF.map(a => a.dex);
+  const SUMMIT_DEF = [
+    { dex: 436, x: -220, y: -70, hover: 10 },
+    { dex: 433, x: 220, y: -70, hover: 0 },
+    { dex: 403, x: -240, y: 50, hover: 0 },
+    { dex: 459, x: 240, y: 50, hover: 0 },
+    { dex: 404, x: -120, y: -170, hover: 0 },
+    { dex: 431, x: 120, y: -170, hover: 0 }
+  ];
+  const SUMMIT_DEX = SUMMIT_DEF.map(a => a.dex);
+  const SUMMIT_FLEE = 420;
+  const SUMMIT_STONES = [
+    { ang: 0.12, r: 158, h: 32 }, { ang: 0.92, r: 186, h: 48 },
+    { ang: 1.68, r: 172, h: 38 }, { ang: 2.48, r: 204, h: 62 },
+    { ang: 3.28, r: 154, h: 28 }, { ang: 4.04, r: 198, h: 54 },
+    { ang: 4.84, r: 166, h: 42 }, { ang: 5.62, r: 190, h: 70 }
+  ];
+  const GOLD_GEMS = ['#ff6b4d', '#4fa8ff', '#5fe08a', '#ffe14d', '#b37bff', '#c9d2de'];
   const LIFT0 = 720, PL_FROM = 340, PL_TO = 210, OUTLINE = '#b14cff';
   const GATES = [0.70, 0.35];
   const DIFF = [
@@ -88,18 +115,23 @@ G.RegionBoss = (() => {
   let cineAnim = null, cam = null, boss = null, D = DIFF[1];
   let seenPhase = 1, winArmed = false, winT = 0;
   let hits = new Map(), hitT = 0, samples = [];
-  let T = T_DEFAULT, army = [], trio = [], bolts = [], cineLift = 0, skyFrom = LIFT0;
+  let T = T_DEFAULT, army = [], trio = [], summit = [], bolts = [], cineLift = 0, skyFrom = LIFT0;
   let armyPreloaded = false;
   const purples = new WeakMap();
 
   function hasArmy() { return spec().kit === 'mewtwo'; }
   function hasLake() { return spec().kit === 'lugia'; }
   function hasSky() { return spec().kit === 'rayquaza'; }
+  function hasSummit() { return spec().kit === 'arceus'; }
   function shoreY() { return SHORE_TILES * TS(); }
   function spawnOffY() {
     if (hasLake()) return shoreY();
-    if (hasSky()) return STRIP_SOUTH;
+    if (hasSky() || hasSummit()) return STRIP_SOUTH;
     return TS() * 3;
+  }
+  function smooth(u) {
+    u = G.U.clamp(u, 0, 1);
+    return u * u * (3 - 2 * u);
   }
 
   function reset() {
@@ -109,8 +141,9 @@ G.RegionBoss = (() => {
     cineAnim = null; cam = null; boss = null; D = DIFF[1];
     seenPhase = 1; winArmed = false; winT = 0;
     hits = new Map(); hitT = 0; samples = [];
-    T = T_DEFAULT; army = []; trio = []; bolts = []; cineLift = 0; skyFrom = LIFT0;
+    T = T_DEFAULT; army = []; trio = []; summit = []; bolts = []; cineLift = 0; skyFrom = LIFT0;
     armyPreloaded = false;
+    if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
   }
 
   function noteDmg(d, e) { if (!phase) hits.set(e.id, (hits.get(e.id) || 0) + d); }
@@ -146,13 +179,14 @@ G.RegionBoss = (() => {
     const s = G.DB.save;
     canSkip = !!(s && s.stats && (s.stats.finale | 0) > 0) && authority();
     const sp = spec();
-    T = hasArmy() ? T_MEWTWO : hasLake() ? T_LUGIA : hasSky() ? T_RAYQUAZA : T_DEFAULT;
-    army = []; trio = []; bolts = []; cineLift = (hasArmy() || hasSky()) ? LIFT0 : 0; skyFrom = LIFT0;
+    T = hasArmy() ? T_MEWTWO : hasLake() ? T_LUGIA : hasSky() ? T_RAYQUAZA : hasSummit() ? T_ARCEUS : T_DEFAULT;
+    army = []; trio = []; summit = []; bolts = []; cineLift = (hasArmy() || hasSky() || hasSummit()) ? LIFT0 : 0; skyFrom = LIFT0;
     armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
     if (hasArmy()) G.Sprites.preload(ARMY_DEX, 12000, false, ['Idle']);
     if (hasSky()) G.Sprites.preload(TRIO_DEX, 12000, false, ['Idle', 'Walk']);
-    cineAnim = new G.Sprites.Animator(sp.dex, hasArmy() ? 2 : 1);
+    if (hasSummit()) G.Sprites.preload(SUMMIT_DEX, 12000, false, ['Idle', 'Walk']);
+    cineAnim = new G.Sprites.Animator(sp.dex, hasArmy() ? 2 : hasSummit() ? 1.5 : 1);
     G.Touch.reset();
     G.Audio.music(null);
   }
@@ -167,7 +201,9 @@ G.RegionBoss = (() => {
     if (!ported) port({ quiet: true });
     clearArmy();
     clearTrio();
+    clearSummit();
     cineLift = hasSky() ? HOVER_LIFT : 0;
+    if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
     land(true);
     snapPlayers(spawnOffY());
     ct = T.BACK;
@@ -199,18 +235,19 @@ G.RegionBoss = (() => {
     center = { x: cfg.tx * ts + ts / 2, y: cfg.ty * ts + ts / 2 };
     const fromY = hasArmy() && !opts.quiet ? PL_FROM : (hasArmy() ? PL_TO : spawnOffY());
     snapPlayers(fromY);
-    if (hasArmy() || hasLake() || hasSky()) {
+    if (hasArmy() || hasLake() || hasSky() || hasSummit()) {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y;
     if (hasArmy() && !opts.quiet) spawnArmy();
     if (hasSky() && !opts.quiet) spawnTrio();
+    if (hasSummit() && !opts.quiet) spawnSummit();
   }
 
   function land(quiet = false) {
     if (landed) return;
     landed = true;
-    if (quiet) return;
+    if (quiet || hasSummit()) return;
     const sp = spec();
     G.Camera.kick(1.2);
     G.Game.flash(sp.flash, 0.7);
@@ -255,7 +292,9 @@ G.RegionBoss = (() => {
     if (!ported) port({ quiet: true });
     clearArmy();
     clearTrio();
+    clearSummit();
     cineLift = 0;
+    if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
     land(true);
     snapPlayers(spawnOffY());
     arenaT = 0; musicName = spec().music; seenPhase = 1; winArmed = false; winT = 0;
@@ -298,6 +337,28 @@ G.RegionBoss = (() => {
     cineLift = LIFT0;
   }
   function clearTrio() { trio = []; bolts = []; }
+
+  function lookCenter(x, y) {
+    return G.Sprites.dirFromAngle(Math.atan2(-y, -x));
+  }
+  function lookAway(x, y) {
+    return G.Sprites.dirFromAngle(Math.atan2(y, x));
+  }
+  function spawnSummit() {
+    summit = SUMMIT_DEF.map(d => {
+      const anim = new G.Sprites.Animator(d.dex, 1);
+      anim.dir = lookCenter(d.x, d.y);
+      anim.loop('Idle');
+      return {
+        dex: d.dex, homeX: center.x + d.x, homeY: center.y + d.y,
+        x: center.x + d.x, y: center.y + d.y,
+        hover: d.hover || 0, gone: false, partT: 0, anim
+      };
+    });
+    if (cineAnim) { cineAnim.dir = 0; cineAnim.loop('Idle'); }
+    cineLift = LIFT0;
+  }
+  function clearSummit() { summit = []; }
 
   function fleeOffset(t) {
     if (t < T.FLEE) return 0;
@@ -443,6 +504,53 @@ G.RegionBoss = (() => {
         if (ct - bolts[i].born >= bolts[i].life) bolts.splice(i, 1);
       }
     }
+    if (hasSummit() && ported && ct < T.BACK) {
+      snapPlayers(STRIP_SOUTH);
+      for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+      if (at(T.MARKS)) G.Audio.sfx('shimmer');
+      if (at(T.SKYFLASH)) { G.Audio.sfx('thunder'); G.Game.flash(spec().flash, 0.18); }
+      if (at(T.DESC)) {
+        skyFrom = skyLiftNow();
+        cineLift = skyFrom;
+        if (cineAnim) { cineAnim.dir = 0; cineAnim.loop('Idle'); }
+      }
+      if (ct >= T.DESC && ct < T.LAND) cineLift = skyFrom * (1 - smooth((ct - T.DESC) / (T.LAND - T.DESC)));
+      if (ct >= T.LAND) cineLift = 0;
+      if (at(T.DESC + 1.1)) G.FX.ring(center.x, center.y, 20, 220, spec().main, 0.7, 5);
+      if (at(T.WAVE)) {
+        G.Audio.sfx('whoosh');
+        G.FX.ring(center.x, center.y, 20, 460, spec().main, 0.55, 6);
+        G.FX.ring(center.x, center.y, 36, 440, spec().flash, 0.45, 5);
+        for (const m of summit) {
+          m.anim.dir = lookAway(m.homeX - center.x, m.homeY - center.y);
+          m.anim.loop('Walk');
+        }
+      }
+      if (at(T.PULSE)) {
+        G.Audio.sfx('pulse');
+        G.Game.flash(spec().flash, 0.28);
+        G.FX.ring(center.x, center.y, 18, 160, spec().main, 0.35, 4);
+      }
+      const off = ct < T.WAVE ? 0 : SUMMIT_FLEE * (ct - T.WAVE);
+      for (const m of summit) {
+        if (ct < T.FREEZE) m.anim.update(dt);
+        else if (ct < T.WAVE) { m.anim.loop('Idle'); m.anim.frame = 0; m.anim.t = 0; }
+        else m.anim.update(dt);
+        if (G.Sprites && G.Sprites.sheet) G.Sprites.sheet(m.dex, m.anim.cur);
+        const dx = m.homeX - center.x, dy = m.homeY - center.y;
+        const len = Math.hypot(dx, dy) || 1;
+        m.x = m.homeX + dx / len * off;
+        m.y = m.homeY + dy / len * off;
+        if (ct >= T.WAVE && !m.gone) {
+          m.partT += dt;
+          while (m.partT >= 0.04) {
+            m.partT -= 0.04;
+            G.FX.px(m.x, m.y - 18 - m.hover, '#d8c8a0', { vx: G.U.rand(-40, 40), vy: G.U.rand(-50, 12), life: 0.35, drag: 1 });
+          }
+          if (isGone(spriteBox(m))) m.gone = true;
+        }
+      }
+    }
     if (hasArmy() && ported) {
       const u = G.U.clamp((ct - T.PORT) / (T.SLAM_END - T.PORT), 0, 1);
       const e = 1 - Math.pow(1 - u, 3);
@@ -492,7 +600,8 @@ G.RegionBoss = (() => {
     }
     if (ported && !landed) {
       if (hasSky() && at(T.ROAR_HOLD)) landed = true;
-      else if (!hasSky() && at(T.LAND)) {
+      else if (hasSummit() && at(T.LAND)) { cineLift = 0; land(true); }
+      else if (!hasSky() && !hasSummit() && at(T.LAND)) {
         cineLift = 0;
         if (cineAnim && hasArmy()) cineAnim.play('Attack', { speed: 0.8, hold: true });
         land();
@@ -501,7 +610,16 @@ G.RegionBoss = (() => {
     let tx = pl.x, ty = pl.y;
     if (ported && ct < T.BACK) {
       tx = center.x;
-      ty = hasArmy() ? center.y + 48 : hasLake() ? center.y + 24 : hasSky() ? center.y + 40 : center.y - 40;
+      if (hasSummit()) {
+        let u = 0;
+        if (ct >= T.CAM && ct < T.BACK) u = smooth((ct - T.CAM) / (T.BACK - T.CAM));
+        else if (ct >= T.BACK) u = 1 - smooth((ct - T.BACK) / Math.max(0.001, T.END - T.BACK));
+        ty = center.y + 40 + (-20 - 40) * u;
+        if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1 + 0.28 * u);
+        else if (G.Camera) G.Camera.zoom = 1 + 0.28 * u;
+      } else {
+        ty = hasArmy() ? center.y + 48 : hasLake() ? center.y + 24 : hasSky() ? center.y + 40 : center.y - 40;
+      }
     }
     if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
     cam.x = G.U.damp(cam.x, tx, 2.2, dt); cam.y = G.U.damp(cam.y, ty, 2.2, dt);
@@ -518,6 +636,7 @@ G.RegionBoss = (() => {
         armyPreloaded = true;
         if (hasArmy()) G.Sprites.preload([spec().dex, spec().clone, ...ARMY_DEX], 20000, false, ['Idle']);
         if (hasSky()) G.Sprites.preload([spec().dex, spec().clone, ...TRIO_DEX], 20000, false, ['Idle', 'Walk', 'Attack']);
+        if (hasSummit()) G.Sprites.preload([spec().dex, spec().clone, ...SUMMIT_DEX], 20000, false, ['Idle', 'Walk']);
       }
       if (at && authority() && time >= at && !(G.Rift && G.Rift.inArena)) start();
       return;
@@ -569,7 +688,7 @@ G.RegionBoss = (() => {
     e.tp = null;
     e.finaleCd = 0.6;
     const sp = spec();
-    const kitType = sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'water' : 'psychic';
+    const kitType = sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'water' : sp.kit === 'arceus' ? 'normal' : 'psychic';
     G.Camera.kick(1.0);
     G.Game.flash(next === 3 ? sp.flash : sp.main, 0.45);
     G.FX.ring(e.x, e.y, 10, 280, sp.main, 0.7, 8);
@@ -670,7 +789,7 @@ G.RegionBoss = (() => {
     const reflect = e.barrierT > 0;
     const pctD = reflect ? 0.06 : 0.08 * D.dmg;
     const sp = spec();
-    tg.hurt(Math.max(1, tg.maxHp * pctD), sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'flying' : 'psychic', reflect, 'special');
+    tg.hurt(Math.max(1, tg.maxHp * pctD), sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'flying' : sp.kit === 'arceus' ? 'normal' : 'psychic', reflect, 'special');
     if (reflect) G.FX.ring(e.x, e.y, e.r, e.r * 3, sp.flash, 0.3, 3);
   }
 
@@ -699,6 +818,7 @@ G.RegionBoss = (() => {
     if (after && tg) {
       if (sp.kit === 'rayquaza') dragonCut(e, tg);
       else if (sp.kit === 'lugia') aeroCut(e, tg);
+      else if (sp.kit === 'arceus') goldCut(e, tg);
       else psychoCut(e, tg);
     }
   }
@@ -709,6 +829,7 @@ G.RegionBoss = (() => {
     const n = e.finaleCycle;
     if (spec().kit === 'rayquaza') { startRayquaza(e, tg, ph, n); return; }
     if (spec().kit === 'lugia') { startLugia(e, tg, ph, n); return; }
+    if (spec().kit === 'arceus') { startArceus(e, tg, ph, n); return; }
     if (ph === 1) {
       if (n % 3 === 0) sphere(e, tg, 0.14, 'psychic', spec().main, 1.5, 90);
       else psychoCut(e, tg);
@@ -766,6 +887,27 @@ G.RegionBoss = (() => {
       if (step === 1) dragonCross(e);
       else if (step === 2) startTeleport(e, tg, 'behind');
       else dragonWave(e);
+      e.finaleCd = 2.0 * D.cd;
+    }
+  }
+
+  function startArceus(e, tg, ph, n) {
+    const sp = spec();
+    if (ph === 1) {
+      if (n % 3 === 0) sphere(e, tg, 0.14, 'normal', sp.main, 1.5, 90);
+      else goldCut(e, tg);
+      e.finaleCd = 3.2 * D.cd;
+    } else if (ph === 2) {
+      const step = n % 4;
+      if (step === 1 || step === 3) goldPillars(e, tg);
+      else if (step === 2) { sphere(e, tg, 0.16, 'normal', sp.main, 1.2, 160); sphere(e, tg, 0.16, 'normal', sp.flash, 1.2, 160); }
+      else { startTeleport(e, tg, 'flank'); sphere(e, tg, 0.14, 'normal', sp.main, 1.5, 90); }
+      e.finaleCd = 2.4 * D.cd;
+    } else {
+      const step = n % 3;
+      if (step === 1) goldCross(e);
+      else if (step === 2) startTeleport(e, tg, 'behind');
+      else goldWave(e);
       e.finaleCd = 2.0 * D.cd;
     }
   }
@@ -959,6 +1101,49 @@ G.RegionBoss = (() => {
     e.anim.play('Attack', { speed: 1.1 });
   }
 
+  function goldCut(e, tg) {
+    const col = spec().main;
+    const ang = Math.atan2(tg.y - e.y, tg.x - e.x);
+    G.Hazards.add({
+      kind: 'beam', x: e.x, y: e.y, angle: ang, len: sz(220), w: sz(70),
+      delay: windMin(0.7), type: 'normal', color: col, pct: pct(0.18), dmg: 1, boss: true
+    });
+    e.anim.play('Attack');
+    if (G.FX.slash) G.FX.slash(e.x, e.y - G.LIFT, ang, sz(90), 1.1, col, { pal: 'normal', melee: 'claw' });
+    else G.FX.beam(e.x, e.y - G.LIFT, ang, sz(180), sz(28), col, G.VFX.forType('normal'));
+  }
+  function goldPillars(e, tg) {
+    const col = spec().main;
+    for (let i = 0; i < 3; i++) {
+      const ox = i ? G.U.rand(-70, 70) : 0, oy = i ? G.U.rand(-55, 55) : 0;
+      G.Hazards.add({
+        kind: 'zone', x: tg.x + ox, y: tg.y + oy, r: sz(90),
+        delay: windMin(0.85) + i * 0.35, type: 'normal', color: col,
+        pct: pct(0.22), dmg: 1, vis: 'psy-pillar', boss: true
+      });
+    }
+    e.anim.play('Shoot', { speed: 0.9 });
+  }
+  function goldCross(e) {
+    const a0 = e.anim.dir != null ? e.anim.dir * Math.PI / 4 : 0;
+    const col = spec().flash;
+    for (let i = 0; i < 2; i++) {
+      G.Hazards.add({
+        kind: 'beam', x: e.x, y: e.y, angle: a0 + i * Math.PI / 2,
+        len: sz(420), w: sz(36), delay: windMin(0.75),
+        type: 'normal', color: col, pct: pct(0.24), dmg: 1, boss: true
+      });
+    }
+    e.anim.play('Charge', { speed: 0.9 });
+  }
+  function goldWave(e) {
+    G.Hazards.add({
+      kind: 'zone', x: e.x, y: e.y, r: sz(200), delay: windMin(0.8),
+      type: 'normal', color: spec().main, pct: pct(0.20), dmg: 1, boss: true
+    });
+    e.anim.play('Attack', { speed: 1.1 });
+  }
+
   function spawnClones(e, tg) {
     if (!D.clone) return;
     const sp = spec();
@@ -1112,6 +1297,19 @@ G.RegionBoss = (() => {
       drawRoarRings(ctx);
       ctx.restore();
     }
+    if (hasSummit() && ported) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.scale(G.Camera.scale, G.Camera.scale);
+      G.Camera.apply(ctx);
+      drawSummitCircle(ctx);
+      drawSummitPillar(ctx);
+      drawSummitStones(ctx);
+      drawSummitScene(ctx);
+      drawSummitRings(ctx);
+      ctx.restore();
+    }
     if (hasArmy() && t > T.PSY_FULL) {
       const inn = G.U.clamp((t - T.PSY_FULL) / 0.35, 0, 1);
       const out = t >= T.BACK ? 1 - G.U.clamp((t - T.BACK) / 0.4, 0, 1) : 1;
@@ -1146,6 +1344,60 @@ G.RegionBoss = (() => {
     if (hasSky() && t > T.ROAR) {
       const inn = G.U.clamp((t - T.ROAR) / 0.35, 0, 1);
       const out = t >= T.BACK ? 1 - G.U.clamp((t - T.BACK) / 0.4, 0, 1) : 1;
+      const bars = inn * out;
+      if (bars > 0) {
+        const bh = Math.round(h * 0.11);
+        ctx.globalAlpha = bars;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
+      }
+    }
+    if (hasSummit() && ported) {
+      const local = t - T.PORT;
+      let freezeA = 0;
+      if (t >= T.FREEZE && t < T.WAVE) freezeA = 0.18;
+      else if (t >= T.WAVE) freezeA = 0.18 * (1 - G.U.clamp((t - T.WAVE) / 0.55, 0, 1));
+      if (freezeA > 0.002) {
+        ctx.globalAlpha = freezeA;
+        ctx.fillStyle = '#c8d4e8';
+        ctx.fillRect(0, 0, w, h);
+      }
+      const spaceK = t < T.SKYFLASH ? 0 : G.U.clamp((t - T.SKYFLASH) / 0.4, 0, 1);
+      if (spaceK > 0 && t < T.BACK) {
+        ctx.globalAlpha = spaceK * 0.55;
+        ctx.fillStyle = '#05060e';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#fff8e0';
+        for (let i = 0; i < 70; i++) {
+          const sx = G.U.hash(i, 1, 11) * w;
+          const sy = G.U.hash(i, 2, 11) * h * 0.52;
+          ctx.globalAlpha = spaceK * (0.35 + G.U.hash(i, 3, 11) * 0.55);
+          const szs = 0.8 + G.U.hash(i, 4, 11) * 1.4;
+          ctx.fillRect(sx, sy, szs, szs);
+        }
+      }
+      if (local < T.FREEZE - T.PORT + 0.25) {
+        const wa = local < T.FREEZE - T.PORT ? 0.4 : 0.4 * (1 - G.U.clamp((t - T.FREEZE) / 0.25, 0, 1));
+        if (wa > 0.01) {
+          ctx.globalAlpha = wa;
+          ctx.strokeStyle = '#d8e4f0';
+          ctx.lineWidth = 1.4;
+          const tMove = Math.min(t - T.PORT, T.FREEZE - T.PORT);
+          for (let i = 0; i < 24; i++) {
+            const y = 8 + G.U.hash(i, 5, 21) * h * 0.38;
+            const x0 = G.U.hash(i, 6, 21) * w;
+            const len = 28 + G.U.hash(i, 7, 21) * 40;
+            const spd = 140 + G.U.hash(i, 8, 21) * 120;
+            const x = ((x0 - spd * tMove) % (w + 80) + (w + 80)) % (w + 80) - 40;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+          }
+        }
+      }
+    }
+    if (hasSummit() && t >= T.CAM) {
+      const inn = G.U.clamp((t - T.CAM) / 0.35, 0, 1);
+      const fadeStart = T.END - 0.7;
+      const out = t >= fadeStart ? 1 - G.U.clamp((t - fadeStart) / 0.7, 0, 1) : 1;
       const bars = inn * out;
       if (bars > 0) {
         const bh = Math.round(h * 0.11);
@@ -1467,11 +1719,209 @@ G.RegionBoss = (() => {
     /* A coluna de luz também vai no overlay, com o resto da cine. */
   }
 
+  function drawSummitCircle(ctx) {
+    if (!center || ct < T.MARKS) return;
+    const a = 0.55 * smooth(G.U.clamp((ct - T.MARKS) / 1.2, 0, 1));
+    const R = 168;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = spec().main;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(center.x, center.y, R, R * 0.42, 0, 0, 6.2832);
+    ctx.stroke();
+    ctx.restore();
+    for (let i = 0; i < 12; i++) {
+      const appear = T.MARKS + i * 0.08;
+      let ma = 0;
+      if (ct >= appear) ma = 0.45 * G.U.clamp((ct - appear) / 0.2, 0, 1);
+      const lightT = T.ALIGN + i * ((T.LAND - T.ALIGN) / 12);
+      if (ct >= lightT) ma = Math.max(ma, G.U.clamp((ct - lightT) / 0.12, 0, 1));
+      if (ma <= 0) continue;
+      const ang = -Math.PI / 2 + i * Math.PI * 2 / 12;
+      const x = center.x + Math.cos(ang) * R;
+      const y = center.y + Math.sin(ang) * R * 0.42;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = ma;
+      ctx.fillStyle = spec().main;
+      ctx.beginPath();
+      ctx.moveTo(0, -7); ctx.lineTo(5, 0); ctx.lineTo(0, 7); ctx.lineTo(-5, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawSummitPillar(ctx) {
+    if (!center || ct < T.DESC) return;
+    let a = G.U.clamp((ct - T.DESC) / 0.6, 0, 1);
+    if (ct >= T.LAND) a *= 1 - G.U.clamp((ct - T.LAND) / 0.4, 0, 1);
+    if (a <= 0) return;
+    const near = G.U.clamp(1 - cineLift / Math.max(skyFrom, 1), 0, 1);
+    const wcol = 40 + near * 40 + Math.sin(ct * 9) * 6;
+    const top = G.Camera.top() - 40, bot = center.y + 6;
+    const g = ctx.createLinearGradient(center.x - wcol, 0, center.x + wcol, 0);
+    g.addColorStop(0, 'rgba(255,210,94,0)');
+    g.addColorStop(0.5, 'rgba(255,248,220,0.7)');
+    g.addColorStop(1, 'rgba(255,210,94,0)');
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = g;
+    ctx.fillRect(center.x - wcol, top, wcol * 2, Math.max(0, bot - top));
+    ctx.globalAlpha = a * (0.35 + near * 0.55);
+    ctx.translate(center.x, center.y); ctx.scale(1, 0.36);
+    const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, wcol * 1.5);
+    rg.addColorStop(0, 'rgba(255,243,200,0.9)');
+    rg.addColorStop(0.5, 'rgba(255,210,94,0.35)');
+    rg.addColorStop(1, 'rgba(255,210,94,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(0, 0, wcol * 1.5, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+
+  function stonePos(i) {
+    const s = SUMMIT_STONES[i];
+    const alA = i * Math.PI * 2 / 8;
+    const rise = ct < T.STONES ? 0 : smooth((ct - T.STONES) / 0.8);
+    const k = ct < T.ALIGN ? 0 : smooth((ct - T.ALIGN) / (T.LAND - T.ALIGN));
+    const r = s.r + (200 - s.r) * k;
+    const a = s.ang + (alA - s.ang) * k;
+    const h = (s.h + (36 - s.h) * k) * rise;
+    const bob = rise >= 1 ? Math.sin(ct * 1.4 + i) * 4 : 0;
+    return {
+      x: center.x + Math.cos(a) * r,
+      y: center.y + Math.sin(a) * r * 0.55,
+      z: h + bob
+    };
+  }
+
+  function drawSummitStones(ctx) {
+    if (!center || ct < T.STONES) return;
+    for (let i = 0; i < 8; i++) {
+      const p = stonePos(i);
+      if (p.z <= 0.4) continue;
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, 6 + p.z * 0.08, (6 + p.z * 0.08) * 0.42, 0, 0, 6.2832);
+      ctx.fill();
+      ctx.restore();
+      const s = 8 + (i % 3) * 2;
+      ctx.save();
+      ctx.translate(p.x, p.y - p.z);
+      ctx.fillStyle = '#6a6560';
+      ctx.strokeStyle = '#4a4642';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(s, 0);
+      ctx.lineTo(s * 0.4, s * 0.7);
+      ctx.lineTo(-s * 0.6, s * 0.4);
+      ctx.lineTo(-s * 0.5, -s * 0.5);
+      ctx.lineTo(s * 0.3, -s * 0.7);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawWheel(ctx, x, y, R, rot, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = spec().main; ctx.lineWidth = Math.max(2, R * 0.07);
+    ctx.shadowColor = '#ffcf4a'; ctx.shadowBlur = R * 0.3;
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.2832); ctx.stroke();
+    ctx.lineWidth = Math.max(1, R * 0.025);
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.82, 0, 6.2832); ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = i * 6.2832 / 12;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.fillStyle = GOLD_GEMS[i % GOLD_GEMS.length];
+      ctx.beginPath();
+      ctx.moveTo(R * 1.02, 0);
+      ctx.lineTo(R * 0.91, -R * 0.07);
+      ctx.lineTo(R * 0.8, 0);
+      ctx.lineTo(R * 0.91, R * 0.07);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawSummitBoss(ctx) {
+    if (!cineAnim || !center || ct < T.DESC) return;
+    const a = G.U.clamp((ct - T.DESC) / 0.35, 0, 1);
+    if (a <= 0) return;
+    const lift = cineLift;
+    const near = G.U.clamp(1 - lift / Math.max(skyFrom, 1), 0, 1);
+    ctx.save();
+    ctx.globalAlpha = (0.15 + near * 0.30) * a;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(center.x, center.y, 16 + 36 * near, (16 + 36 * near) * 0.42, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    const bodyH = (G.Sprites.animMeta(493, 'Idle') && G.Sprites.animMeta(493, 'Idle').ay || 47.5) * G.Sprites.PX * cineAnim.scale;
+    const aprox = 1 - lift / Math.max(skyFrom, 1);
+    const spin = ct * (0.6 + aprox * 2.2);
+    ctx.save();
+    ctx.globalAlpha = a;
+    drawWheel(ctx, center.x, center.y - lift - bodyH * 0.55, bodyH * 0.62, spin, a * 0.9);
+    ctx.restore();
+    const prev = ctx.globalAlpha;
+    ctx.globalAlpha = prev * a;
+    cineAnim.draw(ctx, center.x, center.y - lift);
+    ctx.globalAlpha = prev;
+  }
+
+  function drawSummitScene(ctx) {
+    const items = [];
+    for (const m of summit) {
+      if (!m.gone) items.push({ y: m.y, kind: 'wild', m });
+    }
+    if (ct >= T.DESC) items.push({ y: center.y - cineLift, kind: 'arc' });
+    items.sort((a, b) => a.y - b.y);
+    for (const it of items) {
+      if (it.kind === 'wild') {
+        const m = it.m;
+        G.Sprites.drawShadow(ctx, m.dex, m.x, m.y, m.anim.scale);
+        m.anim.draw(ctx, m.x, m.y - m.hover);
+      } else {
+        drawSummitBoss(ctx);
+      }
+    }
+  }
+
+  function drawSummitRings(ctx) {
+    if (!center) return;
+    const drawSet = (born, dur, r0, r1, rings) => {
+      if (ct < born || ct > born + dur) return;
+      const u = (ct - born) / dur;
+      for (let i = 0; i < rings; i++) {
+        const r = r0 + i * 16 + (r1 - r0 - i * 8) * u;
+        ctx.save();
+        ctx.globalAlpha = (1 - u) * 0.85;
+        ctx.strokeStyle = i % 2 ? spec().flash : spec().main;
+        ctx.lineWidth = 3 - i * 0.5;
+        ctx.beginPath();
+        ctx.ellipse(center.x, center.y, r, r * 0.38, 0, 0, 6.2832);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+    drawSet(T.DESC + 1.1, 0.7, 20, 220, 1);
+    drawSet(T.WAVE, 0.55, 20, 460, 2);
+    drawSet(T.PULSE, 0.35, 18, 160, 1);
+  }
+
   return {
     reset, noteDmg, update, cineTick, skip, drive, clampHit, onDead, onEvent, drawOverlay, drawAir, drawables,
     get active() { return !!phase; },
     get cinematic() { return phase === 'cine'; },
-    get music() { return phase === 'cine' && ct < T.LAND ? null : musicName; },
+    get music() { return phase === 'cine' && ct < (hasSummit() ? T.WAVE : T.LAND) ? null : musicName; },
     get arenaT() { return arenaT; },
     get bossName() { return bossName(); },
     summary() { return phase === 'fight' ? { time: arenaT, name: bossName() } : null; },

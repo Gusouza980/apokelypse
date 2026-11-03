@@ -6,9 +6,18 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
-  { d: '2026-11-03', title: ['Rayquaza y desempeño', 'Rayquaza and performance'], chg: [
+  { d: '2026-11-03', title: ['Arceus, Rayquaza y desempeño', 'Arceus, Rayquaza and performance'], new: [
+    ['Sinnoh ya se puede jugar al ganar Hoenn: 15 minutos con Pokémon de esa región y terminan contra Arceus.',
+     'Sinnoh becomes playable after beating Hoenn: 15 minutes with that region’s Pokémon and they end against Arceus.'],
+    ['Arceus cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Gible.',
+     'Arceus changes behavior at 70% and 35% HP: faster, different attacks and, on Normal and Hard, Gible clones.'],
+    ['La primera victoria en Difícil de Sinnoh entrega a Arceus. En las grietas de Sinnoh siguen los otros legendarios de esa región.',
+     'The first Hard win in Sinnoh awards Arceus. Other Sinnoh legendaries still appear in that region’s rifts.']
+  ], chg: [
     ['Al entrar en la arena de Rayquaza, Groudon y Kyogre se enfrentan entre lava y agua. El cielo se oscurece, Rayquaza baja rugiendo y los dos huyen. La arena queda partida: lava a un lado, agua al otro.',
-     'When you enter Rayquaza’s arena, Groudon and Kyogre face off between lava and water. The sky darkens, Rayquaza descends roaring and the two flee. The arena stays split: lava on one side, water on the other.']
+     'When you enter Rayquaza’s arena, Groudon and Kyogre face off between lava and water. The sky darkens, Rayquaza descends roaring and the two flee. The arena stays split: lava on one side, water on the other.'],
+    ['Al entrar en la arena de Arceus, en la cima del Monte Corona, el viento para y los Pokémon se congelan. Un círculo dorado se enciende, el cielo se abre y Arceus desciende. Toca el suelo en silencio; una onda empuja a los demás y empieza el combate.',
+     'When you enter Arceus’s arena, at the summit of Mt. Coronet, the wind stops and the Pokémon freeze. A golden circle lights up, the sky opens and Arceus descends. It touches the ground in silence; a wave pushes the others away and the battle begins.']
   ], fix: [
     ['El juego gasta menos memoria y aguanta mejor en equipos justos, con menos tirones al rato de partida.',
      'The game uses less memory and holds up better on modest machines, with fewer freezes mid-run.'],

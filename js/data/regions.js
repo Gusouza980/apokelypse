@@ -1,15 +1,15 @@
 /* ============ regions.js — región de la run (Kanto, Johto, …) ============
  * Fácil, Normal y Difícil se juegan en una región. Endless no usa región
  * (gen 0). Kanto siempre está abierta; Johto se desbloquea al ganar Kanto
- * (`save.regionUnlock` ≥ 2); Hoenn al ganar Johto (≥ 3). Sinnoh+ siguen
- * cerradas.
+ * (`save.regionUnlock` ≥ 2); Hoenn al ganar Johto (≥ 3); Sinnoh al ganar
+ * Hoenn (≥ 4). Teselia+ siguen cerradas.
  */
 G.Regions = (() => {
   const LIST = [
     { gen: 1, name: 'Kanto',   boss: 150, bossName: 'Mewtwo',  open: true },
     { gen: 2, name: 'Johto',   boss: 249, bossName: 'Lugia',   open: false },
     { gen: 3, name: 'Hoenn',   boss: 384, bossName: 'Rayquaza', open: false },
-    { gen: 4, name: 'Sinnoh',  boss: 0,   bossName: '',        open: false },
+    { gen: 4, name: 'Sinnoh',  boss: 493, bossName: 'Arceus',  open: false },
     { gen: 5, name: 'Teselia', boss: 0,   bossName: '',        open: false },
     { gen: 6, name: 'Kalos',   boss: 0,   bossName: '',        open: false },
     { gen: 7, name: 'Alola',   boss: 0,   bossName: '',        open: false },
@@ -23,14 +23,14 @@ G.Regions = (() => {
   function isOpen(gen) {
     gen = gen | 0;
     if (gen === 1) return true;
-    if (gen >= 2 && gen <= 3) return ((G.DB && G.DB.save && G.DB.save.regionUnlock) | 0) >= gen;
+    if (gen >= 2 && gen <= 4) return ((G.DB && G.DB.save && G.DB.save.regionUnlock) | 0) >= gen;
     const r = BY[gen];
     return !!(r && r.open);
   }
-  /** Clave i18n (ES) para región cerrada: progreso (Johto/Hoenn) vs aún no disponible (Sinnoh+). */
+  /** Clave i18n (ES) para región cerrada: progreso (Johto/Hoenn/Sinnoh) vs aún no disponible (Teselia+). */
   function lockLabelKey(gen) {
     gen = gen | 0;
-    if (gen >= 2 && gen <= 3) return 'Bloqueada';
+    if (gen >= 2 && gen <= 4) return 'Bloqueada';
     return 'Pronto';
   }
   function pick(gen) {

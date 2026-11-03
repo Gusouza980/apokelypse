@@ -5,6 +5,7 @@
 G.Camera = {
   x: 0, y: 0,
   scale: 1,
+  zoom: 1,                  // extra de cine (Arceus); 1 no resto
   VIEW_W: 768,              // un 20% más de vista que al principio (640)
   shake: 0,
   _sx: 0, _sy: 0,
@@ -18,9 +19,22 @@ G.Camera = {
 
   resize(cssW, cssH, dpr = 1) {
     this.dpr = dpr;
-    this.scale = Math.min(cssW / this.VIEW_W, cssH / this.MIN_VIEW_H);
+    this._cssW = cssW;
+    this._cssH = cssH;
+    this._applyScale();
+  },
+
+  /** Recalcula scale/w/h. El zoom de cine no espera a un resize de ventana. */
+  _applyScale() {
+    const cssW = this._cssW || 1, cssH = this._cssH || 1;
+    this.scale = Math.min(cssW / this.VIEW_W, cssH / this.MIN_VIEW_H) * (this.zoom || 1);
     this.w = cssW / this.scale;
     this.h = cssH / this.scale;
+  },
+
+  setZoom(z) {
+    this.zoom = z;
+    this._applyScale();
   },
 
   follow(tx, ty, dt) {

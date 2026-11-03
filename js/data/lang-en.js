@@ -412,6 +412,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Sin límite. La Sentencia sigue al minuto 30. Los affixes suben la dificultad y las recompensas.': 'No time limit. The Judgment still starts at minute 30. Affixes raise the difficulty and the rewards.',
   'Kanto está abierta. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto is open. Easy, Normal and Hard last 15 minutes and end against the boss. Endless does not use a region.',
   'Kanto está abierta. Johto se abre al ganar Kanto y Hoenn al ganar Johto. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto is open. Johto opens after beating Kanto, and Hoenn after beating Johto. Easy, Normal and Hard last 15 minutes and end against the boss. Endless does not use a region.',
+  'Kanto está abierta. Johto se abre al ganar Kanto, Hoenn al ganar Johto y Sinnoh al ganar Hoenn. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto is open. Johto opens after beating Kanto, Hoenn after beating Johto, and Sinnoh after beating Hoenn. Easy, Normal and Hard last 15 minutes and end against the boss. Endless does not use a region.',
   'Endless no usa región.': 'Endless does not use a region.',
   'Región': 'Region', 'Pronto': 'Soon', 'Bloqueada': 'Locked',
   '15 minutos de Pokémon de Kanto y después Mewtwo. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets. El jefe pega menos y avisa antes.': '15 minutes of Kanto Pokémon and then Mewtwo. More speed, more damage and more XP; slower enemies with a single shot; fewer tickets. The boss hits less and telegraphs earlier.',
@@ -431,6 +432,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Cueva Desconocida': 'Unknown Cave',
   'Islas Remolino': 'Whirl Islands',
   'Pilar Celeste': 'Sky Pillar',
+  'Monte Corona': 'Mt. Coronet',
   'Mewtwo concentra su poder': 'Mewtwo gathers its power',
   '{x} concentra su poder': '{x} gathers its power',
   'Mewtwo pierde el control': 'Mewtwo loses control',
@@ -1158,5 +1160,13 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Rayquaza cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Bagon.':
     'Rayquaza changes behavior at 70% and 35% HP: faster, different attacks and, on Normal and Hard, Bagon clones.',
   'La primera victoria en Difícil de Hoenn entrega a Rayquaza. En las grietas de Hoenn siguen los otros legendarios, como Kyogre y Groudon.':
-    'The first Hard win in Hoenn awards Rayquaza. Other Hoenn legendaries, such as Kyogre and Groudon, still appear in rifts.'
+    'The first Hard win in Hoenn awards Rayquaza. Other Hoenn legendaries, such as Kyogre and Groudon, still appear in rifts.',
+  'Sinnoh ya se puede jugar al ganar Hoenn: 15 minutos con Pokémon de esa región y terminan contra Arceus.':
+    'Sinnoh becomes playable after beating Hoenn: 15 minutes with that region’s Pokémon and they end against Arceus.',
+  'Arceus cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Gible.':
+    'Arceus changes behavior at 70% and 35% HP: faster, different attacks and, on Normal and Hard, Gible clones.',
+  'La primera victoria en Difícil de Sinnoh entrega a Arceus. En las grietas de Sinnoh siguen los otros legendarios de esa región.':
+    'The first Hard win in Sinnoh awards Arceus. Other Sinnoh legendaries still appear in that region’s rifts.',
+  'Al entrar en la arena de Arceus, en la cima del Monte Corona, el viento para y los Pokémon se congelan. Un círculo dorado se enciende, el cielo se abre y Arceus desciende. Toca el suelo en silencio; una onda empuja a los demás y empieza el combate.':
+    'When you enter Arceus’s arena, at the summit of Mt. Coronet, the wind stops and the Pokémon freeze. A golden circle lights up, the sky opens and Arceus descends. It touches the ground in silence; a wave pushes the others away and the battle begins.'
 });
