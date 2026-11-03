@@ -617,14 +617,20 @@ G.RunUI = (() => {
       const pending = r.allyPending || [];
       for (const c of r.allyCaptures) {
         const w = document.createElement('div');
-        w.className = 'pcard r3';
+        const rare = c.allyRarity && G.AllyTraits ? G.AllyTraits.allyCssR(c.allyRarity.r) : 3;
+        w.className = 'pcard r' + rare;
         w.appendChild(G.UI.spriteCanvas(c.dex, 90, 72, { lively: true, scale: 2 }));
         const mon = G.DEX_BY[c.dex];
         const pend = pending.find(p => p.dex === c.dex && !p.isNewMon);
         const keep = pend && !c.isNewMon
           ? `<button type="button" class="btn small pcard-keep" data-dex="${c.dex}">Conservar</button>` : '';
+        const rareName = c.allyRarity && G.AllyTraits
+          ? G.I18n.t(G.AllyTraits.rarityName(c.allyRarity.r)) : '';
+        const neu = c.isNewMon ? (G.T ? G.T(' · ¡nuevo!') : ' · ¡nuevo!') : (G.T ? G.T(' · repetido') : ' · repetido');
+        const kept = c.allyRarity ? (c.kept ? (G.T ? G.T(' · en el equipo') : ' · en el equipo') : (G.T ? G.T(' · liberado') : ' · liberado')) : '';
+        const rareBit = rareName ? ' · ' + rareName : '';
         w.insertAdjacentHTML('beforeend',
-          `<small><b>${mon.name}</b>${c.isNewMon ? ' · ¡nuevo!' : ' · repetido'}</small>${keep}<div class="pcard-iv"></div>`);
+          `<small><b>${mon.name}</b>${neu}${kept}${rareBit}</small>${keep}<div class="pcard-iv"></div>`);
         if (pend && G.IVs) fillAllyIv(w, c.dex, pend.iv);
         row.appendChild(w);
       }
@@ -929,8 +935,11 @@ G.RunUI = (() => {
       ['Proyectiles', `<b>+${a.countAdd | 0}</b>`],
       ['Eficiencia', `<b>${pct(allyEff)}</b>`]
     ];
-    if (a.traitId && G.Traits) {
-      cells.push(['Trait', `<b>${G.Traits.name(a.traitId)}</b>`]);
+    if (a.allyRarity && G.AllyTraits) {
+      cells.push(['Rareza', `<b>${G.I18n ? G.I18n.t(G.AllyTraits.rarityName(a.allyRarity.r)) : G.AllyTraits.rarityName(a.allyRarity.r)}</b>`]);
+    }
+    if (a.allyTraits && a.allyTraits.length && G.AllyTraits) {
+      cells.push(['Vínculos', `<b>${a.allyTraits.map(id => G.AllyTraits.name(id)).join(' · ')}</b>`]);
     }
     const BUFF = { atk: 'ATK', patk: 'AT', satk: 'AE', spd: 'VEL', def: 'DEF', regen: 'REG' };
     const buffs = Object.keys(BUFF).filter(k => a.buffs[k] && a.buffs[k].n > 0)
@@ -967,14 +976,19 @@ G.RunUI = (() => {
     else paintRun(pl);
     if (hintEl) {
       hintEl.textContent = G.T(pauseTab === 'ally' && unit !== pl
-        ? 'Elige un ayudante y toca un movimiento o mejora.'
+        ? 'Elige un ayudante y toca un movimiento.'
         : 'Toca un movimiento o una mejora para verlo.');
     }
-    const groups = [
-      ['Ataques', unit.dmgMoves, unit.maxDmg, 'dmg'],
-      ['Potenciadores', unit.bufMoves, unit.maxBuf, 'buf'],
-      ['Mejoras', Object.keys(unit.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean), unit.maxStat, 'stat']
-    ];
+    const groups = pauseTab === 'ally' && unit !== pl
+      ? [
+        ['Ataques', unit.dmgMoves, unit.maxDmg, 'dmg'],
+        ['Potenciadores', unit.bufMoves, unit.maxBuf, 'buf']
+      ]
+      : [
+        ['Ataques', unit.dmgMoves, unit.maxDmg, 'dmg'],
+        ['Potenciadores', unit.bufMoves, unit.maxBuf, 'buf'],
+        ['Mejoras', Object.keys(unit.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean), unit.maxStat, 'stat']
+      ];
     slotsEl.innerHTML = '';
     slotsEl.className = 'pause-groups';
     for (const [title, items, cap, kind] of groups) {
@@ -1013,18 +1027,23 @@ G.RunUI = (() => {
       sec.appendChild(row);
       slotsEl.appendChild(sec);
     }
-    paintSheet(sheetEl, unit, pauseFocus);
+    paintSheet(sheetEl, unit, pauseFocus, pauseTab === 'ally' && unit !== pl);
   }
 
   let previewFocus = null, previewAlly = null, previewCbs = null;
 
-  function fillLoadout(unit, slotsEl, sheetEl, focus, setFocus, redraw) {
+  function fillLoadout(unit, slotsEl, sheetEl, focus, setFocus, redraw, allyMode) {
     if (!slotsEl || !unit) return;
-    const groups = [
-      ['Ataques', unit.dmgMoves, unit.maxDmg, 'dmg'],
-      ['Potenciadores', unit.bufMoves, unit.maxBuf, 'buf'],
-      ['Mejoras', Object.keys(unit.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean), unit.maxStat, 'stat']
-    ];
+    const groups = allyMode
+      ? [
+        ['Ataques', unit.dmgMoves, unit.maxDmg, 'dmg'],
+        ['Potenciadores', unit.bufMoves, unit.maxBuf, 'buf']
+      ]
+      : [
+        ['Ataques', unit.dmgMoves, unit.maxDmg, 'dmg'],
+        ['Potenciadores', unit.bufMoves, unit.maxBuf, 'buf'],
+        ['Mejoras', Object.keys(unit.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean), unit.maxStat, 'stat']
+      ];
     slotsEl.innerHTML = '';
     slotsEl.className = 'pause-groups';
     for (const [title, items, cap, kind] of groups) {
@@ -1063,20 +1082,23 @@ G.RunUI = (() => {
       sec.appendChild(row);
       slotsEl.appendChild(sec);
     }
-    paintSheet(sheetEl, unit, focus);
+    paintSheet(sheetEl, unit, focus, allyMode);
   }
 
   function renderPreview() {
     if (!previewAlly) return;
     paintAllyRun(previewAlly, $('ap-run'));
     fillLoadout(previewAlly, $('ap-slots'), $('ap-sheet'), previewFocus,
-      f => { previewFocus = f; }, renderPreview);
+      f => { previewFocus = f; }, renderPreview, true);
   }
 
-  function showAllyPreview({ ally, current, onAccept, onDecline }) {
+  function showAllyPreview({ ally, current, onAccept, onDecline, meta }) {
     previewAlly = ally;
     previewFocus = null;
     previewCbs = { onAccept, onDecline, current: current || [] };
+    if (G.AllyCaptureUI && G.AllyCaptureUI.mountReveal) {
+      G.AllyCaptureUI.mountReveal($('ap-reveal'), meta || null, ally);
+    }
     const swap = $('ap-swap'), accept = $('ap-accept'), decline = $('ap-decline');
     const full = previewCbs.current.length >= 2;
     if (swap) {
@@ -1127,11 +1149,13 @@ G.RunUI = (() => {
     if (cb) cb(i);
   }
 
-  function paintSheet(el, unit, focus) {
+  function paintSheet(el, unit, focus, allyMode) {
     if (!el) return;
     const f = focus !== undefined ? focus : pauseFocus;
     if (!f) {
-      el.innerHTML = '<p class="ph">Toca un movimiento o una mejora para verlo.</p>';
+      el.innerHTML = allyMode
+        ? '<p class="ph">Toca un movimiento para verlo.</p>'
+        : '<p class="ph">Toca un movimiento o una mejora para verlo.</p>';
       return;
     }
     if (f.type === 'stat') {

@@ -422,7 +422,7 @@ G.Events = (() => {
   }
 
   return {
-    reset, update, bag, onNet, drawables, drawHud,
+    reset, update, bag, onNet, drawables, drawHud, edgeArrow,
     get golden() { return !!cur && cur.id === 'gold'; },
     get current() { return cur ? cur.id : null; },
     get hurtMul() { return cur && cur.id === 'pressure' ? 1.35 : 1; },

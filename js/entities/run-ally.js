@@ -18,6 +18,8 @@ G.RunAlly = class RunAlly {
     this.remote = false;
     this.iv = meta.iv || (G.IVs ? G.IVs.roll() : null);
     this.traitId = meta.traitId || null;
+    this.allyRarity = meta.allyRarity || null;
+    this.allyTraits = Array.isArray(meta.allyTraits) ? meta.allyTraits.slice() : [];
     this.slotIndex = meta.slotIndex | 0;
 
     const root = G.Evo ? G.Evo.rootOf(mon.dex) : mon.dex;
@@ -44,6 +46,7 @@ G.RunAlly = class RunAlly {
     this.dotCdMul = 1;
     this.radiusMul = perks.radiusMul || 1;
     this.countAdd = perks.countAdd || 0;
+    this.orbitAdd = 0;
     this.critChance = 0;
 
     this.maxDmg = 2 + (perks.slotsDmg || 0);
@@ -89,7 +92,6 @@ G.RunAlly = class RunAlly {
     this._castAnimT = 0;
     this.loadBase = null;
 
-    if (meta.traitId && G.Traits) G.Traits.apply(this, [meta.traitId]);
     RunAlly.rollLoadout(this);
     this.snapshotLoad();
     this.rebuildLoad();
@@ -102,8 +104,6 @@ G.RunAlly = class RunAlly {
     const bufPool = pool.filter(id => G.Moves.BY_ID[id] && G.Moves.BY_ID[id].kind === 'buff');
     for (const id of G.U.pickN(dmgPool, a.maxDmg)) a.addMove(id);
     for (const id of G.U.pickN(bufPool, a.maxBuf)) a.addMove(id);
-    const stats = G.LevelUp.STATS.filter(s => s.id !== 'heal');
-    for (const s of G.U.pickN(stats, a.maxStat)) a.takeStat(s);
   }
 
   get types() { return this.mon.types; }

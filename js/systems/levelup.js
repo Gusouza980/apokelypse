@@ -90,7 +90,8 @@ G.LevelUp = (() => {
     const out = [];
 
     // --- movimientos nuevos ---
-    const pool = G.Moves.poolFor(pl.mon).filter(id =>
+    const taught = pl.allyLearnMoves ? [...pl.allyLearnMoves] : [];
+    const pool = [...new Set(G.Moves.poolFor(pl.mon).concat(taught))].filter(id =>
       !pl.hasMove(id) && !(pl.banned && pl.banned.has(id)));
     const fitNote = (mon, cat) => {
       const st = G.U.playStats(mon, pl.shinyWanted, null, pl.masteryOn);

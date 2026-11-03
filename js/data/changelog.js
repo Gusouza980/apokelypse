@@ -12,12 +12,22 @@ G.CHANGELOG = [
     ['Arceus cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Gible.',
      'Arceus changes behavior at 70% and 35% HP: faster, different attacks and, on Normal and Hard, Gible clones.'],
     ['La primera victoria en Difícil de Sinnoh entrega a Arceus. En las grietas de Sinnoh siguen los otros legendarios de esa región.',
-     'The first Hard win in Sinnoh awards Arceus. Other Sinnoh legendaries still appear in that region’s rifts.']
+     'The first Hard win in Sinnoh awards Arceus. Other Sinnoh legendaries still appear in that region’s rifts.'],
+    ['Los ayudantes de la run ya no traen mejoras: salen con rareza (común a legendario) y vínculos que te buffean mientras luchan a tu lado.',
+     'Run helpers no longer roll stat upgrades: they come with a rarity (common to legendary) and bonds that buff you while they fight beside you.'],
+    ['Un ayudante común trae 1 vínculo; inusual 2; raro 3; legendario 4. Los vínculos legendarios y los ayudantes legendarios son muy raros.',
+     'A common helper brings 1 bond; uncommon 2; rare 3; legendary 4. Legendary bonds and legendary helpers are very rare.'],
+    ['Algunos vínculos enseñan un ataque de su especie (puede salir en tus cartas de nivel), suben daño o resistencia de un tipo, huecos, área, proyectiles u orbes.',
+     'Some bonds teach an attack from their species (it can appear on your level-up cards), or raise type damage or resist, slots, area, projectiles or orbs.']
   ], chg: [
     ['Al entrar en la arena de Rayquaza, Groudon y Kyogre se enfrentan entre lava y agua. El cielo se oscurece, Rayquaza baja rugiendo y los dos huyen. La arena queda partida: lava a un lado, agua al otro.',
      'When you enter Rayquaza’s arena, Groudon and Kyogre face off between lava and water. The sky darkens, Rayquaza descends roaring and the two flee. The arena stays split: lava on one side, water on the other.'],
     ['Al entrar en la arena de Arceus, en la cima del Monte Corona, el viento para y los Pokémon se congelan. Un círculo dorado se enciende, el cielo se abre y Arceus desciende. Toca el suelo en silencio; una onda empuja a los demás y empieza el combate.',
-     'When you enter Arceus’s arena, at the summit of Mt. Coronet, the wind stops and the Pokémon freeze. A golden circle lights up, the sky opens and Arceus descends. It touches the ground in silence; a wave pushes the others away and the battle begins.']
+     'When you enter Arceus’s arena, at the summit of Mt. Coronet, the wind stops and the Pokémon freeze. A golden circle lights up, the sky opens and Arceus descends. It touches the ground in silence; a wave pushes the others away and the battle begins.'],
+    ['Los salvajes aturdidos llevan un contorno y una flecha (también fuera de pantalla) para que no se te escapen.',
+     'Stunned wild Pokémon have an outline and an arrow (also off-screen) so they don’t get away.'],
+    ['Todo Pokémon que captures en la run entra en tu colección al acabar, aunque lo hayas dejado ir.',
+     'Every Pokémon you catch in a run enters your collection at the end, even if you let it go.']
   ], fix: [
     ['El juego gasta menos memoria y aguanta mejor en equipos justos, con menos tirones al rato de partida.',
      'The game uses less memory and holds up better on modest machines, with fewer freezes mid-run.'],

@@ -87,8 +87,8 @@ G.RunAllies = (() => {
     near = nearestCapturable(pl);
     touchBtn = null;
     if (near && pl && !pl.dead && G.Game.state === 'playing') {
-      const sx = near.x;
-      const sy = near.y - near.bodyH - 28;
+        const sx = near.x;
+        const sy = near.y - near.bodyH - 56;
       touchBtn = { worldX: sx, worldY: sy, enemy: near };
     }
     for (const a of allies) {
@@ -111,10 +111,35 @@ G.RunAllies = (() => {
     G.Touch.addButton(sx - padX, sy - padY, padX * 2, padY * 2, () => startCapture(touchBtn.enemy), 10);
   }
 
+  function drawWorldArrow(ctx, e) {
+    if (!e || !e.capturable || e.captureHidden) return;
+    const bob = Math.sin(performance.now() / 220) * 3;
+    const x = e.x;
+    const y = e.y - e.bodyH - 36 + bob;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.moveTo(0, 10);
+    ctx.lineTo(-8, -5);
+    ctx.lineTo(8, -5);
+    ctx.closePath();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#000';
+    ctx.fillStyle = '#7dffb0';
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawPrompt(ctx, cam) {
-    if (!near || cine || !G.Camera) return;
+    if (cine || !G.Camera) return;
+    for (const e of G.EnemyMgr.all()) {
+      if (!e.capturable || e.remote || e.captureHidden) continue;
+      drawWorldArrow(ctx, e);
+    }
+    if (!near) return;
     const x = near.x;
-    const y = near.y - near.bodyH - 28;
+    const y = near.y - near.bodyH - 56;
     if (!cam.sees(x, y, 80)) return;
     const label = G.T ? G.T('Lanza la Pokébola (C)') : 'Lanza la Pokébola (C)';
     ctx.save();
@@ -171,8 +196,26 @@ G.RunAllies = (() => {
       const wobble = Math.sin(C.shakeT * 28) * (12 - C.shakesDone * 2);
       ctx.rotate(wobble * 0.09);
     }
+    const allyLeg = !!(C.success && C.meta && C.meta.allyRarity && C.meta.allyRarity.r >= 3);
+    const traitLeg = !!(C.success && C.meta && G.AllyTraits && G.AllyTraits.hasLegendaryTrait(C.meta.allyTraits));
+    if (C.phase === 'result' && C.success && allyLeg) {
+      const rot = performance.now() / 900;
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = '#ffd76a';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 10; i++) {
+        const a = rot + i * 0.6283;
+        const len = 34 + (i % 3) * 12;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (size * 0.55), Math.sin(a) * (size * 0.55));
+        ctx.lineTo(Math.cos(a) * (size * 0.55 + len), Math.sin(a) * (size * 0.55 + len));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (C.phase === 'result' && C.success) {
-      ctx.shadowColor = '#7dffb0';
+      ctx.shadowColor = allyLeg || traitLeg ? '#ffd76a' : '#7dffb0';
       ctx.shadowBlur = 18 + Math.sin(C.t * 6) * 6;
     }
     if (G.Icons && G.Icons.draw) G.Icons.draw(ctx, 'ball', -size / 2, -size / 2, size);
@@ -188,7 +231,8 @@ G.RunAllies = (() => {
       const ok = !!C.success;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = ok ? '#7dffb0' : '#ff8a96';
+      let msgY = cy + size / 2 + 28;
+      ctx.fillStyle = ok ? (allyLeg || traitLeg ? '#ffe7a0' : '#7dffb0') : '#ff8a96';
       const msg = ok
         ? (C.alreadyOwned ? Tf('¡{x} se une como ayudante!', e.name) : Tf('¡Has capturado a {x}!', e.name))
         : Tf('¡{x} se ha escapado!', e.name);
@@ -198,18 +242,35 @@ G.RunAllies = (() => {
         fs--;
         ctx.font = G.font(800, fs);
       }
-      ctx.fillText(msg, cx, cy + size / 2 + 28);
+      ctx.fillText(msg, cx, msgY);
+      msgY += 22;
+      if (ok && C.meta && G.AllyTraits && C.meta.allyRarity) {
+        const rr = C.meta.allyRarity.r | 0;
+        const seal = Tf('Ayudante {x}', T(G.AllyTraits.rarityName(rr)));
+        const cols = ['#9fb1c9', '#5fe08a', '#4fb4ff', '#ffcb3d'];
+        ctx.font = G.font(800, 14);
+        ctx.fillStyle = cols[Math.min(rr, 3)];
+        ctx.fillText(seal, cx, msgY);
+        msgY += 18;
+      }
+      if (ok && traitLeg) {
+        ctx.font = G.font(800, 13);
+        ctx.fillStyle = '#ffe7a0';
+        ctx.fillText(T('¡Vínculo legendario!'), cx, msgY);
+        msgY += 18;
+      }
       if (ok && C.alreadyOwned) {
         ctx.font = G.font(600, 12);
         ctx.fillStyle = '#8fa3c4';
-        ctx.fillText(T('Podrás comparar IVs al acabar'), cx, cy + size / 2 + 48);
+        ctx.fillText(T('Podrás comparar IVs al acabar'), cx, msgY);
+        msgY += 16;
       }
 
       const label = ok ? T('¡Vamos!') : T('¡Qué pena!');
       ctx.font = G.font(800, 16);
       const btnW = Math.max(168, Math.ceil(ctx.measureText(label).width) + 48);
       const btnH = 42;
-      const bx = cx - btnW / 2, by = cy + size / 2 + 70;
+      const bx = cx - btnW / 2, by = Math.max(cy + size / 2 + 70, msgY + 10);
       if (G.HUD && G.HUD.roundRect) G.HUD.roundRect(ctx, bx, by, btnW, btnH, 12);
       else { ctx.beginPath(); ctx.rect(bx, by, btnW, btnH); }
       ctx.fillStyle = ok ? '#1e6b45' : '#6b2430';
@@ -283,8 +344,13 @@ G.RunAllies = (() => {
           C.alreadyOwned = !!(G.DB && G.DB.owns(root));
           C.phase = 'result';
           C.t = 0;
-          if (winNow) G.Audio.sfx('confirm');
-          else G.Audio.sfx('error');
+          if (winNow) {
+            C.meta = metaFromEnemy(e);
+            const allyLeg = C.meta.allyRarity && C.meta.allyRarity.r >= 3;
+            const traitLeg = G.AllyTraits && G.AllyTraits.hasLegendaryTrait(C.meta.allyTraits);
+            G.Audio.sfx('confirm');
+            if (allyLeg || traitLeg) G.Audio.sfx('legend');
+          } else G.Audio.sfx('error');
         }
       }
       return;
@@ -303,12 +369,20 @@ G.RunAllies = (() => {
     const trait = G.Traits ? G.Traits.roll() : null;
     let traitDup = false;
     if (trait && G.DB.save) traitDup = !G.Traits.grant(G.DB.save, root, trait.id);
-    return { dex, root, iv, traitId: trait ? trait.id : null, traitDup, name: e.name, shiny: !!e.shiny };
+    const pl = G.Game && G.Game.player;
+    const allyRarity = G.AllyTraits ? G.AllyTraits.rollAllyRarity() : { r: 0, nTraits: 1 };
+    const allyTraits = G.AllyTraits
+      ? G.AllyTraits.rollLoad(G.DEX_BY[dex], pl && pl.mon, allyRarity)
+      : [];
+    return {
+      dex, root, iv, traitId: trait ? trait.id : null, traitDup,
+      name: e.name, shiny: !!e.shiny, allyRarity, allyTraits
+    };
   }
 
   function finishCapture(success) {
     const e = cine.enemy;
-    const meta = metaFromEnemy(e);
+    const meta = success ? (cine.meta || metaFromEnemy(e)) : null;
     cine = null;
     e.capturable = false;
     e.dead = true;
@@ -318,16 +392,27 @@ G.RunAllies = (() => {
       G.Game.setCapture(false);
       return;
     }
-    G.Audio.sfx('legend');
     applyMeta(meta);
-    const preview = new G.RunAlly(meta.dex, { iv: meta.iv, traitId: meta.traitId, slotIndex: allies.length });
+    const preview = new G.RunAlly(meta.dex, {
+      iv: meta.iv, traitId: meta.traitId, slotIndex: allies.length,
+      allyRarity: meta.allyRarity, allyTraits: meta.allyTraits
+    });
     replaceQueue = { meta, ally: preview };
     G.RunUI.showAllyPreview({
       ally: preview,
+      meta,
       current: allies.slice(),
       onAccept: idx => resolvePreview(idx),
       onDecline: () => resolvePreview(-1)
     });
+  }
+
+  function markKept(meta) {
+    if (!meta) return;
+    for (let i = runCaught.length - 1; i >= 0; i--) {
+      const c = runCaught[i];
+      if (c.dex === meta.root && !c.kept) { c.kept = true; break; }
+    }
   }
 
   function resolvePreview(idx) {
@@ -336,11 +421,16 @@ G.RunAllies = (() => {
     if (G.UI) G.UI.hide('scr-ally-preview');
     if (!q) { G.Game.setCapture(false); return; }
     if (idx < 0) { G.Game.setCapture(false); return; }
+    const pl = G.Game && G.Game.player;
     if (allies.length >= MAX) {
       if (idx >= allies.length) { G.Game.setCapture(false); return; }
+      const old = allies[idx];
+      if (old && pl && G.AllyTraits) G.AllyTraits.apply(pl, old.allyTraits, -1);
       allies.splice(idx, 1);
     }
+    markKept(q.meta);
     spawnReady(q.ally);
+    if (pl && G.AllyTraits) G.AllyTraits.refreshLearn(pl);
     allies.forEach((a, i) => { a.slotIndex = i; });
     G.Game.setCapture(false);
   }
@@ -349,15 +439,23 @@ G.RunAllies = (() => {
 
   function applyMeta(meta) {
     const root = meta.root;
+    const extra = {
+      allyRarity: meta.allyRarity || null,
+      allyTraits: meta.allyTraits || [],
+      kept: false
+    };
+    if (meta.shiny && G.onShinyCaught) {
+      G.onShinyCaught({ dex: meta.dex, name: meta.name || (G.DEX_BY[meta.dex] || {}).name || '' });
+    }
     const isNew = !G.DB.owns(root);
     if (isNew) {
       G.DB.grant(root, 'ally');
       if (meta.iv && G.IVs) G.IVs.set(root, meta.iv);
       G.DB.commit(true);
-      runCaught.push({ dex: root, iv: meta.iv, traitId: meta.traitId, isNewMon: true, isNew: true });
+      runCaught.push(Object.assign({ dex: root, iv: meta.iv, traitId: meta.traitId, isNewMon: true, isNew: true }, extra));
     } else {
       pending.push({ dex: root, iv: meta.iv, traitId: meta.traitId, traitDup: meta.traitDup, isNewMon: false, name: meta.name });
-      runCaught.push({ dex: root, iv: meta.iv, traitId: meta.traitId, isNewMon: false, isNew: false });
+      runCaught.push(Object.assign({ dex: root, iv: meta.iv, traitId: meta.traitId, isNewMon: false, isNew: false }, extra));
     }
   }
 
@@ -366,12 +464,19 @@ G.RunAllies = (() => {
     a.slotIndex = allies.length;
     if (pl) { a.x = pl.x; a.y = pl.y + 20; }
     allies.push(a);
+    if (pl && G.AllyTraits) {
+      G.AllyTraits.apply(pl, a.allyTraits, +1);
+      G.AllyTraits.refreshLearn(pl);
+    }
     G.FX.ring(a.x, a.y, 6, 80, '#7dffb0', 0.55, 4);
   }
 
   function spawnAlly(meta, spawnDex) {
     const dex = +(spawnDex != null ? spawnDex : meta.dex);
-    spawnReady(new G.RunAlly(dex, { iv: meta.iv, traitId: meta.traitId, slotIndex: allies.length }));
+    spawnReady(new G.RunAlly(dex, {
+      iv: meta.iv, traitId: meta.traitId, slotIndex: allies.length,
+      allyRarity: meta.allyRarity, allyTraits: meta.allyTraits
+    }));
   }
 
   function placeWith(pl) {
@@ -396,18 +501,10 @@ G.RunAllies = (() => {
     const opts = [];
     for (const m of a.moves) {
       const txt = G.Moves.nextUpText(m);
-      if (txt) opts.push({ kind: 'move', m });
-    }
-    for (const s of G.LevelUp.STATS) {
-      if (s.id === 'heal') continue;
-      const n = a.statLoad[s.id] || 0;
-      if (n > 0 && (!s.max || n < s.max)) opts.push({ kind: 'stat', s });
-      else if (n === 0 && Object.keys(a.statLoad).length < a.maxStat) opts.push({ kind: 'stat', s });
+      if (txt) opts.push(m);
     }
     if (!opts.length) return;
-    const pick = G.U.pick(opts);
-    if (pick.kind === 'move') G.Moves.levelUp(pick.m);
-    else a.takeStat(pick.s);
+    G.Moves.levelUp(G.U.pick(opts));
     a.rebuildLoad();
     G.FX.dmgText(a.x, a.y - a.bodyH - 8, '↑', '#ffd23f', true);
   }

@@ -20,6 +20,38 @@
     pierce: { w: 1, color: '#f4f8ff', icon: 'fist',   title: 'Golpe puro' }
   };
   let nextId = 1;
+  const stunOutlines = new WeakMap();
+  function stunOutlineSheet(img) {
+    let c = stunOutlines.get(img);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#7dffb0';
+    x.fillRect(0, 0, c.width, c.height);
+    stunOutlines.set(img, c);
+    return c;
+  }
+  function drawStunOutline(ctx, anim, x, y, glow) {
+    const meta = G.Sprites.animMeta(anim.dex, anim.cur, anim.shiny);
+    const s = G.Sprites.sheet(anim.dex, anim.cur, anim.shiny);
+    if (!glow || !s || !s.ready || !meta) return;
+    const sil = stunOutlineSheet(s.img);
+    const k = G.Sprites.PX * (anim.scale || 1);
+    const row = Math.min(anim.dir, meta.r - 1);
+    const fr = Math.min(anim.frame, meta.n - 1);
+    const dx = Math.round(x - meta.ax * k), dy = Math.round(y - meta.ay * k);
+    const prev = ctx.globalAlpha;
+    ctx.globalAlpha = prev * glow;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      ctx.drawImage(sil, fr * meta.w, row * meta.h, meta.w, meta.h,
+        dx + Math.cos(a) * 3, dy + Math.sin(a) * 3, meta.w * k, meta.h * k);
+    }
+    ctx.globalAlpha = prev;
+  }
   /** Los jefes se agrandan hasta ~110 de alto, según lo grande que ya sea su sprite. */
   function bossScale(dex) {
     const m = G.Sprites.animMeta(dex, 'Idle');
@@ -855,8 +887,10 @@
         if (p < 0.12) beat = Math.sin(p / 0.12 * Math.PI);
         else if (p > 0.18 && p < 0.30) beat = Math.sin((p - 0.18) / 0.12 * Math.PI) * 0.55;
         const k = 1 + beat * 0.1;
+        const glow = 0.45 + 0.25 * Math.sin(performance.now() / 180);
         ctx.translate(this.x, feetY);
         ctx.scale(k, k);
+        drawStunOutline(ctx, this.anim, 0, 0, glow);
         this.anim.draw(ctx, 0, 0, { flash: this.flash > 0, alpha });
       } else {
         this.anim.draw(ctx, this.x, feetY, { flash: this.flash > 0, alpha });

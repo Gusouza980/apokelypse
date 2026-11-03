@@ -102,7 +102,8 @@ G.Combat = (() => {
   function sz(pl, m) { return (m.size || 0) * radMul(pl); }
   function shots(pl, m, min) {
     if (m.kind === 'jet') return min;
-    const extra = SHOT_KINDS.has(m.kind) ? (pl.countAdd | 0) : 0;
+    const extra = (SHOT_KINDS.has(m.kind) ? (pl.countAdd | 0) : 0)
+      + (m.kind === 'orbit' ? (pl.orbitAdd | 0) : 0);
     return Math.max(min, (m.count | 0) + extra);
   }
   function reach(m, pl) {

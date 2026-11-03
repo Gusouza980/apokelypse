@@ -32,6 +32,8 @@ G.Player = class Player {
     this.dotCdMul = perks.dotCdMul == null ? 1 : perks.dotCdMul;
     this.radiusMul = perks.radiusMul || 1;
     this.countAdd = perks.countAdd || 0;
+    this.orbitAdd = 0;
+    this.allyLearnMoves = new Set();
     this.synMine = 1;
     this.synMineDmg = 1;
     this.synDash = false;
@@ -210,6 +212,7 @@ G.Player = class Player {
       atkMul: this.atkMul, spdMul: this.spdMul, cdMul: this.cdMul,
       dmgReduce: this.dmgReduce, regenFlat: this.regenFlat, magnet: this.magnet,
       xpMul: this.xpMul, radiusMul: this.radiusMul, countAdd: this.countAdd,
+      orbitAdd: this.orbitAdd || 0,
       maxHp: this.maxHp, coinMul: this.coinMul
     };
   }
@@ -226,6 +229,7 @@ G.Player = class Player {
     this.atkMul = b.atkMul; this.spdMul = b.spdMul; this.cdMul = b.cdMul;
     this.dmgReduce = b.dmgReduce; this.regenFlat = b.regenFlat; this.magnet = b.magnet;
     this.xpMul = b.xpMul; this.radiusMul = b.radiusMul; this.countAdd = b.countAdd;
+    this.orbitAdd = b.orbitAdd || 0;
     this.maxHp = b.maxHp; this.coinMul = b.coinMul;
     this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0;
     this.hp = Math.min(hpNow, this.maxHp);
@@ -242,6 +246,8 @@ G.Player = class Player {
     if (this._evtMag) this.magnet *= 0.15;
     const bitter = this.vitaminStacks && this.vitaminStacks.bitter;
     if (bitter) for (let i = 0; i < bitter; i++) this.atkMul *= 0.92;
+    if (G.AllyTraits && G.AllyTraits.afterRebuild) G.AllyTraits.afterRebuild(this);
+    this.hp = Math.min(hpNow, this.maxHp);
   }
 
   takeStat(s) {

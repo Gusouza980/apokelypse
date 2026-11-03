@@ -225,6 +225,26 @@ G.HUD = (() => {
     };
   }
 
+  function drawAllyBondDots(ctx, items, x, y, w, size = 12) {
+    let cx = x;
+    const gap = 6;
+    for (const it of items) {
+      if (cx + size > x + w) break;
+      ctx.beginPath();
+      ctx.arc(cx + size / 2, y + size / 2, size / 2, 0, 6.2832);
+      ctx.fillStyle = it.color || '#9fb1c9';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(0,0,0,.55)';
+      ctx.stroke();
+      if (it.tip) {
+        const tip = Object.assign({}, it.tip, { anchor: { x: cx, y, w: size, h: size } });
+        allyHits.push({ x: cx, y, w: size, h: size, tip });
+      }
+      cx += size + gap;
+    }
+  }
+
   function drawAllyIcons(ctx, items, x, y, w, ico = 21) {
     let cx = x;
     const gap = 8;
@@ -291,7 +311,7 @@ G.HUD = (() => {
       }
       return;
     }
-    const cardW = 204, cardH = 152, gap = 6;
+    const cardW = 204, cardH = 118, gap = 6;
     const totalH = allies.length * cardH + (allies.length - 1) * gap;
     let y0 = Math.max(72, (h - totalH) / 2);
     const x0 = 8 + (G.Touch && G.Touch.active ? Math.min(12, G.Touch.safeArea().left) : 0);
@@ -330,18 +350,31 @@ G.HUD = (() => {
       })), bx, y0 + 43, bw);
 
       allyLbl();
-      ctx.fillText(G.T ? G.T('Potenciadores') : 'Potenciadores', bx, y0 + 78);
+      ctx.fillText(G.T ? G.T('Potenciadores') : 'Potenciadores', bx, y0 + 72);
       drawAllyIcons(ctx, a.bufMoves.map(m => ({
         icon: 'move:' + m.id, lvl: m.lvl, tip: moveTip(m, 'Potenciadores')
-      })), bx, y0 + 81, bw);
+      })), bx, y0 + 75, bw);
 
       allyLbl();
-      ctx.fillText(G.T ? G.T('Mejoras') : 'Mejoras', bx, y0 + 116);
-      const stats = Object.keys(a.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean);
-      drawAllyIcons(ctx, stats.map(s => {
-        const n = a.statLoad[s.id];
-        return { icon: s.icon, lvlDisplay: n, tip: statTip(s, n) };
-      }), bx, y0 + 119, bw);
+      ctx.fillText(G.T ? G.T('Vínculos') : 'Vínculos', bx, y0 + 100);
+      const RCOL = ['#9fb1c9', '#5fe08a', '#4fb4ff', '#c47bff', '#ffcb3d'];
+      const bonds = (a.allyTraits || []).map(id => {
+        const t = G.AllyTraits && G.AllyTraits.parse(id);
+        const col = t ? RCOL[Math.min(t.r, 4)] : '#9fb1c9';
+        return {
+          color: col,
+          tip: t ? {
+            name: G.AllyTraits.name(t),
+            desc: G.AllyTraits.desc(t),
+            lvlLabel: G.I18n ? G.I18n.t(G.AllyTraits.traitRarityName(t.r)) : G.AllyTraits.traitRarityName(t.r),
+            cat: G.T ? G.T('Vínculos') : 'Vínculos',
+            typeName: '',
+            color: col,
+            icon: 'star'
+          } : null
+        };
+      });
+      drawAllyBondDots(ctx, bonds, bx, y0 + 103, bw);
 
       y0 += cardH + gap;
     }
@@ -401,6 +434,19 @@ G.HUD = (() => {
         }
         ctx.fillText(nm, x + 8, y + 15);
       });
+    }
+  }
+
+  function drawStunEdgeArrows(ctx, w, h) {
+    if (G.Coop && G.Coop.active) return;
+    if (G.Watch && G.Watch.viewing) return;
+    const gst = G.Game && G.Game.state;
+    if (gst !== 'playing' && gst !== 'capture') return;
+    if (!G.Events || !G.Events.edgeArrow || !G.Camera || !G.EnemyMgr) return;
+    const cam = G.Camera;
+    for (const e of G.EnemyMgr.all()) {
+      if (!e.capturable || e.remote || e.captureHidden) continue;
+      G.Events.edgeArrow(ctx, w, h, cam, e.x, e.y, '#7dffb0', e.name, F);
     }
   }
 
@@ -732,6 +778,7 @@ G.HUD = (() => {
     }
     drawBar(ctx, pl, lay, bx0, by0);
     drawStunToasts(ctx, w, h, { x: bx0, y: by0, w: lay.width, h: lay.height });
+    drawStunEdgeArrows(ctx, w, h);
 
     // ---------- botón de pausa (táctil) ----------
     if (touch) {
