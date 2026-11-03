@@ -114,9 +114,13 @@ G.Tiles = (() => {
     lugia:    { name: 'Islas Remolino', floor: '#3a5870', wall: '#243848', liquid: 'water', liq: '#4a9ad0', foam: '#c8e8ff', prop: 'crystal',
                 leaf: '#7eb0d8', trunk: '#2a3848', flowers: ['#9ec8ff', '#e8f4ff', '#4a9ad0'], grass: '#4a6878', rock: '#5a7080',
                 pools: 0.05, pillars: 0.03, props: { rock: 0.015 }, weather: null, clear: 4.5, lake: 3.6 },
-    rayquaza: { name: 'Pilar Celeste', floor: '#3a5844', wall: '#1e3028', liquid: 'water', liq: '#3d8f62', foam: '#d8ffc8', prop: 'crystal',
+    rayquaza: { name: 'Pilar Celeste', floor: '#4a2418', wall: '#1e1814', liquid: 'water',
+                liquidL: 'lava', liquidR: 'water', split: true,
+                liq: '#ff6a1a', foam: '#ffd27a',
+                floorR: '#163a5c', liqR: '#1f6fbf', foamR: '#d4eeff',
+                strip: '#2c2a28',
                 leaf: '#6fbf62', trunk: '#243028', flowers: ['#7dce4a', '#eaffc8', '#c6a15a'], grass: '#4a6850', rock: '#5a6858',
-                pools: 0.06, pillars: 0.08, props: { rock: 0.02 }, weather: null, clear: 4.5 }
+                pools: 0, pillars: 0.04, props: { rock: 0.015 }, weather: null, clear: 4.5 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
 
@@ -127,9 +131,18 @@ G.Tiles = (() => {
   }
 
   /** Paleta completa de bioma a partir de los pocos colores de una arena. */
+  function sideFrom(f, L, foam) {
+    return {
+      floor: [f, shade(f, 0.05), shade(f, -0.06)],
+      dirt: [shade(f, -0.16), shade(f, -0.12), shade(f, -0.2)],
+      speck: shade(f, -0.25), light: shade(f, 0.22),
+      liq: L, liqDeep: shade(L, -0.22), foam: foam || shade(L, 0.55), shore: shade(f, -0.32)
+    };
+  }
+
   function arenaBiome(th) {
     const f = th.floor, w = th.wall, L = th.liq;
-    return {
+    const out = {
       name: 'Grieta · ' + th.name, liquid: th.liquid,
       floor: [f, shade(f, 0.05), shade(f, -0.06)], dirt: [shade(f, -0.16), shade(f, -0.12), shade(f, -0.2)],
       speck: shade(f, -0.25), light: shade(f, 0.22), flowers: th.flowers,
@@ -141,6 +154,17 @@ G.Tiles = (() => {
       rock: [shade(th.rock, -0.2), th.rock, shade(th.rock, 0.22)],
       grass: [shade(th.grass, -0.28), th.grass, shade(th.grass, 0.28)]
     };
+    if (th.split) {
+      out.split = true;
+      out.liquidL = th.liquidL || 'lava';
+      out.liquidR = th.liquidR || 'water';
+      const R = sideFrom(th.floorR, th.liqR, th.foamR);
+      out.floorR = R.floor; out.dirtR = R.dirt; out.speckR = R.speck; out.lightR = R.light;
+      out.liqR = R.liq; out.liqDeepR = R.liqDeep; out.foamR = R.foam; out.shoreR = R.shore;
+      const S = sideFrom(th.strip || '#2c2a28', L, th.foam);
+      out.floorS = S.floor; out.dirtS = S.dirt; out.speckS = S.speck; out.lightS = S.light; out.shoreS = S.shore;
+    }
+    return out;
   }
   for (const t of ARENA_TYPES) BIOMES.push(arenaBiome(ARENA_THEMES[t]));
   BIOMES[ARENA + ARENA_TYPES.indexOf('judgment')].name = ARENA_THEMES.judgment.name;
@@ -216,15 +240,37 @@ G.Tiles = (() => {
     return (x, y) => mask[(y + 1) * W + x] === 1;
   }
 
+  function packPalette(B, ovr) {
+    const src = ovr ? Object.assign({}, B, ovr) : B;
+    const C = {};
+    for (const k of ['floor', 'dirt', 'wallTop', 'wallFace', 'flowers', 'grass'])
+      C[k] = src[k].map(h => pack(h));
+    for (const k of ['speck', 'light', 'wallLight', 'wallEdge', 'wallFaceDark', 'liq', 'liqDeep', 'foam', 'shore'])
+      C[k] = pack(src[k]);
+    C.liqLight = mixPack(src.liq, src.foam, 0.28);
+    return C;
+  }
+
   function paintChunk(cx, cy, n, at, dirtField, bi, seed = 0) {
     const B = BIOMES[bi];
     const P = Pix(n * T, n * T);
-    const C = {};
-    for (const k of ['floor', 'dirt', 'wallTop', 'wallFace', 'flowers', 'grass'])
-      C[k] = B[k].map(h => pack(h));
-    for (const k of ['speck', 'light', 'wallLight', 'wallEdge', 'wallFaceDark', 'liq', 'liqDeep', 'foam', 'shore'])
-      C[k] = pack(B[k]);
-    C.liqLight = mixPack(B.liq, B.foam, 0.28);
+    const C = packPalette(B);
+    let CR = null, CS = null;
+    if (B.split) {
+      CR = packPalette(B, {
+        floor: B.floorR, dirt: B.dirtR, speck: B.speckR, light: B.lightR,
+        liq: B.liqR, liqDeep: B.liqDeepR, foam: B.foamR, shore: B.shoreR
+      });
+      CS = packPalette(B, {
+        floor: B.floorS, dirt: B.dirtS, speck: B.speckS, light: B.lightS, shore: B.shoreS
+      });
+    }
+    const ax = (B.split && G.World && G.World.arena) ? G.World.arena.tx : 0;
+    const pal = tx => {
+      if (!CR) return C;
+      if (Math.abs(tx - ax) <= 1) return CS || C;
+      return tx < ax ? C : CR;
+    };
 
     const tx0 = cx * n, ty0 = cy * n;
     const dirtAt = dirtMask(tx0 * T, ty0 * T, n * T, dirtField, seed);
@@ -234,12 +280,13 @@ G.Tiles = (() => {
         const tx = tx0 + i, ty = ty0 + j;
         const ox = i * T, oy = j * T;
         const kind = at(tx, ty);
+        const col = pal(tx);
 
         // 1) Suelo bajo todo (las esquinas redondeadas de las paredes lo dejan ver).
-        paintFloor(P, C, ox, oy, tx, ty, dirtAt, at);
+        paintFloor(P, col, ox, oy, tx, ty, dirtAt, at);
 
-        if (kind === 'wall') paintWall(P, C, ox, oy, tx, ty, at);
-        else if (kind === 'liquid') paintLiquid(P, C, ox, oy, tx, ty, at);
+        if (kind === 'wall') paintWall(P, col, ox, oy, tx, ty, at);
+        else if (kind === 'liquid') paintLiquid(P, col, ox, oy, tx, ty, at);
       }
     }
     return P.canvas();

@@ -62,6 +62,29 @@ G.World = (() => {
   /** Terreno "puro" de un tile (sin caché). */
   function arenaDist(tx, ty) { return arena ? Math.hypot(tx - arena.tx, ty - arena.ty) : Infinity; }
 
+  /* Poças da arena do Rayquaza (tiles relativos ao centro). Esquerda lava, direita água. */
+  const SKY_LAVA = [
+    { x: -6.25, y: 0.25, rx: 2.5, ry: 1.2 },
+    { x: -9.4, y: 2.2, rx: 1.1, ry: 0.55 },
+    { x: -4.1, y: 4.1, rx: 1.25, ry: 0.6 },
+    { x: -7.8, y: -4.1, rx: 0.9, ry: 0.45 }
+  ];
+  const SKY_LAKES = [
+    { x: 6.25, y: 0.25, rx: 2.7, ry: 1.3 },
+    { x: 9.1, y: 2.5, rx: 1.2, ry: 0.55 },
+    { x: 4.4, y: 4.4, rx: 1.0, ry: 0.5 },
+    { x: 7.5, y: -3.75, rx: 0.95, ry: 0.45 }
+  ];
+  function inSkyPool(lx, ly) {
+    if (Math.abs(lx) <= 1) return false;
+    const list = lx < 0 ? SKY_LAVA : SKY_LAKES;
+    for (const p of list) {
+      const dx = (lx - p.x) / p.rx, dy = (ly - p.y) / p.ry;
+      if (dx * dx + dy * dy <= 1) return true;
+    }
+    return false;
+  }
+
   /**
    * Pasillo libre de la arena: donde aparecéis (sur) y el legendario (norte).
    * Con `clear` en el tema, además un claro donde aterriza Arceus (5 al norte).
@@ -79,6 +102,7 @@ G.World = (() => {
       const th = arena.th;
       // `lake` no tema: água no centro; ganha do corredor seguro (arenaSafe).
       if (th.lake && ad < th.lake) return LIQUID;
+      if (th.split && inSkyPool(tx - arena.tx, ty - arena.ty)) return LIQUID;
       if (arenaSafe(tx, ty)) return FLOOR;
       // Columnas de 2×2 (cobertura) y charcos según el tipo de la arena.
       if (th.pillars && ad < arena.r - 2 && H(tx >> 1, ty >> 1, seed + 31 + arena.tx) < th.pillars) return WALL;
@@ -202,6 +226,11 @@ G.World = (() => {
   function isWall(x, y) { return terrainAt(tileOf(x), tileOf(y)) === WALL; }
   function isLiquid(x, y) { return terrainAt(tileOf(x), tileOf(y)) === LIQUID; }
   function liquidKind() { return G.Tiles.BIOMES[biome].liquid; }
+  function liquidKindAt(tx, ty) {
+    const B = G.Tiles.BIOMES[biome];
+    if (B.split && arena) return tx < arena.tx ? (B.liquidL || 'lava') : (B.liquidR || 'water');
+    return B.liquid;
+  }
 
   /**
    * Efecto del charco actual sobre un Pokémon de estos tipos:
@@ -216,8 +245,9 @@ G.World = (() => {
     spark:  { dmg: 0.045, flat: 4, every: 0.7, color: '#ffe14d', immune: ['electric', 'ground'] },
     ice:    { slide: true, immune: ['ice'] }
   };
-  function liquidEffect(types) {
-    const e = LIQ[liquidKind()] || LIQ.water;
+  function liquidEffect(types, x, y) {
+    const kind = (x != null && y != null) ? liquidKindAt(tileOf(x), tileOf(y)) : liquidKind();
+    const e = LIQ[kind] || LIQ.water;
     if (e.immune && types && types.some(t => e.immune.includes(t))) return {};
     return e;
   }
@@ -232,7 +262,7 @@ G.World = (() => {
   function walkable(tx, ty) {
     const t = terrainAt(tx, ty);
     if (t === WALL) return false;
-    if (t === LIQUID && (LIQ[liquidKind()] || {}).dmg) return false;   // lava, veneno, descarga
+    if (t === LIQUID && (LIQ[liquidKindAt(tx, ty)] || {}).dmg) return false;   // lava, veneno, descarga
     const p = propAtTile(tx, ty);
     return !(p && p.solid);
   }
@@ -495,8 +525,6 @@ G.World = (() => {
   function drawLiquid(ctx, cam, t) {
     if (G.Settings && G.Settings.fx === 0) return;
     const B = G.Tiles.BIOMES[biome];
-    const lava = B.liquid === 'lava' || B.liquid === 'poison' || B.liquid === 'spark';
-    ctx.fillStyle = B.foam;
     const P = G.Sprites.PX;
     for (const [cx, cy] of visibleChunks(cam)) {
       const c = chunkData(cx, cy);
@@ -504,6 +532,9 @@ G.World = (() => {
         const tx = c.liquids[i], ty = c.liquids[i + 1];
         const x = tx * TS, y = ty * TS;
         if (!cam.sees(x + TS / 2, y + TS / 2, TS)) continue;
+        const kind = liquidKindAt(tx, ty);
+        const lava = kind === 'lava' || kind === 'poison' || kind === 'spark';
+        ctx.fillStyle = (B.split && tx >= (arena ? arena.tx : tx) && B.foamR) ? B.foamR : B.foam;
         const ph = H(tx, ty, 77) * 6.28;
         const k = (Math.sin(t * (lava ? 2.2 : 1.6) + ph) + 1) / 2;
         ctx.globalAlpha = lava ? 0.35 + k * 0.5 : k * 0.7;

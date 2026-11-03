@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Entrada do Rayquaza — protótipo</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0a1430; --card:#121c3c; --line:#2a3a68; --txt:#e8eefc; --dim:#9aa8cc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:20px 18px 48px;max-width:1180px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+p,label{color:var(--dim);font-size:13px}
+.lead{max-width:72ch;margin:0 0 14px}
+#status{
+  margin:0 0 12px;font-size:13px;color:#e8c44a;min-height:1.4em
+}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.bar button{
+  background:#1a2850;color:var(--txt);border:1px solid var(--line);
+  font:12px Silkscreen,system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer
+}
+.bar button:hover{background:#243868}
+.bar button.on{background:#2a4a90;border-color:#6a8ad8}
+.bar label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.stage{
+  background:#07060c;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  height:min(72vh, 680px)
+}
+.stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+</style>
+</head>
+<body>
+<h1>Entrada do Rayquaza — protótipo</h1>
+<p class="lead">Groudon e Kyogre se encaram na arena partida. O céu escurece, Rayquaza desce e o rugido faz os dois fugirem. As poças ficam no caminho de quem luta.</p>
+<p id="status">Carregando sprites…</p>
+<div class="bar">
+  <button type="button" id="btn-restart">Recomeçar</button>
+  <button type="button" id="btn-pause">Pausar</button>
+  <button type="button" data-seek="0">Arena</button>
+  <button type="button" data-seek="0.6">Trovão</button>
+  <button type="button" data-seek="2.4">Descida</button>
+  <button type="button" data-seek="6.6">Rugido</button>
+  <button type="button" data-seek="7.5">Fuga</button>
+  <label><input type="checkbox" id="chk-loop"> Repetir</label>
+  <label><input type="checkbox" id="chk-sound" checked> Som</label>
+</div>
+<div class="stage"><canvas id="cv"></canvas></div>
+
+<script src="../js/core/util.js"></script>
+<script src="../js/data/sprites-meta.js"></script>
+<script>
+const T = {
+  STORM: 0.60,
+  FLASH2: 1.80,
+  DESC: 2.40,
+  HOVER: 6.20,
+  ROAR: 6.60,
+  ROAR_HOLD: 7.30,
+  FLEE: 7.50,
+  END: 10.20
+};
+const LIFT0 = 780;
+const HOVER_LIFT = 48;
+const ROAR_FRAME = 6;
+const FLEE_SPEED = 460;
+const PX = 2;
+const RAY = { x: 0, y: -36 };
+const GROUDON = { dex: 383, x: -200, y: -10 };
+const KYOGRE  = { dex: 382, x:  200, y: -10 };
+const PIKA    = { dex: 25,  x: 0,    y: 210 };
+const CAM = { x: 0, y: 40 };
+const VIEW_W = 900;
+const MIN_VIEW_H = 480;
+const COL = {
+  sky: '#07060c',
+  magma: '#4a2418',
+  vein: '#6a3018',
+  sea: '#163a5c',
+  strip: '#2c2a28',
+  stone: '#1a1816',
+  lava: '#ff6a1a',
+  lavaEdge: '#8a2a10',
+  ember: '#ffd27a',
+  lake: '#164e8a',
+  lakeEdge: '#0c3058',
+  foam: '#d4eeff',
+  flash: '#eaffc8',
+  ring: '#7dce4a',
+  bolt: '#d8ffc8',
+  emberPx: '#ff7a2a',
+  dropPx: '#9ec8ff',
+  fallback: '#6b7a94'
+};
+const LAVA = [
+  { x: -200, y: 8,  rx: 78, ry: 36, big: true },
+  { x: -300, y: 70, rx: 34, ry: 16 },
+  { x: -130, y: 130, rx: 40, ry: 18 },
+  { x: -250, y: -130, rx: 28, ry: 14 }
+];
+const LAKES = [
+  { x: 200, y: 8,  rx: 86, ry: 40, big: true },
+  { x: 290, y: 80, rx: 38, ry: 18 },
+  { x: 140, y: 140, rx: 32, ry: 16 },
+  { x: 240, y: -120, rx: 30, ry: 14 }
+];
+const VEINS = [
+  [-340, -40, -80, 20], [-280, 90, -60, 40], [-380, 40, -120, -80],
+  [-220, -160, -90, -40], [-400, 140, -160, 80]
+];
+const STONES = [[0, -160], [6, -80], [-8, 0], [4, 80], [-6, 160]];
+
+const sheets = new Map();
+const failed = new Set();
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+const pauseBtn = document.getElementById('btn-pause');
+const loopChk = document.getElementById('chk-loop');
+const soundChk = document.getElementById('chk-sound');
+
+let cssW = 0, cssH = 0, dpr = 1, camScale = 1, worldW = 900, worldH = 480;
+let ct = 0, paused = false, ready = false, stopped = false;
+let shake = 0, shakeX = 0, shakeY = 0;
+let pika = null, groudon = null, kyogre = null, ray = null;
+let particles = [], bolts = [];
+let lastTs = 0;
+let audioCtx = null, audioFailed = false, audioReady = false;
+
+function animMeta(dex, anim) {
+  const m = G.SPRITE_META[dex];
+  if (!m || !m.a) return null;
+  return m.a[anim] || m.a.Idle || null;
+}
+
+function sheetKey(dex, anim) { return dex + '/' + anim; }
+
+function loadSheet(dex, anim) {
+  const k = sheetKey(dex, anim);
+  if (sheets.has(k)) return sheets.get(k);
+  const s = { ready: false, failed: false, img: new Image() };
+  s.img.onload = () => { s.ready = true; maybeStart(); };
+  s.img.onerror = () => { s.failed = true; failed.add(k); maybeStart(); };
+  s.img.src = `../assets/pokemon/${dex}/${anim}.png`;
+  sheets.set(k, s);
+  return s;
+}
+
+function preload() {
+  loadSheet(383, 'Idle');
+  loadSheet(383, 'Walk');
+  loadSheet(382, 'Idle');
+  loadSheet(382, 'Walk');
+  loadSheet(25, 'Idle');
+  loadSheet(384, 'Idle');
+  loadSheet(384, 'Attack');
+}
+
+function allSettled() {
+  for (const s of sheets.values()) if (!s.ready && !s.failed) return false;
+  return sheets.size > 0;
+}
+
+function maybeStart() {
+  if (ready || !allSettled()) return;
+  ready = true;
+  seek(0);
+}
+
+function rayLift(t) {
+  if (t < T.DESC) return LIFT0;
+  if (t >= T.HOVER) return HOVER_LIFT;
+  const u = (t - T.DESC) / (T.HOVER - T.DESC);
+  const k = u * u * (3 - 2 * u);
+  return LIFT0 + (HOVER_LIFT - LIFT0) * k;
+}
+
+function fleeOffset(t) {
+  if (t < T.FLEE) return 0;
+  return FLEE_SPEED * (t - T.FLEE);
+}
+
+function beatName(t) {
+  if (!ready) return 'Carregando sprites…';
+  if (t < T.STORM) return 'Arena';
+  if (t < T.DESC) return 'Céu';
+  if (t < T.HOVER) return 'Descida';
+  if (t < T.FLEE) return 'Rugido';
+  if (t < T.END) return 'Fuga';
+  return 'Rayquaza na arena';
+}
+
+function failNote() {
+  if (!failed.size) return '';
+  return ' · falhou: ' + [...failed].join(', ');
+}
+
+function updateStatus() {
+  if (!ready) { statusEl.textContent = 'Carregando sprites…' + failNote(); return; }
+  let extra = failNote();
+  if (audioFailed) extra += ' · sem som';
+  statusEl.textContent = beatName(ct) + ' · ' + ct.toFixed(2) + 's' + extra;
+}
+
+function advanceAnim(obj, anim, dt, freezeFrame) {
+  const m = animMeta(obj.dex, anim);
+  if (!m || obj.done) return;
+  const freeze = freezeFrame == null ? null : Math.min(freezeFrame, m.n - 1);
+  obj.t += dt * 60;
+  while (obj.frame < m.n && obj.t >= m.d[obj.frame]) {
+    if (freeze != null && obj.frame >= freeze) {
+      obj.frame = freeze;
+      obj.t = 0;
+      obj.done = true;
+      return;
+    }
+    obj.t -= m.d[obj.frame];
+    obj.frame++;
+    if (freeze != null && obj.frame >= freeze) {
+      obj.frame = freeze;
+      obj.t = 0;
+      obj.done = true;
+      return;
+    }
+    if (obj.frame >= m.n) obj.frame = 0;
+  }
+}
+
+function spriteBox(dex, anim, x, y, scale) {
+  const m = animMeta(dex, anim);
+  if (!m) return { l: x - 16, t: y - 32, r: x + 16, b: y + 8 };
+  const k = PX * scale;
+  const dx = x - m.ax * k, dy = y - m.ay * k;
+  return { l: dx, t: dy, r: dx + m.w * k, b: dy + m.h * k };
+}
+
+function camRect() {
+  return {
+    l: CAM.x - worldW / 2,
+    t: CAM.y - worldH / 2,
+    r: CAM.x + worldW / 2,
+    b: CAM.y + worldH / 2
+  };
+}
+
+function isGone(box) {
+  const c = camRect();
+  const m = 80;
+  return box.r < c.l - m || box.l > c.r + m || box.b < c.t - m || box.t > c.b + m;
+}
+
+function shakeAt(t) {
+  const e = t - T.ROAR_HOLD;
+  if (e >= 0) return Math.max(0, Math.min(1.2, 1.2 - e * 2.4));
+  return 0;
+}
+
+function makeActor(dex, x, y, dir, scale) {
+  return {
+    dex, x, y, homeX: x, homeY: y,
+    anim: 'Idle', frame: 0, t: 0, done: false,
+    scale, dir, gone: false, partT: 0
+  };
+}
+
+function applyRayAt(t) {
+  ray.lift = rayLift(t);
+  ray.x = RAY.x;
+  ray.y = RAY.y;
+  if (t < T.ROAR) {
+    ray.anim = 'Idle';
+    ray.frame = 0;
+    ray.t = 0;
+    ray.done = false;
+  } else {
+    ray.anim = 'Attack';
+    ray.frame = 0;
+    ray.t = 0;
+    ray.done = false;
+    advanceAnim(ray, 'Attack', t - T.ROAR, ROAR_FRAME);
+  }
+}
+
+function applyFleeAt(t) {
+  const off = fleeOffset(t);
+  groudon.x = GROUDON.x - off;
+  groudon.y = GROUDON.y;
+  kyogre.x = KYOGRE.x + off;
+  kyogre.y = KYOGRE.y;
+  if (t >= T.FLEE) {
+    groudon.anim = 'Walk';
+    groudon.dir = 6;
+    kyogre.anim = 'Walk';
+    kyogre.dir = 2;
+  } else {
+    groudon.anim = 'Idle';
+    groudon.dir = 2;
+    kyogre.anim = 'Idle';
+    kyogre.dir = 6;
+  }
+  groudon.gone = t >= T.FLEE && isGone(spriteBox(groudon.dex, groudon.anim, groudon.x, groudon.y, groudon.scale));
+  kyogre.gone = t >= T.FLEE && isGone(spriteBox(kyogre.dex, kyogre.anim, kyogre.x, kyogre.y, kyogre.scale));
+}
+
+function zigzag() {
+  const targetX = G.U.rand(-22, 22);
+  const targetY = RAY.y + 24;
+  const startX = G.U.rand(-50, 50);
+  const startY = camTop() - 24;
+  const pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const u = i / 6;
+    let x = startX + (targetX - startX) * u;
+    const y = startY + (targetY - startY) * u;
+    if (i > 0 && i < 6) x += G.U.rand(-32, 32);
+    pts.push([x, y]);
+  }
+  return pts;
+}
+
+function spawnBolt(id, color) {
+  if (bolts.some(b => b.id === id)) return;
+  bolts.push({ id, pts: zigzag(), color, born: ct, life: 0.12 });
+}
+
+function refreshBolts(t) {
+  bolts = [];
+  const prevCt = ct;
+  ct = t;
+  if (t >= T.STORM && t < T.STORM + 0.12) spawnBolt('storm', '#ffffff');
+  if (t >= T.FLASH2 && t < T.FLASH2 + 0.12) spawnBolt('flash2', '#ffffff');
+  if (t >= T.ROAR_HOLD && t < T.ROAR_HOLD + 0.12) spawnBolt('roar', COL.bolt);
+  ct = prevCt;
+}
+
+function resetState() {
+  pika = makeActor(PIKA.dex, PIKA.x, PIKA.y, 4, 1);
+  groudon = makeActor(GROUDON.dex, GROUDON.x, GROUDON.y, 2, 1);
+  kyogre = makeActor(KYOGRE.dex, KYOGRE.x, KYOGRE.y, 6, 1);
+  ray = makeActor(384, RAY.x, RAY.y, 0, 1);
+  ray.lift = LIFT0;
+  particles = [];
+  bolts = [];
+  shake = 0; shakeX = 0; shakeY = 0;
+  stopped = false;
+}
+
+function seek(t) {
+  resetState();
+  ct = t;
+  applyRayAt(t);
+  applyFleeAt(t);
+  refreshBolts(t);
+  shake = shakeAt(t);
+  paused = false;
+  pauseBtn.textContent = 'Pausar';
+  pauseBtn.classList.remove('on');
+  updateStatus();
+}
+
+function unlockAudio() {
+  if (audioFailed || audioReady) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { audioFailed = true; updateStatus(); return; }
+    if (!audioCtx) audioCtx = new AC();
+    const p = audioCtx.resume ? audioCtx.resume() : Promise.resolve();
+    Promise.resolve(p).then(() => {
+      audioReady = audioCtx && audioCtx.state === 'running';
+      if (!audioReady && audioCtx && audioCtx.state === 'suspended') audioReady = false;
+    }).catch(() => { audioFailed = true; updateStatus(); });
+    if (audioCtx.state === 'running') audioReady = true;
+  } catch (e) {
+    audioFailed = true;
+    updateStatus();
+  }
+}
+
+function makeNoise(dur) {
+  const n = Math.floor(audioCtx.sampleRate * dur);
+  const buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+function playThunder() {
+  if (!soundChk.checked || !audioReady || !audioCtx || audioCtx.state !== 'running') return;
+  const t0 = audioCtx.currentTime;
+  const src = audioCtx.createBufferSource();
+  src.buffer = makeNoise(0.25);
+  const f = audioCtx.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = 700;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.2, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+  src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+  src.start(t0);
+}
+
+function playRoar() {
+  if (!soundChk.checked || !audioReady || !audioCtx || audioCtx.state !== 'running') return;
+  const t0 = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(90, t0);
+  osc.frequency.exponentialRampToValueAtTime(40, t0 + 0.9);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.18, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.9);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0 + 0.9);
+
+  const src = audioCtx.createBufferSource();
+  src.buffer = makeNoise(0.9);
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 380;
+  bp.Q.value = 0.65;
+  const g2 = audioCtx.createGain();
+  g2.gain.setValueAtTime(0.12, t0);
+  g2.gain.exponentialRampToValueAtTime(0.001, t0 + 0.9);
+  src.connect(bp); bp.connect(g2); g2.connect(audioCtx.destination);
+  src.start(t0);
+}
+
+function spawnTrail(who, color, vxSign) {
+  if (particles.length >= 80) particles.shift();
+  particles.push({
+    x: who.x, y: who.y - 18,
+    vx: vxSign * G.U.rand(30, 90),
+    vy: G.U.rand(-50, 12),
+    life: 0.35, age: 0, color, size: 2.2
+  });
+}
+
+function tick(dt) {
+  if (!ready || paused || stopped) return;
+  const prev = ct;
+  ct += dt;
+  if (loopChk.checked && ct >= T.END) { seek(0); return; }
+  if (ct >= T.END) { ct = T.END; stopped = true; }
+
+  if (prev < T.STORM && ct >= T.STORM) { spawnBolt('storm', '#ffffff'); playThunder(); }
+  if (prev < T.FLASH2 && ct >= T.FLASH2) { spawnBolt('flash2', '#ffffff'); playThunder(); }
+  if (prev < T.ROAR && ct >= T.ROAR) {
+    ray.anim = 'Attack';
+    ray.frame = 0; ray.t = 0; ray.done = false;
+  }
+  if (prev < T.ROAR_HOLD && ct >= T.ROAR_HOLD) {
+    spawnBolt('roar', COL.bolt);
+    shake = Math.min(1.2, shake + 1.2);
+    playRoar();
+  }
+  if (prev < T.FLEE && ct >= T.FLEE) {
+    groudon.anim = 'Walk'; groudon.dir = 6; groudon.frame = 0; groudon.t = 0; groudon.done = false;
+    kyogre.anim = 'Walk'; kyogre.dir = 2; kyogre.frame = 0; kyogre.t = 0; kyogre.done = false;
+  }
+
+  ray.lift = rayLift(ct);
+  applyFleeAt(ct);
+
+  advanceAnim(pika, 'Idle', dt, null);
+  if (!groudon.gone) advanceAnim(groudon, groudon.anim, dt, null);
+  if (!kyogre.gone) advanceAnim(kyogre, kyogre.anim, dt, null);
+  if (ct >= T.DESC) {
+    if (ct >= T.ROAR) advanceAnim(ray, 'Attack', dt, ROAR_FRAME);
+    else advanceAnim(ray, 'Idle', dt, null);
+  }
+
+  if (ct >= T.FLEE) {
+    if (!groudon.gone) {
+      groudon.partT += dt;
+      while (groudon.partT >= 0.04) { groudon.partT -= 0.04; spawnTrail(groudon, COL.emberPx, 1); }
+    }
+    if (!kyogre.gone) {
+      kyogre.partT += dt;
+      while (kyogre.partT >= 0.04) { kyogre.partT -= 0.04; spawnTrail(kyogre, COL.dropPx, -1); }
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.age += dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.age >= p.life) particles.splice(i, 1);
+  }
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    if (ct - bolts[i].born >= bolts[i].life) bolts.splice(i, 1);
+  }
+
+  if (shake > 0) {
+    shake = Math.max(0, shake - dt * 2.4);
+    const a = shake * 7;
+    shakeX = G.U.rand(-a, a);
+    shakeY = G.U.rand(-a, a);
+  } else { shakeX = 0; shakeY = 0; }
+
+  updateStatus();
+}
+
+function resize() {
+  const stage = cv.parentElement;
+  cssW = stage.clientWidth;
+  cssH = stage.clientHeight;
+  dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  camScale = Math.min(cssW / VIEW_W, cssH / MIN_VIEW_H);
+  worldW = cssW / camScale;
+  worldH = cssH / camScale;
+}
+
+function camLeft() { return CAM.x - worldW / 2; }
+function camTop() { return CAM.y - worldH / 2; }
+
+function mixHex(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const r = Math.round(((pa >> 16) & 255) + ((((pb >> 16) & 255) - ((pa >> 16) & 255)) * t));
+  const g = Math.round(((pa >> 8) & 255) + ((((pb >> 8) & 255) - ((pa >> 8) & 255)) * t));
+  const bl = Math.round((pa & 255) + (((pb & 255) - (pa & 255)) * t));
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
+}
+
+function drawShadow(x, y, rx) {
+  ctx.save();
+  ctx.globalAlpha = 0.34;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, rx * 0.42, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFrame(ctx2, src, meta, frame, dir, x, y, scale, alpha) {
+  if (!src || !meta) return false;
+  const k = PX * scale;
+  const row = Math.min(dir, meta.r - 1);
+  const fr = Math.min(frame, meta.n - 1);
+  const sx = fr * meta.w, sy = row * meta.h;
+  const dx = Math.round(x - meta.ax * k);
+  const dy = Math.round(y - meta.ay * k);
+  const prevA = ctx2.globalAlpha;
+  if (alpha < 1) ctx2.globalAlpha = prevA * alpha;
+  ctx2.drawImage(src, sx, sy, meta.w, meta.h, dx, dy, meta.w * k, meta.h * k);
+  ctx2.globalAlpha = prevA;
+  return true;
+}
+
+function drawPokemon(dex, anim, frame, dir, x, y, scale) {
+  const meta = animMeta(dex, anim);
+  const s = sheets.get(sheetKey(dex, anim));
+  if (!s || !s.ready || !meta) {
+    ctx.fillStyle = COL.fallback;
+    ctx.beginPath(); ctx.ellipse(x, y - 16 * scale, 14 * scale, 18 * scale, 0, 0, 6.2832); ctx.fill();
+    return;
+  }
+  drawFrame(ctx, s.img, meta, frame, dir, x, y, scale, 1);
+}
+
+function drawLava(p) {
+  const pulse = 0.5 + 0.5 * Math.sin(ct * 2.1 + p.x * 0.02);
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, 6.2832);
+  ctx.fillStyle = COL.lavaEdge;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y, p.rx * 0.78, p.ry * 0.72, 0, 0, 6.2832);
+  ctx.fillStyle = mixHex(COL.lava, COL.ember, pulse * 0.55);
+  ctx.fill();
+}
+
+function drawLake(p) {
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, 6.2832);
+  ctx.fillStyle = COL.lakeEdge;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y, p.rx * 0.8, p.ry * 0.74, 0, 0, 6.2832);
+  ctx.fillStyle = COL.lake;
+  ctx.fill();
+  ctx.fillStyle = COL.foam;
+  for (let i = 0; i < 6; i++) {
+    const a = ct * 0.7 + i * 6.2832 / 6;
+    const fx = p.x + Math.cos(a) * p.rx * 0.72;
+    const fy = p.y + Math.sin(a) * p.ry * 0.72;
+    ctx.fillRect(fx - 1, fy - 1, 2, 2);
+  }
+}
+
+function drawGround() {
+  const c = camRect();
+  ctx.fillStyle = COL.sky;
+  ctx.fillRect(c.l - 80, c.t - 80, worldW + 160, worldH + 160);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, 20, 460, 280, 0, 0, 6.2832);
+  ctx.clip();
+
+  ctx.fillStyle = COL.magma;
+  ctx.fillRect(-2000, -2000, 2000 - 8, 4000);
+  ctx.strokeStyle = COL.vein;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (const [x1, y1, x2, y2] of VEINS) {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  ctx.fillStyle = COL.sea;
+  ctx.fillRect(8, -2000, 2000, 4000);
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, 20, 460, 280, 0, 0, 6.2832);
+  ctx.clip();
+  ctx.fillStyle = COL.strip;
+  ctx.fillRect(-28, -200, 56, 440);
+  ctx.fillStyle = COL.stone;
+  for (const [sx, sy] of STONES) {
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 10, 6, 0, 0, 6.2832);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  for (const p of LAVA) drawLava(p);
+  for (const p of LAKES) drawLake(p);
+}
+
+function drawBolts() {
+  for (const b of bolts) {
+    const u = 1 - (ct - b.born) / b.life;
+    if (u <= 0) continue;
+    ctx.save();
+    ctx.globalAlpha = 0.35 + u * 0.65;
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(b.pts[0][0], b.pts[0][1]);
+    for (let i = 1; i < b.pts.length; i++) ctx.lineTo(b.pts[i][0], b.pts[i][1]);
+    ctx.stroke();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawRings() {
+  if (ct < T.ROAR_HOLD || ct > T.ROAR_HOLD + 0.45) return;
+  const u = (ct - T.ROAR_HOLD) / 0.45;
+  const cols = [COL.ring, COL.flash];
+  ctx.save();
+  for (let i = 0; i < 2; i++) {
+    const r = 20 + i * 16 + (220 - i * 8) * u;
+    ctx.globalAlpha = (1 - u) * 0.85;
+    ctx.strokeStyle = cols[i];
+    ctx.lineWidth = 3 - i * 0.5;
+    ctx.beginPath();
+    ctx.ellipse(RAY.x, RAY.y, r, r * 0.38, 0, 0, 6.2832);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = 1 - p.age / p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawActors() {
+  if (!pika || !groudon || !kyogre || !ray) return;
+  const items = [];
+  if (!groudon.gone) items.push({ y: groudon.y, kind: 'groudon' });
+  if (!kyogre.gone) items.push({ y: kyogre.y, kind: 'kyogre' });
+  items.push({ y: pika.y, kind: 'pika' });
+  if (ct >= T.DESC) items.push({ y: RAY.y - ray.lift, kind: 'ray' });
+  items.sort((a, b) => a.y - b.y);
+
+  for (const it of items) {
+    if (it.kind === 'groudon') {
+      if (ct >= T.FLEE) drawShadow(groudon.x, groudon.y, 18);
+      drawPokemon(groudon.dex, groudon.anim, groudon.frame, groudon.dir, groudon.x, groudon.y, groudon.scale);
+    } else if (it.kind === 'kyogre') {
+      if (ct >= T.FLEE) drawShadow(kyogre.x, kyogre.y, 18);
+      drawPokemon(kyogre.dex, kyogre.anim, kyogre.frame, kyogre.dir, kyogre.x, kyogre.y, kyogre.scale);
+    } else if (it.kind === 'pika') {
+      drawShadow(pika.x, pika.y, 12);
+      drawPokemon(pika.dex, pika.anim, pika.frame, pika.dir, pika.x, pika.y, pika.scale);
+    } else {
+      const lift = ray.lift;
+      const near = G.U.clamp(1 - (lift - HOVER_LIFT) / (LIFT0 - HOVER_LIFT), 0, 1);
+      drawShadow(RAY.x, RAY.y, 10 + 40 * near);
+      drawPokemon(384, ray.anim, ray.frame, ray.dir, RAY.x, RAY.y - lift, ray.scale);
+    }
+  }
+}
+
+function drawScreenFx() {
+  const g = ctx.createRadialGradient(cssW / 2, cssH / 2, Math.min(cssW, cssH) * 0.28, cssW / 2, cssH / 2, Math.max(cssW, cssH) * 0.72);
+  g.addColorStop(0, 'rgba(5,6,14,0)');
+  g.addColorStop(1, 'rgba(5,6,14,0.55)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  const skyA = ct >= 1.20 ? 0.62 : 0.15 + (0.62 - 0.15) * (ct / 1.20);
+  ctx.save();
+  ctx.globalAlpha = skyA;
+  ctx.fillStyle = '#05060e';
+  ctx.fillRect(0, 0, cssW, cssH);
+  ctx.restore();
+
+  let flash = 0;
+  let flashCol = '#ffffff';
+  if (ct >= T.STORM && ct < T.STORM + 0.12) flash = Math.max(flash, 0.55 * (1 - (ct - T.STORM) / 0.12));
+  if (ct >= T.FLASH2 && ct < T.FLASH2 + 0.12) flash = Math.max(flash, 0.35 * (1 - (ct - T.FLASH2) / 0.12));
+  if (ct >= T.ROAR_HOLD && ct < T.ROAR_HOLD + 0.25) {
+    flash = Math.max(flash, 0.75 * (1 - (ct - T.ROAR_HOLD) / 0.25));
+    flashCol = COL.flash;
+  }
+  if (flash > 0) {
+    ctx.save();
+    ctx.globalAlpha = flash;
+    ctx.fillStyle = flashCol;
+    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.restore();
+  }
+
+  let bars = 0;
+  if (ct >= T.ROAR) {
+    const inn = G.U.clamp((ct - T.ROAR) / 0.35, 0, 1);
+    const fadeStart = T.END - 0.8;
+    const out = ct >= fadeStart ? 1 - G.U.clamp((ct - fadeStart) / 0.8, 0, 1) : 1;
+    bars = inn * out;
+  }
+  if (bars > 0) {
+    const bh = cssH * 0.11;
+    ctx.save();
+    ctx.globalAlpha = bars;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, cssW, bh);
+    ctx.fillRect(0, cssH - bh, cssW, bh);
+    ctx.restore();
+  }
+}
+
+function draw() {
+  resize();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.save();
+  ctx.scale(camScale, camScale);
+  const k = camScale * dpr;
+  const left = camLeft() - shakeX;
+  const top = camTop() - shakeY;
+  ctx.translate(Math.round(-left * k) / k, Math.round(-top * k) / k);
+  drawGround();
+  drawBolts();
+  drawActors();
+  drawRings();
+  drawParticles();
+  ctx.restore();
+
+  drawScreenFx();
+}
+
+function loop(now) {
+  const dt = lastTs ? Math.min(1 / 30, (now - lastTs) / 1000) : 0;
+  lastTs = now;
+  tick(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+resetState();
+
+document.getElementById('btn-restart').addEventListener('click', () => { unlockAudio(); seek(0); });
+pauseBtn.addEventListener('click', () => {
+  if (!ready) return;
+  unlockAudio();
+  if (stopped) { seek(0); return; }
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Continuar' : 'Pausar';
+  pauseBtn.classList.toggle('on', paused);
+});
+for (const btn of document.querySelectorAll('[data-seek]')) {
+  btn.addEventListener('click', () => { unlockAudio(); seek(parseFloat(btn.dataset.seek)); });
+}
+soundChk.addEventListener('change', () => { if (soundChk.checked) unlockAudio(); });
+window.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  unlockAudio();
+  if (e.code === 'Space') {
+    e.preventDefault();
+    pauseBtn.click();
+  } else if (e.code === 'KeyR') {
+    e.preventDefault();
+    seek(0);
+  }
+});
+window.addEventListener('pointerdown', unlockAudio, { once: false });
+window.addEventListener('resize', resize);
+
+preload();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

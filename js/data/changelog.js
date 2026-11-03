@@ -6,7 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
-  { d: '2026-11-03', title: ['Desempeño', 'Performance'], fix: [
+  { d: '2026-11-03', title: ['Rayquaza y desempeño', 'Rayquaza and performance'], chg: [
+    ['Al entrar en la arena de Rayquaza, Groudon y Kyogre se enfrentan entre lava y agua. El cielo se oscurece, Rayquaza baja rugiendo y los dos huyen. La arena queda partida: lava a un lado, agua al otro.',
+     'When you enter Rayquaza’s arena, Groudon and Kyogre face off between lava and water. The sky darkens, Rayquaza descends roaring and the two flee. The arena stays split: lava on one side, water on the other.']
+  ], fix: [
     ['El juego gasta menos memoria y aguanta mejor en equipos justos, con menos tirones al rato de partida.',
      'The game uses less memory and holds up better on modest machines, with fewer freezes mid-run.']
   ] },

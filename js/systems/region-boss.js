@@ -32,7 +32,23 @@ G.RegionBoss = (() => {
     WHIRL: 4.1, DESC: 4.1, EYES: 7.6, LEAP: 9.0, APEX: 9.55,
     LAND: 10.15, BACK: 10.90, END: 11.60
   };
+  /* Após o teleporte (3,5 s): mesma sequência do protótipo tools/rayquaza-intro-preview.html. */
+  const T_RAYQUAZA = {
+    TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
+    STORM: 4.10, FLASH2: 5.30, DESC: 5.90, HOVER: 9.70,
+    ROAR: 10.10, ROAR_HOLD: 10.80, LAND: 10.80, FLEE: 11.00,
+    BACK: 13.00, END: 13.70
+  };
   const SHORE_TILES = 4.9;
+  const STRIP_SOUTH = 210;
+  const HOVER_LIFT = 48;
+  const ROAR_FRAME = 6;
+  const FLEE_SPEED = 460;
+  const TRIO_DEF = [
+    { dex: 383, x: -200, y: -10, look: 2, fleeDir: 6, trail: '#ff7a2a' },
+    { dex: 382, x: 200, y: -10, look: 6, fleeDir: 2, trail: '#9ec8ff' }
+  ];
+  const TRIO_DEX = TRIO_DEF.map(a => a.dex);
   const ARMY_DEF = [
     { dex: 130, x: -240, y: -150 }, { dex: 149, x: 0, y: -150 }, { dex: 143, x: 240, y: -150 },
     { dex: 18, x: -310, y: -90 }, { dex: 34, x: 310, y: -90 },
@@ -72,13 +88,19 @@ G.RegionBoss = (() => {
   let cineAnim = null, cam = null, boss = null, D = DIFF[1];
   let seenPhase = 1, winArmed = false, winT = 0;
   let hits = new Map(), hitT = 0, samples = [];
-  let T = T_DEFAULT, army = [], cineLift = 0, skyFrom = LIFT0;
+  let T = T_DEFAULT, army = [], trio = [], bolts = [], cineLift = 0, skyFrom = LIFT0;
   let armyPreloaded = false;
   const purples = new WeakMap();
 
   function hasArmy() { return spec().kit === 'mewtwo'; }
   function hasLake() { return spec().kit === 'lugia'; }
+  function hasSky() { return spec().kit === 'rayquaza'; }
   function shoreY() { return SHORE_TILES * TS(); }
+  function spawnOffY() {
+    if (hasLake()) return shoreY();
+    if (hasSky()) return STRIP_SOUTH;
+    return TS() * 3;
+  }
 
   function reset() {
     if (phase && hasLake()) G.Weather.clear();
@@ -87,7 +109,7 @@ G.RegionBoss = (() => {
     cineAnim = null; cam = null; boss = null; D = DIFF[1];
     seenPhase = 1; winArmed = false; winT = 0;
     hits = new Map(); hitT = 0; samples = [];
-    T = T_DEFAULT; army = []; cineLift = 0; skyFrom = LIFT0;
+    T = T_DEFAULT; army = []; trio = []; bolts = []; cineLift = 0; skyFrom = LIFT0;
     armyPreloaded = false;
   }
 
@@ -124,11 +146,12 @@ G.RegionBoss = (() => {
     const s = G.DB.save;
     canSkip = !!(s && s.stats && (s.stats.finale | 0) > 0) && authority();
     const sp = spec();
-    T = hasArmy() ? T_MEWTWO : hasLake() ? T_LUGIA : T_DEFAULT;
-    army = []; cineLift = hasArmy() ? LIFT0 : 0; skyFrom = LIFT0;
+    T = hasArmy() ? T_MEWTWO : hasLake() ? T_LUGIA : hasSky() ? T_RAYQUAZA : T_DEFAULT;
+    army = []; trio = []; bolts = []; cineLift = (hasArmy() || hasSky()) ? LIFT0 : 0; skyFrom = LIFT0;
     armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
     if (hasArmy()) G.Sprites.preload(ARMY_DEX, 12000, false, ['Idle']);
+    if (hasSky()) G.Sprites.preload(TRIO_DEX, 12000, false, ['Idle', 'Walk']);
     cineAnim = new G.Sprites.Animator(sp.dex, hasArmy() ? 2 : 1);
     G.Touch.reset();
     G.Audio.music(null);
@@ -143,9 +166,10 @@ G.RegionBoss = (() => {
     if (phase !== 'cine') return;
     if (!ported) port({ quiet: true });
     clearArmy();
-    cineLift = 0;
+    clearTrio();
+    cineLift = hasSky() ? HOVER_LIFT : 0;
     land(true);
-    snapPlayers(hasLake() ? shoreY() : TS() * 3);
+    snapPlayers(spawnOffY());
     ct = T.BACK;
   }
 
@@ -173,13 +197,14 @@ G.RegionBoss = (() => {
     G.World.setArena({ tx: cfg.tx, ty: cfg.ty, r: ARENA_R, type: arena });
     G.World.setBiome(G.Tiles.arenaBiome(arena), true);
     center = { x: cfg.tx * ts + ts / 2, y: cfg.ty * ts + ts / 2 };
-    const fromY = hasArmy() && !opts.quiet ? PL_FROM : (hasArmy() ? PL_TO : hasLake() ? shoreY() : ts * 3);
+    const fromY = hasArmy() && !opts.quiet ? PL_FROM : (hasArmy() ? PL_TO : spawnOffY());
     snapPlayers(fromY);
-    if (hasArmy() || hasLake()) {
+    if (hasArmy() || hasLake() || hasSky()) {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y;
     if (hasArmy() && !opts.quiet) spawnArmy();
+    if (hasSky() && !opts.quiet) spawnTrio();
   }
 
   function land(quiet = false) {
@@ -229,9 +254,10 @@ G.RegionBoss = (() => {
     phase = 'fight';
     if (!ported) port({ quiet: true });
     clearArmy();
+    clearTrio();
     cineLift = 0;
     land(true);
-    snapPlayers(hasLake() ? shoreY() : TS() * 3);
+    snapPlayers(spawnOffY());
     arenaT = 0; musicName = spec().music; seenPhase = 1; winArmed = false; winT = 0;
     const s = G.DB.save;
     if (s && s.stats) s.stats.finale = (s.stats.finale | 0) + 1;
@@ -255,6 +281,56 @@ G.RegionBoss = (() => {
     cineLift = LIFT0;
   }
   function clearArmy() { army = []; }
+
+  function spawnTrio() {
+    trio = TRIO_DEF.map(d => {
+      const anim = new G.Sprites.Animator(d.dex, 1);
+      anim.dir = d.look;
+      anim.loop('Idle');
+      return {
+        dex: d.dex, homeX: center.x + d.x, homeY: center.y + d.y,
+        x: center.x + d.x, y: center.y + d.y,
+        look: d.look, fleeDir: d.fleeDir, trail: d.trail,
+        gone: false, partT: 0, anim
+      };
+    });
+    if (cineAnim) { cineAnim.dir = 0; cineAnim.loop('Idle'); }
+    cineLift = LIFT0;
+  }
+  function clearTrio() { trio = []; bolts = []; }
+
+  function fleeOffset(t) {
+    if (t < T.FLEE) return 0;
+    return FLEE_SPEED * (t - T.FLEE);
+  }
+  function rayLiftNow() {
+    if (ct < T.DESC) return skyFrom;
+    if (ct >= T.HOVER) return HOVER_LIFT;
+    const u = G.U.clamp((ct - T.DESC) / (T.HOVER - T.DESC), 0, 1);
+    const k = u * u * (3 - 2 * u);
+    return skyFrom + (HOVER_LIFT - skyFrom) * k;
+  }
+  function spawnBolt(id, color) {
+    if (!center || bolts.some(b => b.id === id)) return;
+    const nid = ({ storm: 1, flash2: 2, roar: 3 })[id] || 0;
+    const h = G.U.hash(cfg.tx | 0, (cfg.ty | 0) + nid, 91);
+    const h2 = G.U.hash(cfg.tx | 0, (cfg.ty | 0) + nid, 92);
+    const targetX = center.x + (h - 0.5) * 44;
+    const startX = center.x + (h2 - 0.5) * 100;
+    const startY = G.Camera.top() - 24;
+    const pts = [];
+    for (let i = 0; i <= 6; i++) {
+      const u = i / 6;
+      let x = startX + (targetX - startX) * u;
+      const y = startY + (center.y + 24 - startY) * u;
+      if (i > 0 && i < 6) {
+        const w = G.U.hash(cfg.tx | 0, (cfg.ty | 0) + nid * 10 + i, 93);
+        x += (w - 0.5) * 64;
+      }
+      pts.push([x, y]);
+    }
+    bolts.push({ id, pts, color, born: ct, life: 0.12 });
+  }
 
   function flingDelay(m) {
     const d = Math.hypot(m.homeX - center.x, m.homeY - center.y) || 1;
@@ -313,6 +389,60 @@ G.RegionBoss = (() => {
     if (at(T.FLASH)) G.Game.flash(spec().flash, 0.9);
     if (at(T.PORT) && !ported) port();
     if (at(T.DESC)) G.Audio.sfx('descend');
+    if (hasSky() && ported && ct < T.BACK) {
+      snapPlayers(STRIP_SOUTH);
+      for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+      if (at(T.STORM)) { spawnBolt('storm', '#ffffff'); G.Audio.sfx('thunder'); G.Game.flash('#ffffff', 0.18); }
+      if (at(T.FLASH2)) { spawnBolt('flash2', '#ffffff'); G.Audio.sfx('thunder'); G.Game.flash('#ffffff', 0.12); }
+      if (at(T.DESC)) {
+        skyFrom = skyLiftNow();
+        cineLift = skyFrom;
+        if (cineAnim) { cineAnim.dir = 0; cineAnim.loop('Idle'); }
+      }
+      if (ct >= T.DESC) cineLift = rayLiftNow();
+      if (at(T.ROAR) && cineAnim) {
+        cineAnim.dir = 0;
+        cineAnim.play('Attack', { speed: 1, hold: true });
+      }
+      if (cineAnim && ct >= T.ROAR && cineAnim.cur === 'Attack' && cineAnim.frame >= ROAR_FRAME) {
+        cineAnim.frame = ROAR_FRAME;
+        cineAnim.done = true;
+        cineAnim.t = 0;
+      }
+      if (at(T.ROAR_HOLD)) {
+        spawnBolt('roar', '#d8ffc8');
+        G.Audio.sfx('roar');
+        G.Camera.kick(1.2);
+        G.Game.flash(spec().flash, 0.25);
+        G.FX.ring(center.x, center.y, 10, 220, spec().main, 0.55, 6);
+        G.FX.ring(center.x, center.y, 16, 280, spec().flash, 0.45, 5);
+      }
+      if (at(T.FLEE)) {
+        for (const m of trio) {
+          m.anim.dir = m.fleeDir;
+          m.anim.loop('Walk');
+        }
+      }
+      const off = fleeOffset(ct);
+      for (const m of trio) {
+        m.anim.update(dt);
+        if (G.Sprites && G.Sprites.sheet) G.Sprites.sheet(m.dex, m.anim.cur);
+        m.x = m.homeX + (m.fleeDir === 6 ? -off : off);
+        m.y = m.homeY;
+        if (ct >= T.FLEE && !m.gone) {
+          m.partT += dt;
+          const vx = m.fleeDir === 6 ? 60 : -60;
+          while (m.partT >= 0.04) {
+            m.partT -= 0.04;
+            G.FX.px(m.x, m.y - 18, m.trail, { vx: vx, vy: G.U.rand(-50, 12), life: 0.35, drag: 1 });
+          }
+          if (isGone(spriteBox(m))) m.gone = true;
+        }
+      }
+      for (let i = bolts.length - 1; i >= 0; i--) {
+        if (ct - bolts[i].born >= bolts[i].life) bolts.splice(i, 1);
+      }
+    }
     if (hasArmy() && ported) {
       const u = G.U.clamp((ct - T.PORT) / (T.SLAM_END - T.PORT), 0, 1);
       const e = 1 - Math.pow(1 - u, 3);
@@ -361,7 +491,8 @@ G.RegionBoss = (() => {
       }
     }
     if (ported && !landed) {
-      if (at(T.LAND)) {
+      if (hasSky() && at(T.ROAR_HOLD)) landed = true;
+      else if (!hasSky() && at(T.LAND)) {
         cineLift = 0;
         if (cineAnim && hasArmy()) cineAnim.play('Attack', { speed: 0.8, hold: true });
         land();
@@ -370,7 +501,7 @@ G.RegionBoss = (() => {
     let tx = pl.x, ty = pl.y;
     if (ported && ct < T.BACK) {
       tx = center.x;
-      ty = hasArmy() ? center.y + 48 : hasLake() ? center.y + 24 : center.y - 40;
+      ty = hasArmy() ? center.y + 48 : hasLake() ? center.y + 24 : hasSky() ? center.y + 40 : center.y - 40;
     }
     if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
     cam.x = G.U.damp(cam.x, tx, 2.2, dt); cam.y = G.U.damp(cam.y, ty, 2.2, dt);
@@ -383,9 +514,10 @@ G.RegionBoss = (() => {
     const at = G.Tiers && G.Tiers.finaleAt ? G.Tiers.finaleAt() : 0;
     if (!phase) {
       sampleDps(dt);
-      if (!armyPreloaded && at && hasArmy() && time >= at - 25) {
+      if (!armyPreloaded && at && time >= at - 25) {
         armyPreloaded = true;
-        G.Sprites.preload([spec().dex, spec().clone, ...ARMY_DEX], 20000, false, ['Idle']);
+        if (hasArmy()) G.Sprites.preload([spec().dex, spec().clone, ...ARMY_DEX], 20000, false, ['Idle']);
+        if (hasSky()) G.Sprites.preload([spec().dex, spec().clone, ...TRIO_DEX], 20000, false, ['Idle', 'Walk', 'Attack']);
       }
       if (at && authority() && time >= at && !(G.Rift && G.Rift.inArena)) start();
       return;
@@ -969,6 +1101,17 @@ G.RegionBoss = (() => {
       drawLugiaLeap(ctx);
       ctx.restore();
     }
+    if (hasSky() && ported) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.scale(G.Camera.scale, G.Camera.scale);
+      G.Camera.apply(ctx);
+      drawBolts(ctx);
+      drawSkyScene(ctx);
+      drawRoarRings(ctx);
+      ctx.restore();
+    }
     if (hasArmy() && t > T.PSY_FULL) {
       const inn = G.U.clamp((t - T.PSY_FULL) / 0.35, 0, 1);
       const out = t >= T.BACK ? 1 - G.U.clamp((t - T.BACK) / 0.4, 0, 1) : 1;
@@ -982,6 +1125,26 @@ G.RegionBoss = (() => {
     }
     if (hasLake() && t > T.EYES) {
       const inn = G.U.clamp((t - T.EYES) / 0.35, 0, 1);
+      const out = t >= T.BACK ? 1 - G.U.clamp((t - T.BACK) / 0.4, 0, 1) : 1;
+      const bars = inn * out;
+      if (bars > 0) {
+        const bh = Math.round(h * 0.11);
+        ctx.globalAlpha = bars;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
+      }
+    }
+    if (hasSky() && ported) {
+      const local = t - T.PORT;
+      const skyA = local >= 1.20 ? 0.42 : 0.12 + 0.30 * G.U.clamp(local / 1.20, 0, 1);
+      if (skyA > 0 && t < T.BACK) {
+        ctx.globalAlpha = skyA;
+        ctx.fillStyle = '#05060e';
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+    if (hasSky() && t > T.ROAR) {
+      const inn = G.U.clamp((t - T.ROAR) / 0.35, 0, 1);
       const out = t >= T.BACK ? 1 - G.U.clamp((t - T.BACK) / 0.4, 0, 1) : 1;
       const bars = inn * out;
       if (bars > 0) {
@@ -1226,6 +1389,78 @@ G.RegionBoss = (() => {
     if (lift > 8) G.Sprites.drawShadow(ctx, cineAnim.dex, center.x, Math.min(feetY, center.y), cineAnim.scale);
     cineAnim.draw(ctx, center.x, feetY);
     ctx.restore();
+  }
+
+  function drawBolts(ctx) {
+    for (const b of bolts) {
+      const u = 1 - (ct - b.born) / b.life;
+      if (u <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha = 0.35 + u * 0.65;
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(b.pts[0][0], b.pts[0][1]);
+      for (let i = 1; i < b.pts.length; i++) ctx.lineTo(b.pts[i][0], b.pts[i][1]);
+      ctx.stroke();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawRoarRings(ctx) {
+    if (!center || ct < T.ROAR_HOLD || ct > T.ROAR_HOLD + 0.45) return;
+    const u = (ct - T.ROAR_HOLD) / 0.45;
+    const sp = spec();
+    const cols = [sp.main, sp.flash];
+    ctx.save();
+    for (let i = 0; i < 2; i++) {
+      const r = 20 + i * 16 + (220 - i * 8) * u;
+      ctx.globalAlpha = (1 - u) * 0.85;
+      ctx.strokeStyle = cols[i];
+      ctx.lineWidth = 3 - i * 0.5;
+      ctx.beginPath();
+      ctx.ellipse(center.x, center.y, r, r * 0.38, 0, 0, 6.2832);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawSkyBoss(ctx) {
+    if (!cineAnim || !center || ct < T.DESC) return;
+    const lift = cineLift;
+    const near = G.U.clamp(1 - (lift - HOVER_LIFT) / Math.max(skyFrom - HOVER_LIFT, 1), 0, 1);
+    const rx = 10 + 40 * near;
+    ctx.save();
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(center.x, center.y, rx, rx * 0.42, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    cineAnim.draw(ctx, center.x, center.y - lift);
+  }
+
+  function drawSkyScene(ctx) {
+    const items = [];
+    for (const m of trio) {
+      if (!m.gone) items.push({ y: m.y, kind: 'trio', m });
+    }
+    if (ct >= T.DESC) items.push({ y: center.y - cineLift, kind: 'ray' });
+    items.sort((a, b) => a.y - b.y);
+    for (const it of items) {
+      if (it.kind === 'trio') {
+        const m = it.m;
+        if (ct >= T.FLEE) G.Sprites.drawShadow(ctx, m.dex, m.x, m.y, m.anim.scale);
+        m.anim.draw(ctx, m.x, m.y);
+      } else {
+        drawSkyBoss(ctx);
+      }
+    }
   }
 
   function drawAir(/* ctx */) {

@@ -480,6 +480,12 @@ G.Audio = (() => {
       INST.kick(ctx.currentTime, 1.6, sfxBus); INST.kick(ctx.currentTime + 0.12, 1.1, sfxBus);
       arp('square', [523, 659, 784, 1047, 1319], 0.07, 0.6, 0.045);
     },
+    thunder: () => hiss(0.25, 0.2, 'lowpass', 700, 50),
+    roar() {
+      tone('sawtooth', 90, 40, 0.9, 0.18);
+      hiss(0.9, 0.12, 'bandpass', 380, 800);
+      INST.kick(ctx.currentTime, 1.2, sfxBus);
+    },
     judge:   () => { tone('sine', 1760, 700, 0.45, 0.04); hiss(0.35, 0.07, 'highpass', 1800, 6000); tone('triangle', 120, 50, 0.3, 0.1); },
     pause:   () => arp('square', [784, 523], 0.06, 0.07, 0.04),
     buy:     () => { SFX.coin(); arp('triangle', [659, 784, 1047], 0.05, 0.12, 0.06); }

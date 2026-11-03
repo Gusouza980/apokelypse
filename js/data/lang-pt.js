@@ -2360,7 +2360,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Ao entrar na arena do Mewtwo um exército de Kanto te espera: uma aura psíquica envolve todos e ele os lança para fora da tela ao descer.',
   'Al entrar en la arena de Lugia, un remolino crece en el lago, brillan sus ojos y él salta echando agua a los lados. Empieza a llover y comienza el combate.':
     'Ao entrar na arena do Lugia, um redemoinho cresce no lago, os olhos dele brilham e ele salta jogando água para os lados. Começa a chover e a batalha começa.',
+  'Al entrar en la arena de Rayquaza, Groudon y Kyogre se enfrentan entre lava y agua. El cielo se oscurece, Rayquaza baja rugiendo y los dos huyen. La arena queda partida: lava a un lado, agua al otro.':
+    'Ao entrar na arena do Rayquaza, Groudon e Kyogre se enfrentam entre lava e água. O céu escurece, o Rayquaza desce rugindo e os dois fogem. A arena fica partida: lava de um lado, água do outro.',
 
+  'Rayquaza y desempeño': 'Rayquaza e desempenho',
   'Desempeño': 'Desempenho',
   'El juego gasta menos memoria y aguanta mejor en equipos justos, con menos tirones al rato de partida.':
     'O jogo gasta menos memória e aguanta melhor em aparelhos fracos, com menos travadas no meio da partida.'
