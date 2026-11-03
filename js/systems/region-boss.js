@@ -1,7 +1,7 @@
 /* ============ region-boss.js — jefe final de la región ============
  *
  * A los 15:00 de una run regional, el jefe lleva al grupo a su arena.
- * Kanto: Mewtwo. Johto: Lugia. Tres fases (100–70 %, 70–35 %, 35–0 %).
+ * Kanto: Mewtwo. Johto: Lugia. Hoenn: Rayquaza. Tres fases (100–70 %, 70–35 %, 35–0 %).
  * Victoria al derrotarlo.
  *
  * Cooperativo: lo decide el anfitrión. Mensajes (ver coop.js):
@@ -15,7 +15,10 @@ G.RegionBoss = (() => {
          main: '#c9a6ff', shadow: '#2a1848', flash: '#f2e6ff', kit: 'mewtwo' },
     2: { dex: 249, clone: 177, arena: 'lugia', music: 'lugia', rage: 'lugiaRage',
          title: 'LUGIA', place: 'Islas Remolino',
-         main: '#9ec8ff', shadow: '#14243c', flash: '#e8f4ff', kit: 'lugia' }
+         main: '#9ec8ff', shadow: '#14243c', flash: '#e8f4ff', kit: 'lugia' },
+    3: { dex: 384, clone: 371, arena: 'rayquaza', music: 'rayquaza', rage: 'rayquazaRage',
+         title: 'RAYQUAZA', place: 'Pilar Celeste',
+         main: '#7dce4a', shadow: '#142818', flash: '#eaffc8', kit: 'rayquaza' }
   };
   const T_TITLE = 0.8, T_FLASH = 3.2, T_PORT = 3.5, T_DESC = 4.0, T_LAND = 6.0, T_BACK = 7.0, T_END = 7.8;
   const GATES = [0.70, 0.35];
@@ -261,7 +264,7 @@ G.RegionBoss = (() => {
     e.tp = null;
     e.finaleCd = 0.6;
     const sp = spec();
-    const kitType = sp.kit === 'lugia' ? 'water' : 'psychic';
+    const kitType = sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'water' : 'psychic';
     G.Camera.kick(1.0);
     G.Game.flash(next === 3 ? sp.flash : sp.main, 0.45);
     G.FX.ring(e.x, e.y, 10, 280, sp.main, 0.7, 8);
@@ -362,7 +365,7 @@ G.RegionBoss = (() => {
     const reflect = e.barrierT > 0;
     const pctD = reflect ? 0.06 : 0.08 * D.dmg;
     const sp = spec();
-    tg.hurt(Math.max(1, tg.maxHp * pctD), sp.kit === 'lugia' ? 'flying' : 'psychic', reflect, 'special');
+    tg.hurt(Math.max(1, tg.maxHp * pctD), sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'flying' : 'psychic', reflect, 'special');
     if (reflect) G.FX.ring(e.x, e.y, e.r, e.r * 3, sp.flash, 0.3, 3);
   }
 
@@ -389,7 +392,8 @@ G.RegionBoss = (() => {
     const after = e.tp.after;
     e.tp = null;
     if (after && tg) {
-      if (sp.kit === 'lugia') aeroCut(e, tg);
+      if (sp.kit === 'rayquaza') dragonCut(e, tg);
+      else if (sp.kit === 'lugia') aeroCut(e, tg);
       else psychoCut(e, tg);
     }
   }
@@ -398,6 +402,7 @@ G.RegionBoss = (() => {
     e.finaleCycle = (e.finaleCycle || 0) + 1;
     const ph = e.finalePhase;
     const n = e.finaleCycle;
+    if (spec().kit === 'rayquaza') { startRayquaza(e, tg, ph, n); return; }
     if (spec().kit === 'lugia') { startLugia(e, tg, ph, n); return; }
     if (ph === 1) {
       if (n % 3 === 0) sphere(e, tg, 0.14, 'psychic', spec().main, 1.5, 90);
@@ -439,6 +444,27 @@ G.RegionBoss = (() => {
     }
   }
 
+  function startRayquaza(e, tg, ph, n) {
+    const sp = spec();
+    if (ph === 1) {
+      if (n % 3 === 0) sphere(e, tg, 0.14, 'dragon', sp.main, 1.5, 90);
+      else dragonCut(e, tg);
+      e.finaleCd = 3.2 * D.cd;
+    } else if (ph === 2) {
+      const step = n % 4;
+      if (step === 1 || step === 3) dragonPillars(e, tg);
+      else if (step === 2) { aeroJet(e, tg); aeroJet(e, tg, 0.35); }
+      else { startTeleport(e, tg, 'flank'); sphere(e, tg, 0.14, 'dragon', sp.main, 1.5, 90); }
+      e.finaleCd = 2.4 * D.cd;
+    } else {
+      const step = n % 3;
+      if (step === 1) dragonCross(e);
+      else if (step === 2) startTeleport(e, tg, 'behind');
+      else dragonWave(e);
+      e.finaleCd = 2.0 * D.cd;
+    }
+  }
+
   function tickCast(e, dt) {
     e.finaleCast.t += dt;
     if (e.finaleCast.t >= (e.finaleCast.wind || 0.3)) e.finaleCast = null;
@@ -466,6 +492,18 @@ G.RegionBoss = (() => {
     e.anim.play('Attack');
     if (G.FX.slash) G.FX.slash(e.x, e.y - G.LIFT, ang, sz(90), 1.1, col, { pal: 'flying', melee: 'claw' });
     else G.FX.beam(e.x, e.y - G.LIFT, ang, sz(180), sz(28), col, G.VFX.forType('flying'));
+  }
+
+  function dragonCut(e, tg) {
+    const col = spec().main;
+    const ang = Math.atan2(tg.y - e.y, tg.x - e.x);
+    G.Hazards.add({
+      kind: 'beam', x: e.x, y: e.y, angle: ang, len: sz(220), w: sz(70),
+      delay: windMin(0.7), type: 'dragon', color: col, pct: pct(0.18), dmg: 1, boss: true
+    });
+    e.anim.play('Attack');
+    if (G.FX.slash) G.FX.slash(e.x, e.y - G.LIFT, ang, sz(90), 1.1, col, { pal: 'dragon', melee: 'claw' });
+    else G.FX.beam(e.x, e.y - G.LIFT, ang, sz(180), sz(28), col, G.VFX.forType('dragon'));
   }
 
   function sphere(e, tg, frac, type, col, slow, spd) {
@@ -578,6 +616,40 @@ G.RegionBoss = (() => {
     G.Hazards.add({
       kind: 'zone', x: e.x, y: e.y, r: sz(200), delay: windMin(0.8),
       type: 'water', color: spec().main, pct: pct(0.20), dmg: 1, boss: true
+    });
+    e.anim.play('Attack', { speed: 1.1 });
+  }
+
+  function dragonPillars(e, tg) {
+    const col = spec().main;
+    for (let i = 0; i < 3; i++) {
+      const ox = i ? G.U.rand(-70, 70) : 0, oy = i ? G.U.rand(-55, 55) : 0;
+      G.Hazards.add({
+        kind: 'zone', x: tg.x + ox, y: tg.y + oy, r: sz(90),
+        delay: windMin(0.85) + i * 0.35, type: 'dragon', color: col,
+        pct: pct(0.22), dmg: 1, vis: 'psy-pillar', boss: true
+      });
+    }
+    e.anim.play('Shoot', { speed: 0.9 });
+  }
+
+  function dragonCross(e) {
+    const a0 = e.anim.dir != null ? e.anim.dir * Math.PI / 4 : 0;
+    const col = spec().flash;
+    for (let i = 0; i < 2; i++) {
+      G.Hazards.add({
+        kind: 'beam', x: e.x, y: e.y, angle: a0 + i * Math.PI / 2,
+        len: sz(420), w: sz(36), delay: windMin(0.75),
+        type: 'dragon', color: col, pct: pct(0.24), dmg: 1, boss: true
+      });
+    }
+    e.anim.play('Charge', { speed: 0.9 });
+  }
+
+  function dragonWave(e) {
+    G.Hazards.add({
+      kind: 'zone', x: e.x, y: e.y, r: sz(200), delay: windMin(0.8),
+      type: 'dragon', color: spec().main, pct: pct(0.20), dmg: 1, boss: true
     });
     e.anim.play('Attack', { speed: 1.1 });
   }

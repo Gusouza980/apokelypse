@@ -113,7 +113,10 @@ G.Tiles = (() => {
                 pools: 0.08, pillars: 0.04, props: { rock: 0.02 }, weather: null, clear: 4.5 },
     lugia:    { name: 'Islas Remolino', floor: '#3a5870', wall: '#243848', liquid: 'water', liq: '#4a9ad0', foam: '#c8e8ff', prop: 'crystal',
                 leaf: '#7eb0d8', trunk: '#2a3848', flowers: ['#9ec8ff', '#e8f4ff', '#4a9ad0'], grass: '#4a6878', rock: '#5a7080',
-                pools: 0.18, pillars: 0.03, props: { rock: 0.015 }, weather: null, clear: 4.5 }
+                pools: 0.18, pillars: 0.03, props: { rock: 0.015 }, weather: null, clear: 4.5 },
+    rayquaza: { name: 'Pilar Celeste', floor: '#3a5844', wall: '#1e3028', liquid: 'water', liq: '#3d8f62', foam: '#d8ffc8', prop: 'crystal',
+                leaf: '#6fbf62', trunk: '#243028', flowers: ['#7dce4a', '#eaffc8', '#c6a15a'], grass: '#4a6850', rock: '#5a6858',
+                pools: 0.06, pillars: 0.08, props: { rock: 0.02 }, weather: null, clear: 4.5 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
 
@@ -143,6 +146,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('judgment')].name = ARENA_THEMES.judgment.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('mewtwo')].name = ARENA_THEMES.mewtwo.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('lugia')].name = ARENA_THEMES.lugia.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('rayquaza')].name = ARENA_THEMES.rayquaza.name;
 
   // ---------------- utilidades de color / píxel ----------------
 

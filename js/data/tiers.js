@@ -185,8 +185,10 @@ G.Tiers = (() => {
       const nextGen = Math.min(9, run.region + 1);
       if (nextGen > prev) {
         s.regionUnlock = nextGen;
-        const r = G.Regions && G.Regions.of && G.Regions.of(nextGen);
-        unlockedRegion = (r && r.name) || null;
+        if (G.Regions && G.Regions.isOpen && G.Regions.isOpen(nextGen)) {
+          const r = G.Regions.of && G.Regions.of(nextGen);
+          unlockedRegion = (r && r.name) || null;
+        }
       }
     }
     let arceus = false, boss = null;

@@ -18,7 +18,13 @@ G.CHANGELOG = [
     ['Johto ya se puede jugar al ganar Kanto: 15 minutos con Pokémon de esa región y terminan contra Lugia.',
      'Johto becomes playable after beating Kanto: 15 minutes with that region’s Pokémon and they end against Lugia.'],
     ['La primera victoria en Difícil de cada región entrega a su jefe (Lugia en Johto), aunque ya hayas conseguido a Mewtwo.',
-     'The first Hard win in each region awards its boss (Lugia in Johto), even if you already have Mewtwo.']
+     'The first Hard win in each region awards its boss (Lugia in Johto), even if you already have Mewtwo.'],
+    ['Hoenn ya se puede jugar al ganar Johto: 15 minutos con Pokémon de esa región y terminan contra Rayquaza.',
+     'Hoenn becomes playable after beating Johto: 15 minutes with that region’s Pokémon and they end against Rayquaza.'],
+    ['Rayquaza cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Bagon.',
+     'Rayquaza changes behavior at 70% and 35% HP: faster, different attacks and, on Normal and Hard, Bagon clones.'],
+    ['La primera victoria en Difícil de Hoenn entrega a Rayquaza. En las grietas de Hoenn siguen los otros legendarios, como Kyogre y Groudon.',
+     'The first Hard win in Hoenn awards Rayquaza. Other Hoenn legendaries, such as Kyogre and Groudon, still appear in rifts.']
   ], chg: [
     ['En una run de región (Kanto, Johto…) ya no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.',
      'In a regional run (Kanto, Johto…) that region’s tide no longer appears: the cast is already only from there. In Endless, region tides still appear.'],

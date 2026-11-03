@@ -717,6 +717,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Dificultad': 'Dificuldade',
   'Gana una para desbloquear la siguiente. El ranking es distinto en cada una.': 'Vença uma para desbloquear a seguinte. O ranking é diferente em cada uma.',
   'Kanto está abierta. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto está aberta. Fácil, Normal e Difícil duram 15 minutos e terminam contra o chefe. O Endless não usa região.',
+  'Kanto está abierta. Johto se abre al ganar Kanto y Hoenn al ganar Johto. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto está aberta. Johto abre ao vencer Kanto e Hoenn ao vencer Johto. Fácil, Normal e Difícil duram 15 minutos e terminam contra o chefe. O Endless não usa região.',
   'Región': 'Região',
   'Pronto': 'Em breve',
   'Endless no usa región.': 'O Endless não usa região.',
@@ -783,6 +784,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '{x} ha despertado': '{x} despertou',
   'Cueva Desconocida': 'Caverna Desconhecida',
   'Islas Remolino': 'Ilhas Remoinho',
+  'Pilar Celeste': 'Pilar Celeste',
   'Mewtwo concentra su poder': 'Mewtwo concentra o poder',
   '{x} concentra su poder': '{x} concentra o poder',
   'Mewtwo pierde el control': 'Mewtwo perde o controle',
@@ -2338,5 +2340,20 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'En una run de región (Kanto, Johto…) no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.':
     'Numa run de região (Kanto, Johto…) não sai a maré dessa mesma região: o elenco já é só dali. No Endless as marés de região continuam.',
   'Mewtwo y Lugia tienen más vida mínima: 35 por cada segundo de la run (antes 3200 + 18 por segundo).':
-    'Mewtwo e Lugia têm mais vida mínima: 35 por cada segundo da run (antes 3200 + 18 por segundo).'
+    'Mewtwo e Lugia têm mais vida mínima: 35 por cada segundo da run (antes 3200 + 18 por segundo).',
+
+  'Fácil: 15 minutos de Pokémon de esta región y después el jefe. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido. Los enemigos van un 15 % más lentos, disparan un solo proyectil y salen un 40 % menos de apoyos. Salen un 30 % menos de tickets. El jefe pega menos y avisa antes.':
+    'Fácil: 15 minutos de Pokémon desta região e depois o chefe. Você vai 20 % mais rápido, causa 15 % mais dano e sobe 25 % mais rápido. Os inimigos vão 15 % mais lentos, disparam um só projétil e saem 40 % menos apoios. Saem 30 % menos tickets. O chefe bate menos e avisa antes.',
+  'Normal: 15 minutos de Pokémon de esta región y después el jefe. Sin bonificaciones ni penalizaciones.':
+    'Normal: 15 minutos de Pokémon desta região e depois o chefe. Sem bônus nem penalizações.',
+  'Difícil: 15 minutos de Pokémon de esta región y después el jefe en su peor forma. Si lo derrotas, ganas: puedes quedarte al jefe, hay un 60 % más de tickets y un ticket ×10 extra. Salen más curanderos, escudos e invocadores.':
+    'Difícil: 15 minutos de Pokémon desta região e depois o chefe na pior forma. Se o derrotar, você vence: pode ficar com o chefe, há 60 % mais tickets e um ticket ×10 extra. Saem mais curandeiros, escudos e invocadores.',
+  'Hoenn se desbloquea al ganar Johto: mismos 15 minutos y el jefe es Rayquaza. Las mareas de región (Fiesta de Kanto, Johto, Hoenn…) sólo salen en Endless.':
+    'Hoenn se desbloqueia ao vencer Johto: mesmos 15 minutos e o chefe é Rayquaza. As marés de região (Festa de Kanto, Johto, Hoenn…) só saem no Endless.',
+  'Hoenn ya se puede jugar al ganar Johto: 15 minutos con Pokémon de esa región y terminan contra Rayquaza.':
+    'Hoenn já pode ser jogada ao vencer Johto: 15 minutos com Pokémon dessa região e terminam contra o Rayquaza.',
+  'Rayquaza cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Bagon.':
+    'O Rayquaza muda de comportamento aos 70% e aos 35% de vida: mais rápido, outros ataques e, no Normal e no Difícil, clones de Bagon.',
+  'La primera victoria en Difícil de Hoenn entrega a Rayquaza. En las grietas de Hoenn siguen los otros legendarios, como Kyogre y Groudon.':
+    'A primeira vitória no Difícil de Hoenn entrega o Rayquaza. Nas fendas de Hoenn continuam os outros lendários, como Kyogre e Groudon.'
 });

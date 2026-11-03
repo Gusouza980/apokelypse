@@ -411,6 +411,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Aguanta 15 minutos ante Arceus (minuto 30). Si ganas, te quedas a Arceus.': 'Last 15 minutes against Arceus (minute 30). If you win, you keep Arceus.',
   'Sin límite. La Sentencia sigue al minuto 30. Los affixes suben la dificultad y las recompensas.': 'No time limit. The Judgment still starts at minute 30. Affixes raise the difficulty and the rewards.',
   'Kanto está abierta. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto is open. Easy, Normal and Hard last 15 minutes and end against the boss. Endless does not use a region.',
+  'Kanto está abierta. Johto se abre al ganar Kanto y Hoenn al ganar Johto. Fácil, Normal y Difícil duran 15 minutos y acaban contra el jefe. Endless no usa región.': 'Kanto is open. Johto opens after beating Kanto, and Hoenn after beating Johto. Easy, Normal and Hard last 15 minutes and end against the boss. Endless does not use a region.',
   'Endless no usa región.': 'Endless does not use a region.',
   'Región': 'Region', 'Pronto': 'Soon',
   '15 minutos de Pokémon de Kanto y después Mewtwo. Más velocidad, más daño y más experiencia; enemigos más lentos y con un solo disparo; menos tickets. El jefe pega menos y avisa antes.': '15 minutes of Kanto Pokémon and then Mewtwo. More speed, more damage and more XP; slower enemies with a single shot; fewer tickets. The boss hits less and telegraphs earlier.',
@@ -429,6 +430,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '{x} ha despertado': '{x} has awakened',
   'Cueva Desconocida': 'Unknown Cave',
   'Islas Remolino': 'Whirl Islands',
+  'Pilar Celeste': 'Sky Pillar',
   'Mewtwo concentra su poder': 'Mewtwo gathers its power',
   '{x} concentra su poder': '{x} gathers its power',
   'Mewtwo pierde el control': 'Mewtwo loses control',
@@ -1142,5 +1144,19 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'En una run de región (Kanto, Johto…) no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.':
     'In a regional run (Kanto, Johto…) that region’s tide does not appear: the cast is already only from there. In Endless, region tides still appear.',
   'Mewtwo y Lugia tienen más vida mínima: 35 por cada segundo de la run (antes 3200 + 18 por segundo).':
-    'Mewtwo and Lugia have a higher HP floor: 35 per run second (was 3200 + 18 per second).'
+    'Mewtwo and Lugia have a higher HP floor: 35 per run second (was 3200 + 18 per second).',
+  'Fácil: 15 minutos de Pokémon de esta región y después el jefe. Vas un 20 % más rápido, haces un 15 % más de daño y subes un 25 % más rápido. Los enemigos van un 15 % más lentos, disparan un solo proyectil y salen un 40 % menos de apoyos. Salen un 30 % menos de tickets. El jefe pega menos y avisa antes.':
+    'Easy: 15 minutes of Pokémon from this region and then the boss. You move 20% faster, deal 15% more damage and level 25% faster. Enemies are 15% slower, fire a single projectile and 40% fewer supports spawn. 30% fewer tickets drop. The boss hits less and telegraphs earlier.',
+  'Normal: 15 minutos de Pokémon de esta región y después el jefe. Sin bonificaciones ni penalizaciones.':
+    'Normal: 15 minutes of Pokémon from this region and then the boss. No bonuses or penalties.',
+  'Difícil: 15 minutos de Pokémon de esta región y después el jefe en su peor forma. Si lo derrotas, ganas: puedes quedarte al jefe, hay un 60 % más de tickets y un ticket ×10 extra. Salen más curanderos, escudos e invocadores.':
+    'Hard: 15 minutes of Pokémon from this region and then the boss at its worst. Defeat it to win: you can keep the boss, tickets are 60% higher and you get an extra ×10 ticket. More healers, shields and summoners spawn.',
+  'Hoenn se desbloquea al ganar Johto: mismos 15 minutos y el jefe es Rayquaza. Las mareas de región (Fiesta de Kanto, Johto, Hoenn…) sólo salen en Endless.':
+    'Hoenn unlocks when you beat Johto: same 15 minutes and the boss is Rayquaza. Region tides (Kanto/Johto/Hoenn Festival…) only appear in Endless.',
+  'Hoenn ya se puede jugar al ganar Johto: 15 minutos con Pokémon de esa región y terminan contra Rayquaza.':
+    'Hoenn becomes playable after beating Johto: 15 minutes with that region’s Pokémon and they end against Rayquaza.',
+  'Rayquaza cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Bagon.':
+    'Rayquaza changes behavior at 70% and 35% HP: faster, different attacks and, on Normal and Hard, Bagon clones.',
+  'La primera victoria en Difícil de Hoenn entrega a Rayquaza. En las grietas de Hoenn siguen los otros legendarios, como Kyogre y Groudon.':
+    'The first Hard win in Hoenn awards Rayquaza. Other Hoenn legendaries, such as Kyogre and Groudon, still appear in rifts.'
 });

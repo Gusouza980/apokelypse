@@ -110,7 +110,7 @@ G.DB = (() => {
       profile: { favs: [], title: '' },   // perfil público: 3 favoritos y título
       watchOk: true,          // los amigos pueden ver tus partidas solo
       diff: 0,                // índice de dificultad más alto desbloqueado (0 = Fácil)
-      regionUnlock: 1,        // mayor generación abierta (1 = Kanto; 2 = Johto)
+      regionUnlock: 1,        // mayor generación abierta (1 = Kanto; 2 = Johto; 3 = Hoenn)
       endless30: false,       // llegó a la Sentencia al menos una vez en Endless (desbloquea Hyper)
       shotsRefund: false,     // Ráfaga recortada: se devolvieron los niveles viejos
       tupgRefund: false,      // Entrenador más caro: se devolvieron y se vaciaron las perks
