@@ -1,14 +1,14 @@
 ---
-description: Servidor local de pruebas — puerto 5599 fijo, sin duplicar instancias
+description: Servidor local de testes — porta 5599 fixa, sem duplicar instâncias
 alwaysApply: true
 ---
 
 # Servidor local (dev.html)
 
-Al probar el juego en el navegador o con herramientas MCP:
+Ao testar o jogo no navegador ou com ferramentas MCP:
 
-1. **Puerto único:** `5599` en `127.0.0.1`. URL: `http://127.0.0.1:5599/dev.html?dev`
-2. **No uses otras puertas** (`8765`, `8766`, etc.) ni `python3 -m http.server` a mano con otro número.
-3. **Antes de levantar el servidor**, comprobar si la 5599 ya está en uso (`ss`, `lsof` o el script). Si ya escucha, **no** iniciar otro proceso; usar la URL de arriba.
-4. **Arranque:** desde la raíz del repo, `bash tools/dev_server.sh` (en background si hace falta). El script sale con éxito sin duplicar si el puerto está ocupado.
-5. **No** lanzar varios servidores en la misma sesión de agente.
+1. **Porta única:** `5599` em `127.0.0.1`. URL: `http://127.0.0.1:5599/dev.html?dev`
+2. **Não uses outras portas** (`8765`, `8766`, etc.) nem `python3 -m http.server` à mão com outro número.
+3. **Antes de subir o servidor**, conferir se a 5599 já está em uso (`ss`, `lsof` ou o script). Se já escuta, **não** iniciar outro processo; usar a URL acima.
+4. **Arranque:** na raiz do repo, `bash tools/dev_server.sh` (em background se precisar). O script sai com sucesso sem duplicar se a porta estiver ocupada.
+5. **Não** lançar vários servidores na mesma sessão de agente.

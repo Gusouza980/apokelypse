@@ -26,6 +26,8 @@ G.CHANGELOG = [
     ['La primera victoria en Difícil de Hoenn entrega a Rayquaza. En las grietas de Hoenn siguen los otros legendarios, como Kyogre y Groudon.',
      'The first Hard win in Hoenn awards Rayquaza. Other Hoenn legendaries, such as Kyogre and Groudon, still appear in rifts.']
   ], chg: [
+    ['Al entrar en la arena de Mewtwo te espera un ejército de Kanto: un aura psíquica los envuelve y él los lanza fuera al descender.',
+     'When you enter Mewtwo’s arena a Kanto army is waiting: a psychic aura takes them and he throws them off-screen as he descends.'],
     ['En una run de región (Kanto, Johto…) ya no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.',
      'In a regional run (Kanto, Johto…) that region’s tide no longer appears: the cast is already only from there. In Endless, region tides still appear.'],
     ['Mewtwo y Lugia tienen más vida mínima: 35 por cada segundo de la run (antes 3200 + 18 por segundo).',

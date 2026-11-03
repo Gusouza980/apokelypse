@@ -26,4 +26,4 @@ fi
 
 cd "$ROOT"
 echo "Iniciando servidor em ${URL}"
-exec python3 -m http.server "$PORT" --bind "$HOST"
+exec python3 "$ROOT/tools/dev_server.py"

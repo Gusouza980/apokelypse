@@ -1000,6 +1000,9 @@ G.Game = (() => {
     if (rift) items.push({ y: rift.y, ent: rift });
     const arceus = pl && state !== 'ui' ? G.Judgment.drawable() : null;
     if (arceus) items.push({ y: arceus.y, ent: arceus });
+    if (G.RegionBoss && G.RegionBoss.drawables) {
+      for (const d of G.RegionBoss.drawables()) items.push({ y: d.y, ent: d });
+    }
     if (pl && state !== 'ui') for (const d of G.Events.drawables()) items.push({ y: d.y, ent: d });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) {
@@ -1021,6 +1024,7 @@ G.Game = (() => {
     G.Combat.drawAirFields(ctx);
     G.FX.draw(ctx);
     G.Judgment.drawAir(ctx);
+    if (G.RegionBoss) G.RegionBoss.drawAir(ctx);
     ctx.restore();
 
     G.Weather.draw(ctx, w, h, frameDt);

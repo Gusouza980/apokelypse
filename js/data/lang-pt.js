@@ -2355,5 +2355,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Rayquaza cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Bagon.':
     'O Rayquaza muda de comportamento aos 70% e aos 35% de vida: mais rápido, outros ataques e, no Normal e no Difícil, clones de Bagon.',
   'La primera victoria en Difícil de Hoenn entrega a Rayquaza. En las grietas de Hoenn siguen los otros legendarios, como Kyogre y Groudon.':
-    'A primeira vitória no Difícil de Hoenn entrega o Rayquaza. Nas fendas de Hoenn continuam os outros lendários, como Kyogre e Groudon.'
+    'A primeira vitória no Difícil de Hoenn entrega o Rayquaza. Nas fendas de Hoenn continuam os outros lendários, como Kyogre e Groudon.',
+  'Al entrar en la arena de Mewtwo te espera un ejército de Kanto: un aura psíquica los envuelve y él los lanza fuera al descender.':
+    'Ao entrar na arena do Mewtwo um exército de Kanto te espera: uma aura psíquica envolve todos e ele os lança para fora da tela ao descer.'
 });

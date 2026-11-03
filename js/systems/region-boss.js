@@ -20,7 +20,21 @@ G.RegionBoss = (() => {
          title: 'RAYQUAZA', place: 'Pilar Celeste',
          main: '#7dce4a', shadow: '#142818', flash: '#eaffc8', kit: 'rayquaza' }
   };
-  const T_TITLE = 0.8, T_FLASH = 3.2, T_PORT = 3.5, T_DESC = 4.0, T_LAND = 6.0, T_BACK = 7.0, T_END = 7.8;
+  const T_DEFAULT = { TITLE: 0.8, FLASH: 3.2, PORT: 3.5, DESC: 4.0, LAND: 6.0, BACK: 7.0, END: 7.8 };
+  /* Após o teleporte (3,5 s): mesma sequência do protótipo tools/mewtwo-intro-preview.html. */
+  const T_MEWTWO = {
+    TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
+    SLAM_END: 4.05, PSY: 6.70, PSY_FULL: 7.90,
+    DESC: 7.90, LAND: 9.70, FLING_END: 10.60, BACK: 10.70, END: 11.50
+  };
+  const ARMY_DEF = [
+    { dex: 130, x: -240, y: -150 }, { dex: 149, x: 0, y: -150 }, { dex: 143, x: 240, y: -150 },
+    { dex: 18, x: -310, y: -90 }, { dex: 34, x: 310, y: -90 },
+    { dex: 6, x: -220, y: -30 }, { dex: 3, x: -110, y: -30 }, { dex: 59, x: 110, y: -30 }, { dex: 68, x: 220, y: -30 },
+    { dex: 65, x: -165, y: 90 }, { dex: 94, x: -55, y: 90 }, { dex: 38, x: 55, y: 90 }, { dex: 26, x: 165, y: 90 }
+  ];
+  const ARMY_DEX = ARMY_DEF.map(a => a.dex);
+  const LIFT0 = 720, PL_FROM = 340, PL_TO = 210, OUTLINE = '#b14cff';
   const GATES = [0.70, 0.35];
   const DIFF = [
     { hp: 0.75, ttk: 22, dmg: 0.80, size: 0.90, spd: 0.88, cd: 1.20, tp: 0.15, clone: 0 },
@@ -52,6 +66,11 @@ G.RegionBoss = (() => {
   let cineAnim = null, cam = null, boss = null, D = DIFF[1];
   let seenPhase = 1, winArmed = false, winT = 0;
   let hits = new Map(), hitT = 0, samples = [];
+  let T = T_DEFAULT, army = [], cineLift = 0, skyFrom = LIFT0;
+  let armyPreloaded = false;
+  const purples = new WeakMap();
+
+  function hasArmy() { return spec().kit === 'mewtwo'; }
 
   function reset() {
     phase = null; ct = 0; cfg = null; ported = landed = canSkip = false;
@@ -59,6 +78,8 @@ G.RegionBoss = (() => {
     cineAnim = null; cam = null; boss = null; D = DIFF[1];
     seenPhase = 1; winArmed = false; winT = 0;
     hits = new Map(); hitT = 0; samples = [];
+    T = T_DEFAULT; army = []; cineLift = 0; skyFrom = LIFT0;
+    armyPreloaded = false;
   }
 
   function noteDmg(d, e) { if (!phase) hits.set(e.id, (hits.get(e.id) || 0) + d); }
@@ -94,25 +115,41 @@ G.RegionBoss = (() => {
     const s = G.DB.save;
     canSkip = !!(s && s.stats && (s.stats.finale | 0) > 0) && authority();
     const sp = spec();
+    T = hasArmy() ? T_MEWTWO : T_DEFAULT;
+    army = []; cineLift = hasArmy() ? LIFT0 : 0; skyFrom = LIFT0;
+    armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
-    cineAnim = new G.Sprites.Animator(sp.dex, 1);
+    if (hasArmy()) G.Sprites.preload(ARMY_DEX, 12000, false, ['Idle']);
+    cineAnim = new G.Sprites.Animator(sp.dex, hasArmy() ? 2 : 1);
     G.Touch.reset();
     G.Audio.music(null);
   }
 
   function skip() {
-    if (phase !== 'cine' || !canSkip || ct >= T_BACK) return;
+    if (phase !== 'cine' || !canSkip || ct >= T.BACK) return;
     if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['rk']);
     doSkip();
   }
   function doSkip() {
     if (phase !== 'cine') return;
-    if (!ported) port();
+    if (!ported) port({ quiet: true });
+    clearArmy();
+    cineLift = 0;
     land(true);
-    ct = T_BACK;
+    snapPlayers(TS() * 3);
+    ct = T.BACK;
   }
 
-  function port() {
+  function snapPlayers(offY) {
+    if (!center) return;
+    const ps = G.Game.everyone();
+    ps.forEach((p, i) => {
+      p.x = center.x + (i - (ps.length - 1) / 2) * 34;
+      p.y = center.y + offY;
+    });
+  }
+
+  function port(opts = {}) {
     ported = true;
     const pl = G.Game.player, ts = TS();
     G.Rift.reset();
@@ -127,9 +164,13 @@ G.RegionBoss = (() => {
     G.World.setArena({ tx: cfg.tx, ty: cfg.ty, r: ARENA_R, type: arena });
     G.World.setBiome(G.Tiles.arenaBiome(arena), true);
     center = { x: cfg.tx * ts + ts / 2, y: cfg.ty * ts + ts / 2 };
-    const ps = G.Game.everyone();
-    ps.forEach((p, i) => { p.x = center.x + (i - (ps.length - 1) / 2) * 34; p.y = center.y + ts * 3; });
+    const fromY = hasArmy() && !opts.quiet ? PL_FROM : (hasArmy() ? PL_TO : ts * 3);
+    snapPlayers(fromY);
+    if (hasArmy()) {
+      for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+    }
     G.Camera.x = pl.x; G.Camera.y = pl.y;
+    if (hasArmy() && !opts.quiet) spawnArmy();
   }
 
   function land(quiet = false) {
@@ -177,13 +218,77 @@ G.RegionBoss = (() => {
 
   function fight() {
     phase = 'fight';
-    if (!ported) port();
+    if (!ported) port({ quiet: true });
+    clearArmy();
+    cineLift = 0;
     land(true);
+    snapPlayers(TS() * 3);
     arenaT = 0; musicName = spec().music; seenPhase = 1; winArmed = false; winT = 0;
     const s = G.DB.save;
     if (s && s.stats) s.stats.finale = (s.stats.finale | 0) + 1;
     if (authority()) spawnBoss();
     G.Spawner.say(bossName() + ' ha despertado', 3, true);
+  }
+
+  function spawnArmy() {
+    army = ARMY_DEF.map(d => {
+      const anim = new G.Sprites.Animator(d.dex, 1);
+      anim.dir = 0;
+      anim.loop('Idle');
+      return {
+        dex: d.dex, homeX: center.x + d.x, homeY: center.y + d.y,
+        x: center.x + d.x, y: center.y + d.y,
+        vx: 0, vy: 0, rot: 0, flying: false, gone: false, partT: 0, anim
+      };
+    });
+    if (cineAnim) { cineAnim.dir = 0; cineAnim.loop('Idle'); }
+    cineLift = LIFT0;
+  }
+  function clearArmy() { army = []; }
+
+  function flingDelay(m) {
+    const d = Math.hypot(m.homeX - center.x, m.homeY - center.y) || 1;
+    return Math.min(0.16, d / 1400);
+  }
+  function flingVel(m) {
+    const dx = m.homeX - center.x, dy = m.homeY - center.y;
+    const d = Math.hypot(dx, dy) || 1;
+    return { vx: dx / d * 980, vy: dy / d * 980 - 80 };
+  }
+  function outlineAlpha(t) {
+    if (!hasArmy() || t < T.PSY) return 0;
+    if (t < T.PSY_FULL) return G.U.clamp((t - T.PSY) / (T.PSY_FULL - T.PSY), 0, 1);
+    return 0.82 + Math.sin(t * 7) * 0.18;
+  }
+  function purpleSheet(img) {
+    let c = purples.get(img);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = OUTLINE;
+    x.fillRect(0, 0, c.width, c.height);
+    purples.set(img, c);
+    return c;
+  }
+  function spriteBox(m) {
+    const meta = G.Sprites.animMeta(m.dex, m.anim.cur);
+    if (!meta) return { l: m.x - 16, t: m.y - 32, r: m.x + 16, b: m.y + 8 };
+    const k = G.Sprites.PX * m.anim.scale;
+    const dx = m.x - meta.ax * k, dy = m.y - meta.ay * k;
+    return { l: dx, t: dy, r: dx + meta.w * k, b: dy + meta.h * k };
+  }
+  function isGone(box) {
+    const cam = G.Camera, pad = 80;
+    return box.r < cam.left() - pad || box.l > cam.left() + cam.w + pad ||
+           box.b < cam.top() - pad || box.t > cam.top() + cam.h + pad;
+  }
+
+  function skyLiftNow() {
+    if (!center) return 280;
+    return Math.max(280, center.y - G.Camera.top() + 80);
   }
 
   function cineTick(dt) {
@@ -193,20 +298,61 @@ G.RegionBoss = (() => {
     const pl = G.Game.player;
     if (cineAnim) cineAnim.update(dt);
     if (at(0.01)) { G.Audio.sfx('quake'); G.Camera.kick(0.9); }
-    if (ct < T_FLASH && Math.random() < dt * 3) G.Camera.kick(0.15);
-    if (at(T_TITLE)) G.Audio.sfx('toll');
-    if (at(T_FLASH)) G.Game.flash(spec().flash, 0.9);
-    if (at(T_PORT) && !ported) port();
-    if (at(T_DESC)) G.Audio.sfx('descend');
+    if (ct < T.FLASH && Math.random() < dt * 3) G.Camera.kick(0.15);
+    if (at(T.TITLE)) G.Audio.sfx('toll');
+    if (at(T.FLASH)) G.Game.flash(spec().flash, 0.9);
+    if (at(T.PORT) && !ported) port();
+    if (at(T.DESC)) G.Audio.sfx('descend');
+    if (hasArmy() && ported) {
+      const u = G.U.clamp((ct - T.PORT) / (T.SLAM_END - T.PORT), 0, 1);
+      const e = 1 - Math.pow(1 - u, 3);
+      snapPlayers(G.U.lerp(PL_FROM, PL_TO, e));
+      for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+      if (at(T.PSY_FULL)) {
+        skyFrom = skyLiftNow();
+        cineLift = skyFrom;
+      }
+      if (ct >= T.PSY_FULL && ct < T.LAND) {
+        const k = G.U.clamp((ct - T.PSY_FULL) / (T.LAND - T.PSY_FULL), 0, 1);
+        cineLift = skyFrom * Math.pow(1 - k, 2.2);
+      }
+      for (const m of army) {
+        m.anim.update(dt);
+        if (G.Sprites && G.Sprites.sheet) G.Sprites.sheet(m.dex, 'Idle');
+        const start = T.LAND + flingDelay(m);
+        if (!m.flying && prev < start && ct >= start) {
+          const v = flingVel(m);
+          m.flying = true; m.vx = v.vx; m.vy = v.vy;
+        }
+        if (m.flying && !m.gone) {
+          m.x += m.vx * dt; m.y += m.vy * dt;
+          const sign = m.homeX < center.x ? -1 : 1;
+          m.rot += sign * (6 + m.dex % 5) * dt;
+          m.partT += dt;
+          while (m.partT >= 0.04) {
+            m.partT -= 0.04;
+            G.FX.px(m.x, m.y - 18, '#c45cff', { vx: m.vx * 0.6, vy: m.vy * 0.6, life: 0.25, drag: 1 });
+          }
+          if (isGone(spriteBox(m))) m.gone = true;
+        }
+      }
+    }
     if (ported && !landed) {
-      if (at(T_LAND)) land();
+      if (at(T.LAND)) {
+        cineLift = 0;
+        if (cineAnim && hasArmy()) cineAnim.play('Attack', { speed: 0.8, hold: true });
+        land();
+      }
     }
     let tx = pl.x, ty = pl.y;
-    if (ported && ct < T_BACK) { tx = center.x; ty = center.y - 40; }
-    if (!cam || at(T_PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
+    if (ported && ct < T.BACK) {
+      tx = center.x;
+      ty = hasArmy() ? center.y + 48 : center.y - 40;
+    }
+    if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
     cam.x = G.U.damp(cam.x, tx, 2.2, dt); cam.y = G.U.damp(cam.y, ty, 2.2, dt);
     G.Camera.follow(cam.x, cam.y, dt);
-    if (ct >= T_END) { cam = null; fight(); }
+    if (ct >= T.END) { cam = null; fight(); }
   }
 
   function update(dt, pl, time) {
@@ -214,6 +360,10 @@ G.RegionBoss = (() => {
     const at = G.Tiers && G.Tiers.finaleAt ? G.Tiers.finaleAt() : 0;
     if (!phase) {
       sampleDps(dt);
+      if (!armyPreloaded && at && hasArmy() && time >= at - 25) {
+        armyPreloaded = true;
+        G.Sprites.preload([spec().dex, spec().clone, ...ARMY_DEX], 20000, false, ['Idle']);
+      }
       if (at && authority() && time >= at && !(G.Rift && G.Rift.inArena)) start();
       return;
     }
@@ -727,11 +877,11 @@ G.RegionBoss = (() => {
     const sp = spec();
     G.Touch.clearButtons();
     ctx.save();
-    if (t < T_PORT + 0.1) {
+    if (t < T.PORT + 0.1) {
       ctx.fillStyle = rgba(sp.shadow, (G.U.clamp(t / 1.0, 0, 1) * 0.86).toFixed(3));
       ctx.fillRect(0, 0, w, h);
     }
-    const a = G.U.clamp((t - T_TITLE + 0.25) / 0.45, 0, 1) * G.U.clamp((T_FLASH + 0.15 - t) / 0.35, 0, 1);
+    const a = G.U.clamp((t - T.TITLE + 0.25) / 0.45, 0, 1) * G.U.clamp((T.FLASH + 0.15 - t) / 0.35, 0, 1);
     if (a > 0) {
       const cx = w / 2, cy = h * 0.36, R = Math.min(w, h) * 0.22;
       ctx.save();
@@ -757,12 +907,42 @@ G.RegionBoss = (() => {
       ctx.fillStyle = sp.main;
       ctx.fillText(G.T ? G.T(sp.place) : sp.place, cx, cy + 28);
     }
-    if (canSkip && t > 1.2 && t < T_BACK) {
-      ctx.globalAlpha = 0.7;
-      ctx.font = G.font(600, 12);
+    if (hasArmy() && ported) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.scale(G.Camera.scale, G.Camera.scale);
+      G.Camera.apply(ctx);
+      drawLightColumn(ctx);
+      const members = army.filter(m => !m.gone).sort((a, b) => a.y - b.y);
+      const bossY = center.y - cineLift;
+      let bossDrawn = ct < T.PSY_FULL;
+      for (const m of members) {
+        if (!bossDrawn && bossY <= m.y) { drawCineBoss(ctx); bossDrawn = true; }
+        drawArmyMember(ctx, m);
+      }
+      if (!bossDrawn) drawCineBoss(ctx);
+      ctx.restore();
+    }
+    if (hasArmy() && t > T.PSY_FULL) {
+      const inn = G.U.clamp((t - T.PSY_FULL) / 0.35, 0, 1);
+      const out = t >= T.BACK ? 1 - G.U.clamp((t - T.BACK) / 0.4, 0, 1) : 1;
+      const bars = inn * out;
+      if (bars > 0) {
+        const bh = Math.round(h * 0.11);
+        ctx.globalAlpha = bars;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
+      }
+    }
+    if (canSkip && t > 1.2 && t < T.BACK) {
+      ctx.globalAlpha = 0.55 + Math.sin(t * 4) * 0.2;
+      ctx.font = G.font(700, 11);
+      ctx.textAlign = 'right';
       ctx.fillStyle = '#d8c8f0';
-      ctx.textAlign = 'center';
-      ctx.fillText('Espacio para saltar', w / 2, h - 28);
+      const skipTxt = G.Touch.active ? 'Toca la pantalla para saltar' : 'Pulsa Espacio para saltar';
+      ctx.fillText(G.T ? G.T(skipTxt) : skipTxt, w - 16, h - 14);
+      G.Touch.addButton(0, 0, w, h, skip, 0);
     }
     ctx.restore();
   }
@@ -801,15 +981,100 @@ G.RegionBoss = (() => {
     ctx.restore();
   }
 
-  function drawAir() {}
+  function drawFrame(ctx, img, meta, frame, dir, x, y, scale, alpha) {
+    const k = G.Sprites.PX * scale;
+    const row = Math.min(dir, meta.r - 1);
+    const fr = Math.min(frame, meta.n - 1);
+    const dx = Math.round(x - meta.ax * k), dy = Math.round(y - meta.ay * k);
+    const prev = ctx.globalAlpha;
+    if (alpha < 1) ctx.globalAlpha = prev * alpha;
+    ctx.drawImage(img, fr * meta.w, row * meta.h, meta.w, meta.h, dx, dy, meta.w * k, meta.h * k);
+    ctx.globalAlpha = prev;
+  }
+
+  function drawOutlined(ctx, anim, x, y, glow) {
+    const meta = G.Sprites.animMeta(anim.dex, anim.cur, anim.shiny);
+    const s = G.Sprites.sheet(anim.dex, anim.cur, anim.shiny);
+    if (glow > 0 && s && s.ready && meta) {
+      const sil = purpleSheet(s.img);
+      const prev = ctx.globalAlpha;
+      ctx.globalAlpha = prev * glow;
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        drawFrame(ctx, sil, meta, anim.frame, anim.dir, x + Math.cos(a) * 3, y + Math.sin(a) * 3, anim.scale, 1);
+      }
+      ctx.globalAlpha = prev;
+    }
+    anim.draw(ctx, x, y);
+  }
+
+  function drawArmyMember(ctx, m) {
+    if (m.gone) return;
+    const glow = outlineAlpha(ct);
+    if (!m.flying) G.Sprites.drawShadow(ctx, m.dex, m.x, m.y, m.anim.scale);
+    if (m.flying) {
+      const meta = G.Sprites.animMeta(m.dex, m.anim.cur);
+      const k = G.Sprites.PX * m.anim.scale;
+      const cx = meta ? m.x - meta.ax * k + meta.w * k / 2 : m.x;
+      const cy = meta ? m.y - meta.ay * k + meta.h * k / 2 : m.y - 20;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(m.rot);
+      ctx.translate(-cx, -cy);
+      drawOutlined(ctx, m.anim, m.x, m.y, glow);
+      ctx.restore();
+    } else {
+      drawOutlined(ctx, m.anim, m.x, m.y, glow);
+    }
+  }
+
+  function drawCineBoss(ctx) {
+    if (!cineAnim || !center || ct < T.PSY_FULL) return;
+    const near = G.U.clamp(1 - cineLift / Math.max(skyFrom, 1), 0, 1);
+    ctx.save();
+    ctx.globalAlpha = 0.15 + near * 0.3;
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(center.x, center.y, 18 + near * 34, (18 + near * 34) * 0.42, 0, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    cineAnim.draw(ctx, center.x, center.y - cineLift);
+  }
+
+  function drawables() {
+    /* O exército e o Mewtwo da cine saem em drawOverlay (já chamado pelo
+     * render). Assim não dependem de game.js nem de cache velho. */
+    return [];
+  }
+
+  function drawLightColumn(ctx) {
+    if (phase !== 'cine' || !ported || !hasArmy() || !center || ct < T.PSY_FULL || ct > T.LAND + 0.6) return;
+    const a = G.U.clamp((ct - T.PSY_FULL) / 0.3, 0, 1) * G.U.clamp((T.LAND + 0.6 - ct) / 0.6, 0, 1);
+    if (a <= 0) return;
+    const cam = G.Camera;
+    const wcol = 36 + Math.sin(ct * 9) * 6;
+    const top = cam.top() - 40, bot = center.y + 6;
+    const g = ctx.createLinearGradient(center.x - wcol, 0, center.x + wcol, 0);
+    g.addColorStop(0, 'rgba(242,230,255,0)');
+    g.addColorStop(0.5, 'rgba(242,230,255,0.7)');
+    g.addColorStop(1, 'rgba(242,230,255,0)');
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = g;
+    ctx.fillRect(center.x - wcol, top, wcol * 2, Math.max(0, bot - top));
+    ctx.restore();
+  }
+
+  function drawAir(/* ctx */) {
+    /* A coluna de luz também vai no overlay, com o resto da cine. */
+  }
 
   return {
-    reset, noteDmg, update, cineTick, skip, drive, clampHit, onDead, onEvent, drawOverlay, drawAir,
+    reset, noteDmg, update, cineTick, skip, drive, clampHit, onDead, onEvent, drawOverlay, drawAir, drawables,
     get active() { return !!phase; },
     get cinematic() { return phase === 'cine'; },
-    get music() { return phase === 'cine' && ct < T_LAND ? null : musicName; },
+    get music() { return phase === 'cine' && ct < T.LAND ? null : musicName; },
     get arenaT() { return arenaT; },
     get bossName() { return bossName(); },
-    summary() { return phase === 'fight' ? { time: arenaT, name: bossName() } : null; }
+    summary() { return phase === 'fight' ? { time: arenaT, name: bossName() } : null; },
+    debugStart() { if (!phase && authority() && G.Game && G.Game.player) start(); }
   };
 })();
