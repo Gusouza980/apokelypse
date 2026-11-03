@@ -69,8 +69,9 @@ G.Weather = (() => {
     return d && d.slow && !types.includes('ice') ? 1 - 0.1 * level() : 1;
   }
 
-  function start(kind, dur) {
+  function start(kind, dur, quiet) {
     cur = { kind, t: 0, dur };
+    if (quiet) return;
     const d = KINDS[kind];
     G.Spawner.say(d.name + ': ' + d.hint, 3.4, true);
     G.Audio.sfx('biome');
@@ -173,8 +174,12 @@ G.Weather = (() => {
     KINDS, reset, update, draw, mult, speedFor, hurts, onEvent,
     get current() { return cur && level() > 0 ? Object.assign({ left: Math.max(0, cur.dur - cur.t) }, cur, KINDS[cur.kind]) : null; },
     get vignette() { return cur && cur.kind === 'fog' ? level() : 0; },
-    /** Pone un clima ya (la arena de la grieta; no se manda: cada uno lo pone). */
-    force(kind, dur) { start(kind, dur); },
+    /** Pone un clima ya (la arena de la grieta; no se manda: cada uno lo pone).
+     *  opts.quiet: sem aviso nem som. opts.full: intensidade já no máximo. */
+    force(kind, dur, opts) {
+      start(kind, dur, !!(opts && opts.quiet));
+      if (opts && opts.full && cur && cur.kind === kind) cur.t = 3;
+    },
     /** Quita el clima de golpe (al salir de la arena). */
     clear() { cur = null; parts.length = 0; },
     debugStart(kind = 'rain', dur = 60) { start(kind, dur); if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['wx', kind, dur]); }

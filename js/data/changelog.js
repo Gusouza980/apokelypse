@@ -28,6 +28,8 @@ G.CHANGELOG = [
   ], chg: [
     ['Al entrar en la arena de Mewtwo te espera un ejército de Kanto: un aura psíquica los envuelve y él los lanza fuera al descender.',
      'When you enter Mewtwo’s arena a Kanto army is waiting: a psychic aura takes them and he throws them off-screen as he descends.'],
+    ['Al entrar en la arena de Lugia, un remolino crece en el lago, brillan sus ojos y él salta echando agua a los lados. Empieza a llover y comienza el combate.',
+     'When you enter Lugia’s arena, a whirlpool grows in the lake, his eyes shine and he leaps out throwing water to the sides. Rain starts and the battle begins.'],
     ['En una run de región (Kanto, Johto…) ya no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.',
      'In a regional run (Kanto, Johto…) that region’s tide no longer appears: the cast is already only from there. In Endless, region tides still appear.'],
     ['Mewtwo y Lugia tienen más vida mínima: 35 por cada segundo de la run (antes 3200 + 18 por segundo).',

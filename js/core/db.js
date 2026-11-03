@@ -715,6 +715,7 @@ G.DB = (() => {
     if (r.partner == null || !r.owned[r.partner]) { r.partner = older.partner; r.partnerShiny = older.partnerShiny; }
     r.created = Math.min(a.created || Date.now(), b.created || Date.now());
     r.updated = Math.max(a.updated || 0, b.updated || 0);
+    r.regionUnlock = Math.max(a.regionUnlock | 0, b.regionUnlock | 0, 1);
     return r;
   }
 

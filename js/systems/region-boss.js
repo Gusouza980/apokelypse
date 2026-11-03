@@ -27,6 +27,12 @@ G.RegionBoss = (() => {
     SLAM_END: 4.05, PSY: 6.70, PSY_FULL: 7.90,
     DESC: 7.90, LAND: 9.70, FLING_END: 10.60, BACK: 10.70, END: 11.50
   };
+  const T_LUGIA = {
+    TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
+    WHIRL: 4.1, DESC: 4.1, EYES: 7.6, LEAP: 9.0, APEX: 9.55,
+    LAND: 10.15, BACK: 10.90, END: 11.60
+  };
+  const SHORE_TILES = 4.9;
   const ARMY_DEF = [
     { dex: 130, x: -240, y: -150 }, { dex: 149, x: 0, y: -150 }, { dex: 143, x: 240, y: -150 },
     { dex: 18, x: -310, y: -90 }, { dex: 34, x: 310, y: -90 },
@@ -71,8 +77,11 @@ G.RegionBoss = (() => {
   const purples = new WeakMap();
 
   function hasArmy() { return spec().kit === 'mewtwo'; }
+  function hasLake() { return spec().kit === 'lugia'; }
+  function shoreY() { return SHORE_TILES * TS(); }
 
   function reset() {
+    if (phase && hasLake()) G.Weather.clear();
     phase = null; ct = 0; cfg = null; ported = landed = canSkip = false;
     center = null; arenaT = 0; musicName = spec().music;
     cineAnim = null; cam = null; boss = null; D = DIFF[1];
@@ -115,7 +124,7 @@ G.RegionBoss = (() => {
     const s = G.DB.save;
     canSkip = !!(s && s.stats && (s.stats.finale | 0) > 0) && authority();
     const sp = spec();
-    T = hasArmy() ? T_MEWTWO : T_DEFAULT;
+    T = hasArmy() ? T_MEWTWO : hasLake() ? T_LUGIA : T_DEFAULT;
     army = []; cineLift = hasArmy() ? LIFT0 : 0; skyFrom = LIFT0;
     armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
@@ -136,7 +145,7 @@ G.RegionBoss = (() => {
     clearArmy();
     cineLift = 0;
     land(true);
-    snapPlayers(TS() * 3);
+    snapPlayers(hasLake() ? shoreY() : TS() * 3);
     ct = T.BACK;
   }
 
@@ -164,9 +173,9 @@ G.RegionBoss = (() => {
     G.World.setArena({ tx: cfg.tx, ty: cfg.ty, r: ARENA_R, type: arena });
     G.World.setBiome(G.Tiles.arenaBiome(arena), true);
     center = { x: cfg.tx * ts + ts / 2, y: cfg.ty * ts + ts / 2 };
-    const fromY = hasArmy() && !opts.quiet ? PL_FROM : (hasArmy() ? PL_TO : ts * 3);
+    const fromY = hasArmy() && !opts.quiet ? PL_FROM : (hasArmy() ? PL_TO : hasLake() ? shoreY() : ts * 3);
     snapPlayers(fromY);
-    if (hasArmy()) {
+    if (hasArmy() || hasLake()) {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y;
@@ -222,11 +231,12 @@ G.RegionBoss = (() => {
     clearArmy();
     cineLift = 0;
     land(true);
-    snapPlayers(TS() * 3);
+    snapPlayers(hasLake() ? shoreY() : TS() * 3);
     arenaT = 0; musicName = spec().music; seenPhase = 1; winArmed = false; winT = 0;
     const s = G.DB.save;
     if (s && s.stats) s.stats.finale = (s.stats.finale | 0) + 1;
     if (authority()) spawnBoss();
+    if (hasLake()) G.Weather.force('rain', 3600, { quiet: true, full: true });
     G.Spawner.say(bossName() + ' ha despertado', 3, true);
   }
 
@@ -337,6 +347,19 @@ G.RegionBoss = (() => {
         }
       }
     }
+    if (hasLake() && ported && ct < T.BACK) {
+      snapPlayers(shoreY());
+      for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+      if (at(T.LEAP)) {
+        if (cineAnim) {
+          cineAnim.dir = 0;
+          cineAnim.play('Attack', { speed: 0.55, hold: true });
+        }
+        G.Audio.sfx('surge');
+        G.Camera.kick(0.55);
+        sideSplash();
+      }
+    }
     if (ported && !landed) {
       if (at(T.LAND)) {
         cineLift = 0;
@@ -347,7 +370,7 @@ G.RegionBoss = (() => {
     let tx = pl.x, ty = pl.y;
     if (ported && ct < T.BACK) {
       tx = center.x;
-      ty = hasArmy() ? center.y + 48 : center.y - 40;
+      ty = hasArmy() ? center.y + 48 : hasLake() ? center.y + 24 : center.y - 40;
     }
     if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
     cam.x = G.U.damp(cam.x, tx, 2.2, dt); cam.y = G.U.damp(cam.y, ty, 2.2, dt);
@@ -819,6 +842,17 @@ G.RegionBoss = (() => {
       };
       const m = new G.Enemy(def, e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 70, { hp: 1, dmg: 1, spd: 1 }, false);
       m.summon = true;
+      if (sp.kit === 'lugia') {
+        const lake = (G.Tiles.ARENA_THEMES.lugia && G.Tiles.ARENA_THEMES.lugia.lake) || 3.6;
+        const lakePx = lake * TS();
+        const dx = m.x - e.x, dy = m.y - e.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < lakePx + 24) {
+          const r = lakePx + 36;
+          m.x = e.x + dx / d * r;
+          m.y = e.y + dy / d * r;
+        }
+      }
       G.EnemyMgr.add(m);
       G.FX.ring(m.x, m.y, 6, 40, sp.main, 0.35, 3);
     }
@@ -924,8 +958,30 @@ G.RegionBoss = (() => {
       if (!bossDrawn) drawCineBoss(ctx);
       ctx.restore();
     }
+    if (hasLake() && ported) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.scale(G.Camera.scale, G.Camera.scale);
+      G.Camera.apply(ctx);
+      drawWhirl(ctx);
+      drawLugiaEyes(ctx);
+      drawLugiaLeap(ctx);
+      ctx.restore();
+    }
     if (hasArmy() && t > T.PSY_FULL) {
       const inn = G.U.clamp((t - T.PSY_FULL) / 0.35, 0, 1);
+      const out = t >= T.BACK ? 1 - G.U.clamp((t - T.BACK) / 0.4, 0, 1) : 1;
+      const bars = inn * out;
+      if (bars > 0) {
+        const bh = Math.round(h * 0.11);
+        ctx.globalAlpha = bars;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
+      }
+    }
+    if (hasLake() && t > T.EYES) {
+      const inn = G.U.clamp((t - T.EYES) / 0.35, 0, 1);
       const out = t >= T.BACK ? 1 - G.U.clamp((t - T.BACK) / 0.4, 0, 1) : 1;
       const bars = inn * out;
       if (bars > 0) {
@@ -1060,6 +1116,115 @@ G.RegionBoss = (() => {
     ctx.globalAlpha = a;
     ctx.fillStyle = g;
     ctx.fillRect(center.x - wcol, top, wcol * 2, Math.max(0, bot - top));
+    ctx.restore();
+  }
+
+  function whirlR(t) {
+    if (t < T.WHIRL) return 0;
+    if (t < T.EYES) {
+      const k = G.U.clamp((t - T.WHIRL) / (T.EYES - T.WHIRL), 0, 1);
+      const e = 1 - Math.pow(1 - k, 2);
+      return 18 + 82 * e;
+    }
+    if (t < T.LEAP) return 100;
+    if (t >= T.LAND) return 0;
+    return 100 * (1 - G.U.clamp((t - T.LEAP) / (T.LAND - T.LEAP), 0, 1));
+  }
+
+  function lugiaLift(t) {
+    if (t < T.LEAP) return -40;
+    if (t < T.APEX) {
+      const k = G.U.clamp((t - T.LEAP) / (T.APEX - T.LEAP), 0, 1);
+      const e = 1 - Math.pow(1 - k, 2);
+      return -40 + 170 * e;
+    }
+    if (t >= T.LAND) return 0;
+    return 130 * (1 - G.U.clamp((t - T.APEX) / (T.LAND - T.APEX), 0, 1));
+  }
+
+  function sideSplash() {
+    if (!center) return;
+    const cols = ['#c8e8ff', '#4a9ad0', '#ffffff'];
+    for (let i = 0; i < 36; i++) {
+      const sign = i < 18 ? -1 : 1;
+      G.FX.px(center.x, center.y - 4, cols[i % 3], {
+        vx: sign * G.U.rand(220, 560),
+        vy: G.U.rand(-320, -90),
+        grav: 640, drag: 0.99,
+        life: G.U.rand(0.5, 0.95),
+        size: Math.random() < 0.3 ? 2 : 1
+      });
+    }
+    G.FX.ring(center.x, center.y, 8, 70, '#c8e8ff', 0.45, 4);
+    G.FX.ring(center.x, center.y, 14, 90, '#9ec8ff', 0.4, 3);
+  }
+
+  function drawWhirl(ctx) {
+    if (!center) return;
+    const R = whirlR(ct);
+    if (R < 2) return;
+    ctx.save();
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle = '#0c1c30';
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, R * 0.42, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    const cols = ['#c8e8ff', '#9ec8ff', '#4a9ad0'];
+    const widths = [3, 4, 5];
+    for (let i = 0; i < 3; i++) {
+      ctx.save();
+      ctx.strokeStyle = cols[i];
+      ctx.lineWidth = widths[i];
+      ctx.beginPath();
+      const a0 = ct * (1.6 + i * 0.45);
+      ctx.arc(center.x, center.y, R * (0.55 + i * 0.16), a0, a0 + 1.8);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#e8f4ff';
+    for (let i = 0; i < 10; i++) {
+      const a = ct * 1.3 + i * 6.2832 / 10;
+      ctx.fillRect(center.x + Math.cos(a) * R - 1, center.y + Math.sin(a) * R - 1, 2, 2);
+    }
+  }
+
+  function drawLugiaEyes(ctx) {
+    if (!center || ct < T.EYES || ct >= T.LEAP) return;
+    const a = G.U.clamp((ct - T.EYES) / 0.7, 0, 1) * (0.75 + Math.sin(ct * 6) * 0.25);
+    if (a <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#e8f4ff';
+    ctx.shadowColor = '#e8f4ff';
+    ctx.shadowBlur = 14;
+    for (const sx of [-16, 16]) {
+      ctx.beginPath();
+      ctx.arc(center.x + sx, center.y - 8, 6, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff';
+    for (const sx of [-16, 16]) {
+      ctx.beginPath();
+      ctx.arc(center.x + sx, center.y - 8, 2, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawLugiaLeap(ctx) {
+    if (!cineAnim || !center || ct < T.LEAP) return;
+    const lift = lugiaLift(ct);
+    const feetY = center.y - lift;
+    ctx.save();
+    if (lift < 28) {
+      ctx.beginPath();
+      ctx.rect(center.x - 500, center.y - 2000, 1000, 2001);
+      ctx.clip();
+    }
+    if (lift > 8) G.Sprites.drawShadow(ctx, cineAnim.dex, center.x, Math.min(feetY, center.y), cineAnim.scale);
+    cineAnim.draw(ctx, center.x, feetY);
     ctx.restore();
   }
 

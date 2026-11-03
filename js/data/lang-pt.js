@@ -2357,5 +2357,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'La primera victoria en Difícil de Hoenn entrega a Rayquaza. En las grietas de Hoenn siguen los otros legendarios, como Kyogre y Groudon.':
     'A primeira vitória no Difícil de Hoenn entrega o Rayquaza. Nas fendas de Hoenn continuam os outros lendários, como Kyogre e Groudon.',
   'Al entrar en la arena de Mewtwo te espera un ejército de Kanto: un aura psíquica los envuelve y él los lanza fuera al descender.':
-    'Ao entrar na arena do Mewtwo um exército de Kanto te espera: uma aura psíquica envolve todos e ele os lança para fora da tela ao descer.'
+    'Ao entrar na arena do Mewtwo um exército de Kanto te espera: uma aura psíquica envolve todos e ele os lança para fora da tela ao descer.',
+  'Al entrar en la arena de Lugia, un remolino crece en el lago, brillan sus ojos y él salta echando agua a los lados. Empieza a llover y comienza el combate.':
+    'Ao entrar na arena do Lugia, um redemoinho cresce no lago, os olhos dele brilham e ele salta jogando água para os lados. Começa a chover e a batalha começa.'
 });

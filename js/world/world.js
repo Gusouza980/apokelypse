@@ -75,8 +75,10 @@ G.World = (() => {
     const ad = arenaDist(tx, ty);
     if (ad < arena_outer()) {
       if (ad >= arena.r) return WALL;
-      if (arenaSafe(tx, ty)) return FLOOR;
       const th = arena.th;
+      // `lake` no tema: água no centro; ganha do corredor seguro (arenaSafe).
+      if (th.lake && ad < th.lake) return LIQUID;
+      if (arenaSafe(tx, ty)) return FLOOR;
       // Columnas de 2×2 (cobertura) y charcos según el tipo de la arena.
       if (th.pillars && ad < arena.r - 2 && H(tx >> 1, ty >> 1, seed + 31 + arena.tx) < th.pillars) return WALL;
       if (th.pools && ad < arena.r - 1.5 && fbm(tx / 3.2, ty / 3.2, seed + 37 + arena.tx) < th.pools) return LIQUID;
