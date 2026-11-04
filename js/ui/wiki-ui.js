@@ -7,7 +7,7 @@ G.WikiUI = (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let tab = 'poke';
   let backScreen = 'scr-menu';
-  const MENU_SCREENS = ['scr-menu', 'scr-dex', 'scr-diff', 'scr-upgrades', 'scr-mastery', 'scr-gacha', 'scr-shop', 'scr-goals', 'scr-friends', 'scr-rank', 'scr-news'];
+  const MENU_SCREENS = ['scr-menu', 'scr-dex', 'scr-diff', 'scr-upgrades', 'scr-mastery', 'scr-research', 'scr-gacha', 'scr-shop', 'scr-goals', 'scr-friends', 'scr-rank', 'scr-news'];
 
   function init() {
     const b = $('btn-wiki');

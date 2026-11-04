@@ -27,6 +27,7 @@ G.MenuUI = (() => {
       if (go === 'dex') openDex();
       else if (go === 'upgrades') openUpgrades();
       else if (go === 'mastery') G.MasteryUI.open();
+      else if (go === 'research') G.ResearchUI.open();
       else if (go === 'gacha') G.GachaUI.open();
       else if (go === 'shop') G.ShopUI.open();
       else if (go === 'goals') G.GoalsUI.open();
@@ -83,6 +84,8 @@ G.MenuUI = (() => {
       G.Shell.setSub('dex', `${owned} / ${G.DEX.length}` + (shinies ? ` · ${shinies} shiny` : ''));
       if (G.Mastery)
         G.Shell.setSub('mastery', G.Mastery.totalLevels() + ' / ' + (G.Mastery.types().length * G.Mastery.MAX));
+      if (G.Research)
+        G.Shell.setSub('research', G.Research.totalLevels() + ' / ' + (G.Research.types().length * G.Research.MAX));
     }
 
     const st = s.stats;

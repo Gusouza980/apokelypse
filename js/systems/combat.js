@@ -130,10 +130,27 @@ G.Combat = (() => {
              bounce: m.bounce | 0, drain: m.drain || 0 };
   }
 
+  function researchExtra(pl) {
+    return t => (G.Research && G.Research.applies(pl) ? G.Research.bonus(t) : 0);
+  }
+
+  /** Tabla de tipos (con investigación) para un ataque de tipo `type` contra `e`. */
+  function typeMul(type, e, pl) {
+    const def = e.types || (e.mon && e.mon.types) || ['normal'];
+    return G.Types.multWith(type, def, researchExtra(pl));
+  }
+
+  /** SUPER sólo si la tabla base es ventaja; WEAK si el daño real sigue bajo. */
+  function typeLabel(type, e, pl) {
+    const def = e.types || (e.mon && e.mon.types) || ['normal'];
+    if (G.Types.mult(type, def) > 1.05) return 'super';
+    return typeMul(type, e, pl) < 0.95 ? 'weak' : null;
+  }
+
   /** Tabla de tipos × clima para un ataque de tipo `type` contra `e`. */
   function typeK(type, e, pl) {
     if (pl && pl.gemType) type = pl.gemType;
-    let k = G.Types.mult(type, e.types || (e.mon && e.mon.types) || ['normal']) * G.Weather.mult(type);
+    let k = typeMul(type, e, pl) * G.Weather.mult(type);
     if (pl && type && pl.traitAtkType && pl.traitAtkType[type]) k *= (1 + pl.traitAtkType[type]);
     if (pl && type && pl.buffs && pl.buffs.typeBoost && pl.buffs.typeBoost[type]) {
       k *= (1 + pl.buffs.typeBoost[type]);
@@ -1065,7 +1082,7 @@ G.Combat = (() => {
     const k = typeK(m.type, e, pl) * defK * abilOut(pl, m, e);
     const crit = isCrit(pl, m);
     dmg *= k * (crit ? critMul(pl) : 1);
-    e.hurt(dmg, col, dx, dy, sk ? knock : 0, crit ? 'crit' : G.Types.label(G.Types.mult(m.type, e.types)));
+    e.hurt(dmg, col, dx, dy, sk ? knock : 0, crit ? 'crit' : typeLabel((pl && pl.gemType) || m.type, e, pl));
     if (!ghost && pl.hasItem && pl.hasItem('kingsrock') && !e.dead && !e.boss && !e.judge && e.applyStun && Math.random() < 0.12) {
       e.applyStun(0.6);
     }
@@ -1192,7 +1209,7 @@ G.Combat = (() => {
         const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? critMul(pl) : 1) * abilOut(pl, p.src, e);
         if (e.uid) G.Coop.strikePlayer(e, p.dmg * k, p.mtype);
         else e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), sk ? p.knock : 0,
-               crit ? 'crit' : p.mtype ? G.Types.label(G.Types.mult(p.mtype, e.types)) : null);
+               crit ? 'crit' : p.mtype ? typeLabel((pl && pl.gemType) || p.mtype, e, pl) : null);
         if (Math.random() < 0.5) G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
         pl.dmgDealt = (pl.dmgDealt || 0) + p.dmg * k;
         if (typeof pl.onDealt === 'function') pl.onDealt(p.dmg * k);

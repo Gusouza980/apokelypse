@@ -1069,6 +1069,17 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'siguiente en nv.': 'next at lv.',
   'Siguiente · Nv.': 'Next · Lv.',
   'Máximo alcanzado': 'Maximum reached',
+  'Investigación': 'Research',
+  'La investigación es del entrenador: vale con cualquier Pokémon. Sube al derrotar salvajes de ese tipo.':
+    'Research belongs to the trainer: it applies with any Pokémon. It goes up by defeating wilds of that type.',
+  'Muy eficaz': 'Super effective', 'Poco eficaz': 'Not very effective', 'Inmune': 'Immune', 'Neutro': 'Neutral',
+  '¡Investigación de {x} Nv. {x}!': 'Research of {x} Lv. {x}!',
+  'Nv. {x} · ventaja ×{x} · desventaja ×{x} · inmunidad ×{x} · neutro ×{x}':
+    'Lv. {x} · super effective ×{x} · resisted ×{x} · immune ×{x} · neutral ×{x}',
+  'Cada tipo tiene 8 niveles de investigación del entrenador. Suben al derrotar Pokémon salvajes de ese tipo (un híbrido cuenta en los dos). El bonus vale con cualquier compañero o ayudante, no en PvP.':
+    'Each type has 8 trainer research levels. They go up by defeating wild Pokémon of that type (a dual-type counts for both). The bonus applies with any partner or helper, not in PvP.',
+  'Cada nivel suma +0,05 a la ventaja, la desventaja, la inmunidad y el neutro contra ese tipo (base ×1,6 / ×0,6 / ×0,3 / ×1). Con dos tipos se multiplican, con el mismo tope ×0,3–×2,4. Umbrales: 150, 400, 800, 1.400, 2.200, 3.300, 4.800 y 7.000 derrotados.':
+    'Each level adds +0.05 to super-effective, resisted, immune and neutral matchups against that type (base ×1.6 / ×0.6 / ×0.3 / ×1). Dual types multiply, with the same ×0.3–×2.4 cap. Thresholds: 150, 400, 800, 1,400, 2,200, 3,300, 4,800 and 7,000 KOs.',
   'Barra extra:': 'Extra bar:',
   'derrotados para +1 nivel': 'KOs for +1 level',
   'Tus Pokémon de tipo': 'Your Pokémon of type',

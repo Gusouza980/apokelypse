@@ -216,6 +216,7 @@ G.RegionBoss = (() => {
       p.x = center.x + (i - (ps.length - 1) / 2) * 34;
       p.y = center.y + offY;
     });
+    if (G.RunAllies) G.RunAllies.placeWith(G.Game.player);
   }
 
   function port(opts = {}) {

@@ -156,6 +156,7 @@ G.Judgment = (() => {
     center = { x: cfg.tx * ts + ts / 2, y: cfg.ty * ts + ts / 2 };
     const ps = G.Game.everyone();
     ps.forEach((p, i) => { p.x = center.x + (i - (ps.length - 1) / 2) * 34; p.y = center.y + ts * 3; });
+    if (G.RunAllies) G.RunAllies.placeWith(pl);
     G.Camera.x = pl.x; G.Camera.y = pl.y;
     const anim = new G.Sprites.Animator(ARCEUS, SCALE);
     A = { x: center.x, y: center.y - ts * 5, lift: 900, anim, r: G.Sprites.bodyRadius(ARCEUS, SCALE) * 0.9,

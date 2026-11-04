@@ -34,14 +34,31 @@ G.Types = (() => {
   const SOFT = { 2: 1.6, 0.5: 0.6, 0: 0.3 };
   const MIN = 0.3, MAX = 2.4;
 
-  /** Multiplicador de un ataque de tipo `atk` contra un Pokémon de tipos `def`. */
-  function mult(atk, def) {
+  /** Pieza suelta: 1 si es neutro; si no, el SOFT (×1,6 / ×0,6 / ×0,3). */
+  function piece(atk, t) {
     const row = CHART[atk];
-    if (!row || !def) return 1;
+    if (!row || row[t] == null) return 1;
+    return SOFT[row[t]];
+  }
+
+  /**
+   * Como `mult`, pero `extraOf(tipoDef)` suma a cada pieza
+   * (investigación del entrenador: ventaja, desventaja, inmunidad y neutro)
+   * antes del tope.
+   */
+  function multWith(atk, def, extraOf) {
+    if (!CHART[atk] || !def) return 1;
     let m = 1;
-    for (const t of def) if (row[t] != null) m *= SOFT[row[t]];
+    for (const t of def) {
+      const base = piece(atk, t);
+      const extra = extraOf ? (+extraOf(t) || 0) : 0;
+      m *= base + extra;
+    }
     return G.U.clamp(m, MIN, MAX);
   }
+
+  /** Multiplicador de un ataque de tipo `atk` contra un Pokémon de tipos `def`. */
+  function mult(atk, def) { return multWith(atk, def, null); }
 
   /** 'super' | 'weak' | null, para enseñar el aviso. */
   function label(m) { return m > 1.05 ? 'super' : m < 0.95 ? 'weak' : null; }
@@ -53,5 +70,5 @@ G.Types = (() => {
     return out;
   }
 
-  return { CHART, mult, label, seAgainst };
+  return { CHART, piece, multWith, mult, label, seAgainst };
 })();

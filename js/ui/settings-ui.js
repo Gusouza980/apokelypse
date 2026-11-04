@@ -9,7 +9,7 @@ G.SettingsUI = (() => {
   const VERSION = '1.2 · 2026-10-09';
   let tab = 'sound';
   let backScreen = 'scr-menu';
-  const MENU_SCREENS = ['scr-menu', 'scr-dex', 'scr-diff', 'scr-upgrades', 'scr-mastery', 'scr-gacha', 'scr-shop', 'scr-goals', 'scr-friends', 'scr-rank', 'scr-news', 'scr-wiki'];
+  const MENU_SCREENS = ['scr-menu', 'scr-dex', 'scr-diff', 'scr-upgrades', 'scr-mastery', 'scr-research', 'scr-gacha', 'scr-shop', 'scr-goals', 'scr-friends', 'scr-rank', 'scr-news', 'scr-wiki'];
 
   function init() {
     document.querySelectorAll('#set-tabs .gen-tab').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });

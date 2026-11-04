@@ -18,7 +18,9 @@ G.CHANGELOG = [
     ['Un ayudante común trae 1 vínculo; inusual 2; raro 3; legendario 4. Los vínculos legendarios y los ayudantes legendarios son muy raros.',
      'A common helper brings 1 bond; uncommon 2; rare 3; legendary 4. Legendary bonds and legendary helpers are very rare.'],
     ['Algunos vínculos enseñan un ataque de su especie (puede salir en tus cartas de nivel), suben daño o resistencia de un tipo, huecos, área, proyectiles u orbes.',
-     'Some bonds teach an attack from their species (it can appear on your level-up cards), or raise type damage or resist, slots, area, projectiles or orbs.']
+     'Some bonds teach an attack from their species (it can appear on your level-up cards), or raise type damage or resist, slots, area, projectiles or orbs.'],
+    ['Investigación del entrenador: 8 niveles por tipo al derrotar salvajes de ese tipo. Cada nivel suma +0,05 a ventaja, desventaja, inmunidad y neutro contra ese tipo (vale con cualquier Pokémon; no en PvP). Nueva pantalla en el menú.',
+     'Trainer research: 8 levels per type by defeating wilds of that type. Each level adds +0.05 to super-effective, resisted, immune and neutral matchups against that type (any Pokémon; not in PvP). New screen on the menu.']
   ], chg: [
     ['Al entrar en la arena de Rayquaza, Groudon y Kyogre se enfrentan entre lava y agua. El cielo se oscurece, Rayquaza baja rugiendo y los dos huyen. La arena queda partida: lava a un lado, agua al otro.',
      'When you enter Rayquaza’s arena, Groudon and Kyogre face off between lava and water. The sky darkens, Rayquaza descends roaring and the two flee. The arena stays split: lava on one side, water on the other.'],
@@ -33,6 +35,8 @@ G.CHANGELOG = [
      'The game uses less memory and holds up better on modest machines, with fewer freezes mid-run.'],
     ['Johto y Hoenn bloqueadas por progreso ya no dicen «Pronto»: muestran «Bloqueada». Las regiones que aún no existen siguen con «Pronto».',
      'Progress-locked Johto and Hoenn no longer say “Soon”; they show “Locked”. Regions not in the game yet still say “Soon”.'],
+    ['Los ayudantes de la run ya no se quedan en el mapa: viajan contigo a la arena del jefe de región.',
+     'Run helpers no longer stay on the map: they travel with you to the region boss arena.'],
   ] },
   { d: '2026-11-02', title: ['Kanto y Mewtwo', 'Kanto and Mewtwo'], new: [
     ['Kanto ya se puede jugar: Fácil, Normal y Difícil duran 15 minutos con Pokémon de esa región y terminan contra Mewtwo.',

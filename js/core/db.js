@@ -98,6 +98,7 @@ G.DB = (() => {
       pmastery: {},           // dex raíz -> { kills, done } medalla de maestría
       pmasteryXp: {},         // tipo -> décimos de nivel (10 = 1, tope 300)
       pmasteryOver: {},       // tipo -> kills extra (10000 = +1 nivel)
+      tresearch: {},          // tipo -> KO de inimigos daquele tipo (pesquisa do treinador)
       tupg: {},               // id -> nivel: mejoras del entrenador (todas las runs)
       tickets: { t1: 0, t10: 0 },   // tickets del gacha (x1 y x10)
       pity: {},               // generación del banner -> tiradas sin ★5
@@ -381,6 +382,8 @@ G.DB = (() => {
     }
     migrateEvoRoots(s);
     if (G.Mastery) G.Mastery.sanitize(s);
+    if (G.Research) G.Research.sanitize(s);
+    else if (!s.tresearch || typeof s.tresearch !== 'object') s.tresearch = {};
     fillIvs(s);
     if (G.Trainer) {
       const t = s.tupg;
@@ -692,6 +695,8 @@ G.DB = (() => {
       r.pmasteryXp = r.pmasteryXp || {};
       r.pmasteryOver = r.pmasteryOver || {};
     }
+    if (G.Research) G.Research.mergeInto(r, older);
+    else r.tresearch = r.tresearch || {};
     // Lo conseguido nunca se pierde: unión de legendarios, arenas, objetos, logros...
     for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach']) {
       r[coll] = r[coll] || {};

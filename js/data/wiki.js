@@ -39,6 +39,13 @@ G.WIKI = {
           ['Si un tipo no puede llegar a 30 con medallas nuevas, las partidas siguientes con Pokémon que ya tienen la medalla llenan una barra extra: 10.000 derrotados = +1 nivel, sin segunda medalla. En la colección, la medalla marca a quien ya la obtuvo y puedes filtrar por maestría.',
            'If a type cannot reach 30 with new medals, later runs with Pokémon that already have the medal fill an extra bar: 10,000 KOs = +1 level, with no second medal. In the collection, the medal marks who already earned it and you can filter by mastery.']
         ] },
+      { h: ['Investigación', 'Research'],
+        p: [
+          ['Cada tipo tiene 8 niveles de investigación del entrenador. Suben al derrotar Pokémon salvajes de ese tipo (un híbrido cuenta en los dos). El bonus vale con cualquier compañero o ayudante, no en PvP.',
+           'Each type has 8 trainer research levels. They go up by defeating wild Pokémon of that type (a dual-type counts for both). The bonus applies with any partner or helper, not in PvP.'],
+          ['Cada nivel suma +0,05 a la ventaja, la desventaja, la inmunidad y el neutro contra ese tipo (base ×1,6 / ×0,6 / ×0,3 / ×1). Con dos tipos se multiplican, con el mismo tope ×0,3–×2,4. Umbrales: 150, 400, 800, 1.400, 2.200, 3.300, 4.800 y 7.000 derrotados.',
+           'Each level adds +0.05 to super-effective, resisted, immune and neutral matchups against that type (base ×1.6 / ×0.6 / ×0.3 / ×1). Dual types multiply, with the same ×0.3–×2.4 cap. Thresholds: 150, 400, 800, 1,400, 2,200, 3,300, 4,800 and 7,000 KOs.']
+        ] },
       { h: ['Evolución', 'Evolution'],
         p: [
           ['En la partida siempre sales con la forma inicial. Las líneas de 3 evoluciones cambian al nivel 15 y al 40; las de 2, al nivel 20. Al evolucionar, esa forma entra en tu colección.',

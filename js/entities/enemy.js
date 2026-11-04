@@ -1124,6 +1124,7 @@
               pl.kills++;
               if (e.boss && !e.judge) pl.bosses++;
               if (G.Mastery) G.Mastery.onKill(pl);
+              if (G.Research) G.Research.onKill(e);
               if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);
               G.Progress.kill(e);
             }
@@ -1134,6 +1135,7 @@
             pl.kills++;
             if (e.boss && !e.judge) pl.bosses++;
             if (G.Mastery) G.Mastery.onKill(pl);
+            if (G.Research) G.Research.onKill(e);
             if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);
             G.Progress.kill(e);
           }

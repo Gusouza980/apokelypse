@@ -1955,6 +1955,17 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Usar mando': 'Usar controle', 'Con mando': 'Com controle', 'Vibración': 'Vibração',
   'Maquinación': 'Nasty Plot',
   'Maestría': 'Maestria', 'Sin maestría': 'Sem maestria', 'Maestría obtenida': 'Maestria obtida',
+  'Investigación': 'Pesquisa',
+  'La investigación es del entrenador: vale con cualquier Pokémon. Sube al derrotar salvajes de ese tipo.':
+    'A pesquisa é do treinador: vale com qualquer Pokémon. Sobe ao derrotar selvagens daquele tipo.',
+  'Muy eficaz': 'Muito eficaz', 'Poco eficaz': 'Pouco eficaz', 'Inmune': 'Imune', 'Neutro': 'Neutro',
+  '¡Investigación de {x} Nv. {x}!': 'Pesquisa de {x} Nv. {x}!',
+  'Nv. {x} · ventaja ×{x} · desventaja ×{x} · inmunidad ×{x} · neutro ×{x}':
+    'Nv. {x} · vantagem ×{x} · desvantagem ×{x} · imunidade ×{x} · neutro ×{x}',
+  'Cada tipo tiene 8 niveles de investigación del entrenador. Suben al derrotar Pokémon salvajes de ese tipo (un híbrido cuenta en los dos). El bonus vale con cualquier compañero o ayudante, no en PvP.':
+    'Cada tipo tem 8 níveis de pesquisa do treinador. Sobem ao derrotar Pokémon selvagens daquele tipo (um híbrido conta nos dois). O bônus vale com qualquer parceiro ou ajudante, não no PvP.',
+  'Cada nivel suma +0,05 a la ventaja, la desventaja, la inmunidad y el neutro contra ese tipo (base ×1,6 / ×0,6 / ×0,3 / ×1). Con dos tipos se multiplican, con el mismo tope ×0,3–×2,4. Umbrales: 150, 400, 800, 1.400, 2.200, 3.300, 4.800 y 7.000 derrotados.':
+    'Cada nível soma +0,05 à vantagem, à desvantagem, à imunidade e ao neutro contra aquele tipo (base ×1,6 / ×0,6 / ×0,3 / ×1). Com dois tipos se multiplicam, com o mesmo teto ×0,3–×2,4. Limiares: 150, 400, 800, 1.400, 2.200, 3.300, 4.800 e 7.000 derrotados.',
   'Menú principal': 'Menu principal',
   'Menú con barra lateral y colección en lista compacta con ficha grande al elegir un Pokémon.':
     'Menu com barra lateral e coleção em lista compacta, com ficha grande ao escolher um Pokémon.',
@@ -2423,6 +2434,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'O jogo gasta menos memória e aguanta melhor em aparelhos fracos, com menos travadas no meio da partida.',
   'Johto y Hoenn bloqueadas por progreso ya no dicen «Pronto»: muestran «Bloqueada». Las regiones que aún no existen siguen con «Pronto».':
     'Johto e Hoenn bloqueadas por progresso não mostram mais «Em breve»: aparece «Bloqueada». Regiões que ainda não existem continuam com «Em breve».',
+  'Los ayudantes de la run ya no se quedan en el mapa: viajan contigo a la arena del jefe de región.':
+    'Os ajudantes da run não ficam mais no mapa: vão com você para a arena do chefe da região.',
   'Sinnoh ya se puede jugar al ganar Hoenn: 15 minutos con Pokémon de esa región y terminan contra Arceus.':
     'Sinnoh já pode ser jogada ao vencer Hoenn: 15 minutos com Pokémon dessa região e terminam contra o Arceus.',
   'Arceus cambia de comportamiento al 70% y al 35% de vida: más rápido, otros ataques y, en Normal y Difícil, clones de Gible.':
@@ -2430,5 +2443,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'La primera victoria en Difícil de Sinnoh entrega a Arceus. En las grietas de Sinnoh siguen los otros legendarios de esa región.':
     'A primeira vitória no Difícil de Sinnoh entrega o Arceus. Nas fendas de Sinnoh continuam os outros lendários dessa região.',
   'Al entrar en la arena de Arceus, en la cima del Monte Corona, el viento para y los Pokémon se congelan. Un círculo dorado se enciende, el cielo se abre y Arceus desciende. Toca el suelo en silencio; una onda empuja a los demás y empieza el combate.':
-    'Ao entrar na arena do Arceus, no cume do Monte Coronet, o vento para e os Pokémon congelam. Um círculo dourado acende, o céu se abre e o Arceus desce. Ele toca o chão em silêncio; uma onda empurra os outros e a batalha começa.'
+    'Ao entrar na arena do Arceus, no cume do Monte Coronet, o vento para e os Pokémon congelam. Um círculo dourado acende, o céu se abre e o Arceus desce. Ele toca o chão em silêncio; uma onda empurra os outros e a batalha começa.',
+  'Investigación del entrenador: 8 niveles por tipo al derrotar salvajes de ese tipo. Cada nivel suma +0,05 a ventaja, desventaja, inmunidad y neutro contra ese tipo (vale con cualquier Pokémon; no en PvP). Nueva pantalla en el menú.':
+    'Pesquisa do treinador: 8 níveis por tipo ao derrotar selvagens daquele tipo. Cada nível soma +0,05 à vantagem, desvantagem, imunidade e neutro contra aquele tipo (vale com qualquer Pokémon; não no PvP). Nova tela no menu.'
 });
