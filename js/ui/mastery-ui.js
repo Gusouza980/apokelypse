@@ -60,9 +60,9 @@ G.MasteryUI = (() => {
 
     let over = '';
     if (lv < M.MAX && M.canOverflow(t)) {
-      const k = M.overOf(t) % M.OVER;
-      const pct = Math.min(100, Math.round(k / M.OVER * 100));
-      over = `<p class="sub">Barra extra: ${k.toLocaleString('es')} / ${M.OVER.toLocaleString('es')} derrotados para +1 nivel
+      const bar = M.overProgress(t);
+      const pct = bar.need ? Math.min(100, Math.round(bar.cur / bar.need * 100)) : 0;
+      over = `<p class="sub">Barra extra: ${bar.cur.toLocaleString('es')} / ${bar.need.toLocaleString('es')} derrotados para +1 nivel
         <span class="ms-mini"><i style="width:${pct}%"></i></span></p>`;
     }
 
@@ -79,7 +79,8 @@ G.MasteryUI = (() => {
       const rec = M.of(p.dex);
       const done = !!rec.done;
       const n = M.killsOf(p.dex);
-      const pct = done ? 100 : Math.min(100, Math.round(n / M.NEED * 100));
+      const need = M.medalNeed(p.dex);
+      const pct = done ? 100 : Math.min(100, Math.round(n / need * 100));
       const mark = done ? G.Icons.html('medal3', 12) : `<span class="ms-mini"><i style="width:${pct}%"></i></span>`;
       return `<div class="ms-mon${done ? ' done' : ''}" data-dex="${p.dex}" title="${p.name}">
         <canvas width="56" height="48"></canvas>

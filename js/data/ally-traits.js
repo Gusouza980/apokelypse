@@ -11,16 +11,16 @@ G.AllyTraits = (() => {
   const LAYER_A = { hp: 1, atk: 1, spd: 1, cdr: 1, area: 1, xp: 1, coins: 1, dr: 1, shots: 1, orbit: 1 };
 
   const FAM = [
-    { id: 'hp',      min: 0, vals: [6, 10, 14, 22, 32],                 name: 'Vínculo Vital {x}',              desc: '+{x} de vida.' },
-    { id: 'atk',     min: 0, vals: [0.03, 0.05, 0.08, 0.12, 0.18],      name: 'Vínculo del Puño {x}',           desc: '+{x}% de daño.' },
+    { id: 'hp',      min: 0, vals: [30, 45, 60, 80, 100],               name: 'Vínculo Vital {x}',              desc: '+{x} de vida.' },
+    { id: 'atk',     min: 0, vals: [0.08, 0.14, 0.21, 0.28, 0.35],      name: 'Vínculo del Puño {x}',           desc: '+{x}% de daño.' },
     { id: 'spd',     min: 0, vals: [0.03, 0.04, 0.06, 0.09, 0.14],      name: 'Vínculo del Corredor {x}',       desc: '+{x}% de velocidad.' },
-    { id: 'typeAtk', min: 0, type: 1, vals: [0.06, 0.10, 0.14, 0.20, 0.28], name: 'Vínculo del {x} {x}',       desc: '+{x}% de daño de tipo {x}.' },
-    { id: 'typeDef', min: 0, type: 1, vals: [0.06, 0.10, 0.14, 0.20, 0.28], name: 'Vínculo frente al {x} {x}', desc: '-{x}% de daño recibido de tipo {x}.' },
-    { id: 'cdr',     min: 1, vals: [null, 0.03, 0.05, 0.08, 0.12],      name: 'Vínculo de los Reflejos {x}',    desc: '-{x}% de recarga.' },
+    { id: 'typeAtk', min: 0, type: 1, vals: [0.09, 0.14, 0.20, 0.28, 0.38], name: 'Vínculo del {x} {x}',       desc: '+{x}% de daño de tipo {x}.' },
+    { id: 'typeDef', min: 0, type: 1, vals: [0.09, 0.14, 0.20, 0.28, 0.38], name: 'Vínculo frente al {x} {x}', desc: '-{x}% de daño recibido de tipo {x}.' },
+    { id: 'cdr',     min: 1, vals: [null, 0.05, 0.09, 0.14, 0.20],      name: 'Vínculo de los Reflejos {x}',    desc: '-{x}% de recarga.' },
     { id: 'area',    min: 1, vals: [null, 0.05, 0.08, 0.13, 0.20],      name: 'Vínculo de la Onda {x}',         desc: '+{x}% de área de ataque.' },
     { id: 'xp',      min: 2, vals: [null, null, 0.08, 0.12, 0.18],      name: 'Vínculo del Aprendiz {x}',       desc: '+{x}% de experiencia.' },
     { id: 'coins',   min: 2, vals: [null, null, 0.08, 0.12, 0.18],      name: 'Vínculo de la Fortuna {x}',      desc: '+{x}% de Pokémonedas.' },
-    { id: 'dr',      min: 2, vals: [null, null, 0.03, 0.05, 0.08],      name: 'Vínculo de la Coraza {x}',       desc: '+{x}% de reducción de daño.' },
+    { id: 'dr',      min: 2, vals: [null, null, 0.05, 0.09, 0.14],      name: 'Vínculo de la Coraza {x}',       desc: '+{x}% de reducción de daño.' },
     { id: 'learn',   min: 2, move: 1, w: 2, vals: [null, null, 1, 1, 1], name: 'Tutor: {x}',                   desc: 'Puedes aprender {x} al subir de nivel.' },
     { id: 'crit',    min: 3, vals: [null, null, null, 0.04, 0.07],      name: 'Vínculo Crítico {x}',            desc: '+{x}% de críticos.' },
     { id: 'double',  min: 3, vals: [null, null, null, 0.04, 0.08],      name: 'Vínculo Doble {x}',              desc: '+{x}% de elegir dos cartas.' },
@@ -43,6 +43,23 @@ G.AllyTraits = (() => {
     for (let i = 0; i < weights.length; i++) { x -= weights[i]; if (x <= 0) return i; }
     return 0;
   }
+  function shiftLv(key) {
+    return (G.Trainer && G.Trainer.run && G.Trainer.run[key]) | 0;
+  }
+  function shiftWeights(base, levels, step) {
+    const w = base.slice();
+    const n = Math.max(0, Math.min(5, levels | 0));
+    if (!n || w.length < 2) return w;
+    const pool = n * (step == null ? 0.03 : step) * 100;
+    const take = Math.min(pool, Math.max(0, w[0] - 5));
+    if (!take) return w;
+    w[0] -= take;
+    const share = take / (w.length - 1);
+    for (let i = 1; i < w.length; i++) w[i] += share;
+    return w;
+  }
+  function allyRarityWeights() { return shiftWeights(ALLY_RARITY_W, shiftLv('allyTierShift')); }
+  function traitRarityWeights() { return shiftWeights(TRAIT_RARITY_W, shiftLv('allyTraitShift')); }
   function pickFam(pool) {
     let t = 0;
     for (const f of pool) t += f.w || 1;
@@ -129,15 +146,16 @@ G.AllyTraits = (() => {
       const r = Math.max(0, Math.min(3, force.allyR | 0));
       return { r, nTraits: r + 1 };
     }
-    const r = pickWeighted(ALLY_RARITY_W);
+    const r = pickWeighted(allyRarityWeights());
     return { r, nTraits: r + 1 };
   }
 
   function rollTrait(r, ctx) {
     const used = ctx && ctx.usedIds ? ctx.usedIds : new Set();
-    const startR = r == null ? pickWeighted(TRAIT_RARITY_W) : r;
+    const tw = traitRarityWeights();
+    const startR = r == null ? pickWeighted(tw) : r;
     for (let n = 0; n < 16; n++) {
-      const rr = n === 0 ? startR : pickWeighted(TRAIT_RARITY_W);
+      const rr = n === 0 ? startR : pickWeighted(tw);
       const pool = FAM.filter(f => f.min <= rr && f.vals[rr] != null);
       if (!pool.length) continue;
       const f = pickFam(pool);
@@ -309,6 +327,7 @@ G.AllyTraits = (() => {
     ALLY_RARITY, FAM, parse, name, desc, apply, afterRebuild, refreshLearn,
     rollAllyRarity, rollLoad, rollTrait, chipHtml, bindChip, rarityName,
     traitRarityName, allyCssR, hasLegendaryTrait, collectAllyIds,
+    shiftWeights, allyRarityWeights, traitRarityWeights,
     debugForce(spec) { force = spec || null; }
   };
 })();

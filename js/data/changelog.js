@@ -6,6 +6,17 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-04', title: ['Ayudantes y maestría', 'Helpers and mastery'], new: [
+    ['Tres mejoras de entrenador nuevas: Suerte de captura (+2 % de captura de ayudante por nivel), Ojo para ayudantes y Vínculos finos (más rareza alta).',
+     'Three new trainer upgrades: Catch luck (+2% helper catch chance per level), Eye for helpers and Fine bonds (higher rarity).']
+  ], chg: [
+    ['Los ayudantes rinden al 50 % de base (hasta 100 % con Entrenamiento de ayudantes al máximo).',
+     'Helpers work at 50% efficiency (up to 100% with Helper Training maxed).'],
+    ['La maestría por tipo pide 1.500, 3.000 o 4.500 derrotados por nivel (niveles 1–10, 11–20 y 21–30), en la medalla y en la barra extra.',
+     'Type mastery now needs 1,500, 3,000 or 4,500 KOs per level (levels 1–10, 11–20 and 21–30), for the medal and the extra bar.'],
+    ['Los vínculos de ayudante de vida, daño, recarga, coraza y tipo son más fuertes.',
+     'Helper bonds for HP, damage, cooldown, armor and type are stronger.']
+  ] },
   { d: '2026-11-03', title: ['Arceus, Rayquaza y desempeño', 'Arceus, Rayquaza and performance'], new: [
     ['Sinnoh ya se puede jugar al ganar Hoenn: 15 minutos con Pokémon de esa región y terminan contra Arceus.',
      'Sinnoh becomes playable after beating Hoenn: 15 minutes with that region’s Pokémon and they end against Arceus.'],

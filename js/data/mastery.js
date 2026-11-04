@@ -1,12 +1,15 @@
 /* ============ mastery.js — maestría por tipo (30 niveles) ============
  * Cada Pokémon jugable (forma inicial) completa UNA medalla al llegar a
- * NEED derrotados. Eso da +1,0 al tipo primario y +0,3 al secundario.
+ * killsForLevelUp(nivel actual del tipo primario). Eso da +1,0 al tipo
+ * primario y +0,3 al secundario.
  * Los buffs de combate usan sólo el tipo primario del compañero.
  * Si un tipo no puede llegar a 30 con medallas nuevas, las runs con
- * Pokémon que ya tienen la medalla llenan una barra extra (OVER kills = +1 nivel).
+ * Pokémon que ya tienen la medalla llenan una barra extra (mismos umbrales).
  */
 G.Mastery = (() => {
-  const MAX = 30, NEED = 5000, OVER = 10000, CAP = MAX * 10;
+  const MAX = 30, CAP = MAX * 10;
+  /** Umbral legado: medallas antiguas se concedían a los 5.000. */
+  const LEGACY_NEED = 5000;
   /** Intervalo mínimo entre usos de un movimiento (s). */
   const CD_TIME_MIN = 0.1;
   /** Tope de reducción de recarga (−75 % → cd × 0,25 como mucho). */
@@ -27,6 +30,13 @@ G.Mastery = (() => {
   function save() { return G.DB && G.DB.save; }
   function combatOn() { return !(G.Tiers && G.Tiers.run && G.Tiers.run.pvp); }
 
+  function killsForLevelUp(fromLevel) {
+    const next = (fromLevel | 0) + 1;
+    if (next <= 10) return 1500;
+    if (next <= 20) return 3000;
+    return 4500;
+  }
+
   function emptyMods() {
     return { hp: 0, pa: 0, sa: 0, df: 0, sd: 0, spd: 0, dmg: 0, se: 0, evo: 0, cdr: 0, xp: 0, crit: 0, slots: 1 };
   }
@@ -40,6 +50,7 @@ G.Mastery = (() => {
     if (rec && typeof rec === 'object') {
       rec.kills = Math.max(0, rec.kills | 0);
       rec.done = rec.done ? +rec.done : 0;
+      if (rec.medalNeed) rec.medalNeed = rec.medalNeed | 0;
       return rec;
     }
     return (s.pmastery[d] = { kills: 0, done: 0 });
@@ -51,6 +62,10 @@ G.Mastery = (() => {
   }
 
   function level(type) { return Math.min(MAX, Math.floor(xpOf(type) / 10)); }
+
+  function levelOfSave(s, type) {
+    return Math.min(MAX, Math.floor((((s && s.pmasteryXp) || {})[type] | 0) / 10));
+  }
 
   function overOf(type) {
     const s = save();
@@ -64,11 +79,22 @@ G.Mastery = (() => {
     s.pmasteryOver[type] = Math.max(0, n | 0);
   }
 
-  function rebuildXp(s) {
-    if (!s) return;
+  function consumeOver(kills, startLevel) {
+    const start = Math.max(0, Math.min(MAX, startLevel | 0));
+    let left = Math.max(0, kills | 0);
+    let lv = start;
+    while (lv < MAX) {
+      const need = killsForLevelUp(lv);
+      if (left < need) return { levels: lv - start, remain: left, need, lv };
+      left -= need;
+      lv++;
+    }
+    return { levels: MAX - start, remain: 0, need: 0, lv: MAX };
+  }
+
+  function medalXpMap(s) {
     const xp = {};
     s.pmastery = s.pmastery || {};
-    s.pmasteryOver = s.pmasteryOver || {};
     for (const d of Object.keys(s.pmastery)) {
       const rec = s.pmastery[d];
       if (!rec || !rec.done) continue;
@@ -77,9 +103,17 @@ G.Mastery = (() => {
       xp[p.types[0]] = (xp[p.types[0]] || 0) + 10;
       if (p.types[1]) xp[p.types[1]] = (xp[p.types[1]] || 0) + 3;
     }
+    return xp;
+  }
+
+  function rebuildXp(s) {
+    if (!s) return;
+    const xp = medalXpMap(s);
+    s.pmasteryOver = s.pmasteryOver || {};
     for (const t of types()) {
-      const extra = Math.floor((s.pmasteryOver[t] | 0) / OVER) * 10;
-      if (extra) xp[t] = (xp[t] || 0) + extra;
+      const medalLv = Math.min(MAX, Math.floor((xp[t] || 0) / 10));
+      const extra = consumeOver(s.pmasteryOver[t] | 0, medalLv);
+      if (extra.levels) xp[t] = (xp[t] || 0) + extra.levels * 10;
       if (xp[t]) xp[t] = Math.min(CAP, xp[t]);
       else delete xp[t];
     }
@@ -87,6 +121,29 @@ G.Mastery = (() => {
   }
 
   function recompute() { rebuildXp(save()); }
+
+  function medalNeedOn(s, dex) {
+    const p = G.DEX_BY && G.DEX_BY[rootOf(dex)];
+    const t = p && p.types && p.types[0];
+    return killsForLevelUp(t ? levelOfSave(s, t) : 0);
+  }
+
+  function medalNeed(dex) { return medalNeedOn(save(), dex); }
+
+  function medalCutoff(rec, dex) {
+    if (rec && rec.medalNeed > 0) return rec.medalNeed | 0;
+    if (rec && rec.done) return LEGACY_NEED;
+    return medalNeed(dex);
+  }
+
+  function overProgress(type) {
+    const s = save();
+    if (!type || !s) return { cur: 0, need: killsForLevelUp(0), lv: 0 };
+    const medalLv = Math.min(MAX, Math.floor((medalXpMap(s)[type] || 0) / 10));
+    if (level(type) >= MAX) return { cur: 0, need: 0, lv: MAX };
+    const extra = consumeOver((s.pmasteryOver && s.pmasteryOver[type]) | 0, medalLv);
+    return { cur: extra.remain, need: extra.need, lv: extra.lv };
+  }
 
   function modsOf(type) {
     const out = emptyMods();
@@ -190,9 +247,9 @@ G.Mastery = (() => {
     if (after > before) gained.push({ type, lv: after });
   }
 
-  function grantMedal(dex, gained) {
+  function grantMedal(dex, gained, silent) {
     const rec = of(dex);
-    rec.done = Date.now();
+    rec.done = rec.done || Date.now();
     const p = G.DEX_BY && G.DEX_BY[rootOf(dex)];
     if (!p) return;
     const before = {};
@@ -202,6 +259,7 @@ G.Mastery = (() => {
       const lv = level(t);
       if (lv > before[t]) gained.push({ type: t, lv });
     }
+    if (silent) return;
     const name = p.name || ('#' + dex);
     toast(G.I18n ? G.I18n.f('¡Maestría de {x}!', name) : ('¡Maestría de ' + name + '!'));
   }
@@ -211,10 +269,15 @@ G.Mastery = (() => {
     const rec = of(dex);
     const gained = [];
     const hadMedal = !!rec.done;
-    if (!rec.done && next >= NEED && prev < NEED) grantMedal(dex, gained);
-    if (rec.done && next > NEED) {
-      const postA = Math.max(0, Math.max(prev, NEED) - NEED);
-      const postB = Math.max(0, next - NEED);
+    const need = medalCutoff(rec, dex);
+    if (!rec.done && next >= need && prev < need) {
+      rec.medalNeed = need;
+      grantMedal(dex, gained);
+    }
+    const cutoff = rec.medalNeed || need;
+    if (rec.done && next > cutoff) {
+      const postA = Math.max(0, Math.max(prev, cutoff) - cutoff);
+      const postB = Math.max(0, next - cutoff);
       const types = (typesNow && typesNow.length) ? typesNow : ((G.DEX_BY[rootOf(dex)] || {}).types || []);
       if (types[0]) addOverKills(types[0], postB - postA, gained);
       if (types[1]) {
@@ -315,6 +378,34 @@ G.Mastery = (() => {
     return { prim, sec };
   }
 
+  function packRec(rec) {
+    const out = { kills: Math.max(0, rec.kills | 0), done: rec.done ? +rec.done : 0 };
+    if (rec.medalNeed > 0) out.medalNeed = rec.medalNeed | 0;
+    return out;
+  }
+
+  function grantPending(s) {
+    let guard = 0;
+    while (guard++ < 400) {
+      rebuildXp(s);
+      let granted = false;
+      for (const d of Object.keys(s.pmastery || {})) {
+        const rec = s.pmastery[d];
+        if (!rec || rec.done) continue;
+        if (G.DEX_BY && !G.DEX_BY[d]) continue;
+        const need = medalNeedOn(s, d);
+        if ((rec.kills | 0) >= need) {
+          rec.done = rec.done || Date.now();
+          rec.medalNeed = need;
+          granted = true;
+          break;
+        }
+      }
+      if (!granted) break;
+    }
+    rebuildXp(s);
+  }
+
   function sanitize(s) {
     if (!s) return;
     if (!s.pmastery || typeof s.pmastery !== 'object') s.pmastery = {};
@@ -324,7 +415,7 @@ G.Mastery = (() => {
       if (G.DEX_BY && !G.DEX_BY[d]) { delete s.pmastery[d]; continue; }
       const rec = s.pmastery[d];
       if (!rec || typeof rec !== 'object') { delete s.pmastery[d]; continue; }
-      s.pmastery[d] = { kills: Math.max(0, rec.kills | 0), done: rec.done ? +rec.done : 0 };
+      s.pmastery[d] = packRec(rec);
     }
     const ok = Object.create(null);
     for (const t of types()) ok[t] = 1;
@@ -332,7 +423,7 @@ G.Mastery = (() => {
       if (!ok[t]) { delete s.pmasteryOver[t]; continue; }
       s.pmasteryOver[t] = Math.max(0, s.pmasteryOver[t] | 0);
     }
-    rebuildXp(s);
+    grantPending(s);
   }
 
   function mergeInto(r, older) {
@@ -340,20 +431,25 @@ G.Mastery = (() => {
     for (const d of Object.keys(older.pmastery || {})) {
       const a = r.pmastery[d] || { kills: 0, done: 0 };
       const b = older.pmastery[d] || { kills: 0, done: 0 };
-      r.pmastery[d] = { kills: Math.max(a.kills | 0, b.kills | 0), done: a.done || b.done || 0 };
+      const rec = { kills: Math.max(a.kills | 0, b.kills | 0), done: a.done || b.done || 0 };
+      const need = (a.medalNeed | 0) || (b.medalNeed | 0);
+      if (need) rec.medalNeed = need;
+      r.pmastery[d] = rec;
     }
     r.pmasteryOver = r.pmasteryOver || {};
     for (const t of Object.keys(older.pmasteryOver || {})) {
       r.pmasteryOver[t] = Math.max(r.pmasteryOver[t] | 0, older.pmasteryOver[t] | 0);
     }
-    rebuildXp(r);
+    grantPending(r);
   }
 
   return {
-    MAX, NEED, OVER, PERKS,
+    MAX, PERKS,
+    NEED: 1500,
     types, combatOn, of, level, xpOf, overOf, modsOf, perkAt, perkLabel, slotsOf,
     addBase, evoNeed, canOverflow, killsOf, roster, totalLevels, medalCount,
     applyRun, beginRun, onKill, endRun, moveCdMul, cdMulFor, CD_TIME_MIN, CD_MUL_MIN,
-    recompute, sanitize, mergeInto, rebuildXp
+    recompute, sanitize, mergeInto, rebuildXp,
+    killsForLevelUp, medalNeed, overProgress
   };
 })();

@@ -272,7 +272,7 @@ G.MenuUI = (() => {
       return `<p class="mastery-line">${G.Icons.html('medal3', 14)} Maestría obtenida</p>`;
     }
     const n = G.Mastery.killsOf(p.dex);
-    const need = G.Mastery.NEED;
+    const need = G.Mastery.medalNeed(p.dex);
     const pct = Math.min(100, Math.round(n / need * 100));
     return `<p class="mastery-line sub">Maestría ${n.toLocaleString('es')} / ${need.toLocaleString('es')}<span class="ms-mini"><i style="width:${pct}%"></i></span></p>`;
   }
@@ -285,7 +285,7 @@ G.MenuUI = (() => {
       const rec = G.Mastery.of(p.dex);
       if (rec.done) return num + ' · ' + G.T('Maestría obtenida');
       const n = G.Mastery.killsOf(p.dex);
-      const need = G.Mastery.NEED;
+      const need = G.Mastery.medalNeed(p.dex);
       const pct = Math.min(100, Math.round(n / need * 100));
       return num + ' · ' + G.T('Maestría') + ' ' + pct + '%';
     }

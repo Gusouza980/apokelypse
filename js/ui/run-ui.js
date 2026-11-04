@@ -890,7 +890,7 @@ G.RunUI = (() => {
       const n = G.Mastery.killsOf(G.DB.save.partner);
       cells.push(['Maestría ' + name, rec.done
         ? `<b>${G.Icons.html('medal3', 14)} obtenida</b>`
-        : `<b>${n.toLocaleString('es')} / ${G.Mastery.NEED.toLocaleString('es')}</b>`]);
+        : `<b>${n.toLocaleString('es')} / ${G.Mastery.medalNeed(G.DB.save.partner).toLocaleString('es')}</b>`]);
     }
     const BUFF = { atk: 'ATK', patk: 'AT', satk: 'AE', spd: 'VEL', def: 'DEF', regen: 'REG' };
     const buffs = Object.keys(BUFF).filter(k => pl.buffs[k] && pl.buffs[k].n > 0)
@@ -923,7 +923,7 @@ G.RunUI = (() => {
       ['Velocidad', `<b>${Math.round(st.spd)}</b>`]
     ];
     const spdB = a.spdMul * (1 + a.buffs.spd.n * a.buffs.spd.amount);
-    const allyEff = (G.Trainer.run && G.Trainer.run.allyEff) || 0.35;
+    const allyEff = (G.Trainer.run && G.Trainer.run.allyEff) || 0.50;
     const cdMul = G.Mastery && a.masteryOn ? G.Mastery.cdMulFor(a) : Math.max(0.25, a.cdMul || 1);
     const cells = [
       ['Nivel', `<b>${a.level}</b> <small class="stat-over">XP ${Math.round(a.xp)} / ${Math.round(a.xpNext)}</small>`],

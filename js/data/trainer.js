@@ -17,8 +17,11 @@ G.Trainer = (() => {
     { id: 'eye',    icon: 'shiny',  name: 'Ojo de águila',     unit: '+90 px de aviso shiny',                 max: 5, base: 1500, grow: 1.8 },
     { id: 'tmag',   icon: 'magnet', name: 'Imán de tickets',   unit: '+40% recogida de tickets',              max: 5, base: 1500, grow: 1.8 },
     { id: 'start',  icon: 'coin',   name: 'Arranque',          unit: '+40 Pokémonedas al empezar',            max: 5, base: 1500, grow: 1.85 },
-    { id: 'ally',   icon: 'bond',   name: 'Entrenamiento de ayudantes', unit: '+5% eficiencia de ayudantes (ataques y potenciadores)', max: 3, base: 1750, grow: 1.85 },
-    { id: 'legcap', icon: 'bond',   name: 'Cazador de grietas',         unit: '+5% captura de legendarios en grieta',                  max: 4, base: 2100, grow: 1.85 }
+    { id: 'ally',      icon: 'bond',   name: 'Entrenamiento de ayudantes', unit: '+10% eficiencia de ayudantes (ataques y potenciadores)', max: 5, base: 1750, grow: 1.85 },
+    { id: 'allycap',   icon: 'bond',   name: 'Suerte de captura',          unit: '+2% de captura de ayudante',                            max: 5, base: 1750, grow: 1.85 },
+    { id: 'allytier',  icon: 'shiny',  name: 'Ojo para ayudantes',         unit: '+3% hacia rareza mayor del ayudante',                   max: 5, base: 1900, grow: 1.85 },
+    { id: 'allytrait', icon: 'ticket', name: 'Vínculos finos',             unit: '+3% hacia rareza mayor del vínculo',                    max: 5, base: 1900, grow: 1.85 },
+    { id: 'legcap',    icon: 'bond',   name: 'Cazador de grietas',         unit: '+5% captura de legendarios en grieta',                  max: 4, base: 2100, grow: 1.85 }
   ];
   const BY = {};
   for (const u of LIST) BY[u.id] = u;
@@ -43,7 +46,10 @@ G.Trainer = (() => {
       shinyPad: L('eye') * 90,
       ticketMagnet: 1 + L('tmag') * 0.40,
       startCoins: L('start') * 40,
-      allyEff: 0.35 + L('ally') * 0.05,
+      allyEff: 0.50 + L('ally') * 0.10,
+      allyCapture: L('allycap') * 0.02,
+      allyTierShift: L('allytier'),
+      allyTraitShift: L('allytrait'),
       legCapture: L('legcap') * 0.05
     };
   }

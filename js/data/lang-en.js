@@ -222,6 +222,22 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Arranque': 'Head start', '+40 Pokémonedas al empezar': '+40 PokéCoins at the start',
   'Entrenamiento de ayudantes': 'Helper training',
   '+5% eficiencia de ayudantes (ataques y potenciadores)': '+5% helper efficiency (attacks and buffs)',
+  '+10% eficiencia de ayudantes (ataques y potenciadores)': '+10% helper efficiency (attacks and buffs)',
+  'Suerte de captura': 'Catch luck',
+  '+2% de captura de ayudante': '+2% helper catch chance',
+  'Ojo para ayudantes': 'Eye for helpers',
+  '+3% hacia rareza mayor del ayudante': '+3% toward higher helper rarity',
+  'Vínculos finos': 'Fine bonds',
+  '+3% hacia rareza mayor del vínculo': '+3% toward higher bond rarity',
+  'Ayudantes y maestría': 'Helpers and mastery',
+  'Tres mejoras de entrenador nuevas: Suerte de captura (+2 % de captura de ayudante por nivel), Ojo para ayudantes y Vínculos finos (más rareza alta).':
+    'Three new trainer upgrades: Catch luck (+2% helper catch chance per level), Eye for helpers and Fine bonds (higher rarity).',
+  'Los ayudantes rinden al 50 % de base (hasta 100 % con Entrenamiento de ayudantes al máximo).':
+    'Helpers work at 50% efficiency (up to 100% with Helper Training maxed).',
+  'La maestría por tipo pide 1.500, 3.000 o 4.500 derrotados por nivel (niveles 1–10, 11–20 y 21–30), en la medalla y en la barra extra.':
+    'Type mastery now needs 1,500, 3,000 or 4,500 KOs per level (levels 1–10, 11–20 and 21–30), for the medal and the extra bar.',
+  'Los vínculos de ayudante de vida, daño, recarga, coraza y tipo son más fuertes.':
+    'Helper bonds for HP, damage, cooldown, armor and type are stronger.',
   'Arranque: +{x} Pokémonedas': 'Head start: +{x} PokéCoins',
   'Elige una segunda carta': 'Pick a second card',
   '(compañero)': '(partner)',
@@ -1091,8 +1107,12 @@ if (G.I18n.lang === 'en') G.I18n.add({
     'You collect them per species and pick which ones you take (or None) on the partner card. You start with one slot; mastery of their primary type opens more at levels 10, 20 and 30 (up to 4). If you roll one you already have, the Pokémon still follows the usual flow and the Trait is not granted again. An empty slot fills itself with a new Trait.',
   'Cada tipo tiene 30 niveles de maestría. Derrota 5.000 enemigos con una forma inicial para ganar su medalla: +1 nivel a su tipo principal y +0,3 al secundario. Cada Pokémon sólo da una medalla. Los buffs (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar, recarga, experiencia y crítico) valen en la run según el tipo principal. En PvP no cuentan.':
     'Each type has 30 mastery levels. Defeat 5,000 enemies with a first form to earn its medal: +1 level to its primary type and +0.3 to the secondary. Each Pokémon only gives one medal. The buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level, cooldown, experience and crit) apply in a run according to the primary type. They do not apply in PvP.',
+  'Cada tipo tiene 30 niveles de maestría. Derrota 1.500, 3.000 o 4.500 enemigos (según el nivel 1–10, 11–20 o 21–30 del tipo principal) con una forma inicial para ganar su medalla: +1 nivel a su tipo principal y +0,3 al secundario. Cada Pokémon sólo da una medalla. Los buffs (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar, recarga, experiencia y crítico) valen en la run según el tipo principal. En PvP no cuentan.':
+    'Each type has 30 mastery levels. Defeat 1,500, 3,000 or 4,500 enemies (according to levels 1–10, 11–20 or 21–30 of the primary type) with a first form to earn its medal: +1 level to its primary type and +0.3 to the secondary. Each Pokémon only gives one medal. The buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level, cooldown, experience and crit) apply in a run according to the primary type. They do not apply in PvP.',
   'Si un tipo no puede llegar a 30 con medallas nuevas, las partidas siguientes con Pokémon que ya tienen la medalla llenan una barra extra: 10.000 derrotados = +1 nivel, sin segunda medalla. En la colección, la medalla marca a quien ya la obtuvo y puedes filtrar por maestría.':
     'If a type cannot reach 30 with new medals, later runs with Pokémon that already have the medal fill an extra bar: 10,000 KOs = +1 level, with no second medal. In the collection, the medal marks who already earned it and you can filter by mastery.',
+  'Si un tipo no puede llegar a 30 con medallas nuevas, las partidas siguientes con Pokémon que ya tienen la medalla llenan una barra extra con los mismos umbrales (1.500 / 3.000 / 4.500) por +1 nivel, sin segunda medalla. En la colección, la medalla marca a quien ya la obtuvo y puedes filtrar por maestría.':
+    'If a type cannot reach 30 with new medals, later runs with Pokémon that already have the medal fill an extra bar with the same thresholds (1,500 / 3,000 / 4,500) per +1 level, with no second medal. In the collection, the medal marks who already earned it and you can filter by mastery.',
   'Maestría por tipo: 30 niveles con buffs permanentes (daño de ese tipo, resistencia a sus debilidades, un poco de stats al base, menos nivel para evolucionar). Cada Pokémon inicial da una medalla al derrotar 5.000 enemigos. Los niveles 10, 20 y 30 abren un hueco más de Trait. Hay una pantalla nueva en el menú y filtros en la colección.':
     'Type mastery: 30 levels with permanent buffs (damage of that type, resistance to its weaknesses, a little extra to the base stats, lower evolution level). Each first-form Pokémon gives a medal after 5,000 KOs. Levels 10, 20 and 30 open an extra Trait slot. There is a new screen on the menu and filters in the collection.',
   'La medalla de maestría pide 5.000 derrotados (antes 1.500). La barra extra pasa a 10.000.':

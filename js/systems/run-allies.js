@@ -296,7 +296,7 @@ G.RunAllies = (() => {
       phase: 'throw',
       t: 0,
       dur: 0.4,
-      success: Math.random() < CAPTURE_CHANCE,
+      success: Math.random() < Math.min(0.95, CAPTURE_CHANCE + ((G.Trainer.run && G.Trainer.run.allyCapture) || 0)),
       failAt: cineFailShake(),
       shakeN: 0,
       shakeT: 0,
