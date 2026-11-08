@@ -192,6 +192,68 @@ G.FX = (() => {
   // La transparencia va a escalones (1 · ,66 · ,33) para que no parezca vectorial.
   const step = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
 
+  /** Mitad visual del chorro Lanzallamas (hitbox width ya incluye área/nivel). */
+  function flameVisHalf(hitWidth) {
+    const BASE_W = 22;
+    const BASE_HALF = 42;
+    const CAP_HALF = 96;
+    const thickMul = Math.max(0.35, (hitWidth || BASE_W) / BASE_W);
+    return Math.min(CAP_HALF, Math.max(PX * 4, BASE_HALF * Math.sqrt(thickMul)));
+  }
+
+  // Lanzallamas: no escala el bitmap; píxeles fijos, cono según len y grosor visual.
+  function drawFlameCone(ctx, b, P, now) {
+    const pad = b.startPad || 0;
+    const len = b.len;
+    if (len <= pad) return;
+    const halfMax = flameVisHalf(b.width);
+    const frame = (now * 12) | 0;
+    const stride = q() === 0 ? PX * 2 : PX;
+    const seed = b.seed | 0;
+
+    for (let x = pad; x <= len; x += stride) {
+      const t = (x - pad) / (len - pad);
+      let half;
+      if (t < 0.82) {
+        const u = t / 0.82;
+        half = halfMax * (0.22 + u * 0.78);
+      } else {
+        const u = (t - 0.82) / 0.18;
+        half = halfMax * (1 + u * (0.28 - 1));
+      }
+      const wave = Math.sin(x * 0.08 - frame * 2.1) * (PX + t * halfMax * 0.12);
+      const edgeJit = (G.U.hash((x / PX) | 0, frame, seed + 3) - 0.5) * (PX + t * 6);
+      const edge = Math.max(PX, half + edgeJit);
+      const y0 = snap(-edge - PX);
+      const y1 = snap(edge + PX);
+      for (let y = y0; y <= y1; y += stride) {
+        const d = Math.abs(y - snap(wave));
+        const core = d / Math.max(0.8, edge);
+        if (d > edge + PX) continue;
+        if (d > edge) {
+          ctx.fillStyle = P[0];
+          ctx.fillRect(snap(x), snap(y), stride, stride);
+          continue;
+        }
+        if (t > 0.78 && core > 0.65 && G.U.hash((x / PX) | 0, (y / PX) | 0, seed + 7) < 0.45) continue;
+        if (t < 0.55 && core < 0.38) ctx.fillStyle = P[4];
+        else if (core < 0.58 && t < 0.88) ctx.fillStyle = P[3];
+        else if (core < 0.84) ctx.fillStyle = P[2];
+        else ctx.fillStyle = P[1];
+        ctx.fillRect(snap(x), snap(y), stride, stride);
+      }
+    }
+
+    const tipX = snap(len - stride);
+    const tTip = 1;
+    const waveTip = Math.sin(tipX * 0.08 - frame * 2.1) * (PX + tTip * halfMax * 0.12);
+    let halfTip = halfMax * 0.28;
+    ctx.fillStyle = P[3];
+    ctx.fillRect(tipX + (frame % 2) * PX, snap(waveTip - halfTip * 0.5 + frame), PX, PX);
+    ctx.fillStyle = P[2];
+    ctx.fillRect(tipX + PX - (frame % 2) * PX, snap(waveTip + halfTip * 0.45 - frame), PX, PX);
+  }
+
   function drawBeam(ctx, b) {
     if (b.team && G.Settings.skillAlpha() <= 0) return;
     const k = b.sustain
@@ -232,10 +294,13 @@ G.FX = (() => {
       if (b.shape) {
         const sc = b.shapeScale || 1.5;
         if (b.shapeSingle) {
-          const cx = pad + Math.max(0, b.len - pad) * 0.38;
-          G.VFX.draw(ctx, b.shape, b.pal, cx, 0, {
-            angle: 0.0001, scale: sc, frame: (now * 12) | 0, alpha: fa(1, b.team)
-          });
+          if (b.shape === 'flamejet') drawFlameCone(ctx, b, P, now);
+          else {
+            const cx = pad + Math.max(0, b.len - pad) * 0.38;
+            G.VFX.draw(ctx, b.shape, b.pal, cx, 0, {
+              angle: 0.0001, scale: sc, frame: (now * 12) | 0, alpha: fa(1, b.team)
+            });
+          }
         } else {
           const gap = Math.max(14, 26 / (sc / 1.5));
           const off = pad + (now * 420) % gap;

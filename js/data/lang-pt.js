@@ -2536,6 +2536,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'As megapedras mostram o ícone oficial do item na Mochila, no loot da run e no resumo ao terminar.',
   'Al fundir megapiedras o equiparlas, el inventario ya no vuelve atrás al recargar o sincronizar.':
     'Ao fundir megapedras ou equipá-las, o inventário não volta atrás ao recarregar ou sincronizar.',
+  'Lanzallamas ya no se rompe en píxeles enormes al ganar área: el chorro se dibuja con píxeles fijos, más largo y más ancho, sin tapar la pantalla.':
+    'Flamethrower não se quebra mais em pixels enormes quando a área aumenta: o jato é desenhado com pixels fixos, mais longo e mais largo, sem cobrir a tela.',
   'Pokémon con megaevolución jugable en esta versión: Mega Charizard X, Mega Alakazam, Mega Slowbro, Mega Gengar, Mega Kangaskhan, Mega Aerodactyl, Mega Mewtwo Y, Mega Steelix, Mega Houndoom, Mega Tyranitar, Mega Gardevoir, Mega Sableye, Mega Mawile, Mega Medicham, Mega Manectric, Mega Sharpedo, Mega Camerupt, Mega Altaria, Mega Banette, Mega Absol, Mega Glalie, Mega Latias, Mega Latios, Mega Rayquaza, Mega Lopunny, Mega Lucario, Mega Gallade y Mega Diancie.':
     'Pokémon com mega evolução jogável nesta versão: Mega Charizard X, Mega Alakazam, Mega Slowbro, Mega Gengar, Mega Kangaskhan, Mega Aerodactyl, Mega Mewtwo Y, Mega Steelix, Mega Houndoom, Mega Tyranitar, Mega Gardevoir, Mega Sableye, Mega Mawile, Mega Medicham, Mega Manectric, Mega Sharpedo, Mega Camerupt, Mega Altaria, Mega Banette, Mega Absol, Mega Glalie, Mega Latias, Mega Latios, Mega Rayquaza, Mega Lopunny, Mega Lucario, Mega Gallade e Mega Diancie.',
   'Megapiedra': 'Megapedra',

@@ -30,7 +30,9 @@ G.CHANGELOG = [
      'New trainer upgrade: Gacha expert hand (+3% toward a better ball per level, max 5).']
   ], fix: [
     ['Al fundir megapiedras o equiparlas, el inventario ya no vuelve atrás al recargar o sincronizar.',
-     'Fusing or equipping mega stones no longer rolls back after reload or cloud sync.']
+     'Fusing or equipping mega stones no longer rolls back after reload or cloud sync.'],
+    ['Lanzallamas ya no se rompe en píxeles enormes al ganar área: el chorro se dibuja con píxeles fijos, más largo y más ancho, sin tapar la pantalla.',
+     'Flamethrower no longer shatters into huge pixels as its area grows: the jet is drawn at a fixed pixel size, longer and thicker, without covering the screen.']
   ] },
   { d: '2026-11-04', title: ['Ayudantes y maestría', 'Helpers and mastery'], new: [
     ['Tres mejoras de entrenador nuevas: Suerte de captura (+2 % de captura de ayudante por nivel), Ojo para ayudantes y Vínculos finos (más rareza alta).',
