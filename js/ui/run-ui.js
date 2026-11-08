@@ -593,6 +593,8 @@ G.RunUI = (() => {
         <div class="caught-row" id="over-caught"></div></div>` : ''}
       ${r.allyCaptures && r.allyCaptures.length ? `<div style="grid-column:1/-1" class="caught"><span>${G.Icons.html('ball', 12)} Ayudantes capturados</span>
         <div class="caught-row" id="over-allies"></div></div>` : ''}
+      ${r.loot && r.loot.length ? `<div style="grid-column:1/-1" class="caught"><span>${G.Icons.html('bag', 12)} ${G.T('Botín de la run')}</span>
+        <div class="loot-list" id="over-loot"></div></div>` : ''}
       ${winLine}
       ${r.record ? '<div style="grid-column:1/-1;text-align:center" class="gold">¡Nuevo récord de tiempo!</div>' : ''}
       ${askSupport(r) ? `<div class="support-ask" id="over-ask" style="grid-column:1/-1">
@@ -612,6 +614,7 @@ G.RunUI = (() => {
         row.appendChild(w);
       }
     }
+    if (r.loot && r.loot.length) fillLootList($('over-loot'), r.loot);
     if (r.allyCaptures && r.allyCaptures.length) {
       const row = $('over-allies');
       const pending = r.allyPending || [];
@@ -695,9 +698,32 @@ G.RunUI = (() => {
   // ---------------- pausa: ficha de movimientos y mejoras ----------------
 
   let pauseFocus = null;    // { type:'move', m } | { type:'stat', s, n }
-  let pauseTab = 'player';  // 'player' | 'ally'
+  let pauseTab = 'player';  // 'player' | 'ally' | 'loot'
   let pauseAllyIx = 0;
   let pauseTabsWired = false;
+
+  function megaTierBadge(tier) {
+    return `<span class="mega-tier-badge mega-tier-${tier}">${G.T(G.Mega.TIER_NAME[tier])}</span>`;
+  }
+
+  function fillLootList(host, items) {
+    if (!host) return;
+    host.innerHTML = '';
+    if (!items || !items.length) {
+      host.innerHTML = `<p class="sub center" style="margin:12px 0">${G.T('Aún no ha caído ninguna megapiedra.')}</p>`;
+      return;
+    }
+    for (const st of items) {
+      const row = document.createElement('div');
+      row.className = 'loot-row';
+      row.insertAdjacentHTML('afterbegin', G.Icons.html('megastone:' + st.dex, 36));
+      const name = G.Mega.formName(st.dex);
+      row.insertAdjacentHTML('beforeend',
+        `<div class="loot-row-txt"><b translate="no">${name}</b><small>${megaTierBadge(st.tier)}</small></div>
+         <b class="gold">×${st.n}</b>`);
+      host.appendChild(row);
+    }
+  }
 
   function pauseAllies() {
     return (G.RunAllies && G.RunAllies.allies) || [];
@@ -742,29 +768,30 @@ G.RunUI = (() => {
 
   function updatePauseTabsUI(coop) {
     const allies = pauseAllies();
-    const show = !coop && allies.length > 0;
+    const showAlly = !coop && allies.length > 0;
     const tabs = $('pause-tabs');
     const pick = $('pause-ally-pick');
-    if (tabs) tabs.classList.toggle('hidden', !show);
-    if (!show) {
-      pauseTab = 'player';
-      pauseAllyIx = 0;
-      if (pick) pick.classList.add('hidden');
-      return;
-    }
     const tp = $('pause-tab-player');
     const ta = $('pause-tab-ally');
+    const tl = $('pause-tab-loot');
+    if (tabs) tabs.classList.remove('hidden');
+    if (!showAlly && pauseTab === 'ally') pauseTab = 'player';
     if (tp) {
       tp.textContent = G.T('Tu Pokémon');
       tp.classList.toggle('on', pauseTab === 'player');
     }
     if (ta) {
       ta.textContent = G.T('Ayudantes');
+      ta.classList.toggle('hidden', !showAlly);
       ta.classList.toggle('on', pauseTab === 'ally');
     }
+    if (tl) {
+      tl.textContent = G.T('Botín');
+      tl.classList.toggle('on', pauseTab === 'loot');
+    }
     if (pick) {
-      pick.classList.toggle('hidden', pauseTab !== 'ally');
-      if (pauseTab === 'ally') paintAllyPick(allies);
+      pick.classList.toggle('hidden', pauseTab !== 'ally' || !showAlly);
+      if (pauseTab === 'ally' && showAlly) paintAllyPick(allies);
     }
     if (pauseAllyIx >= allies.length) pauseAllyIx = 0;
   }
@@ -774,6 +801,7 @@ G.RunUI = (() => {
     pauseTabsWired = true;
     const tp = $('pause-tab-player');
     const ta = $('pause-tab-ally');
+    const tl = $('pause-tab-loot');
     if (tp) tp.onclick = () => {
       if (pauseTab === 'player') return;
       pauseTab = 'player';
@@ -786,6 +814,13 @@ G.RunUI = (() => {
       pauseTab = 'ally';
       pauseAllyIx = 0;
       pauseFocus = defaultPauseFocus(pauseAllies()[0]);
+      G.Audio.sfx('select');
+      renderPause();
+    };
+    if (tl) tl.onclick = () => {
+      if (pauseTab === 'loot') return;
+      pauseTab = 'loot';
+      pauseFocus = null;
       G.Audio.sfx('select');
       renderPause();
     };
@@ -963,8 +998,22 @@ G.RunUI = (() => {
     const slotsEl = $('pause-slots');
     const sheetEl = $('pause-sheet');
     const hintEl = $('pause-loadout-hint');
+    const runEl = $('pause-run');
+    const bodyEl = document.querySelector('#scr-pause .pause-body');
     const coopOpen = !$('pause-coop').classList.contains('hidden');
     updatePauseTabsUI(coopOpen);
+    const lootMode = pauseTab === 'loot';
+    if (runEl) runEl.classList.toggle('hidden', lootMode);
+    if (bodyEl) bodyEl.classList.toggle('loot-only', lootMode);
+    if (sheetEl) sheetEl.classList.toggle('hidden', lootMode);
+    if (lootMode) {
+      if (hintEl) hintEl.textContent = G.T('Megapiedras caídas en esta run.');
+      if (slotsEl) {
+        slotsEl.className = 'pause-loot';
+        fillLootList(slotsEl, G.Mega && G.Mega.runLoot ? G.Mega.runLoot() : []);
+      }
+      return;
+    }
     if (!pl) {
       paintRun(null);
       slotsEl.innerHTML = '';

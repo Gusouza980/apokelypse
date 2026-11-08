@@ -17,7 +17,7 @@
 G.Game = (() => {
   let cv, ctx, dpr = 1, w = 0, h = 0;
   let state = 'ui';
-  let time = 0, last = 0, pendingLevels = 0;
+  let time = 0, last = 0, pendingLevels = 0, bondAcc = 0;
   let pl = null;
   let caught = [];          // shinies conseguidos en esta run
   let biome = -1, runSeed = 1;
@@ -98,6 +98,7 @@ G.Game = (() => {
     const mon = G.Mons ? G.Mons.monFor(save.partner) : G.DEX_BY[save.partner];
     const perks = G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
     G.Trainer.run = G.Trainer.snapshot(coop);
+    if (G.Mega && G.Mega.beginRun) G.Mega.beginRun();
     G.Tiers.begin(coop && coop.pvp ? -1 : (coop && coop.tier != null ? coop.tier : G.Tiers.picked),
                   coop && coop.heat,
                   coop && coop.pvp ? false : (coop ? !!coop.hyper : undefined),
@@ -129,6 +130,16 @@ G.Game = (() => {
     runReal = performance.now(); tampered = !!(G.Tiers.sprint && G.Tiers.sprint());
 
     pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));
+    bondAcc = 0;
+    pl.form = '';
+    pl._megaMul = 1;
+    pl.megaKills = 0;
+    pl.megaStone = null;
+    if (G.Mega && !coop) {
+      const root = G.Evo ? G.Evo.rootOf(pl.dex) : pl.dex;
+      const eq = G.Mega.equipped(root);
+      if (eq && G.Mega.speciesForRoot(root).includes(eq.dex)) pl.megaStone = { dex: eq.dex, tier: eq.tier };
+    }
     if (G.Mons) pl.setAbility(G.Mons.abilityOf(pl.dex).id);
     save.pused = save.pused || {};
     save.pused[pl.dex] = (+save.pused[pl.dex] || 0) + 1;
@@ -424,6 +435,11 @@ G.Game = (() => {
     G.Progress.event('runEnd', { time, level: pl.level, coins: pl.coins, types: pl.mon.types, group: coop });
     G.Progress.checkAch();
     if (G.Mastery) G.Mastery.endRun(pl);
+    if (G.Evo && pl.mon && pl.mon.leg) {
+      const root = G.Evo.rootOf(pl.dex);
+      const re = save.owned && save.owned[root];
+      if (root !== pl.dex && re && (re.from === 'rift' || re.from === 'hard')) G.DB.grant(pl.dex, 'evo');
+    }
     // A la nube al acabar la partida (como mucho cada 30 min); si la marca entra
     // en un top (hoy, semana o mes), enseguida (abajo, tras subirla al ranking).
     G.DB.commit('run');
@@ -445,6 +461,7 @@ G.Game = (() => {
       moves: pl.moves, caught,
       allyCaptures: G.RunAllies ? G.RunAllies.caughtSummary() : [],
       allyPending: G.RunAllies ? G.RunAllies.pendingCaptures() : [],
+      loot: G.Mega && G.Mega.runLoot ? G.Mega.runLoot() : [],
       breakdown: Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') +
                  (mul > 1 ? ` · ×${mul.toFixed(2)} Fortuna` : '')
     }, () => { pl = null; G.Flow.afterRun(); });
@@ -662,6 +679,10 @@ G.Game = (() => {
       if (['space', 'enter', 'escape'].some(k => G.Input.tap(k))) G.RegionBoss.skip();
       return;
     }
+    if (G.MegaCine && G.MegaCine.cinematic && state === 'playing') {
+      if (['space', 'enter', 'escape'].some(k => G.Input.tap(k)) || G.Input.mouse().down) G.MegaCine.skip();
+      return;
+    }
     if (state === 'levelup' || (state === 'evolve' && G.UI.isOpen('scr-levelup'))) {
       if (G.Input.tap('escape')) { G.RunUI.cancelReplace(); return; }
       for (let i = 0; i < 8; i++) {
@@ -740,6 +761,7 @@ G.Game = (() => {
       G.UI.toast(next === 'manual' ? 'Mira: manual' : 'Mira: automática', 1600);
     }
     if (G.Input.tap('keyt')) toggleDashLock();
+    if (G.Input.tap('keym') && G.Mega && G.Mega.debugArm) G.Mega.debugArm();
   }
 
   function toggleDashLock() {
@@ -864,6 +886,14 @@ G.Game = (() => {
       G.Audio.music(G.RegionBoss.music);
       return;
     }
+    if (G.MegaCine && G.MegaCine.cinematic) {
+      G.MegaCine.tick(dt);
+      if (coop) for (const p of G.Coop.puppets()) p.netUpdate(dt);
+      G.World.update(dt, G.Camera);
+      G.FX.update(dt);
+      G.Camera.follow(pl.x, pl.y, dt);
+      return;
+    }
     // Tras caer, deja que se vea la animación de Faint antes del resumen.
     // (En la arena de la grieta no: allí caer sólo te echa de vuelta.)
     if (pl.dead && !coop && !G.Rift.inArena) {
@@ -879,6 +909,14 @@ G.Game = (() => {
     }
     const tdt = dt * (G.Tiers.timeMul ? G.Tiers.timeMul() : 1);
     time += tdt;
+    if (G.Mega && pl && !pl.dead && !(G.Coop && G.Coop.pvp)) {
+      const root = G.Evo ? G.Evo.rootOf(pl.dex) : pl.dex;
+      G.Mega.addBond(root, tdt);
+      bondAcc += tdt;
+      if (bondAcc >= 60) { bondAcc = 0; G.DB.commit(); }
+      if (pl.form === 'mega' && pl.refreshMega) pl.refreshMega();
+      G.Mega.tryStart(pl);
+    }
 
     const b = Math.floor(time / 240);
     if (b !== biome && !G.Rift.inArena && !G.Rift.exclusive && !G.Judgment.active && !(G.RegionBoss && G.RegionBoss.active)) {
@@ -1024,6 +1062,7 @@ G.Game = (() => {
     G.Projectiles.draw(ctx);
     G.Combat.drawAirFields(ctx);
     G.FX.draw(ctx);
+    if (G.MegaCine) G.MegaCine.draw(ctx);
     G.Judgment.drawAir(ctx);
     if (G.RegionBoss) G.RegionBoss.drawAir(ctx);
     ctx.restore();
@@ -1040,10 +1079,11 @@ G.Game = (() => {
       ctx.fillRect(0, 0, w, h);
     }
     cv.classList.toggle('aim-manual', state === 'playing' && G.Settings.get('aim') === 'manual' && !(G.Touch && G.Touch.active));
-    if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
+    if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic) && !(G.MegaCine && G.MegaCine.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
     G.Judgment.drawOverlay(ctx, w, h);
     if (G.RegionBoss) G.RegionBoss.drawOverlay(ctx, w, h);
     if (G.Evolve) G.Evolve.drawOverlay(ctx, w, h);
+    if (G.MegaCine) G.MegaCine.drawOverlay(ctx, w, h);
     if (G.RunAllies && state !== 'ui') {
       ctx.save();
       ctx.scale(G.Camera.scale, G.Camera.scale);

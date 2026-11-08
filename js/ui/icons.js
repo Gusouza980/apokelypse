@@ -15,6 +15,11 @@ G.Icons = (() => {
   const MEDAL = ['.kkk....kkk.', '.krk....kqk.', '..krk..kqk..', '...krkkqk...', '....kkkk....', '...kmmmmk...',
                  '..kmwmmmnk..', '.kmwmsmmmnk.', '.kmmsssmmnk.', '.kmmmsmmmnk.', '..kmmmmmnk..', '...kkkkkk...'];
 
+  const HEART_SHAPE = [
+    '............', '.kkk....kkk.', 'kwwrk..krrrk', 'kwrrrkkrrrsk', 'krrrrrrrrrsk', 'krrrrrrrrrsk',
+    '.krrrrrrrsk.', '..krrrrrsk..', '...krrrsk...', '....krsk....', '.....kk.....', '............'];
+  const HEART_SHAPE_EMPTY = HEART_SHAPE.map(row => row.replace(/[rs]/g, 'w'));
+
   const UI = {
     tm: { pal: { b: '#7f93ff', d: '#4a5bc4', w: '#e6ecff' }, rows: [
       '....kkkk....', '..kkbbbbkk..', '.kbbwwbbbbk.', '.kbwwbbbbbk.', 'kbbwbkkbbbbk', 'kbbbk..kbbbk',
@@ -54,9 +59,9 @@ G.Icons = (() => {
     ban: { pal: { r: '#ff5f6d' }, rows: [
       '...kkkkkk...', '..krrrrrrk..', '.krrkkkkrrk.', 'krrk..krrrrk', 'krk..krrkkrk', 'krk.krrk.krk',
       'krkkrrk..krk', 'krrrrk..krrk', '.krrkkkkrrk.', '..krrrrrrk..', '...kkkkkk...', '............'] },
-    heart: { pal: { r: '#ff5f6d', s: '#c23a4b', w: '#ffd3d8' }, rows: [
-      '............', '.kkk....kkk.', 'kwwrk..krrrk', 'kwrrrkkrrrsk', 'krrrrrrrrrsk', 'krrrrrrrrrsk',
-      '.krrrrrrrsk.', '..krrrrrsk..', '...krrrsk...', '....krsk....', '.....kk.....', '............'] },
+    heart: { pal: { r: '#ff5f6d', s: '#c23a4b', w: '#ffd3d8' }, rows: HEART_SHAPE },
+    // Vínculo (mega): só contorno + interior preto; o `heart` por cima recorta pela %.
+    heartEmpty: { pal: { r: '#ff5f6d', s: '#c23a4b', w: '#0a0a12' }, rows: HEART_SHAPE_EMPTY },
     fist: { pal: { r: '#ff5f6d', s: '#c23a4b', w: '#ffd3d8', c: '#e8e8f0' }, rows: [
       '............', '..kkkkkk....', '.krrrrrrk...', 'krwwrrrrrkk.', 'krwrrrrrrrrk', 'krrrrrrrkrsk',
       'krrrrrrrkrsk', '.krrrrrrskk.', '..kssssssk..', '..kcccccck..', '..kkkkkkkk..', '............'] },
@@ -439,8 +444,26 @@ G.Icons = (() => {
 
   /** <img> pixelado para el DOM. */
   function html(name, size = 20, cls = '') {
+    if (name.startsWith('item:') && G.ItemSprites) {
+      return G.ItemSprites.html(name.slice(5), size, cls);
+    }
+    if (name.startsWith('megastone:') && G.ItemSprites) {
+      return G.ItemSprites.megaHtml(+name.slice(10), size, cls);
+    }
     const cv = canvas(name), w = snap(name, size), h = w * cv.height / cv.width;
     return `<img class="pix ${cls}" src="${url(name)}" width="${w}" height="${h}" alt="" draggable="false">`;
+  }
+
+  /** Coração de vínculo (0–100 %): vazio = interior preto; fill sobe de baixo. */
+  function heartBond(pct01, size = 14) {
+    const p = Math.max(0, Math.min(1, +pct01 || 0));
+    const pct = Math.floor(p * 100);
+    const tip = (G && G.I18n) ? G.I18n.f('Vínculo · {x}', pct + '%') : '';
+    const empty = html('heartEmpty', size, 'dex-bond-heart-bg');
+    if (p <= 0) return `<span class="dex-bond-heart" title="${tip}">${empty}</span>`;
+    const clipTop = (100 - pct).toFixed(2);
+    const full = html('heart', size, 'dex-bond-heart-img');
+    return `<span class="dex-bond-heart" title="${tip}">${empty}<span class="dex-bond-heart-fill" style="clip-path:inset(${clipTop}% 0 0 0)">${full}</span></span>`;
   }
 
   function draw(ctx, name, x, y, size) {
@@ -488,5 +511,5 @@ G.Icons = (() => {
     r.setProperty('--ico-cursor', `url("${url('cursor')}")`);
   }
 
-  return { canvas, url, html, draw, twinkle, rarity, RARITY_BALL, installCss, UI, TYPE_GLYPH };
+  return { canvas, url, html, draw, twinkle, rarity, heartBond, RARITY_BALL, installCss, UI, TYPE_GLYPH };
 })();

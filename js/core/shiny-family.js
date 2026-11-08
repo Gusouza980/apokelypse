@@ -13,11 +13,19 @@ G.ShinyFamily = (() => {
     return !!(G.Sprites && G.Sprites.hasShiny(dex));
   }
 
-  /** Legendários só podem ter shiny de grieta ou difícil. */
-  function canHoldShiny(dex, from) {
+  /** Legendários: grieta/difícil, ou forma evoluída na run com raíz legítima (ver db.js). */
+  function canHoldShiny(dex, from, save) {
     const p = G.DEX_BY && G.DEX_BY[dex];
     if (!p || !p.leg) return true;
-    return from === 'rift' || from === 'hard';
+    if (from === 'rift' || from === 'hard') return true;
+    if (from === 'evo' && save && save.owned && G.Evo) {
+      const root = G.Evo.rootOf(+dex);
+      if (root !== +dex) {
+        const re = save.owned[root];
+        if (re && (re.from === 'rift' || re.from === 'hard')) return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -31,7 +39,7 @@ G.ShinyFamily = (() => {
     let anyNew = false;
     for (const d of family(anchorDex)) {
       if (!hasShinySprite(d)) continue;
-      if (!canHoldShiny(d, from)) continue;
+      if (!canHoldShiny(d, from, save)) continue;
       const key = String(d);
       if (save.shiny[key]) continue;
       save.shiny[key] = { at: ts, from };

@@ -13,6 +13,10 @@ G.Player = class Player {
     this.mon = mon;
     this.dex = mon.dex;
     this.shinyWanted = !!shiny;
+    this.form = '';
+    this._megaMul = 1;
+    this.megaKills = 0;
+    this.megaStone = null;
     this.shiny = shiny && G.Sprites.hasShiny(mon.dex);
     this.anim = new G.Sprites.Animator(mon.dex, 1, this.shiny);
     this.x = 0; this.y = 0;
@@ -150,12 +154,13 @@ G.Player = class Player {
   // ---------------- stats efectivos ----------------
   static get MONO_K() { return 1.2; }
   monoType(type) { return this.mon.types.length === 1 && type === this.mon.types[0]; }
-  get atk() { return this.baseAtk * this.atkMul * (1 + this.buffs.atk.n * this.buffs.atk.amount); }
+  get atk() { return this.baseAtk * this.atkMul * (1 + this.buffs.atk.n * this.buffs.atk.amount) * (this._megaMul || 1); }
   /** Ataque efectivo de un movimiento: lado físico/especial × STAB monotipo. */
   atkFor(m) {
     const cat = m && m.cat;
     const b = cat === 'physical' ? this.buffs.patk : cat === 'special' ? this.buffs.satk : null;
-    const fitMon = { pa: this.basePa, sa: this.baseSa, atk: this.baseAtk };
+    const k = this._megaMul || 1;
+    const fitMon = { pa: this.basePa * k, sa: this.baseSa * k, atk: this.baseAtk * k };
     let v = this.atk * G.Stats.fit(fitMon, cat) * (b ? 1 + b.n * b.amount : 1) * (m && this.monoType(m.type) ? Player.MONO_K : 1);
     if (this.metro) v *= (1 + this.metro);
     if (this.hasItem && this.hasItem('weatherrock') && G.Weather && G.Weather.current) v *= 1.2;
@@ -165,7 +170,7 @@ G.Player = class Player {
   }
   get spd() {
     const ab = this.abil || {}, stuck = this.slowT > 0 && !ab.steady;
-    const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (stuck ? 0.5 : 1) * (ab.speed ? ab.speed(this) : 1);
+    const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (stuck ? 0.5 : 1) * (ab.speed ? ab.speed(this) : 1) * (this._megaMul || 1);
     const w = G.Weather.speedFor(this.mon.types);
     const slow = this.inLiquid && !ab.steady ? G.World.liquidEffect(this.mon.types, this.x, this.y).slow || 1 : 1;
     let out = s * slow * w;
@@ -337,7 +342,10 @@ G.Player = class Player {
       if (ab.inMul) amount *= ab.inMul(this, type, cls);
     }
     if (!pure && G.Events && G.Events.hurtMul && G.Events.hurtMul !== 1) amount *= G.Events.hurtMul;
-    if (!pure) amount *= G.Stats.taken({ df: this.df, sd: this.sd }, cat);
+    if (!pure) {
+      const k = this._megaMul || 1;
+      amount *= G.Stats.taken({ df: this.df * k, sd: this.sd * k }, cat);
+    }
     let eff = null;
     if (type) {
       const k = G.Types.mult(type, this.mon.types);
@@ -398,10 +406,36 @@ G.Player = class Player {
 
   addMaxHp(amount) { this.maxHp += amount; this.hp += amount; }
 
+  refreshMega() {
+    const old = this._megaMul || 1;
+    let mul = 1;
+    if (this.form === 'mega' && this.megaStone && G.Mega) {
+      const root = G.Evo ? G.Evo.rootOf(this.dex) : this.dex;
+      mul = 1 + G.Mega.bonus(G.Mega.bond01(root), this.megaStone.tier);
+    }
+    if (mul !== old) {
+      const ratio = mul / old;
+      this.maxHp = Math.max(1, this.maxHp * ratio);
+      this.hp = Math.max(1, this.hp * ratio);
+    }
+    this._megaMul = mul;
+    if (this.form === 'mega') {
+      this.r = G.Sprites.bodyRadius(this.dex, 1, 'mega');
+      this.bodyH = G.Sprites.bodyHeight(this.dex, 1, 'mega');
+    }
+  }
+
   /** Cambia de forma en la run (stats de la nueva, rácio de vida, sprite). */
   evolveTo(dex) {
     const next = G.DEX_BY[dex];
     if (!next || next.dex === this.dex) return;
+    const oldMul = this._megaMul || 1;
+    if (oldMul !== 1) {
+      this.maxHp = Math.max(1, this.maxHp / oldMul);
+      this.hp = Math.max(1, this.hp / oldMul);
+    }
+    this.form = '';
+    this._megaMul = 1;
     const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
     const oldBase = G.U.playStats(this.mon, this.shinyWanted, null, this.masteryOn).hp;
     const natMon = G.Mons && G.Mons.applyNature ? G.Mons.applyNature(next, G.Mons.natureOf(next.dex).id) : next;
@@ -641,6 +675,7 @@ G.Player = class Player {
   }
 
   draw(ctx) {
+    if (G.MegaCine && G.MegaCine.hidePlayer) return;
     // Halo del tipo del movimiento activo, en el suelo.
     const m = this.activeMove();
     if (m && !this.dead) {
@@ -651,7 +686,7 @@ G.Player = class Player {
       ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * 1.5, this.r * 0.6, 0, 0, 6.2832); ctx.stroke();
       ctx.restore();
     }
-    G.Sprites.drawShadow(ctx, this.dex, this.x, this.y);
+    G.Sprites.drawShadow(ctx, this.dex, this.x, this.y, 1, this.form);
     // Poder de altar: aro de su color latiendo bajo los pies.
     if (this.power && !this.dead) {
       ctx.save();

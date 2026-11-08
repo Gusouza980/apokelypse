@@ -1,6 +1,7 @@
 /* ============ sprites.js — sprites estilo Mundo Misterioso (locales) ============
  * Hojas de SpriteCollab en assets/pokemon/{dex}/{Anim}.png, geometría en
  * G.SPRITE_META (js/data/sprites-meta.js, generado por tools/fetch_sprites.py).
+ * Forma mega: assets/pokemon/{dex}/mega/ y G.MEGA_SPRITE (tools/fetch_mega_sprites.py).
  *
  *   columnas = fotogramas · filas = 8 direcciones
  *   0 Down · 1 DownRight · 2 Right · 3 UpRight · 4 Up · 5 UpLeft · 6 Left · 7 DownLeft
@@ -12,9 +13,13 @@
 G.Sprites = (() => {
   /** Unidades de mundo por píxel de arte. Tiles y sprites comparten escala. */
   const PX = 2;
-  const sheets = new Map();          // "dex/Anim[/s]" -> {img, ready, failed}
+  const sheets = new Map();          // "dex[/mega]/Anim[/s]" -> {img, ready, failed}
 
   function meta(dex) { return G.SPRITE_META[dex] || null; }
+  function metaForm(dex, form) {
+    if (form === 'mega' && G.MEGA_SPRITE && G.MEGA_SPRITE[dex]) return G.MEGA_SPRITE[dex];
+    return G.SPRITE_META[dex] || null;
+  }
 
   /** ¿Flota en su sprite? (tools/hover_flags.py) Pasa por encima de rocas y agua. */
   function hovers(dex) { const m = meta(dex); return !!(m && m.hv); }
@@ -40,16 +45,16 @@ G.Sprites = (() => {
     return c;
   }
 
-  /** ¿Tiene versión shiny? (assets/pokemon/{dex}/s/) */
-  function hasShiny(dex) { const m = meta(dex); return !!(m && m.sh); }
+  /** ¿Tiene versión shiny? (assets/pokemon/{dex}/s/ o …/mega/s/) */
+  function hasShiny(dex, form) { const m = metaForm(dex, form); return !!(m && m.sh); }
 
   /** Animaciones disponibles para esa variante. */
   function has(m, anim, shiny) {
     return !!m.a[anim] && !(shiny && m.sm && m.sm.includes(anim));
   }
 
-  function animName(dex, anim, shiny = false) {
-    const m = meta(dex);
+  function animName(dex, anim, shiny = false, form) {
+    const m = metaForm(dex, form);
     if (!m) return null;
     shiny = shiny && !!m.sh;
     if (has(m, anim, shiny)) return anim;
@@ -57,10 +62,10 @@ G.Sprites = (() => {
   }
 
   /** Geometría de una animación (la shiny sólo difiere en casos raros). */
-  function animMeta(dex, anim, shiny = false) {
-    const m = meta(dex);
+  function animMeta(dex, anim, shiny = false, form) {
+    const m = metaForm(dex, form);
     if (!m) return null;
-    const name = animName(dex, anim, shiny);
+    const name = animName(dex, anim, shiny, form);
     if (shiny && m.sh && m.sa && m.sa[name]) return m.sa[name];
     return m.a[name] || null;
   }
@@ -107,12 +112,13 @@ G.Sprites = (() => {
     while (sheets.size > HARD_SHEETS && dropOldest()) { /* teto duro */ }
   }
 
-  function sheet(dex, anim, shiny = false) {
-    const m = meta(dex);
+  function sheet(dex, anim, shiny = false, form) {
+    const m = metaForm(dex, form);
     shiny = shiny && !!(m && m.sh);
-    const name = animName(dex, anim, shiny);
+    const name = animName(dex, anim, shiny, form);
     if (!name) return null;
-    const k = dex + '/' + name + (shiny ? '/s' : '');
+    const mega = form === 'mega' ? 'mega/' : '';
+    const k = dex + '/' + mega + name + (shiny ? '/s' : '');
     let s = sheets.get(k);
     const now = Date.now();
     if (sheets.size > HARD_SHEETS) evict(now);
@@ -125,7 +131,7 @@ G.Sprites = (() => {
     if (sheets.size >= MAX_SHEETS) evict(now);
     while (sheets.size >= HARD_SHEETS && dropOldest()) { /* abre hueco */ }
     s = { ready: false, failed: false, img: new Image(), tries: 0, retryAt: 0, at: now,
-          src: `assets/pokemon/${dex}/${shiny ? 's/' : ''}${name}.png` };
+          src: `assets/pokemon/${dex}/${mega}${shiny ? 's/' : ''}${name}.png` };
     s.img.onload = () => { s.ready = true; };
     s.img.onerror = () => { s.failed = true; s.retryAt = performance.now() + 1000 * Math.min(8, 2 ** s.tries++); };
     s.img.src = s.src;
@@ -136,17 +142,17 @@ G.Sprites = (() => {
   const ANIMS = ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'];
 
   /** Precarga animaciones de esos Pokémon. En mareas sólo Idle/Walk, a trozos. */
-  function preload(dexes, timeout = 8000, shiny = false, anims = ANIMS) {
+  function preload(dexes, timeout = 8000, shiny = false, anims = ANIMS, form) {
     const list = anims && anims.length ? anims : ANIMS;
     const jobs = [];
-    for (const d of dexes) for (const a of list) jobs.push([d, a, shiny]);
+    for (const d of dexes) for (const a of list) jobs.push([d, a, shiny, form]);
     const hs = [];
     let i = 0;
     const CHUNK = 10;
     function pump() {
       const end = Math.min(i + CHUNK, jobs.length);
       for (; i < end; i++) {
-        const s = sheet(jobs[i][0], jobs[i][1], jobs[i][2]);
+        const s = sheet(jobs[i][0], jobs[i][1], jobs[i][2], jobs[i][3]);
         if (s) hs.push(s);
       }
       if (i < jobs.length) requestAnimationFrame(pump);
@@ -167,21 +173,21 @@ G.Sprites = (() => {
   }
 
   /** Radio de colisión aproximado a partir del tamaño del sprite. */
-  function bodyRadius(dex, scale = 1) {
-    const m = animMeta(dex, 'Idle');
+  function bodyRadius(dex, scale = 1, form) {
+    const m = animMeta(dex, 'Idle', false, form);
     const w = m ? m.w : 32;
     return G.U.clamp(w * 0.22, 5, 26) * PX * scale;
   }
 
   /** Alto visual aproximado (para barras de vida y números de daño). */
-  function bodyHeight(dex, scale = 1) {
-    const m = animMeta(dex, 'Idle');
+  function bodyHeight(dex, scale = 1, form) {
+    const m = animMeta(dex, 'Idle', false, form);
     return (m ? m.ay : 24) * PX * scale;
   }
 
   /** Sombra elíptica bajo los pies, tamaño según el ShadowSize de PMD. */
-  function drawShadow(ctx, dex, x, y, scale = 1) {
-    const m = meta(dex);
+  function drawShadow(ctx, dex, x, y, scale = 1, form) {
+    const m = metaForm(dex, form);
     const s = m ? m.s : 1;
     const rx = [5, 8, 12][G.U.clamp(s, 0, 2)] * PX * scale;
     ctx.fillStyle = 'rgba(0,0,0,.34)';
@@ -199,9 +205,10 @@ G.Sprites = (() => {
    *                     a la de fondo hasta que termina
    */
   class Animator {
-    constructor(dex, scale = 1, shiny = false) {
+    constructor(dex, scale = 1, shiny = false, form) {
       this.dex = dex;
-      this.shiny = shiny && hasShiny(dex);
+      this.form = form === 'mega' ? 'mega' : '';
+      this.shiny = shiny && hasShiny(dex, this.form);
       this.scale = scale;
       this.base = 'Idle';
       this.cur = 'Idle';
@@ -234,7 +241,7 @@ G.Sprites = (() => {
 
     /** Progreso 0..1 de la animación actual. */
     progress() {
-      const m = animMeta(this.dex, this.cur, this.shiny);
+      const m = animMeta(this.dex, this.cur, this.shiny, this.form);
       if (!m) return 1;
       let total = 0, before = 0;
       for (let i = 0; i < m.n; i++) { if (i < this.frame) before += m.d[i]; total += m.d[i]; }
@@ -242,13 +249,13 @@ G.Sprites = (() => {
     }
 
     _start(anim, once) {
-      this.cur = animName(this.dex, anim, this.shiny) || 'Idle';
+      this.cur = animName(this.dex, anim, this.shiny, this.form) || 'Idle';
       this.frame = 0; this.t = 0;
       this.once = once; this.done = false;
     }
 
     update(dt) {
-      const m = animMeta(this.dex, this.cur, this.shiny);
+      const m = animMeta(this.dex, this.cur, this.shiny, this.form);
       if (!m || this.done) return;
       this.t += dt * 60 * this.speed;
       while (this.t >= m.d[this.frame]) {
@@ -269,15 +276,21 @@ G.Sprites = (() => {
 
     /** Dibuja con los pies en (x, y). opts: { flash, alpha } */
     draw(ctx, x, y, opts = {}) {
-      let m = animMeta(this.dex, this.cur, this.shiny);
-      let s = sheet(this.dex, this.cur, this.shiny);
+      let shiny = this.shiny;
+      let m = animMeta(this.dex, this.cur, shiny, this.form);
+      let s = sheet(this.dex, this.cur, shiny, this.form);
+      if (this.form === 'mega' && shiny && s && s.failed) {
+        shiny = false;
+        m = animMeta(this.dex, this.cur, false, this.form);
+        s = sheet(this.dex, this.cur, false, this.form);
+      }
       const k = PX * this.scale;
       if (s && !s.ready) {
         // Mientras carga esta animación, enseña Idle si ya está.
-        const idle = sheet(this.dex, 'Idle', this.shiny);
-        if (idle && idle.ready) { s = idle; m = animMeta(this.dex, 'Idle', this.shiny); }
+        const idle = sheet(this.dex, 'Idle', shiny, this.form);
+        if (idle && idle.ready) { s = idle; m = animMeta(this.dex, 'Idle', shiny, this.form); }
       }
-      const frame = s === sheet(this.dex, this.cur, this.shiny) ? this.frame : 0;
+      const frame = s === sheet(this.dex, this.cur, shiny, this.form) ? this.frame : 0;
       if (!m || !s || !s.ready) {
         // Respaldo: bolita, por si falta el fichero.
         ctx.fillStyle = opts.color || '#6b7a94';
@@ -303,6 +316,6 @@ G.Sprites = (() => {
     }
   }
 
-  return { PX, meta, hasShiny, hovers, white, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,
+  return { PX, meta, metaForm, hasShiny, hovers, white, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,
            drawShadow, Animator, ANIMS, get sheetCount() { return sheets.size; } };
 })();

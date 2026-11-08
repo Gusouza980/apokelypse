@@ -30,6 +30,7 @@ G.MenuUI = (() => {
       else if (go === 'research') G.ResearchUI.open();
       else if (go === 'gacha') G.GachaUI.open();
       else if (go === 'shop') G.ShopUI.open();
+      else if (go === 'bag') G.ShopUI.openBag();
       else if (go === 'goals') G.GoalsUI.open();
       else if (go === 'friends') G.FriendsUI.open();
       else if (go === 'rank') G.RankingUI.open();
@@ -310,8 +311,13 @@ G.MenuUI = (() => {
     else if (sh) badges.push(G.Icons.html('shiny', 12));
     if (G.DB.isFav(p.dex)) badges.push(G.Icons.html('star', 10));
     if (own && G.Mastery && G.Mastery.of(p.dex).done) badges.push(G.Icons.html('medal3', 14));
+    let bondIco = '';
+    if (own && G.Mega && G.Evo) {
+      const root = G.Evo.rootOf(p.dex);
+      if (G.Mega.speciesForRoot(root).length) bondIco = G.Icons.heartBond(G.Mega.bond01(root), 14);
+    }
     cell.insertAdjacentHTML('beforeend', `<div class="dex-row-txt"><b>${own ? p.name : '???'}</b><small>${dexRowSub(p, own, s)}</small></div>
-      <div class="dex-row-badges">${badges.join('')}${G.UI.stars(G.Evo ? G.Evo.gachaRarity(p) : p.rarity, 9)}</div>`);
+      <div class="dex-row-badges">${badges.join('')}${bondIco}${G.UI.stars(G.Evo ? G.Evo.gachaRarity(p) : p.rarity, 9)}</div>`);
     cell.onclick = () => {
       dexSel = p.dex;
       $('dex-grid').querySelectorAll('.dex-row').forEach(c => c.classList.remove('on'));
@@ -323,6 +329,54 @@ G.MenuUI = (() => {
 
   let viewShiny = false;
   let dexStatCmp = false;
+
+  function megaTierBadge(tier) {
+    return `<span class="mega-tier-badge mega-tier-${tier}">${G.T(G.Mega.TIER_NAME[tier])}</span>`;
+  }
+
+  function megaPanel(dex) {
+    if (!G.Mega || !G.Evo) return '';
+    const root = G.Evo.rootOf(dex);
+    const megas = G.Mega.speciesForRoot(root);
+    if (!megas.length) return '';
+    const pct = Math.floor(G.Mega.bond01(root) * 100);
+    const b01 = G.Mega.bond01(root);
+    const seg = G.U.mmss(G.Mega.bondOf(root));
+    const cap = G.U.mmss(G.Mega.BOND_FULL);
+    const eq = G.Mega.equipped(root);
+    const bondOk = b01 >= 0.5;
+    let body = `<p class="sub mx-desc">${G.T('En la ficha equipas la megapiedra de la línea. En partida hace falta Mega Bracelete, ≥50% de vínculo y 100 derrotas en la forma final.')}</p>
+      <div class="mx-row"><span>${G.T('Vínculo')}</span><b>${pct}%</b><small>${seg} / ${cap}</small></div>`;
+    if (!bondOk) {
+      body += `<p class="mega-warn">${G.T('Vínculo insuficiente: necesitas al menos 50% para megaevolucionar en partida.')}</p>`;
+    }
+    if (eq) {
+      const bonusNow = Math.round(G.Mega.bonus(b01, eq.tier) * 100);
+      const bonusCap = Math.round(G.Mega.TIER_MAX[eq.tier] * 100);
+      body += `<div class="mx-row mx-row-stone"><span>${G.T('Megapiedra')}</span>${G.Icons.html('megastone:' + eq.dex, 28)}
+        <b translate="no">${G.Mega.formName(eq.dex)}</b>${megaTierBadge(eq.tier)}
+        <button type="button" class="btn small" data-mega-uneq="${root}">${G.T('Desequipar')}</button></div>`;
+      if (bondOk) {
+        body += `<p class="sub mx-desc">${G.I18n.f('Bonificación actual: +{x}% a los stats', bonusNow)} · ${G.I18n.f('A vínculo 100%: hasta +{x}%', bonusCap)}</p>`;
+      }
+    } else {
+      const opts = [];
+      for (const d of megas) {
+        for (const t of G.Mega.TIERS) {
+          const n = G.Mega.count(d, t);
+          if (n > 0) opts.push(`<option value="${d}:${t}">${G.Mega.formName(d)} · ${G.T(G.Mega.TIER_NAME[t])} ×${n}</option>`);
+        }
+      }
+      if (opts.length) {
+        body += `<div class="mx-row mega-eq-pick"><span>${G.T('Megapiedra')}</span>
+          <select id="dex-mega-sel">${opts.join('')}</select>
+          <button type="button" class="btn small gold" data-mega-eq="${root}">${G.T('Equipar')}</button></div>`;
+      } else {
+        body += `<p class="sub mx-desc">${G.T('No tienes megapiedras de esta línea en la Mochila.')}</p>`;
+      }
+    }
+    return `<div class="mon-extra" id="dex-mega"><div class="mx-row"><span>${G.T('Megaevolución')}</span></div>${body}</div>`;
+  }
 
   function showDetail(dex) {
     const s = G.DB.save;
@@ -388,6 +442,7 @@ G.MenuUI = (() => {
         ${viewShiny ? `<p class="shiny-bonus">${G.Icons.html('shiny', 14)} +15% a los atributos</p>` : ''}
         ${iv ? `<p class="iv-line" title="${G.IVs.tip(iv)}">IVs ${G.IVs.pct(iv)}% · PS ${iv.hp} · AT ${iv.atk} · AE ${iv.spa} · DF ${iv.def} · DE ${iv.sdf} · VE ${iv.spd}</p>` : ''}
         ${G.Mastery ? masteryLine(p) : ''}
+        ${megaPanel(dex)}
         <div id="dex-stats-area">${statsHtml}</div>
         ${cmpBtn}
         ${G.DexExtras ? G.DexExtras.monExtras(dex) : ''}
@@ -426,6 +481,25 @@ G.MenuUI = (() => {
     const cmpToggle = $('dex-cmp-toggle');
     if (cmpToggle) cmpToggle.onclick = () => { dexStatCmp = !dexStatCmp; showDetail(dex); };
     if (own && G.DexExtras) G.DexExtras.wireExtras(dex, box);
+    const uneq = box.querySelector('[data-mega-uneq]');
+    if (uneq) uneq.onclick = () => {
+      G.Mega.unequip(+uneq.dataset.megaUneq);
+      G.DB.commit(true);
+      showDetail(dex);
+    };
+    const eqBtn = box.querySelector('[data-mega-eq]');
+    if (eqBtn) eqBtn.onclick = () => {
+      const sel = $('dex-mega-sel');
+      if (!sel) return;
+      const [d, t] = sel.value.split(':');
+      const r = G.Mega.equip(+eqBtn.dataset.megaEq, +d, t);
+      if (!r.ok) {
+        if (r.error) G.UI.toast(G.T(r.error));
+        return;
+      }
+      G.DB.commit(true);
+      showDetail(dex);
+    };
   }
 
   // ---------------- mejoras ----------------
@@ -675,8 +749,8 @@ G.MenuUI = (() => {
       el.innerHTML = `
         <div class="ic">${G.Icons.html(u.icon, 32)}</div>
         <div class="upg-copy">
-          <b>${u.name}</b>
-          <span class="upg-unit">${u.unit}</span>
+          <b>${G.T(u.name)}</b>
+          <span class="upg-unit">${G.T(u.unit)}</span>
           <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
         </div>
         <div class="upg-btns">
@@ -692,7 +766,7 @@ G.MenuUI = (() => {
         G.DB.commit(true);
         G.Audio.sfx('buy');
         G.UI.refreshCoins();
-        G.UI.toast('Entrenador · ' + u.name + ': nivel ' + (now + 1));
+        G.UI.toast(G.T('Entrenador') + ' · ' + G.T(u.name) + ': nivel ' + (now + 1));
         renderTrainer();
       };
       box.appendChild(el);

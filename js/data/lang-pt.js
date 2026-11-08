@@ -2469,5 +2469,57 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Al entrar en la arena de Arceus, en la cima del Monte Corona, el viento para y los Pokémon se congelan. Un círculo dorado se enciende, el cielo se abre y Arceus desciende. Toca el suelo en silencio; una onda empuja a los demás y empieza el combate.':
     'Ao entrar na arena do Arceus, no cume do Monte Coronet, o vento para e os Pokémon congelam. Um círculo dourado acende, o céu se abre e o Arceus desce. Ele toca o chão em silêncio; uma onda empurra os outros e a batalha começa.',
   'Investigación del entrenador: 8 niveles por tipo al derrotar salvajes de ese tipo. Cada nivel suma +0,05 a ventaja, desventaja, inmunidad y neutro contra ese tipo (vale con cualquier Pokémon; no en PvP). Nueva pantalla en el menú.':
-    'Pesquisa do treinador: 8 níveis por tipo ao derrotar selvagens daquele tipo. Cada nível soma +0,05 à vantagem, desvantagem, imunidade e neutro contra aquele tipo (vale com qualquer Pokémon; não no PvP). Nova tela no menu.'
+    'Pesquisa do treinador: 8 níveis por tipo ao derrotar selvagens daquele tipo. Cada nível soma +0,05 à vantagem, desvantagem, imunidade e neutro contra aquele tipo (vale com qualquer Pokémon; não no PvP). Nova tela no menu.',
+  'Megapulsera': 'Mega Bracelete',
+  'Permite megaevolucionar si cumples el resto': 'Permite mega evoluir se o resto estiver cumprido',
+  'Suerte de megapiedra': 'Sorte de megapedra',
+  '+2% de megapiedra al vencer la línea': '+2% de megapedra ao vencer a linha',
+  '+0,16% de megapiedra al vencer la línea': '+0,16% de megapedra ao vencer a linha',
+  'Botín': 'Loot',
+  'Botín de la run': 'Loot da run',
+  'Megapiedras caídas en esta run.': 'Megapedras que caíram nesta run.',
+  'Aún no ha caído ninguna megapiedra.': 'Ainda não caiu nenhuma megapedra.',
+  'Mega {x}': 'Mega {x}',
+  'Mega Charizard X': 'Mega Charizard X',
+  'Mega Mewtwo Y': 'Mega Mewtwo Y',
+  'Megapiedras, MT y objetos': 'Megapedras, MT e objetos',
+  'Megapiedras': 'Megapedras',
+  'Aún no tienes megapiedras.': 'Você ainda não tem megapedras.',
+  'Fundir 10': 'Fundir 10',
+  'Equipar': 'Equipar',
+  'Desequipar': 'Desequipar',
+  'Vínculo {x}%': 'Vínculo {x}%',
+  'Hacen falta 10.': 'Faltam 10.',
+  'Ya hay una megapiedra equipada.': 'Já há uma megapedra equipada.',
+  'Megapiedra de {x} ({y})': 'Megapedra de {x} ({y})',
+  'Mega {x}/100': 'Mega {x}/100',
+  '¡Megaevolución!': 'Megaevolução!',
+  '¡{x} megaevolucionó a {y}!': '{x} mega evoluiu para {y}!',
+  'Megaevolución': 'Megaevolução',
+  'Con la Megapulsera (10.000 Pokémonedas), una megapiedra equipada, vínculo de al menos 50 % y 100 derrotas en la forma final, tu compañero megaevoluciona.':
+    'Com o Mega Bracelete (10.000 Pokémoedas), uma megapedra equipada, vínculo de pelo menos 50% e 100 abates na forma final, seu companheiro mega evolui.',
+  'La Mochila del menú guarda megapiedras, MT y objetos. Diez piedras del mismo tier se funden en una del tier superior.':
+    'A Mochila do menu guarda megapedras, MT e objetos. Dez pedras do mesmo tier se fundem em uma do tier acima.',
+  'Las megapiedras caen al vencer la línea de ese Pokémon (8 %). Suerte de megapiedra del entrenador sube esa chance.':
+    'As megapedras caem ao vencer a linha daquele Pokémon (8%). Sorte de megapedra do treinador aumenta essa chance.',
+  'Las megapiedras caen al vencer la línea de ese Pokémon (0,2 %). Suerte de megapiedra del entrenador sube esa chance hasta el 1 %.':
+    'As megapedras caem ao vencer a linha daquele Pokémon (0,2%). Sorte de megapedra do treinador aumenta essa chance até 1%.',
+  'En pausa, la pestaña Botín lista las megapiedras de esta run. Al terminar, también salen en el resumen.':
+    'Na pausa, a aba Loot lista as megapedras desta run. Ao terminar, elas também aparecem no resumo.',
+  'Al megaevolucionar, el compañero se envuelve en un disco de energía que se rompe y revela la megaforma.':
+    'Ao mega evoluir, o companheiro se envolve num disco de energia que se parte e revela a megaforma.',
+  'Las megapiedras muestran su icono oficial en la Mochila, en el botín de la run y en el resumen al terminar.':
+    'As megapedras mostram o ícone oficial do item na Mochila, no loot da run e no resumo ao terminar.',
+  'Al fundir megapiedras o equiparlas, el inventario ya no vuelve atrás al recargar o sincronizar.':
+    'Ao fundir megapedras ou equipá-las, o inventário não volta atrás ao recarregar ou sincronizar.',
+  'Pokémon con megaevolución jugable en esta versión: Mega Charizard X, Mega Alakazam, Mega Slowbro, Mega Gengar, Mega Kangaskhan, Mega Aerodactyl, Mega Mewtwo Y, Mega Steelix, Mega Houndoom, Mega Tyranitar, Mega Gardevoir, Mega Sableye, Mega Mawile, Mega Medicham, Mega Manectric, Mega Sharpedo, Mega Camerupt, Mega Altaria, Mega Banette, Mega Absol, Mega Glalie, Mega Latias, Mega Latios, Mega Rayquaza, Mega Lopunny, Mega Lucario, Mega Gallade y Mega Diancie.':
+    'Pokémon com mega evolução jogável nesta versão: Mega Charizard X, Mega Alakazam, Mega Slowbro, Mega Gengar, Mega Kangaskhan, Mega Aerodactyl, Mega Mewtwo Y, Mega Steelix, Mega Houndoom, Mega Tyranitar, Mega Gardevoir, Mega Sableye, Mega Mawile, Mega Medicham, Mega Manectric, Mega Sharpedo, Mega Camerupt, Mega Altaria, Mega Banette, Mega Absol, Mega Glalie, Mega Latias, Mega Latios, Mega Rayquaza, Mega Lopunny, Mega Lucario, Mega Gallade e Mega Diancie.',
+  'Megapiedra': 'Megapedra',
+  'En la ficha equipas la megapiedra de la línea. En partida hace falta Mega Bracelete, ≥50% de vínculo y 100 derrotas en la forma final.':
+    'Na ficha você equipa a megapedra da linha. Na partida é preciso Mega Bracelete, ≥50% de vínculo e 100 abates na forma final.',
+  'Vínculo insuficiente: necesitas al menos 50% para megaevolucionar en partida.':
+    'Vínculo insuficiente: você precisa de pelo menos 50% para mega evoluir na partida.',
+  'Bonificación actual: +{x}% a los stats': 'Bônus atual: +{x}% nos atributos',
+  'A vínculo 100%: hasta +{x}%': 'Com vínculo 100%: até +{x}%',
+  'No tienes megapiedras de esta línea en la Mochila.': 'Você não tem megapedras desta linha na Mochila.'
 });

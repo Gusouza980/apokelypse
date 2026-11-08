@@ -1127,6 +1127,7 @@
               if (G.Research) G.Research.onKill(e);
               if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);
               G.Progress.kill(e);
+              if (G.Mega) G.Mega.onKill(pl, e);
             }
             continue;
           }
@@ -1138,6 +1139,7 @@
             if (G.Research) G.Research.onKill(e);
             if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);
             G.Progress.kill(e);
+            if (G.Mega) G.Mega.onKill(pl, e);
           }
           corpses.push(e);
           list.splice(i, 1);

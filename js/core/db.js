@@ -115,6 +115,9 @@ G.DB = (() => {
       endless30: false,       // llegó a la Sentencia al menos una vez en Endless (desbloquea Hyper)
       shotsRefund: false,     // Ráfaga recortada: se devolvieron los niveles viejos
       tupgRefund: false,      // Entrenador más caro: se devolvieron y se vaciaron las perks
+      pbond: {},              // dex raíz -> segundos de vínculo (mega)
+      mstones: {},            // dex mega -> { c,u,r,e,l -> cantidad }
+      mseq: {},               // dex raíz -> { dex, tier } megapiedra equipada
       heat: {},               // último loadout de affixes de Endless { id -> nivel }
       stats: { runs: 0, bestTime: 0, bestLevel: 0, totalKills: 0, pulls: 0, coinsEarned: 0, shinies: 0,
                bossesTotal: 0, riftWins: 0, evolutions: 0, missionsDone: 0, groupRuns: 0, bestGroupTime: 0 }
@@ -151,11 +154,24 @@ G.DB = (() => {
     return s;
   }
 
-  function legendaryOwnOk(dex, entry) {
+  function legendaryRootLegal(s, root) {
+    const re = s && s.owned && s.owned[root];
+    if (!re) return false;
+    const from = re.from;
+    return from === 'rift' || from === 'hard';
+  }
+
+  /** Lendário na coleção: grieta/difícil na raíz, ou forma evoluída na run (from evo) com raíz legítima. */
+  function legendaryOwnOk(dex, entry, s) {
     const p = G.DEX_BY && G.DEX_BY[dex];
     if (!p || !p.leg) return true;
     const from = entry && entry.from;
-    return from === 'rift' || from === 'hard';
+    if (from === 'rift' || from === 'hard') return true;
+    if (from === 'evo' && s && G.Evo) {
+      const root = G.Evo.rootOf(+dex);
+      if (root !== +dex && legendaryRootLegal(s, root)) return true;
+    }
+    return false;
   }
 
   /** Quita legendarios obtenidos antes del cambio (gacha, ayudantes…). */
@@ -188,14 +204,10 @@ G.DB = (() => {
   function stripInvalidLegendaries(s) {
     if (!s || !G.DEX_BY) return;
     for (const d of Object.keys(s.owned || {})) {
-      if (!legendaryOwnOk(d, s.owned[d])) delete s.owned[d];
+      if (!legendaryOwnOk(d, s.owned[d], s)) delete s.owned[d];
     }
     for (const d of Object.keys(s.shiny || {})) {
-      const p = G.DEX_BY[d];
-      if (p && p.leg) {
-        const from = s.shiny[d] && s.shiny[d].from;
-        if (from !== 'rift' && from !== 'hard') delete s.shiny[d];
-      }
+      if (!legendaryOwnOk(+d, s.shiny[d], s)) delete s.shiny[d];
     }
   }
 
@@ -318,6 +330,8 @@ G.DB = (() => {
         if (!s[k][id] || !ok(id)) delete s[k][id];
       }
     }
+    if (G.Mega && G.Mega.sanitizeSave) G.Mega.sanitizeSave(s);
+    else { s.pbond = isObj(s.pbond) ? s.pbond : {}; s.mstones = isObj(s.mstones) ? s.mstones : {}; s.mseq = isObj(s.mseq) ? s.mseq : {}; }
     if (!isObj(s.ptm)) s.ptm = {};
     for (const d of Object.keys(s.ptm)) {
       const l = Array.isArray(s.ptm[d]) ? s.ptm[d] : [];
@@ -602,11 +616,8 @@ G.DB = (() => {
       r[coll] = r[coll] || {};
       for (const k in older[coll] || {}) {
         const ent = older[coll][k];
-        if (coll === 'owned' && !legendaryOwnOk(k, ent)) continue;
-        if (coll === 'shiny') {
-          const p = G.DEX_BY && G.DEX_BY[k];
-          if (p && p.leg && ent && ent.from !== 'rift' && ent.from !== 'hard') continue;
-        }
+        if (coll === 'owned' && !legendaryOwnOk(k, ent, r)) continue;
+        if (coll === 'shiny' && !legendaryOwnOk(+k, ent, r)) continue;
         if (!r[coll][k] || (ent.at || 0) < (r[coll][k].at || 0)) r[coll][k] = ent;
       }
     }
@@ -661,6 +672,11 @@ G.DB = (() => {
     for (const d in older.dfav || {}) if (Math.abs(+older.dfav[d] || 0) > Math.abs(+r.dfav[d] || 0)) r.dfav[d] = older.dfav[d];
     r.pused = r.pused || {};
     for (const d in older.pused || {}) r.pused[d] = Math.max(+r.pused[d] || 0, +older.pused[d] || 0);
+    if (G.Mega && G.Mega.mergeInto) G.Mega.mergeInto(r, older);
+    else {
+      r.pbond = r.pbond || {};
+      for (const d in older.pbond || {}) r.pbond[d] = Math.max(+r.pbond[d] || 0, +older.pbond[d] || 0);
+    }
     for (const k of ['pstart', 'pstart2']) {
       r[k] = r[k] || {};
       for (const d in older[k] || {}) if (!(d in r[k])) r[k][d] = older[k][d];

@@ -829,9 +829,10 @@
     <p class="sub kbd-hint"><kbd>WASD</kbd> moverse · <kbd>F</kbd> mira · <kbd>T</kbd> embestidas · <kbd>Esc</kbd> pausa</p>
     <p class="sub touch-hint">Arrastra el dedo para moverte</p>
     <p id="pause-coop" class="note hidden">Partida en grupo: el juego sigue mientras estás aquí.</p>
-    <div id="pause-tabs" class="tabs pause-tabs hidden">
+    <div id="pause-tabs" class="tabs pause-tabs">
       <button type="button" id="pause-tab-player" class="tab on" data-tab="player">Tu Pokémon</button>
-      <button type="button" id="pause-tab-ally" class="tab" data-tab="ally">Ayudantes</button>
+      <button type="button" id="pause-tab-ally" class="tab hidden" data-tab="ally">Ayudantes</button>
+      <button type="button" id="pause-tab-loot" class="tab" data-tab="loot">Botín</button>
     </div>
     <div id="pause-ally-pick" class="pause-ally-pick hidden"></div>
     <div id="pause-run" class="pause-run"></div>
@@ -870,7 +871,10 @@
 <script defer src="js/data/music.js"></script>
 <script defer src="js/data/pokedex.js"></script>
 <script defer src="js/data/evo.js"></script>
+<script defer src="js/data/mega.js"></script>
 <script defer src="js/data/sprites-meta.js"></script>
+<script defer src="js/data/mega-sprites.js"></script>
+<script defer src="js/data/mega-stone-items.js"></script>
 <!-- núcleo -->
 <script defer src="js/core/firebase-config.js"></script>
 <script defer src="js/core/shiny-family.js"></script>
@@ -880,6 +884,7 @@
 <script defer src="js/core/touch.js"></script>
 <script defer src="js/core/gamepad.js"></script>
 <script defer src="js/core/sprites.js"></script>
+<script defer src="js/core/item-sprites.js"></script>
 <script defer src="js/core/camera.js"></script>
 <!-- datos de juego -->
 <script defer src="js/data/moves.js"></script>
@@ -929,6 +934,7 @@
 <script defer src="js/systems/spawn-theme.js"></script>
 <script defer src="js/systems/levelup.js"></script>
 <script defer src="js/systems/evolve.js"></script>
+<script defer src="js/systems/mega-cine.js"></script>
 <script defer src="js/systems/gacha.js"></script>
 <script defer src="js/systems/interact.js"></script>
 <script defer src="js/systems/rift.js"></script>

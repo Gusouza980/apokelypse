@@ -1233,5 +1233,15 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'La primera victoria en Difícil de Sinnoh entrega a Arceus. En las grietas de Sinnoh siguen los otros legendarios de esa región.':
     'The first Hard win in Sinnoh awards Arceus. Other Sinnoh legendaries still appear in that region’s rifts.',
   'Al entrar en la arena de Arceus, en la cima del Monte Corona, el viento para y los Pokémon se congelan. Un círculo dorado se enciende, el cielo se abre y Arceus desciende. Toca el suelo en silencio; una onda empuja a los demás y empieza el combate.':
-    'When you enter Arceus’s arena, at the summit of Mt. Coronet, the wind stops and the Pokémon freeze. A golden circle lights up, the sky opens and Arceus descends. It touches the ground in silence; a wave pushes the others away and the battle begins.'
+    'When you enter Arceus’s arena, at the summit of Mt. Coronet, the wind stops and the Pokémon freeze. A golden circle lights up, the sky opens and Arceus descends. It touches the ground in silence; a wave pushes the others away and the battle begins.',
+  'Suerte de megapiedra': 'Mega stone luck',
+  '+0,16% de megapiedra al vencer la línea': '+0.16% mega stone chance when you beat the line',
+  'Botín': 'Loot',
+  'Botín de la run': 'Run loot',
+  'Megapiedras caídas en esta run.': 'Mega stones dropped this run.',
+  'Aún no ha caído ninguna megapiedra.': 'No mega stones have dropped yet.',
+  'Las megapiedras caen al vencer la línea de ese Pokémon (0,2 %). Suerte de megapiedra del entrenador sube esa chance hasta el 1 %.':
+    'Mega stones drop when you defeat that Pokémon’s line (0.2%). The trainer’s Mega stone luck raises that chance up to 1%.',
+  'En pausa, la pestaña Botín lista las megapiedras de esta run. Al terminar, también salen en el resumen.':
+    'In pause, the Loot tab lists mega stones from this run. They also show up on the run-end summary.'
 });

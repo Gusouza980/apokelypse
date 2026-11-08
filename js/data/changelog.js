@@ -6,6 +6,25 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-08', title: ['Megaevolución', 'Mega Evolution'], new: [
+    ['Con la Megapulsera (10.000 Pokémonedas), una megapiedra equipada, vínculo de al menos 50 % y 100 derrotas en la forma final, tu compañero megaevoluciona.',
+     'With the Mega Bracelet (10,000 PokéCoins), an equipped mega stone, at least 50% bond and 100 KOs in the final form, your partner mega evolves.'],
+    ['La Mochila del menú guarda megapiedras, MT y objetos. Diez piedras del mismo tier se funden en una del tier superior.',
+     'The menu Bag holds mega stones, TMs and items. Ten stones of the same tier fuse into one of the next tier.'],
+    ['Las megapiedras caen al vencer la línea de ese Pokémon (0,2 %). Suerte de megapiedra del entrenador sube esa chance hasta el 1 %.',
+     'Mega stones drop when you defeat that Pokémon’s line (0.2%). The trainer’s Mega stone luck raises that chance up to 1%.'],
+    ['En pausa, la pestaña Botín lista las megapiedras de esta run. Al terminar, también salen en el resumen.',
+     'In pause, the Loot tab lists mega stones from this run. They also show up on the run-end summary.'],
+    ['Al megaevolucionar, el compañero se envuelve en un disco de energía que se rompe y revela la megaforma.',
+     'When mega evolving, your partner is wrapped in an energy disc that shatters and reveals the mega form.'],
+    ['Las megapiedras muestran su icono oficial en la Mochila, en el botín de la run y en el resumen al terminar.',
+     'Mega stones show their official item icon in the Bag, in the run loot tab and on the run-end summary.'],
+    ['Pokémon con megaevolución jugable en esta versión: Mega Charizard X, Mega Alakazam, Mega Slowbro, Mega Gengar, Mega Kangaskhan, Mega Aerodactyl, Mega Mewtwo Y, Mega Steelix, Mega Houndoom, Mega Tyranitar, Mega Gardevoir, Mega Sableye, Mega Mawile, Mega Medicham, Mega Manectric, Mega Sharpedo, Mega Camerupt, Mega Altaria, Mega Banette, Mega Absol, Mega Glalie, Mega Latias, Mega Latios, Mega Rayquaza, Mega Lopunny, Mega Lucario, Mega Gallade y Mega Diancie.',
+     'Pokémon with playable Mega Evolution in this version: Mega Charizard X, Mega Alakazam, Mega Slowbro, Mega Gengar, Mega Kangaskhan, Mega Aerodactyl, Mega Mewtwo Y, Mega Steelix, Mega Houndoom, Mega Tyranitar, Mega Gardevoir, Mega Sableye, Mega Mawile, Mega Medicham, Mega Manectric, Mega Sharpedo, Mega Camerupt, Mega Altaria, Mega Banette, Mega Absol, Mega Glalie, Mega Latias, Mega Latios, Mega Rayquaza, Mega Lopunny, Mega Lucario, Mega Gallade and Mega Diancie.']
+  ], fix: [
+    ['Al fundir megapiedras o equiparlas, el inventario ya no vuelve atrás al recargar o sincronizar.',
+     'Fusing or equipping mega stones no longer rolls back after reload or cloud sync.']
+  ] },
   { d: '2026-11-04', title: ['Ayudantes y maestría', 'Helpers and mastery'], new: [
     ['Tres mejoras de entrenador nuevas: Suerte de captura (+2 % de captura de ayudante por nivel), Ojo para ayudantes y Vínculos finos (más rareza alta).',
      'Three new trainer upgrades: Catch luck (+2% helper catch chance per level), Eye for helpers and Fine bonds (higher rarity).']

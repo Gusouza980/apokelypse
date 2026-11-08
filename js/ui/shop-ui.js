@@ -477,15 +477,45 @@ G.ShopUI = (() => {
     };
   }
 
+  let bagTab = 'stones';
+
   /** Mochila desde el menú principal. */
   function openBag() {
     G.UI.show('scr-bag', true);
+    const title = document.querySelector('#scr-bag h2');
+    if (title) title.textContent = G.T('Mochila');
     const box = $('bag-body');
     box.innerHTML = bagHtml();
-    const go = box.querySelector('[data-go-dex]');
-    if (go) go.onclick = () => G.MenuUI.openDex();
+    box.querySelectorAll('[data-bag-tab]').forEach(b => {
+      b.onclick = () => {
+        if (bagTab === b.dataset.bagTab) return;
+        bagTab = b.dataset.bagTab;
+        G.Audio.sfx('select');
+        openBag();
+      };
+    });
     const shop = box.querySelector('[data-go-shop]');
     if (shop) shop.onclick = () => open();
+    box.querySelectorAll('[data-fuse]').forEach(b => {
+      b.onclick = () => {
+        const r = G.Mega.fuse(+b.dataset.fuse, b.dataset.tier);
+        if (!r.ok) { if (r.error) G.UI.toast(G.T(r.error)); G.Audio.sfx('error'); return; }
+        G.DB.commit(true);
+        G.Audio.sfx('buy');
+        openBag();
+      };
+    });
+    box.querySelectorAll('[data-eq-stone]').forEach(b => {
+      b.onclick = () => {
+        const dex = +b.dataset.eqStone, tier = b.dataset.tier;
+        const root = G.Evo.rootOf(dex);
+        const r = G.Mega.equip(root, dex, tier);
+        if (!r.ok) { if (r.error) G.UI.toast(G.T(r.error)); G.Audio.sfx('error'); return; }
+        G.DB.commit(true);
+        G.Audio.sfx('confirm');
+        openBag();
+      };
+    });
   }
 
   /** Lo que dice el Kecleon morado en el bocadillo (se va solo a los 6 s). */
@@ -586,23 +616,57 @@ G.ShopUI = (() => {
     const s = G.DB.save;
     const items = G.Shop.ORDER.filter(id => G.Shop.count(id) > 0);
     const tms = Object.keys(s.tms || {}).filter(id => G.Moves.BY_ID[id] && s.tms[id] > 0).sort((a, b) => moveName(a).localeCompare(moveName(b)));
-    if (!items.length && !tms.length) {
-      return `<p class="sub center" style="margin:24px 0">${G.T('Tu Mochila está vacía.')}<br><br>
-            <button class="btn gold" data-go-shop>${G.Icons.html('shop', 16)} ${G.T('Ir a la Tienda Kecleon')}</button></p>`;
+    const stones = [];
+    if (G.Mega) {
+      for (const d of G.Mega.DEXES) {
+        for (const t of G.Mega.TIERS) {
+          const n = G.Mega.count(d, t);
+          if (n > 0) stones.push({ dex: d, tier: t, n });
+        }
+      }
     }
-    let h = `<p class="sub" style="margin:10px 0">${G.T('Para usarlo, abre la colección, elige un Pokémon y pulsa Menta, Cápsula o Enseñar MT en su ficha.')}
-      <button class="btn small" data-go-dex>${G.Icons.html('book', 14)} ${G.T('Ir a la colección')}</button></p><div class="upg">`;
-    for (const id of items) {
-      const it = G.Shop.ITEMS[id];
-      h += row(G.Icons.html(it.icon, 32), G.T(it.name), G.T(it.desc), `<b class="gold">×${G.Shop.count(id)}</b>`);
+    const emptyShop = `<p class="sub center" style="margin:24px 0">${G.T('Tu Mochila está vacía.')}<br><br>
+      <button class="btn gold" data-go-shop>${G.Icons.html('shop', 16)} ${G.T('Ir a la Tienda Kecleon')}</button></p>`;
+    let stonesHtml = '';
+    if (stones.length) {
+      stonesHtml = '<div class="upg">';
+      for (const st of stones) {
+        const fuseBtn = st.tier !== 'l' && st.n >= 10
+          ? `<button class="btn small" data-fuse="${st.dex}" data-tier="${st.tier}">${G.T('Fundir 10')}</button>`
+          : '';
+        const eqBtn = `<button class="btn small gold" data-eq-stone="${st.dex}" data-tier="${st.tier}">${G.T('Equipar')}</button>`;
+        stonesHtml += row(G.Icons.html('megastone:' + st.dex, 32),
+          `${G.Mega.formName(st.dex)} · ${G.T(G.Mega.TIER_NAME[st.tier])}`,
+          '',
+          `<b class="gold">×${st.n}</b>${fuseBtn}${eqBtn}`);
+      }
+      stonesHtml += '</div>';
+    } else {
+      stonesHtml = `<p class="sub center" style="margin:24px 0">${G.T('Aún no tienes megapiedras.')}</p>`;
     }
-    for (const id of tms) {
-      // Cuántos de tus Pokémon la pueden aprender.
-      const n = Object.keys(s.owned).filter(d => G.DEX_BY[d] && G.Mons.canLearn(+d, id)).length;
-      h += row(G.Icons.html('move:' + id, 32), `${G.T('MT')} ${moveName(id)}`,
-        n ? G.I18n.f('La pueden aprender {x} de tus Pokémon', n) : G.T('Ninguno de tus Pokémon la puede aprender'), `<b class="gold">×${s.tms[id]}</b>`);
+    let itemsHtml = '';
+    if (tms.length) {
+      itemsHtml += `<h3 style="margin:10px 0 6px">${G.T('MT')}</h3><div class="upg">`;
+      for (const id of tms) {
+        const n = Object.keys(s.owned).filter(d => G.DEX_BY[d] && G.Mons.canLearn(+d, id)).length;
+        itemsHtml += row(G.Icons.html('move:' + id, 32), `${G.T('MT')} ${moveName(id)}`,
+          n ? G.I18n.f('La pueden aprender {x} de tus Pokémon', n) : G.T('Ninguno de tus Pokémon la puede aprender'), `<b class="gold">×${s.tms[id]}</b>`);
+      }
+      itemsHtml += '</div>';
     }
-    return h + '</div>';
+    if (items.length) {
+      itemsHtml += `<h3 style="margin:14px 0 6px">${G.T('Objetos')}</h3><div class="upg">`;
+      for (const id of items) {
+        const it = G.Shop.ITEMS[id];
+        itemsHtml += row(G.Icons.html(it.icon, 32), G.T(it.name), G.T(it.desc), `<b class="gold">×${G.Shop.count(id)}</b>`);
+      }
+      itemsHtml += '</div>';
+    }
+    if (!itemsHtml) itemsHtml = emptyShop;
+    return `<div class="tabs bag-tabs">
+      <button type="button" class="tab${bagTab === 'stones' ? ' on' : ''}" data-bag-tab="stones">${G.T('Megapiedras')}</button>
+      <button type="button" class="tab${bagTab === 'items' ? ' on' : ''}" data-bag-tab="items">${G.T('Objetos')}</button>
+    </div>${bagTab === 'stones' ? stonesHtml : itemsHtml}`;
   }
 
   return { open, openBag, render };
