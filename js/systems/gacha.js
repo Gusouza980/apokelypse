@@ -7,9 +7,14 @@
  *   - la tirada ×10 trae al menos un 4★ o superior
  *   - a las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro (no legendarios)
  * Shiny: 1 de cada 100 tiradas sale en su versión shiny.
- * Repetidos: se convierten en Pokémonedas (8 / 15 / 30 / 60 / 150 según
- * rareza; los shiny repetidos, el triple) y traen IVs nuevos: el jugador
- * puede quedarse con esa copia.
+ * Repetidos: se convierten en Pokémonedas según la rareza de la especie
+ * (los shiny repetidos, el triple) y traen IVs nuevos según la bola del
+ * tragaperras (independiente de qué Pokémon salió): el jugador puede
+ * quedarse con esa copia.
+ *
+ * Bolas del tragaperras (sólo calidad de IV, no la especie): Poké 50 %,
+ * Super 30 %, Ultra 18 %, Master 2 %. La mejora Mano experta del gacha
+ * empuja hacia bolas mejores.
  *
  * Se tira con TICKETS (se consiguen jugando):
  *   ×1   1 ticket
@@ -31,6 +36,25 @@ G.Gacha = (() => {
 
   const RARITY_NAME = { 1: 'Común', 2: 'Poco común', 3: 'Rara', 4: 'Épica', 5: 'Legendaria' };
   const RARITY_COLOR = { 1: '#9fb1c9', 2: '#5fe08a', 3: '#4fb4ff', 4: '#c47bff', 5: '#ffcb3d' };
+
+  const IV_BALL_WEIGHTS = [50, 30, 18, 2];
+  const IV_BALL_NAME = { 1: 'Poké Ball', 2: 'Super Ball', 3: 'Ultra Ball', 4: 'Master Ball' };
+
+  function rollBallTier() {
+    let weights = IV_BALL_WEIGHTS.slice();
+    const shift = G.Trainer && G.Trainer.current ? (G.Trainer.current().gachaBallShift || 0) : 0;
+    if (shift && G.AllyTraits && G.AllyTraits.shiftWeights) {
+      weights = G.AllyTraits.shiftWeights(weights, shift, 0.03);
+    }
+    let t = 0;
+    for (const w of weights) t += w;
+    let x = Math.random() * t;
+    for (let i = 0; i < weights.length; i++) {
+      x -= weights[i];
+      if (x <= 0) return i + 1;
+    }
+    return 1;
+  }
 
   const BANNERS = [
     { gen: 1, name: 'Kanto',   color: ['#3a1d6e', '#1b2f78', '#0f4d6e'] },
@@ -91,7 +115,7 @@ G.Gacha = (() => {
   /**
    * Hace `n` tiradas en el banner `gen` sobre el guardado `save` (lo modifica).
    * Devuelve null si no hay monedas, o la lista de resultados:
-   *   { dex, rarity, shiny, isNew, isNewMon, refund, iv }
+   *   { dex, rarity, shiny, isNew, isNewMon, refund, iv, ball, trait, traitDup }
    */
   function pull(save, n, gen = 1, use = 't1') {
     const cost = costOf(save, n, use);
@@ -123,8 +147,11 @@ G.Gacha = (() => {
       }
 
       let isNew = false, refund = 0;
-      const iv = G.IVs ? G.IVs.roll() : { hp: 14, atk: 14, spd: 14 };
       const isNewMon = !save.owned[mon.dex];
+      const ball = rollBallTier();
+      const iv = G.IVs
+        ? (isNewMon ? G.IVs.roll() : G.IVs.rollGacha(ball, G.IVs.of(mon.dex, save)))
+        : { hp: 14, atk: 14, spd: 14 };
       if (shiny) {
         if (G.ShinyFamily) isNew = G.ShinyFamily.grantLine(save, mon.dex, 'gacha');
         else {
@@ -150,7 +177,7 @@ G.Gacha = (() => {
           if (!traitDup) G.Traits.grant(save, mon.dex, trait);
         }
       }
-      out.push({ dex: mon.dex, rarity, shiny, isNew, isNewMon, refund, iv, trait, traitDup });
+      out.push({ dex: mon.dex, rarity, shiny, isNew, isNewMon, refund, iv, ball, trait, traitDup });
     }
     save.stats.pulls = (save.stats.pulls || 0) + n;
     return out;
@@ -158,5 +185,6 @@ G.Gacha = (() => {
 
   return { debugForceShiny(n = 1) { forceShiny = n; },
            costOf, RATES, PITY_5, SHINY_RATE, REFUND, RARITY_NAME, RARITY_COLOR, BANNERS,
-           inBanner, bannerList, pool, featured, pull };
+           IV_BALL_WEIGHTS, IV_BALL_NAME,
+           inBanner, bannerList, pool, featured, rollBallTier, pull };
 })();

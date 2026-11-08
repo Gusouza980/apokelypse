@@ -2,18 +2,18 @@
  * Se dibuja entera en un <canvas> a resolución de arte (176×170) y se escala
  * sin suavizado, como el resto del juego.
  *
- *   palanca → giran los 3 rodillos → paran uno a uno en el símbolo de la
- *   rareza que ha salido (Poké, Super, Ultra, Lujo y Master Ball, como en
- *   G.Icons.rarity; la estrella roja es el shiny). Si es Épica, Legendaria o shiny, el
- *   último rodillo se hace esperar y las luces se vuelven locas.
+ *   palanca → giran los 3 rodillos → paran en la bola de calidad de IV
+ *   (Poké, Super, Ultra o Master; independiente de la rareza del Pokémon).
+ *   La estrella roja es el shiny. Ultra, Master, Épica/Legendaria o shiny:
+ *   el último rodillo se hace esperar y las luces parpadean.
  *   La ×10 son 10 tiradas rápidas; cada premio cae como una bola a la bandeja.
  *
  * Un clic acelera la animación.
  */
 G.Slots = (() => {
   const W = 176, H = 170, CELL = 30;
-  const SYM = G.Icons.RARITY_BALL;
-  const STRIP = ['ball', 'ball2', 'ball', 'ball3', 'ball', 'ball2', 'ballLux', 'ball', 'ball4', 'ball2', 'ball3', 'shiny', 'ball', 'ball2'];
+  const IV_SYM = { 1: 'ball', 2: 'ball2', 3: 'ball3', 4: 'ball4' };
+  const STRIP = ['ball', 'ball2', 'ball', 'ball3', 'ball', 'ball2', 'ball4', 'ball', 'ball4', 'ball2', 'ball3', 'shiny', 'ball', 'ball2'];
   const REEL_X = [26, 65, 104], REEL_W = 36, REEL_Y = 44, REEL_H = 46, MID = REEL_Y + REEL_H / 2;
   const C = {
     body: '#c8323c', bodyD: '#8e1f2a', bodyL: '#ef6464', trim: '#ffd23f', trimD: '#c08a10',
@@ -23,7 +23,7 @@ G.Slots = (() => {
 
   let cv = null, ctx = null, st = null, raf = 0, last = 0, fast = false;
 
-  const symOf = r => (r.shiny ? 'shiny' : SYM[r.rarity]);
+  const symOf = r => (r.shiny ? 'shiny' : (IV_SYM[r.ball] || 'ball'));
   const colOf = r => (r.shiny ? '#9ae6ff' : G.Gacha.RARITY_COLOR[r.rarity]);
 
   function wait(s) {
@@ -57,7 +57,7 @@ G.Slots = (() => {
       await tween(v => { st.lever = v; }, 1, 0, ten ? 0.1 : 0.2);
       st.win = null;
       await wait(ten ? 0.18 : 0.6);
-      const big = r.rarity >= 4 || r.shiny;
+      const big = r.shiny || (r.ball >= 3) || r.rarity >= 4;
       for (let k = 0; k < 3; k++) {
         if (k === 2 && big) {
           // Suspense: el último rodillo frena despacio y las luces parpadean.

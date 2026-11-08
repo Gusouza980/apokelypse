@@ -1409,7 +1409,23 @@ G.DB = (() => {
     })();
   }
 
-  return {
+  /** ?dev: suma tickets al save actual (libreta incluida) y sube a la nube si hay cuenta. */
+  function debugTickets(t1 = 0, t10 = 0) {
+    if (!save) return null;
+    save.tickets = save.tickets || { t1: 0, t10: 0 };
+    save.led = ledOf(save, DEV);
+    const a1 = Math.max(0, t1 | 0), a10 = Math.max(0, t10 | 0);
+    if (a1) addTo(save.led, DEV, 't1', a1);
+    if (a10) addTo(save.led, DEV, 't10', a10);
+    save.tickets.t1 = Math.max(0, ledSum(save.led, 't1'));
+    save.tickets.t10 = Math.max(0, ledSum(save.led, 't10'));
+    commit(true);
+    if (G.UI && G.UI.refreshCoins) G.UI.refreshCoins();
+    if (G.UI && G.UI.toast) G.UI.toast('Dev: +' + a1 + ' tickets, +' + a10 + ' ×10');
+    return { t1: save.tickets.t1, t10: save.tickets.t10 };
+  }
+
+  const pub = {
     ready, register, login, loginWithGoogle, playAsGuest, logout, commit, deleteAccount, flush: pushNow, saveNow,
     owns, grant, ownsShiny, grantShiny, merge, setName, upgradesOf, trainerOf, isFav, setFav,
     traitsOwn, traitsSel, setTraitSlot, masteryOf,
@@ -1432,4 +1448,6 @@ G.DB = (() => {
     get storageOk() { return storageOk; },
     START_COINS
   };
+  if (typeof location !== 'undefined' && /[?&]dev\b/.test(location.search)) pub.debugTickets = debugTickets;
+  return pub;
 })();

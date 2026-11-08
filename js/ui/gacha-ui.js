@@ -71,12 +71,30 @@ G.GachaUI = (() => {
     const pity = (s.pity && s.pity[gen]) || 0;
     $('gacha-pity').textContent = `Tiradas sin 5★ en ${banner.name}: ${pity} / ${G.Gacha.PITY_5}`;
 
-    $('gacha-rates').innerHTML = '<h3>Probabilidades</h3>' + G.Gacha.RATES.slice().reverse().map(([r, w]) => `
+    const ballRows = G.Gacha.IV_BALL_WEIGHTS.map((w, i) => {
+      const tier = i + 1;
+      const ico = G.Icons.GACHA_IV_BALL[tier] || 'ball';
+      return `<div><span>${G.Icons.html(ico, 12)} ${G.Gacha.IV_BALL_NAME[tier]}</span><span>${w}%</span></div>`;
+    }).join('');
+    const ivTable = [1, 2, 3, 4].map(ball => {
+      const o = G.IVs.GACHA_OUTCOME[ball];
+      const sub = ball === 1 ? G.T('Peor · Igual · Mejor') + ' — ' : '';
+      return `<div class="gacha-iv-row"><span>${G.Icons.html(G.Icons.GACHA_IV_BALL[ball], 10)} ${sub}${G.Gacha.IV_BALL_NAME[ball]}</span>` +
+        `<span>${o.worse}% · ${o.equal}% · ${o.better}%</span></div>`;
+    }).join('');
+    $('gacha-rates').innerHTML =
+      '<h3>Probabilidades</h3>' + G.Gacha.RATES.slice().reverse().map(([r, w]) => `
       <div><span style="color:${G.Gacha.RARITY_COLOR[r]}">${G.UI.stars(r, 10)} ${G.Gacha.RARITY_NAME[r]}</span>
       <span>${w}% · ${G.Gacha.pool(r, gen).length}</span></div>`).join('') +
       `<div><span>${G.Icons.html('shiny', 12)} Shiny</span><span>1%</span></div>
+       <h3 class="gacha-sub">${G.T('Bolas del tragaperras')}</h3>` + ballRows +
+      `<p class="note">${G.T('Las bolas del tragaperras marcan la calidad de los IVs (no la rareza del Pokémon).')}<br>
+       ${G.T('Cualquier Pokémon del banner puede salir con cualquier bola: la bola no decide qué especie toca.')}</p>
+       <h3 class="gacha-sub">${G.T('IVs en repetidos (por suma total)')}</h3>` + ivTable +
+      `<p class="note">${G.T('Con Master Ball y IVs mejores, un 40 % trae todos los IVs mejores stat a stat.')}</p>
        <p class="note">· La tirada ×10 garantiza al menos una Épica.<br>
        · A las ${G.Gacha.PITY_5} tiradas sin 5★ en un banner, la siguiente lo es.<br>
+       · ${G.T('Con una copia en la colección, cada bola tiene probabilidades de IVs peores, iguales o mejores (por suma total).')}<br>
        · Los repetidos dan Pokémonedas. Puedes quedarte con una copia si sus IVs son mejores.<br>
        · Los shiny no se repiten.<br>
        · Los tickets se consiguen jugando: algunos Pokémon los sueltan al caer, y
@@ -164,8 +182,10 @@ G.GachaUI = (() => {
       : `Repetido · <span class="coin"></span> +${r.refund}`;
     const keep = r.isNewMon ? '' : `<button type="button" class="btn small pcard-keep">Conservar</button>`;
     const trait = r.trait && G.Traits ? G.Traits.chipHtml(r.trait, r.traitDup) : '';
+    const ballIco = r.ball && G.Icons.GACHA_IV_BALL[r.ball]
+      ? `<span class="pcard-ball" title="${G.Gacha.IV_BALL_NAME[r.ball] || ''}">${G.Icons.html(G.Icons.GACHA_IV_BALL[r.ball], 14)}</span> ` : '';
     c.insertAdjacentHTML('beforeend',
-      `<b>${r.shiny ? G.Icons.html('shiny', 12) + ' ' : ''}${mon.name}</b>
+      `<b>${ballIco}${r.shiny ? G.Icons.html('shiny', 12) + ' ' : ''}${mon.name}</b>
        ${trait}
        <div class="tag">${tag}</div>
        <div class="pcard-iv"></div>

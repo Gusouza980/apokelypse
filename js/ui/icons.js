@@ -500,6 +500,8 @@ G.Icons = (() => {
    * Lujo (Épica) y Master (Legendaria).
    */
   const RARITY_BALL = { 1: 'ball', 2: 'ball2', 3: 'ball3', 4: 'ballLux', 5: 'ball4' };
+  /** Bolas del tragaperras (calidad de IV, no rareza de especie). */
+  const GACHA_IV_BALL = { 1: 'ball', 2: 'ball2', 3: 'ball3', 4: 'ball4' };
   function rarity(n, size = 12) {
     return `<span class="rarity-ball" title="${(G.Gacha && G.Gacha.RARITY_NAME[n]) || ''}">${html(RARITY_BALL[n] || 'ball', size)}</span>`;
   }
@@ -511,5 +513,5 @@ G.Icons = (() => {
     r.setProperty('--ico-cursor', `url("${url('cursor')}")`);
   }
 
-  return { canvas, url, html, draw, twinkle, rarity, heartBond, RARITY_BALL, installCss, UI, TYPE_GLYPH };
+  return { canvas, url, html, draw, twinkle, rarity, heartBond, RARITY_BALL, GACHA_IV_BALL, installCss, UI, TYPE_GLYPH };
 })();

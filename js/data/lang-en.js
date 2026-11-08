@@ -229,6 +229,25 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '+3% hacia rareza mayor del ayudante': '+3% toward higher helper rarity',
   'Vínculos finos': 'Fine bonds',
   '+3% hacia rareza mayor del vínculo': '+3% toward higher bond rarity',
+  'Mano experta del gacha': 'Gacha expert hand',
+  '+3% hacia bola mejor en el gacha': '+3% toward a better gacha ball',
+  'Bolas del tragaperras': 'Slot-machine balls',
+  'Las bolas del tragaperras marcan la calidad de los IVs (no la rareza del Pokémon).':
+    'Slot-machine balls mark IV quality (not the Pokémon\'s rarity).',
+  'Cualquier Pokémon del banner puede salir con cualquier bola: la bola no decide qué especie toca.':
+    'Any Pokémon on the banner can appear with any ball: the ball does not decide the species.',
+  'IVs en repetidos (por suma total)': 'IVs on duplicates (by total sum)',
+  'Peor · Igual · Mejor': 'Worse · Equal · Better',
+  'Con Master Ball y IVs mejores, un 40 % trae todos los IVs mejores stat a stat.':
+    'With Master Ball and better IVs, 40% raise every IV stat by stat.',
+  'Con una copia en la colección, cada bola tiene probabilidades de IVs peores, iguales o mejores (por suma total).':
+    'With a copy in your collection, each ball has odds for worse, equal or better IVs (by total sum).',
+  'En el gacha, las bolas del tragaperras marcan la calidad de los IVs: Poké 50 %, Super 30 %, Ultra 18 % y Master 2 %. Cualquier especie del banner puede salir con cualquier bola.':
+    'In the gacha, slot-machine balls mark IV quality: Poké 50%, Great 30%, Ultra 18% and Master 2%. Any banner species can appear with any ball.',
+  'Si ya tienes el Pokémon, cada bola tiene probabilidades de IVs peores, iguales o mejores (por suma total); con Master y mejores, un 40 % mejora todos los IVs stat a stat.':
+    'If you already own the Pokémon, each ball has odds for worse, equal or better IV totals; with Master and better, 40% raise every IV stat by stat.',
+  'Nueva mejora de entrenador: Mano experta del gacha (+3 % hacia bola mejor por nivel, máx. 5).':
+    'New trainer upgrade: Gacha expert hand (+3% toward a better ball per level, max 5).',
   'Ayudantes y maestría': 'Helpers and mastery',
   'Tres mejoras de entrenador nuevas: Suerte de captura (+2 % de captura de ayudante por nivel), Ojo para ayudantes y Vínculos finos (más rareza alta).':
     'Three new trainer upgrades: Catch luck (+2% helper catch chance per level), Eye for helpers and Fine bonds (higher rarity).',

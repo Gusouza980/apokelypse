@@ -144,6 +144,13 @@ G.WIKI = {
           ['Cada tirada: 1★ 45 %, 2★ 30 %, 3★ 17 %, 4★ 6,5 %, 5★ 1,5 %. A las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro. Una ×10 trae al menos un 4★ o superior.',
            'Each pull: 1★ 45%, 2★ 30%, 3★ 17%, 4★ 6.5%, 5★ 1.5%. After 70 pulls without a 5★ on that banner, the next one is a guaranteed 5★. A ×10 has at least one 4★ or higher.']
         ] },
+      { h: ['Bolas e IVs', 'Balls and IVs'],
+        p: [
+          ['El tragaperras muestra una bola (Poké 50 %, Super 30 %, Ultra 18 %, Master 2 %): marca la calidad de los IVs, no la rareza del Pokémon. Cualquier forma del banner puede salir con cualquier bola.',
+           'The slot machine shows a ball (Poké 50%, Great 30%, Ultra 18%, Master 2%): it marks IV quality, not Pokémon rarity. Any form on the banner can appear with any ball.'],
+          ['Si ya tienes esa especie, cada bola tiene probabilidades de IVs peores, iguales o mejores por suma total; la primera copia trae IVs al azar. Con Master Ball y mejores, un 40 % sube todos los IVs stat a stat. La mejora Mano experta del gacha empuja hacia bolas mejores.',
+           'If you already own that species, each ball has odds for worse, equal or better IV totals; the first copy rolls random IVs. With Master Ball and better, 40% raise every IV stat by stat. The Gacha expert hand upgrade nudges toward better balls.']
+        ] },
       { h: ['Repetidos e IVs', 'Duplicates and IVs'],
         p: [
           ['Si ya lo tienes, ganas Pokémonedas según la rareza: 12, 23, 45, 90 o 225. Un shiny repetido da el triple. También ves tus IVs y los de la tirada: Conservar se queda con la copia nueva.',

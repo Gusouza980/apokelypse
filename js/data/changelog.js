@@ -21,6 +21,13 @@ G.CHANGELOG = [
      'Mega stones show their official item icon in the Bag, in the run loot tab and on the run-end summary.'],
     ['Pokémon con megaevolución jugable en esta versión: Mega Charizard X, Mega Alakazam, Mega Slowbro, Mega Gengar, Mega Kangaskhan, Mega Aerodactyl, Mega Mewtwo Y, Mega Steelix, Mega Houndoom, Mega Tyranitar, Mega Gardevoir, Mega Sableye, Mega Mawile, Mega Medicham, Mega Manectric, Mega Sharpedo, Mega Camerupt, Mega Altaria, Mega Banette, Mega Absol, Mega Glalie, Mega Latias, Mega Latios, Mega Rayquaza, Mega Lopunny, Mega Lucario, Mega Gallade y Mega Diancie.',
      'Pokémon with playable Mega Evolution in this version: Mega Charizard X, Mega Alakazam, Mega Slowbro, Mega Gengar, Mega Kangaskhan, Mega Aerodactyl, Mega Mewtwo Y, Mega Steelix, Mega Houndoom, Mega Tyranitar, Mega Gardevoir, Mega Sableye, Mega Mawile, Mega Medicham, Mega Manectric, Mega Sharpedo, Mega Camerupt, Mega Altaria, Mega Banette, Mega Absol, Mega Glalie, Mega Latias, Mega Latios, Mega Rayquaza, Mega Lopunny, Mega Lucario, Mega Gallade and Mega Diancie.']
+  ], chg: [
+    ['En el gacha, las bolas del tragaperras marcan la calidad de los IVs: Poké 50 %, Super 30 %, Ultra 18 % y Master 2 %. Cualquier especie del banner puede salir con cualquier bola.',
+     'In the gacha, slot-machine balls mark IV quality: Poké 50%, Great 30%, Ultra 18% and Master 2%. Any banner species can appear with any ball.'],
+    ['En repetidos, los IVs (suma total) dependen de la bola: Poké Ball 60 % peores, 20 % iguales, 20 % mejores; Super Ball 45/15/40; Ultra Ball 30/10/60; Master Ball 10/5/85 (si salen mejores, 40 % suben todos los stats).',
+     'On duplicates, IVs (total sum) depend on the ball: Poké Ball 60/20/20 worse/equal/better; Great 45/15/40; Ultra 30/10/60; Master 10/5/85 (if better, 40% raise every stat).'],
+    ['Nueva mejora de entrenador: Mano experta del gacha (+3 % hacia bola mejor por nivel, máx. 5).',
+     'New trainer upgrade: Gacha expert hand (+3% toward a better ball per level, max 5).']
   ], fix: [
     ['Al fundir megapiedras o equiparlas, el inventario ya no vuelve atrás al recargar o sincronizar.',
      'Fusing or equipping mega stones no longer rolls back after reload or cloud sync.']

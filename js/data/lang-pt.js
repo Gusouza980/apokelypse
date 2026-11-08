@@ -403,6 +403,30 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '+3% hacia rareza mayor del ayudante': '+3% rumo a raridade maior do ajudante',
   'Vínculos finos': 'Vínculos finos',
   '+3% hacia rareza mayor del vínculo': '+3% rumo a raridade maior do vínculo',
+  'Mano experta del gacha': 'Mão experta no gacha',
+  '+3% hacia bola mejor en el gacha': '+3% em direção a bola melhor no gacha',
+  'Bolas del tragaperras': 'Bolas do caça-níquel',
+  'Las bolas del tragaperras marcan la calidad de los IVs (no la rareza del Pokémon).':
+    'As bolas do caça-níquel marcam a qualidade dos IVs (não a raridade do Pokémon).',
+  'Cualquier Pokémon del banner puede salir con cualquier bola: la bola no decide qué especie toca.':
+    'Qualquer Pokémon do banner pode sair com qualquer bola: a bola não decide qual espécie cai.',
+  'IVs en repetidos (por suma total)': 'IVs em repetidos (por soma total)',
+  'Peor · Igual · Mejor': 'Pior · Igual · Melhor',
+  'Con Master Ball y IVs mejores, un 40 % trae todos los IVs mejores stat a stat.':
+    'Com Master Ball e IVs melhores, 40 % trazem todos os IVs melhores stat a stat.',
+  'Con una copia en la colección, cada bola tiene probabilidades de IVs peores, iguales o mejores (por suma total).':
+    'Com uma cópia na coleção, cada bola tem probabilidades de IVs piores, iguais ou melhores (por soma total).',
+  'En el gacha, las bolas del tragaperras marcan la calidad de los IVs: Poké 50 %, Super 30 %, Ultra 18 % y Master 2 %. Cualquier especie del banner puede salir con cualquier bola.':
+    'No gacha, as bolas do caça-níquel marcam a qualidade dos IVs: Poké 50 %, Grande 30 %, Ultra 18 % e Mestra 2 %. Qualquer espécie do banner pode sair com qualquer bola.',
+  'En repetidos, los IVs (suma total) dependen de la bola: Poké Ball 60 % peores, 20 % iguales, 20 % mejores; Super Ball 45/15/40; Ultra Ball 30/10/60; Master Ball 10/5/85 (si salen mejores, 40 % suben todos los stats).':
+    'Em repetidos, os IVs (soma total) dependem da bola: Poké Ball 60 % piores, 20 % iguais, 20 % melhores; Grande 45/15/40; Ultra 30/10/60; Mestra 10/5/85 (se vierem melhores, 40 % sobem todos os stats).',
+  'Nueva mejora de entrenador: Mano experta del gacha (+3 % hacia bola mejor por nivel, máx. 5).':
+    'Nova melhoria de treinador: Mão experta no gacha (+3 % rumo a bola melhor por nível, máx. 5).',
+  'Bolas e IVs': 'Bolas e IVs',
+  'El tragaperras muestra una bola (Poké 50 %, Super 30 %, Ultra 18 %, Master 2 %): marca la calidad de los IVs, no la rareza del Pokémon. Cualquier forma del banner puede salir con cualquier bola.':
+    'O caça-níquel mostra uma bola (Poké 50 %, Grande 30 %, Ultra 18 %, Mestra 2 %): marca a qualidade dos IVs, não a raridade do Pokémon. Qualquer forma do banner pode sair com qualquer bola.',
+  'Si ya tienes esa especie, cada bola tiene probabilidades de IVs peores, iguales o mejores por suma total; la primera copia trae IVs al azar. Con Master Ball y mejores, un 40 % sube todos los IVs stat a stat. La mejora Mano experta del gacha empuja hacia bolas mejores.':
+    'Se você já tem essa espécie, cada bola tem probabilidades de IVs piores, iguais ou melhores por soma total; a primeira cópia traz IVs aleatórios. Com Master Ball e melhores, 40 % sobem todos os IVs stat a stat. A melhoria Mão experta no gacha empurra para bolas melhores.',
   'Ayudantes y maestría': 'Ajudantes e maestria',
   'Tres mejoras de entrenador nuevas: Suerte de captura (+2 % de captura de ayudante por nivel), Ojo para ayudantes y Vínculos finos (más rareza alta).':
     'Três melhorias de treinador novas: Sorte de captura (+2 % de captura de ajudante por nível), Olho para ajudantes e Vínculos finos (mais raridade alta).',

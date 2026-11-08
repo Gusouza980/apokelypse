@@ -21,6 +21,7 @@ G.Trainer = (() => {
     { id: 'allycap',   icon: 'bond',   name: 'Suerte de captura',          unit: '+2% de captura de ayudante',                            max: 5, base: 1750, grow: 1.85 },
     { id: 'allytier',  icon: 'shiny',  name: 'Ojo para ayudantes',         unit: '+3% hacia rareza mayor del ayudante',                   max: 5, base: 1900, grow: 1.85 },
     { id: 'allytrait', icon: 'ticket', name: 'Vínculos finos',             unit: '+3% hacia rareza mayor del vínculo',                    max: 5, base: 1900, grow: 1.85 },
+    { id: 'gachaball', icon: 'ball4', name: 'Mano experta del gacha',     unit: '+3% hacia bola mejor en el gacha',                      max: 5, base: 1900, grow: 1.85 },
     { id: 'legcap',    icon: 'bond',   name: 'Cazador de grietas',         unit: '+5% captura de legendarios en grieta',                  max: 4, base: 2100, grow: 1.85 },
     { id: 'megabracelet', icon: 'bond',  name: 'Megapulsera', unit: 'Permite megaevolucionar si cumples el resto', max: 1, base: 10000, grow: 1 },
     { id: 'megaluck',     icon: 'shiny', name: 'Suerte de megapiedra', unit: '+0,16% de megapiedra al vencer la línea', max: 5, base: 2000, grow: 1.85 }
@@ -52,6 +53,7 @@ G.Trainer = (() => {
       allyCapture: L('allycap') * 0.02,
       allyTierShift: L('allytier'),
       allyTraitShift: L('allytrait'),
+      gachaBallShift: L('gachaball'),
       legCapture: L('legcap') * 0.05,
       megaBracelet: L('megabracelet'),
       megaDrop: L('megaluck') * 0.0016

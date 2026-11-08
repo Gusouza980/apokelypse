@@ -75,5 +75,101 @@ G.IVs = (() => {
   }
   function cmp(a, b) { return pct(a) - pct(b); }
 
-  return { MAX, MIN_MUL, MAX_MUL, NEUTRAL, KEYS, roll, parse, neutral, total, pct, mul, apply, of, set, tip, cmp, rootDex };
+  /** Gacha: probabilidades peor / igual / mejor según bola (1–4). */
+  const GACHA_OUTCOME = {
+    1: { worse: 60, equal: 20, better: 20 },
+    2: { worse: 45, equal: 15, better: 40 },
+    3: { worse: 30, equal: 10, better: 60 },
+    4: { worse: 10, equal: 5, better: 85 }
+  };
+  const GACHA_MASTER_PERFECT = 0.4;
+  const MAX_TOTAL = MAX * KEYS.length;
+
+  function pickGachaOutcome(ball) {
+    const t = GACHA_OUTCOME[ball] || GACHA_OUTCOME[1];
+    let x = Math.random() * 100;
+    if (x < t.worse) return 'worse';
+    x -= t.worse;
+    if (x < t.equal) return 'equal';
+    return 'better';
+  }
+
+  function fixGachaOutcome(outcome, refTot) {
+    const canWorse = refTot > 0;
+    const canBetter = refTot < MAX_TOTAL;
+    if (outcome === 'worse' && !canWorse) outcome = canBetter ? 'better' : 'equal';
+    else if (outcome === 'better' && !canBetter) outcome = canWorse ? 'worse' : 'equal';
+    return outcome;
+  }
+
+  function buildTotal(targetSum) {
+    if (targetSum < 0 || targetSum > MAX_TOTAL) return null;
+    const iv = {};
+    let rem = targetSum;
+    for (let i = 0; i < KEYS.length; i++) {
+      const left = KEYS.length - 1 - i;
+      const lo = Math.max(0, rem - left * MAX);
+      const hi = Math.min(MAX, rem);
+      if (lo > hi) return null;
+      const v = left === 0 ? rem : lo + ((Math.random() * (hi - lo + 1)) | 0);
+      iv[KEYS[i]] = v;
+      rem -= v;
+    }
+    return parse(iv);
+  }
+
+  function rollUntil(refTot, mode) {
+    for (let i = 0; i < 200; i++) {
+      const iv = roll();
+      const t = total(iv);
+      if (mode === 'worse' && t < refTot) return iv;
+      if (mode === 'equal' && t === refTot) return iv;
+      if (mode === 'better' && t > refTot) return iv;
+    }
+    return null;
+  }
+
+  function rollAllStatsBetter(ref) {
+    for (let i = 0; i < 200; i++) {
+      const iv = {};
+      let ok = true;
+      for (const k of KEYS) {
+        const lo = ref[k] + 1;
+        if (lo > MAX) { ok = false; break; }
+        iv[k] = lo + ((Math.random() * (MAX - lo + 1)) | 0);
+      }
+      if (ok) return parse(iv);
+    }
+    const iv = Object.assign({}, ref);
+    for (const k of KEYS) { if (iv[k] < MAX) iv[k]++; }
+    return parse(iv);
+  }
+
+  /** IVs en gacha repetido: tabla por bola; ref = copia actual en la colección. */
+  function rollGacha(ball, refIv) {
+    const ref = parse(refIv);
+    if (!ref) return roll();
+    const b = G.U.clamp(ball | 0, 1, 4);
+    const refTot = total(ref);
+    let outcome = fixGachaOutcome(pickGachaOutcome(b), refTot);
+
+    if (outcome === 'better' && b === 4 && Math.random() < GACHA_MASTER_PERFECT) {
+      const perfect = rollAllStatsBetter(ref);
+      if (perfect && total(perfect) > refTot) return perfect;
+    }
+
+    let iv = rollUntil(refTot, outcome);
+    if (!iv) {
+      if (outcome === 'worse') iv = buildTotal(Math.max(0, refTot - 1));
+      else if (outcome === 'equal') iv = buildTotal(refTot);
+      else iv = buildTotal(Math.min(MAX_TOTAL, refTot + 1));
+    }
+    return parse(iv) || roll();
+  }
+
+  return {
+    MAX, MIN_MUL, MAX_MUL, NEUTRAL, KEYS, GACHA_OUTCOME, GACHA_MASTER_PERFECT,
+    roll, parse, neutral, total, pct, mul, apply, of, set, tip, cmp, rootDex,
+    pickGachaOutcome, rollGacha
+  };
 })();
