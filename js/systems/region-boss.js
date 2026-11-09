@@ -21,7 +21,10 @@ G.RegionBoss = (() => {
          main: '#7dce4a', shadow: '#142818', flash: '#eaffc8', kit: 'rayquaza' },
     4: { dex: 493, clone: 443, arena: 'arceus', music: 'arceus', rage: 'arceusRage',
          title: 'ARCEUS', place: 'Monte Corona',
-         main: '#ffd25e', shadow: '#3a2a10', flash: '#fff3c8', kit: 'arceus' }
+         main: '#ffd25e', shadow: '#3a2a10', flash: '#fff3c8', kit: 'arceus' },
+    5: { dex: 646, clone: 621, arena: 'unova', music: 'unova', rage: 'unovaRage',
+         title: 'RESHIRAM · ZEKROM', place: 'Torre Espiral',
+         main: '#d0d8e8', shadow: '#140c18', flash: '#f4f7ff', kit: 'unova' }
   };
   const T_DEFAULT = { TITLE: 0.8, FLASH: 3.2, PORT: 3.5, DESC: 4.0, LAND: 6.0, BACK: 7.0, END: 7.8 };
   /* Após o teleporte (3,5 s): mesma sequência do protótipo tools/mewtwo-intro-preview.html. */
@@ -48,6 +51,25 @@ G.RegionBoss = (() => {
     FREEZE: 4.40, MARKS: 5.00, SKYFLASH: 6.10, STONES: 6.70,
     DESC: 7.30, ALIGN: 9.70, LAND: 11.10, WAVE: 11.80,
     CAM: 12.90, PULSE: 13.60, BACK: 14.50, END: 15.20
+  };
+  /* Relógio do protótipo tools/unova-intro-preview.html + 3,5 s de teleporte. */
+  const T_UNOVA = {
+    TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
+    HIT1: 3.90, HIT2: 4.60, HIT3: 5.30, HIT4: 5.90,
+    LOOK: 6.40, ROAR: 6.90, DESC: 99, LAND: 7.70, BACK: 7.70, END: 8.20
+  };
+  /* Segunda cine: tempos locais do protótipo, sem teleporte.
+     Kyurem desce em fuseAt (o sobrevivente), absorve e só então troca de forma. */
+  const T_UNOVA_FUSE = {
+    TITLE: -10, FLASH: -10, PORT: -10,
+    VEIL: 0.40, DESC: 1.10, LAND: 3.30, ABSORB: 3.30, MORPH: 3.90, FORM: 4.90,
+    ROAR: 5.20, BACK: 5.70, END: 6.30
+  };
+  const TAO = {
+    reshiram: { dex: 643, name: 'Reshiram', main: '#ffb199', flash: '#ff6a3c' },
+    zekrom: { dex: 644, name: 'Zekrom', main: '#9ec4ff', flash: '#6aa0ff' },
+    white: { name: 'Kyurem Blanco', main: '#f2f4ff', flash: '#ffb199' },
+    black: { name: 'Kyurem Negro', main: '#9ec8ff', flash: '#c8d4e8' }
   };
   const SHORE_TILES = 4.9;
   const STRIP_SOUTH = 210;
@@ -97,6 +119,10 @@ G.RegionBoss = (() => {
     return SPECS[g] || SPECS[1];
   }
   function bossName() {
+    if (hasTao()) {
+      if (fusionForm === 'white' || fusionForm === 'black') return TAO[fusionForm].name;
+      return 'Reshiram y Zekrom';
+    }
     const r = G.Regions && G.Regions.current && G.Regions.current();
     return (r && r.bossName) || spec().title;
   }
@@ -117,12 +143,14 @@ G.RegionBoss = (() => {
   let hits = new Map(), hitT = 0, samples = [];
   let T = T_DEFAULT, army = [], trio = [], summit = [], bolts = [], cineLift = 0, skyFrom = LIFT0;
   let armyPreloaded = false;
+  let act = 'entry', fusionForm = '', fuseAt = null, taoPair = null, fuseActor = null;
   const purples = new WeakMap();
 
   function hasArmy() { return spec().kit === 'mewtwo'; }
   function hasLake() { return spec().kit === 'lugia'; }
   function hasSky() { return spec().kit === 'rayquaza'; }
   function hasSummit() { return spec().kit === 'arceus'; }
+  function hasTao() { return spec().kit === 'unova'; }
   function shoreY() { return SHORE_TILES * TS(); }
   function spawnOffY() {
     if (hasLake()) return shoreY();
@@ -143,6 +171,7 @@ G.RegionBoss = (() => {
     hits = new Map(); hitT = 0; samples = [];
     T = T_DEFAULT; army = []; trio = []; summit = []; bolts = []; cineLift = 0; skyFrom = LIFT0;
     armyPreloaded = false;
+    act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
     if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
   }
 
@@ -179,13 +208,20 @@ G.RegionBoss = (() => {
     const s = G.DB.save;
     canSkip = !!(s && s.stats && (s.stats.finale | 0) > 0) && authority();
     const sp = spec();
-    T = hasArmy() ? T_MEWTWO : hasLake() ? T_LUGIA : hasSky() ? T_RAYQUAZA : hasSummit() ? T_ARCEUS : T_DEFAULT;
+    act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
+    T = hasArmy() ? T_MEWTWO : hasLake() ? T_LUGIA : hasSky() ? T_RAYQUAZA : hasSummit() ? T_ARCEUS : hasTao() ? T_UNOVA : T_DEFAULT;
     army = []; trio = []; summit = []; bolts = []; cineLift = (hasArmy() || hasSky() || hasSummit()) ? LIFT0 : 0; skyFrom = LIFT0;
     armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
     if (hasArmy()) G.Sprites.preload(ARMY_DEX, 12000, false, ['Idle']);
     if (hasSky()) G.Sprites.preload(TRIO_DEX, 12000, false, ['Idle', 'Walk']);
     if (hasSummit()) G.Sprites.preload(SUMMIT_DEX, 12000, false, ['Idle', 'Walk']);
+    if (hasTao()) {
+      G.Sprites.preload([643, 644, 646, 621], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
+      if (G.KYUREM_FORM && G.KYUREM_FORM.white) G.Sprites.preload([646], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'], 'white');
+      if (G.KYUREM_FORM && G.KYUREM_FORM.black) G.Sprites.preload([646], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'], 'black');
+      setupEntryCine();
+    }
     cineAnim = new G.Sprites.Animator(sp.dex, hasArmy() ? 2 : hasSummit() ? 1.5 : 1);
     G.Touch.reset();
     G.Audio.music(null);
@@ -259,22 +295,18 @@ G.RegionBoss = (() => {
     G.FX.burst(x, y - 10, '#ffffff', 30, 240);
   }
 
-  function spawnBoss() {
+  function bossHp() {
     D = diffOf();
     const n = G.Game.everyone().length;
     const t = (G.Tiers && G.Tiers.finaleAt && G.Tiers.finaleAt()) || 900;
     const floor = (35 * t) * (G.Coop.scaleHp ? G.Coop.scaleHp(n) : 1) * D.hp;
-    const hp = Math.max(floor, singleDps() * D.ttk);
-    const sp = spec();
-    const def = {
-      dex: sp.dex, name: bossName(), behavior: 'ranged',
-      hp: Math.round(hp), spd: 96, dmg: 18, xp: 0,
-      shotDmg: 14, shotCd: 2.2, range: 260
-    };
-    const e = new G.Enemy(def, center.x, center.y, { hp: 1, dmg: 1, spd: 1 }, true);
+    return Math.max(floor, singleDps() * D.ttk);
+  }
+
+  function makeFinale(def, x, y) {
+    const e = new G.Enemy(def, x, y, { hp: 1, dmg: 1, spd: 1 }, true);
     e.finale = true;
     e.finalePhase = 1;
-    // Un volley (Hyper/Fácil) no puede saltar las 3 fases en el primer fotograma.
     e.finaleLock = 1.2;
     e.finaleCd = 1.4;
     e.finaleTp = 2.2;
@@ -284,26 +316,50 @@ G.RegionBoss = (() => {
     e.finaleCast = null;
     e.tp = null;
     G.EnemyMgr.add(e);
+    return e;
+  }
+
+  function spawnBoss() {
+    const sp = spec();
+    const e = makeFinale({
+      dex: sp.dex, name: bossName(), behavior: 'ranged',
+      hp: Math.round(bossHp()), spd: 96, dmg: 18, xp: 0,
+      shotDmg: 14, shotCd: 2.2, range: 260
+    }, center.x, center.y);
     boss = e;
     return e;
   }
 
   function fight() {
+    const fusing = hasTao() && act === 'fuse';
     phase = 'fight';
-    if (!ported) port({ quiet: true });
-    clearArmy();
-    clearTrio();
-    clearSummit();
+    taoPair = null;
+    fuseActor = null;
     cineLift = 0;
     if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
-    land(true);
-    snapPlayers(spawnOffY());
-    arenaT = 0; musicName = spec().music; seenPhase = 1; winArmed = false; winT = 0;
-    const s = G.DB.save;
-    if (s && s.stats) s.stats.finale = (s.stats.finale | 0) + 1;
-    if (authority()) spawnBoss();
-    if (hasLake()) G.Weather.force('rain', 3600, { quiet: true, full: true });
-    G.Spawner.say(bossName() + ' ha despertado', 3, true);
+    if (!fusing) {
+      if (!ported) port({ quiet: true });
+      clearArmy();
+      clearTrio();
+      clearSummit();
+      land(true);
+      snapPlayers(spawnOffY());
+      arenaT = 0; musicName = spec().music; seenPhase = 1; winArmed = false; winT = 0;
+      const s = G.DB.save;
+      if (s && s.stats) s.stats.finale = (s.stats.finale | 0) + 1;
+      if (authority()) {
+        if (hasTao()) spawnDuo();
+        else spawnBoss();
+      }
+      if (hasLake()) G.Weather.force('rain', 3600, { quiet: true, full: true });
+      G.Spawner.say(hasTao() ? 'Reshiram y Zekrom han despertado' : bossName() + ' ha despertado', 3, true);
+    } else {
+      musicName = spec().music;
+      winArmed = false;
+      if (authority()) spawnFusion();
+      const who = fusionForm === 'white' ? 'Kyurem Blanco' : 'Kyurem Negro';
+      G.Spawner.say(who + ' ha despertado', 3, true);
+    }
   }
 
   function spawnArmy() {
@@ -599,10 +655,11 @@ G.RegionBoss = (() => {
         sideSplash();
       }
     }
+    if (hasTao() && ported && ct < T.BACK) tickTao(dt, at);
     if (ported && !landed) {
       if (hasSky() && at(T.ROAR_HOLD)) landed = true;
       else if (hasSummit() && at(T.LAND)) { cineLift = 0; land(true); }
-      else if (!hasSky() && !hasSummit() && at(T.LAND)) {
+      else if (!hasSky() && !hasSummit() && !hasTao() && at(T.LAND)) {
         cineLift = 0;
         if (cineAnim && hasArmy()) cineAnim.play('Attack', { speed: 0.8, hold: true });
         land();
@@ -610,20 +667,24 @@ G.RegionBoss = (() => {
     }
     let tx = pl.x, ty = pl.y;
     if (ported && ct < T.BACK) {
-      tx = center.x;
-      if (hasSummit()) {
+      if (hasTao() && act === 'fuse' && fuseAt) {
+        tx = fuseAt.x;
+        ty = fuseAt.y - 28;
+      } else tx = center.x;
+      if (!(hasTao() && act === 'fuse' && fuseAt) && hasSummit()) {
         let u = 0;
         if (ct >= T.CAM && ct < T.BACK) u = smooth((ct - T.CAM) / (T.BACK - T.CAM));
         else if (ct >= T.BACK) u = 1 - smooth((ct - T.BACK) / Math.max(0.001, T.END - T.BACK));
         ty = center.y + 40 + (-20 - 40) * u;
         if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1 + 0.28 * u);
         else if (G.Camera) G.Camera.zoom = 1 + 0.28 * u;
-      } else {
+      } else if (!(hasTao() && act === 'fuse' && fuseAt)) {
         ty = hasArmy() ? center.y + 48 : hasLake() ? center.y + 24 : hasSky() ? center.y + 40 : center.y - 40;
       }
     }
     if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
-    cam.x = G.U.damp(cam.x, tx, 2.2, dt); cam.y = G.U.damp(cam.y, ty, 2.2, dt);
+    const follow = (hasTao() && act === 'fuse') ? 6 : 2.2;
+    cam.x = G.U.damp(cam.x, tx, follow, dt); cam.y = G.U.damp(cam.y, ty, follow, dt);
     G.Camera.follow(cam.x, cam.y, dt);
     if (ct >= T.END) { cam = null; fight(); }
   }
@@ -638,6 +699,7 @@ G.RegionBoss = (() => {
         if (hasArmy()) G.Sprites.preload([spec().dex, spec().clone, ...ARMY_DEX], 20000, false, ['Idle']);
         if (hasSky()) G.Sprites.preload([spec().dex, spec().clone, ...TRIO_DEX], 20000, false, ['Idle', 'Walk', 'Attack']);
         if (hasSummit()) G.Sprites.preload([spec().dex, spec().clone, ...SUMMIT_DEX], 20000, false, ['Idle', 'Walk']);
+        if (hasTao()) G.Sprites.preload([643, 644, 646, 621], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
       }
       if (at && authority() && time >= at && !(G.Rift && G.Rift.inArena)) start();
       return;
@@ -650,6 +712,7 @@ G.RegionBoss = (() => {
       return;
     }
     if (!authority()) watchPhase(dt);
+    if (hasTao()) dressTao();
     keepInside();
   }
 
@@ -694,10 +757,12 @@ G.RegionBoss = (() => {
     G.Game.flash(next === 3 ? sp.flash : sp.main, 0.45);
     G.FX.ring(e.x, e.y, 10, 280, sp.main, 0.7, 8);
     G.FX.burst(e.x, e.y - 16, next === 3 ? sp.flash : sp.main, 40, 280);
+    const dragon = e.tao === 'reshiram' || e.tao === 'zekrom';
+    const who = (e.tao && TAO[e.tao]) ? TAO[e.tao].name : bossName();
     if (next === 2) {
-      e.barrierT = 4;
-      G.Spawner.say(bossName() + ' concentra su poder', 2.6, true);
-    } else if (next === 3) {
+      if (!dragon) e.barrierT = 4;
+      G.Spawner.say(who + ' concentra su poder', 2.6, true);
+    } else if (next === 3 && !dragon) {
       musicName = sp.rage;
       G.Spawner.say(bossName() + ' pierde el control', 2.8, true);
       if (G.Hazards) G.Hazards.clear();
@@ -708,10 +773,20 @@ G.RegionBoss = (() => {
     }
   }
 
+  function gatesOf(e) {
+    return (e && e.gates && e.gates.length) ? e.gates : GATES;
+  }
+
   /** Vida mínima de la fase actual: con lock no se baja de aquí ni se salta de fase. */
   function holdFloor(e) {
-    if (e.finalePhase <= 2) return Math.floor(e.maxHp * GATES[0]) + 1;
-    return Math.floor(e.maxHp * GATES[1]) + 1;
+    const g = gatesOf(e);
+    if (!(e.gates && e.gates.length)) {
+      if (e.finalePhase <= 2) return Math.floor(e.maxHp * GATES[0]) + 1;
+      return Math.floor(e.maxHp * GATES[1]) + 1;
+    }
+    if (e.finalePhase > g.length) return 1;
+    const idx = Math.max(0, Math.min(e.finalePhase, g.length) - 1);
+    return Math.floor(e.maxHp * g[idx]) + 1;
   }
 
   function clampHit(e, amount) {
@@ -724,7 +799,8 @@ G.RegionBoss = (() => {
       if (e.hp - amount < hold) return Math.max(0, e.hp - hold);
       return amount;
     }
-    const next = e.finalePhase < 3 ? GATES[e.finalePhase - 1] : 0;
+    const g = gatesOf(e);
+    const next = e.finalePhase <= g.length ? g[e.finalePhase - 1] : 0;
     if (!next) return amount;
     const floor = Math.floor(e.maxHp * next) + 1;
     if (e.hp - amount < floor) {
@@ -772,8 +848,8 @@ G.RegionBoss = (() => {
       if (e.cloneT <= 0) { spawnClones(e, tg); e.cloneT = D.clone; }
     }
 
-    const tpEvery = e.finalePhase === 3 ? 3.2 : 7;
-    if (e.finaleTp <= 0 && e.finaleLock <= 0) {
+    const taoDragon = e.tao === 'reshiram' || e.tao === 'zekrom';
+    if (!(taoDragon && e.finalePhase === 1) && e.finaleTp <= 0 && e.finaleLock <= 0) {
       startTeleport(e, tg, e.finalePhase === 3 ? 'behind' : 'flank');
       return;
     }
@@ -820,6 +896,7 @@ G.RegionBoss = (() => {
       if (sp.kit === 'rayquaza') dragonCut(e, tg);
       else if (sp.kit === 'lugia') aeroCut(e, tg);
       else if (sp.kit === 'arceus') goldCut(e, tg);
+      else if (sp.kit === 'unova') beamAt(e, tg, e.tao === 'black' || e.tao === 'zekrom' ? 'electric' : e.tao === 'reshiram' ? 'fire' : 'ice', '#e8f4ff', 280, 28, 0.16);
       else psychoCut(e, tg);
     }
   }
@@ -828,6 +905,10 @@ G.RegionBoss = (() => {
     e.finaleCycle = (e.finaleCycle || 0) + 1;
     const ph = e.finalePhase;
     const n = e.finaleCycle;
+    if (e.tao === 'reshiram' || e.tao === 'zekrom' || e.tao === 'white' || e.tao === 'black') {
+      startTao(e, tg);
+      return;
+    }
     if (spec().kit === 'rayquaza') { startRayquaza(e, tg, ph, n); return; }
     if (spec().kit === 'lugia') { startLugia(e, tg, ph, n); return; }
     if (spec().kit === 'arceus') { startArceus(e, tg, ph, n); return; }
@@ -1177,7 +1258,16 @@ G.RegionBoss = (() => {
   }
 
   function onDead(e) {
-    if (!e || !e.finale || winArmed) return;
+    if (!e || !e.finale || e.taoHandled || winArmed) return;
+    const dragon = e.tao === 'reshiram' || e.tao === 'zekrom' ||
+      (hasTao() && act !== 'fuse' && (e.dex === 643 || e.dex === 644));
+    if (dragon) {
+      if (!authority() || act === 'fuse') return;
+      e.taoHandled = true;
+      if (!e.tao) e.tao = e.dex === 644 ? 'zekrom' : 'reshiram';
+      beginFusion(e);
+      return;
+    }
     winArmed = true; winT = 1.05;
     const sp = spec();
     for (let i = 0; i < 4; i++) G.FX.ring(e.x, e.y, 12 + i * 16, 220 + i * 90, i % 2 ? sp.flash : sp.main, 0.55 + i * 0.12, 7 - i);
@@ -1189,27 +1279,32 @@ G.RegionBoss = (() => {
 
   function watchPhase(dt) {
     const sp = spec();
-    const e = G.EnemyMgr.all().find(o => (o.finale || (o.boss && o.dex === sp.dex)) && !o.dead && !o.summon);
-    if (!e) return;
-    e.finale = true;
-    const g2 = Math.floor(e.maxHp * GATES[0]) + 1;
-    const g3 = Math.floor(e.maxHp * GATES[1]) + 1;
-    let want = 1;
-    if (e.hp <= g3) want = 3;
-    else if (e.hp <= g2) want = 2;
-    e.finalePhase = want;
-    if (e.barrierT > 0) e.barrierT -= dt;
-    if (want > seenPhase) {
-      seenPhase = want;
-      G.Camera.kick(0.8);
-      G.Game.flash(want === 3 ? sp.flash : sp.main, 0.35);
-      if (want === 2) {
-        e.barrierT = 4;
-        G.Spawner.say(bossName() + ' concentra su poder', 2.4, true);
+    const list = G.EnemyMgr.all().filter(o => (o.finale || (o.boss && o.dex === sp.dex)) && !o.dead && !o.summon);
+    for (const e of list) {
+      e.finale = true;
+      const g = gatesOf(e);
+      let want = 1;
+      for (let i = 0; i < g.length; i++) {
+        if (e.hp <= Math.floor(e.maxHp * g[i]) + 1) want = i + 2;
       }
-      if (want === 3) {
-        musicName = sp.rage;
-        G.Spawner.say(bossName() + ' pierde el control', 2.6, true);
+      e.finalePhase = want;
+      if (e.barrierT > 0) e.barrierT -= dt;
+      const seen = e._seenPhase || 1;
+      if (want > seen) {
+        e._seenPhase = want;
+        seenPhase = Math.max(seenPhase, want);
+        const dragon = e.tao === 'reshiram' || e.tao === 'zekrom';
+        const who = (e.tao && TAO[e.tao]) ? TAO[e.tao].name : bossName();
+        G.Camera.kick(0.8);
+        G.Game.flash(want === 3 ? sp.flash : sp.main, 0.35);
+        if (want === 2) {
+          if (!dragon) e.barrierT = 4;
+          G.Spawner.say(who + ' concentra su poder', 2.4, true);
+        }
+        if (want === 3 && !dragon) {
+          musicName = sp.rage;
+          G.Spawner.say(who + ' pierde el control', 2.6, true);
+        }
       }
     }
   }
@@ -1217,6 +1312,7 @@ G.RegionBoss = (() => {
   function onEvent(ev) {
     if (ev[0] === 'rb') begin(ev[1]);
     else if (ev[0] === 'rk') doSkip();
+    else if (ev[0] === 'ru') beginFusionFromNet(ev[1]);
   }
 
   function drawOverlay(ctx, w, h) {
@@ -1407,6 +1503,25 @@ G.RegionBoss = (() => {
         ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
       }
     }
+    if (hasTao() && ported && (taoPair || fuseActor)) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.scale(G.Camera.scale, G.Camera.scale);
+      G.Camera.apply(ctx);
+      drawTaoScene(ctx);
+      ctx.restore();
+    }
+    if (hasTao() && act === 'fuse' && t >= T.VEIL && t < T.ABSORB + 0.55) {
+      const inn = G.U.clamp((t - T.VEIL) / 0.6, 0, 1);
+      const out = t >= T.ABSORB ? 1 - G.U.clamp((t - T.ABSORB) / 0.55, 0, 1) : 1;
+      const veil = Math.min(0.35, inn * 0.35) * out;
+      if (veil > 0.01) {
+        ctx.globalAlpha = veil;
+        ctx.fillStyle = '#c8d4e8';
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
     if (canSkip && t > 1.2 && t < T.BACK) {
       ctx.globalAlpha = 0.55 + Math.sin(t * 4) * 0.2;
       ctx.font = G.font(700, 11);
@@ -1420,7 +1535,8 @@ G.RegionBoss = (() => {
   }
 
   function drawFight(ctx, w, h) {
-    const e = G.EnemyMgr.all().find(o => o.finale && !o.dead);
+    const finales = G.EnemyMgr.all().filter(o => o.finale && !o.dead);
+    const e = finales.find(o => o.finalePhase >= 3) || finales[0];
     if (!e) return;
     ctx.save();
     const sp = spec();
@@ -1431,15 +1547,29 @@ G.RegionBoss = (() => {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
-    if (e.barrierT > 0) {
+    for (const b of finales) {
+      if (b.taoAura) {
+        const camA = G.Camera;
+        const ax = (b.x - camA.left()) * camA.scale;
+        const ay = (b.y - b.bodyH * 0.55 - camA.top()) * camA.scale;
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        ctx.strokeStyle = b.taoAura === 'white' ? '#ffb199' : '#9ec4ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(ax, ay, 46 * camA.scale, 22 * camA.scale, 0, 0, 6.2832);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (!(b.barrierT > 0)) continue;
       const cam = G.Camera;
-      const sx = (e.x - cam.left()) * cam.scale, sy = (e.y - e.bodyH * 0.4 - cam.top()) * cam.scale;
+      const sx = (b.x - cam.left()) * cam.scale, sy = (b.y - b.bodyH * 0.4 - cam.top()) * cam.scale;
       const r = 38 + Math.sin(performance.now() / 90) * 3;
       ctx.save();
       ctx.translate(sx, sy);
       ctx.rotate(performance.now() / 700);
       ctx.strokeStyle = sp.flash;
-      ctx.globalAlpha = 0.55 + (e.barrierT / 4) * 0.3;
+      ctx.globalAlpha = 0.55 + (b.barrierT / 4) * 0.3;
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
@@ -1918,11 +2048,367 @@ G.RegionBoss = (() => {
     drawSet(T.PULSE, 0.35, 18, 160, 1);
   }
 
+  function formSheet(form) {
+    return !!(form && G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a);
+  }
+
+  function setupEntryCine() {
+    taoPair = [
+      { dex: 643, dx: -200, anim: new G.Sprites.Animator(643, 1.15) },
+      { dex: 644, dx: 200, anim: new G.Sprites.Animator(644, 1.15) }
+    ];
+    taoPair[0].anim.dir = 2;
+    taoPair[1].anim.dir = 6;
+    taoPair[0].anim.loop('Idle');
+    taoPair[1].anim.loop('Idle');
+    fuseActor = null;
+  }
+
+  function setupFuseCine() {
+    taoPair = null;
+    const dex = (fuseAt && fuseAt.dex) || (fusionForm === 'white' ? 643 : 644);
+    const surv = new G.Sprites.Animator(dex, 1.15);
+    surv.dir = 0;
+    surv.loop('Idle');
+    const base = new G.Sprites.Animator(646, 1.35);
+    base.dir = 0;
+    base.loop('Idle');
+    const use = formSheet(fusionForm) ? fusionForm : '';
+    const kyu = new G.Sprites.Animator(646, 1.35, false, use);
+    kyu.dir = 0;
+    kyu.loop('Idle');
+    fuseActor = {
+      surv, base, kyu, survScale: 1.15, survAlpha: 1, lift: LIFT0,
+      aura: !use, morph: 0, drawScale: 1.35
+    };
+  }
+
+  function taoMorph() {
+    if (!T.MORPH) return ct >= T.FORM ? 1 : 0;
+    if (ct >= T.FORM) return 1;
+    if (ct < T.MORPH) return 0;
+    return smooth((ct - T.MORPH) / Math.max(0.001, T.FORM - T.MORPH));
+  }
+
+  function quietAbsorb(o) {
+    if (!o || o.dead) return;
+    o.taoHandled = true;
+    o.xp = 0;
+    o.killDone = true;
+    o.die();
+    o.fade = 0.05;
+  }
+
+  function absorbDragons() {
+    for (const o of G.EnemyMgr.all()) {
+      if (o.dead || !o.finale) continue;
+      if (o.tao === 'reshiram' || o.tao === 'zekrom' || o.dex === 643 || o.dex === 644) quietAbsorb(o);
+    }
+  }
+
+  function beginFusion(dead) {
+    if (act === 'fuse') return;
+    const other = G.EnemyMgr.all().find(o => o !== dead && o.finale && !o.dead &&
+      (o.tao === 'reshiram' || o.tao === 'zekrom' || o.dex === 643 || o.dex === 644));
+    fusionForm = (other && dead && dead.tao === 'zekrom') ? 'white' : 'black';
+    if (other) {
+      fuseAt = { x: other.x, y: other.y, dex: other.dex === 644 ? 644 : 643, form: fusionForm };
+      quietAbsorb(other);
+    } else if (center) {
+      fuseAt = { x: center.x, y: center.y, dex: 644, form: 'black' };
+      fusionForm = 'black';
+    }
+    absorbDragons();
+    act = 'fuse';
+    phase = 'cine';
+    ct = 0;
+    T = T_UNOVA_FUSE;
+    landed = false;
+    if (G.Hazards && G.Hazards.clear) G.Hazards.clear();
+    setupFuseCine();
+    if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) {
+      G.Coop.broadcast(['ru', { form: fusionForm, x: fuseAt.x, y: fuseAt.y, dex: fuseAt.dex }]);
+    }
+  }
+
+  function beginFusionFromNet(data) {
+    if (!data || act === 'fuse' || authority()) return;
+    fusionForm = data.form === 'white' ? 'white' : 'black';
+    fuseAt = { x: data.x, y: data.y, dex: data.dex || (fusionForm === 'white' ? 643 : 644), form: fusionForm };
+    absorbDragons();
+    act = 'fuse';
+    phase = 'cine';
+    ct = 0;
+    T = T_UNOVA_FUSE;
+    landed = false;
+    ported = true;
+    if (G.Hazards && G.Hazards.clear) G.Hazards.clear();
+    setupFuseCine();
+  }
+
+  function spawnDuo() {
+    const hp = Math.round(bossHp() * 0.75);
+    const common = { behavior: 'ranged', hp, spd: 96, dmg: 18, xp: 0, shotDmg: 14, shotCd: 2.2, range: 260 };
+    const a = makeFinale(Object.assign({ dex: 643, name: 'Reshiram' }, common), center.x - 120, center.y);
+    const b = makeFinale(Object.assign({ dex: 644, name: 'Zekrom' }, common), center.x + 120, center.y);
+    a.tao = 'reshiram'; a.gates = [0.50];
+    b.tao = 'zekrom'; b.gates = [0.50];
+    boss = a;
+  }
+
+  function spawnFusion() {
+    const form = fusionForm === 'white' ? 'white' : 'black';
+    const info = TAO[form];
+    const e = makeFinale({
+      dex: 646, name: info.name, behavior: 'ranged',
+      hp: Math.round(bossHp()), spd: 96, dmg: 18, xp: 0,
+      shotDmg: 14, shotCd: 2.2, range: 260
+    }, (fuseAt && fuseAt.x) || center.x, (fuseAt && fuseAt.y) || center.y);
+    e.name = info.name;
+    e.tao = form;
+    const use = formSheet(form) ? form : '';
+    e.anim = new G.Sprites.Animator(646, e.anim.scale, false, use);
+    if (!use) e.taoAura = form;
+    e.finaleLock = 1.2;
+    boss = e;
+  }
+
+  function dressTao() {
+    if (!hasTao()) return;
+    for (const e of G.EnemyMgr.all()) {
+      if (e.dead || !e.finale) continue;
+      if (e.dex === 643) { e.tao = 'reshiram'; e.gates = e.gates || [0.50]; e.name = 'Reshiram'; }
+      else if (e.dex === 644) { e.tao = 'zekrom'; e.gates = e.gates || [0.50]; e.name = 'Zekrom'; }
+      else if (e.dex === 646 && fusionForm) {
+        e.tao = fusionForm;
+        e.name = TAO[fusionForm].name;
+        const use = formSheet(fusionForm) ? fusionForm : '';
+        if (use && e.anim.form !== use) e.anim = new G.Sprites.Animator(646, e.anim.scale, false, use);
+        if (!use) e.taoAura = fusionForm;
+      }
+    }
+  }
+
+  function beamAt(e, tg, type, color, len, w, pctN) {
+    const ang = Math.atan2(tg.y - e.y, tg.x - e.x);
+    G.Hazards.add({
+      kind: 'beam', x: e.x, y: e.y, angle: ang,
+      len: sz(len), w: sz(w), delay: windMin(0.75),
+      type, color, pct: pct(pctN), dmg: 1, boss: true
+    });
+  }
+
+  function zoneAt(x, y, r, type, color, pctN, delay) {
+    G.Hazards.add({
+      kind: 'zone', x, y, r: sz(r), delay: windMin(delay),
+      type, color, pct: pct(pctN), dmg: 1, boss: true
+    });
+  }
+
+  function startTao(e, tg) {
+    const ph = e.finalePhase;
+    const n = e.finaleCycle;
+    const role = e.tao;
+    if (role === 'reshiram') {
+      if (ph === 1) {
+        if (n % 2 === 0) { beamAt(e, tg, 'fire', '#ffb199', 420, 34, 0.18); e.anim.play('Shoot', { speed: 1 }); }
+        else { zoneAt(tg.x, tg.y, 80, 'fire', '#ff6a3c', 0.18, 0.8); e.anim.play('Attack', { speed: 1 }); }
+        e.finaleCd = 2.8 * D.cd;
+      } else {
+        if (n % 2 === 0) {
+          const ang = Math.atan2(tg.y - e.y, tg.x - e.x);
+          for (let i = 0; i < 2; i++) {
+            G.Hazards.add({
+              kind: 'beam', x: e.x, y: e.y, angle: ang + i * Math.PI / 2,
+              len: sz(420), w: sz(34), delay: windMin(0.75),
+              type: 'dragon', color: '#ffd0c0', pct: pct(0.22), dmg: 1, boss: true
+            });
+          }
+          e.anim.play('Charge', { speed: 1 });
+        } else {
+          zoneAt(tg.x, tg.y, 120, 'fire', '#ff6a3c', 0.22, 0.8);
+          e.anim.play('Attack', { speed: 1 });
+        }
+        e.finaleCd = 2.2 * D.cd;
+      }
+      return;
+    }
+    if (role === 'zekrom') {
+      if (ph === 1) {
+        if (n % 2 === 0) { zoneAt(tg.x, tg.y, 70, 'electric', '#9ec4ff', 0.18, 0.8); e.anim.play('Attack', { speed: 1 }); }
+        else { beamAt(e, tg, 'electric', '#d0e4ff', 420, 34, 0.18); e.anim.play('Shoot', { speed: 1 }); }
+        e.finaleCd = 2.8 * D.cd;
+      } else {
+        for (let i = -1; i <= 1; i++) zoneAt(tg.x + i * 70, tg.y, 70, 'electric', '#9ec4ff', 0.18, 0.7);
+        beamAt(e, tg, 'dragon', '#6aa0ff', 420, 36, 0.22);
+        e.anim.play('Shoot', { speed: 1 });
+        e.finaleCd = 2.2 * D.cd;
+      }
+      return;
+    }
+    const accent = role === 'white' ? 'fire' : 'electric';
+    const accentCol = role === 'white' ? '#ffb199' : '#9ec4ff';
+    if (ph === 1) {
+      beamAt(e, tg, 'ice', '#e8f4ff', 420, 36, 0.18);
+      e.anim.play('Shoot', { speed: 1 });
+      e.finaleCd = 3.2 * D.cd;
+    } else if (ph === 2) {
+      if (n % 2 === 0) beamAt(e, tg, accent, accentCol, 420, 36, 0.22);
+      else zoneAt(tg.x, tg.y, 100, 'ice', '#e8f4ff', 0.22, 0.8);
+      e.anim.play('Attack', { speed: 1 });
+      e.finaleCd = 2.4 * D.cd;
+    } else {
+      const ang = Math.atan2(tg.y - e.y, tg.x - e.x);
+      G.Hazards.add({
+        kind: 'beam', x: e.x, y: e.y, angle: ang, len: sz(440), w: sz(40), delay: windMin(0.7),
+        type: 'ice', color: '#e8f4ff', pct: pct(0.24), dmg: 1, boss: true
+      });
+      G.Hazards.add({
+        kind: 'beam', x: e.x, y: e.y, angle: ang + Math.PI / 2, len: sz(440), w: sz(40), delay: windMin(0.7),
+        type: accent, color: accentCol, pct: pct(0.24), dmg: 1, boss: true
+      });
+      if (n % 2 === 0) zoneAt(e.x, e.y, 170, 'ice', '#d8ecff', 0.24, 0.85);
+      e.anim.play('Charge', { speed: 1 });
+      e.finaleCd = 2.0 * D.cd;
+    }
+  }
+
+  function tickTao(dt, at) {
+    if (act === 'entry' && taoPair) {
+      snapPlayers(spawnOffY());
+      for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+      const L = taoPair[0], R = taoPair[1];
+      const hit = who => who.anim.play('Attack', { speed: 1.1 });
+      if (at(T.HIT1)) hit(L);
+      if (at(T.HIT2)) hit(R);
+      if (at(T.HIT3)) hit(L);
+      if (at(T.HIT4)) hit(R);
+      if (at(T.LOOK)) {
+        L.anim.dir = 0; R.anim.dir = 0;
+        L.anim.loop('Idle'); R.anim.loop('Idle');
+      }
+      if (at(T.ROAR)) {
+        L.anim.dir = 0; R.anim.dir = 0;
+        L.anim.play('Attack', { speed: 1, hold: true });
+        R.anim.play('Attack', { speed: 1, hold: true });
+        G.Audio.sfx('roar');
+      }
+      if (at(T.LAND)) land();
+      L.anim.update(dt);
+      R.anim.update(dt);
+      return;
+    }
+    if (act !== 'fuse' || !fuseActor) return;
+    snapPlayers(spawnOffY());
+    for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+    if (ct < T.DESC) fuseActor.lift = LIFT0;
+    else if (ct >= T.LAND) fuseActor.lift = 0;
+    else fuseActor.lift = LIFT0 * (1 - smooth((ct - T.DESC) / (T.LAND - T.DESC)));
+    if (at(T.LAND)) {
+      land();
+      G.FX.burst((fuseAt && fuseAt.x) || center.x, (fuseAt && fuseAt.y) || center.y, '#ffffff', 24, 220);
+    }
+    const spotX = (fuseAt && fuseAt.x) || center.x;
+    const spotY = (fuseAt && fuseAt.y) || center.y;
+    if (ct >= T.ABSORB) {
+      const u = smooth(G.U.clamp((ct - T.ABSORB) / 0.55, 0, 1));
+      fuseActor.survScale = 1.15 * (1 - u);
+      fuseActor.survAlpha = 1 - u;
+      if (at(T.ABSORB)) {
+        const col = fusionForm === 'white' ? '#ffb199' : '#9ec4ff';
+        G.FX.burst(spotX, spotY - 20, col, 28, 200);
+      }
+    }
+    const morph = taoMorph();
+    fuseActor.morph = morph;
+    const pulse = morph > 0 && morph < 1 ? Math.sin(morph * Math.PI) : 0;
+    fuseActor.drawScale = 1.35 * (1 + 0.34 * pulse);
+    if (at(T.MORPH)) {
+      const col = fusionForm === 'white' ? '#ffb199' : '#9ec4ff';
+      G.FX.ring(spotX, spotY, 12, 170, '#ffffff', 0.7, 5);
+      G.FX.burst(spotX, spotY - 24, col, 36, 240);
+      G.Camera.kick(0.8);
+      G.Game.flash(fusionForm === 'white' ? '#fff4ee' : '#e8f0ff', 0.35);
+    }
+    if (at(T.ROAR)) {
+      const roar = fuseActor.aura ? fuseActor.base : fuseActor.kyu;
+      roar.play('Attack', { speed: 1, hold: true });
+      G.Audio.sfx('roar');
+    }
+    fuseActor.surv.update(dt);
+    fuseActor.base.update(dt);
+    fuseActor.kyu.update(dt);
+  }
+
+  function drawTaoScene(ctx) {
+    if (!center) return;
+    if (act === 'entry' && taoPair) {
+      for (const m of taoPair) {
+        G.Sprites.drawShadow(ctx, m.dex, center.x + m.dx, center.y, m.anim.scale);
+        m.anim.draw(ctx, center.x + m.dx, center.y);
+      }
+      return;
+    }
+    if (!fuseActor || !fuseAt) return;
+    const sx = fuseAt.x, sy = fuseAt.y;
+    if (fuseActor.survAlpha > 0.02 && fuseActor.survScale > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = fuseActor.survAlpha;
+      fuseActor.surv.scale = fuseActor.survScale;
+      fuseActor.surv.draw(ctx, sx, sy);
+      ctx.restore();
+    }
+    const ky = sy - fuseActor.lift;
+    if (ct >= T.DESC) {
+      const morph = fuseActor.morph || 0;
+      const sc = fuseActor.drawScale || 1.35;
+      const baseA = morph >= 0.45 ? 0 : 1 - smooth(Math.max(0, morph) / 0.45);
+      const formA = morph <= 0.55 ? 0 : smooth((morph - 0.55) / 0.45);
+      const flash = morph > 0 && morph < 1 ? Math.sin(morph * Math.PI) : 0;
+      G.Sprites.drawShadow(ctx, 646, sx, sy, 1.35 * (1 - Math.min(1, fuseActor.lift / LIFT0)));
+      const paint = (anim, alpha) => {
+        if (!anim || alpha < 0.02) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        anim.scale = sc;
+        anim.draw(ctx, sx, ky);
+        ctx.restore();
+      };
+      if (fuseActor.aura) {
+        ctx.save();
+        ctx.globalAlpha = 0.22 + 0.45 * morph;
+        ctx.fillStyle = fusionForm === 'white' ? '#ffb199' : '#9ec4ff';
+        ctx.beginPath();
+        ctx.ellipse(sx, ky - 32, 52 + 28 * morph, 26 + 14 * morph, 0, 0, 6.2832);
+        ctx.fill();
+        ctx.restore();
+        paint(fuseActor.base, 1);
+      } else if (morph >= 0.999) paint(fuseActor.kyu, 1);
+      else {
+        paint(fuseActor.base, baseA);
+        if (flash > 0.04) {
+          ctx.save();
+          ctx.globalAlpha = 0.88 * flash;
+          ctx.fillStyle = fusionForm === 'white' ? '#fff6ef' : '#f4f7ff';
+          ctx.beginPath();
+          ctx.ellipse(sx, ky - 36, 42 + 26 * flash, 56 + 22 * flash, 0, 0, 6.2832);
+          ctx.fill();
+          ctx.restore();
+        }
+        paint(fuseActor.kyu, formA);
+      }
+    }
+  }
+
   return {
     reset, noteDmg, update, cineTick, skip, drive, clampHit, onDead, onEvent, drawOverlay, drawAir, drawables,
     get active() { return !!phase; },
     get cinematic() { return phase === 'cine'; },
-    get music() { return phase === 'cine' && ct < (hasSummit() ? T.WAVE : T.LAND) ? null : musicName; },
+    get music() {
+      if (phase !== 'cine') return musicName;
+      if (hasTao()) return ct < (act === 'fuse' ? T.LAND : T.LOOK) ? null : musicName;
+      return ct < (hasSummit() ? T.WAVE : T.LAND) ? null : musicName;
+    },
     get arenaT() { return arenaT; },
     get bossName() { return bossName(); },
     summary() { return phase === 'fight' ? { time: arenaT, name: bossName() } : null; },

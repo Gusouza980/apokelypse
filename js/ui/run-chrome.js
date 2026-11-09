@@ -29,8 +29,11 @@ G.RunChrome = (() => {
     if (winAt && G.Judgment && G.Judgment.active && !G.Judgment.cinematic)
       return G.U.mmss(st.time) + ' · ' + G.U.mmss(G.Judgment.arenaT) + ' / ' + G.U.mmss(winAt);
     const finale = G.Tiers && G.Tiers.finaleAt && G.Tiers.finaleAt();
-    if (finale && G.RegionBoss && G.RegionBoss.active && !G.RegionBoss.cinematic)
-      return (G.RegionBoss.bossName || 'MEWTWO').toUpperCase() + ' · ' + G.U.mmss(G.RegionBoss.arenaT);
+    if (finale && G.RegionBoss && G.RegionBoss.active && !G.RegionBoss.cinematic) {
+      const raw = G.RegionBoss.bossName || 'MEWTWO';
+      const label = G.T ? G.T(raw) : raw;
+      return label.toUpperCase() + ' · ' + G.U.mmss(G.RegionBoss.arenaT);
+    }
     if (finale) return G.U.mmss(st.time) + ' / ' + G.U.mmss(finale);
     if (G.Tiers && G.Tiers.sprint && G.Tiers.sprint() && G.Tiers.hasJudgment() && G.Judgment && !G.Judgment.active)
       return G.U.mmss(st.time) + ' / ' + G.U.mmss(G.Tiers.SPRINT_AT || 60);
@@ -111,26 +114,45 @@ G.RunChrome = (() => {
       }
     }
 
-    const boss = G.EnemyMgr && G.EnemyMgr.all().find(e => e.boss && !e.dead);
+    const allBoss = G.EnemyMgr ? G.EnemyMgr.all().filter(e => e.boss && !e.dead) : [];
+    const finales = allBoss.filter(e => e.finale);
+    const shown = finales.length >= 2 ? finales : (allBoss[0] ? [allBoss[0]] : []);
     if (bossWrap) {
-      if (!boss) {
+      if (!shown.length) {
         bossWrap.classList.add('hidden');
       } else {
         bossWrap.classList.remove('hidden');
-        if (bossFill) bossFill.style.width = (G.U.clamp(boss.hp / boss.maxHp, 0, 1) * 100).toFixed(1) + '%';
-        if (bossName) bossName.textContent = boss.name.toUpperCase();
-        const bar = bossWrap.querySelector('.run-boss-bar');
-        if (bar) {
-          bar.querySelectorAll('.run-boss-mark').forEach(m => m.remove());
-          if (boss.finale) {
-            [70, 35].forEach(p => {
-              const m = document.createElement('span');
-              m.className = 'run-boss-mark';
-              m.style.left = p + '%';
-              bar.appendChild(m);
-            });
-          }
+        let extra = bossWrap.querySelector('.run-boss-bar.tao-2');
+        if (shown.length < 2 && extra) extra.remove();
+        if (shown.length >= 2 && !extra) {
+          extra = document.createElement('div');
+          extra.className = 'run-boss-bar tao-2';
+          extra.innerHTML = '<i></i><span class="run-boss-name"></span>';
+          bossWrap.appendChild(extra);
         }
+        const bars = [bossWrap.querySelector('.run-boss-bar:not(.tao-2)')];
+        if (shown.length >= 2) bars.push(bossWrap.querySelector('.run-boss-bar.tao-2'));
+        shown.forEach((ent, i) => {
+          const bar = bars[i];
+          if (!bar) return;
+          const fill = bar.querySelector('i');
+          const name = bar.querySelector('.run-boss-name');
+          if (fill) {
+            fill.style.width = (G.U.clamp(ent.hp / ent.maxHp, 0, 1) * 100).toFixed(1) + '%';
+            fill.style.background = ent.tao === 'reshiram' ? '#ffb199' : ent.tao === 'zekrom' ? '#9ec4ff'
+              : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : '#ffcb3d';
+          }
+          if (name) name.textContent = (G.T ? G.T(ent.name) : ent.name).toUpperCase();
+          bar.querySelectorAll('.run-boss-mark').forEach(m => m.remove());
+          const marks = !ent.finale ? [] : (ent.gates && ent.gates.length === 1)
+            ? [Math.round(ent.gates[0] * 100)] : [70, 35];
+          for (const p of marks) {
+            const m = document.createElement('span');
+            m.className = 'run-boss-mark';
+            m.style.left = p + '%';
+            bar.appendChild(m);
+          }
+        });
       }
     }
   }

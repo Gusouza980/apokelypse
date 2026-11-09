@@ -123,7 +123,14 @@ G.Tiles = (() => {
                 pools: 0, pillars: 0.04, props: { rock: 0.015 }, weather: null, clear: 4.5 },
     arceus:   { name: 'Monte Corona', floor: '#3a3e48', wall: '#2a2e36', liquid: 'water', liq: '#8aa0b8', foam: '#d5dde6', prop: 'rock',
                 leaf: '#c8d0dc', trunk: '#4a4642', flowers: ['#d5dde6', '#ffd25e', '#c8d4e8'], grass: '#5a6270', rock: '#6a6560',
-                pools: 0, pillars: 0.02, props: { rock: 0.03 }, weather: null, clear: 4.5 }
+                pools: 0, pillars: 0.02, props: { rock: 0.03 }, weather: null, clear: 4.5 },
+    unova:    { name: 'Torre Espiral', floor: '#3a2428', wall: '#1e1418', liquid: 'water',
+                liquidL: 'lava', liquidR: 'water', split: true,
+                liq: '#ff5a3c', foam: '#ffd0c0',
+                floorR: '#1a2438', liqR: '#3a6ad0', foamR: '#d0e4ff',
+                strip: '#2c2830',
+                leaf: '#c8b0a8', trunk: '#3a2828', flowers: ['#ffb199', '#9ec4ff', '#f4f7ff'], grass: '#4a3838', rock: '#5a5048',
+                pools: 0, pillars: 0.03, props: { rock: 0.02 }, weather: null, clear: 4.5 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
 
@@ -175,6 +182,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('lugia')].name = ARENA_THEMES.lugia.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('rayquaza')].name = ARENA_THEMES.rayquaza.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('arceus')].name = ARENA_THEMES.arceus.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('unova')].name = ARENA_THEMES.unova.name;
 
   // ---------------- utilidades de color / píxel ----------------
 

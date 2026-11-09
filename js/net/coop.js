@@ -438,7 +438,7 @@ G.Coop = (() => {
       case 'ov': { const cb = api.over; const d = ev[1]; end(); cb(d); break; }
       case 'rift': case 'riftx': case 'arena': case 'aw': case 'al': case 'pva': G.Rift.onEvent(ev); break;
       case 'jd': case 'jk': G.Judgment.onEvent(ev); break;
-      case 'rb': case 'rk': if (G.RegionBoss) G.RegionBoss.onEvent(ev); break;
+      case 'rb': case 'rk': case 'ru': if (G.RegionBoss) G.RegionBoss.onEvent(ev); break;
       case 'wx': G.Weather.onEvent(ev); break;
       case 'ev': G.Events.onNet(ev); break;
       case 'td': if (G.SpawnTheme) G.SpawnTheme.onEvent(ev); break;

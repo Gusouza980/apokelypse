@@ -2,6 +2,7 @@
  * Hojas de SpriteCollab en assets/pokemon/{dex}/{Anim}.png, geometría en
  * G.SPRITE_META (js/data/sprites-meta.js, generado por tools/fetch_sprites.py).
  * Forma mega: assets/pokemon/{dex}/mega/ y G.MEGA_SPRITE (tools/fetch_mega_sprites.py).
+ * Kyurem Blanco/Negro: assets/pokemon/646/white|black/ y G.KYUREM_FORM.
  *
  *   columnas = fotogramas · filas = 8 direcciones
  *   0 Down · 1 DownRight · 2 Right · 3 UpRight · 4 Up · 5 UpLeft · 6 Left · 7 DownLeft
@@ -18,6 +19,8 @@ G.Sprites = (() => {
   function meta(dex) { return G.SPRITE_META[dex] || null; }
   function metaForm(dex, form) {
     if (form === 'mega' && G.MEGA_SPRITE && G.MEGA_SPRITE[dex]) return G.MEGA_SPRITE[dex];
+    if ((dex | 0) === 646 && (form === 'white' || form === 'black') &&
+        G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a) return G.KYUREM_FORM[form];
     return G.SPRITE_META[dex] || null;
   }
 
@@ -117,8 +120,10 @@ G.Sprites = (() => {
     shiny = shiny && !!(m && m.sh);
     const name = animName(dex, anim, shiny, form);
     if (!name) return null;
-    const mega = form === 'mega' ? 'mega/' : '';
-    const k = dex + '/' + mega + name + (shiny ? '/s' : '');
+    const sub = form === 'mega' ? 'mega/'
+      : ((dex | 0) === 646 && (form === 'white' || form === 'black') &&
+         G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a) ? form + '/' : '';
+    const k = dex + '/' + sub + name + (shiny ? '/s' : '');
     let s = sheets.get(k);
     const now = Date.now();
     if (sheets.size > HARD_SHEETS) evict(now);
@@ -131,7 +136,7 @@ G.Sprites = (() => {
     if (sheets.size >= MAX_SHEETS) evict(now);
     while (sheets.size >= HARD_SHEETS && dropOldest()) { /* abre hueco */ }
     s = { ready: false, failed: false, img: new Image(), tries: 0, retryAt: 0, at: now,
-          src: `assets/pokemon/${dex}/${mega}${shiny ? 's/' : ''}${name}.png` };
+          src: `assets/pokemon/${dex}/${sub}${shiny ? 's/' : ''}${name}.png` };
     s.img.onload = () => { s.ready = true; };
     s.img.onerror = () => { s.failed = true; s.retryAt = performance.now() + 1000 * Math.min(8, 2 ** s.tries++); };
     s.img.src = s.src;
@@ -207,7 +212,7 @@ G.Sprites = (() => {
   class Animator {
     constructor(dex, scale = 1, shiny = false, form) {
       this.dex = dex;
-      this.form = form === 'mega' ? 'mega' : '';
+      this.form = (form === 'mega' || ((dex | 0) === 646 && (form === 'white' || form === 'black'))) ? form : '';
       this.shiny = shiny && hasShiny(dex, this.form);
       this.scale = scale;
       this.base = 'Idle';

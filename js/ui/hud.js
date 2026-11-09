@@ -155,8 +155,11 @@ G.HUD = (() => {
     if (winAt && G.Judgment && G.Judgment.active && !G.Judgment.cinematic)
       return G.U.mmss(st.time) + ' · ' + G.U.mmss(G.Judgment.arenaT) + ' / ' + G.U.mmss(winAt);
     const finale = G.Tiers && G.Tiers.finaleAt && G.Tiers.finaleAt();
-    if (finale && G.RegionBoss && G.RegionBoss.active && !G.RegionBoss.cinematic)
-      return (G.RegionBoss.bossName || 'MEWTWO').toUpperCase() + ' · ' + G.U.mmss(G.RegionBoss.arenaT);
+    if (finale && G.RegionBoss && G.RegionBoss.active && !G.RegionBoss.cinematic) {
+      const raw = G.RegionBoss.bossName || 'MEWTWO';
+      const label = G.T ? G.T(raw) : raw;
+      return label.toUpperCase() + ' · ' + G.U.mmss(G.RegionBoss.arenaT);
+    }
     if (finale) return G.U.mmss(st.time) + ' / ' + G.U.mmss(finale);
     if (G.Tiers && G.Tiers.sprint && G.Tiers.sprint() && G.Tiers.hasJudgment() && G.Judgment && !G.Judgment.active)
       return G.U.mmss(st.time) + ' / ' + G.U.mmss(G.Tiers.SPRINT_AT || 60);
@@ -568,19 +571,30 @@ G.HUD = (() => {
       }
 
       // ---------- barra del jefe ----------
-      boss = G.EnemyMgr.all().find(e => e.boss && !e.dead);
-      if (boss) {
+      const finales = G.EnemyMgr.all().filter(en => en.boss && en.finale && !en.dead);
+      const paintBoss = (ent, y) => {
         const bw = Math.min(420, w - 80);
-        const bx = (w - bw) / 2;
-        bar(ctx, bx, 70, bw, 12, boss.hp / boss.maxHp, '#ffcb3d');
-        if (boss.finale) {
-          ctx.fillStyle = '#f2e6ff';
-          ctx.fillRect(bx + bw * 0.70 - 1, 70, 2, 12);
-          ctx.fillRect(bx + bw * 0.35 - 1, 70, 2, 12);
-        }
+        const bx0 = (w - bw) / 2;
+        const col = ent.tao === 'reshiram' ? '#ffb199' : ent.tao === 'zekrom' ? '#9ec4ff'
+          : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : '#ffcb3d';
+        bar(ctx, bx0, y, bw, 12, ent.hp / ent.maxHp, col);
+        const marks = !ent.finale ? [] : (ent.gates && ent.gates.length === 1) ? ent.gates : [0.70, 0.35];
+        ctx.fillStyle = '#f2e6ff';
+        for (const m of marks) ctx.fillRect(bx0 + bw * m - 1, y, 2, 12);
         ctx.font = F(800, 10);
+        ctx.save();
+        ctx.textAlign = 'center';
         ctx.fillStyle = '#20160a';
-        ctx.fillText(boss.name.toUpperCase(), w / 2, 80);
+        const nm = G.T ? G.T(ent.name) : ent.name;
+        ctx.fillText(String(nm).toUpperCase(), w / 2, y + 10);
+        ctx.restore();
+      };
+      if (finales.length >= 2) {
+        finales.forEach((ent, i) => paintBoss(ent, 70 + i * 16));
+        boss = finales[0];
+      } else {
+        boss = G.EnemyMgr.all().find(en => en.boss && !en.dead);
+        if (boss) paintBoss(boss, 70);
       }
     } else {
       boss = G.EnemyMgr.all().find(e => e.boss && !e.dead);

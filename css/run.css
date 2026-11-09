@@ -158,6 +158,7 @@
   pointer-events: none;
 }
 .run-boss.hidden { display: none; }
+.run-boss .run-boss-bar + .run-boss-bar { margin-top: 4px; }
 .run-boss .run-boss-bar {
   position: relative;
   height: 12px;
@@ -181,6 +182,7 @@
   width: 0%;
   background: #ffcb3d;
 }
+.run-boss-bar + .run-boss-bar { margin-top: 4px; }
 .run-boss .run-boss-name {
   position: absolute;
   left: 0;

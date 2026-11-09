@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Entrada de Unova — protótipo</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0a1430; --card:#121c3c; --line:#2a3a68; --txt:#e8eefc; --dim:#9aa8cc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:20px 18px 48px;max-width:1180px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+p,label{color:var(--dim);font-size:13px}
+.lead{max-width:78ch;margin:0 0 14px}
+#status{margin:0 0 12px;font-size:13px;color:#e8c44a;min-height:1.4em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.bar button{
+  background:#1a2850;color:var(--txt);border:1px solid var(--line);
+  font:12px Silkscreen,system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer
+}
+.bar button:hover{background:#243868}
+.bar button.on{background:#2a4a90;border-color:#6a8ad8}
+.bar label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.stage{
+  background:#07060c;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  height:min(72vh, 680px)
+}
+.stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+</style>
+</head>
+<body>
+<h1>Entrada de Unova — protótipo</h1>
+<p class="lead">Na Torre Espiral, Reshiram e Zekrom trocam golpes. Param, olham para o jogador e a luta começa. Quando um cai, Kyurem desce em cima de quem sobrou, absorve e só então se transforma.</p>
+<p id="status">Carregando sprites…</p>
+<div class="bar" id="bar">
+  <button type="button" id="btn-restart">Recomeçar</button>
+  <button type="button" id="btn-pause">Pausar</button>
+  <button type="button" id="act-brawl" class="on">Briga</button>
+  <button type="button" id="act-white">Fusão (Reshiram vivo)</button>
+  <button type="button" id="act-black">Fusão (Zekrom vivo)</button>
+  <span id="seeks"></span>
+  <label><input type="checkbox" id="chk-loop"> Repetir</label>
+  <label><input type="checkbox" id="chk-sound"> Som</label>
+</div>
+<div class="stage"><canvas id="cv"></canvas></div>
+
+<script src="../js/core/util.js"></script>
+<script src="../js/data/sprites-meta.js"></script>
+<script src="../js/data/kyurem-forms.js"></script>
+<script>
+/* Tempos locais da arena (no jogo, a briga soma 3,5 s de teleporte). */
+const T_BRAWL = {
+  HIT1: 0.40,
+  HIT2: 1.10,
+  HIT3: 1.80,
+  HIT4: 2.40,
+  LOOK: 2.90,
+  ROAR: 3.40,
+  END: 4.20
+};
+const T_FUSE = {
+  VEIL: 0.40,
+  DESC: 1.10,
+  LAND: 3.30,
+  ABSORB: 3.30,
+  MORPH: 3.90,
+  FORM: 4.90,
+  ROAR: 5.20,
+  END: 6.10
+};
+const LIFT0 = 720;
+const DESC_DUR = 2.20;
+const PX = 2;
+const VIEW_W = 900;
+const MIN_VIEW_H = 480;
+const CAM0 = { x: 0, y: 40 };
+const SEEKS = {
+  brawl: [[0, 'Briga'], [0.40, 'Fogo'], [1.10, 'Raio'], [2.90, 'Olhar'], [3.40, 'Rugido']],
+  white: [[0, 'Sobrevivente'], [1.10, 'Descida'], [3.30, 'Absorve'], [3.90, 'Transforma'], [5.20, 'Forma']],
+  black: [[0, 'Sobrevivente'], [1.10, 'Descida'], [3.30, 'Absorve'], [3.90, 'Transforma'], [5.20, 'Forma']]
+};
+
+const sheets = new Map();
+const failed = new Set();
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+const pauseBtn = document.getElementById('btn-pause');
+const loopChk = document.getElementById('chk-loop');
+const soundChk = document.getElementById('chk-sound');
+const seeksEl = document.getElementById('seeks');
+
+let cssW = 0, cssH = 0, dpr = 1, camScale = 1, worldW = 900, worldH = 480;
+let cam = { x: CAM0.x, y: CAM0.y };
+let ct = 0, paused = false, ready = false, stopped = false;
+let act = 'brawl';
+let reshi = null, zek = null, hero = null, kyurem = null;
+let streaks = [];
+let particles = [];
+let lastTs = 0;
+let audioCtx = null;
+
+function smooth(u) {
+  u = G.U.clamp(u, 0, 1);
+  return u * u * (3 - 2 * u);
+}
+function T() { return act === 'brawl' ? T_BRAWL : T_FUSE; }
+
+function fuseSpot() { return act === 'white' ? -200 : 200; }
+function animMeta(dex, anim, form) {
+  if ((dex | 0) === 646 && form && G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a) {
+    const a = G.KYUREM_FORM[form].a;
+    return a[anim] || a.Idle || null;
+  }
+  const m = G.SPRITE_META[dex];
+  if (!m || !m.a) return null;
+  return m.a[anim] || m.a.Idle || null;
+}
+function sheetKey(dex, anim, form) { return dex + '/' + (form || '') + anim; }
+
+function loadSheet(dex, anim, form) {
+  const k = sheetKey(dex, anim, form);
+  if (sheets.has(k)) return sheets.get(k);
+  const s = { ready: false, failed: false, img: new Image(), form: form || '' };
+  s.img.onload = () => { s.ready = true; maybeStart(); };
+  s.img.onerror = () => { s.failed = true; failed.add(k); maybeStart(); };
+  const sub = form ? form + '/' : '';
+  s.img.src = `../assets/pokemon/${dex}/${sub}${anim}.png`;
+  sheets.set(k, s);
+  return s;
+}
+
+function preload() {
+  for (const a of ['Idle', 'Attack']) {
+    loadSheet(643, a);
+    loadSheet(644, a);
+    loadSheet(646, a);
+    loadSheet(646, a, 'white');
+    loadSheet(646, a, 'black');
+  }
+  loadSheet(501, 'Idle');
+}
+
+function allSettled() {
+  for (const s of sheets.values()) if (!s.ready && !s.failed) return false;
+  return sheets.size > 0;
+}
+function maybeStart() {
+  if (ready || !allSettled()) return;
+  ready = true;
+  seek(0);
+}
+
+function formReady(form, anim) {
+  const s = sheets.get(sheetKey(646, anim, form));
+  return !!(s && s.ready);
+}
+
+function makeActor(dex, x, y, dir, scale) {
+  return {
+    dex, x, y, anim: 'Idle', frame: 0, t: 0, done: false,
+    scale, dir, alpha: 1, lift: 0, form: ''
+  };
+}
+
+function advanceAnim(obj, anim, dt, freezeFrame) {
+  const m = animMeta(obj.dex, anim);
+  if (!m || obj.done) return;
+  const freeze = freezeFrame == null ? null : Math.min(freezeFrame, m.n - 1);
+  obj.t += dt * 60;
+  while (obj.frame < m.n && obj.t >= m.d[obj.frame]) {
+    if (freeze != null && obj.frame >= freeze) {
+      obj.frame = freeze; obj.t = 0; obj.done = true; return;
+    }
+    obj.t -= m.d[obj.frame];
+    obj.frame++;
+    if (freeze != null && obj.frame >= freeze) {
+      obj.frame = freeze; obj.t = 0; obj.done = true; return;
+    }
+    if (obj.frame >= m.n) obj.frame = 0;
+  }
+}
+
+function holdAttack(obj, from, t) {
+  obj.anim = 'Attack';
+  obj.frame = 0; obj.t = 0; obj.done = false;
+  const m = animMeta(obj.dex, 'Attack');
+  const mid = m ? Math.floor(m.n * 0.45) : 4;
+  if (t > from) advanceAnim(obj, 'Attack', Math.min(0.55, t - from), mid);
+}
+
+function resetActors() {
+  reshi = makeActor(643, -200, -10, 2, 1.15);
+  zek = makeActor(644, 200, -10, 6, 1.15);
+  hero = makeActor(501, 0, 210, 4, 1);
+  kyurem = makeActor(646, 0, 0, 0, 1.35);
+  kyurem.lift = LIFT0;
+  kyurem.alpha = 0;
+  streaks = [];
+  particles = [];
+  stopped = false;
+}
+
+function applyBrawl(t) {
+  cam.x = CAM0.x; cam.y = CAM0.y;
+  reshi.x = -200; reshi.y = -10; reshi.alpha = 1; reshi.scale = 1.15;
+  zek.x = 200; zek.y = -10; zek.alpha = 1; zek.scale = 1.15;
+  hero.x = 0; hero.y = 210; hero.anim = 'Idle'; hero.dir = 4;
+  hero.frame = 0; hero.t = 0; hero.done = false;
+  advanceAnim(hero, 'Idle', t, null);
+  const Tb = T_BRAWL;
+  function idlePair(dirL, dirR) {
+    reshi.anim = 'Idle'; reshi.dir = dirL; reshi.frame = 0; reshi.t = 0; reshi.done = false;
+    zek.anim = 'Idle'; zek.dir = dirR; zek.frame = 0; zek.t = 0; zek.done = false;
+    advanceAnim(reshi, 'Idle', t, null);
+    advanceAnim(zek, 'Idle', t, null);
+  }
+  if (t < Tb.HIT1) idlePair(2, 6);
+  else if (t < Tb.HIT2) { idlePair(2, 6); holdAttack(reshi, Tb.HIT1, t); }
+  else if (t < Tb.HIT3) { idlePair(2, 6); holdAttack(zek, Tb.HIT2, t); }
+  else if (t < Tb.HIT4) { idlePair(2, 6); holdAttack(reshi, Tb.HIT3, t); }
+  else if (t < Tb.LOOK) { idlePair(2, 6); holdAttack(zek, Tb.HIT4, t); }
+  else if (t < Tb.ROAR) idlePair(0, 0);
+  else { idlePair(0, 0); holdAttack(reshi, Tb.ROAR, t); holdAttack(zek, Tb.ROAR, t); }
+}
+
+function kyuremLift(t) {
+  const Tf = T_FUSE;
+  if (t < Tf.DESC) return LIFT0;
+  if (t >= Tf.LAND) return 0;
+  return LIFT0 * (1 - smooth((t - Tf.DESC) / (Tf.LAND - Tf.DESC)));
+}
+
+function applyFuse(t) {
+  const Tf = T_FUSE;
+  const spot = fuseSpot();
+  cam.x = spot; cam.y = 10;
+  const survivor = act === 'white' ? reshi : zek;
+  const other = act === 'white' ? zek : reshi;
+  other.alpha = 0;
+  survivor.x = spot; survivor.y = -10; survivor.dir = 0; survivor.alpha = 1; survivor.scale = 1.15;
+  survivor.anim = 'Idle'; survivor.frame = 0; survivor.t = 0; survivor.done = false;
+  if (t < Tf.ABSORB) advanceAnim(survivor, 'Idle', t, null);
+  else {
+    const u = G.U.clamp((t - Tf.ABSORB) / 0.55, 0, 1);
+    survivor.scale = 1.15 * (1 - smooth(u));
+    survivor.alpha = 1 - smooth(u);
+  }
+  hero.x = 0; hero.y = 210; hero.anim = 'Idle'; hero.dir = 4;
+  hero.frame = 0; hero.t = 0; hero.done = false;
+  advanceAnim(hero, 'Idle', t, null);
+
+  let morph = 0;
+  if (t >= Tf.FORM) morph = 1;
+  else if (t >= Tf.MORPH) morph = smooth((t - Tf.MORPH) / (Tf.FORM - Tf.MORPH));
+  const pulse = morph > 0 && morph < 1 ? Math.sin(morph * Math.PI) : 0;
+  kyurem.x = spot; kyurem.y = -10;
+  kyurem.lift = kyuremLift(t);
+  kyurem.form = act === 'white' ? 'white' : 'black';
+  kyurem.morph = morph;
+  kyurem.flash = pulse;
+  kyurem.scale = 1.35 * (1 + 0.32 * pulse);
+  kyurem.alpha = t < Tf.DESC ? 0 : G.U.clamp((t - Tf.DESC) / 0.35, 0, 1);
+  kyurem.dir = 0;
+  kyurem.frame = 0; kyurem.t = 0; kyurem.done = false;
+  if (t >= Tf.ROAR) {
+    kyurem.anim = 'Attack';
+    holdAttack(kyurem, Tf.ROAR, t);
+  } else if (t >= Tf.DESC) {
+    kyurem.anim = 'Idle';
+    advanceAnim(kyurem, 'Idle', t - Tf.DESC, null);
+  }
+}
+
+function applyAt(t) {
+  if (act === 'brawl') applyBrawl(t);
+  else applyFuse(t);
+}
+
+function paintSeeks() {
+  seeksEl.innerHTML = '';
+  for (const [t, label] of SEEKS[act]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.seek = String(t);
+    b.textContent = label;
+    b.addEventListener('click', () => seek(t));
+    seeksEl.appendChild(b);
+  }
+}
+
+function setAct(next) {
+  act = next;
+  document.getElementById('act-brawl').classList.toggle('on', act === 'brawl');
+  document.getElementById('act-white').classList.toggle('on', act === 'white');
+  document.getElementById('act-black').classList.toggle('on', act === 'black');
+  paintSeeks();
+  if (ready) seek(0);
+}
+
+function seek(t) {
+  resetActors();
+  ct = t;
+  applyAt(t);
+  paused = false;
+  pauseBtn.textContent = 'Pausar';
+  pauseBtn.classList.remove('on');
+  updateStatus();
+}
+
+function beatName(t) {
+  if (!ready) return 'Carregando sprites…';
+  if (act === 'brawl') {
+    const Tb = T_BRAWL;
+    if (t < Tb.HIT1) return 'Briga';
+    if (t < Tb.HIT2) return 'Fogo';
+    if (t < Tb.HIT3) return 'Raio';
+    if (t < Tb.HIT4) return 'Fogo';
+    if (t < Tb.LOOK) return 'Raio';
+    if (t < Tb.ROAR) return 'Olhar';
+    return 'Rugido';
+  }
+  const Tf = T_FUSE;
+  if (t < Tf.VEIL) return 'Sobrevivente';
+  if (t < Tf.DESC) return 'Véu';
+  if (t < Tf.LAND) return 'Descida';
+  if (t < Tf.MORPH) return 'Absorve';
+  if (t < Tf.FORM) return 'Transforma';
+  if (t < Tf.ROAR) return 'Forma';
+  return act === 'white' ? 'Kyurem Blanco' : 'Kyurem Negro';
+}
+
+function updateStatus() {
+  if (!ready) { statusEl.textContent = 'Carregando sprites…'; return; }
+  const formNote = (act !== 'brawl' && ct >= T_FUSE.FORM && !formReady(act, 'Idle'))
+    ? ' · sem folha, aura' : '';
+  statusEl.textContent = beatName(ct) + ' · ' + ct.toFixed(2) + 's' + formNote;
+}
+
+function beep(freq, dur) {
+  if (!soundChk.checked) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.frequency.value = freq;
+    o.type = 'square';
+    g.gain.value = 0.04;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function spawnStreak(from, to, color) {
+  streaks.push({ x0: from.x, y0: from.y - 40, x1: to.x, y1: to.y - 36, color, age: 0, life: 0.28 });
+}
+function burst(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.2832;
+    const sp = 40 + Math.random() * 140;
+    particles.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20,
+      color, age: 0, life: 0.35 + Math.random() * 0.35
+    });
+  }
+}
+
+function tick(dt) {
+  if (!ready || paused) { updateStatus(); return; }
+  if (stopped) { updateStatus(); return; }
+  const prev = ct;
+  ct += dt;
+  const end = T().END;
+  const crossed = x => prev < x && ct >= x;
+  if (act === 'brawl') {
+    const Tb = T_BRAWL;
+    if (crossed(Tb.HIT1)) { spawnStreak(reshi, zek, '#ff6a3c'); beep(220, 0.08); }
+    if (crossed(Tb.HIT2)) { spawnStreak(zek, reshi, '#9ec4ff'); beep(440, 0.08); }
+    if (crossed(Tb.HIT3)) { spawnStreak(reshi, zek, '#ffb199'); beep(220, 0.08); }
+    if (crossed(Tb.HIT4)) { spawnStreak(zek, reshi, '#6aa0ff'); beep(520, 0.08); }
+    if (crossed(Tb.LOOK)) beep(180, 0.12);
+  } else {
+    const Tf = T_FUSE;
+    const spot = fuseSpot();
+    if (crossed(Tf.LAND)) {
+      burst(spot, -10, '#ffffff', 18);
+      beep(140, 0.12);
+    }
+    if (crossed(Tf.ABSORB)) {
+      const col = act === 'white' ? '#ffb199' : '#9ec4ff';
+      burst(spot, -30, col, 28);
+    }
+    if (crossed(Tf.MORPH)) {
+      const col = act === 'white' ? '#ffb199' : '#9ec4ff';
+      burst(spot, -40, '#ffffff', 22);
+      burst(spot, -24, col, 30);
+      beep(260, 0.14);
+    }
+    if (crossed(Tf.ROAR)) beep(90, 0.16);
+  }
+  if (ct >= end) {
+    if (loopChk.checked) { ct = 0; streaks = []; particles = []; }
+    else { ct = end; stopped = true; paused = true; pauseBtn.textContent = 'Recomeçar'; }
+  }
+  applyAt(ct);
+  for (const s of streaks) s.age += dt;
+  streaks = streaks.filter(s => s.age < s.life);
+  for (const p of particles) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  particles = particles.filter(p => p.age < p.life);
+  updateStatus();
+}
+
+function resize() {
+  const stage = cv.parentElement;
+  cssW = stage.clientWidth;
+  cssH = stage.clientHeight;
+  dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  camScale = Math.min(cssW / VIEW_W, cssH / MIN_VIEW_H);
+  worldW = cssW / camScale;
+  worldH = cssH / camScale;
+}
+function camLeft() { return cam.x - worldW / 2; }
+function camTop() { return cam.y - worldH / 2; }
+
+function drawShadow(x, y, rx, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha == null ? 0.34 : alpha;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, rx * 0.42, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFrame(src, meta, frame, dir, x, y, scale, alpha) {
+  if (!src || !meta) return false;
+  const k = PX * scale;
+  const row = Math.min(dir | 0, meta.r - 1);
+  const fr = Math.min(frame | 0, meta.n - 1);
+  const dx = Math.round(x - meta.ax * k);
+  const dy = Math.round(y - meta.ay * k);
+  const prev = ctx.globalAlpha;
+  if (alpha < 1) ctx.globalAlpha = prev * alpha;
+  ctx.drawImage(src, fr * meta.w, row * meta.h, meta.w, meta.h, dx, dy, meta.w * k, meta.h * k);
+  ctx.globalAlpha = prev;
+  return true;
+}
+
+function sheetFor(dex, anim, form) {
+  if (form) {
+    const formed = sheets.get(sheetKey(dex, anim, form));
+    if (formed && formed.ready) return formed;
+  }
+  return sheets.get(sheetKey(dex, anim)) || null;
+}
+
+function paintSheet(obj, form, y, alpha) {
+  if (alpha < 0.02) return false;
+  const meta = animMeta(obj.dex, obj.anim, form);
+  const s = form ? sheetFor(obj.dex, obj.anim, form) : sheets.get(sheetKey(obj.dex, obj.anim));
+  if (!s || !s.ready || !meta) return false;
+  drawFrame(s.img, meta, obj.frame, obj.dir, obj.x, y, obj.scale, alpha);
+  return true;
+}
+
+function drawActor(obj) {
+  if (!obj || obj.alpha <= 0.02 || obj.scale < 0.05) return;
+  const y = obj.y - (obj.lift || 0);
+  const morph = obj.morph || 0;
+  drawShadow(obj.x, obj.y, 22 * obj.scale, 0.28 * obj.alpha);
+  if (obj.form && morph < 0.999) {
+    const baseA = morph >= 0.45 ? 0 : 1 - smooth(morph / 0.45);
+    const formA = morph <= 0.55 ? 0 : smooth((morph - 0.55) / 0.45);
+    const baseOk = paintSheet(obj, '', y, obj.alpha * baseA);
+    if (obj.flash > 0.04) {
+      ctx.save();
+      ctx.globalAlpha = 0.88 * obj.flash * obj.alpha;
+      ctx.fillStyle = obj.form === 'white' ? '#fff6ef' : '#f4f7ff';
+      ctx.beginPath();
+      ctx.ellipse(obj.x, y - 36, 42 + 26 * obj.flash, 56 + 22 * obj.flash, 0, 0, 6.2832);
+      ctx.fill();
+      ctx.restore();
+    }
+    const formOk = paintSheet(obj, obj.form, y, obj.alpha * formA);
+    if (!baseOk && !formOk && !formReady(obj.form, 'Idle')) {
+      ctx.save();
+      ctx.globalAlpha = 0.35 * obj.alpha;
+      ctx.fillStyle = obj.form === 'white' ? '#ffb199' : '#9ec4ff';
+      ctx.beginPath();
+      ctx.ellipse(obj.x, y - 36, 54, 28, 0, 0, 6.2832);
+      ctx.fill();
+      ctx.restore();
+    }
+    return;
+  }
+  if (obj.form && !formReady(obj.form, 'Idle')) {
+    ctx.save();
+    ctx.globalAlpha = 0.35 * obj.alpha;
+    ctx.fillStyle = obj.form === 'white' ? '#ffb199' : '#9ec4ff';
+    ctx.beginPath();
+    ctx.ellipse(obj.x, y - 36, 54, 28, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+  }
+  const shown = (obj.form && morph >= 0.999) ? obj.form : '';
+  if (!paintSheet(obj, shown, y, obj.alpha)) {
+    ctx.save();
+    ctx.globalAlpha = obj.alpha;
+    ctx.fillStyle = '#6b7a94';
+    ctx.beginPath();
+    ctx.ellipse(obj.x, y - 20, 16, 22, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawGround() {
+  const w = worldW + 80, h = worldH + 80;
+  const l = camLeft() - 40, t = camTop() - 40;
+  ctx.fillStyle = '#3a2428';
+  ctx.fillRect(l, t, w / 2, h);
+  ctx.fillStyle = '#1a2438';
+  ctx.fillRect(l + w / 2, t, w / 2, h);
+  ctx.fillStyle = '#2a2428';
+  ctx.fillRect(-28, t, 56, h);
+}
+
+function drawStreaks() {
+  for (const s of streaks) {
+    const u = s.age / s.life;
+    ctx.save();
+    ctx.globalAlpha = 1 - u;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(s.x0, s.y0);
+    ctx.lineTo(s.x1, s.y1);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = 1 - p.age / p.life;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 4, 4);
+    ctx.restore();
+  }
+}
+
+function drawVeil() {
+  if (act === 'brawl' || ct < T_FUSE.VEIL) return;
+  const u = G.U.clamp((ct - T_FUSE.VEIL) / 0.6, 0, 1);
+  const fade = ct >= T_FUSE.ABSORB ? 1 - G.U.clamp((ct - T_FUSE.ABSORB) / 0.55, 0, 1) : 1;
+  const a = Math.min(0.35, u * 0.35) * fade;
+  if (a <= 0.01) return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = '#c8d4e8';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.restore();
+}
+
+function drawWind() {
+  if (act === 'brawl' || ct < T_FUSE.VEIL || ct > T_FUSE.LAND + 0.4) return;
+  ctx.save();
+  ctx.strokeStyle = '#d8e4f0';
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < 16; i++) {
+    const y = -180 + i * 22;
+    const len = 30 + (i % 5) * 10;
+    const spd = 160 + (i % 4) * 40;
+    const x = ((i * 90 - spd * ct) % (worldW + 80) + (worldW + 80)) % (worldW + 80) - worldW / 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + len, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTitle() {
+  if (act === 'brawl' || ct < T_FUSE.ROAR) return;
+  const a = G.U.clamp((ct - T_FUSE.ROAR) / 0.25, 0, 1);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = '#f4f7ff';
+  ctx.font = '20px Silkscreen, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(act === 'white' ? 'KYUREM BLANCO' : 'KYUREM NEGRO', cv.width / 2, cv.height * 0.22);
+  ctx.restore();
+}
+
+function draw() {
+  resize();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#07060c';
+  ctx.fillRect(0, 0, cssW, cssH);
+  ctx.save();
+  ctx.scale(camScale, camScale);
+  const k = camScale * dpr;
+  ctx.translate(Math.round(-camLeft() * k) / k, Math.round(-camTop() * k) / k);
+  drawGround();
+  drawWind();
+  drawStreaks();
+  if (reshi && zek && hero && kyurem) {
+    const list = [hero, reshi, zek, kyurem].filter(o => o.alpha > 0.02);
+    list.sort((a, b) => (a.y - (a.lift || 0)) - (b.y - (b.lift || 0)));
+    for (const o of list) drawActor(o);
+  }
+  drawParticles();
+  ctx.restore();
+  drawVeil();
+  drawTitle();
+}
+
+function loop(now) {
+  const dt = lastTs ? Math.min(1 / 30, (now - lastTs) / 1000) : 0;
+  lastTs = now;
+  tick(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+resetActors();
+paintSeeks();
+document.getElementById('btn-restart').addEventListener('click', () => seek(0));
+pauseBtn.addEventListener('click', () => {
+  if (!ready) return;
+  if (stopped) { seek(0); return; }
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Continuar' : 'Pausar';
+  pauseBtn.classList.toggle('on', paused);
+});
+document.getElementById('act-brawl').addEventListener('click', () => setAct('brawl'));
+document.getElementById('act-white').addEventListener('click', () => setAct('white'));
+document.getElementById('act-black').addEventListener('click', () => setAct('black'));
+window.addEventListener('resize', resize);
+preload();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
