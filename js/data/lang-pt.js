@@ -266,6 +266,11 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '+4 proyectiles y +1 perforación': '+4 projéteis e +1 perfuração',
   '+30% radio': '+30% raio',
   '+30% radio y +50% daño': '+30% raio e +50% dano',
+  '+30% radio y +40% daño': '+30% raio e +40% dano',
+  '×1,7 daño y un 30% más de radio': '×1,7 dano e 30% mais raio',
+  'Onda expansiva': 'Onda expansiva',
+  'Una onda de fuego sale de ti, se abre en 360° y quema todo el camino.':
+    'Uma onda de fogo sai de você, abre em 360° e queima todo o caminho.',
   '+40% potencia': '+40% potência',
   '+1 acumulación máxima': '+1 acúmulo máximo',
   '+50% duración': '+50% duração',
@@ -422,6 +427,18 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Em repetidos, os IVs (soma total) dependem da bola: Poké Ball 60 % piores, 20 % iguais, 20 % melhores; Grande 45/15/40; Ultra 30/10/60; Mestra 10/5/85 (se vierem melhores, 40 % sobem todos os stats).',
   'Nueva mejora de entrenador: Mano experta del gacha (+3 % hacia bola mejor por nivel, máx. 5).':
     'Nova melhoria de treinador: Mão experta no gacha (+3 % rumo a bola melhor por nível, máx. 5).',
+  'Onda Ígnea ya no dispara proyectiles: una onda de fuego sale de ti, se abre en 360° y quema todo lo que alcanza.':
+    'Heat Wave não dispara mais projéteis: uma onda de fogo sai de você, abre em 360° e queima tudo o que alcança.',
+  'Las cartas de subida de nivel muestran etiquetas: el ataque dice de qué se beneficia y la mejora dice qué etiquetas toca.':
+    'As cartas de subida de nível mostram etiquetas: o ataque diz do que se beneficia e a melhoria diz quais etiquetas ela afeta.',
+  'Andanada y Ráfaga solo suman proyectiles a los ataques con etiqueta Proyectil. Órbita extra suma orbes.':
+    'Salva e Rajada só somam projéteis nos ataques com a etiqueta Projétil. Órbita extra soma orbes.',
+  'Los ataques dibujados como hueso, fuego, gota, burbuja, hoja, esquirla, rayo, roca, mancha, aguja, estrella o estela ya no crecen con Área.':
+    'Os ataques desenhados como osso, fogo, gota, bolha, folha, estilhaço, raio, pedra, mancha, agulha, estrela ou rastro não crescem mais com Área.',
+  'Giro Fuego ya no parece un filo: cada orbe es una bola de fuego con estela y juntos forman el anillo.':
+    'Giro de Fogo não parece mais um fio: cada orbe é uma bola de fogo com rastro e juntos formam o anel.',
+  'El anillo de fuego engorda con Área, gana otra órbita por fuera con Órbita extra y un proyectil más con Andanada. Nueva carta Impulso: los proyectiles van más rápido y las órbitas giran más deprisa.':
+    'O anel de fogo engrossa com Área, ganha outra órbita por fora com Órbita extra e mais um projétil com Salva. Nova carta Impulso: os projéteis vão mais rápido e as órbitas giram mais depressa.',
   'Bolas e IVs': 'Bolas e IVs',
   'El tragaperras muestra una bola (Poké 50 %, Super 30 %, Ultra 18 %, Master 2 %): marca la calidad de los IVs, no la rareza del Pokémon. Cualquier forma del banner puede salir con cualquier bola.':
     'O caça-níquel mostra uma bola (Poké 50 %, Grande 30 %, Ultra 18 %, Mestra 2 %): marca a qualidade dos IVs, não a raridade do Pokémon. Qualquer forma do banner pode sair com qualquer bola.',
@@ -596,6 +613,13 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Recarga': 'Recarga',
   'Daño': 'Dano',
   'Área': 'Área',
+  'Proyectil': 'Projétil',
+  'Órbita': 'Órbita',
+  'Mina': 'Mina',
+  'Meteoro': 'Meteoro',
+  'Cadena': 'Corrente',
+  'Aura': 'Aura',
+  'Rastro': 'Rastro',
   'Regeneración': 'Regeneração',
   'Reducción': 'Redução',
   'Crítico': 'Crítico',
@@ -2331,6 +2355,11 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Tus embestidas pegan un 20 % más y recargan un 15 % más rápido.': 'Suas investidas batem 20 % mais e recarregam 15 % mais rápido.',
   'Órbita extra': 'Órbita extra',
   '+1 orbe en los ataques que giran a tu alrededor.': '+1 orbe nos ataques que giram à sua volta.',
+  'Los anillos de fuego ganan otra órbita por fuera. El resto de órbitas gana +1 orbe.':
+    'Os anéis de fogo ganham outra órbita por fora. As outras órbitas ganham +1 orbe.',
+  'Impulso': 'Impulso',
+  '+15% de velocidad de proyectil. Las órbitas giran más rápido.':
+    '+15% de velocidade de projétil. As órbitas giram mais rápido.',
   'Aura amplia': 'Aura ampla',
   '+25 % de área en auras y rastros.': '+25 % de área em auras e rastros.',
   'Cobertura': 'Cobertura',

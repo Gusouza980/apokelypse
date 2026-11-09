@@ -19,10 +19,10 @@ G.Upgrades = (() => {
     { id: 'crit',   icon: 'star', name: 'Golpe Crítico',  unit: '+3% de críticos (x1,5 de daño)', max: 10, base: 110, grow: 1.45 },
     { id: 'reroll', icon: 'up', name: 'Cambio de cartas', unit: '+1 cambio de cartas de nivel por run', max: 5, base: 180, grow: 1.65 },
     { id: 'ban',    icon: 'ban', name: 'Veto',           unit: '+1 veto de carta por run', max: 3, base: 360, grow: 1.95 },
-    { id: 'dotdmg', icon: 'flame', name: 'Toxinas',      unit: '+6% daño de quemadura y veneno', max: 8, base: 110, grow: 1.45 },
-    { id: 'dotcd',  icon: 'drop', name: 'Contagio',      unit: '-5% entre ticks de quemadura y veneno', max: 6, base: 120, grow: 1.47 },
-    { id: 'area',   icon: 'area', name: 'Amplitud',     unit: '+5% área de ataque', max: 8, base: 110, grow: 1.45 },
-    { id: 'shots',  icon: 'shots', name: 'Ráfaga',      unit: '+1 proyectil',       max: 2, base: 3000, grow: 2.1 },
+    { id: 'dotdmg', icon: 'flame', name: 'Toxinas',      unit: '+6% daño de quemadura y veneno', max: 8, base: 110, grow: 1.45, affects: ['contagion'] },
+    { id: 'dotcd',  icon: 'drop', name: 'Contagio',      unit: '-5% entre ticks de quemadura y veneno', max: 6, base: 120, grow: 1.47, affects: ['contagion'] },
+    { id: 'area',   icon: 'area', name: 'Amplitud',     unit: '+5% área de ataque', max: 8, base: 110, grow: 1.45, affects: ['area'] },
+    { id: 'shots',  icon: 'shots', name: 'Ráfaga',      unit: '+1 proyectil',       max: 2, base: 3000, grow: 2.1, affects: ['projectile'] },
     { id: 'start',  icon: 'cursor', name: 'Movimiento inicial', unit: 'Eliges con qué ataque empiezas la partida', max: 1, base: 400, grow: 1 },
     { id: 'start2', icon: 'cursor', name: 'Segundo movimiento inicial', unit: 'Eliges el segundo ataque con el que empiezas (necesita Repertorio)', max: 1, base: 400, grow: 1, needs: 'moves' }
   ];

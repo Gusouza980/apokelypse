@@ -27,7 +27,19 @@ G.CHANGELOG = [
     ['En repetidos, los IVs (suma total) dependen de la bola: Poké Ball 60 % peores, 20 % iguales, 20 % mejores; Super Ball 45/15/40; Ultra Ball 30/10/60; Master Ball 10/5/85 (si salen mejores, 40 % suben todos los stats).',
      'On duplicates, IVs (total sum) depend on the ball: Poké Ball 60/20/20 worse/equal/better; Great 45/15/40; Ultra 30/10/60; Master 10/5/85 (if better, 40% raise every stat).'],
     ['Nueva mejora de entrenador: Mano experta del gacha (+3 % hacia bola mejor por nivel, máx. 5).',
-     'New trainer upgrade: Gacha expert hand (+3% toward a better ball per level, max 5).']
+     'New trainer upgrade: Gacha expert hand (+3% toward a better ball per level, max 5).'],
+    ['Onda Ígnea ya no dispara proyectiles: una onda de fuego sale de ti, se abre en 360° y quema todo lo que alcanza.',
+     'Heat Wave no longer fires projectiles: a wave of fire bursts from you, opens in a full circle and burns everything it reaches.'],
+    ['Las cartas de subida de nivel muestran etiquetas: el ataque dice de qué se beneficia y la mejora dice qué etiquetas toca.',
+     'Level-up cards show tags: an attack says what it benefits from, and an upgrade says which tags it affects.'],
+    ['Andanada y Ráfaga solo suman proyectiles a los ataques con etiqueta Proyectil. Órbita extra suma orbes.',
+     'Volley and Barrage only add projectiles to attacks tagged Projectile. Extra Orbit adds orbs.'],
+    ['Los ataques dibujados como hueso, fuego, gota, burbuja, hoja, esquirla, rayo, roca, mancha, aguja, estrella o estela ya no crecen con Área.',
+     'Attacks drawn as bone, fire, drop, bubble, leaf, shard, bolt, rock, blob, needle, star or streak no longer grow with Area.'],
+    ['Giro Fuego ya no parece un filo: cada orbe es una bola de fuego con estela y juntos forman el anillo.',
+     'Fire Spin no longer looks like a blade: each orb is a fireball with a trail, and together they form the ring.'],
+    ['El anillo de fuego engorda con Área, gana otra órbita por fuera con Órbita extra y un proyectil más con Andanada. Nueva carta Impulso: los proyectiles van más rápido y las órbitas giran más deprisa.',
+     'The fire ring thickens with Area, gains an outer orbit with Extra Orbit and one more projectile with Volley. New Impulse card: projectiles move faster and orbits spin faster.']
   ], fix: [
     ['Al fundir megapiedras o equiparlas, el inventario ya no vuelve atrás al recargar o sincronizar.',
      'Fusing or equipping mega stones no longer rolls back after reload or cloud sync.'],

@@ -37,6 +37,7 @@ G.Player = class Player {
     this.radiusMul = perks.radiusMul || 1;
     this.countAdd = perks.countAdd || 0;
     this.orbitAdd = 0;
+    this.shotSpdMul = 1;
     this.allyLearnMoves = new Set();
     this.synMine = 1;
     this.synMineDmg = 1;
@@ -217,7 +218,7 @@ G.Player = class Player {
       atkMul: this.atkMul, spdMul: this.spdMul, cdMul: this.cdMul,
       dmgReduce: this.dmgReduce, regenFlat: this.regenFlat, magnet: this.magnet,
       xpMul: this.xpMul, radiusMul: this.radiusMul, countAdd: this.countAdd,
-      orbitAdd: this.orbitAdd || 0,
+      orbitAdd: this.orbitAdd || 0, shotSpdMul: this.shotSpdMul || 1,
       maxHp: this.maxHp, coinMul: this.coinMul
     };
   }
@@ -235,6 +236,7 @@ G.Player = class Player {
     this.dmgReduce = b.dmgReduce; this.regenFlat = b.regenFlat; this.magnet = b.magnet;
     this.xpMul = b.xpMul; this.radiusMul = b.radiusMul; this.countAdd = b.countAdd;
     this.orbitAdd = b.orbitAdd || 0;
+    this.shotSpdMul = b.shotSpdMul || 1;
     this.maxHp = b.maxHp; this.coinMul = b.coinMul;
     this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0;
     this.hp = Math.min(hpNow, this.maxHp);
@@ -297,11 +299,11 @@ G.Player = class Player {
     if (this.hasItem('lifeorb') && m.kind !== 'orbit' && m.kind !== 'trail' && !this.remote) {
       this.hp = Math.max(1, this.hp - Math.max(1, this.maxHp * 0.01));
     }
-    const anim = { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack',
+    const anim = { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack', pulse: 'Attack',
                    aura: 'Charge', buff: 'Charge', orbit: 'Charge', boomerang: 'Shoot', chain: 'Shoot',
                    mine: 'Charge', meteor: 'Charge', turret: 'Charge', dash: 'Attack', trail: 'Walk', cone: 'Shoot' }[m.kind] || 'Attack';
     // Las familias nuevas suenan como la parecida de las de siempre.
-    const SND = { boomerang: 'projectile', chain: 'beam', mine: 'nova', meteor: 'nova', turret: 'buff', dash: 'melee', trail: 'aura', cone: 'projectile' };
+    const SND = { boomerang: 'projectile', chain: 'beam', mine: 'nova', meteor: 'nova', turret: 'buff', dash: 'melee', trail: 'aura', cone: 'projectile', pulse: 'nova' };
     // El rastro no suena a cada charco (sería un zumbido constante).
     if (m.kind !== 'trail') G.Audio.sfx('shot', { kind: SND[m.kind] || m.kind, type: m.type });
     if (m.kind === 'trail') return;
@@ -642,6 +644,8 @@ G.Player = class Player {
     this.magnet = n.mag || this.magnet;
     if (n.rm) this.radiusMul = n.rm;
     if (n.ca != null) this.countAdd = n.ca | 0;
+    if (n.oa != null) this.orbitAdd = n.oa | 0;
+    if (n.ss) this.shotSpdMul = n.ss;
     this.reviveT = n.rev || 0;
     if (n.dex && n.dex !== this.dex && G.DEX_BY[n.dex]) this.evolveTo(n.dex);
     if (n.dead && !this.dead) { this.dead = true; this.anim.play('Faint', { hold: true }); G.Projectiles.clearOrbs(this); }

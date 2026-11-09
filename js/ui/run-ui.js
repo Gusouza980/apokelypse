@@ -284,6 +284,7 @@ G.RunUI = (() => {
     const p0 = pl || (G.Game && G.Game.player);
     const buffFx = buffEffectsHtml(c, p0);
     const hits = statHitsHtml(c);
+    const mech = (c.mechTags && c.mechTags.length && G.Moves) ? G.Moves.tagChipsHtml(c.mechTags) : '';
     el.innerHTML =
       `<div class="sh-top">
         <div class="sh-ico" style="background:${c.color}33">${lvlDetailIco(c)}</div>
@@ -292,6 +293,7 @@ G.RunUI = (() => {
           <div class="sh-meta">${c.tag || ''}</div>
         </div>
       </div>
+      ${mech}
       <p class="sh-desc">${c.desc}${buffFx}${hits}</p>`;
   }
 
@@ -328,9 +330,10 @@ G.RunUI = (() => {
       if (c.type === 'evo') el.classList.add('evo');
       const buffFx = buffEffectsHtml(c, pl);
       const hits = statHitsHtml(c);
+      const mech = (c.mechTags && c.mechTags.length && G.Moves) ? G.Moves.tagChipsHtml(c.mechTags) : '';
       el.innerHTML =
         `<div class="ico" style="background:${c.color}33">${G.Icons.html(c.icon, 32)}</div>
-         <div class="txt"><div class="nm">${c.title} ${state} ${tag}</div><div class="ds">${c.desc}${buffFx}${hits}</div></div>
+         <div class="txt"><div class="nm">${c.title} ${state} ${mech} ${tag}</div><div class="ds">${c.desc}${buffFx}${hits}</div></div>
          <div class="key">${i + 1}</div>`;
       el.dataset.sfx = 'none';             // el juego pone su propio sonido al elegir
       el.tabIndex = 0;
@@ -913,6 +916,7 @@ G.RunUI = (() => {
       ['Reducción', capAt(capR, rawR, capR >= 0.8 - 1e-9, pct)],
       ['Área', `<b>${signedPct(pl.radiusMul - 1)}</b>`],
       ['Proyectiles', `<b>+${pl.countAdd | 0}</b>`],
+      ['Impulso', `<b>${signedPct((pl.shotSpdMul || 1) - 1)}</b>`],
       ['Imán', `<b>${signedPct(pl.magnet / MAG0 - 1)}</b>`],
       ['Experiencia', `<b>${signedPct(pl.xpMul - 1)}</b>`],
       ['Crítico', `<b>${pct(pl.critChance || 0)}</b>`],
@@ -968,6 +972,7 @@ G.RunUI = (() => {
       ['Recarga', `<b>${signedPct(cdMul - 1)}</b>`],
       ['Área', `<b>${signedPct(a.radiusMul - 1)}</b>`],
       ['Proyectiles', `<b>+${a.countAdd | 0}</b>`],
+      ['Impulso', `<b>${signedPct((a.shotSpdMul || 1) - 1)}</b>`],
       ['Eficiencia', `<b>${pct(allyEff)}</b>`]
     ];
     if (a.allyRarity && G.AllyTraits) {
@@ -1209,6 +1214,7 @@ G.RunUI = (() => {
     }
     if (f.type === 'stat') {
       const s = f.s, n = f.n;
+      const mech = (s.affects && s.affects.length && G.Moves) ? G.Moves.tagChipsHtml(s.affects) : '';
       el.innerHTML = `
         <div class="sh-top">
           <div class="sh-ico" style="background:#8fa3c433">${G.Icons.html(s.icon, 32)}</div>
@@ -1217,6 +1223,7 @@ G.RunUI = (() => {
             <div class="sh-meta">Mejora · ×${n}${s.max ? '/' + s.max : ''}</div>
           </div>
         </div>
+        ${mech}
         <p class="sh-desc">${s.desc}</p>`;
       return;
     }
@@ -1240,6 +1247,7 @@ G.RunUI = (() => {
     if (s.pierce) stats.push(['Perforación', `<b>${s.pierce}</b>`]);
     const next = s.evolved ? '' : s.next ? `<p class="sh-next">Siguiente: ${s.next}</p>` : `<p class="sh-next">Nivel máximo</p>`;
     const evo = s.evo ? `<p class="sh-next">${s.evo.ready ? 'Listo para evolucionar a ' + s.evo.name : 'Evoluciona a ' + s.evo.name + ' con ' + s.evo.needName}</p>` : '';
+    const mech = (s.tags && s.tags.length && G.Moves) ? G.Moves.tagChipsHtml(s.tags) : '';
     el.innerHTML = `
       <div class="sh-top">
         <div class="sh-ico" style="background:${col}33">${G.Icons.html('move:' + m.id, 32)}</div>
@@ -1248,6 +1256,7 @@ G.RunUI = (() => {
           <div class="sh-meta">${G.U.TYPE_NAME[s.type]} · ${s.kindName} · Nv.${s.lvl}/${s.maxLvl}${s.evolved ? ' · Evolucionado' : ''}</div>
         </div>
       </div>
+      ${mech}
       <p class="sh-desc">${s.desc}</p>
       <div class="pause-stats">${stats.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')}</div>
       ${next}${evo}`;

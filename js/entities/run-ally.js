@@ -47,6 +47,7 @@ G.RunAlly = class RunAlly {
     this.radiusMul = perks.radiusMul || 1;
     this.countAdd = perks.countAdd || 0;
     this.orbitAdd = 0;
+    this.shotSpdMul = 1;
     this.critChance = 0;
 
     this.maxDmg = 2 + (perks.slotsDmg || 0);
@@ -141,7 +142,7 @@ G.RunAlly = class RunAlly {
       atkMul: this.atkMul, spdMul: this.spdMul, cdMul: this.cdMul,
       dmgReduce: this.dmgReduce, regenFlat: this.regenFlat, magnet: this.magnet,
       xpMul: this.xpMul, radiusMul: this.radiusMul, countAdd: this.countAdd,
-      maxHp: this.maxHp, coinMul: this.coinMul
+      maxHp: this.maxHp, coinMul: this.coinMul, shotSpdMul: this.shotSpdMul || 1
     };
   }
 
@@ -151,7 +152,7 @@ G.RunAlly = class RunAlly {
     this.atkMul = b.atkMul; this.spdMul = b.spdMul; this.cdMul = b.cdMul;
     this.dmgReduce = b.dmgReduce; this.regenFlat = b.regenFlat; this.magnet = b.magnet;
     this.xpMul = b.xpMul; this.radiusMul = b.radiusMul; this.countAdd = b.countAdd;
-    this.maxHp = b.maxHp; this.coinMul = b.coinMul;
+    this.maxHp = b.maxHp; this.coinMul = b.coinMul; this.shotSpdMul = b.shotSpdMul || 1;
     for (const s of G.LevelUp.STATS) {
       if (s.id === 'heal') continue;
       const n = this.statLoad[s.id] || 0;
@@ -177,14 +178,14 @@ G.RunAlly = class RunAlly {
   }
 
   cast(m) {
-    const anim = { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack',
+    const anim = { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack', pulse: 'Attack',
       aura: 'Charge', buff: 'Charge', orbit: 'Charge', boomerang: 'Shoot', chain: 'Shoot',
       mine: 'Charge', meteor: 'Charge', turret: 'Charge', dash: 'Attack', trail: 'Walk', cone: 'Shoot',
       charge: 'Charge', homing: 'Shoot', bounce: 'Shoot', spin: 'Attack', quake: 'Attack',
       vortex: 'Charge', shove: 'Attack', stun: 'Shoot' }[m.kind] || 'Attack';
     const SND = { boomerang: 'projectile', chain: 'beam', mine: 'nova', meteor: 'nova', turret: 'buff',
       dash: 'melee', trail: 'aura', cone: 'projectile', charge: 'beam', homing: 'projectile',
-      bounce: 'projectile', spin: 'melee', quake: 'nova', vortex: 'aura', shove: 'melee', stun: 'beam' };
+      bounce: 'projectile', spin: 'melee', quake: 'nova', vortex: 'aura', shove: 'melee', stun: 'beam', pulse: 'nova' };
     if (m.kind !== 'trail') G.Audio.sfx('shot', { kind: SND[m.kind] || m.kind, type: m.type });
     if (m.kind === 'trail') return;
     if (this._castAnimT > 0) return;

@@ -149,7 +149,11 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '+50% daño': '+50% damage', '+1 orbe': '+1 orb', '+55% daño': '+55% damage',
   '+25% radio y gira más rápido': '+25% radius and spins faster', '+1 orbe y +55% daño': '+1 orb and +55% damage',
   '+4 proyectiles': '+4 projectiles', '+4 proyectiles y +1 perforación': '+4 projectiles and +1 pierce', '+30% radio': '+30% radius',
-  '+30% radio y +50% daño': '+30% radius and +50% damage', '+40% potencia': '+40% power', '+1 acumulación máxima': '+1 max stack',
+  '+30% radio y +50% daño': '+30% radius and +50% damage', '+30% radio y +40% daño': '+30% radius and +40% damage',
+  '×1,7 daño y un 30% más de radio': '×1.7 damage and 30% more radius', 'Onda expansiva': 'Expanding wave',
+  'Una onda de fuego sale de ti, se abre en 360° y quema todo el camino.':
+    'A wave of fire bursts from you, opens in a full circle and burns everything in its path.',
+  '+40% potencia': '+40% power', '+1 acumulación máxima': '+1 max stack',
   '+50% duración': '+50% duration', '+1 acumulación y +40% potencia': '+1 stack and +40% power', 'Golpea un 40% más a menudo': 'Hits 40% more often',
   '×1,8 daño, +2 proyectiles, +2 perforación y más grandes': '×1.8 damage, +2 projectiles, +2 pierce and bigger',
   '×1,9 daño, más alcance y golpea en 360°': '×1.9 damage, more range and hits in 360°',
@@ -248,6 +252,18 @@ if (G.I18n.lang === 'en') G.I18n.add({
     'If you already own the Pokémon, each ball has odds for worse, equal or better IV totals; with Master and better, 40% raise every IV stat by stat.',
   'Nueva mejora de entrenador: Mano experta del gacha (+3 % hacia bola mejor por nivel, máx. 5).':
     'New trainer upgrade: Gacha expert hand (+3% toward a better ball per level, max 5).',
+  'Onda Ígnea ya no dispara proyectiles: una onda de fuego sale de ti, se abre en 360° y quema todo lo que alcanza.':
+    'Heat Wave no longer fires projectiles: a wave of fire bursts from you, opens in a full circle and burns everything it reaches.',
+  'Las cartas de subida de nivel muestran etiquetas: el ataque dice de qué se beneficia y la mejora dice qué etiquetas toca.':
+    'Level-up cards show tags: an attack says what it benefits from, and an upgrade says which tags it affects.',
+  'Andanada y Ráfaga solo suman proyectiles a los ataques con etiqueta Proyectil. Órbita extra suma orbes.':
+    'Volley and Barrage only add projectiles to attacks tagged Projectile. Extra Orbit adds orbs.',
+  'Los ataques dibujados como hueso, fuego, gota, burbuja, hoja, esquirla, rayo, roca, mancha, aguja, estrella o estela ya no crecen con Área.':
+    'Attacks drawn as bone, fire, drop, bubble, leaf, shard, bolt, rock, blob, needle, star or streak no longer grow with Area.',
+  'Giro Fuego ya no parece un filo: cada orbe es una bola de fuego con estela y juntos forman el anillo.':
+    'Fire Spin no longer looks like a blade: each orb is a fireball with a trail, and together they form the ring.',
+  'El anillo de fuego engorda con Área, gana otra órbita por fuera con Órbita extra y un proyectil más con Andanada. Nueva carta Impulso: los proyectiles van más rápido y las órbitas giran más deprisa.':
+    'The fire ring thickens with Area, gains an outer orbit with Extra Orbit and one more projectile with Volley. New Impulse card: projectiles move faster and orbits spin faster.',
   'Ayudantes y maestría': 'Helpers and mastery',
   'Tres mejoras de entrenador nuevas: Suerte de captura (+2 % de captura de ayudante por nivel), Ojo para ayudantes y Vínculos finos (más rareza alta).':
     'Three new trainer upgrades: Catch luck (+2% helper catch chance per level), Eye for helpers and Fine bonds (higher rarity).',
@@ -354,6 +370,8 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Separar del vínculo': 'Split from bond',
   'Necesitas un hueco libre para separar.': 'You need a free slot to split.',
   'Recarga': 'Cooldown', 'Daño': 'Damage', 'Área': 'Area', 'Perforación': 'Pierce',
+  'Proyectil': 'Projectile', 'Órbita': 'Orbit', 'Mina': 'Mine', 'Meteoro': 'Meteor',
+  'Cadena': 'Chain', 'Aura': 'Aura', 'Rastro': 'Trail',
   'Regeneración': 'Regen', 'Reducción': 'Reduction', 'Crítico': 'Crit', 'Experiencia': 'XP',
   'Pokémonedas': 'PokéCoins',
   'Proyectiles': 'Projectiles', 'Disparos': 'Shots', 'Bumeranes': 'Boomerangs', 'Orbes': 'Orbs',
@@ -1197,6 +1215,11 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Tus embestidas pegan un 20 % más y recargan un 15 % más rápido.': 'Your dashes deal 20% more and recharge 15% faster.',
   'Órbita extra': 'Extra orbit',
   '+1 orbe en los ataques que giran a tu alrededor.': '+1 orb on attacks that spin around you.',
+  'Los anillos de fuego ganan otra órbita por fuera. El resto de órbitas gana +1 orbe.':
+    'Fire rings gain another orbit outside. Other orbits gain +1 orb.',
+  'Impulso': 'Impulse',
+  '+15% de velocidad de proyectil. Las órbitas giran más rápido.':
+    '+15% projectile speed. Orbits spin faster.',
   'Aura amplia': 'Wide aura',
   '+25 % de área en auras y rastros.': '+25% area on auras and trails.',
   'Cobertura': 'Coverage',

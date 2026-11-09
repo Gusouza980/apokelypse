@@ -69,6 +69,12 @@
       { t: '-25% recarga',                  m: { cd: 0.75 } },
       { t: '+4 proyectiles y +1 perforación', m: { count: 4, pierce: 1 } }
     ],
+    pulse: [
+      { t: '+30% radio',                    m: { radius: 1.30 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+30% radio y +40% daño',        m: { radius: 1.30, dmg: 1.40 } }
+    ],
     aura: [
       { t: '+30% radio',                    m: { radius: 1.30 } },
       { t: '+45% daño',                     m: { dmg: 1.45 } },
@@ -228,9 +234,9 @@
       desc: 'Llamas que giran a tu alrededor. Defensa constante.',
       cd: 0.30, dmg: 14, count: 3, radius: 62, speed: 2.4, size: 9, burn: 1 },
 
-    { id: 'heat-wave', name: 'Onda Ígnea', type: 'fire', kind: 'nova',
-      desc: 'Explota en llamas en todas las direcciones.',
-      cd: 1.25, dmg: 13, speed: 250, count: 10, pierce: 1, life: 1.1, size: 7, burn: 1 },
+    { id: 'heat-wave', name: 'Onda Ígnea', type: 'fire', kind: 'pulse',
+      desc: 'Una onda de fuego sale de ti, se abre en 360° y quema todo el camino.',
+      cd: 1.25, dmg: 13, radius: 60, burn: 1 },
 
     // ---------------- AGUA ----------------
     { id: 'water-gun', name: 'Pistola Agua', type: 'water', kind: 'projectile',
@@ -905,6 +911,7 @@
     beam:       { t: '×1,8 daño, rayo un 50% más grueso y más largo', m: { dmg: 1.8, width: 1.5, radius: 1.2, cd: 0.85 } },
     orbit:      { t: '+2 orbes, ×1,7 daño y más radio', m: { count: 2, dmg: 1.7, radius: 1.15 } },
     nova:       { t: '+6 proyectiles, ×1,6 daño y +1 perforación', m: { count: 6, dmg: 1.6, pierce: 1 } },
+    pulse:      { t: '×1,7 daño y un 30% más de radio', m: { dmg: 1.7, radius: 1.30 } },
     aura:       { t: '×1,8 daño y un 35% más de radio', m: { dmg: 1.8, radius: 1.35 } },
     boomerang:  { t: '×1,8 daño, +1 bumerán y más alcance', m: { dmg: 1.8, count: 1, radius: 1.2, size: 1.2 } },
     chain:      { t: '×1,7 daño y +3 saltos', m: { dmg: 1.7, count: 3, radius: 1.2 } },
@@ -946,15 +953,51 @@
   }
 
 
+  const TAG_ORDER = ['projectile', 'area', 'contagion', 'orbit', 'mine', 'meteor', 'turret', 'chain', 'dash', 'aura', 'trail'];
+  const TAG_LABEL = {
+    projectile: 'Proyectil', area: 'Área', contagion: 'Contagio', orbit: 'Órbita',
+    mine: 'Mina', meteor: 'Meteoro', turret: 'Torreta', chain: 'Cadena',
+    dash: 'Embestida', aura: 'Aura', trail: 'Rastro'
+  };
+  const KIND_TAGS = {
+    projectile: ['projectile', 'area'], nova: ['projectile', 'area'], cone: ['projectile', 'area'],
+    homing: ['projectile', 'area'], bounce: ['projectile', 'area'], boomerang: ['projectile', 'area'],
+    melee: ['area'], beam: ['area'], jet: ['area'], spin: ['area'], quake: ['area'],
+    shove: ['area'], stun: ['area'], vortex: ['area'], charge: ['area'], pulse: ['area'],
+    aura: ['aura', 'area'], trail: ['trail', 'area'], dash: ['dash', 'area'],
+    orbit: ['orbit', 'area'], mine: ['mine', 'area'], meteor: ['meteor', 'area'],
+    turret: ['turret', 'area'], chain: ['chain'], buff: []
+  };
+
+  function tagsOf(m) {
+    if (!m) return [];
+    const base = (KIND_TAGS[m.kind] || []).slice();
+    const set = new Set(base);
+    if ((m.burn > 0 || m.poison > 0) && !set.has('contagion')) set.add('contagion');
+    if (G.VFX && G.VFX.skipsArea && G.VFX.skipsArea(m)) set.delete('area');
+    if (G.VFX && G.VFX.attackShape && G.VFX.attackShape(m) === 'firearc') {
+      set.add('orbit'); set.add('area'); set.add('projectile');
+    }
+    return TAG_ORDER.filter(id => set.has(id));
+  }
+  function hasTag(m, id) { return tagsOf(m).indexOf(id) >= 0; }
+  function tagLabel(id) { return TAG_LABEL[id] || id; }
+
+  function tagChipsHtml(ids) {
+    if (!ids || !ids.length) return '';
+    const chips = ids.map(id => '<span class="mech-tag">' + (G.T ? G.T(tagLabel(id)) : tagLabel(id)) + '</span>').join('');
+    return '<span class="mech-tags">' + chips + '</span>';
+  }
+
   const KIND_NAME = {
     projectile: 'Proyectil', melee: 'Cuerpo a cuerpo', beam: 'Rayo',
     orbit: 'Orbes giratorios', nova: 'Ráfaga radial', aura: 'Aura continua', buff: 'Potenciador',
     boomerang: 'Bumerán', chain: 'Cadena de golpes', mine: 'Minas en el suelo', meteor: 'Caída de meteoros',
     turret: 'Torreta', dash: 'Embestida', trail: 'Rastro en el suelo', cone: 'Abanico', jet: 'Chorro sostenido',
     homing: 'Teledirigido', bounce: 'Rebote', charge: 'Carga', spin: 'Giro',
-    quake: 'Terremoto', vortex: 'Remolino', shove: 'Empujón', stun: 'Aturdir'
+    quake: 'Terremoto', vortex: 'Remolino', shove: 'Empujón', stun: 'Aturdir',
+    pulse: 'Onda expansiva'
   };
-  const SHOT_KINDS = new Set(['projectile', 'nova', 'cone', 'boomerang', 'orbit', 'mine', 'meteor', 'turret', 'homing', 'bounce']);
   /** jet no usa count ni countAdd (ver combat.js shots). */
   const COUNT_LABEL = {
     projectile: 'Proyectiles', nova: 'Proyectiles', cone: 'Disparos', homing: 'Proyectiles', bounce: 'Proyectiles',
@@ -965,11 +1008,17 @@
   /** Ficha de un movimiento en pausa: números reales de esta run. */
   function sheet(m, pl) {
     if (!m) return null;
-    const extra = (m.kind === 'jet' || !SHOT_KINDS.has(m.kind) || !pl) ? 0 : (pl.countAdd | 0);
+    const fireRing = G.VFX && G.VFX.attackShape && G.VFX.attackShape(m) === 'firearc';
+    let extra = 0;
+    if (pl && m.kind !== 'jet') {
+      if (hasTag(m, 'projectile')) extra += pl.countAdd | 0;
+      if (hasTag(m, 'orbit') && !fireRing) extra += pl.orbitAdd | 0;
+    }
     const count = m.kind === 'jet' ? 1 : (m.count | 0) + extra;
     const rMul = (pl && pl.radiusMul) || 1;
     const evo = evoInfo(m, pl && pl.statsTaken);
-    let radius = m.radius ? m.radius * rMul : 0;
+    let radius = m.radius || 0;
+    if (hasTag(m, 'area') && !fireRing) radius *= rMul;
     if (m.kind === 'jet' && pl && G.Combat && G.Combat.jetReach) {
       radius = G.Combat.jetReach(pl, m);
     }
@@ -985,10 +1034,11 @@
       radius,
       pierce: m.pierce | 0,
       next: nextUpText(m),
-      evo
+      evo,
+      tags: tagsOf(m)
     };
   }
 
   G.Moves = { ALL: RAW, BY_ID, POOL, UNIVERSAL_BUFFS, poolFor, instance, levelUp, nextUpText, sheet, startFor,
-              EVO, NEED_NAME, evoInfo, evolve };
+              EVO, NEED_NAME, evoInfo, evolve, tagsOf, hasTag, tagLabel, tagChipsHtml, TAG_ORDER };
 })();

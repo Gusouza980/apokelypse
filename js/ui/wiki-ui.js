@@ -47,9 +47,10 @@ G.WikiUI = (() => {
   function live(kind) {
     const maxL = G.I18n.lang === 'en' ? 'max ' : 'máx. ';
     if (kind === 'upgrades') {
-      return `<div class="wiki-list">${G.Upgrades.LIST.map(u =>
-        `<div class="wiki-row"><span class="ic">${G.Icons.html(u.icon, 20)}</span><div class="grow"><b>${esc(G.T(u.name))}</b><small>${esc(G.T(u.unit))} · ${maxL}${u.max}</small></div></div>`
-      ).join('')}</div>`;
+      return `<div class="wiki-list">${G.Upgrades.LIST.map(u => {
+        const mech = u.affects && G.Moves ? G.Moves.tagChipsHtml(u.affects) : '';
+        return `<div class="wiki-row"><span class="ic">${G.Icons.html(u.icon, 20)}</span><div class="grow"><b>${esc(G.T(u.name))}</b> ${mech}<small>${esc(G.T(u.unit))} · ${maxL}${u.max}</small></div></div>`;
+      }).join('')}</div>`;
     }
     if (kind === 'trainer') {
       return `<div class="wiki-list">${G.Trainer.LIST.map(u =>

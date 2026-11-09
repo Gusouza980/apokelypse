@@ -815,6 +815,7 @@ G.MenuUI = (() => {
         <div class="upg-copy">
           <b>${u.name}</b>
           <span class="upg-unit">${u.unit}</span>
+          ${u.affects && G.Moves ? G.Moves.tagChipsHtml(u.affects) : ''}
           <div class="pips-row">
             <div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
           </div>

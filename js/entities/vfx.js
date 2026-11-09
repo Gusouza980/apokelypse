@@ -8,6 +8,7 @@
  *   G.VFX.forMove(m)  -> cómo se ve ese movimiento (proyectil, rayo, golpe...)
  *   G.VFX.forType(t)  -> forma por defecto de un tipo (disparos enemigos)
  *   G.VFX.prototypes() -> formas nuevas aún no mapeadas (tools/vfx-preview.html)
+ *   G.VFX.drawPulse(ctx, pal, x, y, t, maxR) -> onda 360° que nasce no centro
  */
 G.VFX = (() => {
   const PX = G.Sprites.PX;
@@ -445,32 +446,27 @@ G.VFX = (() => {
 
     // ---------------- prototipos novos (2026-10-27) ----------------
 
-    // Arco de fogo curvado: ao girar ou orbitar em 360º fecha um anel fluido.
-    firearc: { w: 15, h: 15, frames: 3, dir: true, proto: { name: 'Anel de Fogo', pal: 'fire', uses: 'Giro Fuego (Fire Spin)' }, gen(P, f) {
-      const cx = -3, cy = 7.5, R = 13.5;
-      const aSpan = 0.52;
-      for (let y = 0; y < P.h; y++) {
-        for (let x = 0; x < P.w; x++) {
-          const dx = x - cx, dy = y - cy;
-          const r = Math.hypot(dx, dy);
-          const a = Math.atan2(dy, dx);
-          if (Math.abs(a) > aSpan) continue;
-          // u vai de 0 (cauda em cima) a 1 (cabeça da chama embaixo, sentido horário)
-          const u = (a + aSpan) / (2 * aSpan);
-          const wave = Math.sin(u * 6.5 - f * 2.1) * 0.45 * (1 - u * 0.5);
-          const dr = Math.abs(r - (R + wave));
-          const halfW = 0.45 + Math.sin(Math.pow(u, 0.75) * Math.PI) * 1.65;
-          if (dr > halfW) continue;
-          if (u < 0.22 && H(x, y + f * 5, 11) < 0.35) continue;
-          if (u > 0.68 && dr < halfW * 0.42) P.set(x, y, 'w');
-          else if (dr < halfW * 0.58 && u > 0.25) P.set(x, y, 'l');
-          else if (dr < halfW * 0.85) P.set(x, y, 'm');
+    // Chama que engrossa até a ponta, igual a Fire. Vários em órbita fecham o anel.
+    firearc: { w: 15, h: 11, frames: 3, dir: true, proto: { name: 'Anel de Fogo', pal: 'fire', uses: 'Giro Fuego (Fire Spin)' }, gen(P, f) {
+      const cx = 10.5, cy = 5;
+      for (let x = 1; x <= 12; x++) {
+        const t = (x - 1) / 11;
+        const th = 0.4 + t * 2.15 + (H(x, f, 3) - 0.5) * 0.7;
+        const yc = cy + Math.sin(x * 1.15 + f * 2.1) * 0.45 * (1 - t * 0.65);
+        for (let y = 0; y < P.h; y++) {
+          const d = Math.abs(y - yc);
+          if (d > th || (t < 0.22 && H(x, y + f * 7, 5) < 0.42)) continue;
+          if (d < th * 0.34 && t > 0.55) P.set(x, y, 'l');
+          else if (d < th * 0.72) P.set(x, y, 'm');
           else P.set(x, y, 'd');
         }
       }
-      // Faíscas acompanhando a curva
-      const sa = -0.35 + (f * 0.22);
-      P.set(cx + Math.cos(sa) * (R + 2.2), cy + Math.sin(sa) * (R + 2.2), 'l');
+      P.fill((x, y) => {
+        const d = Math.hypot(x - cx, (y - cy) * 1.2);
+        if (d < 0.9) return 'w';
+        if (d < 1.55 && x >= cx - 0.4) return 'l';
+        return null;
+      });
       P.outline();
     } },
 
@@ -534,6 +530,42 @@ G.VFX = (() => {
       P.set(3 + (f % 2), 2 + f, 'w');
       P.set(9 - (f % 2), 3 + ((f + 1) % 2), 'l');
       P.outline();
+    } },
+
+    // Onda elemental: anel que nasce no centro e abre em 360°.
+    // O desenho vivo (expansão + rastro do caminho) é G.VFX.drawPulse.
+    pulse: { w: 17, h: 17, frames: 3, expand: true, proto: {
+      name: 'Pulso', pal: 'psychic',
+      uses: 'Novo tipo: onda 360° a partir do centro, dano em todo o caminho'
+    }, gen(P, f) {
+      const cx = 8, cy = 8;
+      const R = 5.6 + f * 0.45;
+      P.fill((x, y) => {
+        const dx = x - cx, dy = y - cy;
+        const d = Math.hypot(dx, dy);
+        const a = Math.atan2(dy, dx);
+        const wob = Math.sin(a * 5 + f * 1.3) * 0.55;
+        const outer = R + wob;
+        const inner = outer * 0.58;
+        if (d > outer || d < inner) return null;
+        const u = (d - inner) / Math.max(0.8, outer - inner);
+        if (u > 0.72) return 'w';
+        if (u > 0.4) return 'l';
+        return 'm';
+      });
+      for (let k = 0; k < 10; k++) {
+        const a = k / 10 * Math.PI * 2 + f * 0.15;
+        const lobe = Math.pow(Math.max(0, Math.sin(a * 4.5 + 0.4)), 3);
+        if (lobe < 0.25) continue;
+        const r0 = R + 0.4;
+        P.line(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0,
+               cx + Math.cos(a) * (r0 + lobe * 2.4), cy + Math.sin(a) * (r0 + lobe * 2.4), 'w');
+      }
+      for (let k = 0; k < 8; k++) {
+        const a = k / 8 * Math.PI * 2 + 0.3;
+        P.set(cx + Math.cos(a) * (2.1 + (f % 2)), cy + Math.sin(a) * (2.1 + (f % 2)), k % 2 ? 'm' : 'd');
+      }
+      P.outline();
     } }
   };
 
@@ -590,6 +622,123 @@ G.VFX = (() => {
   function spins(shape) { return !!(SHAPES[shape] && SHAPES[shape].spin); }
   function frames(shape) { return (SHAPES[shape] && SHAPES[shape].frames) || 1; }
 
+  /** Onda elemental em 360°. t em [0,1] é um ciclo: a frente sai do centro
+   *  até maxR (px de tela) e o miolo fica marcado — o caminho que deu dano. */
+  function drawPulse(ctx, pal, x, y, t, maxR, opt) {
+    const colors = PAL[pal] || PAL.normal;
+    const px = PX;
+    const baseA = ctx.globalAlpha;
+    const mulA = v => baseA * v;
+    opt = opt || {};
+    let grow, fade;
+    if (opt.directGrow) {
+      grow = G.U.clamp(t, 0, 1);
+      fade = opt.fade != null ? opt.fade : 1;
+    } else {
+      t = ((t % 1) + 1) % 1;
+      const GROW = 0.68, FADE = 0.84;
+      if (t < GROW) {
+        const u = t / GROW;
+        grow = 1 - Math.pow(1 - u, 2.35);
+        fade = 1;
+      } else if (t < FADE) {
+        grow = 1;
+        fade = 1;
+      } else {
+        grow = 1;
+        fade = 1 - (t - FADE) / (1 - FADE);
+      }
+    }
+    if (fade <= 0.02 || !(maxR > 0)) return;
+    const R = grow * maxR;
+    const fr = ((opt.animT != null ? opt.animT : t) * 14) | 0;
+    const snap = (v) => Math.round(v / px) * px;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    if (grow > 0.04 && grow < 0.97 && R >= px * 4) {
+      ctx.globalAlpha = mulA(fade * 0.22);
+      ctx.fillStyle = colors[3];
+      const ringR = R;
+      const n = Math.max(12, Math.ceil(ringR * 6.2832 / (px * 3)));
+      for (let i = 0; i < n; i++) {
+        if (i % 2) continue;
+        const ang = i / n * Math.PI * 2;
+        ctx.fillRect(snap(x + Math.cos(ang) * ringR), snap(y + Math.sin(ang) * ringR), px, px);
+      }
+    }
+
+    if (R >= px * 2) {
+      const reach = R + px * 5;
+      const x0 = snap(x - reach), y0 = snap(y - reach);
+      const x1 = snap(x + reach), y1 = snap(y + reach);
+      for (let py = y0; py <= y1; py += px) {
+        for (let qx = x0; qx <= x1; qx += px) {
+          const dx = qx + px * 0.5 - x, dy = py + px * 0.5 - y;
+          const d = Math.hypot(dx, dy);
+          if (d > reach || d < px) continue;
+          const ang = Math.atan2(dy, dx);
+          const wob = Math.sin(ang * 5 + fr * 0.85) * px * 1.15 + Math.sin(ang * 11 - fr * 0.5) * px * 0.5;
+          const outer = R + wob * Math.min(1, R / (px * 8));
+          // No jogo a área é a distância da frente. A espessura do anel fica fixa.
+          const band = opt.directGrow ? px * 7 : outer * 0.44;
+          const inner = Math.max(px * 1.5, outer - band + Math.sin(ang * 7 + fr * 0.6) * px * 0.65);
+
+          if (d <= outer + px * 0.55 && d >= inner) {
+            const u = (d - inner) / Math.max(px, outer - inner);
+            const cell = H((qx / px) | 0, (py / px) | 0, 5);
+            if (u < 0.62 && cell < 0.07) continue;
+            let col = colors[1];
+            if (d > outer || u < 0.12) col = colors[0];
+            else if (u > 0.78 || (u > 0.4 && cell > 0.93)) col = colors[4];
+            else if (u > 0.5) col = colors[3];
+            else if (u > 0.22) col = colors[2];
+            ctx.globalAlpha = mulA(fade);
+            ctx.fillStyle = col;
+            ctx.fillRect(qx, py, px, px);
+            continue;
+          }
+
+          const lobe = Math.pow(Math.max(0, Math.sin(ang * 4.5 + 0.4)), 3);
+          const spike = lobe * px * 4.2;
+          if (spike > px && d > outer && d < outer + spike) {
+            const su = (d - outer) / spike;
+            ctx.globalAlpha = mulA(fade * (1 - su * 0.65));
+            ctx.fillStyle = su < 0.45 ? colors[4] : colors[3];
+            ctx.fillRect(qx, py, px, px);
+            continue;
+          }
+
+          if (!opt.directGrow && d < inner - px * 0.4 && d > px * 2) {
+            const nse = H((qx / px) | 0, (py / px) | 0, 11);
+            const dens = 0.05 + 0.30 * (d / Math.max(outer, 1));
+            const echo = Math.abs((d % (px * 6)) - px * 1.2) < px * 0.75;
+            if (nse < dens || (echo && nse > 0.55)) {
+              ctx.globalAlpha = mulA(fade * (echo ? 0.5 : 0.26 + 0.42 * (d / outer)));
+              ctx.fillStyle = nse < dens * 0.4 ? colors[2] : colors[1];
+              ctx.fillRect(qx, py, px, px);
+            }
+          }
+        }
+      }
+    }
+
+    if (grow < 0.2) {
+      const a0 = 1 - grow / 0.2;
+      const s = px * (2 + (1 - a0) * 3);
+      ctx.globalAlpha = mulA(fade * a0);
+      ctx.fillStyle = colors[4];
+      ctx.fillRect(snap(x) - s, snap(y) - px, s * 2, px * 2);
+      ctx.fillRect(snap(x) - px, snap(y) - s, px * 2, s * 2);
+      ctx.globalAlpha = mulA(fade * Math.min(1, a0 + 0.35));
+      ctx.fillStyle = colors[3];
+      ctx.fillRect(snap(x) - px, snap(y) - px, px * 2, px * 2);
+    }
+
+    ctx.restore();
+  }
+
   // ---------------- cómo se ve cada movimiento ----------------
   //   proj: forma del proyectil (también novas y orbes)
   //   beam: forma que viaja por el rayo ('lightning' = zigzag)
@@ -600,7 +749,7 @@ G.VFX = (() => {
   const MOVE = {
     'quick-attack':  { proj: 'streak' },
     'ember':         { proj: 'fire', trail: 'ember' },
-    'heat-wave':     { proj: 'fire', trail: 'ember' },
+    'heat-wave':     { pulse: true },
     'fire-spin':     { proj: 'firearc', trail: 'ember' },
     'flamethrower':  { proj: 'flamejet', beam: 'flamejet', trail: 'ember' },
     'water-gun':     { proj: 'drop', trail: 'drip' },
@@ -729,6 +878,30 @@ G.VFX = (() => {
     const v = MOVE[m.id] || {};
     return Object.assign({ pal: m.type, proj: TYPE_SHAPE[m.type] || 'ball' }, v, { pal: v.pal || m.type });
   }
+
+  /** Proyectiles pequeños: el golpe que se dibuja así no gana Área. */
+  const NO_AREA_SHAPES = new Set([
+    'bone', 'fire', 'drop', 'bubble', 'leaf', 'shard', 'bolt', 'rock',
+    'blob', 'needle', 'star', 'streak'
+  ]);
+
+  /** Forma del ataque en sí. Buffs no cuentan (son mejoras, no el golpe). */
+  function attackShape(m) {
+    if (!m || m.kind === 'buff') return null;
+    const v = MOVE[m.id] || {};
+    const fallback = TYPE_SHAPE[m.type] || 'ball';
+    if (m.kind === 'pulse' || v.pulse) return 'pulse';
+    if (m.kind === 'beam' || m.kind === 'jet' || m.kind === 'charge' || m.kind === 'chain') return v.beam || v.proj || fallback;
+    if (m.kind === 'melee' || m.kind === 'spin') return v.melee || null;
+    if (m.kind === 'aura') return v.aura || fallback;
+    if (m.kind === 'dash') return v.proj || v.melee || 'streak';
+    return v.proj || fallback;
+  }
+
+  function skipsArea(m) {
+    const shape = attackShape(m);
+    return !!(shape && NO_AREA_SHAPES.has(shape));
+  }
   function forType(type) { return { proj: TYPE_SHAPE[type] || 'ball', pal: PAL[type] ? type : 'normal' }; }
 
   /** Formas nuevas (validación en tools/vfx-preview.html / docs/vfx-prototipos.md). */
@@ -737,9 +910,10 @@ G.VFX = (() => {
       .filter(([, S]) => S.proto)
       .map(([id, S]) => ({
         id, name: S.proto.name, pal: S.proto.pal, uses: S.proto.uses,
-        w: S.w, h: S.h, frames: S.frames || 1, dir: !!S.dir, spin: !!S.spin
+        w: S.w, h: S.h, frames: S.frames || 1, dir: !!S.dir, spin: !!S.spin,
+        expand: !!S.expand
       }));
   }
 
-  return { PAL, SHAPES, draw, sprite, forMove, forType, isDir, spins, frames, prototypes };
+  return { PAL, SHAPES, draw, sprite, drawPulse, forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };
 })();

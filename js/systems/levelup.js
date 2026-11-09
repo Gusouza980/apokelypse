@@ -26,26 +26,31 @@ G.LevelUp = (() => {
     { id: 'heal', icon: 'berry', title: 'Baya Zidra',   desc: 'Recupera el 45% de tu vida ahora mismo.',
       apply: pl => pl.heal(pl.maxHp * 0.45) },
     { id: 'area', icon: 'area',  title: 'Extensión',    desc: '+12% de área en todos los ataques.',
+      affects: ['area'],
       apply: pl => pl.radiusMul *= 1.12, max: 8 },
     { id: 'shots', icon: 'shots', title: 'Andanada',    desc: '+1 proyectil en los ataques que disparan.',
-      needKinds: ['projectile', 'cone', 'homing', 'bounce', 'boomerang', 'nova'],
+      affects: ['projectile'],
       apply: pl => pl.countAdd += 1, max: 2, synW: 6 },
     { id: 'syn_mine', icon: 'area', title: 'Campo minado',
       desc: 'Tus minas son un 30 % más grandes y pegan un 20 % más.',
-      needKinds: ['mine'],
+      affects: ['mine'],
       apply: pl => { pl.synMine = (pl.synMine || 1) * 1.3; pl.synMineDmg = (pl.synMineDmg || 1) * 1.2; },
       max: 2, synW: 6 },
     { id: 'syn_dash', icon: 'boot', title: 'Embiste',
       desc: 'Tus embestidas pegan un 20 % más y recargan un 15 % más rápido.',
-      needKinds: ['dash'],
+      affects: ['dash'],
       apply: pl => { pl.synDash = true; }, max: 1, synW: 6 },
     { id: 'syn_orbit', icon: 'area', title: 'Órbita extra',
-      desc: '+1 orbe en los ataques que giran a tu alrededor.',
-      needKinds: ['orbit'],
-      apply: pl => pl.countAdd += 1, max: 2, synW: 6 },
+      desc: 'Los anillos de fuego ganan otra órbita por fuera. El resto de órbitas gana +1 orbe.',
+      affects: ['orbit'],
+      apply: pl => { pl.orbitAdd = (pl.orbitAdd || 0) + 1; }, max: 2, synW: 6 },
+    { id: 'pspd', icon: 'shots', title: 'Impulso',
+      desc: '+15% de velocidad de proyectil. Las órbitas giran más rápido.',
+      affects: ['projectile', 'orbit'],
+      apply: pl => { pl.shotSpdMul = (pl.shotSpdMul || 1) * 1.15; }, max: 6 },
     { id: 'syn_aura', icon: 'area', title: 'Aura amplia',
       desc: '+25 % de área en auras y rastros.',
-      needKinds: ['aura', 'trail'],
+      affects: ['aura', 'trail'],
       apply: pl => { pl.synAura = (pl.synAura || 1) * 1.25; }, max: 2, synW: 6 },
     { id: 'syn_cover', icon: 'fist', title: 'Cobertura',
       desc: '+12 % de daño con ataques que no son de tu tipo principal.',
@@ -59,21 +64,22 @@ G.LevelUp = (() => {
     return pl.allMoves().filter(m => m.kind === kind).length;
   }
   function statOk(s, pl) {
-    if (!s.needKinds) return true;
-    return s.needKinds.some(k => hasKind(pl, k));
+    if (!s.affects) return true;
+    const bag = pl.allMoves ? pl.allMoves() : [];
+    return s.affects.some(tag => bag.some(m => G.Moves.hasTag(m, tag)));
   }
 
   /** Ataques actuales a los que aplica esta mejora (para pintarlos en la carta). */
-  const SHOT_HIT = ['projectile', 'nova', 'cone', 'boomerang', 'orbit', 'mine', 'meteor', 'turret', 'homing', 'bounce']; // jet excluido
   function hitMoves(s, pl) {
     if (!pl || !s || !pl.allMoves) return [];
     const bag = pl.allMoves();
     let list;
-    if (s.id === 'shots') list = bag.filter(m => SHOT_HIT.includes(m.kind));
-    else if (s.id === 'syn_cover') {
+    if (s.id === 'syn_cover') {
       const prim = pl.mon && pl.mon.types && pl.mon.types[0];
       list = bag.filter(m => m.kind !== 'buff' && m.type && prim && m.type !== prim);
-    } else if (s.needKinds) list = bag.filter(m => s.needKinds.includes(m.kind));
+    } else if (s.affects) {
+      list = bag.filter(m => m.kind !== 'buff' && s.affects.some(tag => G.Moves.hasTag(m, tag)));
+    }
     else return [];
     return list.map(m => ({ id: m.id, name: m.name }));
   }
@@ -111,7 +117,7 @@ G.LevelUp = (() => {
         icon: 'move:' + id, color: G.U.TYPE_COLOR[d.type],
         tag: G.U.TYPE_NAME[d.type] + (d.cat ? ' · ' + G.Stats.NAME[d.cat] : ''),
         title: d.name, desc: d.desc + fitNote(pl.mon, d.cat),
-        slot, replace: full, id,
+        slot, replace: full, id, mechTags: G.Moves.tagsOf(d),
         apply: p => p.addMove(id)
       });
     }
@@ -128,7 +134,7 @@ G.LevelUp = (() => {
       out.push({
         w: 40, type: 'evo', key: 'evo:' + m.id, id: m.id,
         icon: 'move:' + m.id, color: '#ffd23f', tag: 'EVOLUCIÓN',
-        title: m.name + ' → ' + ev.name, desc: ev.text,
+        title: m.name + ' → ' + ev.name, desc: ev.text, mechTags: G.Moves.tagsOf(m),
         apply: p => {
           G.Moves.evolve(m);
           G.FX.ring(p.x, p.y, 8, 120, '#ffd23f', 0.8, 6);
@@ -148,7 +154,7 @@ G.LevelUp = (() => {
         w: 8, type: 'up', key: 'up:' + m.id, id: m.id,
         icon: 'move:' + m.id, color: G.U.TYPE_COLOR[m.type],
         tag: 'Nv.' + m.lvl + ' > ' + (m.lvl + 1),
-        title: m.name, desc: txt,
+        title: m.name, desc: txt, mechTags: G.Moves.tagsOf(m),
         apply: () => G.Moves.levelUp(m)
       });
     }
@@ -173,6 +179,7 @@ G.LevelUp = (() => {
         title: s.title, desc: s.desc,
         slot: s.id === 'heal' ? null : 'stat', replace, id: s.id,
         hits: hitMoves(s, pl),
+        mechTags: s.affects ? s.affects.slice() : [],
         apply: p => p.takeStat(s)
       });
     }

@@ -79,6 +79,7 @@ G.Combat = (() => {
         case 'vortex':     vortex(pl, m); break;
         case 'shove':      shove(pl, m); break;
         case 'stun':       stunZone(pl, m); break;
+        case 'pulse':      pulse(pl, m); break;
       }
     } finally { G.FX.popTeamFx(); }
   }
@@ -86,24 +87,41 @@ G.Combat = (() => {
   const TARGETED = ['melee', 'beam', 'projectile', 'boomerang', 'chain', 'meteor', 'dash', 'cone', 'jet',
                     'homing', 'bounce', 'charge', 'spin', 'quake', 'vortex', 'shove', 'stun'];
   const FREE_AIM = ['melee', 'beam', 'projectile', 'boomerang', 'dash', 'cone', 'jet', 'homing', 'bounce', 'charge', 'spin', 'quake', 'shove'];
-  const SHOT_KINDS = new Set(['projectile', 'nova', 'cone', 'boomerang', 'orbit', 'mine', 'meteor', 'turret', 'homing', 'bounce']);
   function needsTarget(m, pl) {
     const manual = pl && G.Settings.get('aim') === 'manual';
     return TARGETED.includes(m.kind) && !(manual && FREE_AIM.includes(m.kind));
   }
   function radMul(pl) { return pl && pl.radiusMul > 0 ? pl.radiusMul : 1; }
+  function shotSpdMul(pl) { return pl && pl.shotSpdMul > 0 ? pl.shotSpdMul : 1; }
+  function shotSpd(pl, v) { return v * shotSpdMul(pl); }
+  /** Expansão do Pulso: começa menor e alinha VFX ↔ alcance de dano. */
+  function pulseGrow(u) {
+    const ease = 1 - Math.pow(1 - u, 2.35);
+    return ease * (0.3 + 0.7 * ease);
+  }
+
   function rad(pl, m) {
-    let r = (m.radius || 0) * radMul(pl);
-    if (pl && m.kind === 'mine' && pl.synMine && pl.synMine !== 1) r *= pl.synMine;
-    if (pl && (m.kind === 'aura' || m.kind === 'trail') && pl.synAura && pl.synAura !== 1) r *= pl.synAura;
+    let r = m.radius || 0;
+    if (G.Moves && G.Moves.hasTag(m, 'area')) r *= radMul(pl);
+    if (pl && G.Moves && G.Moves.hasTag(m, 'mine') && pl.synMine && pl.synMine !== 1) r *= pl.synMine;
+    if (pl && G.Moves && (G.Moves.hasTag(m, 'aura') || G.Moves.hasTag(m, 'trail')) && pl.synAura && pl.synAura !== 1) r *= pl.synAura;
     return r;
   }
-  function wid(pl, m) { return (m.width || 0) * radMul(pl); }
-  function sz(pl, m) { return (m.size || 0) * radMul(pl); }
+  function wid(pl, m) {
+    let w = m.width || 0;
+    if (G.Moves && G.Moves.hasTag(m, 'area')) w *= radMul(pl);
+    return w;
+  }
+  function sz(pl, m) {
+    let s = m.size || 0;
+    if (G.Moves && G.Moves.hasTag(m, 'area')) s *= radMul(pl);
+    return s;
+  }
   function shots(pl, m, min) {
     if (m.kind === 'jet') return min;
-    const extra = (SHOT_KINDS.has(m.kind) ? (pl.countAdd | 0) : 0)
-      + (m.kind === 'orbit' ? (pl.orbitAdd | 0) : 0);
+    let extra = 0;
+    if (G.Moves && G.Moves.hasTag(m, 'projectile')) extra += pl.countAdd | 0;
+    if (G.Moves && G.Moves.hasTag(m, 'orbit')) extra += pl.orbitAdd | 0;
     return Math.max(min, (m.count | 0) + extra);
   }
   function reach(m, pl) {
@@ -119,6 +137,7 @@ G.Combat = (() => {
       const vis = G.VFX.forMove(m);
       return jetMetrics(pl, m, vis).len + 24;
     }
+    if (m.kind === 'pulse') return r + 20;
     if (m.kind === 'spin' || m.kind === 'shove' || m.kind === 'charge') return r + 20;
     if (m.kind === 'quake') return (m.count | 0) * QSTEP + r;
     if (m.kind === 'vortex' || m.kind === 'stun') return 300;
@@ -201,7 +220,7 @@ G.Combat = (() => {
       const a = pl.aim + off + G.U.rand(-0.03, 0.03);
       G.Projectiles.spawn(Object.assign({
         x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
-        vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed,
+        vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
         pierce: m.pierce | 0, color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl
@@ -219,13 +238,24 @@ G.Combat = (() => {
       const a = (i / n) * 6.2832 + G.U.rand(-0.06, 0.06);
       G.Projectiles.spawn(Object.assign({
         x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
-        vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed,
+        vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
         pierce: m.pierce | 0, color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl
       }, payload(m)));
     }
     G.FX.ring(pl.x, pl.y, pl.r, pl.r * 4, col, 0.3, 3);
+  }
+
+  function pulse(pl, m) {
+    const col = G.U.TYPE_COLOR[m.type];
+    const vis = G.VFX.forMove(m);
+    const R = rad(pl, m);
+    fields.push({
+      kind: 'pulse', owner: pl, ghost, m, col, vis,
+      x: pl.x, y: pl.y, t: 0, life: 0.62, r: R,
+      dmg: m.dmg * pl.atkFor(m), hit: new Set()
+    });
   }
 
   function inArc(px, py, x, y, aim, half) {
@@ -342,13 +372,14 @@ G.Combat = (() => {
   function boomerang(pl, m) {
     const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
     const n = shots(pl, m, 1), spread = m.spread || 0.5;
-    const out = rad(pl, m) / m.speed;                       // segundos de ida
+    const sp = shotSpd(pl, m.speed);
+    const out = rad(pl, m) / sp;                            // segundos de ida
     for (let i = 0; i < n; i++) {
       const a = pl.aim + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * Math.min(n, 3));
       G.Projectiles.spawn(Object.assign({
-        x: pl.x, y: pl.y, vx: Math.cos(a) * m.speed, vy: Math.sin(a) * m.speed,
+        x: pl.x, y: pl.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: out * 4 + 1.5, pierce: 999, color: col,
-        hits: new Set(), vis, ghost, owner: pl, boom: out, bsp: m.speed * 1.1
+        hits: new Set(), vis, ghost, owner: pl, boom: out, bsp: sp * 1.1
       }, payload(m)));
     }
   }
@@ -493,13 +524,13 @@ G.Combat = (() => {
     if (shape === 'firearc') {
       const S = G.VFX.SHAPES.firearc;
       const PX = G.Sprites.PX;
-      const r0 = (def && def.radius) || 62;
+      const defR = (def && def.radius) || 62;
       const s0 = (def && def.size) || 9;
-      const mul = Math.sqrt(((m.radius != null ? m.radius : r0) / r0) *
-        ((m.size != null ? m.size : s0) / s0)) * radMul(pl);
-      const scale = 1.55 * mul;
+      const moveR = m.radius != null ? m.radius : defR;
+      const moveS = m.size != null ? m.size : s0;
+      const scale = 1.05 * Math.sqrt(moveS / s0) * radMul(pl);
       const hitR = Math.max(6, Math.max(S.w, S.h) * PX * scale * 0.36);
-      return { orad, hitR, scale };
+      return { orad: moveR, hitR, scale };
     }
     return { orad, hitR: sz(pl, m), scale: null };
   }
@@ -626,7 +657,7 @@ G.Combat = (() => {
     const n = shots(pl, m, 2), arc = m.arc || 0.9;
     for (let i = 0; i < n; i++) {
       const a = pl.aim + (i / (n - 1) - 0.5) * arc + G.U.rand(-0.05, 0.05);
-      const sp = m.speed * G.U.rand(0.85, 1.1);
+      const sp = shotSpd(pl, m.speed) * G.U.rand(0.85, 1.1);
       G.Projectiles.spawn(Object.assign({
         x: pl.x + Math.cos(a) * 4, y: pl.y + Math.sin(a) * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life * G.U.rand(0.85, 1.05), pierce: m.pierce | 0, color: col,
@@ -867,7 +898,7 @@ G.Combat = (() => {
           if (tg) {
             const a = Math.atan2(tg.y - f.y, tg.x - f.x);
             G.Projectiles.spawn(Object.assign({
-              x: f.x, y: f.y, vx: Math.cos(a) * (m.speed || 300), vy: Math.sin(a) * (m.speed || 300),
+              x: f.x, y: f.y, vx: Math.cos(a) * shotSpd(f.owner, m.speed || 300), vy: Math.sin(a) * shotSpd(f.owner, m.speed || 300),
               dmg: f.dmg, r: sz(f.owner, m) || 6, life: 1.4, pierce: m.pierce | 0, color: f.col,
               hits: new Set(), vis: f.vis, ghost: f.ghost, owner: f.owner
             }, payload(m)));
@@ -875,6 +906,27 @@ G.Combat = (() => {
           }
         }
         if (f.kick > 0) f.kick -= dt;
+      } else if (f.kind === 'pulse') {
+        const pl = f.owner, m = f.m;
+        if (pl && !pl.dead) { f.x = pl.x; f.y = pl.y; }
+        const u = Math.min(1, f.t / f.life);
+        const front = pulseGrow(u) * f.r;
+        if (!f.ghost && pl && !pl.dead) {
+          for (const e of foes(pl, f.x, f.y, front)) {
+            const key = e.uid != null ? 'u:' + e.uid : 'e:' + e.id;
+            if (f.hit.has(key)) continue;
+            f.hit.add(key);
+            try { hit(pl, e, f.dmg, f.col, e.x - f.x, e.y - f.y, 0, m); }
+            catch (err) { console.error('[Combat] pulse hit', err); }
+          }
+          for (const p of G.World.propsInCircle(f.x, f.y, front)) {
+            const key = 'p:' + (p.id != null ? p.id : p.x + ',' + p.y);
+            if (f.hit.has(key)) continue;
+            f.hit.add(key);
+            try { G.World.damageProp(p, f.dmg, f.col); }
+            catch (err) { console.error('[Combat] pulse prop', err); }
+          }
+        }
       } else if (f.kind === 'patch') {
         f.tick -= dt;
         if (f.tick <= 0) { f.tick = 0.5; blast(f, f.r); }
@@ -973,6 +1025,17 @@ G.Combat = (() => {
         const fade = Math.min(1, (f.life - f.t) * 2, f.t * 5);
         const bob = Math.sin(now * 4 + f.x) * 2 - (f.kick > 0 ? 2 : 0);
         G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 16 + bob, { scale: 1.5, alpha: fade * sk, frame: Math.floor(now * 8) });
+      } else if (f.kind === 'pulse') {
+        if (f.owner && !f.owner.dead) { f.x = f.owner.x; f.y = f.owner.y; }
+        const pal = (f.vis && f.vis.pal) || 'fire';
+        const u = Math.min(1, f.t / f.life);
+        const grow = pulseGrow(u);
+        const fade = u > 0.84 ? 1 - (u - 0.84) / 0.16 : 1;
+        ctx.save();
+        ctx.globalAlpha = sk;
+        G.VFX.drawPulse(ctx, pal, f.x, f.y - G.LIFT * 0.5, grow, f.r,
+          { directGrow: true, fade, animT: u });
+        ctx.restore();
       }
     }
   }
@@ -982,37 +1045,53 @@ G.Combat = (() => {
   function orbit(pl, m, dt, now, isGhost = false) {
     const col = G.U.TYPE_COLOR[m.type];
     const vis = G.VFX.forMove(m);
+    const ring = vis.proj === 'firearc';
     const om = orbMetrics(pl, m, vis);
-    const want = shots(pl, m, 1);
-    const R = om.orad, S = om.hitR;
+    const per = ring
+      ? Math.max(1, (m.count | 0) + (pl.countAdd | 0))
+      : shots(pl, m, 1);
+    const rings = ring ? 1 + (pl.orbitAdd | 0) : 1;
+    const want = per * rings;
+    const spd = shotSpd(pl, m.speed || 0);
+    const GAP = 0.58;
+    const slot = i => {
+      const ringI = Math.floor(i / per);
+      const k = i % per;
+      return {
+        oa: (k / per) * 6.2832 + ringI * Math.PI / per,
+        orad: om.orad * (1 + ringI * (ring ? GAP : 0))
+      };
+    };
     // Cada movimiento de órbita tiene sus orbes (puede haber dos en un vínculo).
     const mine = p => p.orb && p.owner === pl && p.mid === m.id;
     const orbs = G.Projectiles.all().filter(mine);
     // Si cambia el número de orbes (al mejorar el movimiento), se reparten
     // todos por igual a partir de donde va el primero, sin saltos.
     const relayout = orbs.length !== want;
-    const base = orbs.length ? orbs[0].oa : now * m.speed;
+    const base = orbs.length ? orbs[0].oa : now * spd;
     if (orbs.length > want) for (const p of orbs.slice(want)) G.Projectiles.remove(p);
 
     for (let i = orbs.length; i < want; i++) {
+      const s = slot(i);
       G.Projectiles.spawnOrb({
         owner: pl, ghost: isGhost, mid: m.id,
-        x: pl.x, y: pl.y, r: S, color: col, vis,
+        x: pl.x, y: pl.y, r: om.hitR, color: col, vis,
         drawScale: om.scale,
         dmg: m.dmg * pl.atkFor(m),
-        oa: (i / want) * 6.2832, orad: R, ospeed: m.speed,
+        oa: s.oa, orad: s.orad, ospeed: spd,
         rehit: Math.max(0.12, m.cd),
         knock: m.knock || 0, burn: m.burn || 0, poison: m.poison || 0, slow: m.slow || 0, mtype: m.type, mcat: m.cat, src: m
       });
     }
     const live = G.Projectiles.all().filter(mine);
     live.forEach((p, i) => {
+      const s = slot(i);
       p.dmg = m.dmg * pl.atkFor(m);
-      p.orad = R;
-      p.ospeed = m.speed;
-      p.r = S;
+      p.orad = s.orad;
+      p.ospeed = spd;
+      p.r = om.hitR;
       p.drawScale = om.scale;
-      if (relayout) p.oa = base + (i / live.length) * 6.2832;
+      if (relayout) p.oa = base + s.oa;
     });
 
     // Animación de concentración de vez en cuando, para que se note vivo.
