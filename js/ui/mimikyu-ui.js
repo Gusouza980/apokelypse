@@ -3,9 +3,9 @@
  * el menú deja de ofrecerla. Las calabazas viven en save.pumpkins (libreta
  * `pk`), igual que las monedas: gastarlas aquí no se pierde al fusionar.
  *   Tickets: el amarillo cuesta 1, el morado (×10) cuesta 10. Se pueden
- *   repetir. Las skins de Charmander (4), Bulbasaur (1) y Squirtle (7)
- *   cuestan 1000 y, una vez compradas, el botón se apaga. No pasan a la evolución.
- *   Mewtwo (150): 5000 calabazas, una sola vez.
+ *   repetir. Las skins de Charmander (4), Bulbasaur (1), Squirtle (7) y
+ *   Gastly (92) cuestan 1000 y, una vez compradas, el botón se apaga. No pasan
+ *   a la evolución. Mewtwo (150): 5000 calabazas, una sola vez.
  */
 G.MimikyuUI = (() => {
   const $ = G.UI.$;
@@ -17,6 +17,7 @@ G.MimikyuUI = (() => {
     { id: 'skin4', kind: 'skin', dex: 4, price: 1000 },
     { id: 'skin1', kind: 'skin', dex: 1, price: 1000 },
     { id: 'skin7', kind: 'skin', dex: 7, price: 1000 },
+    { id: 'skin92', kind: 'skin', dex: 92, price: 1000 },
     { id: 'skin150', kind: 'skin', dex: 150, price: 5000 }
   ];
   const SKIN_DESC = 'Se desbloquea para ese Pokémon. No pasa a sus evoluciones.';

@@ -18,9 +18,11 @@ G.Skins = (() => {
   const TOXIC = ['#0c1804', '#3c8c0c', '#c6ff2e', '#eaff86', '#f7ffd2'];
   // Psíquico do Mewtwo: o mesmo verde neon da barriga (contorno, escuro, médio, claro, brilho).
   const MEWTWO_PSY = ['#04140c', '#0a6828', '#20d640', '#baff80', '#e8ffc4'];
+  // Fantasma do lençol: a chama da boca (contorno, escuro, médio, claro, brilho).
+  const SHEET_FLAME = ['#180608', '#701014', '#d22418', '#ff8450', '#ffb070'];
   const LIST = [
     {
-      id: 'halloween', name: 'Halloween', dex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 150],
+      id: 'halloween', name: 'Halloween', dex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 92, 93, 94, 150],
       // Cor dos ataques de um elemento, por dex. Cada Pokémon da skin pode diferir.
       colors: {
         1: { grass: DRIED_LEAF },
@@ -32,6 +34,9 @@ G.Skins = (() => {
         7: { water: TOXIC },
         8: { water: TOXIC },
         9: { water: TOXIC },
+        92: { ghost: SHEET_FLAME },
+        93: { ghost: SHEET_FLAME },
+        94: { ghost: SHEET_FLAME },
         150: { psychic: MEWTWO_PSY }
       }
     }
