@@ -3,6 +3,8 @@
  * G.SPRITE_META (js/data/sprites-meta.js, generado por tools/fetch_sprites.py).
  * Forma mega: assets/pokemon/{dex}/mega/ y G.MEGA_SPRITE (tools/fetch_mega_sprites.py).
  * Kyurem Blanco/Negro: assets/pokemon/646/white|black/ y G.KYUREM_FORM.
+ * Skin del compañero (halloween): assets/pokemon/{dex}/halloween/ y halloween/s/.
+ * Misma geometría que el sprite base. Sólo la pide quien dibuja al jugador.
  *
  *   columnas = fotogramas · filas = 8 direcciones
  *   0 Down · 1 DownRight · 2 Right · 3 UpRight · 4 Up · 5 UpLeft · 6 Left · 7 DownLeft
@@ -15,6 +17,7 @@ G.Sprites = (() => {
   /** Unidades de mundo por píxel de arte. Tiles y sprites comparten escala. */
   const PX = 2;
   const sheets = new Map();          // "dex[/mega]/Anim[/s]" -> {img, ready, failed}
+  const SKIN_FORMS = new Set(['halloween']);
 
   function meta(dex) { return G.SPRITE_META[dex] || null; }
   function metaForm(dex, form) {
@@ -121,6 +124,7 @@ G.Sprites = (() => {
     const name = animName(dex, anim, shiny, form);
     if (!name) return null;
     const sub = form === 'mega' ? 'mega/'
+      : SKIN_FORMS.has(form) ? form + '/'
       : ((dex | 0) === 646 && (form === 'white' || form === 'black') &&
          G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a) ? form + '/' : '';
     const k = dex + '/' + sub + name + (shiny ? '/s' : '');
@@ -212,7 +216,8 @@ G.Sprites = (() => {
   class Animator {
     constructor(dex, scale = 1, shiny = false, form) {
       this.dex = dex;
-      this.form = (form === 'mega' || ((dex | 0) === 646 && (form === 'white' || form === 'black'))) ? form : '';
+      this.form = (form === 'mega' || SKIN_FORMS.has(form) ||
+        ((dex | 0) === 646 && (form === 'white' || form === 'black'))) ? form : '';
       this.shiny = shiny && hasShiny(dex, this.form);
       this.scale = scale;
       this.base = 'Idle';

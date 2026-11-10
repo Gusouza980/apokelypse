@@ -10,6 +10,7 @@ G.Shell = (() => {
     ['research', 'research', 'Investigación'],
     ['gacha', 'ball4', 'Gacha'],
     ['shop', 'shop', 'Tienda Kecleon'],
+    ...(G.Season && G.Season.on() ? [['mimikyu', 'bag', 'Tienda Mimikyu']] : []),
     ['bag', 'bag', 'Mochila'],
     ['goals', 'medal3', 'Misiones'],
     ['friends', 'friends', 'Amigos'],
@@ -25,6 +26,7 @@ G.Shell = (() => {
     'scr-research': 'research',
     'scr-gacha': 'gacha',
     'scr-shop': 'shop',
+    'scr-mimikyu': 'mimikyu',
     'scr-bag': 'bag',
     'scr-goals': 'goals',
     'scr-friends': 'friends',
@@ -40,6 +42,7 @@ G.Shell = (() => {
     research: '0 / 144',
     gacha: '9 regiones · Pokémon y shinies',
     shop: 'Mentas, Cápsulas y MT',
+    mimikyu: 'Cambia calabazas por premios',
     bag: 'Megapiedras, MT y objetos',
     goals: 'Misiones, logros y perfil',
     friends: 'Juega en grupo, hasta 4',
@@ -71,7 +74,10 @@ G.Shell = (() => {
       b.dataset.go = go;
       b.dataset.sfx = 'click';
       const sub = NAV_SUB[go] ? G.T(NAV_SUB[go]) : '';
-      b.innerHTML = `<span class="mi-ico">${G.Icons.html(ico, 22)}</span>
+      const icoHtml = go === 'mimikyu'
+        ? '<img class="mim-nav-ico" src="assets/ui/abobora.png" alt="">'
+        : G.Icons.html(ico, 22);
+      b.innerHTML = `<span class="mi-ico">${icoHtml}</span>
         <span class="shell-nav-text"><span class="shell-lbl">${G.T(label)}</span>
         <small class="shell-nav-sub" id="shell-sub-${go}">${sub}</small></span>`;
       b.onclick = () => G.MenuUI.navigate(go);

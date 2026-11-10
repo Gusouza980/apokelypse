@@ -3,6 +3,7 @@
  */
 G.HUD = (() => {
   const F = (w, s) => G.font(w, s);
+  const C = (key, fallback) => (G.Season && G.Season.paint) ? G.Season.paint(key, fallback) : fallback;
   let allyHits = [];
   let touchPinnedTip = null;
   let touchListener = false;
@@ -306,9 +307,9 @@ G.HUD = (() => {
       const x0 = 8 + (G.Touch.safeArea ? Math.min(12, G.Touch.safeArea().left) : 0);
       for (const a of allies) {
         roundRect(ctx, x0, y0, size, size, 10);
-        ctx.fillStyle = 'rgba(8,14,32,.78)'; ctx.fill();
+        ctx.fillStyle = C('allyFill', 'rgba(8,14,32,.78)'); ctx.fill();
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = 'rgba(125,255,176,.45)'; ctx.stroke();
+        ctx.strokeStyle = C('allyStroke', 'rgba(125,255,176,.45)'); ctx.stroke();
         drawAllyPortrait(ctx, a, x0 + 2, y0 + 2, size - 4, size - 4);
         y0 += size + gap;
       }
@@ -321,17 +322,17 @@ G.HUD = (() => {
 
     for (const a of allies) {
       roundRect(ctx, x0, y0, cardW, cardH, 10);
-      ctx.fillStyle = 'rgba(8,14,32,.78)'; ctx.fill();
+      ctx.fillStyle = C('allyFill', 'rgba(8,14,32,.78)'); ctx.fill();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(125,255,176,.45)'; ctx.stroke();
+      ctx.strokeStyle = C('allyStroke', 'rgba(125,255,176,.45)'); ctx.stroke();
 
       ctx.textAlign = 'left';
       ctx.font = F(800, 11);
-      ctx.fillStyle = '#e8fff0';
+      ctx.fillStyle = C('allyName', '#e8fff0');
       const nm = a.mon.name.length > 12 ? a.mon.name.slice(0, 11) + '…' : a.mon.name;
       ctx.fillText(nm, x0 + 8, y0 + 15);
       ctx.font = F(700, 11);
-      ctx.fillStyle = '#ffcb3d';
+      ctx.fillStyle = C('allyLvl', '#ffcb3d');
       ctx.textAlign = 'right';
       ctx.fillText('Nv. ' + a.level, x0 + cardW - 58, y0 + 15);
       ctx.textAlign = 'left';
@@ -339,11 +340,11 @@ G.HUD = (() => {
       drawAllyPortrait(ctx, a, x0 + 4, y0 + 20, 58, cardH - 26);
 
       const bx = x0 + 66, bw = cardW - 74;
-      bar(ctx, bx, y0 + 22, bw, 6, a.xp / a.xpNext, '#7dffb0');
+      bar(ctx, bx, y0 + 22, bw, 6, a.xp / a.xpNext, C('allyXp', '#7dffb0'));
 
       const allyLbl = () => {
         ctx.font = F(700, 11);
-        ctx.fillStyle = '#8fa3c4';
+        ctx.fillStyle = C('allyLbl', '#8fa3c4');
         ctx.textAlign = 'left';
       };
       allyLbl();
@@ -470,7 +471,7 @@ G.HUD = (() => {
       ctx.fillStyle = 'rgba(0,0,0,.5)';
       ctx.fillRect(0, 0, w, 7);
       const g = ctx.createLinearGradient(0, 0, w, 0);
-      g.addColorStop(0, '#4fd1ff'); g.addColorStop(1, '#a98bff');
+      g.addColorStop(0, C('xp0', '#4fd1ff')); g.addColorStop(1, C('xp2', '#a98bff'));
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w * G.U.clamp(xpF, 0, 1), 7);
     }
@@ -576,7 +577,7 @@ G.HUD = (() => {
         const bw = Math.min(420, w - 80);
         const bx0 = (w - bw) / 2;
         const col = ent.tao === 'reshiram' ? '#ffb199' : ent.tao === 'zekrom' ? '#9ec4ff'
-          : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : '#ffcb3d';
+          : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : C('boss', '#ffcb3d');
         bar(ctx, bx0, y, bw, 12, ent.hp / ent.maxHp, col);
         const marks = !ent.finale ? [] : (ent.gates && ent.gates.length === 1) ? ent.gates : [0.70, 0.35];
         ctx.fillStyle = '#f2e6ff';
@@ -643,14 +644,14 @@ G.HUD = (() => {
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.2832);
       ctx.fillStyle = 'rgba(10,16,28,.62)'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,210,63,.55)'; ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = C('radar', 'rgba(255,210,63,.55)'); ctx.stroke();
       ctx.beginPath(); ctx.arc(cx, cy, rad * 0.5, 0, 6.2832);
-      ctx.strokeStyle = 'rgba(255,210,63,.18)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = C('radarSoft', 'rgba(255,210,63,.18)'); ctx.lineWidth = 1; ctx.stroke();
       for (const c of G.World.chestsNear(pl.x, pl.y, mapR)) {
         const nx = (c.x - pl.x) / mapR, ny = (c.y - pl.y) / mapR;
         const d = Math.hypot(nx, ny) || 1;
         const k = d > 1 ? 1 / d : 1;
-        ctx.fillStyle = '#ffd23f';
+        ctx.fillStyle = C('radarDot', '#ffd23f');
         ctx.beginPath();
         ctx.arc(cx + nx * k * (rad - 7), cy + ny * k * (rad - 7), 3.2, 0, 6.2832);
         ctx.fill();
@@ -801,17 +802,17 @@ G.HUD = (() => {
       const bx = pp ? G.U.clamp(pp[0] * w - 20, 4, w - 44) : w - 52 - Math.min(44, sa.right);
       const by = pp ? G.U.clamp(pp[1] * h - 20, 10, h - 44) : 12 + Math.min(20, sa.top), bs = 40;
       roundRect(ctx, bx, by, bs, bs, 10);
-      ctx.fillStyle = 'rgba(10,16,28,.7)'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(244,248,255,.8)'; ctx.stroke();
-      ctx.fillStyle = '#f4f8ff';
+      ctx.fillStyle = C('pauseFill', 'rgba(10,16,28,.7)'); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = C('pauseStroke', 'rgba(244,248,255,.8)'); ctx.stroke();
+      ctx.fillStyle = C('pauseMark', '#f4f8ff');
       ctx.fillRect(bx + 13, by + 11, 5, 18); ctx.fillRect(bx + 22, by + 11, 5, 18);
       G.Touch.addButton(bx, by, bs, bs, () => G.Game.togglePause(), 8);
       if (pl.allMoves && pl.allMoves().some(m => m.kind === 'dash')) {
         const lx = G.U.clamp(bx - 8 - bs, 4, w - 44);
         roundRect(ctx, lx, by, bs, bs, 10);
-        ctx.fillStyle = pl.dashLock ? 'rgba(24,20,12,.82)' : 'rgba(10,16,28,.7)'; ctx.fill();
+        ctx.fillStyle = pl.dashLock ? 'rgba(24,20,12,.82)' : C('pauseFill', 'rgba(10,16,28,.7)'); ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = pl.dashLock ? 'rgba(232,200,106,.85)' : 'rgba(244,248,255,.8)'; ctx.stroke();
+        ctx.strokeStyle = pl.dashLock ? 'rgba(232,200,106,.85)' : C('pauseStroke', 'rgba(244,248,255,.8)'); ctx.stroke();
         G.Icons.draw(ctx, 'lock', lx + 8, by + 8, 24);
         G.Touch.addButton(lx, by, bs, bs, () => G.Game.toggleDashLock && G.Game.toggleDashLock(), 8);
       }
@@ -822,7 +823,7 @@ G.HUD = (() => {
     if (st.time < 14) {
       ctx.font = F(600, 10);
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(180,200,230,.55)';
+      ctx.fillStyle = C('hint', 'rgba(180,200,230,.55)');
       const hint = touch ? 'Arrastra el dedo para moverte'
                          : 'WASD moverse  ·  F mira  ·  T embestidas  ·  Esc pausa';
       ctx.fillText(G.T ? G.T(hint) : hint, w / 2, by0 - 6);
@@ -975,13 +976,13 @@ G.HUD = (() => {
     const empty = it == null;
     const r = Math.max(6, S * 0.22);
     roundRect(ctx, x, y, S, S, r);
-    if (kind === 'item' && it) ctx.fillStyle = 'rgba(40,30,10,.9)';
-    else ctx.fillStyle = empty ? 'rgba(10,16,28,.4)' : 'rgba(10,16,28,.8)';
+    if (kind === 'item' && it) ctx.fillStyle = C('itemFill', 'rgba(40,30,10,.9)');
+    else ctx.fillStyle = empty ? C('slotEmpty', 'rgba(10,16,28,.4)') : C('slotFill', 'rgba(10,16,28,.8)');
     ctx.fill();
     ctx.lineWidth = (!empty && ((kind === 'item') || (kind !== 'stat' && it.evolved))) ? 2 : 1.2;
-    ctx.strokeStyle = kind === 'item' && it ? '#ffd23f'
+    ctx.strokeStyle = kind === 'item' && it ? C('itemStroke', '#ffd23f')
       : (!empty && kind !== 'stat' && it.evolved) ? '#ffd23f'
-      : empty ? 'rgba(140,170,210,.12)' : 'rgba(140,170,210,.22)';
+      : empty ? C('slotEmptyStroke', 'rgba(140,170,210,.12)') : C('slotStroke', 'rgba(140,170,210,.22)');
     ctx.stroke();
     if (empty) return;
 
@@ -1041,11 +1042,11 @@ G.HUD = (() => {
       const n = g.items.length;
       const gw = padX * 2 + n * S + Math.max(0, n - 1) * innerGap;
       roundRect(ctx, x, y0, gw, height, 10);
-      ctx.fillStyle = 'rgba(8,12,22,.55)'; ctx.fill();
+      ctx.fillStyle = C('dockFill', 'rgba(8,12,22,.55)'); ctx.fill();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(140,170,210,.16)'; ctx.stroke();
+      ctx.strokeStyle = C('dockStroke', 'rgba(140,170,210,.16)'); ctx.stroke();
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(180,200,230,.78)';
+      ctx.fillStyle = C('dockTitle', 'rgba(180,200,230,.78)');
       let fs = 9;
       ctx.font = F(700, fs);
       while (fs > 7 && ctx.measureText(g.title).width > gw - 6) { fs--; ctx.font = F(700, fs); }

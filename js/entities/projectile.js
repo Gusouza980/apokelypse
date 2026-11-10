@@ -150,6 +150,16 @@ G.Projectiles = (() => {
       const v = p.vis || G.VFX.forType('normal');
       const shape = v.proj;
       const a = p.orb ? 1 : Math.min(1, (p.life - p.t) * 4);
+      const mid = p.src && p.src.id;
+      if (mid === 'thunder-shock' || mid === 'electro-ball') {
+        const alpha = p.friendly ? sk * a : a;
+        if (mid === 'thunder-shock') {
+          G.VFX.drawThunderShock(ctx, p.x, p.y - L, Math.atan2(p.vy, p.vx), p.t, alpha);
+        } else {
+          G.VFX.drawElectroBall(ctx, p.x, p.y - L, p.t, p.vx, p.vy, alpha);
+        }
+        continue;
+      }
       let angle = 0;
       if (G.VFX.isDir(shape)) angle = p.orb ? p.oa + Math.PI / 2 : Math.atan2(p.vy, p.vx);
       else if (G.VFX.spins(shape)) angle = p.t * 9;

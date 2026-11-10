@@ -747,6 +747,144 @@
 #scr-gacha .banner p,
 #scr-gacha .banner .sub { font-size: var(--shell-fs-ui); }
 #scr-gacha .banner .feat { margin-top: 8px; }
+
+/* Banner de Halloween: aba e cartaz. Os enfeites ficam atrás do texto e dos sprites. */
+#scr-gacha #gacha-gens .gen-tab-hw {
+  position: relative;
+  padding: 7px 16px 6px 26px;
+  color: #ffe4c8;
+  background: linear-gradient(180deg, rgba(74, 30, 52, 0.96), rgba(24, 10, 20, 0.96));
+  border-color: rgba(232, 146, 62, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 196, 120, 0.2);
+}
+#scr-gacha #gacha-gens .gen-tab-hw b { color: #ffc56a; }
+#scr-gacha #gacha-gens .gen-tab-hw small { color: #e4b89a; }
+#scr-gacha #gacha-gens .gen-tab-hw.done small { color: #8dffb4; }
+#scr-gacha #gacha-gens .gen-tab-hw::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 13px;
+  height: 12px;
+  transform: translateY(-58%);
+  background: url('../assets/ui/abobora.png') center / contain no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+#scr-gacha #gacha-gens .gen-tab-hw::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff3c8;
+  box-shadow: 0 0 5px rgba(255, 214, 140, 0.95);
+  pointer-events: none;
+}
+#scr-gacha #gacha-gens .gen-tab-hw:hover { border-color: #ffc06a; }
+#scr-gacha #gacha-gens .gen-tab-hw.on {
+  border-color: #ffb347;
+  background: linear-gradient(180deg, rgba(118, 46, 32, 0.98), rgba(52, 18, 40, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255, 210, 140, 0.32), 0 0 14px rgba(255, 130, 40, 0.32);
+}
+#scr-gacha #gacha-gens .gen-tab-hw.on b { color: #ffe08a; }
+
+#scr-gacha .banner .hw-deco { display: none; }
+#scr-gacha .banner.banner-hw {
+  background:
+    radial-gradient(circle at 86% 18%, rgba(255, 214, 150, 0.42), transparent 18%),
+    radial-gradient(circle at 72% 78%, rgba(255, 110, 36, 0.2), transparent 34%),
+    radial-gradient(circle at 8% 92%, rgba(96, 40, 150, 0.32), transparent 40%),
+    linear-gradient(128deg, #1c0e28 0%, #4a1860 46%, #6a281c 100%);
+  border-color: rgba(255, 168, 72, 0.7);
+  box-shadow: inset 0 0 0 1px rgba(255, 196, 120, 0.16), 0 10px 28px rgba(16, 0, 10, 0.28);
+}
+#scr-gacha .banner.banner-hw .hw-deco {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+#scr-gacha .banner.banner-hw > :not(.hw-deco) { position: relative; z-index: 1; }
+#scr-gacha .banner.banner-hw h3 {
+  color: #ffc14a;
+  text-shadow: 3px 3px 0 #3a1024, 0 0 14px rgba(255, 150, 40, 0.28);
+  padding-right: 64px;
+}
+#scr-gacha .banner.banner-hw h3::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  background: url('../assets/ui/abobora.png') center / contain no-repeat;
+  image-rendering: pixelated;
+}
+#scr-gacha .banner.banner-hw p,
+#scr-gacha .banner.banner-hw .sub { color: #f6e2d2; }
+#scr-gacha .banner.banner-hw #banner-desc { max-width: 46rem; padding-right: 28px; }
+#scr-gacha .banner.banner-hw .hw-moon {
+  position: absolute;
+  right: 22px;
+  top: 16px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 32%, #fff8e6, #f3d392 58%, #e0b060 100%);
+  box-shadow: 0 0 18px rgba(255, 214, 140, 0.55);
+}
+#scr-gacha .banner.banner-hw .hw-moon::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(180, 130, 70, 0.28);
+  box-shadow: 8px 7px 0 1px rgba(180, 130, 70, 0.18);
+}
+#scr-gacha .banner.banner-hw .hw-star {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff6d4;
+  box-shadow: 0 0 6px rgba(255, 236, 190, 0.95);
+}
+#scr-gacha .banner.banner-hw .hw-star.s1 { left: 46%; top: 18%; opacity: 0.85; }
+#scr-gacha .banner.banner-hw .hw-star.s2 { left: 62%; top: 12%; opacity: 0.55; }
+#scr-gacha .banner.banner-hw .hw-star.s3 { left: 70%; top: 32%; opacity: 0.4; }
+#scr-gacha .banner.banner-hw .hw-star.s4 { left: 38%; top: 10%; opacity: 0.45; }
+#scr-gacha .banner.banner-hw .hw-pump {
+  position: absolute;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+#scr-gacha .banner.banner-hw .hw-pump.a {
+  right: 18px;
+  top: 56px;
+  width: 18px;
+  height: 16px;
+  transform: rotate(8deg);
+}
+#scr-gacha .banner.banner-hw .hw-pump.b {
+  left: 16px;
+  bottom: 22px;
+  width: 20px;
+  height: 18px;
+  opacity: 0.9;
+  transform: rotate(-8deg);
+}
+#scr-gacha.gacha-hw .gacha-pane-main {
+  background: linear-gradient(180deg, #1a1020 0%, #140c16 100%);
+}
 .gacha-pull-row {
   gap: 8px;
   flex-wrap: wrap;

@@ -496,6 +496,8 @@ G.ShopUI = (() => {
     });
     const shop = box.querySelector('[data-go-shop]');
     if (shop) shop.onclick = () => open();
+    const mim = box.querySelector('[data-go-mimikyu]');
+    if (mim) mim.onclick = () => { if (G.MimikyuUI) G.MimikyuUI.open(); };
     box.querySelectorAll('[data-fuse]').forEach(b => {
       b.onclick = () => {
         const r = G.Mega.fuse(+b.dataset.fuse, b.dataset.tier);
@@ -613,8 +615,12 @@ G.ShopUI = (() => {
     return h + '</div>';
   }
 
+  const PUMP_ICON = '<img src="assets/ui/abobora.png" alt="" width="32" height="30" style="image-rendering:pixelated">';
+
   function bagHtml() {
     const s = G.DB.save;
+    const showHw = !!(G.Season && G.Season.on()) || (s.pumpkins | 0) > 0;
+    if (bagTab === 'halloween' && !showHw) bagTab = 'stones';
     const items = G.Shop.ORDER.filter(id => G.Shop.count(id) > 0);
     const tms = Object.keys(s.tms || {}).filter(id => G.Moves.BY_ID[id] && s.tms[id] > 0).sort((a, b) => moveName(a).localeCompare(moveName(b)));
     const stones = [];
@@ -664,10 +670,20 @@ G.ShopUI = (() => {
       itemsHtml += '</div>';
     }
     if (!itemsHtml) itemsHtml = emptyShop;
+    const pumpkins = s.pumpkins | 0;
+    const hwShop = G.Season && G.Season.on()
+      ? `<p class="sub center" style="margin:16px 0 0"><button type="button" class="btn gold" data-go-mimikyu>${PUMP_ICON} ${G.T('Tienda Mimikyu')}</button></p>`
+      : '';
+    const halloweenHtml = `<div class="upg">${row(PUMP_ICON, G.T('Calabazas guardadas'),
+      G.T('Cambia calabazas por premios'), `<b class="gold">${pumpkins.toLocaleString(G.I18n.locale)}</b>`)}</div>${hwShop}`;
+    const hwTab = showHw
+      ? `<button type="button" class="tab${bagTab === 'halloween' ? ' on' : ''}" data-bag-tab="halloween">${G.T('Halloween')}</button>`
+      : '';
+    const body = bagTab === 'halloween' ? halloweenHtml : bagTab === 'items' ? itemsHtml : stonesHtml;
     return `<div class="tabs bag-tabs">
       <button type="button" class="tab${bagTab === 'stones' ? ' on' : ''}" data-bag-tab="stones">${G.T('Megapiedras')}</button>
-      <button type="button" class="tab${bagTab === 'items' ? ' on' : ''}" data-bag-tab="items">${G.T('Objetos')}</button>
-    </div>${bagTab === 'stones' ? stonesHtml : itemsHtml}`;
+      <button type="button" class="tab${bagTab === 'items' ? ' on' : ''}" data-bag-tab="items">${G.T('Objetos')}</button>${hwTab}
+    </div>${body}`;
   }
 
   return { open, openBag, render };

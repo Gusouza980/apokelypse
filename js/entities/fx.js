@@ -11,7 +11,7 @@ G.FX = (() => {
   // Topes según la calidad (Ajustes → Gráficos): bajo, medio, alto.
   const CAP_PARTS = [350, 800, 1400], CAP_SPRITES = [110, 210, 320], CAP_TEXTS = [25, 45, 70], DENS = [0.35, 0.65, 1];
   const q = () => G.Settings.fx;
-  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [];
+  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], arcBolts = [], pulses = [];
   let teamFxDepth = 0;
 
   function teamFxActive() { return teamFxDepth > 0; }
@@ -19,7 +19,7 @@ G.FX = (() => {
   function popTeamFx() { if (teamFxDepth > 0) teamFxDepth--; }
   function fa(base, team) { return team ? G.Settings.skillAlpha(base) : base; }
 
-  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; teamFxDepth = 0; }
+  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; arcBolts = []; pulses = []; teamFxDepth = 0; }
 
   const snap = v => Math.round(v / PX) * PX;
 
@@ -69,7 +69,7 @@ G.FX = (() => {
     if (Math.random() > DENS[q()]) return;          // en calidad baja, menos estela
     const tm = team || teamFxActive();
     if (tm && G.Settings.skillAlpha() <= 0) return;
-    const P = G.VFX.PAL[pal] || G.VFX.PAL.normal;
+    const P = G.VFX.colors(pal);
     const back = Math.atan2(-vy, -vx);
     const j = () => G.U.rand(-3, 3);
     const tag = { team: tm };
@@ -124,6 +124,25 @@ G.FX = (() => {
     }
   }
 
+  /** Raio novo (galhos e núcleo branco) entre dois pontos. */
+  function arcBolt(x0, y0, x1, y1, o = {}) {
+    if (arcBolts.length >= 24) arcBolts.shift();
+    arcBolts.push({
+      x0, y0, x1, y1, seed: o.seed | 0, spread: o.spread == null ? 0.72 : o.spread,
+      t: 0, life: o.life != null ? o.life : 0.28, pal: o.pal || 'electric', team: teamFxActive(),
+      track: o.track || null
+    });
+  }
+
+  /** Pulso de raios em 360° (Chispazo). */
+  function lightningPulse(x, y, maxR, pal, o = {}) {
+    if (pulses.length >= 8) pulses.shift();
+    pulses.push({
+      x, y, maxR, pal: pal || 'electric', t: 0, life: 0.48, team: teamFxActive(),
+      track: o.track || null
+    });
+  }
+
   /** Rayo recto. fx: { pal, beam } — beam = forma que viaja por él o 'lightning'. */
   function beam(x, y, angle, len, width, color, fx = {}) {
     if (beams.length >= 8) beams.shift();
@@ -171,14 +190,21 @@ G.FX = (() => {
       if (t.t >= t.life) { texts.splice(i, 1); continue; }
       t.y += t.vy * dt; t.vy *= 0.94;
     }
-    for (const arr of [rings, slashes, beams]) {
+    for (const arr of [rings, slashes, beams, arcBolts, pulses]) {
       for (let i = arr.length - 1; i >= 0; i--) {
         const b = arr[i];
         if (b.track) {
           const u = b.track();
           if (u) {
-            b.x = u.x; b.y = u.y; b.angle = u.angle; b.len = u.len; b.width = u.width;
-            if (u.shapeScale != null) b.shapeScale = u.shapeScale;
+            if ('x0' in u) {
+              b.x0 = u.x0; b.y0 = u.y0; b.x1 = u.x1; b.y1 = u.y1;
+            } else if ('maxR' in b && u.x != null) {
+              b.x = u.x; b.y = u.y;
+              if (u.maxR != null) b.maxR = u.maxR;
+            } else if (u.x != null) {
+              b.x = u.x; b.y = u.y; b.angle = u.angle; b.len = u.len; b.width = u.width;
+              if (u.shapeScale != null) b.shapeScale = u.shapeScale;
+            }
           }
         }
         b.t += dt;
@@ -259,7 +285,7 @@ G.FX = (() => {
     const k = b.sustain
       ? (b.t >= b.life - 0.07 ? Math.max(0, (b.life - b.t) / 0.07) : 1)
       : (1 - b.t / b.life);
-    const P = G.VFX.PAL[b.pal] || G.VFX.PAL.normal;
+    const P = G.VFX.colors(b.pal);
     const a = Math.round(b.angle / (Math.PI / 16)) * (Math.PI / 16);
     ctx.save();
     ctx.translate(snap(b.x), snap(b.y));
@@ -319,7 +345,7 @@ G.FX = (() => {
   function drawSlash(ctx, s) {
     if (s.team && G.Settings.skillAlpha() <= 0) return;
     const k = 1 - s.t / s.life;
-    const P = G.VFX.PAL[s.pal] || G.VFX.PAL.normal;
+    const P = G.VFX.colors(s.pal);
     const half = Math.min(s.arc, 6.2832) / 2;
     const r = s.radius * (0.72 + 0.28 * (1 - k));
     const n = Math.max(8, Math.ceil(r * half * 2 / PX));
@@ -352,6 +378,18 @@ G.FX = (() => {
   }
 
   function draw(ctx) {
+    const now = performance.now() / 1000;
+    const frame = Math.floor(now * 18);
+    for (const b of arcBolts) {
+      if (b.team && G.Settings.skillAlpha() <= 0) continue;
+      const k = 1 - b.t / b.life;
+      G.VFX.drawArcBolt(ctx, b.x0, b.y0, b.x1, b.y1, b.seed, frame, b.spread,
+        fa(k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33, b.team));
+    }
+    for (const p of pulses) {
+      if (p.team && G.Settings.skillAlpha() <= 0) continue;
+      G.VFX.drawLightningPulse(ctx, p.x, p.y, p.t / p.life, p.maxR, fa(1, p.team));
+    }
     for (const b of beams) drawBeam(ctx, b);
     for (const s of slashes) drawSlash(ctx, s);
     for (const r of rings) drawRing(ctx, r);
@@ -391,7 +429,7 @@ G.FX = (() => {
     }
   }
 
-  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, beam, update, draw,
+  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, beam, arcBolt, lightningPulse, update, draw,
            pushTeamFx, popTeamFx, teamFxActive,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();

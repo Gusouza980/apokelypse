@@ -82,6 +82,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/shell.css">
 <link rel="stylesheet" href="css/run.css">
+<link rel="stylesheet" href="css/season-halloween.css">
 </head>
 <body>
 
@@ -100,6 +101,7 @@
     </div>
     <div class="run-topbar-right">
       <div id="run-chrome-wx" class="run-wx hidden"></div>
+      <div id="run-chrome-pump" class="run-pump"><img src="assets/ui/abobora.png" alt=""><span id="run-chrome-pump-n">0</span></div>
       <span id="run-chrome-clock" class="run-clock">0:00</span>
     </div>
   </div>
@@ -217,6 +219,7 @@
             </div>
             <div class="partner-card">
               <div class="seg hidden" id="menu-shiny"><button data-v="0">Normal</button><button data-v="1"></button></div>
+              <div class="seg hidden" id="menu-skin"></div>
               <canvas id="menu-partner" class="stage" width="260" height="200"></canvas>
               <div class="nm" id="menu-partner-name"></div>
               <div class="lv" id="menu-partner-info"></div>
@@ -224,6 +227,10 @@
             </div>
           </div>
           <aside class="menu-home-aside">
+            <button type="button" class="menu-event" id="menu-event" hidden data-sfx="click">
+              <img src="assets/ui/abobora.png" alt="">
+              <p><b>Halloween</b><span>La Tienda Mimikyu cambia calabazas por premios, por tiempo limitado.</span></p>
+            </button>
             <button type="button" class="btn gold menu-play-cta" id="menu-play-cta" data-sfx="confirm">Seleccionar dificultad</button>
             <div class="shell-panel menu-stats-panel" id="menu-stats"></div>
           </aside>
@@ -391,7 +398,6 @@
                 <button type="button" id="pull-10b" class="btn gold grow" data-sfx="none">Tirar ×10 · <span id="cost-10b"></span></button>
               </div>
               <p class="note tickets-line" id="gacha-tickets"></p>
-              <p class="note" id="gacha-pity"></p>
             </div>
             <div class="shell-pane gacha-pane-rates panel rates" id="gacha-rates"></div>
           </div>
@@ -417,6 +423,30 @@
             <div class="shell-pane shop-pane-goods">
               <div id="shop-body"></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== Tienda Mimikyu (evento; se apaga con G.Season) ====== -->
+      <section id="scr-mimikyu" class="scr shell-view hidden">
+        <div class="shell-page mim-page">
+          <header class="shell-page-head row between">
+            <div>
+              <h2>Tienda Mimikyu</h2>
+              <p class="sub shell-page-desc">Cambia las calabazas que guardas por tickets. Las skins de Halloween se compran una sola vez.</p>
+            </div>
+            <div class="row" style="gap:8px;align-items:center">
+              <div class="mim-wallet" id="mim-wallet"><img src="assets/ui/abobora.png" alt=""><b id="mim-wallet-n">0</b></div>
+              <button type="button" class="btn small ghost" data-back>Volver</button>
+            </div>
+          </header>
+          <div class="mim-layout">
+            <div class="mim-stage">
+              <canvas id="mim-scene" class="mim-scene"></canvas>
+              <div class="mim-sign" id="mim-sign"><span>Tienda Mimikyu</span></div>
+              <div class="mim-bubble hide" id="mim-bubble"></div>
+            </div>
+            <div class="shell-pane mim-goods" id="mim-body"></div>
           </div>
         </div>
       </section>
@@ -872,6 +902,7 @@
 <script defer src="js/data/pokedex.js"></script>
 <script defer src="js/data/evo.js"></script>
 <script defer src="js/data/mega.js"></script>
+<script defer src="js/data/skins.js"></script>
 <script defer src="js/data/sprites-meta.js"></script>
 <script defer src="js/data/mega-sprites.js"></script>
 <script defer src="js/data/kyurem-forms.js"></script>
@@ -954,6 +985,7 @@
 <!-- interfaz -->
 <script defer src="js/ui/icons.js"></script>
 <script defer src="js/ui/ui.js"></script>
+<script defer src="js/data/season.js"></script>
 <script defer src="js/ui/run-chrome.js"></script>
 <script defer src="js/ui/hud.js"></script>
 <script defer src="js/ui/login.js"></script>
@@ -962,6 +994,7 @@
 <script defer src="js/ui/shell.js"></script>
 <script defer src="js/ui/menu.js"></script>
 <script defer src="js/ui/shop-ui.js"></script>
+<script defer src="js/ui/mimikyu-ui.js"></script>
 <script defer src="js/ui/diff-ui.js"></script>
 <script defer src="js/ui/slots.js"></script>
 <script defer src="js/ui/gacha-ui.js"></script>

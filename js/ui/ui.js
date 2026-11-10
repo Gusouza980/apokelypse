@@ -8,7 +8,7 @@
 G.UI = (() => {
   const $ = id => document.getElementById(id);
   const SCREENS = ['scr-login', 'scr-test', 'scr-result', 'scr-starters', 'scr-menu',
-                   'scr-dex', 'scr-upgrades', 'scr-shop', 'scr-bag', 'scr-gacha', 'scr-mastery', 'scr-research', 'scr-levelup', 'scr-pause', 'scr-over',
+                   'scr-dex', 'scr-upgrades', 'scr-shop', 'scr-mimikyu', 'scr-bag', 'scr-gacha', 'scr-mastery', 'scr-research', 'scr-levelup', 'scr-pause', 'scr-over',
                    'scr-nick', 'scr-friends', 'scr-lobby', 'scr-rank', 'scr-item', 'scr-goals', 'scr-bond', 'scr-mod', 'scr-diff', 'scr-ally', 'scr-tide', 'scr-ally-preview',
                    'scr-news', 'scr-wiki', 'scr-settings'];
 
@@ -209,7 +209,7 @@ G.UI = (() => {
 
   /**
    * Anima un Pokémon dentro de un <canvas>.
-   * opts: { anim='Idle', dir=0, shiny, silhouette, lively (ataca de vez en
+   * opts: { anim='Idle', dir=0, shiny, skin (sólo el compañero), silhouette, lively (ataca de vez en
    *         cuando), spin (va girando), shadow=true,
    *         scale=2   tamaño de píxel FIJO (×2 como en el juego): todos los
    *                   Pokémon de una vista salen con el mismo píxel, aunque
@@ -219,7 +219,7 @@ G.UI = (() => {
    */
   function sprite(cv, dex, opts = {}) {
     for (const s of live) if (s.cv === cv) live.delete(s);
-    const a = new G.Sprites.Animator(dex, 1, !!opts.shiny);
+    const a = new G.Sprites.Animator(dex, 1, !!opts.shiny, opts.skin || '');
     a.dir = opts.dir || 0;
     a.loop(opts.anim || 'Idle');
     const s = { cv, ctx: cv.getContext('2d'), a, dex, opts, t: Math.random() * 3, spinT: 0, sparkT: 0 };

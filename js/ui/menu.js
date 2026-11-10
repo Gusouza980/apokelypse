@@ -30,6 +30,7 @@ G.MenuUI = (() => {
       else if (go === 'research') G.ResearchUI.open();
       else if (go === 'gacha') G.GachaUI.open();
       else if (go === 'shop') G.ShopUI.open();
+      else if (go === 'mimikyu' && G.MimikyuUI) G.MimikyuUI.open();
       else if (go === 'bag') G.ShopUI.openBag();
       else if (go === 'goals') G.GoalsUI.open();
       else if (go === 'friends') G.FriendsUI.open();
@@ -58,7 +59,16 @@ G.MenuUI = (() => {
     const shiny = !!s.partnerShiny && G.DB.ownsShiny(mon.dex);
     G.UI.chrome(true);
     G.UI.show('scr-menu');
-    G.UI.sprite($('menu-partner'), mon.dex, { lively: true, scale: 4, hero: true, shiny });
+    const eventBanner = $('menu-event');
+    if (eventBanner) {
+      eventBanner.hidden = !(G.Season && G.Season.on());
+      if (!eventBanner.dataset.bound) {
+        eventBanner.dataset.bound = '1';
+        eventBanner.onclick = () => { if (G.MimikyuUI) G.MimikyuUI.open(); };
+      }
+    }
+    const skin = (G.Skins && G.Skins.selected(mon.dex)) || '';
+    G.UI.sprite($('menu-partner'), mon.dex, { lively: true, scale: 4, hero: true, shiny, skin });
     $('menu-partner').style.setProperty('--stage-c', shiny ? '#9ae6ff' : G.U.TYPE_COLOR[mon.types[0]]);
     $('menu-partner').classList.toggle('shiny', shiny);
     $('menu-partner-name').innerHTML = mon.name + (shiny ? ' ' + G.Icons.html('shiny', 24) : '');
@@ -78,6 +88,7 @@ G.MenuUI = (() => {
         open();
       };
     });
+    paintSkinSeg(mon.dex, skin);
 
     const owned = Object.keys(s.owned).filter(d => G.DEX_BY[d]).length;
     const shinies = Object.keys(s.shiny || {}).length;
@@ -113,6 +124,44 @@ G.MenuUI = (() => {
     if (playCta) playCta.textContent = G.T('Seleccionar dificultad');
     menuBg(true);
     G.InvitePop.refresh();
+  }
+
+  /** Normal / skin, en el menú, sólo de las que ya tiene. */
+  function paintSkinSeg(dex, current) {
+    const seg = $('menu-skin');
+    if (!seg) return;
+    const owned = G.Skins ? G.Skins.of(dex).filter(sk => G.Skins.owns(dex, sk.id)) : [];
+    seg.classList.toggle('hidden', !owned.length);
+    if (!owned.length) { seg.innerHTML = ''; return; }
+    seg.innerHTML = `<button type="button" data-skin="">${G.T('Normal')}</button>` +
+      owned.map(sk => `<button type="button" data-skin="${sk.id}">${G.T(sk.name)}</button>`).join('');
+    seg.querySelectorAll('button').forEach(b => {
+      const id = b.dataset.skin || '';
+      b.classList.toggle('on', id === (current || ''));
+      b.onclick = () => {
+        if (id === (current || '')) return;
+        G.Skins.select(dex, id);
+        G.DB.commit();
+        G.Audio.sfx('confirm');
+        open();
+      };
+    });
+  }
+
+  /** Aviso de skin en la ficha. Sin poseerla se ve el nombre y un candado, no el dibujo. */
+  function skinBox(dex, monOwned) {
+    if (!G.Skins) return '';
+    const list = G.Skins.of(dex);
+    if (!list.length) return '';
+    const rows = list.map(sk => {
+      if (!monOwned || !G.Skins.owns(dex, sk.id)) {
+        return `<div class="mx-row skin-locked"><span>${G.T('Skin')}</span><b>${G.Icons.html('lock', 14)} ${G.T(sk.name)}</b></div>`;
+      }
+      const on = G.Skins.selected(dex) === sk.id;
+      return `<div class="mx-row"><span>${G.T('Skin')}</span><b>${G.T(sk.name)}</b>` +
+        `<button type="button" class="btn small ${on ? 'ghost' : 'gold'}" data-skin="${sk.id}">${G.T(on ? 'Quitar' : 'Usar')}</button></div>`;
+    }).join('');
+    return `<div class="mon-extra">${rows}</div>`;
   }
 
   /** Texto bajo "Amigos" y "Jugar": quién está en línea, solicitudes, sala. */
@@ -304,7 +353,8 @@ G.MenuUI = (() => {
     const sprWrap = document.createElement('div');
     sprWrap.className = 'dex-row-spr';
     const useShiny = sh && p.dex === s.partner && s.partnerShiny;
-    sprWrap.appendChild(G.UI.spriteCanvas(p.dex, 48, 44, { scale: 2, silhouette: !own, shadow: own, shiny: useShiny }));
+    const skin = own && G.Skins ? G.Skins.selected(p.dex) : '';
+    sprWrap.appendChild(G.UI.spriteCanvas(p.dex, 48, 44, { scale: 2, silhouette: !own, shadow: own, shiny: useShiny, skin }));
     cell.appendChild(sprWrap);
     const badges = [];
     if (p.dex === s.partner) badges.push(G.Icons.html('crown', 14));
@@ -427,6 +477,7 @@ G.MenuUI = (() => {
     const box = $('dex-detail');
     box.innerHTML = `
       <canvas id="dex-big" class="stage" width="220" height="190"></canvas>
+      ${skinBox(dex, own)}
       ${hasSh ? `<div class="seg">
           <button class="${viewShiny ? '' : 'on'}" data-v="0">Normal</button>
           <button class="${viewShiny ? 'on' : ''}" data-v="1">${G.Icons.html('shiny', 12)} Shiny</button></div>` : ''}
@@ -463,10 +514,21 @@ G.MenuUI = (() => {
     `;
     $('dex-big').style.setProperty('--stage-c', !own ? '#5b83d6' : viewShiny ? '#9ae6ff' : G.U.TYPE_COLOR[p.types[0]]);
     $('dex-big').classList.toggle('shiny', own && viewShiny);
-    G.UI.sprite($('dex-big'), dex, { lively: own, spin: own, silhouette: !own, scale: 3, hero: true, shiny: own && viewShiny });
+    const skinOn = own && G.Skins ? G.Skins.selected(dex) : '';
+    G.UI.sprite($('dex-big'), dex, { lively: own, spin: own, silhouette: !own, scale: 3, hero: true, shiny: own && viewShiny, skin: skinOn });
     if (own && G.Traits) G.Traits.mountSlot($('dex-traits'), dex);
     box.querySelectorAll('.seg button').forEach(b => {
       b.onclick = () => { viewShiny = b.dataset.v === '1'; showDetail(dex); };
+    });
+    box.querySelectorAll('[data-skin]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.skin;
+        G.Skins.select(dex, G.Skins.selected(dex) === id ? '' : id);
+        G.DB.commit();
+        G.Audio.sfx('confirm');
+        renderGrid(true);
+        showDetail(dex);
+      };
     });
     const fav = $('dex-fav');
     if (fav) fav.onclick = () => { G.DB.setFav(dex, !G.DB.isFav(dex)); renderGrid(true); showDetail(dex); };
@@ -778,7 +840,8 @@ G.MenuUI = (() => {
     const levels = levelsForRender();
     const mon = G.DEX_BY[upgDex];
     const shiny = upgDex === s.partner && !!s.partnerShiny && G.DB.ownsShiny(upgDex);
-    G.UI.sprite($('upg-stage'), upgDex, { lively: true, scale: 2, hero: true, shiny });
+    const skin = (G.Skins && G.Skins.selected(upgDex)) || '';
+    G.UI.sprite($('upg-stage'), upgDex, { lively: true, scale: 2, hero: true, shiny, skin });
     $('upg-stage').style.setProperty('--stage-c', shiny ? '#9ae6ff' : G.U.TYPE_COLOR[mon.types[0]]);
     const spent = G.Upgrades.spent(levels);
     const cap = G.Upgrades.capOf(upgDex);

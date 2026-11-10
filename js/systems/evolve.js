@@ -19,7 +19,10 @@ G.Evolve = (() => {
     fromDex = player.dex;
     fromName = player.mon.name;
     dir = player.anim ? player.anim.dir : 0;
-    G.Sprites.preload(e.next, 5000, player.shiny);
+    for (const d of e.next) {
+      const form = player.remote ? '' : ((G.Skins && G.Skins.selected(d)) || '');
+      G.Sprites.preload([d], 5000, player.shiny, null, form || undefined);
+    }
     if (G.Coop.active) G.Coop.holdStart();
     if (e.next.length > 1) {
       mode = 'pick';
@@ -32,8 +35,10 @@ G.Evolve = (() => {
     toName = (G.DEX_BY[dex] && G.DEX_BY[dex].name) || '';
     mode = 'cine';
     ct = 0;
-    oldAnim = new G.Sprites.Animator(fromDex, 1, pl.shiny);
-    newAnim = new G.Sprites.Animator(dex, 1, pl.shiny);
+    const fromSkin = pl.remote ? '' : ((G.Skins && G.Skins.selected(fromDex)) || '');
+    const toSkin = pl.remote ? '' : ((G.Skins && G.Skins.selected(dex)) || '');
+    oldAnim = new G.Sprites.Animator(fromDex, 1, pl.shiny, fromSkin);
+    newAnim = new G.Sprites.Animator(dex, 1, pl.shiny, toSkin);
     oldAnim.dir = newAnim.dir = dir;
     oldAnim.loop('Idle');
     oldAnim.play('Charge', { speed: 0.85 });
@@ -80,7 +85,10 @@ G.Evolve = (() => {
       else G.DB.grant(toDex, 'evo');
       G.DB.commit(true);
     }
-    G.Sprites.preload(G.Evo.nextOf(toDex), 4000, pl.shiny);
+    for (const d of G.Evo.nextOf(toDex)) {
+      const form = pl.remote ? '' : ((G.Skins && G.Skins.selected(d)) || '');
+      G.Sprites.preload([d], 4000, pl.shiny, null, form || undefined);
+    }
     if (pl === G.Game.player) {
       if (G.Coop.active) G.Coop.partnerEvo(toDex);
       if (G.Social.setPlayDex) G.Social.setPlayDex(toDex);

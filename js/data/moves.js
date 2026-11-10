@@ -506,8 +506,8 @@
       cd: 2.3, charge: 0.85, dmg: 62, radius: 290, width: 40 },
     // Eléctrico
     { id: 'thunder-wave', name: 'Onda Trueno', type: 'electric', kind: 'stun',
-      desc: 'Una descarga que avisa en el suelo y deja paralizados a los que pilla.',
-      cd: 1.6, dmg: 22, radius: 58, stun: 1.0 },
+      desc: 'Una descarga que sale de ti hacia delante y paraliza a los que pilla.',
+      cd: 1.6, dmg: 22, radius: 102, stun: 1.0 },
     { id: 'electro-ball', name: 'Bola Voltio', type: 'electric', kind: 'bounce',
       desc: 'Una bola eléctrica que salta de enemigo en enemigo.',
       cd: 0.62, dmg: 10, speed: 340, life: 1.6, size: 7, bounce: 3 },
@@ -971,6 +971,8 @@
 
   function tagsOf(m) {
     if (!m) return [];
+    // Onda Trueno: arco hacia delante. Sólo Área, aunque el dibujo sea un rayo.
+    if (m.id === 'thunder-wave') return ['area'];
     const base = (KIND_TAGS[m.kind] || []).slice();
     const set = new Set(base);
     if ((m.burn > 0 || m.poison > 0) && !set.has('contagion')) set.add('contagion');

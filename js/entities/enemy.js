@@ -969,6 +969,7 @@
       if (o.champ) e.makeChamp(o.champ, true);
       if (o.finale || (o.boss && o.dex === 150 && G.RegionBoss && G.RegionBoss.active)) e.finale = true;
       if (o.summon) e.summon = true;
+      if (e.finale && G.RegionBoss && G.RegionBoss.dressFinale) G.RegionBoss.dressFinale(e);
       e.net = { x: o.x, y: o.y, vx: 0, vy: 0, age: 0, dir: 0, anim: 0, st: 0 };
       list.push(e);
       byId.set(e.id, e);
@@ -1128,6 +1129,7 @@
               if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);
               G.Progress.kill(e);
               if (G.Mega) G.Mega.onKill(pl, e);
+              if (G.Season && G.Season.onKill) G.Season.onKill(pl, e);
             }
             continue;
           }
@@ -1140,6 +1142,7 @@
             if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);
             G.Progress.kill(e);
             if (G.Mega) G.Mega.onKill(pl, e);
+            if (G.Season && G.Season.onKill) G.Season.onKill(pl, e);
           }
           corpses.push(e);
           list.splice(i, 1);

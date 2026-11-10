@@ -4,7 +4,15 @@
 G.GachaUI = (() => {
   const $ = G.UI.$;
   let busy = false;
-  let gen = 1;
+  let cur = '1';
+
+  const HW_DECO =
+    '<div class="hw-deco" aria-hidden="true">' +
+      '<i class="hw-moon"></i>' +
+      '<i class="hw-star s1"></i><i class="hw-star s2"></i><i class="hw-star s3"></i><i class="hw-star s4"></i>' +
+      '<img class="hw-pump a" src="assets/ui/abobora.png" alt="">' +
+      '<img class="hw-pump b" src="assets/ui/abobora.png" alt="">' +
+    '</div>';
 
   function init() {
     $('pull-1').onclick = () => pull(1);
@@ -12,13 +20,17 @@ G.GachaUI = (() => {
     $('pull-10b').onclick = () => pull(10, 't10');
     $('pull-close').onclick = close;
 
+    const banner = $('banner');
+    if (banner && !banner.querySelector('.hw-deco')) banner.insertAdjacentHTML('afterbegin', HW_DECO);
+
     const tabs = $('gacha-gens');
     G.Gacha.BANNERS.forEach(b => {
+      const key = String(G.Gacha.bannerKey(b));
       const t = document.createElement('button');
-      t.className = 'gen-tab';
-      t.dataset.gen = b.gen;
-      t.innerHTML = `<b>${b.name}</b><small>Gen ${b.gen}</small>`;
-      t.onclick = () => { gen = b.gen; refresh(); };
+      t.className = 'gen-tab' + (b.pool === 'ghost' ? ' gen-tab-hw' : '');
+      t.dataset.gen = key;
+      t.innerHTML = `<b>${b.name}</b><small>${b.gen ? 'Gen ' + b.gen : ''}</small>`;
+      t.onclick = () => { cur = key; refresh(); };
       tabs.appendChild(t);
     });
   }
@@ -30,30 +42,43 @@ G.GachaUI = (() => {
 
   function refresh() {
     const s = G.DB.save;
-    const banner = G.Gacha.BANNERS[gen - 1];
-    document.querySelectorAll('#gacha-gens .gen-tab').forEach(t => t.classList.toggle('on', +t.dataset.gen === gen));
+    const banner = G.Gacha.bannerOf(cur);
+    const key = String(G.Gacha.bannerKey(banner));
+    const hw = banner.pool === 'ghost';
+    document.querySelectorAll('#gacha-gens .gen-tab').forEach(t => t.classList.toggle('on', t.dataset.gen === key));
+    const screen = $('scr-gacha');
+    if (screen) screen.classList.toggle('gacha-hw', hw);
 
     G.Gacha.BANNERS.forEach(b => {
-      const list = G.Gacha.bannerList(b.gen);
+      const id = G.Gacha.bannerKey(b);
+      const list = G.Gacha.bannerList(id);
       const have = list.filter(p => s.owned[p.dex]).length;
-      const tab = document.querySelector('#gacha-gens .gen-tab[data-gen="' + b.gen + '"]');
+      const tab = document.querySelector('#gacha-gens .gen-tab[data-gen="' + id + '"]');
       if (!tab) return;
       const small = tab.querySelector('small');
       if (small) small.textContent = have + '/' + list.length;
       tab.classList.toggle('done', list.length > 0 && have >= list.length);
     });
 
-    const pool = G.Gacha.bannerList(gen);
+    const pool = G.Gacha.bannerList(key);
     const owned = pool.filter(p => s.owned[p.dex]).length;
     const shinyPool = pool.filter(p => G.Sprites.hasShiny(p.dex));
     const shinies = shinyPool.filter(p => s.shiny && s.shiny[p.dex]).length;
-    const [c1, c2, c3] = banner.color;
-    $('banner').style.background =
-      `radial-gradient(circle at 80% 30%, rgba(255,210,63,.3), transparent 45%),
-       radial-gradient(circle at 15% 80%, rgba(196,123,255,.3), transparent 50%),
-       linear-gradient(135deg, ${c1}, ${c2} 55%, ${c3})`;
+    const card = $('banner');
+    card.classList.toggle('banner-hw', hw);
+    if (hw) card.style.background = '';
+    else {
+      const [c1, c2, c3] = banner.color;
+      card.style.background =
+        `radial-gradient(circle at 80% 30%, rgba(255,210,63,.3), transparent 45%),
+         radial-gradient(circle at 15% 80%, rgba(196,123,255,.3), transparent 50%),
+         linear-gradient(135deg, ${c1}, ${c2} 55%, ${c3})`;
+    }
     $('banner-title').textContent = banner.name + ' Misterioso';
-    $('banner-desc').textContent = 'En este banner salen ' + pool.length + ' formas iniciales. Los legendarios se capturan en las grietas.';
+    $('banner-desc').textContent = hw
+      ? G.I18n.f('En este banner sólo salen {x} formas iniciales de tipo Fantasma, como tipo principal o secundario. Los legendarios se capturan en las grietas. La probabilidad de shiny es un 15 % mayor ({x} por tirada).',
+        pool.length, G.Gacha.shinyPctLabel(key))
+      : 'En este banner salen ' + pool.length + ' formas iniciales. Los legendarios se capturan en las grietas.';
     const have = owned >= pool.length
       ? 'Tienes ' + owned + ' de ' + pool.length + ' · Completo'
       : 'Tienes ' + owned + ' de ' + pool.length + ' · te faltan ' + (pool.length - owned);
@@ -64,12 +89,9 @@ G.GachaUI = (() => {
 
     const feat = $('gacha-feat');
     feat.innerHTML = '';
-    for (const dex of G.Gacha.featured(gen)) {
+    for (const dex of G.Gacha.featured(key)) {
       feat.appendChild(G.UI.spriteCanvas(dex, 170, 190, { lively: true, scale: 2, dir: 1 }));
     }
-
-    const pity = (s.pity && s.pity[gen]) || 0;
-    $('gacha-pity').textContent = `Tiradas sin 5★ en ${banner.name}: ${pity} / ${G.Gacha.PITY_5}`;
 
     const ballRows = G.Gacha.IV_BALL_WEIGHTS.map((w, i) => {
       const tier = i + 1;
@@ -83,18 +105,16 @@ G.GachaUI = (() => {
         `<span>${o.worse}% · ${o.equal}% · ${o.better}%</span></div>`;
     }).join('');
     $('gacha-rates').innerHTML =
-      '<h3>Probabilidades</h3>' + G.Gacha.RATES.slice().reverse().map(([r, w]) => `
-      <div><span style="color:${G.Gacha.RARITY_COLOR[r]}">${G.UI.stars(r, 10)} ${G.Gacha.RARITY_NAME[r]}</span>
-      <span>${w}% · ${G.Gacha.pool(r, gen).length}</span></div>`).join('') +
-      `<div><span>${G.Icons.html('shiny', 12)} Shiny</span><span>1%</span></div>
+      '<h3>Probabilidades</h3>' +
+      `<div><span>${G.T('Cada especie del banner')}</span><span>${G.Gacha.speciesOddsLabel(key)}</span></div>` +
+      `<p class="note">${G.I18n.f('Las {x} formas iniciales de este banner salen con la misma probabilidad. Las estrellas marcan las Pokémonedas de un repetido, no la chance de salir.', pool.length)}</p>` +
+      `<div><span>${G.Icons.html('shiny', 12)} Shiny</span><span>${G.Gacha.shinyPctLabel(key)}</span></div>
        <h3 class="gacha-sub">${G.T('Bolas del tragaperras')}</h3>` + ballRows +
       `<p class="note">${G.T('Las bolas del tragaperras marcan la calidad de los IVs (no la rareza del Pokémon).')}<br>
        ${G.T('Cualquier Pokémon del banner puede salir con cualquier bola: la bola no decide qué especie toca.')}</p>
        <h3 class="gacha-sub">${G.T('IVs en repetidos (por suma total)')}</h3>` + ivTable +
       `<p class="note">${G.T('Con Master Ball y IVs mejores, un 40 % trae todos los IVs mejores stat a stat.')}</p>
-       <p class="note">· La tirada ×10 garantiza al menos una Épica.<br>
-       · A las ${G.Gacha.PITY_5} tiradas sin 5★ en un banner, la siguiente lo es.<br>
-       · ${G.T('Con una copia en la colección, cada bola tiene probabilidades de IVs peores, iguales o mejores (por suma total).')}<br>
+       <p class="note">· ${G.T('Con una copia en la colección, cada bola tiene probabilidades de IVs peores, iguales o mejores (por suma total).')}<br>
        · Los repetidos dan Pokémonedas. Puedes quedarte con una copia si sus IVs son mejores.<br>
        · Los shiny no se repiten.<br>
        · Los tickets se consiguen jugando: algunos Pokémon los sueltan al caer, y
@@ -116,7 +136,7 @@ G.GachaUI = (() => {
 
   async function pull(n, use = 't1') {
     if (busy) return;
-    const res = G.Gacha.pull(G.DB.save, n, gen, use);
+    const res = G.Gacha.pull(G.DB.save, n, cur, use);
     if (!res) { G.Audio.sfx('error'); G.UI.toast('No tienes tickets suficientes: consíguelos jugando'); return; }
     G.Progress.checkAch();
     G.DB.commit(true);

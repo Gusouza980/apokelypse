@@ -236,6 +236,9 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Mano experta del gacha': 'Gacha expert hand',
   '+3% hacia bola mejor en el gacha': '+3% toward a better gacha ball',
   'Bolas del tragaperras': 'Slot-machine balls',
+  'Cada especie del banner': 'Each species on the banner',
+  'Las {x} formas iniciales de este banner salen con la misma probabilidad. Las estrellas marcan las Pokémonedas de un repetido, no la chance de salir.':
+    'The {x} first forms on this banner each have the same odds. Stars mark the PokéCoins of a duplicate, not the chance to appear.',
   'Las bolas del tragaperras marcan la calidad de los IVs (no la rareza del Pokémon).':
     'Slot-machine balls mark IV quality (not the Pokémon\'s rarity).',
   'Cualquier Pokémon del banner puede salir con cualquier bola: la bola no decide qué especie toca.':
@@ -566,6 +569,8 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Gacha': 'Gacha', 'Misterioso': 'Mystery', 'Los {x} Pokémon de la generación {x}. ¡Los legendarios esperan!': 'The {x} Pokémon of generation {x}. The legendaries await!',
   'En este banner salen {x} formas iniciales. ¡Los legendarios esperan!': 'This banner has {x} first forms. The legendaries await!',
   'En este banner salen {x} formas iniciales. Los legendarios se capturan en las grietas.': 'This banner has {x} first forms. Legendaries are caught in rifts.',
+  'En este banner sólo salen {x} formas iniciales de tipo Fantasma, como tipo principal o secundario. Los legendarios se capturan en las grietas.': 'This banner only has {x} Ghost-type first forms, as a primary or secondary type. Legendaries are caught in rifts.',
+  'En este banner sólo salen {x} formas iniciales de tipo Fantasma, como tipo principal o secundario. Los legendarios se capturan en las grietas. La probabilidad de shiny es un 15 % mayor ({x} por tirada).': 'This banner only has {x} Ghost-type first forms, as a primary or secondary type. Legendaries are caught in rifts. Shiny odds are 15% higher ({x} per pull).',
   'Tiradas sin 5★ en {x}: {x} / {x}': 'Pulls without a 5★ in {x}: {x} / {x}',
   'Poder Legendario': 'Legendary Power',
   '+20 % a los stats base. Solo legendarios.': '+20% to base stats. Legendaries only.',
@@ -580,6 +585,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '· A las {x} tiradas sin Legendaria en un banner, la siguiente lo es.': '· After {x} pulls without a Legendary on a banner, the next one is.',
   '· La tirada ×10 garantiza al menos una Épica.': '· The ×10 pull guarantees at least one Epic.',
   '· Los repetidos dan Pokémonedas. Los shiny no se repiten.': '· Duplicates give PokéCoins. Shinies never repeat.',
+  '· Los shiny no se repiten.': '· Shinies do not repeat.',
   '· Los repetidos dan Pokémonedas. Puedes quedarte con una copia si sus IVs son mejores.': '· Duplicates give PokéCoins. You can keep a copy if its IVs are better.',
   'Conservar': 'Keep', 'Conservado': 'Kept', 'Tuyo': 'Yours', 'Nuevo': 'New',
   'Ninguna': 'None', 'Ya lo tienes': 'Already owned',

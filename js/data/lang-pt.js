@@ -411,6 +411,11 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Mano experta del gacha': 'Mão experta no gacha',
   '+3% hacia bola mejor en el gacha': '+3% em direção a bola melhor no gacha',
   'Bolas del tragaperras': 'Bolas do caça-níquel',
+  'Cada especie del banner': 'Cada espécie do banner',
+  'Las {x} formas iniciales de este banner salen con la misma probabilidad. Las estrellas marcan las Pokémonedas de un repetido, no la chance de salir.':
+    'As {x} formas iniciais deste banner saem com a mesma probabilidade. As estrelas marcam as Pokémoedas de um repetido, não a chance de sair.',
+  'En cada banner del gacha, todas las formas iniciales tienen la misma probabilidad. Ya no hay tasas por estrellas, ni pity de 5★, ni garantía de Épica en la tirada ×10.':
+    'Em cada banner do gacha, todas as formas iniciais têm a mesma probabilidade. Não há mais taxas por estrelas, nem pity de 5★, nem garantia de Épica na tirada ×10.',
   'Las bolas del tragaperras marcan la calidad de los IVs (no la rareza del Pokémon).':
     'As bolas do caça-níquel marcam a qualidade dos IVs (não a raridade do Pokémon).',
   'Cualquier Pokémon del banner puede salir con cualquier bola: la bola no decide qué especie toca.':
@@ -984,6 +989,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '· A las {x} tiradas sin Legendaria en un banner, la siguiente lo es.': '· Após {x} puxadas sem Lendária em um banner, a próxima é.',
   '· La tirada ×10 garantiza al menos una Épica.': '· A puxada ×10 garante pelo menos uma Épica.',
   '· Los repetidos dan Pokémonedas. Los shiny no se repiten.': '· As repetidas dão Pokémoedas. Os shinies não se repetem.',
+  '· Los shiny no se repiten.': '· Os shiny não se repetem.',
   '· Los repetidos dan Pokémonedas. Puedes quedarte con una copia si sus IVs son mejores.': '· As repetidas dão Pokémoedas. Você pode ficar com uma cópia se os IVs forem melhores.',
   'Conservar': 'Manter',
   'Ninguna': 'Nenhuma',
@@ -1817,11 +1823,15 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Hay 9 banners, uno por generación (Kanto a Paldea). Sólo salen las formas iniciales. Una tirada ×1 gasta 1 ticket; la ×10 gasta 10 tickets o 1 ticket ×10.': 'Há 9 banners, um por geração (Kanto a Paldea). Só saem as formas iniciais. Uma tirada ×1 gasta 1 ticket; a ×10 gasta 10 tickets ou 1 ticket ×10.',
   'En Ajustes puedes quitar la animación: las cartas salen al momento.': 'Em Ajustes você pode tirar a animação: as cartas saem na hora.',
   'Cada tirada: 1★ 45 %, 2★ 30 %, 3★ 17 %, 4★ 6,5 %, 5★ 1,5 %. A las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro. Una ×10 trae al menos un 4★ o superior.': 'Cada tirada: 1★ 45 %, 2★ 30 %, 3★ 17 %, 4★ 6,5 %, 5★ 1,5 %. Nas 70 tiradas sem 5★ naquele banner, a seguinte é 5★ garantido. Uma ×10 traz pelo menos um 4★ ou superior.',
+  'Cada forma inicial del banner tiene la misma probabilidad. Las estrellas no cambian la chance de salir: marcan las Pokémonedas de un repetido. No hay pity de 5★ ni garantía de Épica en la ×10.':
+    'Cada forma inicial do banner tem a mesma probabilidade. As estrelas não mudam a chance de sair: marcam as Pokémoedas de um repetido. Não há pity de 5★ nem garantia de Épica na ×10.',
   'Repetidos e IVs': 'Repetidos e IVs',
   'Si ya lo tienes, ganas Pokémonedas según la rareza: 8, 15, 30, 60 o 150. Un shiny repetido da el triple. También ves tus IVs y los de la tirada: Conservar se queda con la copia nueva.': 'Se você já tem, ganha Pokémoedas conforme a raridade: 8, 15, 30, 60 ou 150. Um shiny repetido dá o triplo. Você também vê seus IVs e os da tirada: Manter fica com a cópia nova.',
   'Si ya lo tienes, ganas Pokémonedas según la rareza: 12, 23, 45, 90 o 225. Un shiny repetido da el triple. También ves tus IVs y los de la tirada: Conservar se queda con la copia nueva.': 'Se você já tem, ganha Pokémoedas conforme a raridade: 12, 23, 45, 90 ou 225. Um shiny repetido dá o triplo. Você também vê seus IVs e os da tirada: Manter fica com a cópia nova.',
   'Shiny del gacha': 'Shiny do gacha',
   '1 de cada 100 tiradas sale shiny. Los shiny no se repiten: si ya tienes ese, intenta darte otro de la misma rareza cuyo shiny te falte. Suerte shiny del entrenador no cambia el gacha, sólo los salvajes.': '1 em cada 100 tiradas sai shiny. Os shiny não se repetem: se você já tem aquele, tenta te dar outro da mesma raridade cujo shiny falte. Sorte shiny do treinador não muda o gacha, só os selvagens.',
+  '1 de cada 100 tiradas sale shiny. Los shiny no se repiten: si ya tienes ese, intenta darte otro del banner cuyo shiny te falte. Suerte shiny del entrenador no cambia el gacha, sólo los salvajes.':
+    '1 em cada 100 tiradas sai shiny. Os shiny não se repetem: se você já tem aquele, tenta te dar outro do banner cujo shiny falte. Sorte shiny do treinador não muda o gacha, só os selvagens.',
   'Orbes e imán': 'Orbes e ímã',
   'Al caer un salvaje suelta experiencia (y a veces cura, imán o bomba). El imán atrae orbes y objetos. La mejora Imán del Pokémon agranda el alcance; Imán de tickets del entrenador atrae mejor los tickets y los tokens de cambio o veto.': 'Ao cair, um selvagem solta experiência (e às vezes cura, ímã ou bomba). O ímã puxa orbes e itens. A melhoria Ímã do Pokémon aumenta o alcance; Ímã de tickets do treinador puxa melhor os tickets e os tokens de troca ou bloqueio.',
   'Tickets': 'Tickets',
@@ -2121,6 +2131,12 @@ if (G.I18n.lang === 'pt') G.I18n.add({
 
   'La descripción de Rizo Defensa indica reducción de daño recibido, no la stat Defensa.':
     'A descrição do Defense Curl indica redução de dano recebido, não o stat Defesa.',
+  'Impactrueno, Chispazo, Rayo, Onda Trueno y Bola Voltio usan las animaciones nuevas de rayo.':
+    'Thunder Shock, Discharge, Thunderbolt, Onda Trueno e Bola Voltio usam as animações novas de raio.',
+  'Onda Trueno empieza más corta, para que el arco no cubra de más. Sigue creciendo con Área.':
+    'Onda Trueno começa mais curta, para o arco não cobrir demais. Continua crescendo com Área.',
+  'Onda Trueno ya no cae del cielo: sale de ti en un arco hacia delante y paraliza a quien alcanza. El daño y la parálisis no cambian. Su única etiqueta es Área.':
+    'Onda Trueno não cai mais do céu: sai de você em um arco para a frente e paralisa quem alcançar. O dano e a paralisia não mudam. A única etiqueta dele é Área.',
   /* Novedades (changelog.js) — líneas aún no en lang-updates */
   'Tope de mejoras por dificultad': 'Teto de melhorias por dificuldade',
   'Redistribuir mejoras': 'Redistribuir melhorias',

@@ -73,10 +73,13 @@ G.DB = (() => {
       created: Date.now(),
       updated: Date.now(),    // última modificación (para fusionar)
       coins: START_COINS,
+      pumpkins: 0,            // calabazas del evento (se quedan al acabar; la tienda las gasta)
       owned: {},              // dex -> { at, from: 'starter'|'gacha'|'wild', iv: { hp, atk, spd } }
       shiny: {},              // dex -> { at, from } — variantes shiny conseguidas
       partner: null,          // dex del Pokémon con el que juegas
       partnerShiny: false,    // jugar con su versión shiny (si la tienes)
+      skins: {},              // dex -> { id de skin -> { at } } conseguidas
+      skinPick: {},           // dex -> id de skin equipada (sólo si la tiene)
       starter: null,          // dex que te tocó en el test
       personality: null,      // { trait, scores }
       upgrades: {},           // (antiguo) mejoras de la cuenta; ahora van por Pokémon
@@ -297,6 +300,7 @@ G.DB = (() => {
   function sanitize(s) {
     const n = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0);
     s.coins = n(s.coins);
+    s.pumpkins = n(s.pumpkins);
     s.tickets.t1 = n(s.tickets.t1);
     s.tickets.t10 = n(s.tickets.t10);
     if (isObj(s.led)) {
@@ -330,6 +334,8 @@ G.DB = (() => {
         if (!s[k][id] || !ok(id)) delete s[k][id];
       }
     }
+    if (G.Skins) G.Skins.sanitize(s);
+    else { s.skins = isObj(s.skins) ? s.skins : {}; s.skinPick = isObj(s.skinPick) ? s.skinPick : {}; }
     if (G.Mega && G.Mega.sanitizeSave) G.Mega.sanitizeSave(s);
     else { s.pbond = isObj(s.pbond) ? s.pbond : {}; s.mstones = isObj(s.mstones) ? s.mstones : {}; s.mseq = isObj(s.mseq) ? s.mseq : {}; }
     if (!isObj(s.ptm)) s.ptm = {};
@@ -465,7 +471,8 @@ G.DB = (() => {
   const CUR = {
     c: [s => s.coins, (s, v) => { s.coins = v; }],
     t1: [s => s.tickets.t1, (s, v) => { s.tickets.t1 = v; }],
-    t10: [s => s.tickets.t10, (s, v) => { s.tickets.t10 = v; }]
+    t10: [s => s.tickets.t10, (s, v) => { s.tickets.t10 = v; }],
+    pk: [s => s.pumpkins | 0, (s, v) => { s.pumpkins = v; }]
   };
   const isCurKey = k => !!CUR[k] || /^b:[a-z0-9]{1,12}$/.test(k) || /^m:[a-z0-9-]{1,40}$/.test(k);
   const SUB = { b: 'bag', m: 'tms' };
@@ -621,6 +628,17 @@ G.DB = (() => {
         if (!r[coll][k] || (ent.at || 0) < (r[coll][k].at || 0)) r[coll][k] = ent;
       }
     }
+    // Skins: si uno de los dos aparatos la compró, se queda (la fecha más antigua).
+    r.skins = r.skins || {};
+    for (const d in older.skins || {}) {
+      const bag = older.skins[d];
+      if (!bag || typeof bag !== 'object') continue;
+      r.skins[d] = r.skins[d] || {};
+      for (const id in bag) {
+        const ent = bag[id];
+        if (!r.skins[d][id] || ((ent && ent.at) || 0) < ((r.skins[d][id] && r.skins[d][id].at) || 0)) r.skins[d][id] = ent;
+      }
+    }
     stripInvalidLegendaries(r);
     if (G.IVs) for (const k in older.owned || {}) {
       if (!r.owned[k]) continue;
@@ -672,6 +690,7 @@ G.DB = (() => {
     for (const d in older.dfav || {}) if (Math.abs(+older.dfav[d] || 0) > Math.abs(+r.dfav[d] || 0)) r.dfav[d] = older.dfav[d];
     r.pused = r.pused || {};
     for (const d in older.pused || {}) r.pused[d] = Math.max(+r.pused[d] || 0, +older.pused[d] || 0);
+    if (G.Skins) G.Skins.mergeInto(r, older);
     if (G.Mega && G.Mega.mergeInto) G.Mega.mergeInto(r, older);
     else {
       r.pbond = r.pbond || {};

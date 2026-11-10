@@ -1,0 +1,149 @@
+/* ============ skins.js — apariencias del compañero ============
+ * Una skin es de un dex concreto. Se elige en la Pokédex y en el menú, y
+ * sólo se dibuja donde sale TU Pokémon (menú, colección, partida). Salvajes,
+ * gacha, ayudantes y otros jugadores no la usan.
+ * Cómo se consigue llega después: de momento el saco (save.skins) empieza vacío.
+ * La ficha avisa con el nombre y un candado, sin enseñar el dibujo.
+ *
+ * Hojas: assets/pokemon/{dex}/{id}/ y, si es shiny, {id}/s/. La geometría es
+ * la del sprite base (G.SPRITE_META).
+ */
+G.Skins = (() => {
+  // Fogo espectral: as mesmas cinco paradas da chama verde do sprite
+  // (contorno, escuro, médio, claro, brilho). O médio pinta faíscas e o aro.
+  const GHOST_FIRE = ['#082014', '#0e6028', '#30be4e', '#b0ff8c', '#e6ffce'];
+  // Folha seca da pele normal: contorno, escuro, médio, claro, brilho.
+  const DRIED_LEAF = ['#2a180c', '#4e3016', '#b0843a', '#dec47a', '#f6ecc8'];
+  // Lixo tóxico: verde neon, mais ácido que o fogo espectral.
+  const TOXIC = ['#0c1804', '#3c8c0c', '#c6ff2e', '#eaff86', '#f7ffd2'];
+  // Psíquico do Mewtwo: o mesmo verde neon da barriga (contorno, escuro, médio, claro, brilho).
+  const MEWTWO_PSY = ['#04140c', '#0a6828', '#20d640', '#baff80', '#e8ffc4'];
+  const LIST = [
+    {
+      id: 'halloween', name: 'Halloween', dex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 150],
+      // Cor dos ataques de um elemento, por dex. Cada Pokémon da skin pode diferir.
+      colors: {
+        1: { grass: DRIED_LEAF },
+        2: { grass: DRIED_LEAF },
+        3: { grass: DRIED_LEAF },
+        4: { fire: GHOST_FIRE },
+        5: { fire: GHOST_FIRE },
+        6: { fire: GHOST_FIRE },
+        7: { water: TOXIC },
+        8: { water: TOXIC },
+        9: { water: TOXIC },
+        150: { psychic: MEWTWO_PSY }
+      }
+    }
+  ];
+  const BY = {};
+  for (const sk of LIST) for (const d of sk.dex) (BY[d] = BY[d] || []).push(sk);
+
+  function of(dex) { return BY[+dex] || []; }
+
+  function bag(dex) {
+    const s = G.DB && G.DB.save;
+    return (s && s.skins && s.skins[dex]) || null;
+  }
+
+  function owns(dex, id) {
+    const b = bag(dex);
+    return !!(b && b[id]);
+  }
+
+  /** Id equipada, sólo si de verdad la tiene. Si no, ''. */
+  function selected(dex) {
+    const s = G.DB && G.DB.save;
+    const id = s && s.skinPick && s.skinPick[dex];
+    return id && owns(dex, id) ? id : '';
+  }
+
+  /** Hay alguna skin de este dex que todavía no tiene. */
+  function locked(dex) {
+    return of(dex).some(sk => !owns(dex, sk.id));
+  }
+
+  /**
+   * Paleta do elemento enquanto essa skin está equipada neste dex.
+   * Devuelve { pal: [5 hex], color } o null. No mira el guardado: el que
+   * dispara pasa la skin que lleva puesta (en la run, pl.skin).
+   */
+  function attackTint(dex, skinId, type) {
+    if (!skinId || !type) return null;
+    const sk = of(dex).find(s => s.id === skinId);
+    const row = sk && sk.colors && (sk.colors[dex | 0] || sk.colors['*']);
+    const raw = row && row[type];
+    const pal = Array.isArray(raw) && raw.length >= 5 ? raw.slice(0, 5)
+      : (typeof raw === 'string' ? ramp(raw) : null);
+    return pal ? { pal, color: pal[2] } : null;
+  }
+
+  /** Un solo hex -> cinco paradas, por si la skin no trae la paleta a mano. */
+  function ramp(hex) {
+    const n = parseInt(String(hex).replace('#', ''), 16);
+    if (!Number.isFinite(n) || String(hex).replace('#', '').length !== 6) return null;
+    const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+    const mix = (k, lift) => '#' + [r, g, b].map(x =>
+      Math.max(0, Math.min(255, Math.round(x * k + lift))).toString(16).padStart(2, '0')).join('');
+    return [mix(0.16, 0), mix(0.42, 0), '#' + String(hex).replace('#', ''), mix(1.2, 28), mix(1.05, 96)];
+  }
+
+  function select(dex, id) {
+    const s = G.DB && G.DB.save;
+    if (!s) return;
+    if (!s.skinPick || typeof s.skinPick !== 'object') s.skinPick = {};
+    if (!id) { delete s.skinPick[dex]; return; }
+    if (owns(dex, id)) s.skinPick[dex] = id;
+  }
+
+  /** La Tienda Mimikyu llama aquí al comprar una skin del evento. */
+  function grant(dex, id) {
+    if (!of(dex).some(sk => sk.id === id) || !G.DB || !G.DB.save) return false;
+    const s = G.DB.save;
+    if (!s.skins || typeof s.skins !== 'object') s.skins = {};
+    if (!s.skins[dex] || typeof s.skins[dex] !== 'object') s.skins[dex] = {};
+    if (!s.skins[dex][id]) s.skins[dex][id] = { at: Date.now() };
+    return true;
+  }
+
+  function sanitize(s) {
+    if (!s.skins || typeof s.skins !== 'object' || Array.isArray(s.skins)) s.skins = {};
+    if (!s.skinPick || typeof s.skinPick !== 'object' || Array.isArray(s.skinPick)) s.skinPick = {};
+    for (const d of Object.keys(s.skins)) {
+      const known = BY[+d];
+      const bag = s.skins[d];
+      if (!known || !G.DEX_BY || !G.DEX_BY[d] || !bag || typeof bag !== 'object') {
+        delete s.skins[d];
+        continue;
+      }
+      const ok = new Set(known.map(sk => sk.id));
+      for (const id of Object.keys(bag)) {
+        const e = bag[id];
+        if (!ok.has(id) || !e || typeof e !== 'object') { delete bag[id]; continue; }
+        const at = Math.floor(+e.at);
+        bag[id] = { at: Number.isFinite(at) && at > 0 ? at : Date.now() };
+      }
+      if (!Object.keys(bag).length) delete s.skins[d];
+    }
+    for (const d of Object.keys(s.skinPick)) {
+      const id = s.skinPick[d];
+      if (typeof id !== 'string' || !s.skins[d] || !s.skins[d][id]) delete s.skinPick[d];
+    }
+  }
+
+  /** Une lo conseguido; la elección del guardado más nuevo se queda si sigue siendo válida. */
+  function mergeInto(r, older) {
+    r.skins = (r.skins && typeof r.skins === 'object') ? r.skins : {};
+    for (const d in older.skins || {}) {
+      const a = r.skins[d] && typeof r.skins[d] === 'object' ? r.skins[d] : {};
+      const b = older.skins[d];
+      if (!b || typeof b !== 'object') continue;
+      for (const id in b) if (!a[id]) a[id] = b[id];
+      if (Object.keys(a).length) r.skins[d] = a;
+    }
+    r.skinPick = (r.skinPick && typeof r.skinPick === 'object') ? r.skinPick : {};
+    for (const d in older.skinPick || {}) if (!r.skinPick[d]) r.skinPick[d] = older.skinPick[d];
+  }
+
+  return { of, owns, selected, locked, select, grant, attackTint, sanitize, mergeInto };
+})();

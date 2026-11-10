@@ -134,15 +134,15 @@ G.WIKI = {
     gacha: [
       { h: ['Tickets y tiradas', 'Tickets and pulls'],
         p: [
-          ['Hay 9 banners, uno por generación (Kanto a Paldea). Sólo salen las formas iniciales (los legendarios no están en el gacha). Una tirada ×1 gasta 1 ticket; la ×10 gasta 10 tickets o 1 ticket ×10.',
-           'There are 9 banners, one per generation (Kanto to Paldea). Only first forms show up (legendaries are not in the gacha). A ×1 pull costs 1 ticket; ×10 costs 10 tickets or 1 ×10 ticket.'],
+          ['Hay 9 banners de región (Kanto a Paldea) y uno de Halloween, sólo con formas iniciales de tipo Fantasma. Los legendarios no están en el gacha. Una tirada ×1 gasta 1 ticket; la ×10 gasta 10 tickets o 1 ticket ×10.',
+           'There are 9 region banners (Kanto to Paldea) and a Halloween one, with only Ghost-type first forms. Legendaries are not in the gacha. A ×1 pull costs 1 ticket; ×10 costs 10 tickets or 1 ×10 ticket.'],
           ['En Ajustes puedes quitar la animación: las cartas salen al momento.',
            'In Settings you can turn off the animation: the cards show up right away.']
         ] },
       { h: ['Probabilidades', 'Rates'],
         p: [
-          ['Cada tirada: 1★ 45 %, 2★ 30 %, 3★ 17 %, 4★ 6,5 %, 5★ 1,5 %. A las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro. Una ×10 trae al menos un 4★ o superior.',
-           'Each pull: 1★ 45%, 2★ 30%, 3★ 17%, 4★ 6.5%, 5★ 1.5%. After 70 pulls without a 5★ on that banner, the next one is a guaranteed 5★. A ×10 has at least one 4★ or higher.']
+          ['Cada forma inicial del banner tiene la misma probabilidad. Las estrellas no cambian la chance de salir: marcan las Pokémonedas de un repetido. No hay pity de 5★ ni garantía de Épica en la ×10.',
+           'Every first form on the banner has the same odds. Stars do not change the chance to appear: they mark the PokéCoins of a duplicate. There is no 5★ pity and no Epic guarantee on ×10.']
         ] },
       { h: ['Bolas e IVs', 'Balls and IVs'],
         p: [
@@ -160,8 +160,8 @@ G.WIKI = {
         ] },
       { h: ['Shiny del gacha', 'Gacha shinies'],
         p: [
-          ['1 de cada 100 tiradas sale shiny. Los shiny no se repiten: si ya tienes ese, intenta darte otro de la misma rareza cuyo shiny te falte. Suerte shiny del entrenador no cambia el gacha, sólo los salvajes.',
-           '1 in 100 pulls is shiny. Shinies do not repeat: if you already have that one, it tries another of the same rarity whose shiny you are missing. Trainer shiny luck does not change the gacha, only wild encounters.']
+          ['1 de cada 100 tiradas sale shiny. Los shiny no se repiten: si ya tienes ese, intenta darte otro del banner cuyo shiny te falte. Suerte shiny del entrenador no cambia el gacha, sólo los salvajes.',
+           '1 in 100 pulls is shiny. Shinies do not repeat: if you already have that one, it tries another on the banner whose shiny you are missing. Trainer shiny luck does not change the gacha, only wild encounters.']
         ] }
     ],
     mech: [

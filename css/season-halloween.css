@@ -1,0 +1,784 @@
+/* Evento de Halloween. Só vale com html/body.season-halloween
+   (js/data/season.js). Sem essa classe, nada daqui aparece. */
+
+html.season-halloween .run-xp i,
+body.season-halloween .run-xp i {
+  background: linear-gradient(90deg, #ff6a00, #ffb020 46%, #a855f7);
+  box-shadow: 0 0 10px rgba(255, 122, 24, 0.75);
+}
+
+html.season-halloween .run-topbar,
+body.season-halloween .run-topbar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  background: linear-gradient(180deg, #3a1822 0%, #1a0c12 100%);
+  border-color: #e87820;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 186, 92, 0.28);
+}
+
+html.season-halloween .run-topbar .run-name,
+body.season-halloween .run-topbar .run-name { max-width: none; }
+
+html.season-halloween .run-hp,
+body.season-halloween .run-hp { flex: none; width: 132px; max-width: none; }
+
+html.season-halloween .run-wx,
+body.season-halloween .run-wx { white-space: nowrap; }
+
+html.season-halloween .run-topbar .run-name,
+body.season-halloween .run-topbar .run-name { color: #fff1e0; }
+
+html.season-halloween .run-topbar .run-lvl,
+body.season-halloween .run-topbar .run-lvl {
+  color: #2a1004;
+  background: linear-gradient(180deg, #ffb347, #e07010);
+}
+
+html.season-halloween .run-topbar .run-meta,
+body.season-halloween .run-topbar .run-meta { color: #d7b59a; }
+
+html.season-halloween .run-topbar .run-hyper,
+body.season-halloween .run-topbar .run-hyper { color: #ffb020; }
+
+html.season-halloween .run-topbar .run-clock,
+body.season-halloween .run-topbar .run-clock {
+  color: #ffe7c4;
+  text-shadow: 0 0 12px rgba(255, 120, 30, 0.55);
+}
+
+html.season-halloween .run-boss .run-boss-bar,
+body.season-halloween .run-boss .run-boss-bar {
+  box-shadow: 0 0 0 1px rgba(255, 154, 46, 0.45);
+}
+
+html.season-halloween .run-pump,
+body.season-halloween .run-pump {
+  display: flex;
+  border-color: rgba(255, 154, 46, 0.55);
+  color: #ffe7c4;
+}
+
+/* Tela inicial — some junto com a classe, no mesmo interruptor da HUD. */
+html.season-halloween #app-shell .shell-topbar,
+body.season-halloween #app-shell .shell-topbar {
+  background: rgba(18, 8, 12, 0.94);
+  border-bottom-color: rgba(232, 120, 32, 0.55);
+}
+html.season-halloween #app-shell .shell-topbar .pill,
+html.season-halloween #app-shell .shell-topbar .btn.ghost,
+body.season-halloween #app-shell .shell-topbar .pill,
+body.season-halloween #app-shell .shell-topbar .btn.ghost {
+  border-color: rgba(232, 120, 32, 0.55);
+}
+html.season-halloween .shell-nav,
+body.season-halloween .shell-nav {
+  background: linear-gradient(180deg, #2a121c 0%, #12080e 100%);
+  border-right-color: rgba(255, 154, 46, 0.22);
+}
+html.season-halloween .shell-brand,
+body.season-halloween .shell-brand { border-bottom-color: rgba(255, 154, 46, 0.22); }
+html.season-halloween .shell-nav-item,
+body.season-halloween .shell-nav-item { color: #e4cbb4; }
+html.season-halloween .shell-nav-sub,
+body.season-halloween .shell-nav-sub { color: #c9a48a; }
+html.season-halloween .shell-nav-item.on,
+body.season-halloween .shell-nav-item.on {
+  background: linear-gradient(90deg, rgba(255, 140, 40, 0.28), transparent);
+  color: #ffb020;
+  box-shadow: inset 3px 0 0 #ffb020;
+}
+html.season-halloween .menu-bg-dim,
+body.season-halloween .menu-bg-dim { background: rgba(20, 6, 10, 0.78); }
+html.season-halloween #scr-menu .t2,
+html.season-halloween #scr-menu .partner-card .lv,
+body.season-halloween #scr-menu .t2,
+body.season-halloween #scr-menu .partner-card .lv { color: #e4cbb4; }
+html.season-halloween .menu-play-cta,
+body.season-halloween .menu-play-cta {
+  background: linear-gradient(180deg, #ffb347, #e07010);
+  color: #2a1004;
+  border-color: #ffd7a8;
+  text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.35);
+}
+html.season-halloween .menu-stats-panel,
+body.season-halloween .menu-stats-panel {
+  background: #2a141c;
+  border-color: rgba(232, 120, 32, 0.55);
+  color: #e4cbb4;
+}
+html.season-halloween .menu-event,
+body.season-halloween .menu-event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(22, 8, 12, 0.9);
+  border: 2px solid #e87820;
+  font-family: var(--shell-font-ui, system-ui, sans-serif);
+  font-size: 12px;
+  color: #ffe7c4;
+  line-height: 1.35;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+html.season-halloween .menu-event:hover,
+body.season-halloween .menu-event:hover {
+  border-color: #ffb020;
+  box-shadow: 0 0 12px rgba(255, 140, 32, 0.35);
+}
+html.season-halloween .menu-event img,
+body.season-halloween .menu-event img {
+  width: 28px;
+  height: 26px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex: none;
+}
+html.season-halloween .menu-event p,
+body.season-halloween .menu-event p { margin: 0; }
+html.season-halloween .menu-event b,
+body.season-halloween .menu-event b {
+  display: block;
+  font-family: var(--font, 'Silkscreen', system-ui, sans-serif);
+  font-size: 12px;
+  color: #ffb020;
+  margin-bottom: 2px;
+}
+
+/* ——— Tienda Mimikyu ——— */
+html.season-halloween .mim-nav-ico {
+  width: 22px;
+  height: 20px;
+  image-rendering: pixelated;
+  display: block;
+}
+html.season-halloween #scr-mimikyu {
+  padding: 0 !important;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(168, 85, 247, 0.18), transparent 42%),
+    radial-gradient(circle at 90% 100%, rgba(232, 120, 32, 0.16), transparent 46%),
+    #12080e;
+}
+html.season-halloween .mim-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  padding: 12px 16px 14px;
+  gap: 10px;
+  overflow: hidden;
+}
+html.season-halloween .mim-page h2 { color: #ffb020; }
+html.season-halloween .mim-wallet {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(22, 8, 12, 0.9);
+  border: 2px solid #e87820;
+  color: #ffe7c4;
+  font-family: var(--font, 'Silkscreen', system-ui, sans-serif);
+}
+html.season-halloween .mim-wallet img {
+  width: 20px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+html.season-halloween .mim-layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  gap: 12px;
+}
+html.season-halloween .mim-stage {
+  position: relative;
+  flex-shrink: 0;
+  height: clamp(220px, 34vh, 320px);
+  overflow: hidden;
+  border-radius: 12px;
+  border: 2px solid #e87820;
+  background: #120810;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(232, 120, 32, 0.2);
+}
+html.season-halloween .mim-stage::before,
+html.season-halloween .mim-stage::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  width: 108px;
+  height: 108px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23e6dcc8' stroke-width='1' opacity='.8'%3E%3Cpath d='M0 0 L80 0 M0 0 L80 28 M0 0 L56 80 M0 0 L0 80'/%3E%3Cpath d='M0 18 Q40 22 72 8 M0 36 Q34 40 58 22 M0 54 Q28 52 40 36'/%3E%3C/g%3E%3Ccircle cx='8' cy='22' r='1.4' fill='%23110a0c'/%3E%3C/svg%3E") no-repeat;
+}
+html.season-halloween .mim-stage::before { top: 0; left: 0; }
+html.season-halloween .mim-stage::after { top: 0; right: 0; transform: scaleX(-1); }
+html.season-halloween .mim-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+html.season-halloween .mim-sign {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  padding: 4px 14px 5px;
+  background: #2a1008;
+  color: #ffb020;
+  border: 2px solid #e87820;
+  font-family: var(--font, 'Silkscreen', system-ui, sans-serif);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 0 14px rgba(255, 140, 32, 0.45);
+  animation: mim-sign 2.4s ease-in-out infinite;
+}
+@keyframes mim-sign {
+  0%, 100% { box-shadow: 0 0 8px rgba(255, 140, 32, 0.35); }
+  50% { box-shadow: 0 0 16px rgba(168, 85, 247, 0.55); }
+}
+html.season-halloween .mim-bubble {
+  position: absolute;
+  z-index: 4;
+  left: 12px;
+  bottom: 12px;
+  max-width: 78%;
+  padding: 6px 10px;
+  background: rgba(22, 10, 28, 0.94);
+  color: #ffe7c4;
+  border: 2px solid #a855f7;
+  border-radius: 10px;
+  font-family: var(--shell-font-ui, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+}
+html.season-halloween .mim-bubble.hide { opacity: 0; }
+html.season-halloween .mim-bubble.pop { animation: mim-pop 0.35s ease-out both; }
+@keyframes mim-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+html.season-halloween .mim-goods {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 14px 16px 18px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(168, 85, 247, 0.12), transparent 40%),
+    #1a0c12;
+  border: 2px solid rgba(232, 120, 32, 0.7);
+  border-radius: 12px;
+}
+html.season-halloween .mim-goods h3 {
+  margin: 14px 0 8px;
+  color: #ffb020;
+  font-family: var(--font, 'Silkscreen', system-ui, sans-serif);
+  font-size: 15px;
+}
+html.season-halloween .mim-goods h3:first-child { margin-top: 0; }
+html.season-halloween .mim-page .shell-page-head { flex-wrap: wrap; gap: 8px; }
+html.season-halloween .mim-page .shell-page-head > div:first-child { min-width: 0; flex: 1; }
+html.season-halloween .mim-card {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  min-width: 0;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 10px;
+  background: linear-gradient(180deg, rgba(48, 20, 28, 0.95), rgba(18, 8, 14, 0.95));
+  border: 2px solid rgba(255, 140, 40, 0.38);
+  border-radius: 10px;
+}
+html.season-halloween .mim-card.owned { opacity: 0.62; }
+html.season-halloween .mim-card canvas {
+  width: 56px;
+  height: 62px;
+  image-rendering: pixelated;
+}
+html.season-halloween .mim-card b {
+  color: #fff1e0;
+  font-size: 15px;
+}
+html.season-halloween .mim-card > div { min-width: 0; }
+html.season-halloween .mim-card .sub {
+  margin-top: 2px;
+  color: #d7b59a;
+  font-family: var(--shell-font-ui, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.35;
+}
+html.season-halloween .mim-card .btn,
+html.season-halloween .mim-card .mim-buy {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: 6px;
+}
+html.season-halloween .mim-buy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(180deg, #ffb347, #e07010);
+  color: #2a1004;
+  border: 2px solid #ffd7a8;
+}
+html.season-halloween .mim-buy img {
+  width: 16px;
+  height: 15px;
+  image-rendering: pixelated;
+}
+html.season-halloween .mim-buy:disabled { filter: grayscale(0.35); opacity: 0.55; }
+@media (min-width: 900px) {
+  html.season-halloween .mim-layout {
+    display: grid;
+    grid-template-columns: minmax(240px, 34%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  html.season-halloween .mim-stage { height: auto; min-height: 0; }
+}
+
+/* ——— Telas do evento. Some tudo junto com a classe. ——— */
+:is(html.season-halloween, body.season-halloween) {
+  --shell-bg: #12080e;
+  --shell-nav-bg: linear-gradient(180deg, #2a121c 0%, #12080e 100%);
+  --shell-main-bg: #12080e;
+  --shell-elev-1: #2a141c;
+  --shell-elev-2: #3a1824;
+  --shell-border: rgba(255, 154, 46, 0.2);
+  --shell-border-strong: rgba(232, 120, 32, 0.55);
+  --shell-text-muted: #c9a48a;
+  --muted: #d7b59a;
+  --ink: #fff1e0;
+  --gold: #ffb020;
+  --gold2: #e07010;
+  --box1: #3a1822;
+  --box2: #1a0c12;
+  --edge: #ffd7a8;
+  --edge-in: #c45a18;
+  --edge-out: #1a0a08;
+  --shadow: #14060a;
+  --hw-row: #1c0e14;
+  --hw-web: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23e6dcc8' stroke-width='1' opacity='.55'%3E%3Cpath d='M0 0 L80 0 M0 0 L80 28 M0 0 L56 80 M0 0 L0 80'/%3E%3Cpath d='M0 18 Q40 22 72 8 M0 36 Q34 40 58 22 M0 54 Q28 52 40 36'/%3E%3C/g%3E%3Ccircle cx='8' cy='22' r='1.4' fill='%23110a0c'/%3E%3C/svg%3E");
+  --hw-web-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg transform='translate(80 0) scale(-1 1)' fill='none' stroke='%23e6dcc8' stroke-width='1' opacity='.55'%3E%3Cpath d='M0 0 L80 0 M0 0 L80 28 M0 0 L56 80 M0 0 L0 80'/%3E%3Cpath d='M0 18 Q40 22 72 8 M0 36 Q34 40 58 22 M0 54 Q28 52 40 36'/%3E%3C/g%3E%3Ccircle cx='8' cy='22' r='1.4' fill='%23110a0c'/%3E%3C/svg%3E");
+  background: #12080e;
+  color: var(--ink);
+}
+
+:is(html.season-halloween, body.season-halloween) ::-webkit-scrollbar-thumb {
+  background: rgba(232, 120, 32, 0.45);
+}
+
+:is(html.season-halloween, body.season-halloween) .btn {
+  background: linear-gradient(180deg, #6a3018, #3a160c);
+  color: #fff1e0;
+  border-color: #ffd7a8;
+}
+:is(html.season-halloween, body.season-halloween) .btn.gold {
+  background: linear-gradient(180deg, #ffb347, #e07010);
+  color: #2a1004;
+  border-color: #ffd7a8;
+  text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.35);
+}
+:is(html.season-halloween, body.season-halloween) .btn.ghost {
+  background: transparent;
+  color: #ffe7c4;
+  border-color: rgba(232, 120, 32, 0.55);
+  box-shadow: none;
+}
+:is(html.season-halloween, body.season-halloween) .btn.danger {
+  background: linear-gradient(180deg, #8a2434, #4a121c);
+  color: #ffe7e4;
+  border-color: #ff8a96;
+  text-shadow: 1px 1px 0 #2a080c;
+}
+
+:is(html.season-halloween, body.season-halloween) .field,
+:is(html.season-halloween, body.season-halloween) select.field,
+:is(html.season-halloween, body.season-halloween) .dex-tools input,
+:is(html.season-halloween, body.season-halloween) .dex-tools select {
+  background: #14080e;
+  color: #fff1e0;
+  border-color: rgba(232, 120, 32, 0.55);
+}
+:is(html.season-halloween, body.season-halloween) .field:focus,
+:is(html.season-halloween, body.season-halloween) .dex-tools input:focus,
+:is(html.season-halloween, body.season-halloween) .dex-tools select:focus {
+  border-color: #ffb020;
+  outline: none;
+}
+:is(html.season-halloween, body.season-halloween) .dex-tools select option,
+:is(html.season-halloween, body.season-halloween) select.field option {
+  background: #2a141c;
+  color: #fff1e0;
+}
+
+:is(html.season-halloween, body.season-halloween) .gen-tab,
+:is(html.season-halloween, body.season-halloween) .chip,
+:is(html.season-halloween, body.season-halloween) .tab {
+  background: rgba(20, 8, 14, 0.72);
+  border-color: rgba(255, 154, 46, 0.28);
+  color: #ffe7c4;
+}
+:is(html.season-halloween, body.season-halloween) .gen-tab.on,
+:is(html.season-halloween, body.season-halloween) .chip.on,
+:is(html.season-halloween, body.season-halloween) .tab.on {
+  border-color: #ffb020;
+  background: rgba(255, 140, 40, 0.16);
+  color: #ffb020;
+}
+:is(html.season-halloween, body.season-halloween) .gen-tab.on b { color: #ffb020; }
+:is(html.season-halloween, body.season-halloween) kbd,
+:is(html.season-halloween, body.season-halloween) .card .key {
+  border-color: rgba(255, 176, 32, 0.55);
+  color: #ffe7c4;
+  background: rgba(20, 8, 12, 0.45);
+}
+
+:is(html.season-halloween, body.season-halloween) :is(
+  #scr-dex, #scr-mastery, #scr-research, #scr-upgrades,
+  #scr-goals, #scr-friends, #scr-rank, #scr-news, #scr-settings
+) {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(168, 85, 247, 0.12), transparent 34%),
+    radial-gradient(circle at 100% 100%, rgba(232, 120, 32, 0.12), transparent 40%),
+    #12080e !important;
+}
+:is(html.season-halloween, body.season-halloween) :is(.shell-page-head h2, .dex2-head h2) {
+  color: #ffb020;
+}
+:is(html.season-halloween, body.season-halloween) :is(.shell-page-head h2 .sub, .dex2-head h2 .sub, .rank-head-sub) {
+  color: #d7b59a;
+}
+:is(html.season-halloween, body.season-halloween) .shell-pane-label {
+  color: #c9a48a;
+  letter-spacing: 0.04em;
+}
+
+/* Ficha com teia nos cantos — só onde o miolo é centralizado.
+   #scr-dex #dex-detail precisa dos dois ids: o shell zera borda e fundo. */
+:is(html.season-halloween, body.season-halloween) :is(#scr-dex #dex-detail, #scr-over .box) {
+  background-color: #3a1824;
+  background-image:
+    var(--hw-web),
+    var(--hw-web-r),
+    radial-gradient(circle at 50% 78px, rgba(255, 176, 32, 0.2), transparent 150px);
+  background-repeat: no-repeat;
+  background-position: left top, right top, center top;
+  background-size: 92px 92px, 92px 92px, auto;
+}
+:is(html.season-halloween, body.season-halloween) #scr-dex #dex-detail {
+  border: 2px solid rgba(232, 120, 32, 0.7);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 186, 92, 0.08);
+}
+
+/* ——— Pokédex ——— */
+:is(html.season-halloween, body.season-halloween) #scr-dex .dex-tools {
+  background: #2a141c;
+  border-color: rgba(232, 120, 32, 0.55);
+}
+:is(html.season-halloween, body.season-halloween) .dex-row {
+  background: var(--hw-row);
+  border-color: transparent;
+  color: #fff1e0;
+}
+:is(html.season-halloween, body.season-halloween) .dex-row:hover {
+  background: #2a141c;
+  border-color: rgba(255, 154, 46, 0.45);
+}
+:is(html.season-halloween, body.season-halloween) .dex-row.on {
+  background: rgba(255, 140, 40, 0.16);
+  border-color: #ffb020;
+}
+:is(html.season-halloween, body.season-halloween) #dex-detail h3 { color: #fff1e0; }
+:is(html.season-halloween, body.season-halloween) #scr-upgrades select.field {
+  background: #14080e;
+  color: #fff1e0;
+  border-color: rgba(232, 120, 32, 0.55);
+}
+
+/* ——— Maestria (medalheiro) e Pesquisa (caderno violeta) ——— */
+:is(html.season-halloween, body.season-halloween) #scr-mastery {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 154, 46, 0.16), transparent 42%),
+    #12080e !important;
+}
+:is(html.season-halloween, body.season-halloween) #scr-research {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(168, 85, 247, 0.22), transparent 46%),
+    #12080e !important;
+}
+:is(html.season-halloween, body.season-halloween) :is(#scr-mastery, #scr-research) :is(.ms-orb, .ms-next, .ms-mon, .ms-perks li, .rs-mul) {
+  background: var(--hw-row);
+  border-color: rgba(255, 154, 46, 0.28);
+  color: #fff1e0;
+}
+:is(html.season-halloween, body.season-halloween) :is(#scr-mastery, #scr-research) .ms-orb.on {
+  background: #2a141c;
+  border-color: var(--c, #ffb020);
+  box-shadow: 0 0 0 1px rgba(255, 176, 32, 0.2);
+}
+:is(html.season-halloween, body.season-halloween) :is(#scr-mastery, #scr-research) .ms-orb.max {
+  box-shadow: 0 0 14px rgba(255, 176, 32, 0.4);
+}
+:is(html.season-halloween, body.season-halloween) .ms-face b {
+  background: #14080c;
+  border-color: rgba(255, 176, 32, 0.35);
+  color: #ffe7c4;
+}
+:is(html.season-halloween, body.season-halloween) :is(#scr-mastery, #scr-research) .ms-perks li.next {
+  background: rgba(255, 140, 40, 0.14);
+  border-color: #ffb020;
+}
+:is(html.season-halloween, body.season-halloween) :is(#scr-mastery, #scr-research) .ms-perks li.got { color: #ffe7c4; }
+:is(html.season-halloween, body.season-halloween) #scr-mastery .ms-pane-detail {
+  border-color: rgba(232, 120, 32, 0.7);
+  box-shadow: inset 0 3px 0 #e87820;
+}
+:is(html.season-halloween, body.season-halloween) #scr-research .ms-pane-detail {
+  border-color: rgba(168, 85, 247, 0.65);
+  box-shadow: inset 0 3px 0 #a855f7;
+}
+:is(html.season-halloween, body.season-halloween) #scr-research .ms-pane-types {
+  border-color: rgba(168, 85, 247, 0.4);
+}
+:is(html.season-halloween, body.season-halloween) :is(#scr-mastery, #scr-research) .ms-detail h4 { color: #ffb020; }
+:is(html.season-halloween, body.season-halloween) #scr-research .rs-mul b { color: #e6c4ff; }
+
+/* ——— Melhorias ——— */
+:is(html.season-halloween, body.season-halloween) #scr-upgrades .upg-head {
+  border-bottom-color: rgba(232, 120, 32, 0.35);
+}
+:is(html.season-halloween, body.season-halloween) #scr-upgrades .upg-head .stage {
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 62%, rgba(255, 154, 46, 0.32), #14080c 72%);
+  border: 2px solid #e87820;
+  box-shadow: 0 0 16px rgba(232, 120, 32, 0.28);
+}
+:is(html.season-halloween, body.season-halloween) #scr-upgrades .upg-item.panel {
+  background: linear-gradient(180deg, rgba(48, 20, 28, 0.95), rgba(18, 8, 14, 0.95));
+  border-color: rgba(255, 140, 40, 0.38);
+}
+:is(html.season-halloween, body.season-halloween) #scr-upgrades .upg-copy b { color: #fff1e0; }
+:is(html.season-halloween, body.season-halloween) #scr-upgrades .upg-respec-bar {
+  background: rgba(90, 18, 28, 0.45);
+  border-color: rgba(255, 138, 150, 0.5);
+}
+
+/* ——— Missões ——— */
+:is(html.season-halloween, body.season-halloween) :is(.mission, .ach, .leg-cell, .fav-slot) {
+  background: var(--hw-row);
+  border-color: rgba(255, 154, 46, 0.28);
+  color: #fff1e0;
+}
+:is(html.season-halloween, body.season-halloween) .mission {
+  box-shadow: inset 3px 0 0 rgba(232, 120, 32, 0.7);
+}
+:is(html.season-halloween, body.season-halloween) .mission.ready,
+:is(html.season-halloween, body.season-halloween) .ach.ok,
+:is(html.season-halloween, body.season-halloween) .leg-cell.ok {
+  border-color: #ffb020;
+  background: rgba(255, 140, 40, 0.12);
+}
+:is(html.season-halloween, body.season-halloween) .goals-h h3,
+:is(html.season-halloween, body.season-halloween) #scr-goals h3 { color: #ffb020; }
+:is(html.season-halloween, body.season-halloween) .mission .bar,
+:is(html.season-halloween, body.season-halloween) .ach .bar {
+  background: rgba(0, 0, 0, 0.45);
+}
+:is(html.season-halloween, body.season-halloween) .fav-slot {
+  border-style: dashed;
+  border-color: rgba(255, 154, 46, 0.4);
+}
+:is(html.season-halloween, body.season-halloween) .fav-slots.view .fav-slot {
+  border-style: solid;
+  border-color: #ffb020;
+}
+
+/* ——— Amigos ——— */
+:is(html.season-halloween, body.season-halloween) #scr-friends .friends-add {
+  padding: 8px;
+  border-radius: 12px;
+  background: #2a141c;
+  border: 2px solid rgba(232, 120, 32, 0.4);
+}
+:is(html.season-halloween, body.season-halloween) .fr-row {
+  background: var(--hw-row);
+  border-color: rgba(255, 154, 46, 0.28);
+  box-shadow: inset 3px 0 0 #e87820;
+}
+:is(html.season-halloween, body.season-halloween) .fr-row b { color: #fff1e0; }
+
+/* ——— Ranking ——— */
+:is(html.season-halloween, body.season-halloween) .rk-row {
+  background: var(--hw-row);
+  border-color: transparent;
+}
+:is(html.season-halloween, body.season-halloween) .rk-row .time { color: #fff1e0; }
+:is(html.season-halloween, body.season-halloween) .rk-row.top1 {
+  background: linear-gradient(90deg, rgba(255, 176, 32, 0.22), rgba(28, 14, 20, 0.2));
+  border-color: rgba(255, 176, 32, 0.55);
+}
+:is(html.season-halloween, body.season-halloween) .rk-row.top2 {
+  background: linear-gradient(90deg, rgba(214, 196, 230, 0.14), rgba(28, 14, 20, 0.2));
+  border-color: rgba(214, 196, 230, 0.35);
+}
+:is(html.season-halloween, body.season-halloween) .rk-row.top2 .pos { color: #efe6f4; }
+:is(html.season-halloween, body.season-halloween) .rk-row.top3 {
+  background: linear-gradient(90deg, rgba(196, 112, 58, 0.2), rgba(28, 14, 20, 0.2));
+  border-color: rgba(196, 112, 58, 0.45);
+}
+:is(html.season-halloween, body.season-halloween) .rk-row.top3 .pos { color: #f0a36b; }
+:is(html.season-halloween, body.season-halloween) .rk-row.mine {
+  border-color: #ffb020;
+  background: rgba(255, 140, 40, 0.14);
+}
+:is(html.season-halloween, body.season-halloween) .rk-me {
+  background: #14080e;
+  border: 2px solid rgba(232, 120, 32, 0.45);
+  color: #ffe7c4;
+}
+
+/* ——— Novidades ——— */
+:is(html.season-halloween, body.season-halloween) .news-day {
+  margin-bottom: 8px;
+  padding: 10px 12px 12px;
+  border: 2px solid rgba(255, 154, 46, 0.28);
+  border-bottom-color: rgba(255, 154, 46, 0.28);
+  border-radius: 10px;
+  background: var(--hw-row);
+}
+:is(html.season-halloween, body.season-halloween) .news-day h3 { color: #ffb020; }
+:is(html.season-halloween, body.season-halloween) .news-day h3 small { color: #d7b59a; }
+:is(html.season-halloween, body.season-halloween) .news-tag.chg { background: #d7b4ff; color: #1a0c22; }
+:is(html.season-halloween, body.season-halloween) .news-tag.fix { background: #ffb020; color: #2a1004; }
+
+/* ——— Ajustes ——— */
+:is(html.season-halloween, body.season-halloween) .set-h { color: #ffb020; }
+:is(html.season-halloween, body.season-halloween) .set-row {
+  border-bottom-color: rgba(255, 154, 46, 0.16);
+}
+:is(html.season-halloween, body.season-halloween) .set-row b { color: #fff1e0; }
+:is(html.season-halloween, body.season-halloween) #scr-settings.settings-pause-overlay {
+  background: radial-gradient(circle at 50% 36%, rgba(90, 28, 16, 0.72), rgba(12, 4, 8, 0.92));
+}
+:is(html.season-halloween, body.season-halloween) #scr-settings.settings-pause-overlay .settings-page {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(168, 85, 247, 0.14), transparent 42%),
+    #2a141c;
+  border-color: #e87820;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 186, 92, 0.2);
+}
+
+/* ——— Mochila ——— */
+:is(html.season-halloween, body.season-halloween) :is(#scr-bag.dim, #scr-over.dim, #scr-levelup.run-dim.dim) {
+  background: radial-gradient(circle at 50% 28%, rgba(90, 28, 16, 0.55), rgba(12, 4, 8, 0.92));
+}
+:is(html.season-halloween, body.season-halloween) #scr-bag .box {
+  border-color: #ffd7a8;
+  box-shadow: 0 0 0 3px #1a0a08, inset 0 0 0 2px #c45a18, 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+:is(html.season-halloween, body.season-halloween) #scr-bag h2,
+:is(html.season-halloween, body.season-halloween) #scr-bag h3 { color: #ffb020; }
+:is(html.season-halloween, body.season-halloween) #scr-bag .upg-item.panel,
+:is(html.season-halloween, body.season-halloween) #scr-bag .panel {
+  background: linear-gradient(180deg, rgba(48, 20, 28, 0.95), rgba(18, 8, 14, 0.95));
+  border: 2px solid rgba(255, 140, 40, 0.38);
+  box-shadow: none;
+}
+:is(html.season-halloween, body.season-halloween) #scr-bag .upg-item b { color: #fff1e0; }
+
+/* ——— Escolha de nível ——— */
+:is(html.season-halloween, body.season-halloween) #scr-levelup .run-overlay-panel {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 154, 46, 0.16), transparent 42%),
+    #2a141c;
+  border-color: #e87820;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 186, 92, 0.25);
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup h2 { color: #ffb020; }
+:is(html.season-halloween, body.season-halloween) #scr-levelup .card {
+  background: linear-gradient(180deg, rgba(48, 20, 28, 0.95), rgba(18, 8, 14, 0.92));
+  border-color: rgba(255, 140, 40, 0.4);
+  box-shadow: inset 3px 0 0 #e87820;
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup .card:hover {
+  background: rgba(255, 140, 40, 0.16);
+  border-color: #ffb020;
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup .card .nm { color: #fff1e0; }
+:is(html.season-halloween, body.season-halloween) .cards-lvl-list .card.lvl-pick,
+:is(html.season-halloween, body.season-halloween) #scr-levelup .card.picked {
+  border-color: #ffb020;
+  background: rgba(255, 140, 40, 0.18);
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup .lvl-detail.pause-sheet {
+  background: #1a0c12;
+  border-color: rgba(168, 85, 247, 0.55);
+  box-shadow: inset 0 3px 0 #a855f7;
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup .pause-sheet h3 { color: #fff1e0; }
+:is(html.season-halloween, body.season-halloween) #scr-levelup .pause-stats div {
+  background: rgba(255, 154, 46, 0.08);
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup .cards.ban-pick .card,
+:is(html.season-halloween, body.season-halloween) #scr-levelup .cards.replace-pick .card {
+  background: rgba(90, 16, 24, 0.72);
+  border-color: #ff6b78;
+  box-shadow: inset 3px 0 0 #ff5f6d;
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup .cards.ban-pick .card:hover,
+:is(html.season-halloween, body.season-halloween) #scr-levelup .cards.replace-pick .card:hover {
+  background: rgba(255, 95, 109, 0.26);
+  border-color: #ff9aa3;
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup.replace.dim {
+  background: radial-gradient(circle at 50% 36%, rgba(90, 16, 24, 0.72), rgba(18, 4, 10, 0.94));
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup.replace .run-overlay-panel {
+  background: linear-gradient(180deg, #5a2030, #2a1018);
+  border-color: #ff8a96;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 180, 186, 0.25);
+}
+:is(html.season-halloween, body.season-halloween) #scr-levelup.replace h2 { color: #ffe0e3; }
+
+/* ——— Fim da partida ——— */
+:is(html.season-halloween, body.season-halloween) #scr-over .box {
+  border-color: #ffd7a8;
+  box-shadow: 0 0 0 3px #1a0a08, inset 0 0 0 2px #c45a18, 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+:is(html.season-halloween, body.season-halloween) #scr-over h2 { color: #ffb020; }
+:is(html.season-halloween, body.season-halloween) #scr-over .stats > div {
+  background: rgba(20, 8, 12, 0.55);
+  border: 2px solid rgba(255, 154, 46, 0.28);
+}
+:is(html.season-halloween, body.season-halloween) #scr-over .stats b { color: #fff1e0; }
+
+/* Dificuldade usa as mesmas fichas; sem isto o cartão continua azul-marinho. */
+:is(html.season-halloween, body.season-halloween) #scr-diff .diff-card {
+  background: var(--hw-row);
+  border-color: rgba(255, 154, 46, 0.32);
+  color: #fff1e0;
+}
+:is(html.season-halloween, body.season-halloween) #scr-diff .diff-card.on {
+  border-color: #ffb020;
+  background: rgba(255, 140, 40, 0.16);
+}
+:is(html.season-halloween, body.season-halloween) #scr-diff .diff-card.locked {
+  background: #14080e;
+  border-color: rgba(255, 154, 46, 0.16);
+  color: #c9a48a;
+}

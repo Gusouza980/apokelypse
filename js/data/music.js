@@ -362,5 +362,42 @@ G.MUSIC.unovaRage = {
   drums: { kick: 'X.x.X.x.X.x.X.xx', snare: '....X...X...X..X', hat: 'xoxoxoxoxoxoxoxo' }
 };
 
+/* ---------------- Pueblo fantasma ----------------
+ * Original del juego. El ambiente (caja de música, lento, menor, huecos
+ * largos) recuerda a un pueblo vacío; la melodía, los acordes y el ritmo
+ * son de aquí, no de Lavender Town. Suena en la pantalla de inicio
+ * mientras G.Season está en halloween (si no, sigue village).
+ * La menor que no cierra: el bajo camina por el bemol (Bb, Ebm) y la
+ * campana deja notas que no son del acorde (Bb sobre Am, Eb sobre C,
+ * Re sobre E). El último compás se queda en el dominante. */
+G.MUSIC.haunt = {
+  bpm: 74,
+  chords: ['Am', 'Am/E', 'Dm', 'E', 'F', 'C', 'Dm', 'E',
+           'Am', 'Bb', 'Am', 'Ebm', 'Dm', 'Bbm', 'Am', 'E'],
+  melody: [
+    { inst: 'bell', vel: 0.82, bars: [
+      'E5:4 -:2 C5:2 -:2 A4:4 -:2', 'E5:4 -:2 C5:2 -:2 Bb4:4 -:2',
+      'F5:4 -:2 D5:2 -:2 A4:4 -:2', 'E5:4 -:2 D5:2 -:2 B4:4 -:2',
+      'A5:4 -:2 F5:2 -:2 C5:4 -:2', 'G5:4 -:2 E5:2 -:2 Eb5:4 -:2',
+      'A5:4 -:2 F5:2 -:2 D5:4 -:2', 'G#5:4 -:2 E5:2 -:2 B4:4 -:2',
+      'C6:6 B5:2 A5:8', 'Bb5:8 -:2 F5:6',
+      'A5:4 G5:4 F5:4 E5:4', 'Eb5:8 Gb5:4 Bb5:4',
+      'A4:8 -:4 F5:4', 'Db5:6 -:2 Bb4:8',
+      'E5:4 -:4 C5:4 A4:4', 'B4:8 -:8'] },
+    { inst: 'flute', vel: 0.38, bars: [
+      '-:16', '-:16', '-:16', '-:16', '-:16', '-:16', '-:16', '-:16',
+      'E4:16', 'D4:8 F4:8',
+      'E4:16', 'Eb4:16',
+      'D4:8 -:8', 'Db4:16',
+      'C4:8 A3:8', '-:16'] }
+  ],
+  parts: [
+    { inst: 'bass', octave: 2, useBass: true, vel: 0.62, pattern: 'R---------------' },
+    { inst: 'pad', octave: 3, vel: 0.9, pattern: 'C---------------' },
+    { inst: 'pluck', octave: 4, vel: 0.22, pattern: '0.......2.......' }
+  ],
+  drums: { kick: 'o..o............', hat: '......o.........' }
+};
+
 /** Tema de cada bioma durante la run. */
 G.BIOME_MUSIC = ['forest', 'cave', 'volcano'];

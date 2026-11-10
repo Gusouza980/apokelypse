@@ -6,6 +6,75 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-10', title: ['Gacha', 'Gacha'], chg: [
+    ['En cada banner del gacha, todas las formas iniciales tienen la misma probabilidad. Ya no hay tasas por estrellas, ni pity de 5★, ni garantía de Épica en la tirada ×10.',
+     'On every gacha banner, all first forms have the same odds. Star rates, the 5★ pity and the Epic guarantee on the ×10 pull are gone.']
+  ] },
+  { d: '2026-11-10', title: ['Halloween', 'Halloween'], new: [
+    ['Mewtwo tiene la skin de Halloween: el cuerpo es negro, con barriga y cola de verde neón, ojos verdes, colmillos y garras.',
+     'Mewtwo has the Halloween skin: a black body, with a neon-green belly and tail, green eyes, fangs and claws.'],
+    ['La skin de Halloween de Mewtwo tiene versión shiny: el cuerpo sigue negro y el verde neón de la barriga, la cola y los ojos pasa a magenta.',
+     'Mewtwo’s Halloween skin has a shiny version: the body stays black and the neon green on the belly, tail and eyes turns magenta.'],
+    ['Con la skin de Halloween, los ataques de tipo Psíquico de Mewtwo salen de un verde neón.',
+     'With the Halloween skin, Mewtwo’s Psychic attacks come out neon green.'],
+    ['Durante el evento, el Mewtwo jefe de Kanto aparece con la skin de Halloween.',
+     'During the event, the Kanto boss Mewtwo appears with the Halloween skin.'],
+    ['Pokédex, Maestría, Investigación, Mochila, Misiones, Amigos, Ranking, la elección de nivel, el cierre de la partida, Ajustes, Novedades y Mejoras llevan la piel de Halloween mientras dura el evento. Al terminar, vuelven a la interfaz de siempre.',
+     'The Pokédex, Mastery, Research, Bag, Missions, Friends, Ranking, the level-up choice, the run-end screen, Settings, News and Upgrades wear the Halloween skin while the event lasts. When it ends, they return to the usual interface.'],
+    ['Squirtle, Wartortle y Blastoise tienen la skin de Halloween: el caparazón es una calabaza y el cuerpo es un zombi, con ojos huecos y heridas.',
+     'Squirtle, Wartortle and Blastoise have the Halloween skin: the shell is a pumpkin and the body is a zombie, with hollow eyes and wounds.'],
+    ['La skin de Halloween de Squirtle, Wartortle y Blastoise tiene versión shiny: el cuerpo es violeta y el caparazón, verde espectral.',
+     'The Halloween skin of Squirtle, Wartortle and Blastoise has a shiny version: the body is violet and the shell is spectral green.'],
+    ['La Tienda Mimikyu también cambia calabazas por la skin de Halloween de Squirtle.',
+     'The Mimikyu Shop also trades pumpkins for Squirtle’s Halloween skin.'],
+    ['La Tienda Mimikyu también cambia calabazas por la skin de Halloween de Mewtwo (5000 calabazas).',
+     'The Mimikyu Shop also trades pumpkins for Mewtwo’s Halloween skin (5000 pumpkins).'],
+    ['La Mochila tiene una pestaña de Halloween con las calabazas guardadas.',
+     'The Bag has a Halloween tab showing your saved pumpkins.'],
+    ['Con la skin de Halloween, los ataques de tipo Agua de Squirtle, Wartortle y Blastoise salen de un verde neón, como residuos tóxicos.',
+     'With the Halloween skin, Squirtle, Wartortle and Blastoise’s Water attacks come out a neon green, like toxic waste.']
+  ], chg: [
+    ['En el banner de Halloween del gacha, la probabilidad de shiny es un 15 % mayor (1,15 % por tirada en vez del 1 % habitual).',
+     'On the gacha Halloween banner, shiny odds are 15% higher (1.15% per pull instead of the usual 1%).'],
+    ['En Halloween, cada Pokémon derrotado tiene un 2 % de dejar una calabaza (~50 por cada 2500 derrotas); se guardan al terminar la partida.',
+     'During Halloween, each defeated Pokémon has a 2% chance to drop a pumpkin (~50 per 2500 defeats); they are saved when the run ends.'],
+    ['Los legendarios de las grietas tienen un 20 % de dejar 10 calabazas al derrotarlos (evento de Halloween).',
+     'Rift legendaries have a 20% chance to drop 10 pumpkins when defeated (Halloween event).']
+  ] },
+  { d: '2026-11-09', title: ['Halloween', 'Halloween'], new: [
+    ['Durante el evento, la interfaz de la partida pasa a Halloween y cuenta las calabazas de esa run. Al acabar el evento, vuelve la de siempre.',
+     'During the event, the in-run interface switches to Halloween and counts that run\'s pumpkins. When the event ends, the usual interface returns.'],
+    ['La pantalla de inicio también lleva la piel de Halloween mientras dura el evento: el menú, el botón de jugar y un aviso.',
+     'The home screen also wears the Halloween skin while the event lasts: the menu, the play button and a notice.'],
+    ['La Tienda Mimikyu cambia calabazas por tickets y por las skins de Halloween de Charmander y Bulbasaur. Cada skin se compra una sola vez.',
+     'The Mimikyu Shop trades pumpkins for tickets and for the Halloween skins of Charmander and Bulbasaur. Each skin can be bought only once.'],
+    ['Mientras dura Halloween, la pantalla de inicio suena con un tema lento de suspense. Fuera del evento vuelve la música de siempre.',
+     'While Halloween lasts, the home screen plays a slow suspense theme. Outside the event, the usual music returns.'],
+    ['El gacha tiene un banner de Halloween: sólo formas iniciales de tipo Fantasma (principal o secundario). Los legendarios siguen en las grietas.',
+     'The gacha has a Halloween banner: only Ghost-type first forms (primary or secondary). Legendaries stay in the rifts.']
+  ] },
+  { d: '2026-11-09', title: ['Rayos', 'Lightning'], chg: [
+    ['Impactrueno, Chispazo, Rayo, Onda Trueno y Bola Voltio usan las animaciones nuevas de rayo.',
+     'Thunder Shock, Discharge, Thunderbolt, Thunder Wave and Electro Ball use the new lightning animations.'],
+    ['Onda Trueno empieza más corta, para que el arco no cubra de más. Sigue creciendo con Área.',
+     'Thunder Wave starts shorter, so the arc does not cover too much. It still grows with Area.']
+  ] },
+  { d: '2026-11-09', title: ['Skins', 'Skins'], new: [
+    ['Algunos Pokémon avisan en la Pokédex que tienen una skin por desbloquear, sin mostrar cómo es. Cuando la consigas, la eliges en la Pokédex o en el menú: aparece en el inicio, en la colección y en la partida. Los salvajes y el gacha no cambian.',
+     'Some Pokémon show in the Pokédex that they have a skin to unlock, without revealing what it looks like. Once you have it, you pick it in the Pokédex or the menu: it shows on the home screen, in the collection and in the run. Wild Pokémon and the gacha stay the same.'],
+    ['Con la skin de Halloween, los ataques de tipo Fuego de Charmander, Charmeleon y Charizard salen verdes.',
+     'With the Halloween skin, Charmander, Charmeleon and Charizard’s Fire attacks come out green.'],
+    ['Bulbasaur, Ivysaur y Venusaur tienen la skin de Halloween: el bulbo es una calabaza y el cuerpo tiene color de hoja seca.',
+     'Bulbasaur, Ivysaur and Venusaur have the Halloween skin: the bulb is a pumpkin and the body is the color of a dried leaf.'],
+    ['La skin de Halloween de Bulbasaur, Ivysaur y Venusaur tiene versión shiny: el cuerpo es violeta tóxico y el bulbo, verde espectral.',
+     'The Halloween skin of Bulbasaur, Ivysaur and Venusaur has a shiny version: the body is toxic purple and the bulb is spectral green.'],
+    ['Con la skin de Halloween, los ataques de tipo Planta de Bulbasaur, Ivysaur y Venusaur salen del color de una hoja seca.',
+     'With the Halloween skin, Bulbasaur, Ivysaur and Venusaur’s Grass attacks come out the color of a dried leaf.']
+  ] },
+  { d: '2026-11-09', title: ['Onda Trueno', 'Thunder Wave'], chg: [
+    ['Onda Trueno ya no cae del cielo: sale de ti en un arco hacia delante y paraliza a quien alcanza. El daño y la parálisis no cambian. Su única etiqueta es Área.',
+     'Thunder Wave no longer falls from the sky: it leaves you in a forward arc and paralyzes whoever it reaches. Damage and paralysis stay the same. Its only tag is Area.']
+  ] },
   { d: '2026-11-08', title: ['Megaevolución', 'Mega Evolution'], new: [
     ['Con la Megapulsera (10.000 Pokémonedas), una megapiedra equipada, vínculo de al menos 50 % y 100 derrotas en la forma final, tu compañero megaevoluciona.',
      'With the Mega Bracelet (10,000 PokéCoins), an equipped mega stone, at least 50% bond and 100 KOs in the final form, your partner mega evolves.'],

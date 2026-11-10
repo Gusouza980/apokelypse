@@ -9,16 +9,17 @@ G.Player = class Player {
    * @param mon   entrada de G.DEX
    * @param perks mejoras permanentes ya resueltas (ver data/upgrades.js)
    */
-  constructor(mon, perks = {}, shiny = false) {
+  constructor(mon, perks = {}, shiny = false, skin = '') {
     this.mon = mon;
     this.dex = mon.dex;
     this.shinyWanted = !!shiny;
     this.form = '';
+    this.skin = typeof skin === 'string' ? skin : '';
     this._megaMul = 1;
     this.megaKills = 0;
     this.megaStone = null;
     this.shiny = shiny && G.Sprites.hasShiny(mon.dex);
-    this.anim = new G.Sprites.Animator(mon.dex, 1, this.shiny);
+    this.anim = new G.Sprites.Animator(mon.dex, 1, this.shiny, this.skin);
     this.x = 0; this.y = 0;
     this.r = G.Sprites.bodyRadius(mon.dex);
     this.bodyH = G.Sprites.bodyHeight(mon.dex);
@@ -107,6 +108,7 @@ G.Player = class Player {
     this.traitTokens = 0;
     this.banned = new Set();                 // movimientos vetados en esta run (no vuelven a salir)
     this.coins = 0;            // monedas recogidas en esta run
+    this.pumpkins = 0;         // calabazas del evento, en esta run (0 si no hay evento)
     this.t1 = 0; this.t10 = 0; // tickets del gacha recogidos en esta run
     this.dmgDealt = 0;
 
@@ -456,7 +458,8 @@ G.Player = class Player {
     this.r = G.Sprites.bodyRadius(next.dex);
     this.bodyH = G.Sprites.bodyHeight(next.dex);
     const dir = this.anim ? this.anim.dir : 0;
-    this.anim = new G.Sprites.Animator(next.dex, 1, this.shiny);
+    this.skin = this.remote ? '' : ((G.Skins && G.Skins.selected(next.dex)) || '');
+    this.anim = new G.Sprites.Animator(next.dex, 1, this.shiny, this.skin);
     this.anim.dir = dir;
     if (G.Vitamins) G.Vitamins.reapplyFlats(this);
     if (this.item === 'eviolite' && G.Items && G.Items.BY.eviolite) {
@@ -685,7 +688,8 @@ G.Player = class Player {
     if (m && !this.dead) {
       ctx.save();
       ctx.globalAlpha = 0.22;
-      ctx.strokeStyle = G.U.TYPE_COLOR[m.type];
+      const tint = this.form !== 'mega' && this.skin && G.Skins && G.Skins.attackTint(this.dex, this.skin, m.type);
+      ctx.strokeStyle = tint ? tint.color : G.U.TYPE_COLOR[m.type];
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * 1.5, this.r * 0.6, 0, 0, 6.2832); ctx.stroke();
       ctx.restore();

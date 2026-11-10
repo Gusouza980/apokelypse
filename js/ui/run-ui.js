@@ -514,7 +514,9 @@ G.RunUI = (() => {
         `<div class="ico" style="background:${c.color}33"></div>
          <div class="txt"><div class="nm">${c.title}</div><div class="ds">${c.desc}</div></div>
          <div class="key">${i + 1}</div>`;
-      el.querySelector('.ico').appendChild(G.UI.spriteCanvas(c.dex, 46, 40, { scale: 1, lively: true }));
+      el.querySelector('.ico').appendChild(G.UI.spriteCanvas(c.dex, 46, 40, {
+        scale: 1, lively: true, skin: (G.Skins && G.Skins.selected(c.dex)) || ''
+      }));
       el.onclick = () => pick(i);
       box.appendChild(el);
     });
@@ -588,6 +590,8 @@ G.RunUI = (() => {
       <div style="grid-column:1/-1"><span>Pokémonedas ganadas</span>
         <b class="gold"><span class="coin"></span> +${r.coins}</b>
         <div style="font-size:12px;color:var(--muted)">${r.breakdown}</div></div>
+      ${r.pumpkins ? `<div style="grid-column:1/-1"><span>${G.T('Calabazas guardadas')}</span>
+        <b class="gold"><img src="assets/ui/abobora.png" alt="" width="18" height="17" style="image-rendering:pixelated;vertical-align:-3px"> +${r.pumpkins}</b></div>` : ''}
       ${r.t1 || r.t10 ? `<div style="grid-column:1/-1"><span>Tickets del gacha</span><b>
         ${r.t1 ? G.Icons.html('ticket', 22) + ' +' + r.t1 + ' ' : ''}${r.t10 ? G.Icons.html('ticket10', 22) + ' +' + r.t10 + ' ×10' : ''}</b></div>` : ''}
       <div style="grid-column:1/-1"><span>Movimientos</span><b style="font-size:15px">

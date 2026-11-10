@@ -78,7 +78,7 @@ G.Combat = (() => {
         case 'quake':      quake(pl, m); break;
         case 'vortex':     vortex(pl, m); break;
         case 'shove':      shove(pl, m); break;
-        case 'stun':       stunZone(pl, m); break;
+        case 'stun':       if (m.id === 'thunder-wave') thunderWave(pl, m); else stunZone(pl, m); break;
         case 'pulse':      pulse(pl, m); break;
       }
     } finally { G.FX.popTeamFx(); }
@@ -89,6 +89,7 @@ G.Combat = (() => {
   const FREE_AIM = ['melee', 'beam', 'projectile', 'boomerang', 'dash', 'cone', 'jet', 'homing', 'bounce', 'charge', 'spin', 'quake', 'shove'];
   function needsTarget(m, pl) {
     const manual = pl && G.Settings.get('aim') === 'manual';
+    if (m.id === 'thunder-wave') return !manual;
     return TARGETED.includes(m.kind) && !(manual && FREE_AIM.includes(m.kind));
   }
   function radMul(pl) { return pl && pl.radiusMul > 0 ? pl.radiusMul : 1; }
@@ -140,8 +141,23 @@ G.Combat = (() => {
     if (m.kind === 'pulse') return r + 20;
     if (m.kind === 'spin' || m.kind === 'shove' || m.kind === 'charge') return r + 20;
     if (m.kind === 'quake') return (m.count | 0) * QSTEP + r;
+    if (m.id === 'thunder-wave') return rad(pl, m);
     if (m.kind === 'vortex' || m.kind === 'stun') return 300;
     return 520;
+  }
+
+  /**
+   * Color y paleta del ataque. La skin equipada de ESTE Pokémon puede
+   * teñir un elemento (fuego verde de Halloween). Salvajes y remotos no.
+   */
+  function castLook(pl, m) {
+    const vis = G.VFX.forMove(m);
+    const base = G.U.TYPE_COLOR[m.type] || '#ffffff';
+    const skin = pl && pl.form !== 'mega' && !pl.remote && pl.skin;
+    const tint = skin && G.Skins && G.Skins.attackTint(pl.dex, skin, m.type);
+    if (!tint) return { col: base, vis };
+    vis.pal = tint.pal;
+    return { col: tint.color, vis };
   }
 
   function payload(m) {
@@ -211,8 +227,7 @@ G.Combat = (() => {
   }
 
   function fireProjectiles(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type];
-    const vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1);
     const spread = m.spread || 0;
     for (let i = 0; i < n; i++) {
@@ -231,8 +246,7 @@ G.Combat = (() => {
   }
 
   function nova(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type];
-    const vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 3);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.2832 + G.U.rand(-0.06, 0.06);
@@ -248,8 +262,7 @@ G.Combat = (() => {
   }
 
   function pulse(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type];
-    const vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const R = rad(pl, m);
     fields.push({
       kind: 'pulse', owner: pl, ghost, m, col, vis,
@@ -276,10 +289,10 @@ G.Combat = (() => {
   }
 
   function melee(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type];
+    const { col, vis } = castLook(pl, m);
     const half = Math.min(m.arc, 6.2832) / 2;
     const R = rad(pl, m);
-    G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, pl.aim, R, m.arc, col, G.VFX.forMove(m));
+    G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, pl.aim, R, m.arc, col, vis);
     if (ghost) return;
 
     for (const e of foes(pl,pl.x, pl.y, R)) {
@@ -292,7 +305,7 @@ G.Combat = (() => {
   }
 
   function beam(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type];
+    const { col, vis } = castLook(pl, m);
     const w = wid(pl, m);
     const ca = Math.cos(pl.aim), sa = Math.sin(pl.aim);
     const maxLen = rad(pl, m);
@@ -302,7 +315,7 @@ G.Combat = (() => {
     for (let d = 8; d < maxLen; d += 8) {
       if (G.World.isWall(pl.x + ca * d, pl.y + sa * d)) { len = d; break; }
     }
-    G.FX.beam(pl.x, pl.y - G.LIFT, pl.aim, len, w, col, G.VFX.forMove(m));
+    G.FX.beam(pl.x, pl.y - G.LIFT, pl.aim, len, w, col, vis);
     if (ghost) return;
     G.Camera.kick(0.08);
 
@@ -327,20 +340,28 @@ G.Combat = (() => {
   }
 
   function aura(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type];
+    const { col, vis } = castLook(pl, m);
     const R = rad(pl, m);
-    G.FX.ring(pl.x, pl.y, R * 0.5, R, col, 0.28, 2);
-    const vis = G.VFX.forMove(m);
-    if (vis.aura) {
-      for (let i = 0; i < 5; i++) {
-        const a = Math.random() * 6.2832, r = R * G.U.rand(0.45, 1);
-        const x = pl.x + Math.cos(a) * r, y = pl.y + Math.sin(a) * r * 0.8 - G.LIFT * 0.5;
-        // Hierba Lazo tira hacia ti; veneno y sombras suben; el resto gira.
-        const v = vis.inward ? [-Math.cos(a) * r * 2.2, -Math.sin(a) * r * 1.8]
-                : vis.rise ? [G.U.rand(-10, 10), -55]
-                : [-Math.sin(a) * 70, Math.cos(a) * 55];
-        G.FX.sp(vis.aura, vis.pal, x, y, { vx: v[0], vy: v[1], life: 0.42,
-          spin: G.VFX.spins(vis.aura) ? G.U.rand(-6, 6) : 0 });
+    if (m.id === 'discharge') {
+      G.FX.lightningPulse(pl.x, pl.y - G.LIFT * 0.5, R, vis.pal, {
+        track: () => {
+          if (!pl || pl.dead) return null;
+          return { x: pl.x, y: pl.y - G.LIFT * 0.5, maxR: rad(pl, m) };
+        }
+      });
+    } else {
+      G.FX.ring(pl.x, pl.y, R * 0.5, R, col, 0.28, 2);
+      if (vis.aura) {
+        for (let i = 0; i < 5; i++) {
+          const a = Math.random() * 6.2832, r = R * G.U.rand(0.45, 1);
+          const x = pl.x + Math.cos(a) * r, y = pl.y + Math.sin(a) * r * 0.8 - G.LIFT * 0.5;
+          // Hierba Lazo tira hacia ti; veneno y sombras suben; el resto gira.
+          const v = vis.inward ? [-Math.cos(a) * r * 2.2, -Math.sin(a) * r * 1.8]
+                  : vis.rise ? [G.U.rand(-10, 10), -55]
+                  : [-Math.sin(a) * 70, Math.cos(a) * 55];
+          G.FX.sp(vis.aura, vis.pal, x, y, { vx: v[0], vy: v[1], life: 0.42,
+            spin: G.VFX.spins(vis.aura) ? G.U.rand(-6, 6) : 0 });
+        }
       }
     }
     if (ghost) return;
@@ -356,10 +377,9 @@ G.Combat = (() => {
   function buff(pl, m) {
     if (G.Buffs) G.Buffs.cast(pl, m, { ghost });
     else pl.addBuff(m.stat, m.amount, m.dur, m.stacks | 0);
-    const col = G.U.TYPE_COLOR[m.type];
+    const { col, vis } = castLook(pl, m);
     const R = G.Buffs ? G.Buffs.radius(pl) : pl.r * 2.4;
     G.FX.ring(pl.x, pl.y, Math.min(28, R * 0.12), R, col, 0.28, 2.2);
-    const vis = G.VFX.forMove(m);
     for (let i = 0; i < 3; i++) {
       G.FX.sp(vis.buff || 'arrow', vis.pal, pl.x + G.U.rand(-pl.r * 1.4, pl.r * 1.4),
               pl.y - G.U.rand(0, pl.bodyH * 0.8), { vy: -70, life: 0.6 });
@@ -370,7 +390,7 @@ G.Combat = (() => {
 
   /** Bumerán: sale hacia el enemigo, se para y vuelve a ti golpeando a la ida y a la vuelta. */
   function boomerang(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1), spread = m.spread || 0.5;
     const sp = shotSpd(pl, m.speed);
     const out = rad(pl, m) / sp;                            // segundos de ida
@@ -386,7 +406,7 @@ G.Combat = (() => {
 
   /** Cadena: golpea a un enemigo y salta a los siguientes más cercanos (cada salto, algo menos). */
   function chain(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     let cur = G.Settings.get('aim') === 'manual'
       ? alongAim(pl, reach(m, pl))
       : (pl.target && !pl.target.dead && pl.target.hurt ? pl.target : G.Projectiles.nearest(allFoes(pl), pl.x, pl.y, reach(m, pl)));
@@ -395,10 +415,36 @@ G.Combat = (() => {
     const done = new Set();
     const n = Math.max(1, m.count | 0);
     const jumpR = rad(pl, m);
+    const foeLift = e => e.y - (e.bodyH || 0) * 0.5;
+    let linkFrom = pl;
     for (let i = 0; i < n && cur; i++) {
       done.add(cur.id);
-      const tx = cur.x, ty = cur.y - cur.bodyH * 0.5;
-      G.FX.beam(fx, fy, Math.atan2(ty - fy, tx - fx), Math.hypot(tx - fx, ty - fy), 10, col, vis);
+      const target = cur;
+      const tx = target.x, ty = foeLift(target);
+      const fromPl = i === 0;
+      const src = fromPl ? pl : linkFrom;
+      if (m.id === 'thunderbolt') {
+        G.FX.arcBolt(fx, fy, tx, ty, {
+          seed: ((target.id || 1) * 13 + i * 7) | 0, spread: 0.72, life: 0.32, pal: vis.pal,
+          track: () => {
+            let x0, y0;
+            if (fromPl) {
+              if (!pl || pl.dead) return null;
+              x0 = pl.x; y0 = pl.y - G.LIFT;
+            } else if (!src || src.dead) {
+              x0 = fx; y0 = fy;
+            } else {
+              x0 = src.x; y0 = foeLift(src);
+            }
+            let x1, y1;
+            if (target.dead) { x1 = tx; y1 = ty; }
+            else { x1 = target.x; y1 = foeLift(target); }
+            return { x0, y0, x1, y1 };
+          }
+        });
+      } else {
+        G.FX.beam(fx, fy, Math.atan2(ty - fy, tx - fx), Math.hypot(tx - fx, ty - fy), 10, col, vis);
+      }
       if (!ghost) {
         // Infortunio: más daño a quien ya sufre un estado.
         const hex = m.hex && (cur.burn > 0 || cur.poison > 0 || cur.slow > 0) ? m.hex : 1;
@@ -406,6 +452,7 @@ G.Combat = (() => {
       }
       k *= 0.85;
       fx = tx; fy = ty;
+      linkFrom = target;
       let best = null, bd = jumpR * jumpR;
       for (const e of foes(pl,cur.x, cur.y, jumpR)) {
         if (done.has(e.id)) continue;
@@ -419,7 +466,7 @@ G.Combat = (() => {
 
   /** Minas: se quedan en el suelo y estallan cuando un enemigo las pisa. */
   function mines(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.2832, d = n === 1 ? 0 : G.U.rand(18, 46);
@@ -434,7 +481,7 @@ G.Combat = (() => {
 
   /** Meteoros: caen del cielo sobre enemigos cercanos (la sombra avisa dónde). */
   function meteors(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1), R = rad(pl, m);
     if (G.Settings.get('aim') === 'manual') {
       const dist = 160;
@@ -458,7 +505,7 @@ G.Combat = (() => {
 
   /** Torreta: deja algo en el suelo que dispara solo un rato. */
   function turret(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const a = pl.aim + Math.PI + G.U.rand(-0.6, 0.6);
     fields.push({ kind: 'turret', owner: pl, ghost, m, col, vis, x: pl.x + Math.cos(a) * 26, y: pl.y + Math.sin(a) * 20,
                   t: 0, life: m.dur || 6, shotT: 0.3, dmg: m.dmg * pl.atkFor(m) });
@@ -469,7 +516,7 @@ G.Combat = (() => {
 
   /** Embestida: cruzas como un rayo hacia el enemigo y golpeas a todo lo del camino. */
   function dash(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const ca = Math.cos(pl.aim), sa = Math.sin(pl.aim);
     const sx = pl.x, sy = pl.y;
     let len = 0;
@@ -500,7 +547,7 @@ G.Combat = (() => {
 
   /** Rastro: vas dejando charcos que dañan a lo que pasa por encima. */
   function trailPatch(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const pm = trailPatchMetrics(pl, m, vis);
     // Parado no deja uno nuevo encima del anterior (sólo de vez en cuando).
     const last = pl.lastPatch;
@@ -607,8 +654,7 @@ G.Combat = (() => {
   }
 
   function jet(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type];
-    const vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const jm = jetMetrics(pl, m, vis);
     const dur = m.dur || 0.45;
     let f = fields.find(o => o.kind === 'jet' && o.owner === pl && o.m.id === m.id);
@@ -653,7 +699,7 @@ G.Combat = (() => {
 
   /** Abanico corto: muchos disparos rápidos que no llegan lejos (aliento, chorro...). */
   function cone(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 2), arc = m.arc || 0.9;
     for (let i = 0; i < n; i++) {
       const a = pl.aim + (i / (n - 1) - 0.5) * arc + G.U.rand(-0.05, 0.05);
@@ -678,25 +724,25 @@ G.Combat = (() => {
 
   function chargeUp(pl, m) {
     for (const f of fields) if (f.kind === 'charge' && f.owner === pl && f.m === m) return;
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m), at = m.charge || 0.75;
+    const { col, vis } = castLook(pl, m), at = m.charge || 0.75;
     fields.push({ kind: 'charge', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, at });
     G.FX.ring(pl.x, pl.y - G.LIFT * 0.5, pl.r * 3.2, pl.r * 0.8, col, at, 2);
   }
 
   function spin(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     fields.push({ kind: 'spin', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, n: Math.max(1, m.count | 0), next: 0, a: pl.aim });
   }
 
   function quake(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     fields.push({ kind: 'quake', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, ca: Math.cos(pl.aim), sa: Math.sin(pl.aim),
                   i: 0, n: Math.max(1, m.count | 0), next: 0, dmg: m.dmg * pl.atkFor(m) });
     if (!ghost) G.Camera.kick(0.1);
   }
 
   function vortex(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m), tg = spotFor(pl, m);
+    const { col, vis } = castLook(pl, m), tg = spotFor(pl, m);
     const x = tg ? tg.x : pl.x + Math.cos(pl.aim) * 120, y = tg ? tg.y : pl.y + Math.sin(pl.aim) * 100;
     const R = rad(pl, m);
     fields.push({ kind: 'vortex', owner: pl, ghost, m, col, vis, x, y, t: 0, life: m.dur || 2.6, r: R,
@@ -707,7 +753,7 @@ G.Combat = (() => {
   }
 
   function shove(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const R = rad(pl, m);
     G.FX.ring(pl.x, pl.y, pl.r, R, col, 0.35, 4);
     for (let i = 0; i < 8; i++) {
@@ -721,8 +767,59 @@ G.Combat = (() => {
     for (const pr of G.World.propsInCircle(pl.x, pl.y, R)) G.World.damageProp(pr, m.dmg * pl.atkFor(m), col);
   }
 
+  /** Onda Trueno: abanico de rayos desde el Pokémon. Daño y parálisis, los de antes. */
+  const WAVE_ARC = 0.72;
+  function waveReachAt(R, off) {
+    const half = WAVE_ARC / 2;
+    const u = half > 0 ? Math.min(1, off / half) : 0;
+    return R * (0.62 + 0.38 * Math.cos(u * Math.PI / 2));
+  }
+  function inWave(px, py, x, y, aim, R, body) {
+    const dx = x - px, dy = y - py;
+    const dist = Math.hypot(dx, dy);
+    if (dist > R + body) return false;
+    const a = Math.atan2(dy, dx);
+    const off = Math.abs(((a - aim + Math.PI * 3) % 6.2832) - Math.PI);
+    if (off > WAVE_ARC / 2) return false;
+    return dist <= waveReachAt(R, off) + body;
+  }
+  function thunderWave(pl, m) {
+    const { col, vis } = castLook(pl, m);
+    const R = rad(pl, m);
+    const ox = pl.x, oy = pl.y - G.LIFT * 0.5;
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const len = R * (0.62 + 0.38 * Math.sin(t * Math.PI));
+      G.FX.arcBolt(ox, oy, ox, oy, {
+        seed: i * 17 + 5, spread: 0.55, life: 0.32, pal: vis.pal,
+        track: () => {
+          if (!pl || pl.dead) return null;
+          const bx = pl.x, by = pl.y - G.LIFT * 0.5;
+          const ang = pl.aim - WAVE_ARC / 2 + t * WAVE_ARC;
+          return {
+            x0: bx, y0: by,
+            x1: bx + Math.cos(ang) * len,
+            y1: by + Math.sin(ang) * len
+          };
+        }
+      });
+    }
+    if (ghost) return;
+    const dmg = m.dmg * pl.atkFor(m);
+    for (const e of foes(pl, pl.x, pl.y, R)) {
+      if (!inWave(pl.x, pl.y, e.x, e.y, pl.aim, R, e.r || 0)) continue;
+      hit(pl, e, dmg, col, e.x - pl.x, e.y - pl.y, 0, m);
+      if (!e.dead && e.applyStun) e.applyStun((m.stun || 1) * (e.boss || e.judge ? 0.35 : 1));
+    }
+    for (const pr of G.World.propsInCircle(pl.x, pl.y, R)) {
+      if (!inWave(pl.x, pl.y, pr.x, pr.y, pl.aim, R, pr.r || 0)) continue;
+      G.World.damageProp(pr, dmg, col);
+    }
+  }
+
   function stunZone(pl, m) {
-    const col = G.U.TYPE_COLOR[m.type], vis = G.VFX.forMove(m), tg = spotFor(pl, m);
+    const { col, vis } = castLook(pl, m), tg = spotFor(pl, m);
     if (!tg) return;
     fields.push({ kind: 'stunzone', owner: pl, ghost, m, col, vis, x: tg.x, y: tg.y, t: 0, delay: 0.45, r: rad(pl, m), dmg: m.dmg * pl.atkFor(m) });
   }
@@ -1043,8 +1140,7 @@ G.Combat = (() => {
   function clearFields(owner) { fields = owner ? fields.filter(f => f.owner !== owner) : []; }
 
   function orbit(pl, m, dt, now, isGhost = false) {
-    const col = G.U.TYPE_COLOR[m.type];
-    const vis = G.VFX.forMove(m);
+    const { col, vis } = castLook(pl, m);
     const ring = vis.proj === 'firearc';
     const om = orbMetrics(pl, m, vis);
     const per = ring

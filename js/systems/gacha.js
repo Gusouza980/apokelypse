@@ -1,11 +1,10 @@
 /* ============ gacha.js — un banner por generación ============
  * Lógica pura: no toca la interfaz. La pantalla está en ui/gacha-ui.js.
  *
- * 9 banners (Kanto ... Paldea). Cada uno con su propio pity.
- * Probabilidades por tirada:  1★ 45% · 2★ 30% · 3★ 17% · 4★ 6.5% · 5★ 1.5%
- * Garantías:
- *   - la tirada ×10 trae al menos un 4★ o superior
- *   - a las 70 tiradas sin 5★ en ese banner, el siguiente es 5★ seguro (no legendarios)
+ * 9 banners de región (Kanto ... Paldea) y uno de Halloween (sólo formas
+ * iniciales de tipo Fantasma, principal o secundario; sin legendarios).
+ * Cada forma inicial del banner tiene la misma probabilidad. Las estrellas
+ * no cambian qué especie sale: sólo las Pokémonedas de un repetido.
  * Shiny: 1 de cada 100 tiradas sale en su versión shiny.
  * Repetidos: se convierten en Pokémonedas según la rareza de la especie
  * (los shiny repetidos, el triple) y traen IVs nuevos según la bola del
@@ -28,9 +27,9 @@ G.Gacha = (() => {
     if (n === 10 && use === 't10') return t.t10 >= 1 ? { t1: 0, t10: 1 } : null;
     return t.t1 >= n ? { t1: n, t10: 0 } : null;
   }
-  const RATES = [[1, 45], [2, 30], [3, 17], [4, 6.5], [5, 1.5]];
-  const PITY_5 = 70;
   const SHINY_RATE = 1 / 100;
+  /** Banner Halloween: 1,15× la probabilidad base de shiny (1 % → 1,15 %). */
+  const SHINY_HALLOWEEN_MULT = 1.15;
   const REFUND = { 1: 12, 2: 23, 3: 45, 4: 90, 5: 225 };
   let forceShiny = 0;           // para pruebas y vídeos: las N próximas salen shiny
 
@@ -57,6 +56,7 @@ G.Gacha = (() => {
   }
 
   const BANNERS = [
+    { id: 'halloween', name: 'Halloween', pool: 'ghost', color: ['#241028', '#4c1d62', '#6a2a22'] },
     { gen: 1, name: 'Kanto',   color: ['#3a1d6e', '#1b2f78', '#0f4d6e'] },
     { gen: 2, name: 'Johto',   color: ['#5a2a1a', '#7a3d1f', '#2d4a6e'] },
     { gen: 3, name: 'Hoenn',   color: ['#0f4d6e', '#1b6a5a', '#2a3d78'] },
@@ -68,8 +68,27 @@ G.Gacha = (() => {
     { gen: 9, name: 'Paldea',  color: ['#6a2a1a', '#4a1a5a', '#1a4a6a'] }
   ];
 
-  function inBanner(p, gen) {
-    return p.gen === gen && !p.leg && !!G.SPRITE_META[p.dex] && (!G.Evo || G.Evo.isRoot(p.dex));
+  function bannerKey(b) { return b.id != null ? b.id : b.gen; }
+
+  function findBanner(id) {
+    const key = String(id);
+    return BANNERS.find(b => String(bannerKey(b)) === key) || null;
+  }
+
+  function bannerOf(id) {
+    return findBanner(id) || BANNERS.find(b => b.gen === 1);
+  }
+
+  /** Forma inicial jugable, con sprite y sin legendario. */
+  function pullable(p) {
+    return !p.leg && !!G.SPRITE_META[p.dex] && (!G.Evo || G.Evo.isRoot(p.dex));
+  }
+
+  function inBanner(p, id) {
+    const b = findBanner(id);
+    if (!b || !pullable(p)) return false;
+    if (b.pool === 'ghost') return !!(p.types && p.types.includes('ghost'));
+    return p.gen === b.gen;
   }
 
   /** Formas que realmente salen en el banner (iniciales, con sprite). */
@@ -82,23 +101,14 @@ G.Gacha = (() => {
     return G.DEX.filter(p => inBanner(p, gen) && (G.Evo ? G.Evo.gachaRarity(p) : p.rarity) === rarity);
   }
 
-  /** Pool no vacío más cercano (algunas generaciones tienen rarezas casi vacías). */
-  function poolNear(rarity, gen) {
-    for (const d of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
-      const r = rarity + d;
-      if (r < 1 || r > 5) continue;
-      const p = pool(r, gen);
-      if (p.length) return { rarity: r, list: p };
-    }
-    return { rarity, list: G.DEX.filter(p => inBanner(p, gen)) };
+  function rarityOf(mon) {
+    return G.Evo ? G.Evo.gachaRarity(mon) : mon.rarity;
   }
 
-  function rollRarity(min = 1) {
-    const rates = RATES.filter(([r]) => r >= min);
-    const total = rates.reduce((a, [, w]) => a + w, 0);
-    let x = Math.random() * total;
-    for (const [r, w] of rates) { x -= w; if (x <= 0) return r; }
-    return rates[rates.length - 1][0];
+  /** "1/63": cada forma inicial del banner, la misma. */
+  function speciesOddsLabel(id) {
+    const n = bannerList(id).length;
+    return n ? ('1/' + n) : '—';
   }
 
   /** Los 3 más fuertes de la generación, para el cartel del banner. */
@@ -112,39 +122,45 @@ G.Gacha = (() => {
     return G.ShinyFamily.family(dex).some(d => save.shiny && (save.shiny[d] || save.shiny[String(d)]));
   }
 
+  function shinyRate(id) {
+    const b = findBanner(id);
+    const mult = b && b.pool === 'ghost' ? SHINY_HALLOWEEN_MULT : 1;
+    return SHINY_RATE * mult;
+  }
+
+  /** Porcentaje para el panel de probabilidades (p. ej. "1%" o "1.15%"). */
+  function shinyPctLabel(id) {
+    const pct = shinyRate(id) * 100;
+    return (Math.round(pct * 100) / 100) + '%';
+  }
+
   /**
    * Hace `n` tiradas en el banner `gen` sobre el guardado `save` (lo modifica).
    * Devuelve null si no hay monedas, o la lista de resultados:
    *   { dex, rarity, shiny, isNew, isNewMon, refund, iv, ball, trait, traitDup }
    */
   function pull(save, n, gen = 1, use = 't1') {
+    const list = bannerList(gen);
+    if (!list.length) return null;
     const cost = costOf(save, n, use);
     if (!cost) return null;
     save.tickets.t1 -= cost.t1;
     save.tickets.t10 -= cost.t10;
-    save.pity = save.pity || {};
     save.shiny = save.shiny || {};
-    save.pity[gen] = save.pity[gen] || 0;
 
     const out = [];
     for (let i = 0; i < n; i++) {
-      save.pity[gen]++;
-      let want;
-      if (save.pity[gen] >= PITY_5) want = 5;
-      else if (n === 10 && i === n - 1 && !out.some(r => r.rarity >= 4)) want = rollRarity(4);
-      else want = rollRarity();
-
-      const { rarity, list } = poolNear(want, gen);
-      if (rarity === 5) save.pity[gen] = 0;
       let mon = G.U.pick(list);
-      let shiny = G.Sprites.hasShiny(mon.dex) && (forceShiny > 0 ? (forceShiny--, true) : Math.random() < SHINY_RATE);
-      // Los shiny no se repiten: si ya tienes ese, sale otro de la misma rareza
+      const shinyRoll = shinyRate(gen);
+      let shiny = G.Sprites.hasShiny(mon.dex) && (forceShiny > 0 ? (forceShiny--, true) : Math.random() < shinyRoll);
+      // Los shiny no se repiten: si ya tienes ese, sale otro del banner
       // cuyo shiny te falte; si los tienes todos, sale normal.
       if (shiny && lineHasShiny(save, mon.dex)) {
         const missing = list.filter(p => G.Sprites.hasShiny(p.dex) && !lineHasShiny(save, p.dex));
         if (missing.length) mon = G.U.pick(missing);
         else shiny = false;
       }
+      const rarity = rarityOf(mon);
 
       let isNew = false, refund = 0;
       const isNewMon = !save.owned[mon.dex];
@@ -184,7 +200,8 @@ G.Gacha = (() => {
   }
 
   return { debugForceShiny(n = 1) { forceShiny = n; },
-           costOf, RATES, PITY_5, SHINY_RATE, REFUND, RARITY_NAME, RARITY_COLOR, BANNERS,
+           costOf, SHINY_RATE, SHINY_HALLOWEEN_MULT, REFUND, RARITY_NAME, RARITY_COLOR, BANNERS,
            IV_BALL_WEIGHTS, IV_BALL_NAME,
-           inBanner, bannerList, pool, featured, rollBallTier, pull };
+           bannerKey, bannerOf, inBanner, bannerList, pool, featured, shinyRate, shinyPctLabel, speciesOddsLabel,
+           rollBallTier, pull };
 })();

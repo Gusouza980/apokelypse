@@ -578,10 +578,17 @@ G.VFX = (() => {
     return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
   }
 
+  /** Nombre de tipo, o un array de 5 hex (skin). */
+  function colorsOf(pal) {
+    if (Array.isArray(pal) && pal.length >= 5) return pal;
+    return PAL[pal] || PAL.normal;
+  }
+
   function sprite(shape, pal, frame = 0) {
     const S = SHAPES[shape] || SHAPES.ball;
     const f = (frame | 0) % (S.frames || 1);
-    const k = shape + '|' + pal + '|' + f;
+    const key = Array.isArray(pal) ? pal.join('/') : pal;
+    const k = shape + '|' + key + '|' + f;
     let cv = cache.get(k);
     if (cv) return cv;
     const P = grid(S.w, S.h);
@@ -589,7 +596,7 @@ G.VFX = (() => {
     cv = document.createElement('canvas');
     cv.width = S.w; cv.height = S.h;
     const c = cv.getContext('2d');
-    const colors = PAL[pal] || PAL.normal;
+    const colors = colorsOf(pal);
     for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) {
       const ch = P.g[y][x];
       if (!ch) continue;
@@ -625,7 +632,7 @@ G.VFX = (() => {
   /** Onda elemental em 360°. t em [0,1] é um ciclo: a frente sai do centro
    *  até maxR (px de tela) e o miolo fica marcado — o caminho que deu dano. */
   function drawPulse(ctx, pal, x, y, t, maxR, opt) {
-    const colors = PAL[pal] || PAL.normal;
+    const colors = colorsOf(pal);
     const px = PX;
     const baseA = ctx.globalAlpha;
     const mulA = v => baseA * v;
@@ -915,5 +922,253 @@ G.VFX = (() => {
       }));
   }
 
-  return { PAL, SHAPES, draw, sprite, drawPulse, forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };
+  function cellPut(cells, x, y, rank) {
+    const gx = Math.round(x / PX), gy = Math.round(y / PX);
+    const k = gx + ',' + gy;
+    if ((cells.get(k) || 0) < rank) cells.set(k, rank);
+  }
+  function cellOutline(cells) {
+    const add = [];
+    for (const k of cells.keys()) {
+      const i = k.indexOf(',');
+      const x = +k.slice(0, i), y = +k.slice(i + 1);
+      if (!cells.has((x + 1) + ',' + y)) add.push((x + 1) + ',' + y);
+      if (!cells.has((x - 1) + ',' + y)) add.push((x - 1) + ',' + y);
+      if (!cells.has(x + ',' + (y + 1))) add.push(x + ',' + (y + 1));
+      if (!cells.has(x + ',' + (y - 1))) add.push(x + ',' + (y - 1));
+    }
+    for (const n of add) if (!cells.has(n)) cells.set(n, 1);
+  }
+  function paintCells(ctx, cells, alpha) {
+    const cols = PAL.electric;
+    const rankCol = [null, cols[0], cols[1], cols[2], cols[3], cols[4]];
+    ctx.save();
+    if (alpha != null && alpha < 1) ctx.globalAlpha *= alpha;
+    for (const [k, rank] of cells) {
+      const i = k.indexOf(',');
+      ctx.fillStyle = rankCol[rank];
+      ctx.fillRect(+k.slice(0, i) * PX, +k.slice(i + 1) * PX, PX, PX);
+    }
+    ctx.restore();
+  }
+  function strokeWorld(cells, pts, thick) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const A = pts[i], B = pts[i + 1];
+      const dx = B[0] - A[0], dy = B[1] - A[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const n = Math.max(1, Math.round(len / PX));
+      for (let s = 0; s <= n; s++) {
+        const t = s / n;
+        const x = A[0] + dx * t, y = A[1] + dy * t;
+        if (thick) {
+          cellPut(cells, x + nx * PX, y + ny * PX, 3);
+          cellPut(cells, x - nx * PX, y - ny * PX, 3);
+        }
+        cellPut(cells, x, y, s % 3 === 0 ? 5 : 4);
+      }
+    }
+  }
+  function jagWorld(x0, y0, x1, y1, seed, amp) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const ang = Math.atan2(dy, dx);
+    const px = -Math.sin(ang), py = Math.cos(ang);
+    const pts = [[x0, y0]];
+    let sign = G.U.hash(0, seed, 1) < 0.5 ? -1 : 1;
+    const n = Math.hypot(dx, dy) > 70 ? 5 : 4;
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      const off = sign * amp * (0.45 + G.U.hash(i, seed, 2)) * Math.sin(Math.PI * t);
+      pts.push([x0 + dx * t + px * off, y0 + dy * t + py * off]);
+      sign = -sign;
+    }
+    pts.push([x1, y1]);
+    return pts;
+  }
+
+  /** Raio angular entre dois pontos. spread < 1 aperta os galhos (Onda Trueno). */
+  function drawArcBolt(ctx, x0, y0, x1, y1, seed, frame, spread, alpha) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    if (len < PX * 2) return;
+    const amp = Math.min(14, 4 + len * 0.06) * (spread == null ? 1 : spread);
+    const uy = dy / len;
+    const cells = new Map();
+    const main = jagWorld(x0, y0, x1, y1, seed, amp);
+    const pxn = -uy, pyn = dx / len;
+    for (let i = 1; i < main.length - 1; i++) {
+      const j = (G.U.hash(i, frame, seed) - 0.5) * PX * 2;
+      main[i][0] += pxn * j;
+      main[i][1] += pyn * j;
+    }
+    const core = (pts, body) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const A = pts[i], B = pts[i + 1];
+        const sx = B[0] - A[0], sy = B[1] - A[1];
+        const sl = Math.hypot(sx, sy) || 1;
+        const nx = -sy / sl, ny = sx / sl;
+        const steps = Math.max(1, Math.round(sl / PX));
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const x = A[0] + sx * t, y = A[1] + sy * t;
+          cellPut(cells, x, y, s % 2 === 0 ? 5 : 4);
+          if (body && i < pts.length - 2) cellPut(cells, x + nx * PX, y + ny * PX, 3);
+        }
+      }
+    };
+    core(main, len > 48);
+    if (len >= 48) {
+      const fork = main[Math.min(2, main.length - 2)];
+      const ang = Math.atan2(dy, dx);
+      const side = G.U.hash(3, seed, 4) < 0.5 ? 1 : -1;
+      const fl = Math.min(16, len * 0.2);
+      core(jagWorld(
+        fork[0], fork[1],
+        fork[0] + Math.cos(ang + side * 0.9) * fl,
+        fork[1] + Math.sin(ang + side * 0.9) * fl,
+        seed + 9, amp * 0.4
+      ), false);
+    }
+    if (len >= 40) cellOutline(cells);
+    paintCells(ctx, cells, alpha);
+  }
+
+  /** Impactrueno: cabeça elétrica e cauda de raio para trás. */
+  function drawThunderShock(ctx, x, y, ang, time, alpha) {
+    const frame = Math.floor(time * 18);
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    const px = -uy, py = ux;
+    const cells = new Map();
+    const tail = 28;
+    const pts = jagWorld(x - ux * tail, y - uy * tail, x - ux * 6, y - uy * 6, frame, 5);
+    strokeWorld(cells, pts, false);
+    const fork = pts[2] || pts[1];
+    strokeWorld(cells, jagWorld(
+      fork[0], fork[1],
+      fork[0] + px * 10 - ux * 6, fork[1] + py * 10 - uy * 6,
+      frame + 4, 3
+    ), false);
+    const RC = 4;
+    for (let dy = -RC - 2; dy <= RC + 2; dy++) {
+      for (let dx = -RC - 2; dx <= RC + 2; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d > RC + 0.4) continue;
+        const lit = Math.hypot(dx + 1.2, dy + 1.2);
+        let rank = 3;
+        if (d > RC - 0.3) rank = 1;
+        else if (lit < 1.4) rank = 5;
+        else if (lit < RC * 0.6) rank = 4;
+        cellPut(cells, x + dx * PX, y + dy * PX, rank);
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = G.U.hash(i, frame, 7) * 6.2832;
+      const sp = 1 + (G.U.hash(i, frame, 8) * 2 | 0);
+      for (let s = 0; s <= sp; s++) {
+        cellPut(cells, x + Math.cos(a) * (RC + s) * PX, y + Math.sin(a) * (RC + s) * PX, s === sp ? 4 : 5);
+      }
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, alpha);
+  }
+
+  /** Bola Voltio: esfera de raio com núcleo branco e filamentos. */
+  function drawElectroBall(ctx, x, y, time, vx, vy, alpha) {
+    const frame = Math.floor(time * 12);
+    const RC = 6;
+    const cells = new Map();
+    const ox = Math.round(x / PX), oy = Math.round(y / PX);
+    for (let i = 4; i >= 1; i--) {
+      cellPut(cells, x - vx * i * 0.012, y - vy * i * 0.012, i < 3 ? 4 : 3);
+    }
+    for (let dy = -RC - 3; dy <= RC + 3; dy++) {
+      for (let dx = -RC - 3; dx <= RC + 3; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d > RC + 0.4) continue;
+        const lit = Math.hypot(dx + 1.8, dy + 1.8);
+        let rank = 3;
+        if (d > RC - 0.3) rank = 1;
+        else if (d > RC - 1.2) rank = 2;
+        else if (lit < 2) rank = 5;
+        else if (lit < RC * 0.5) rank = 4;
+        if (rank >= 4 && G.U.hash(dx + 9, dy + 9, frame) < 0.18) rank = 5;
+        cellPut(cells, (ox + dx) * PX, (oy + dy) * PX, rank);
+      }
+    }
+    for (let a = 0; a < 3; a++) {
+      const seed = (frame >> 1) + a * 23;
+      const a0 = G.U.hash(a, seed, 4) * 6.2832;
+      const a1 = a0 + 1.4 + G.U.hash(a, seed, 5) * 2.2;
+      strokeWorld(cells, [
+        [x + Math.cos(a0) * (RC - 2) * PX, y + Math.sin(a0) * (RC - 2) * PX],
+        [x + (G.U.hash(1, seed, 2) - 0.5) * RC * PX, y + (G.U.hash(2, seed, 3) - 0.5) * RC * PX],
+        [x + Math.cos(a1) * (RC - 2) * PX, y + Math.sin(a1) * (RC - 2) * PX]
+      ], false);
+    }
+    for (let i = 0; i < 5; i++) {
+      const ang = G.U.hash(i, frame, 9) * 6.2832;
+      const sp = 2 + (G.U.hash(i, frame, 10) * 2 | 0);
+      for (let s = 0; s <= sp; s++) {
+        cellPut(cells, x + Math.cos(ang) * (RC + s) * PX, y + Math.sin(ang) * (RC + s) * PX, s === sp ? 4 : 5);
+      }
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, alpha);
+  }
+
+  /** Chispazo: pulso de raios em 360°. t em [0,1]. Devolve o raio atual. */
+  function drawLightningPulse(ctx, x, y, t, maxR, alpha) {
+    t = G.U.clamp(t, 0, 1);
+    const GROW = 0.68, FADE = 0.84;
+    let grow, fade;
+    if (t < GROW) {
+      grow = 1 - Math.pow(1 - t / GROW, 2.35);
+      fade = 1;
+    } else if (t < FADE) {
+      grow = 1;
+      fade = 1;
+    } else {
+      grow = 1;
+      fade = 1 - (t - FADE) / (1 - FADE);
+    }
+    if (fade <= 0.02 || !(maxR > 0)) return 0;
+    const R = Math.max(PX * 4, grow * maxR);
+    const frame = (t * 16) | 0;
+    const amp = Math.min(8, Math.max(3, R * 0.07));
+    const cells = new Map();
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + 0.2;
+      const x0 = x + Math.cos(ang) * 8, y0 = y + Math.sin(ang) * 8;
+      const x1 = x + Math.cos(ang) * R, y1 = y + Math.sin(ang) * R;
+      strokeWorld(cells, jagWorld(x0, y0, x1, y1, (frame >> 1) + i * 11, amp), false);
+      if (i % 2 === 0 && R > 36) {
+        const mx = x0 + (x1 - x0) * 0.58, my = y0 + (y1 - y0) * 0.58;
+        const side = i % 4 === 0 ? 0.9 : -0.9;
+        strokeWorld(cells, jagWorld(
+          mx, my,
+          mx + Math.cos(ang + side) * R * 0.18,
+          my + Math.sin(ang + side) * R * 0.18,
+          frame + i * 5, amp * 0.5
+        ), false);
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const a0 = (i / 8) * Math.PI * 2;
+      const pts = [];
+      for (let s = 0; s <= 4; s++) {
+        const tt = s / 4;
+        const ang = a0 + tt * 0.5;
+        const wob = (G.U.hash(s, (frame >> 1) + i, 6) - 0.5) * Math.min(10, R * 0.12) * Math.sin(Math.PI * tt);
+        pts.push([x + Math.cos(ang) * (R + wob), y + Math.sin(ang) * (R + wob)]);
+      }
+      strokeWorld(cells, pts, false);
+    }
+    cellOutline(cells);
+    const a = alpha == null ? 1 : alpha;
+    paintCells(ctx, cells, a * (fade > 0.66 ? 1 : fade > 0.33 ? 0.66 : 0.33));
+    return R;
+  }
+
+  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawThunderShock, drawElectroBall, drawLightningPulse,
+           forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };
 })();

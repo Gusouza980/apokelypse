@@ -129,7 +129,8 @@ G.Game = (() => {
     time = 0; pendingLevels = 0;
     runReal = performance.now(); tampered = !!(G.Tiers.sprint && G.Tiers.sprint());
 
-    pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex));
+    pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex),
+      (G.Skins && G.Skins.selected(mon.dex)) || '');
     bondAcc = 0;
     pl.form = '';
     pl._megaMul = 1;
@@ -174,8 +175,10 @@ G.Game = (() => {
       G.Social.setPlaying(true, { dex: pl.dex });
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y; G.Camera.shake = 0;
-    // Hojas de sprites locales: el compañero y los primeros enemigos.
-    G.Sprites.preload(G.Evo ? G.Evo.family(mon.dex) : [mon.dex], 8000, pl.shiny);
+    // Hojas de sprites locales: el compañero (con su skin) y los primeros enemigos.
+    for (const d of (G.Evo ? G.Evo.family(mon.dex) : [mon.dex])) {
+      G.Sprites.preload([d], 8000, pl.shiny, null, (G.Skins && G.Skins.selected(d)) || undefined);
+    }
     G.Audio.music(G.BIOME_MUSIC[0]);
     // Para el ranking: el servidor apunta cuándo empieza la partida (anti-trampas).
     if ((!coop || G.Coop.isHost) && !(coop && coop.pvp)) G.Ranking.runStarted(coop ? 'g' : 's');
@@ -419,6 +422,8 @@ G.Game = (() => {
     const record = ranked > save.stats.bestTime;
 
     save.coins += coins;
+    const bankedPumpkins = pl.pumpkins | 0;
+    if (bankedPumpkins > 0) save.pumpkins = (save.pumpkins | 0) + bankedPumpkins;
     if (time > 60) pl.t1++;
     bankTickets(false);
     save.stats.runs++;
@@ -456,7 +461,7 @@ G.Game = (() => {
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
 
     G.RunUI.showOver({
-      dead, won, winInfo, time: ranked, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, record, t1: pl.t1, t10: pl.t10, judge, finale,
+      dead, won, winInfo, time: ranked, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, pumpkins: bankedPumpkins, record, t1: pl.t1, t10: pl.t10, judge, finale,
       pvp: pvpOver, diff: G.Tiers.name(),
       moves: pl.moves, caught,
       allyCaptures: G.RunAllies ? G.RunAllies.caughtSummary() : [],
@@ -704,7 +709,7 @@ G.Game = (() => {
     }
     if (state === 'ui') {
       // Esc en una subpantalla del menú vuelve al menú.
-      if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-shop', 'scr-bag', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals', 'scr-diff'].some(G.UI.isOpen)
+      if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-shop', 'scr-mimikyu', 'scr-bag', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals', 'scr-diff'].some(G.UI.isOpen)
           && document.getElementById('pull-fx').classList.contains('hidden')) G.MenuUI.open();
       return;
     }
@@ -1337,7 +1342,7 @@ G.Flow = {
     G.SocialUI.init(); G.RankingUI.init(); G.ModUI.init(); G.GoalsUI.init(); G.ProfileUI.init(); G.SettingsUI.init(); G.SupportUI.init(); G.NewsUI.init(); G.WikiUI.init(); G.Updater.init();
     // Tu nombre arriba a la derecha abre tu perfil.
     document.getElementById('user-pill').onclick = () => G.GoalsUI.open('profile');
-    G.Audio.music('village');     // suena tras el primer clic (lo exige el navegador)
+    G.Audio.music(this.shellMusic());     // suena tras el primer clic (lo exige el navegador)
     G.Game.init();
     // La base de datos (nube o local) recupera la sesión anterior.
     G.DB.ready().then(restored => {
@@ -1367,15 +1372,19 @@ G.Flow = {
     el.addEventListener('click', go);
     addEventListener('keydown', go, true);
   },
-  toLogin() { G.Audio.music('village'); G.LoginUI.open(); },
+  /** village, o haunt mientras el evento de Halloween está activo. */
+  shellMusic() {
+    return (G.Season && G.Season.menuTrack) ? G.Season.menuTrack() : 'village';
+  },
+  toLogin() { G.Audio.music(this.shellMusic()); G.LoginUI.open(); },
   afterLogin() {
-    G.Audio.music('village');
+    G.Audio.music(this.shellMusic());
     if (!G.DB.save.partner) G.TestUI.start();
     else this.goMenu();
   },
   goMenu() {
     if (G.Game.state !== 'ui') G.Game.toUI();
-    G.Audio.music('village');
+    G.Audio.music(this.shellMusic());
     G.MenuUI.open();
     G.LoginUI.offerRecovery();
   },
@@ -1383,7 +1392,7 @@ G.Flow = {
   afterRun() {
     if (G.Social.room) {
       if (G.Game.state !== 'ui') G.Game.toUI();
-      G.Audio.music('village');
+      G.Audio.music(this.shellMusic());
       if (G.Social.room.isHost) G.Social.setOpen(true);
       G.LobbyUI.open();
     } else this.goMenu();

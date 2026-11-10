@@ -65,7 +65,7 @@ G.Updater = (() => {
   function safe() {
     if (!G.Game || G.Game.state !== 'ui') return false;                   // en partida o en el resumen
     if (G.Watch && (G.Watch.viewing || G.Watch.hosting)) return false;     // viendo o te están viendo
-    if (['scr-gacha', 'scr-upgrades', 'scr-settings', 'scr-wiki', 'scr-mastery', 'scr-research', 'scr-shop', 'scr-goals', 'scr-friends', 'scr-rank', 'scr-news'].some(id => document.getElementById(id) && G.UI.isOpen(id))) return false;
+    if (['scr-gacha', 'scr-upgrades', 'scr-settings', 'scr-wiki', 'scr-mastery', 'scr-research', 'scr-shop', 'scr-mimikyu', 'scr-goals', 'scr-friends', 'scr-rank', 'scr-news'].some(id => document.getElementById(id) && G.UI.isOpen(id))) return false;
     const fx = document.getElementById('pull-fx');
     if (fx && !fx.classList.contains('hidden')) return false;             // tirada del gacha en marcha
     const a = document.activeElement;

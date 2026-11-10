@@ -1,6 +1,6 @@
 /* ============ run-chrome.js — HUD R2 (topbar DOM sobre el canvas) ============ */
 G.RunChrome = (() => {
-  let root, xpFill, nameEl, lvlEl, hpFill, hpTxt, clockEl, metaEl, wxEl, hyperEl, bossWrap, bossFill, bossName;
+  let root, xpFill, nameEl, lvlEl, hpFill, hpTxt, clockEl, metaEl, wxEl, hyperEl, bossWrap, bossFill, bossName, pumpEl, pumpN;
 
   function $(id) { return document.getElementById(id); }
 
@@ -20,6 +20,8 @@ G.RunChrome = (() => {
     bossWrap = $('run-boss');
     bossFill = $('run-boss-fill');
     bossName = $('run-boss-name');
+    pumpEl = $('run-chrome-pump');
+    pumpN = $('run-chrome-pump-n');
   }
 
   function clockText(st) {
@@ -91,6 +93,8 @@ G.RunChrome = (() => {
 
     if (clockEl) clockEl.textContent = clockText(st);
     if (metaEl) metaEl.textContent = metaLine(pl);
+    if (pumpN) pumpN.textContent = String(G.Season && G.Season.pumpkins ? G.Season.pumpkins(pl) : (pl.pumpkins | 0));
+    if (pumpEl && G.T) pumpEl.title = G.T('Calabazas de esta partida');
 
     if (hyperEl) {
       const hyper = G.Tiers && G.Tiers.hyper && G.Tiers.hyper();
@@ -139,8 +143,9 @@ G.RunChrome = (() => {
           const name = bar.querySelector('.run-boss-name');
           if (fill) {
             fill.style.width = (G.U.clamp(ent.hp / ent.maxHp, 0, 1) * 100).toFixed(1) + '%';
+            const bossGrad = G.Season && G.Season.paint && G.Season.paint('bossGrad', '');
             fill.style.background = ent.tao === 'reshiram' ? '#ffb199' : ent.tao === 'zekrom' ? '#9ec4ff'
-              : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : '#ffcb3d';
+              : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : (bossGrad || '#ffcb3d');
           }
           if (name) name.textContent = (G.T ? G.T(ent.name) : ent.name).toUpperCase();
           bar.querySelectorAll('.run-boss-mark').forEach(m => m.remove());
