@@ -22,8 +22,14 @@ G.CHANGELOG = [
      'On every gacha banner, all first forms have the same odds. Star rates, the 5★ pity and the Epic guarantee on the ×10 pull are gone.']
   ] },
   { d: '2026-11-10', title: ['Halloween', 'Halloween'], new: [
-    ['Magnemite, Magneton y Magnezone tienen la skin de Halloween: el cuerpo es una calabaza linterna, el ojo es la ventana de una vela y los imanes son de hierro.',
-     'Magnemite, Magneton and Magnezone have the Halloween skin: the body is a pumpkin lantern, the eye is a candle window and the magnets are iron.'],
+    ['Magnemite, Magneton y Magnezone tienen la skin de Halloween: el cuerpo es una calabaza linterna gastada, con un pedazo de menos y cera que escurre, y los imanes son de hierro.',
+     'Magnemite, Magneton and Magnezone have the Halloween skin: the body is a worn pumpkin lantern, with a missing chunk and dripping wax, and the magnets are iron.'],
+    ['La skin de Halloween de Magnemite, Magneton y Magnezone tiene versión shiny: la calabaza pasa a verde espectral, la vela a magenta y las puntas de los imanes a ámbar y hielo.',
+     'The Halloween skin of Magnemite, Magneton and Magnezone has a shiny version: the pumpkin turns spectral green, the candle turns magenta and the magnet tips turn amber and ice.'],
+    ['Con la skin de Halloween, los ataques de tipo Eléctrico de Magnemite, Magneton y Magnezone salen de un verde neón.',
+     'With the Halloween skin, Magnemite, Magneton and Magnezone’s Electric attacks come out neon green.'],
+    ['La Tienda Mimikyu también cambia calabazas por la skin de Halloween de Magnemite (1000 calabazas).',
+     'The Mimikyu Shop also trades pumpkins for Magnemite’s Halloween skin (1000 pumpkins).'],
     ['Mewtwo tiene la skin de Halloween: el cuerpo es negro, con barriga y cola de verde neón, ojos verdes, colmillos y garras.',
      'Mewtwo has the Halloween skin: a black body, with a neon-green belly and tail, green eyes, fangs and claws.'],
     ['La skin de Halloween de Mewtwo tiene versión shiny: el cuerpo sigue negro y el verde neón de la barriga, la cola y los ojos pasa a magenta.',
