@@ -11,12 +11,19 @@ G.CHANGELOG = [
      'During a run, a counter at the top right shows each attack’s damage and the damage from burn, poison and contact, with the share of each one.'],
     ['El radar de baúles (mejora Mapa del tesoro) es más grande, alcanza más lejos y muestra el terreno, los enemigos como puntos rojos y los baúles con un icono.',
      'The chest radar (Treasure Map upgrade) is larger, reaches farther and shows the terrain, enemies as red dots and chests as an icon.']
+  ], chg: [
+    ['La marea llena unos 8 de cada 10 huecos del elenco (ahora hay 10 especies por tramo). Curar, escudar, invocar y el corredor son papeles, no especies fijas, y a veces otro salvaje nace con uno de esos papeles.',
+     'The tide fills about 8 of every 10 cast slots (there are now 10 species per tier). Healing, shields, summoning and the runner are roles, not fixed species, and sometimes another wild Pokémon is born with one of those roles.'],
+    ['Las mareas ya sólo son elementales, en todas las dificultades y en Endless: un enjambre de un tipo, o salvajes que resisten a un tipo. Se fueron las de región, las de defensa física o especial, la veloz y las de formas básicas.',
+     'Tides are only elemental now, on every difficulty and in Endless: a swarm of one type, or wild Pokémon that resist a type. Region tides, physical or special defense tides, the swift tide and first-form tides are gone.']
   ] },
   { d: '2026-11-10', title: ['Gacha', 'Gacha'], chg: [
     ['En cada banner del gacha, todas las formas iniciales tienen la misma probabilidad. Ya no hay tasas por estrellas, ni pity de 5★, ni garantía de Épica en la tirada ×10.',
      'On every gacha banner, all first forms have the same odds. Star rates, the 5★ pity and the Epic guarantee on the ×10 pull are gone.']
   ] },
   { d: '2026-11-10', title: ['Halloween', 'Halloween'], new: [
+    ['Magnemite, Magneton y Magnezone tienen la skin de Halloween: el cuerpo es una calabaza linterna, el ojo es la ventana de una vela y los imanes son de hierro.',
+     'Magnemite, Magneton and Magnezone have the Halloween skin: the body is a pumpkin lantern, the eye is a candle window and the magnets are iron.'],
     ['Mewtwo tiene la skin de Halloween: el cuerpo es negro, con barriga y cola de verde neón, ojos verdes, colmillos y garras.',
      'Mewtwo has the Halloween skin: a black body, with a neon-green belly and tail, green eyes, fangs and claws.'],
     ['La skin de Halloween de Mewtwo tiene versión shiny: el cuerpo sigue negro y el verde neón de la barriga, la cola y los ojos pasa a magenta.',

@@ -2454,6 +2454,20 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'A cada 4–5 minutos (nunca com um chefe vivo nem na fenda) passa um: horda de um tipo, hora dourada, um Pokémon perdido, o ímã seco, pressão (mais experiência e mais dano recebido), clima fixo ou um enxame. O perdido te cura, dá moedas e um ticket; 1 em cada 5 entra na coleção.',
   'Al empezar la partida y cada vez que cambia el mapa (cada 4 minutos) eliges entre dos mareas: región, defensas, resistencias a un tipo u otras. El elenco se arma cuando confirmas. El juego se pausa hasta que eliges. No es lo mismo que la horda de un tipo a mitad de partida.':
     'Ao começar a partida e cada vez que o mapa muda (a cada 4 minutos) você escolhe entre duas marés: região, defesas, resistências a um tipo ou outras. O elenco é montado quando você confirma. O jogo pausa até você escolher. Não é a mesma coisa que a horda de um tipo no meio da partida.',
+  'Al empezar la partida y cada vez que cambia el mapa (cada 4 minutos) eliges entre dos mareas elementales: un enjambre de un tipo, o salvajes que resisten a un tipo. El elenco se arma cuando confirmas. El juego se pausa hasta que eliges. No es lo mismo que la horda de un tipo a mitad de partida.':
+    'Ao começar a partida e cada vez que o mapa muda (a cada 4 minutos) você escolhe entre duas marés elementais: um enxame de um tipo, ou selvagens que resistem a um tipo. O elenco é montado quando você confirma. O jogo pausa até você escolher. Não é a mesma coisa que a horda de um tipo no meio da partida.',
+  'No salen mareas de región, de defensa física o especial, de velocidad ni de formas básicas. La región de la run ya decide de qué generación son los salvajes.':
+    'Não saem marés de região, de defesa física ou especial, de velocidade nem de formas básicas. A região da run já decide de qual geração são os selvagens.',
+  'Johto se desbloquea al ganar Kanto: mismos 15 minutos y el jefe es Lugia.':
+    'Johto se desbloqueia ao vencer Kanto: mesmos 15 minutos e o chefe é Lugia.',
+  'Hoenn se desbloquea al ganar Johto: mismos 15 minutos y el jefe es Rayquaza.':
+    'Hoenn se desbloqueia ao vencer Johto: mesmos 15 minutos e o chefe é Rayquaza.',
+  'Las mareas ya sólo son elementales, en todas las dificultades y en Endless: un enjambre de un tipo, o salvajes que resisten a un tipo. Se fueron las de región, las de defensa física o especial, la veloz y las de formas básicas.':
+    'As marés agora são só elementais, em todas as dificuldades e no Endless: um enxame de um tipo, ou selvagens que resistem a um tipo. Saíram as de região, as de defesa física ou especial, a veloz e as de formas básicas.',
+  'Al confirmar, unos 8 de cada 10 del elenco encajan en la marea. Curar, poner escudos, invocar y el corredor ya no son especies fijas: son papeles de cualquier salvaje de ese elenco. De vez en cuando otro salvaje nace con uno de esos papeles.':
+    'Ao confirmar, cerca de 8 em cada 10 do elenco encaixam na maré. Curar, dar escudos, invocar e o corredor deixam de ser espécies fixas: são papéis de qualquer selvagem desse elenco. De vez em quando outro selvagem nasce com um desses papéis.',
+  'La marea llena unos 8 de cada 10 huecos del elenco (ahora hay 10 especies por tramo). Curar, escudar, invocar y el corredor son papeles, no especies fijas, y a veces otro salvaje nace con uno de esos papeles.':
+    'A maré preenche cerca de 8 em cada 10 vagas do elenco (agora são 10 espécies por tramo). Curar, escudar, invocar e o corredor são papéis, não espécies fixas, e às vezes outro selvagem nasce com um desses papéis.',
   'Salvajes': 'Selvagens',
   'Los salvajes ya no se amontonan tanto: van a por ti desde ángulos distintos y se apartan unos de otros.':
     'Os selvagens já não se amontoam tanto: vêm para cima de você em ângulos diferentes e se afastam uns dos outros.',

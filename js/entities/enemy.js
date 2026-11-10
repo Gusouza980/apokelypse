@@ -145,6 +145,29 @@
     }
 
     /**
+     * Papel extra de un individuo (no del elenco). No toca `this.def`:
+     * el siguiente spawn de la misma especie conserva su behavior.
+     */
+    applyWildRole(role) {
+      if (role !== 'healer' && role !== 'shielder' && role !== 'summoner' && role !== 'runner' && role !== 'bomber') return;
+      if (this.boss || this.behavior === 'thief') return;
+      this.behavior = role;
+      if (role === 'runner') {
+        this.spd *= 1.6;
+        this.maxHp = this.hp = Math.round(this.maxHp * 0.7);
+      }
+      if (role === 'healer' || role === 'summoner') {
+        this._shotCd = role === 'healer' ? 3.5 : 7;
+        this._range = 230;
+        if (!this.shotCd) this.shotCd = G.U.rand(0.3, this._shotCd);
+      }
+      if (role === 'summoner' && G.Enemies && G.Enemies.minionDex) this._minion = G.Enemies.minionDex(this.dex);
+    }
+
+    reach() { return this._range || (this.def && this.def.range) || 200; }
+    shotEvery() { return this._shotCd || (this.def && this.def.shotCd) || 2; }
+
+    /**
      * Campeón del mapa: 1 modificador visible. `visualOnly` = copia de red
      * (el anfitrión ya mandó la vida; aquí sólo el anillo y el id).
      */
@@ -471,7 +494,7 @@
       // Camino alrededor de los obstáculos (los que no vuelan).
       if (!this.flying && this.phase !== 'dash' && this.sideT <= 0) {
         const pd = G.Path.dirFor(this, pl);
-        if (pd && !(this.keepsDistance() && dist < (this.def.range || 200) * 0.82)) { dx = pd[0]; dy = pd[1]; }
+        if (pd && !(this.keepsDistance() && dist < this.reach() * 0.82)) { dx = pd[0]; dy = pd[1]; }
       }
 
       [dx, dy] = this.steerCrowd(pl, dx, dy, dist);
@@ -506,7 +529,7 @@
           if (this.pt <= 0) { this.phase = 'walk'; this.pt = 1.1; }
         }
       } else if (this.keepsDistance()) {
-        const range = this.def.range || 200;
+        const range = this.reach();
         const keep = range * 0.82;
         // Recta hacia ti (no el camino) para alejarse.
         const [ddx, ddy] = G.U.norm(pl.x - this.x, pl.y - this.y);
@@ -514,7 +537,7 @@
         else if (dist < keep) { vx *= 0.1; vy *= 0.1; animBase = 'Idle'; }
         this.shotCd -= dt;
         if (this.shotCd <= 0 && dist < range) {
-          this.shotCd = this.def.shotCd || 2;
+          this.shotCd = this.shotEvery();
           this.special(pl, ddx, ddy);
         }
       }
@@ -706,7 +729,7 @@
       const slotA = (this.id * 2.399963229728653) % (Math.PI * 2);
       let ring = 40;
       if (this.behavior === 'shielder') ring = 95;
-      else if (this.keepsDistance()) ring = (this.def.range || 200) * 0.82;
+      else if (this.keepsDistance()) ring = this.reach() * 0.82;
       const [sx, sy] = G.U.norm(pl.x + Math.cos(slotA) * ring - this.x, pl.y + Math.sin(slotA) * ring - this.y);
       const w = G.U.clamp((220 - dist) / 140, 0, 0.65);
       dx += (sx - dx) * w;
@@ -808,7 +831,7 @@
       this.minions = this.minions.filter(m => !m.dead && G.EnemyMgr.get(m.id));
       // Con el tope general de enemigos (menos Pokémon en pantalla), con un pequeño margen.
       if (this.minions.length >= 4 || G.EnemyMgr.count > G.Spawner.CAP + 15) return;
-      const dex = this.def.minion || this.dex;
+      const dex = this._minion || this.def.minion || this.dex;
       const mon = G.DEX_BY[dex];
       const def = { dex, name: mon ? mon.name : '', hp: Math.round(this.def.hp * 0.35), spd: Math.round(this.def.spd * 1.1),
                     dmg: Math.round(this.def.dmg * 0.6), xp: Math.max(1, Math.round(this.def.xp * 0.25)), behavior: 'chase' };

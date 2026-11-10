@@ -1,17 +1,19 @@
 /* ============ spawn-theme.js — mareas que sesgan el elenco salvaje ============
  *
  * Al empezar la run y en cada cambio de bioma (4 min) se sortea un TEMA
- * (región, defensas, resistencias a un tipo…). El elenco de G.Enemies se
- * vuelve a montar DESPUÉS, con peso 6/1 a favor de quien encaja.
+ * elemental: enjambre de un tipo, o salvajes que resisten a un tipo.
+ * El elenco de G.Enemies se vuelve a montar DESPUÉS (cuota 80/20).
+ *
+ * No hay mareas de región, de defensa física/especial, de velocidad ni de
+ * formas básicas: la región de la run ya fija la generación.
  *
  * No confundir con G.Events (horda / hora dorada / perdido, opcode 'ev').
  * Aquí el opcode de red es 'td'.
  *
- * ?dev: G.SpawnTheme.debugForce('region:1') para el próximo sorteo.
+ * ?dev: G.SpawnTheme.debugForce('extra:type:fire') para el próximo sorteo.
  */
 G.SpawnTheme = (() => {
-  const GEN_NAMES = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Teselia', 'Kalos', 'Alola', 'Galar', 'Paldea'];
-  const FAMILIES = ['region', 'defense', 'resist', 'extra'];
+  const FAMILIES = ['resist', 'type'];
   const GUARD = 0.6;
   const Tf = (s, ...vals) => G.I18n && G.I18n.f ? G.I18n.f(s, ...vals) : s.replace(/\{x\}/g, () => vals.shift());
 
@@ -25,13 +27,8 @@ G.SpawnTheme = (() => {
   function build() {
     if (catalog) return;
     const list = [];
-    GEN_NAMES.forEach((name, i) => list.push({ id: 'region:' + (i + 1), family: 'region', gen: i + 1, name }));
-    list.push({ id: 'def:sd', family: 'defense', stat: 'sd' });
-    list.push({ id: 'def:df', family: 'defense', stat: 'df' });
     types().forEach(ty => list.push({ id: 'resist:' + ty, family: 'resist', type: ty }));
-    list.push({ id: 'extra:spd', family: 'extra', kind: 'spd', stat: 'spd' });
-    types().forEach(ty => list.push({ id: 'extra:type:' + ty, family: 'extra', kind: 'type', type: ty }));
-    list.push({ id: 'extra:root', family: 'extra', kind: 'root' });
+    types().forEach(ty => list.push({ id: 'extra:type:' + ty, family: 'type', kind: 'type', type: ty }));
     catalog = list;
     byIdMap = Object.fromEntries(list.map(th => [th.id, th]));
   }
@@ -51,24 +48,6 @@ G.SpawnTheme = (() => {
     return G.Enemies.candidates(G.Enemies.TIERS[tierAt(t)]);
   }
 
-  function statOf(p, key) {
-    if (key === 'sd') return +p.sd || 0;
-    if (key === 'df') return +p.df || 0;
-    if (key === 'spd') return +p.spd || 0;
-    return 0;
-  }
-
-  const cutCache = new WeakMap();
-  function percentileCut(pool, key) {
-    let slot = cutCache.get(pool);
-    if (!slot) { slot = {}; cutCache.set(pool, slot); }
-    if (slot[key] != null) return slot[key];
-    const vals = pool.map(p => statOf(p, key)).sort((a, b) => a - b);
-    const cut = vals.length ? vals[Math.min(vals.length - 1, Math.floor(vals.length * 0.6))] : 0;
-    slot[key] = cut;
-    return cut;
-  }
-
   function resistMult(atk, defTypes) {
     const row = G.Types && G.Types.CHART && G.Types.CHART[atk];
     if (!row || !defTypes) return 1;
@@ -77,18 +56,13 @@ G.SpawnTheme = (() => {
     return m;
   }
 
-  /** ¿Este Pokémon encaja en el tema, respecto al pool del tramo? */
+  /** ¿Este Pokémon encaja en el tema? `pool` se conserva por la firma que usa el elenco. */
   function match(p, theme, pool) {
     if (!p || !theme) return false;
     if (!theme.family && theme.id) theme = byId(theme.id) || theme;
-    if (theme.family === 'region') return p.gen === theme.gen;
+    if (!theme) return false;
     if (theme.family === 'resist') return resistMult(theme.type, p.types) < 1;
-    if (theme.stat) {
-      const src = pool && pool.length ? pool : [p];
-      return statOf(p, theme.stat) >= percentileCut(src, theme.stat);
-    }
-    if (theme.kind === 'type') return !!(p.types && p.types.includes(theme.type));
-    if (theme.kind === 'root') return !!(G.Evo && G.Evo.isRoot(p.dex));
+    if (theme.kind === 'type' || theme.family === 'type') return !!(p.types && p.types.includes(theme.type));
     return false;
   }
 
@@ -99,14 +73,9 @@ G.SpawnTheme = (() => {
     return n >= 3;
   }
 
-  function runGen() {
-    return G.Regions && G.Regions.genOfRun ? G.Regions.genOfRun() : 0;
-  }
-
-  /** En run regional no sale “Fiesta de Kanto/Johto…”: el elenco ya es de esa gen. */
   function allowed(th, t, pool) {
     if (!th) return false;
-    if (runGen() > 0 && th.family === 'region') return false;
+    if (th.family !== 'resist' && th.family !== 'type') return false;
     return viable(th, t, pool);
   }
 
@@ -115,11 +84,10 @@ G.SpawnTheme = (() => {
     if (forceId) {
       const forced = byId(forceId);
       forceId = null;
-      if (forced) return forced;
+      if (forced && allowed(forced, t)) return forced;
     }
     const pool = poolAt(t);
-    const gen = runGen();
-    const fams = gen > 0 ? FAMILIES.filter(f => f !== 'region') : FAMILIES;
+    const fams = FAMILIES;
     const ok = new Map();
     const isOk = th => {
       if (ok.has(th.id)) return ok.get(th.id);
@@ -145,25 +113,15 @@ G.SpawnTheme = (() => {
 
   function title(theme) {
     if (!theme) return '';
-    if (theme.family === 'region') return Tf('Fiesta de {x}', theme.name);
-    if (theme.id === 'def:sd') return 'Marea antimagia';
-    if (theme.id === 'def:df') return 'Marea de hierro';
     if (theme.family === 'resist') return Tf('Ascensión frente a {x}', typeLabel(theme.type));
-    if (theme.id === 'extra:spd') return 'Marea veloz';
-    if (theme.kind === 'type') return Tf('Enjambre de tipo {x}', typeLabel(theme.type));
-    if (theme.kind === 'root') return 'Formas básicas';
+    if (theme.kind === 'type' || theme.family === 'type') return Tf('Enjambre de tipo {x}', typeLabel(theme.type));
     return theme.id;
   }
 
   function desc(theme) {
     if (!theme) return '';
-    if (theme.family === 'region') return Tf('Los salvajes de esta zona vienen sobre todo de {x}.', theme.name);
-    if (theme.id === 'def:sd') return 'Los salvajes de esta zona tienen una defensa especial notable. Los ataques especiales rinden menos.';
-    if (theme.id === 'def:df') return 'Los salvajes de esta zona tienen una defensa física notable. Los golpes físicos rinden menos.';
     if (theme.family === 'resist') return Tf('Aparecen sobre todo Pokémon que resisten o son inmunes a los ataques de tipo {x}.', typeLabel(theme.type));
-    if (theme.id === 'extra:spd') return 'Esta zona se llena de Pokémon especialmente rápidos.';
-    if (theme.kind === 'type') return Tf('Una marea de tipo {x} recorre el mapa.', typeLabel(theme.type));
-    if (theme.kind === 'root') return 'Salen sobre todo primeras formas, aún sin evolucionar.';
+    if (theme.kind === 'type' || theme.family === 'type') return Tf('Una marea de tipo {x} recorre el mapa.', typeLabel(theme.type));
     return '';
   }
 

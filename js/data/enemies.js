@@ -14,11 +14,13 @@
  *   ranged   se mantiene a distancia y dispara
  *   tank     lento, mucha vida
  *   ---- con personalidad ----
- *   healer   cura a los de alrededor (Chansey, Blissey, Audino...);
- *            no salen hasta el minuto 5 (HEAL_FROM)
- *   shielder pone escudos a sus compañeros (Shuckle, Bronzong, Mr. Mime...)
- *   summoner llama a su manada (Nidoqueen trae Nidoran, Vespiquen Combee...)
- *   bomber   se acerca y explota (Voltorb, Electrode, Koffing, Geodude...)
+ *   healer   cura a los de alrededor; papel del elenco (o extra al nacer),
+ *            no sale hasta el minuto 5 (HEAL_FROM). No es una especie fija.
+ *   shielder pone escudos a sus compañeros; papel, no especie fija.
+ *   summoner llama a su manada; papel. Si la especie está en SUMMON, trae
+ *            esa cría; si no, la forma básica o una copia de sí mismo.
+ *   bomber   se acerca y explota (Voltorb, Electrode, Koffing, Geodude...):
+ *            sigue atado a la especie.
  *   beamer   rayo que avisa en el suelo antes de disparar
  *   zoner    zonas de daño bajo tus pies que estallan al poco
  *   fan      dispara en abanico
@@ -33,12 +35,12 @@
  */
 G.Enemies = (() => {
   const TIERS = [
-    { from: 0,   bst: [180, 330], hp: 17,  spd: 56, dmg: 6,  xp: 3.5, cast: 7 },
-    { from: 70,  bst: [300, 405], hp: 32,  spd: 62, dmg: 8.5, xp: 5,  cast: 7 },
-    { from: 160, bst: [385, 465], hp: 52,  spd: 60, dmg: 11, xp: 8,  cast: 7 },
-    { from: 260, bst: [445, 515], hp: 88,  spd: 70, dmg: 14, xp: 13, cast: 7 },
-    { from: 380, bst: [495, 560], hp: 150, spd: 66, dmg: 22, xp: 24, cast: 7 },
-    { from: 500, bst: [530, 620], hp: 250, spd: 72, dmg: 28, xp: 38, cast: 7 }
+    { from: 0,   bst: [180, 330], hp: 17,  spd: 56, dmg: 6,  xp: 3.5, cast: 10 },
+    { from: 70,  bst: [300, 405], hp: 32,  spd: 62, dmg: 8.5, xp: 5,  cast: 10 },
+    { from: 160, bst: [385, 465], hp: 52,  spd: 60, dmg: 11, xp: 8,  cast: 10 },
+    { from: 260, bst: [445, 515], hp: 88,  spd: 70, dmg: 14, xp: 13, cast: 10 },
+    { from: 380, bst: [495, 560], hp: 150, spd: 66, dmg: 22, xp: 24, cast: 10 },
+    { from: 500, bst: [530, 620], hp: 250, spd: 72, dmg: 28, xp: 38, cast: 10 }
   ];
 
   // Franjas de jefe: minuto en que salen, PV base y franja de BST.
@@ -56,11 +58,9 @@ G.Enemies = (() => {
 
   const H = (d, s) => G.U.hash(d, 7, s);
 
-  // Personalidades fijas de algunos Pokémon.
-  const HEAL = new Set([35, 36, 113, 173, 183, 184, 242, 301, 440, 531, 594, 700, 764, 858]);
-  const SHIELD = new Set([95, 122, 208, 213, 227, 306, 375, 410, 411, 436, 437, 439, 476, 703]);
+  // Bomba sigue atada a la especie. Curar, escudo e invocar son papeles del elenco.
   const BOMB = new Set([74, 75, 76, 100, 101, 102, 109, 110, 337, 338, 343, 344]);
-  // Invocador -> Pokémon de su manada.
+  // Preferencia de cría cuando el papel es invocador (no decide el behavior).
   const SUMMON = { 15: 13, 18: 16, 24: 23, 28: 27, 31: 29, 34: 32, 42: 41, 51: 50, 53: 52, 57: 56, 59: 58,
                    62: 60, 68: 66, 73: 72, 78: 77, 82: 81, 85: 84, 91: 90, 117: 116, 130: 129, 168: 167, 169: 41,
                    199: 79, 230: 116, 262: 261, 334: 333, 405: 403, 416: 415, 462: 81, 466: 239, 553: 551, 637: 636 };
@@ -68,12 +68,7 @@ G.Enemies = (() => {
   function behaviorOf(p) {
     const t = p.types, h = H(p.dex, 11);
     const has = (...xs) => xs.some(x => t.includes(x));
-    if (HEAL.has(p.dex)) return 'healer';
-    if (SHIELD.has(p.dex)) return 'shielder';
     if (BOMB.has(p.dex)) return 'bomber';
-    if (SUMMON[p.dex] && G.SPRITE_META[SUMMON[p.dex]]) return 'summoner';
-    // Enjambres: algunos Bicho llaman a más de los suyos (desde el principio).
-    if (has('bug') && h >= 0.6 && h < 0.78) return 'summoner';
     if (has('electric', 'psychic', 'dragon', 'ice') && h < 0.18) return 'beamer';
     if (has('fire', 'ground', 'poison') && h < 0.18) return 'zoner';
     if (has('water', 'grass', 'bug', 'fairy') && h >= 0.18 && h < 0.32) return 'fan';
@@ -85,17 +80,29 @@ G.Enemies = (() => {
     return 'chase';
   }
 
+  /** Cría del invocador: mapa SUMMON, si no la forma básica, si no él mismo. */
+  function minionDex(dex) {
+    if (SUMMON[dex] && G.SPRITE_META[SUMMON[dex]]) return SUMMON[dex];
+    if (G.Evo && G.Evo.rootOf) {
+      const r = G.Evo.rootOf(dex);
+      if (r && r !== +dex && G.SPRITE_META[r]) return r;
+    }
+    return dex;
+  }
+
   /** Construye la definición de enemigo de un Pokémon para un tramo. */
   function defFor(p, tier, ti) {
     const hpK = G.U.clamp(baseHp(p) / 65, 0.7, 1.6);
     const spdK = G.U.clamp(0.75 + baseSpd(p) / 260, 0.75, 1.3);
-    const behavior = behaviorOf(p);
+    const behavior = p.role || behaviorOf(p);
+    let hp = Math.round(tier.hp * hpK * (behavior === 'tank' ? 1.5 : 1));
+    let spd = Math.round(tier.spd * spdK * (behavior === 'tank' ? 0.7 : 1));
     const d = {
       dex: p.dex, name: p.name, behavior,
-      hp: Math.round(tier.hp * hpK * (behavior === 'tank' ? 1.5 : 1)),
-      spd: Math.round(tier.spd * spdK * (behavior === 'tank' ? 0.7 : 1)),
+      hp, spd,
       dmg: Math.round(tier.dmg * (behavior === 'tank' ? 1.2 : 1)),
-      xp: Math.max(3, Math.round(tier.xp * (behavior === 'tank' ? 1.3 : 1)))
+      xp: Math.max(3, Math.round(tier.xp * (behavior === 'tank' ? 1.3 : 1))),
+      themed: !!p.themed
     };
     // Los que pelean de lejos: daño del disparo, recarga y distancia.
     const CD = { ranged: 2.2 - ti * 0.15, fan: 3.2 - ti * 0.15, beamer: 4.4 - ti * 0.2, zoner: 4.6 - ti * 0.2,
@@ -105,10 +112,12 @@ G.Enemies = (() => {
       d.shotCd = +CD[behavior].toFixed(2);
       d.range = (behavior === 'beamer' ? 260 : behavior === 'healer' || behavior === 'summoner' ? 230 : 190) + ti * 6;
     }
-    if (behavior === 'summoner') d.minion = SUMMON[p.dex];
+    if (behavior === 'summoner') d.minion = minionDex(p.dex);
     if (behavior === 'fan') d.fanN = ti < 2 ? 3 : 5;             // abanico más ancho más adelante
     if (behavior === 'zoner') d.zones = ti < 2 ? 1 : ti < 4 ? 2 : 3;   // más zonas más adelante
-    if (behavior === 'bomber') { d.spd = Math.round(d.spd * 1.25); d.hp = Math.round(d.hp * 0.8); }
+    if (behavior === 'bomber') { spd = Math.round(spd * 1.25); hp = Math.round(hp * 0.8); }
+    if (behavior === 'runner') { spd = Math.round(spd * 1.6); hp = Math.round(hp * 0.7); }
+    d.hp = hp; d.spd = spd;
     return d;
   }
 
@@ -129,6 +138,7 @@ G.Enemies = (() => {
 
   const PLAIN = ['chase', 'charger', 'ranged', 'tank'];
   const SUPPORT = ['healer', 'shielder', 'summoner'];
+  const THEME_RATIO = 0.8, THEME_MIN = 3;
   const HEAL_FROM = 300;
   // Abanico de proyectiles: 1 hasta el min 4, 2 hasta el 8, luego fanN.
   // En Fácil se queda en 1 toda la run.
@@ -151,37 +161,89 @@ G.Enemies = (() => {
     return G.U.pickN(pool, n);
   }
 
+  function splitMatch(pool, theme) {
+    if (!theme || !G.SpawnTheme) return { inn: [], out: pool.slice() };
+    const inn = [], out = [];
+    for (const p of pool) {
+      if (G.SpawnTheme.match(p, theme, pool)) inn.push(p);
+      else out.push(p);
+    }
+    return { inn, out };
+  }
+
+  /** Copia rasa: no se escribe `themed` ni `role` en el objeto de G.DEX. */
+  function copyMon(p, themed) {
+    return Object.assign({}, p, { themed: !!themed });
+  }
+
   /**
-   * Elenco de un tramo: siempre un "apoyo" (curandero, escudo o invocador)
-   * y, desde el segundo tramo, también uno de los que atacan con aviso.
-   * En el primero no hay más personalidades (para ir aprendiendo).
-   * `theme` sesga el resto (peso 6 si encaja, 1 si no).
+   * n especies distintas. Con tema viable (≥ THEME_MIN): round(n * 0,8) del
+   * tema y el resto de fuera. Si faltan de fuera, se completa con el tema.
+   * Menos de THEME_MIN coincidencias: sorteo uniforme.
+   */
+  function pickQuota(pool, n, theme) {
+    if (n <= 0 || !pool || !pool.length) return [];
+    const { inn, out } = splitMatch(pool, theme);
+    if (!theme || inn.length < THEME_MIN) return G.U.pickN(pool, n).map(p => copyMon(p, false));
+    const themedN = Math.min(inn.length, Math.round(n * THEME_RATIO));
+    const offN = n - themedN;
+    const pickedIn = G.U.pickN(inn, themedN);
+    const used = new Set(pickedIn.map(p => p.dex));
+    let pickedOut = G.U.pickN(out, offN);
+    if (pickedOut.length < offN) {
+      const rest = inn.filter(p => !used.has(p.dex));
+      const extra = G.U.pickN(rest, offN - pickedOut.length);
+      extra.forEach(p => used.add(p.dex));
+      pickedIn.push(...extra);
+    }
+    return pickedIn.map(p => copyMon(p, true)).concat(pickedOut.map(p => copyMon(p, false)));
+  }
+
+  /** Papeles de apoyo (distintos) y un corredor, sobre copias del elenco. */
+  function stampRoles(entries) {
+    const extra = G.Tiers ? G.Tiers.supportExtra() : 0;
+    const nSup = Math.min(SUPPORT.length, 1 + extra);
+    const kinds = SUPPORT.slice();
+    for (let i = kinds.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = kinds[i]; kinds[i] = kinds[j]; kinds[j] = tmp;
+    }
+    const used = new Set();
+    const take = () => {
+      const free = [];
+      for (let i = 0; i < entries.length; i++) if (!used.has(i)) free.push(i);
+      const themed = free.filter(i => entries[i].themed);
+      const bag = themed.length ? themed : free;
+      if (!bag.length) return -1;
+      return bag[Math.floor(Math.random() * bag.length)];
+    };
+    for (let k = 0; k < nSup; k++) {
+      const i = take();
+      if (i < 0) break;
+      used.add(i);
+      entries[i].role = kinds[k];
+    }
+    let best = -1, bestSpd = -Infinity;
+    for (let i = 0; i < entries.length; i++) {
+      if (used.has(i)) continue;
+      const b = behaviorOf(entries[i]);
+      if (b !== 'chase' && b !== 'charger' && b !== 'tank') continue;
+      const s = baseSpd(entries[i]);
+      if (s > bestSpd) { bestSpd = s; best = i; }
+    }
+    if (best >= 0) entries[best].role = 'runner';
+    return entries;
+  }
+
+  /**
+   * Elenco de un tramo: `cast` especies (10). La marea ocupa ~80 % si hay
+   * al menos 3 que encajan. El tramo 0 sólo admite chase/charger/ranged/tank
+   * como base; curar, escudo, invocar y corredor se estampan después.
    */
   function castFor(tier, theme) {
-    const all = candidates(tier);
-    const wFn = weightFn(theme, all);
-    const kind = p => behaviorOf(p);
-    // Primero el tipo de apoyo (a partes iguales) y luego el Pokémon.
-    const kinds = SUPPORT.filter(k => all.some(p => kind(p) === k));
-    const extra = G.Tiers ? G.Tiers.supportExtra() : 0;
-    const nSup = Math.min(kinds.length, 1 + extra);
-    const pick = [];
-    const usedK = new Set();
-    for (let i = 0; i < nSup; i++) {
-      const left = kinds.filter(k => !usedK.has(k));
-      if (!left.length) break;
-      const sk = left[Math.floor(Math.random() * left.length)];
-      usedK.add(sk);
-      const supPool = all.filter(p => kind(p) === sk && !pick.includes(p));
-      pick.push(...fillThemed(supPool, 1, wFn));
-    }
-    if (tier.from > 0) {
-      const spec = all.filter(p => !PLAIN.includes(kind(p)) && !SUPPORT.includes(kind(p)) && !pick.includes(p));
-      pick.push(...fillThemed(spec, 1, wFn));
-    }
-    const need = tier.cast - pick.length;
-    if (tier.from === 0) return pick.concat(fillThemed(all.filter(p => !pick.includes(p) && PLAIN.includes(kind(p))), need, wFn));
-    return pick.concat(fillThemed(all.filter(p => !pick.includes(p)), need, wFn));
+    let pool = candidates(tier);
+    if (tier.from === 0) pool = pool.filter(p => PLAIN.includes(behaviorOf(p)));
+    return stampRoles(pickQuota(pool, tier.cast, theme));
   }
 
   let cast = null;      // [{ from, list: [def] }]
@@ -209,11 +271,6 @@ G.Enemies = (() => {
       from: tier.from,
       list: castFor(tier, theme).map(p => defFor(p, tier, ti))
     }));
-    for (const tier of cast) {
-      const plain = tier.list.filter(d => d.behavior === 'chase' || d.behavior === 'charger' || d.behavior === 'tank');
-      const r = plain.sort((a, b) => b.spd - a.spd)[0];
-      if (r) { r.behavior = 'runner'; r.spd = Math.round(r.spd * 1.6); r.hp = Math.round(r.hp * 0.7); }
-    }
     const used = new Set();
     if (keep) keep.forEach((b, i) => { if (BOSS_SLOTS[i] && BOSS_SLOTS[i].at <= t0 && b) used.add(b.dex); });
     const finale = G.Tiers && G.Tiers.finaleAt ? G.Tiers.finaleAt() : 0;
@@ -296,8 +353,26 @@ G.Enemies = (() => {
     return out;
   }
 
+  /**
+   * Vista del elenco que saldría con ese tema, sin sustituir el de la run.
+   * En ?dev: G.Enemies.debugQuota('extra:type:ghost') tras G.Tiers.begin.
+   */
+  function debugQuota(themeId) {
+    const theme = themeId && G.SpawnTheme ? G.SpawnTheme.byId(themeId) : null;
+    return TIERS.map((tier, ti) => {
+      const list = castFor(tier, theme).map(p => defFor(p, tier, ti));
+      return {
+        from: tier.from,
+        names: list.map(d => d.name),
+        behaviors: list.map(d => d.behavior),
+        themedNames: list.filter(d => d.themed).map(d => d.name)
+      };
+    });
+  }
+
   return {
     TIERS, BOSS_SLOTS, rollRun, scale, bossScale, bagAt, upcomingDex, candidates, hordeTypes, hordeDefs, fanCap, tierAt,
+    minionDex, debugQuota,
     get BOSSES() { if (!bosses) rollRun(); return bosses; },
     get cast() { if (!cast) rollRun(); return cast; }
   };

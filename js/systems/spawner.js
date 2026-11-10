@@ -40,9 +40,13 @@ G.Spawner = (() => {
   }
   const SHINY_RATE = 1 / 4096;
   const CHAMP_FROM = 120, CHAMP_P = 0.035, CHAMP_MAX = 3;
+  const ROLE_FROM = 120, ROLE_P = 0.03;
+  const ROLE_CAP = { healer: 2, shielder: 2, summoner: 2, runner: 4, bomber: 3 };
+  const ROLE_PLAIN = { chase: 1, charger: 1, ranged: 1, tank: 1 };
   let acc = 0, bossIdx = 0, surgeT = 50, announce = null, announceT = 0, preloadT = 0;
   let forceShiny = 0;           // para pruebas: los N próximos salen shiny
   let forceChamp = null;        // ?dev: el próximo spawn sale campeón con este id
+  let forceRole = null;         // ?dev: el próximo plain sale con este papel
   let fireT = 14;               // Volcán: zona de fuego en el suelo
 
   function reset() {
@@ -145,12 +149,41 @@ G.Spawner = (() => {
         (want || (t >= CHAMP_FROM && champCount() < CHAMP_MAX && Math.random() < CHAMP_P))) {
       e.makeChamp(want || pickChamp());
     }
+    tryWildRole(e, t);
     G.EnemyMgr.add(e);
     if (shiny) {
       say('¡Un ' + e.name + ' shiny anda cerca!', 3.4);
       G.Audio.sfx('shiny');
     }
     return e;
+  }
+
+  /**
+   * Papel extra en el individuo. Apoyo y corredor/bomba se sortean aparte
+   * (Fácil baja sólo el apoyo vía supportMul) y un spawn no lleva los dos.
+   * No corre en jefe. Si ya es campeón, no pisa el anillo.
+   */
+  function tryWildRole(e, t) {
+    if (!e || e.boss || e.champ || e.behavior === 'thief' || !ROLE_PLAIN[e.behavior]) return;
+    const forced = forceRole;
+    if (forced) {
+      forceRole = null;
+      if (ROLE_CAP[forced] && roleAlive(forced) < ROLE_CAP[forced]) e.applyWildRole(forced);
+      return;
+    }
+    if (t < ROLE_FROM) return;
+    const mul = (G.Tiers && G.Tiers.supportMul) ? G.Tiers.supportMul() : 1;
+    const sup = ['healer', 'shielder', 'summoner'].filter(id => roleAlive(id) < ROLE_CAP[id]);
+    const oth = ['runner', 'bomber'].filter(id => roleAlive(id) < ROLE_CAP[id]);
+    const hitSup = sup.length && Math.random() < ROLE_P * mul;
+    const hitOth = oth.length && Math.random() < ROLE_P;
+    if (hitSup && hitOth) e.applyWildRole(Math.random() < 0.5 ? G.U.pick(sup) : G.U.pick(oth));
+    else if (hitSup) e.applyWildRole(G.U.pick(sup));
+    else if (hitOth) e.applyWildRole(G.U.pick(oth));
+  }
+
+  function roleAlive(id) {
+    return G.EnemyMgr.all().filter(o => o.behavior === id && !o.dead).length;
   }
 
   function spawnBoss(pl, t, b) {
@@ -267,5 +300,6 @@ G.Spawner = (() => {
 
   return { reset, rollCast, update, ahead, burst, tickBanner, banner, say, rate, SHINY_RATE, get CAP() { return cap(); },
            debugForceShiny(n = 1) { forceShiny = n; },
-           debugChamp(id) { forceChamp = id || 'shield'; } };
+           debugChamp(id) { forceChamp = id || 'shield'; },
+           debugWildRole(id) { forceRole = id || 'healer'; } };
 })();

@@ -108,10 +108,10 @@ G.WIKI = {
            'Normal: 15 minutes of Pokémon from this region and then the boss. No bonuses or penalties.'],
           ['Difícil: 15 minutos de Pokémon de esta región y después el jefe en su peor forma. Si lo derrotas, ganas: puedes quedarte al jefe, hay un 60 % más de tickets y un ticket ×10 extra. Salen más curanderos, escudos e invocadores.',
            'Hard: 15 minutes of Pokémon from this region and then the boss at its worst. Defeat it to win: you can keep the boss, tickets are 60% higher and you get an extra ×10 ticket. More healers, shields and summoners spawn.'],
-          ['Johto se desbloquea al ganar Kanto: mismos 15 minutos y el jefe es Lugia. Las mareas de región (Fiesta de Kanto, Johto…) sólo salen en Endless.',
-           'Johto unlocks when you beat Kanto: same 15 minutes and the boss is Lugia. Region tides (Kanto/Johto Festival…) only appear in Endless.'],
-          ['Hoenn se desbloquea al ganar Johto: mismos 15 minutos y el jefe es Rayquaza. Las mareas de región (Fiesta de Kanto, Johto, Hoenn…) sólo salen en Endless.',
-           'Hoenn unlocks when you beat Johto: same 15 minutes and the boss is Rayquaza. Region tides (Kanto/Johto/Hoenn Festival…) only appear in Endless.'],
+          ['Johto se desbloquea al ganar Kanto: mismos 15 minutos y el jefe es Lugia.',
+           'Johto unlocks when you beat Kanto: same 15 minutes and the boss is Lugia.'],
+          ['Hoenn se desbloquea al ganar Johto: mismos 15 minutos y el jefe es Rayquaza.',
+           'Hoenn unlocks when you beat Johto: same 15 minutes and the boss is Rayquaza.'],
           ['Endless: sin región y sin límite de tiempo. La Sentencia de Arceus sigue al minuto 30. Antes de empezar eliges affixes: cada punto pone la run más dura y sube un 8 % los tickets y un 6 % las Pokémonedas. A partir de 8 minutos en la arena el clima va rotando.',
            'Endless: no region and no time cap. Arceus’s Judgment still hits at minute 30. Before you start you pick affixes: each point makes the run harder and raises tickets by 8% and PokéCoins by 6%. After 8 minutes in the arena the weather starts rotating.']
         ] },
@@ -208,12 +208,14 @@ G.WIKI = {
         ] },
       { h: ['Mareas', 'Tides'],
         p: [
-          ['Al empezar la partida y cada vez que cambia el mapa (cada 4 minutos) eliges entre dos mareas: región, defensas, resistencias a un tipo u otras. El elenco se arma cuando confirmas. El juego se pausa hasta que eliges. No es lo mismo que la horda de un tipo a mitad de partida.',
-           'At the start of the run and every time the map changes (every 4 minutes) you pick between two tides: region, defenses, resistances to a type, or others. The cast is built when you confirm. The run pauses until you choose. It is not the same as the mid-run type horde.'],
-          ['En una run de región (Kanto, Johto…) no sale la marea de esa misma región: el elenco ya es sólo de allí. En Endless las mareas de región siguen.',
-           'In a regional run (Kanto, Johto…) that region’s tide does not appear: the cast is already only from there. In Endless, region tides still appear.'],
+          ['Al empezar la partida y cada vez que cambia el mapa (cada 4 minutos) eliges entre dos mareas elementales: un enjambre de un tipo, o salvajes que resisten a un tipo. El elenco se arma cuando confirmas. El juego se pausa hasta que eliges. No es lo mismo que la horda de un tipo a mitad de partida.',
+           'At the start of the run and every time the map changes (every 4 minutes) you pick between two elemental tides: a swarm of one type, or wild Pokémon that resist a type. The cast is built when you confirm. The run pauses until you choose. It is not the same as the mid-run type horde.'],
+          ['No salen mareas de región, de defensa física o especial, de velocidad ni de formas básicas. La región de la run ya decide de qué generación son los salvajes.',
+           'There are no region tides, physical or special defense tides, speed tides or first-form tides. The run’s region already decides which generation the wild Pokémon come from.'],
           ['Cada bioma cambia un poco el combate: más trampas en el bosque, más ataques a distancia en la cueva y zonas de fuego en el volcán.',
-           'Each biome changes combat a bit: more traps in the forest, more ranged attacks in the cave and fire zones in the volcano.']
+           'Each biome changes combat a bit: more traps in the forest, more ranged attacks in the cave and fire zones in the volcano.'],
+          ['Al confirmar, unos 8 de cada 10 del elenco encajan en la marea. Curar, poner escudos, invocar y el corredor ya no son especies fijas: son papeles de cualquier salvaje de ese elenco. De vez en cuando otro salvaje nace con uno de esos papeles.',
+           'When you confirm, about 8 of every 10 in the cast match the tide. Healing, shields, summoning and the runner are no longer fixed species: they are roles any wild Pokémon in that cast can have. Now and then another wild Pokémon is born with one of those roles.']
         ] },
       { h: ['Ayudantes en la run', 'Run helpers'],
         p: [
