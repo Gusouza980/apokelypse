@@ -1419,7 +1419,11 @@ G.Combat = (() => {
       const was = pl.invuln;
       pl.hurt(e.dmg, e.atkType, e.champ === 'pierce', e.cat);
       if (was <= 0) bounce(pl, e.dmg, e);
-      if (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet')) e.hurt(15 + pl.level * 4, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80);
+      if (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet')) {
+        const hd = 15 + pl.level * 4;
+        e.hurt(hd, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80);
+        if (G.DmgMeter) G.DmgMeter.note(pl, 'contact', hd);
+      }
       if (pl.abil && pl.abil.contact && !pl.dead && !e.dead) pl.abil.contact(pl, e);
       const [nx, ny] = G.U.norm(e.x - pl.x, e.y - pl.y);
       e.kx += nx * 150; e.ky += ny * 150;

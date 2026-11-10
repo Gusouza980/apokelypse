@@ -2609,5 +2609,13 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Vínculo insuficiente: você precisa de pelo menos 50% para mega evoluir na partida.',
   'Bonificación actual: +{x}% a los stats': 'Bônus atual: +{x}% nos atributos',
   'A vínculo 100%: hasta +{x}%': 'Com vínculo 100%: até +{x}%',
-  'No tienes megapiedras de esta línea en la Mochila.': 'Você não tem megapedras desta linha na Mochila.'
+  'No tienes megapiedras de esta línea en la Mochila.': 'Você não tem megapedras desta linha na Mochila.',
+  'Daño de la partida': 'Dano da run',
+  'Sin daño todavía': 'Sem dano ainda',
+  'Quemadura': 'Queimadura',
+  'Daño de veneno': 'Dano de veneno',
+  'Durante la partida, un marcador arriba a la derecha muestra el daño de cada ataque y el de la quemadura, el veneno y el contacto, con el porcentaje de cada uno.':
+    'Durante a run, um contador no canto superior direito mostra o dano de cada ataque e o da queimadura, do veneno e do contato, com a porcentagem de cada um.',
+  'El radar de baúles (mejora Mapa del tesoro) es más grande, alcanza más lejos y muestra el terreno, los enemigos como puntos rojos y los baúles con un icono.':
+    'O radar de baús (melhoria Mapa do tesouro) fica maior, alcança mais longe e mostra o terreno, os inimigos como pontos vermelhos e os baús com um ícone.'
 });

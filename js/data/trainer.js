@@ -45,7 +45,7 @@ G.Trainer = (() => {
       cards4: L('cards4') * 0.14,
       double: L('double') * 0.08,
       rerolls: L('reroll'),
-      mapRange: L('map') ? 768 + L('map') * 400 : 0,
+      mapRange: L('map') ? 1400 + L('map') * 400 : 0,
       shinyPad: L('eye') * 90,
       ticketMagnet: 1 + L('tmag') * 0.40,
       startCoins: L('start') * 40,

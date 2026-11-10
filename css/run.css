@@ -295,6 +295,102 @@ body.touch #run-chrome .run-topbar {
   min-width: 0;
 }
 
+.run-dmg {
+  position: absolute;
+  top: 72px;
+  right: 12px;
+  width: 232px;
+  max-height: min(46vh, 320px);
+  overflow: auto;
+  padding: 8px 10px;
+  pointer-events: none;
+  background: var(--shell-elev-1, rgba(21, 42, 82, 0.92));
+  border: 2px solid var(--shell-border-strong, rgba(244, 248, 255, 0.22));
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  color: #eaf2ff;
+}
+.run-dmg-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.run-dmg-head span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8fa3c4;
+}
+.run-dmg-head b {
+  font-size: 13px;
+  font-weight: 800;
+  color: #eaf2ff;
+}
+.run-dmg ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.run-dmg li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto;
+  gap: 4px 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+.run-dmg-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.run-dmg-name {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.run-dmg-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+  color: #eaf2ff;
+}
+.run-dmg-bar {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.run-dmg-bar b {
+  display: block;
+  height: 100%;
+  width: 0;
+}
+.run-dmg-n,
+.run-dmg-pct {
+  font-size: 10px;
+  font-weight: 700;
+  color: #eaf2ff;
+  white-space: nowrap;
+}
+.run-dmg-pct { color: #8fa3c4; }
+.run-dmg-empty {
+  display: block;
+  grid-template-columns: none;
+  font-size: 10px;
+  font-weight: 600;
+  color: #8fa3c4;
+}
+@media (max-width: 980px) {
+  #run-chrome:has(#run-boss:not(.hidden)) .run-dmg { top: 128px; }
+}
+body.touch .run-dmg { right: 16px; }
+
 #scr-ally-preview.run-dim .ally-preview-box {
   border: none;
   background: transparent;

@@ -111,6 +111,7 @@ G.Player = class Player {
     this.pumpkins = 0;         // calabazas del evento, en esta run (0 si no hay evento)
     this.t1 = 0; this.t10 = 0; // tickets del gacha recogidos en esta run
     this.dmgDealt = 0;
+    this.fxDmg = { burn: 0, poison: 0, contact: 0 };
 
     this.invuln = 0;
     this.flash = 0;

@@ -108,6 +108,13 @@
   <div id="run-boss" class="run-boss hidden">
     <div class="run-boss-bar"><i id="run-boss-fill"></i><span id="run-boss-name" class="run-boss-name"></span></div>
   </div>
+  <aside id="run-dmg" class="run-dmg" aria-live="polite">
+    <header class="run-dmg-head">
+      <span id="run-dmg-title"></span>
+      <b id="run-dmg-total">0</b>
+    </header>
+    <ul id="run-dmg-list"></ul>
+  </aside>
 </div>
 <!-- En móvil se juega en horizontal -->
 <div id="rotate" class="hidden"><div class="box center"><div id="rotate-ico"></div><h2>Gira el móvil</h2><p class="sub">Apokelypse se juega en horizontal.</p></div></div>
@@ -961,6 +968,7 @@
 <script defer src="js/systems/buffs.js"></script>
 <script defer src="js/systems/stats.js"></script>
 <script defer src="js/systems/run-allies.js"></script>
+<script defer src="js/systems/dmg-meter.js"></script>
 <script defer src="js/systems/combat.js"></script>
 <script defer src="js/systems/spawner.js"></script>
 <script defer src="js/systems/spawn-theme.js"></script>

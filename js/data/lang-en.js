@@ -1304,5 +1304,9 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Las megapiedras caen al vencer la línea de ese Pokémon (0,2 %). Suerte de megapiedra del entrenador sube esa chance hasta el 1 %.':
     'Mega stones drop when you defeat that Pokémon’s line (0.2%). The trainer’s Mega stone luck raises that chance up to 1%.',
   'En pausa, la pestaña Botín lista las megapiedras de esta run. Al terminar, también salen en el resumen.':
-    'In pause, the Loot tab lists mega stones from this run. They also show up on the run-end summary.'
+    'In pause, the Loot tab lists mega stones from this run. They also show up on the run-end summary.',
+  'Daño de la partida': 'Damage this run',
+  'Sin daño todavía': 'No damage yet',
+  'Quemadura': 'Burn',
+  'Daño de veneno': 'Poison damage'
 });

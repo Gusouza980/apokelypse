@@ -7,6 +7,50 @@ G.HUD = (() => {
   let allyHits = [];
   let touchPinnedTip = null;
   let touchListener = false;
+  let radarCv = null, radarStamp = '', radarPl = null;
+
+  function radarPick(v, fallback) {
+    if (Array.isArray(v) && v.length) return v[0];
+    if (typeof v === 'string' && v) return v;
+    return fallback;
+  }
+
+  function radarColors() {
+    const B = (G.Tiles && G.Tiles.BIOMES && G.Tiles.BIOMES[G.World.biome]) || {};
+    return {
+      floor: radarPick(B.floor, '#3e7a39'),
+      wall: radarPick(B.wallTop, radarPick(B.wall, '#5d6e49')),
+      liq: radarPick(B.liq, '#3b7fc6')
+    };
+  }
+
+  /** Bitmap 64×64 del terreno alrededor del jugador. Sólo se rehace al andar ~64 px, al cambiar de bioma o de alcance. */
+  function refreshRadarMap(pl, mapR) {
+    if (pl !== radarPl) { radarStamp = ''; radarPl = pl; }
+    const stamp = G.World.biome + '|' + Math.round(pl.x / 64) + '|' + Math.round(pl.y / 64) + '|' + mapR;
+    if (radarCv && stamp === radarStamp) return radarCv;
+    if (!radarCv) {
+      radarCv = document.createElement('canvas');
+      radarCv.width = 64;
+      radarCv.height = 64;
+    }
+    const rctx = radarCv.getContext('2d');
+    const col = radarColors();
+    const prev = rctx.imageSmoothingEnabled;
+    rctx.imageSmoothingEnabled = false;
+    for (let j = 0; j < 64; j++) {
+      for (let i = 0; i < 64; i++) {
+        const x = pl.x + (i + 0.5) / 64 * mapR * 2 - mapR;
+        const y = pl.y + (j + 0.5) / 64 * mapR * 2 - mapR;
+        const k = G.World.kindAt(x, y);
+        rctx.fillStyle = k === 'wall' ? col.wall : k === 'liquid' ? col.liq : col.floor;
+        rctx.fillRect(i, j, 1, 1);
+      }
+    }
+    rctx.imageSmoothingEnabled = prev;
+    radarStamp = stamp;
+    return radarCv;
+  }
 
   function screenMouse(w, h) {
     const cv = document.getElementById('game');
@@ -637,28 +681,67 @@ G.HUD = (() => {
       ctx.restore();
     }
 
-    // Radar de baúles (perk Mapa del tesoro).
+    // Radar (perk Mapa del tesoro): terreno, enemigos y baúles.
     const mapR = (G.Trainer.run && G.Trainer.run.mapRange) || 0;
+    let radarCy = 0, radarRad = 0;
     if (mapR > 0) {
-      const rad = 44, cx = px + rad, cy = py + 58 + rad;
-      ctx.save();
-      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.2832);
-      ctx.fillStyle = 'rgba(10,16,28,.62)'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = C('radar', 'rgba(255,210,63,.55)'); ctx.stroke();
-      ctx.beginPath(); ctx.arc(cx, cy, rad * 0.5, 0, 6.2832);
-      ctx.strokeStyle = C('radarSoft', 'rgba(255,210,63,.18)'); ctx.lineWidth = 1; ctx.stroke();
-      for (const c of G.World.chestsNear(pl.x, pl.y, mapR)) {
-        const nx = (c.x - pl.x) / mapR, ny = (c.y - pl.y) / mapR;
+      const rad = Math.min(86, Math.max(64, Math.round(h * 0.18)));
+      const cx = px + rad, cy = py + 58 + rad;
+      radarCy = cy;
+      radarRad = rad;
+      const blot = (x, y, inset) => {
+        let nx = (x - pl.x) / mapR, ny = (y - pl.y) / mapR;
         const d = Math.hypot(nx, ny) || 1;
         const k = d > 1 ? 1 / d : 1;
-        ctx.fillStyle = C('radarDot', '#ffd23f');
+        return [cx + nx * k * (rad - inset), cy + ny * k * (rad - inset)];
+      };
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.clip();
+      const prevSmooth = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(refreshRadarMap(pl, mapR), cx - rad, cy - rad, rad * 2, rad * 2);
+      ctx.imageSmoothingEnabled = prevSmooth;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad * 0.5, 0, Math.PI * 2);
+      ctx.strokeStyle = C('radarSoft', 'rgba(255,210,63,.18)');
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      for (const c of G.World.chestsNear(pl.x, pl.y, mapR)) {
+        const [ix, iy] = blot(c.x, c.y, 12);
+        G.Icons.draw(ctx, 'chest', ix - 6, iy - 6, 12);
+      }
+      for (const c of G.World.specialsNear(pl.x, pl.y, mapR)) {
+        if (c.type !== 'bigchest') continue;
+        const [ix, iy] = blot(c.x, c.y, 12);
+        G.Icons.draw(ctx, 'chest', ix - 6, iy - 6, 12);
+      }
+      ctx.fillStyle = '#ff3b3b';
+      for (const e of G.EnemyMgr.queryCircle(pl.x, pl.y, mapR)) {
+        if (e.capturable) continue;
+        const [ix, iy] = blot(e.x, e.y, 8);
         ctx.beginPath();
-        ctx.arc(cx + nx * k * (rad - 7), cy + ny * k * (rad - 7), 3.2, 0, 6.2832);
+        ctx.arc(ix, iy, e.boss ? 4 : 2.4, 0, Math.PI * 2);
         ctx.fill();
       }
+      const aim = pl.aim || 0;
+      ctx.strokeStyle = '#eaf2ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(aim) * 10, cy + Math.sin(aim) * 10);
+      ctx.stroke();
       ctx.fillStyle = '#eaf2ff';
-      ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 6.2832); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = C('radar', 'rgba(255,210,63,.55)');
+      ctx.stroke();
     }
 
     // Poder de altar activo.
@@ -674,7 +757,8 @@ G.HUD = (() => {
       bx += tw + 5;
     }
 
-    if (G.Coop.active) drawCoop(ctx, w, h, pl, px, py + (bx > px ? 56 : 40));
+    const coopTop = mapR > 0 ? radarCy + radarRad + 10 : py + (bx > px ? 56 : 40);
+    if (G.Coop.active) drawCoop(ctx, w, h, pl, px, coopTop);
 
     // Grieta: flecha grande que late en el borde si no se ve, y si se ve, una
     // flecha que bota encima; en la arena, cuenta atrás.

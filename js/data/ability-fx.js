@@ -136,8 +136,16 @@ G.AbilityFX = (() => {
     'poison-point': contact((pl, e) => e.applyPoison(2), 'Quien le golpea cuerpo a cuerpo se envenena.'),
     'cute-charm': contact((pl, e) => e.applySlow(0.4, 2.5), 'Quien le golpea cuerpo a cuerpo se queda embobado (frenado).'),
     'effect-spore': contact((pl, e) => (Math.random() < 0.5 ? e.applySlow(0.45, 2.5) : e.applyPoison(2)), 'Quien le golpea cuerpo a cuerpo se frena o se envenena.'),
-    'rough-skin': contact((pl, e) => e.hurt(dmgBack(pl), '#9aa6b5'), 'Quien le golpea cuerpo a cuerpo recibe daño.'),
-    'iron-barbs': contact((pl, e) => e.hurt(dmgBack(pl), '#9aa6b5'), 'Quien le golpea cuerpo a cuerpo recibe daño.'),
+    'rough-skin': contact((pl, e) => {
+      const d = dmgBack(pl);
+      e.hurt(d, '#9aa6b5');
+      if (G.DmgMeter) G.DmgMeter.note(pl, 'contact', d);
+    }, 'Quien le golpea cuerpo a cuerpo recibe daño.'),
+    'iron-barbs': contact((pl, e) => {
+      const d = dmgBack(pl);
+      e.hurt(d, '#9aa6b5');
+      if (G.DmgMeter) G.DmgMeter.note(pl, 'contact', d);
+    }, 'Quien le golpea cuerpo a cuerpo recibe daño.'),
     'poison-touch': { d: 'Sus ataques cuerpo a cuerpo y embestidas envenenan.', touchPoison: true },
 
     // --- botín ---

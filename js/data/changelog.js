@@ -6,6 +6,12 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-10', title: ['Partida', 'Run'], new: [
+    ['Durante la partida, un marcador arriba a la derecha muestra el daño de cada ataque y el de la quemadura, el veneno y el contacto, con el porcentaje de cada uno.',
+     'During a run, a counter at the top right shows each attack’s damage and the damage from burn, poison and contact, with the share of each one.'],
+    ['El radar de baúles (mejora Mapa del tesoro) es más grande, alcanza más lejos y muestra el terreno, los enemigos como puntos rojos y los baúles con un icono.',
+     'The chest radar (Treasure Map upgrade) is larger, reaches farther and shows the terrain, enemies as red dots and chests as an icon.']
+  ] },
   { d: '2026-11-10', title: ['Gacha', 'Gacha'], chg: [
     ['En cada banner del gacha, todas las formas iniciales tienen la misma probabilidad. Ya no hay tasas por estrellas, ni pity de 5★, ni garantía de Épica en la tirada ×10.',
      'On every gacha banner, all first forms have the same odds. Star rates, the 5★ pity and the Epic guarantee on the ×10 pull are gone.']

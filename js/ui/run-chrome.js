@@ -160,6 +160,7 @@ G.RunChrome = (() => {
         });
       }
     }
+    if (G.DmgMeter) G.DmgMeter.paint(pl);
   }
 
   return { show, hide, visible, update };
