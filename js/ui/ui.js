@@ -222,7 +222,7 @@ G.UI = (() => {
     const a = new G.Sprites.Animator(dex, 1, !!opts.shiny, opts.skin || '');
     a.dir = opts.dir || 0;
     a.loop(opts.anim || 'Idle');
-    const s = { cv, ctx: cv.getContext('2d'), a, dex, opts, t: Math.random() * 3, spinT: 0, sparkT: 0 };
+    const s = { cv, ctx: cv.getContext('2d'), a, dex, opts, t: Math.random() * 3, spinT: 0 };
     live.add(s);
     if (io) io.observe(cv);
     return s;
@@ -271,23 +271,6 @@ G.UI = (() => {
         ctx.restore();
       } else {
         s.a.draw(ctx, fx, fy);
-      }
-
-      // Centelleos alrededor de los shiny: cada uno nace en un sitio al azar.
-      if (s.opts.shiny && !s.opts.silhouette) {
-        s.tw = s.tw || [];
-        s.sparkT -= dt;
-        if (s.sparkT <= 0 && s.tw.length < 4) {
-          s.sparkT = G.U.rand(0.18, 0.45);
-          s.tw.push({ x: fx + G.U.rand(-0.32, 0.32) * cv.width, y: G.U.rand(0.12, 0.7) * cv.height, t: 0, life: G.U.rand(0.5, 0.8) });
-        }
-        for (let i = s.tw.length - 1; i >= 0; i--) {
-          const w = s.tw[i];
-          w.t += dt;
-          if (w.t >= w.life) { s.tw.splice(i, 1); continue; }
-          G.Icons.twinkle(ctx, w.x, w.y, w.t / w.life, Math.max(2, k));
-        }
-        ctx.globalAlpha = 1;
       }
     }
   }

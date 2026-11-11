@@ -6,6 +6,14 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-11', title: ['Shiny', 'Shiny'], new: [
+    ['Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.',
+     'Shiny Pokémon shed still sparkles around them: they appear and fade, in the menu, the collection, the gacha and the run.']
+  ] },
+  { d: '2026-11-11', title: ['Gengar', 'Gengar'], chg: [
+    ['El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.',
+     'Shiny Gengar turns white, with a grey shadow, so it no longer blends in with the normal purple one.']
+  ] },
   { d: '2026-11-11', title: ['Megaevolución', 'Mega Evolution'], fix: [
     ['Al megaevolucionar, un Gengar shiny se quedaba con el dibujo normal. El Mega Gengar shiny ahora tiene el cuerpo blanco y los pinchos rosa.',
      'When mega evolving, a shiny Gengar kept the normal artwork. Shiny Mega Gengar now has a white body and pink spikes.']

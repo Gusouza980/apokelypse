@@ -811,6 +811,18 @@
      "Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.",
      "超级进化时，异色耿鬼仍使用普通外观。异色超级耿鬼现在是白色身体、粉色尖刺。",
      "超級進化時，異色耿鬼仍使用普通外觀。異色超級耿鬼現在是白色身體、粉色尖刺。"],
+    ["Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.",
+     "Les Pokémon chromatiques lâchent des étincelles immobiles autour d’eux : elles apparaissent et s’éteignent, dans le menu, la collection, le gacha et la partie.",
+     "I Pokémon cromatici emettono scintille ferme intorno a sé: appaiono e si spengono, nel menu, nella collezione, nel gacha e in partita.",
+     "Pokémon shiny soltam faíscas paradas ao redor: elas aparecem e apagam, no menu, na coleção, no gacha e na partida.",
+     "异色宝可梦周围会出现静止的火花，亮起后熄灭。菜单、收藏、扭蛋和对局中都会显示。",
+     "異色寶可夢周圍會出現靜止的火花，亮起後熄滅。選單、收藏、轉蛋和對局中都會顯示。"],
+    ["El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.",
+     "Le Gengar chromatique devient blanc, avec une ombre grise, pour ne plus se confondre avec le violet normal.",
+     "Il Gengar cromatico diventa bianco, con un’ombra grigia, per non confondersi con il viola normale.",
+     "O Gengar shiny passa a ser branco, com sombra cinza, para não se confundir com o roxo normal.",
+     "异色耿鬼改为白色，带灰色阴影，以免和普通的紫色耿鬼混淆。",
+     "異色耿鬼改為白色，帶灰色陰影，以免和普通的紫色耿鬼混淆。"],
   ];
   languages.forEach((lang, i) => { if (G.I18n.lang === lang) G.I18n.add(Object.fromEntries(rows.map(r => [r[0], r[i + 1]]))); });
   if (G.I18n.lang === 'fr') G.I18n.add({

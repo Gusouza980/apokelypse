@@ -322,8 +322,59 @@ G.Sprites = (() => {
         if (opts.softFlash) ctx.globalAlpha = prev * alpha * 0.55;
         ctx.drawImage(white(s.img), sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
       }
+      if (this.shiny && alpha > 0.05 && (!ctx.filter || ctx.filter === 'none')) {
+        drawSparkles(this, ctx, x, y, m.h * k, m.w * k, k);
+      }
       ctx.globalAlpha = prev;
     }
+  }
+
+  /** Faíscas do shiny: nascem paradas ao redor do corpo e só acendem e apagam. */
+  const SPARK_N = 5;
+  function spawnSpark(now) {
+    const ang = Math.random() * 6.2832;
+    const rad = 0.38 + Math.random() * 0.48;
+    return {
+      born: now,
+      life: 0.4 + Math.random() * 0.75,
+      nx: Math.cos(ang) * rad,
+      ny: Math.sin(ang) * rad,
+      hot: Math.random() < 0.6,
+      big: Math.random() < 0.4
+    };
+  }
+  function drawSparkles(anim, ctx, x, y, dh, dw, k) {
+    const now = performance.now() / 1000;
+    let pool = anim._sparks;
+    if (!pool) {
+      pool = anim._sparks = [];
+      for (let i = 0; i < SPARK_N; i++) pool.push(spawnSpark(now - Math.random() * 0.9));
+    }
+    for (let i = 0; i < pool.length; i++) {
+      if (now >= pool[i].born + pool[i].life) pool[i] = spawnSpark(now);
+    }
+    const cx = x;
+    const cy = y - dh * 0.46;
+    const rx = dw * 0.5;
+    const ry = dh * 0.44;
+    const base = ctx.globalAlpha;
+    for (const s of pool) {
+      const u = (now - s.born) / s.life;
+      if (u <= 0 || u >= 1) continue;
+      const a = Math.sin(u * 3.1416);
+      const arm = Math.max(1, Math.round(k * (s.big ? 0.9 : 0.55)));
+      const px = Math.round(cx + s.nx * rx);
+      const py = Math.round(cy + s.ny * ry);
+      ctx.globalAlpha = base * a;
+      ctx.fillStyle = s.hot ? '#fffef6' : '#ffd56a';
+      ctx.fillRect(px - arm, py, arm * 2 + 1, 1);
+      ctx.fillRect(px, py - arm, 1, arm * 2 + 1);
+      if (s.hot) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+    ctx.globalAlpha = base;
   }
 
   return { PX, meta, metaForm, hasShiny, hovers, white, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,

@@ -2633,5 +2633,9 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'El radar de baúles (mejora Mapa del tesoro) es más grande, alcanza más lejos y muestra el terreno, los enemigos como puntos rojos y los baúles con un icono.':
     'O radar de baús (melhoria Mapa do tesouro) fica maior, alcança mais longe e mostra o terreno, os inimigos como pontos vermelhos e os baús com um ícone.',
   'Al megaevolucionar, un Gengar shiny se quedaba con el dibujo normal. El Mega Gengar shiny ahora tiene el cuerpo blanco y los pinchos rosa.':
-    'Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.'
+    'Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.',
+  'El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.':
+    'O Gengar shiny passa a ser branco, com sombra cinza, para não se confundir com o roxo normal.',
+  'Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.':
+    'Pokémon shiny soltam faíscas paradas ao redor: elas aparecem e apagam, no menu, na coleção, no gacha e na partida.'
 });

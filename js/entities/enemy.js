@@ -112,7 +112,6 @@
       this.stuckT = 0; this.sideT = 0; this.side = 1;
       this.bob = Math.random() * 6.28;
       this.shiny = false;
-      this.sparkT = 0;
       // personalidades
       this.sc = sc;                       // escala de la run (para sus invocaciones)
       this.shield = 0; this.shieldT = 0;  // escudo que absorbe daño
@@ -342,10 +341,6 @@
       if (this.dead) { this.fade -= dt; return; }
       if (this.touchCd > 0) this.touchCd -= dt;
       this.bob += dt * 6;
-      if (this.shiny) {
-        this.sparkT -= dt;
-        if (this.sparkT <= 0) { this.sparkT = 0.22; G.FX.twinkle(this.x + G.U.rand(-this.r, this.r) * 1.2, this.y - G.U.rand(4, this.bodyH * 1.1)); }
-      }
       const n = this.net;
       if (!n) return;
       // Se adelanta hasta 0,3 s (por si llegan pocas posiciones por segundo).
@@ -374,20 +369,9 @@
       if (this.flash > 0) this.flash -= dt;
       if (this.capturable) {
         this.anim.loop('Faint', 1);
-        if (this.shiny && seen) {
-          this.sparkT -= dt;
-          if (this.sparkT <= 0) { this.sparkT = 0.35; G.FX.twinkle(this.x, this.y - this.bodyH * 0.5); }
-        }
         return;
       }
       if (this.dead) { this.fade -= dt; return; }
-      if (this.shiny && seen) {
-        this.sparkT -= dt;
-        if (this.sparkT <= 0) {
-          this.sparkT = 0.22;
-          G.FX.twinkle(this.x + G.U.rand(-this.r, this.r) * 1.2, this.y - G.U.rand(4, this.bodyH * 1.1));
-        }
-      }
       if (this.touchCd > 0) this.touchCd -= dt;
       this.bob += dt * 6;
 
