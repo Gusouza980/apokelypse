@@ -805,6 +805,12 @@
      "O radar de baús (melhoria Mapa do tesouro) fica maior, alcança mais longe e mostra o terreno, os inimigos como pontos vermelhos e os baús com um ícone.",
      "宝箱雷达（藏宝图升级）变得更大、看得更远，并显示地形、红色敌人点和宝箱图标。",
      "寶箱雷達（藏寶圖升級）變得更大、看得更遠，並顯示地形、紅色敵人點和寶箱圖示。"],
+    ["Al megaevolucionar, un Gengar shiny se quedaba con el dibujo normal. El Mega Gengar shiny ahora tiene el cuerpo blanco y los pinchos rosa.",
+     "En méga-évoluant, un Gengar chromatique gardait le dessin normal. Le Méga Gengar chromatique a maintenant le corps blanc et les piques roses.",
+     "Megaevolvendosi, un Gengar cromatico restava col disegno normale. Il Mega Gengar cromatico ora ha il corpo bianco e gli aculei rosa.",
+     "Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.",
+     "超级进化时，异色耿鬼仍使用普通外观。异色超级耿鬼现在是白色身体、粉色尖刺。",
+     "超級進化時，異色耿鬼仍使用普通外觀。異色超級耿鬼現在是白色身體、粉色尖刺。"],
   ];
   languages.forEach((lang, i) => { if (G.I18n.lang === lang) G.I18n.add(Object.fromEntries(rows.map(r => [r[0], r[i + 1]]))); });
   if (G.I18n.lang === 'fr') G.I18n.add({

@@ -2631,5 +2631,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Durante la partida, un marcador arriba a la derecha muestra el daño de cada ataque y el de la quemadura, el veneno y el contacto, con el porcentaje de cada uno.':
     'Durante a run, um contador no canto superior direito mostra o dano de cada ataque e o da queimadura, do veneno e do contato, com a porcentagem de cada um.',
   'El radar de baúles (mejora Mapa del tesoro) es más grande, alcanza más lejos y muestra el terreno, los enemigos como puntos rojos y los baúles con un icono.':
-    'O radar de baús (melhoria Mapa do tesouro) fica maior, alcança mais longe e mostra o terreno, os inimigos como pontos vermelhos e os baús com um ícone.'
+    'O radar de baús (melhoria Mapa do tesouro) fica maior, alcança mais longe e mostra o terreno, os inimigos como pontos vermelhos e os baús com um ícone.',
+  'Al megaevolucionar, un Gengar shiny se quedaba con el dibujo normal. El Mega Gengar shiny ahora tiene el cuerpo blanco y los pinchos rosa.':
+    'Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.'
 });

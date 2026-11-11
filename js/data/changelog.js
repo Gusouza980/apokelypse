@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-11', title: ['Megaevolución', 'Mega Evolution'], fix: [
+    ['Al megaevolucionar, un Gengar shiny se quedaba con el dibujo normal. El Mega Gengar shiny ahora tiene el cuerpo blanco y los pinchos rosa.',
+     'When mega evolving, a shiny Gengar kept the normal artwork. Shiny Mega Gengar now has a white body and pink spikes.']
+  ] },
   { d: '2026-11-10', title: ['Partida', 'Run'], new: [
     ['Durante la partida, un marcador arriba a la derecha muestra el daño de cada ataque y el de la quemadura, el veneno y el contacto, con el porcentaje de cada uno.',
      'During a run, a counter at the top right shows each attack’s damage and the damage from burn, poison and contact, with the share of each one.'],
