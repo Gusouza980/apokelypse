@@ -18,6 +18,12 @@ G.Sprites = (() => {
   const PX = 2;
   const sheets = new Map();          // "dex[/mega]/Anim[/s]" -> {img, ready, failed}
   const SKIN_FORMS = new Set(['halloween']);
+  const tag = document.querySelector('script[src*="app.min.js?v="]');
+  const ASSET_V = tag ? (tag.getAttribute('src').match(/v=([0-9a-f]+)/) || [])[1] : '';
+
+  function assetUrl(path) {
+    return ASSET_V ? path + '?v=' + ASSET_V : path;
+  }
 
   function meta(dex) { return G.SPRITE_META[dex] || null; }
   function metaForm(dex, form) {
@@ -134,13 +140,16 @@ G.Sprites = (() => {
     if (s) {
       s.at = now;
       // Si la descarga se cortó (red mala, servidor saturado), reintenta más tarde.
-      if (s.failed && performance.now() > s.retryAt) { s.failed = false; s.img.src = s.src + '?r=' + s.tries; }
+      if (s.failed && performance.now() > s.retryAt) {
+        s.failed = false;
+        s.img.src = s.src + (s.src.includes('?') ? '&' : '?') + 'r=' + s.tries;
+      }
       return s;
     }
     if (sheets.size >= MAX_SHEETS) evict(now);
     while (sheets.size >= HARD_SHEETS && dropOldest()) { /* abre hueco */ }
     s = { ready: false, failed: false, img: new Image(), tries: 0, retryAt: 0, at: now,
-          src: `assets/pokemon/${dex}/${sub}${shiny ? 's/' : ''}${name}.png` };
+          src: assetUrl(`assets/pokemon/${dex}/${sub}${shiny ? 's/' : ''}${name}.png`) };
     s.img.onload = () => { s.ready = true; };
     s.img.onerror = () => { s.failed = true; s.retryAt = performance.now() + 1000 * Math.min(8, 2 ** s.tries++); };
     s.img.src = s.src;

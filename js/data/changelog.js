@@ -60,6 +60,10 @@ G.CHANGELOG = [
     ['El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.',
      'Shiny Gengar turns white, with a grey shadow, so it no longer blends in with the normal purple one.']
   ] },
+  { d: '2026-11-11', title: ['Sprites', 'Sprites'], fix: [
+    ['Al publicar sprites nuevos (shiny, skins), el juego ya no se queda con la imagen vieja en caché.',
+     'When new sprites ship (shiny, skins), the game no longer keeps the old cached image.']
+  ] },
   { d: '2026-11-11', title: ['Megaevolución', 'Mega Evolution'], fix: [
     ['Al megaevolucionar, un Gengar shiny se quedaba con el dibujo normal. El Mega Gengar shiny ahora tiene el cuerpo blanco y los pinchos rosa.',
      'When mega evolving, a shiny Gengar kept the normal artwork. Shiny Mega Gengar now has a white body and pink spikes.']
