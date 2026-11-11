@@ -6,7 +6,7 @@ G.Camera = {
   x: 0, y: 0,
   scale: 1,
   zoom: 1,                  // extra de cine (Arceus); 1 no resto
-  VIEW_W: 768,              // un 20% más de vista que al principio (640)
+  VIEW_W: 1130,             // escala ~1.7 en 1920×1080 (768 daba 2.5)
   shake: 0,
   _sx: 0, _sy: 0,
 
@@ -15,7 +15,7 @@ G.Camera = {
 
   // En pantallas más anchas que 16:9 (móviles en horizontal) se asegura
   // también un alto mínimo de mundo, para no ver una franja estrecha.
-  MIN_VIEW_H: 420,
+  MIN_VIEW_H: 618,          // misma proporción que 420 con VIEW_W 768
 
   resize(cssW, cssH, dpr = 1) {
     this.dpr = dpr;

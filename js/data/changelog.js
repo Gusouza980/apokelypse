@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-11', title: ['Cámara', 'Camera'], chg: [
+    ['Durante la partida la cámara está más lejos: se ve más terreno y los Pokémon se ven más pequeños. Las barras, las cartas y el joystick siguen del mismo tamaño.',
+     'During a run the camera sits farther back: you see more terrain and the Pokémon look smaller. The bars, the cards and the joystick stay the same size.']
+  ] },
   { d: '2026-11-11', title: ['Shiny', 'Shiny'], new: [
     ['Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.',
      'Shiny Pokémon shed still sparkles around them: they appear and fade, in the menu, the collection, the gacha and the run.']

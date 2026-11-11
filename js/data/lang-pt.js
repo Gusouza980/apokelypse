@@ -2637,5 +2637,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.':
     'O Gengar shiny passa a ser branco, com sombra cinza, para não se confundir com o roxo normal.',
   'Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.':
-    'Pokémon shiny soltam faíscas paradas ao redor: elas aparecem e apagam, no menu, na coleção, no gacha e na partida.'
+    'Pokémon shiny soltam faíscas paradas ao redor: elas aparecem e apagam, no menu, na coleção, no gacha e na partida.',
+  'Durante la partida la cámara está más lejos: se ve más terreno y los Pokémon se ven más pequeños. Las barras, las cartas y el joystick siguen del mismo tamaño.':
+    'Durante a partida a câmera fica mais longe: dá para ver mais terreno e os Pokémon aparecem menores. As barras, as cartas e o joystick continuam do mesmo tamanho.'
 });
