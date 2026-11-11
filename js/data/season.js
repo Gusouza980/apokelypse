@@ -41,6 +41,13 @@ G.Season = (() => {
   /** Música de la pantalla de inicio: suspense mientras dura el evento. */
   function menuTrack() { return on() ? 'haunt' : 'village'; }
 
+  /** Música del bioma en partida: el mismo tema de suspense durante Halloween. */
+  function runTrack(biome) {
+    if (on()) return 'haunt';
+    const b = biome | 0;
+    return G.BIOME_MUSIC[((b % G.BIOME_MUSIC.length) + G.BIOME_MUSIC.length) % G.BIOME_MUSIC.length];
+  }
+
   function paint(key, fallback) {
     return on() && HUD[key] != null ? HUD[key] : fallback;
   }
@@ -79,5 +86,5 @@ G.Season = (() => {
 
   apply();
 
-  return { on, paint, apply, pumpkins, menuTrack, onKill, killRate: KILL_RATE, legendRate: LEGEND_RATE, legendPumpkins: LEGEND_PUMPKINS };
+  return { on, paint, apply, pumpkins, menuTrack, runTrack, onKill, killRate: KILL_RATE, legendRate: LEGEND_RATE, legendPumpkins: LEGEND_PUMPKINS };
 })();

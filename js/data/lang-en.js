@@ -1308,5 +1308,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Daño de la partida': 'Damage this run',
   'Sin daño todavía': 'No damage yet',
   'Quemadura': 'Burn',
-  'Daño de veneno': 'Poison damage'
+  'Daño de veneno': 'Poison damage',
+  'Cazabichos': 'Bug Catcher',
+  'Teniente Surge': 'Lt. Surge'
 });

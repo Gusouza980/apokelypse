@@ -6,13 +6,49 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-11', title: ['Invasión', 'Invasion'], new: [
+    ['A veces, en una partida en solitario, un entrenador invade el mapa. Luchas contra su Pokémon en una arena y, si ganas, vuelves al mismo sitio.',
+     'Sometimes, in a solo run, a trainer invades the map. You fight their Pokémon in an arena and, if you win, you return to the same spot.'],
+    ['En Kanto también puede aparecer un Cazabichos, con Caterpie, Metapod, Butterfree, Weedle, Kakuna, Beedrill, Paras o Parasect.',
+     'In Kanto a Bug Catcher can also show up, with Caterpie, Metapod, Butterfree, Weedle, Kakuna, Beedrill, Paras or Parasect.'],
+    ['En Kanto también puede aparecer el Teniente Surge, con Voltorb, Pikachu o Raichu.',
+     'In Kanto Lt. Surge can also show up, with Voltorb, Pikachu or Raichu.'],
+    ['En Kanto también puede aparecer Erika, con Victreebel, Tangela o Vileplume.',
+     'In Kanto Erika can also show up, with Victreebel, Tangela or Vileplume.'],
+    ['En Kanto también puede aparecer Koga, con Koffing, Muk o Weezing.',
+     'In Kanto Koga can also show up, with Koffing, Muk or Weezing.'],
+    ['En Kanto también puede aparecer Sabrina, con Kadabra, Mr. Mime, Venomoth o Alakazam.',
+     'In Kanto Sabrina can also show up, with Kadabra, Mr. Mime, Venomoth or Alakazam.'],
+    ['En Kanto también puede aparecer Blaine, con Growlithe, Ponyta, Rapidash o Arcanine.',
+     'In Kanto Blaine can also show up, with Growlithe, Ponyta, Rapidash or Arcanine.'],
+    ['En Kanto también puede aparecer Giovanni, con Rhyhorn, Dugtrio, Nidoqueen o Nidoking.',
+     'In Kanto Giovanni can also show up, with Rhyhorn, Dugtrio, Nidoqueen or Nidoking.']
+  ], chg: [
+    ['El Pokémon de la invasión tiene diez veces más vida, y su nivel queda entre un 20 % y un 50 % por encima del tuyo.',
+     'The invasion Pokémon has ten times the health, and its level lands between 20% and 50% above yours.'],
+    ['Cada golpe contra el Pokémon de la invasión le quita como máximo un 1 % de su vida.',
+     'Each hit against the invasion Pokémon removes at most 1% of its health.'],
+    ['En Kanto, Brock puede traer a Geodude, Onix, Zubat o Vulpix, y Misty a Staryu, Starmie o Psyduck.',
+     'In Kanto, Brock can bring Geodude, Onix, Zubat or Vulpix, and Misty can bring Staryu, Starmie or Psyduck.'],
+    ['El fondo del cartel de la invasión cambia según el entrenador.',
+     'The invasion poster background changes to match the trainer.']
+  ] },
+  { d: '2026-11-11', title: ['Halloween', 'Halloween'], chg: [
+    ['Mientras dura Halloween, la partida también suena con el tema lento de suspense; jefes y grietas siguen con su música.',
+     'While Halloween lasts, the run also plays the slow suspense theme; bosses and rifts keep their own music.']
+  ] },
   { d: '2026-11-11', title: ['Cámara', 'Camera'], chg: [
     ['Durante la partida la cámara está más lejos: se ve más terreno y los Pokémon se ven más pequeños. Las barras, las cartas y el joystick siguen del mismo tamaño.',
      'During a run the camera sits farther back: you see more terrain and the Pokémon look smaller. The bars, the cards and the joystick stay the same size.']
   ] },
-  { d: '2026-11-11', title: ['Shiny', 'Shiny'], new: [
+  { d: '2026-11-11', title: ['Shiny', 'Shiny'], chg: [
+    ['El Pikachu shiny pasa a ser azul noche, con las mejillas amarillas, para distinguirse del amarillo normal.',
+     'Shiny Pikachu turns night blue, with yellow cheeks, so it stands apart from the normal yellow one.']
+  ], new: [
     ['Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.',
-     'Shiny Pokémon shed still sparkles around them: they appear and fade, in the menu, the collection, the gacha and the run.']
+     'Shiny Pokémon shed still sparkles around them: they appear and fade, in the menu, the collection, the gacha and the run.'],
+    ['En la Pokédex, el interruptor Normal / Shiny de tu compañero lo elige al momento, igual que en el menú principal.',
+     'In the Pokédex, the Normal / Shiny switch on your partner picks it right away, the same as on the main menu.']
   ] },
   { d: '2026-11-11', title: ['Gengar', 'Gengar'], chg: [
     ['El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.',

@@ -365,8 +365,8 @@ G.MUSIC.unovaRage = {
 /* ---------------- Pueblo fantasma ----------------
  * Original del juego. El ambiente (caja de música, lento, menor, huecos
  * largos) recuerda a un pueblo vacío; la melodía, los acordes y el ritmo
- * son de aquí, no de Lavender Town. Suena en la pantalla de inicio
- * mientras G.Season está en halloween (si no, sigue village).
+ * son de aquí, no de Lavender Town. Suena en menú y partida
+ * mientras G.Season está en halloween (si no, village / biomas de siempre).
  * La menor que no cierra: el bajo camina por el bemol (Bb, Ebm) y la
  * campana deja notas que no son del acorde (Bb sobre Am, Eb sobre C,
  * Re sobre E). El último compás se queda en el dominante. */

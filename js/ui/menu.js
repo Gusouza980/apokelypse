@@ -477,10 +477,10 @@ G.MenuUI = (() => {
     const box = $('dex-detail');
     box.innerHTML = `
       <canvas id="dex-big" class="stage" width="220" height="190"></canvas>
+      ${hasSh ? `<div class="seg" id="dex-shiny">
+          <button type="button" class="${viewShiny ? '' : 'on'}" data-v="0">Normal</button>
+          <button type="button" class="${viewShiny ? 'on' : ''}" data-v="1">${G.Icons.html('shiny', 12)} Shiny</button></div>` : ''}
       ${skinBox(dex, own)}
-      ${hasSh ? `<div class="seg">
-          <button class="${viewShiny ? '' : 'on'}" data-v="0">Normal</button>
-          <button class="${viewShiny ? 'on' : ''}" data-v="1">${G.Icons.html('shiny', 12)} Shiny</button></div>` : ''}
       <div class="center">
         <div style="color:var(--muted);font-size:13px">Nº ${String(p.dex).padStart(3, '0')} · ${GEN_NAMES[p.gen - 1]}</div>
         <h3>${own ? p.name : '???'}</h3>
@@ -517,8 +517,20 @@ G.MenuUI = (() => {
     const skinOn = own && G.Skins ? G.Skins.selected(dex) : '';
     G.UI.sprite($('dex-big'), dex, { lively: own, spin: own, silhouette: !own, scale: 3, hero: true, shiny: own && viewShiny, skin: skinOn });
     if (own && G.Traits) G.Traits.mountSlot($('dex-traits'), dex);
-    box.querySelectorAll('.seg button').forEach(b => {
-      b.onclick = () => { viewShiny = b.dataset.v === '1'; showDetail(dex); };
+    box.querySelectorAll('#dex-shiny button').forEach(b => {
+      b.onclick = () => {
+        const next = b.dataset.v === '1';
+        if (next === viewShiny) return;
+        viewShiny = next;
+        // Igual que en el menú: si ya es tu compañero, Normal / Shiny se guarda al momento.
+        if (isPartner) {
+          s.partnerShiny = next;
+          G.DB.commit();
+          G.Audio.sfx('confirm');
+          renderGrid(true);
+        }
+        showDetail(dex);
+      };
     });
     box.querySelectorAll('[data-skin]').forEach(b => {
       b.onclick = () => {

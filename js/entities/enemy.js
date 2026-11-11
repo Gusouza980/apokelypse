@@ -293,13 +293,13 @@
         return;
       }
       // (Los legendarios de la Sentencia de Arceus sólo dan experiencia.)
-      if (this.boss && !this.judge && !this.finale) {
+      if (this.boss && !this.judge && !this.finale && !this.invasion) {
         G.Camera.kick(0.9);
         for (let i = 0; i < 10; i++) G.Pickups.drop('coin', this.x + G.U.rand(-40, 40), this.y + G.U.rand(-30, 30), 5);
         // Los jefes siempre sueltan un objeto equipable.
         G.Pickups.drop('item', this.x - 26, this.y - 10, G.Items.roll());
       }
-      G.Pickups.dropXp(this.x, this.y, this.xp, this.boss, !!this.legend, !!this.judge);
+      if (!this.invasion) G.Pickups.dropXp(this.x, this.y, this.xp, this.boss, !!this.legend, !!this.judge);
       if (this.golden && Math.random() < 0.35) G.Pickups.drop('coin', this.x + 6, this.y - 4, 3);
       // Duende del tesoro: Meowth suelta monedas; Gholdengo, un ticket ×10.
       if (this.behavior === 'thief') {
@@ -486,7 +486,7 @@
       let vx = dx * spd, vy = dy * spd;
       let animBase = 'Walk';
 
-      if (this.boss) {
+      if (this.boss && !this.invasion) {
         // Mewtwo (finale) mueve y anima en drive(); no devuelve [vx, vy].
         if (this.finale && G.RegionBoss && G.RegionBoss.drive) {
           G.RegionBoss.drive(this, dt, pl);
@@ -1134,7 +1134,7 @@
             if (!e.killDone) {
               e.killDone = true;
               pl.kills++;
-              if (e.boss && !e.judge) pl.bosses++;
+              if (e.boss && !e.judge && !e.invasion) pl.bosses++;
               if (G.Mastery) G.Mastery.onKill(pl);
               if (G.Research) G.Research.onKill(e);
               if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);
@@ -1147,7 +1147,7 @@
           if (!e.killDone) {
             e.killDone = true;
             pl.kills++;
-            if (e.boss && !e.judge) pl.bosses++;
+            if (e.boss && !e.judge && !e.invasion) pl.bosses++;
             if (G.Mastery) G.Mastery.onKill(pl);
             if (G.Research) G.Research.onKill(e);
             if (pl.abil && pl.abil.kill) pl.abil.kill(pl, e);

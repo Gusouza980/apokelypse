@@ -87,6 +87,16 @@ G.Game = (() => {
 
   // ---------------- run ----------------
 
+  function runBiomeMusic(b) {
+    const i = b != null ? b : biome;
+    return G.Season && G.Season.runTrack ? G.Season.runTrack(i) : G.BIOME_MUSIC[i % G.BIOME_MUSIC.length];
+  }
+
+  function runMusic() {
+    return G.RegionBoss && G.RegionBoss.active ? G.RegionBoss.music
+      : G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : runBiomeMusic();
+  }
+
   /** @param coop  { seed, host, members } para una partida en grupo */
   function startRun(coop = null) {
     holdBy = []; awayBy = null; pvpOver = null; won = false; winInfo = null;
@@ -115,6 +125,7 @@ G.Game = (() => {
     G.Spawner.reset();
     if (G.SpawnTheme) G.SpawnTheme.reset();
     G.Rift.reset();
+    if (G.Invasion) G.Invasion.reset();
     G.Judgment.reset();
     if (G.RegionBoss) G.RegionBoss.reset();
     G.Events.reset();
@@ -162,6 +173,13 @@ G.Game = (() => {
     if (G.Traits) G.Traits.apply(pl, G.DB.traitsSel(mon.dex));
     if (G.Mastery) { G.Mastery.applyRun(pl); G.Mastery.beginRun(pl); }
     pl.snapshotLoad();
+    if (G.Tiers.invasion && G.Tiers.invasion()) {
+      pl.level = 40;
+      pl.xp = 0;
+      pl.xpNext = G.Player.xpFor(40);
+      // Las 39 cartas del camino hasta el 40, no sólo el golpe inicial.
+      if (G.InvasionData && G.InvasionData.grantTestBuild) G.InvasionData.grantTestBuild(pl);
+    }
     const startCoins = (G.Trainer.run && G.Trainer.run.startCoins) || 0;
     if (startCoins) {
       pl.coins += startCoins;
@@ -179,7 +197,7 @@ G.Game = (() => {
     for (const d of (G.Evo ? G.Evo.family(mon.dex) : [mon.dex])) {
       G.Sprites.preload([d], 8000, pl.shiny, null, (G.Skins && G.Skins.selected(d)) || undefined);
     }
-    G.Audio.music(G.BIOME_MUSIC[0]);
+    G.Audio.music(runBiomeMusic(0));
     // Para el ranking: el servidor apunta cuándo empieza la partida (anti-trampas).
     if ((!coop || G.Coop.isHost) && !(coop && coop.pvp)) G.Ranking.runStarted(coop ? 'g' : 's');
     deathT = 0;
@@ -418,8 +436,9 @@ G.Game = (() => {
       recogidas: pl.coins
     };
     const coins = Math.round((parts.tiempo + parts.derrotados + parts.jefes + parts.recogidas) * mul);
-    if (won && !(G.Tiers.sprint && G.Tiers.sprint())) winInfo = G.Tiers.onWin();
-    const record = ranked > save.stats.bestTime;
+    const invasionRun = !!(G.Tiers.run && G.Tiers.run.invasion);
+    if (won && !(G.Tiers.sprint && G.Tiers.sprint()) && !invasionRun) winInfo = G.Tiers.onWin();
+    const record = !invasionRun && ranked > save.stats.bestTime;
 
     save.coins += coins;
     const bankedPumpkins = pl.pumpkins | 0;
@@ -428,9 +447,11 @@ G.Game = (() => {
     bankTickets(false);
     save.stats.runs++;
     save.stats.totalKills += pl.kills;
-    save.stats.bestTime = Math.max(save.stats.bestTime, ranked);
-    if (coop) save.stats.bestGroupTime = Math.max(save.stats.bestGroupTime || 0, ranked);
-    save.stats.bestLevel = Math.max(save.stats.bestLevel, pl.level);
+    if (!invasionRun) {
+      save.stats.bestTime = Math.max(save.stats.bestTime, ranked);
+      if (coop) save.stats.bestGroupTime = Math.max(save.stats.bestGroupTime || 0, ranked);
+      save.stats.bestLevel = Math.max(save.stats.bestLevel, pl.level);
+    }
     save.stats.coinsEarned += coins;
     const judge = G.Judgment.summary();
     const finale = G.RegionBoss && G.RegionBoss.summary ? G.RegionBoss.summary() : null;
@@ -454,7 +475,7 @@ G.Game = (() => {
     const mark = { t: ranked, lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
     const region = (G.Tiers.run && G.Tiers.run.region) | 0;
-    const ok = clean() && !pvpOver && !(G.Tiers.hyper && G.Tiers.hyper()) && !(G.Tiers.sprint && G.Tiers.sprint()) && (region === 0 || won);
+    const ok = clean() && !pvpOver && !invasionRun && !(G.Tiers.hyper && G.Tiers.hyper()) && !(G.Tiers.sprint && G.Tiers.sprint()) && (region === 0 || won);
     const tier = (G.Tiers.run && G.Tiers.run.id >= 0) ? G.Tiers.run.id : 0;
     const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny, tier, region }))
                : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team, tier, region })) : null;
@@ -470,6 +491,7 @@ G.Game = (() => {
       breakdown: Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') +
                  (mul > 1 ? ` · ×${mul.toFixed(2)} Fortuna` : '')
     }, () => { pl = null; G.Flow.afterRun(); });
+    if (G.Invasion) G.Invasion.reset();
     G.Tiers.end();
   }
 
@@ -872,6 +894,15 @@ G.Game = (() => {
   function update(dt) {
     const coop = G.Coop.active;
     if (flashT > 0) flashT -= dt;
+    // Cartel de la Invasión: el reloj y el resto del mundo esperan.
+    if (G.Invasion && G.Invasion.cinematic) {
+      G.Invasion.cineTick(dt);
+      pl.anim.update(dt);
+      G.World.update(dt, G.Camera);
+      G.FX.update(dt);
+      G.Camera.follow(pl.x, pl.y, dt);
+      return;
+    }
     // La Sentencia de Arceus / jefe de región: mientras dura la animación, todo lo demás se para.
     if (G.Judgment.cinematic) {
       G.Judgment.cineTick(dt);
@@ -951,6 +982,7 @@ G.Game = (() => {
     if (!coop || G.Coop.isHost) { G.Path.update(dt, all); G.Spawner.update(tdt, all, time); }
     else G.Spawner.tickBanner(dt);
     G.EnemyMgr.update(dt, all);
+    if (G.Invasion) G.Invasion.update(dt, pl, time);
     G.EnemyMgr.rebuildGrid();
     G.Combat.tick(dt, pl, time);
     if (G.RunAllies) {
@@ -971,12 +1003,11 @@ G.Game = (() => {
     G.Weather.update(dt, time, pl);
     G.FX.update(dt);
 
-    G.Audio.music(G.RegionBoss && G.RegionBoss.active ? G.RegionBoss.music
-      : G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+    G.Audio.music(runMusic());
     if (!coop || G.Coop.isHost || G.Coop.pvp) maybeLevelUp();
     if (G.Coop.isHost) checkAllDown(dt);
     const cap = G.Tiers.cap();
-    if ((!coop || G.Coop.isHost) && cap && time >= cap && !pl.dead && !G.Rift.inArena && !G.Judgment.active) winRun();
+    if ((!coop || G.Coop.isHost) && cap && time >= cap && !pl.dead && !G.Rift.inArena && !G.Judgment.active && !(G.Invasion && G.Invasion.active)) winRun();
   }
 
   /** Caído en grupo: un compañero a tu lado te va levantando. */
@@ -1084,7 +1115,8 @@ G.Game = (() => {
       ctx.fillRect(0, 0, w, h);
     }
     cv.classList.toggle('aim-manual', state === 'playing' && G.Settings.get('aim') === 'manual' && !(G.Touch && G.Touch.active));
-    if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic) && !(G.MegaCine && G.MegaCine.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
+    if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic) && !(G.MegaCine && G.MegaCine.cinematic) && !(G.Invasion && G.Invasion.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
+    if (G.Invasion && G.Invasion.cinematic) G.Invasion.drawCine(ctx, w, h);
     G.Judgment.drawOverlay(ctx, w, h);
     if (G.RegionBoss) G.RegionBoss.drawOverlay(ctx, w, h);
     if (G.Evolve) G.Evolve.drawOverlay(ctx, w, h);
@@ -1160,8 +1192,7 @@ G.Game = (() => {
     G.Judgment.update(dt, pl, time);
     if (G.RegionBoss) G.RegionBoss.update(dt, pl, time);
     G.Weather.update(dt, time, pl);
-    G.Audio.music(G.RegionBoss && G.RegionBoss.active ? G.RegionBoss.music
-      : G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+    G.Audio.music(runMusic());
   }
 
   function startWatch(cfg) {
@@ -1194,7 +1225,7 @@ G.Game = (() => {
     pl.net = { x: 0, y: 0, ang: Math.PI / 2, walk: 0, hp: pl.maxHp, maxHp: pl.maxHp, dead: 0, mv: '', ml: 1, mag: 78, aim: Math.PI / 2, rev: 0 };
     G.Sprites.preload(G.Evo ? G.Evo.family(mon.dex) : [mon.dex], 8000, pl.shiny);
     G.Camera.x = 0; G.Camera.y = 0;
-    G.Audio.music(G.BIOME_MUSIC[biome % G.BIOME_MUSIC.length]);
+    G.Audio.music(runBiomeMusic(biome));
     state = 'watch';
   }
 

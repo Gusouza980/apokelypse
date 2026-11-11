@@ -311,6 +311,10 @@
   margin: 4px auto 10px;
 }
 
+/* Normal / Shiny: overflow:hidden del .seg lo aplasta a la altura del borde
+   dentro del panel flex, y deja de poder pulsarse. */
+#scr-dex #dex-detail .seg { flex: 0 0 auto; }
+
 #scr-dex #dex-detail h3 { font-size: var(--shell-fs-h3); }
 
 .dex-row {

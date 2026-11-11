@@ -848,6 +848,22 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Gana la anterior para desbloquearla': 'Vença a anterior para desbloqueá-la',
   'El reloj va al doble. Salen más Pokémon y el tope es mayor. No cuenta para el ranking.': 'O relógio corre duas vezes mais rápido. Saem mais Pokémon e o limite é maior. Não conta para o ranking.',
   'El jefe sale al minuto 1. Sólo para pruebas. No cuenta para el ranking.': 'O chefe sai no minuto 1. Só para testes. Não conta para o ranking.',
+  'Invasión': 'Invasão',
+  'Empiezas en el nivel 40. A los 10 s aparece un entrenador. No cuenta.': 'Você começa no nível 40. Aos 10 s aparece um treinador. Não conta.',
+  'A veces, en una partida en solitario, un entrenador invade el mapa. Luchas contra su Pokémon en una arena y, si ganas, vuelves al mismo sitio.': 'Às vezes, numa partida solo, um treinador invade o mapa. Você luta contra o Pokémon dele numa arena e, se vencer, volta ao mesmo lugar.',
+  'El Pokémon de la invasión tiene diez veces más vida, y su nivel queda entre un 20 % y un 50 % por encima del tuyo.': 'O Pokémon da invasão tem dez vezes mais vida, e o nível dele fica entre 20% e 50% acima do seu.',
+  'Cada golpe contra el Pokémon de la invasión le quita como máximo un 1 % de su vida.': 'Cada golpe no Pokémon da invasão tira no máximo 1% da vida dele.',
+  'En Kanto, Brock puede traer a Geodude, Onix, Zubat o Vulpix, y Misty a Staryu, Starmie o Psyduck.': 'Em Kanto, o Brock pode trazer Geodude, Onix, Zubat ou Vulpix, e a Misty pode trazer Staryu, Starmie ou Psyduck.',
+  'El fondo del cartel de la invasión cambia según el entrenador.': 'O fundo do cartaz da invasão muda conforme o treinador.',
+  'Cazabichos': 'Caçador de Insetos',
+  'Teniente Surge': 'Tenente Surge',
+  'En Kanto también puede aparecer el Teniente Surge, con Voltorb, Pikachu o Raichu.': 'Em Kanto também pode aparecer o Tenente Surge, com Voltorb, Pikachu ou Raichu.',
+  'En Kanto también puede aparecer Erika, con Victreebel, Tangela o Vileplume.': 'Em Kanto também pode aparecer a Erika, com Victreebel, Tangela ou Vileplume.',
+  'En Kanto también puede aparecer Koga, con Koffing, Muk o Weezing.': 'Em Kanto também pode aparecer o Koga, com Koffing, Muk ou Weezing.',
+  'En Kanto también puede aparecer Sabrina, con Kadabra, Mr. Mime, Venomoth o Alakazam.': 'Em Kanto também pode aparecer a Sabrina, com Kadabra, Mr. Mime, Venomoth ou Alakazam.',
+  'En Kanto también puede aparecer Blaine, con Growlithe, Ponyta, Rapidash o Arcanine.': 'Em Kanto também pode aparecer o Blaine, com Growlithe, Ponyta, Rapidash ou Arcanine.',
+  'En Kanto también puede aparecer Giovanni, con Rhyhorn, Dugtrio, Nidoqueen o Nidoking.': 'Em Kanto também pode aparecer o Giovanni, com Rhyhorn, Dugtrio, Nidoqueen ou Nidoking.',
+  'En Kanto también puede aparecer un Cazabichos, con Caterpie, Metapod, Butterfree, Weedle, Kakuna, Beedrill, Paras o Parasect.': 'Em Kanto também pode aparecer um Caçador de Insetos, com Caterpie, Metapod, Butterfree, Weedle, Kakuna, Beedrill, Paras ou Parasect.',
   'El anfitrión elige la dificultad al empezar.': 'O anfitrião escolhe a dificuldade ao começar.',
   '¡Has ganado!': 'Você venceu!',
   '¡Victoria!': 'Vitória!',
@@ -2636,8 +2652,14 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.',
   'El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.':
     'O Gengar shiny passa a ser branco, com sombra cinza, para não se confundir com o roxo normal.',
+  'El Pikachu shiny pasa a ser azul noche, con las mejillas amarillas, para distinguirse del amarillo normal.':
+    'O Pikachu shiny passa a ser azul-noite, com as bochechas amarelas, para se distinguir do amarelo normal.',
   'Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.':
     'Pokémon shiny soltam faíscas paradas ao redor: elas aparecem e apagam, no menu, na coleção, no gacha e na partida.',
+  'En la Pokédex, el interruptor Normal / Shiny de tu compañero lo elige al momento, igual que en el menú principal.':
+    'Na Pokédex, o interruptor Normal / Shiny do seu parceiro escolhe na hora, igual ao menu principal.',
   'Durante la partida la cámara está más lejos: se ve más terreno y los Pokémon se ven más pequeños. Las barras, las cartas y el joystick siguen del mismo tamaño.':
-    'Durante a partida a câmera fica mais longe: dá para ver mais terreno e os Pokémon aparecem menores. As barras, as cartas e o joystick continuam do mesmo tamanho.'
+    'Durante a partida a câmera fica mais longe: dá para ver mais terreno e os Pokémon aparecem menores. As barras, as cartas e o joystick continuam do mesmo tamanho.',
+  'Mientras dura Halloween, la partida también suena con el tema lento de suspense; jefes y grietas siguen con su música.':
+    'Enquanto o Halloween durar, a partida também toca o tema lento de suspense; chefes e fendas continuam com a música deles.'
 });
