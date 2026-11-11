@@ -43,7 +43,9 @@ G.CHANGELOG = [
   ] },
   { d: '2026-11-11', title: ['Shiny', 'Shiny'], chg: [
     ['El Pikachu shiny pasa a ser azul noche, con las mejillas amarillas, para distinguirse del amarillo normal.',
-     'Shiny Pikachu turns night blue, with yellow cheeks, so it stands apart from the normal yellow one.']
+     'Shiny Pikachu turns night blue, with yellow cheeks, so it stands apart from the normal yellow one.'],
+    ['El Pichu shiny pasa a ser azul noche, con las mejillas amarillas, para distinguirse del amarillo normal.',
+     'Shiny Pichu turns night blue, with yellow cheeks, so it stands apart from the normal yellow one.']
   ], new: [
     ['Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.',
      'Shiny Pokémon shed still sparkles around them: they appear and fade, in the menu, the collection, the gacha and the run.'],

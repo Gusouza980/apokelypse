@@ -2654,6 +2654,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'O Gengar shiny passa a ser branco, com sombra cinza, para não se confundir com o roxo normal.',
   'El Pikachu shiny pasa a ser azul noche, con las mejillas amarillas, para distinguirse del amarillo normal.':
     'O Pikachu shiny passa a ser azul-noite, com as bochechas amarelas, para se distinguir do amarelo normal.',
+  'El Pichu shiny pasa a ser azul noche, con las mejillas amarillas, para distinguirse del amarillo normal.':
+    'O Pichu shiny passa a ser azul-noite, com as bochechas amarelas, para se distinguir do amarelo normal.',
   'Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.':
     'Pokémon shiny soltam faíscas paradas ao redor: elas aparecem e apagam, no menu, na coleção, no gacha e na partida.',
   'En la Pokédex, el interruptor Normal / Shiny de tu compañero lo elige al momento, igual que en el menú principal.':
