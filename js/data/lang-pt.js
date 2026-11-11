@@ -2658,6 +2658,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'O Pichu shiny passa a ser azul-noite, com as bochechas amarelas, para se distinguir do amarelo normal.',
   'El Raichu shiny pasa a ser azul noche, con la barriga, las orejas y la cola amarillas.':
     'O Raichu shiny passa a ser azul-noite, com a barriga, as orelhas e a cauda amarelas.',
+  'El Magnemite shiny, el Magneton shiny y el Magnezone shiny pasan a ser de latón, con los polos rojo y azul. La antena del Magnezone pasa a cobre.':
+    'O Magnemite shiny, o Magneton shiny e o Magnezone shiny passam a ser de latão, com os polos vermelho e azul. A antena do Magnezone passa a cobre.',
   'Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.':
     'Pokémon shiny soltam faíscas paradas ao redor: elas aparecem e apagam, no menu, na coleção, no gacha e na partida.',
   'En la Pokédex, el interruptor Normal / Shiny de tu compañero lo elige al momento, igual que en el menú principal.':

@@ -47,7 +47,9 @@ G.CHANGELOG = [
     ['El Pichu shiny pasa a ser azul noche, con las mejillas amarillas, para distinguirse del amarillo normal.',
      'Shiny Pichu turns night blue, with yellow cheeks, so it stands apart from the normal yellow one.'],
     ['El Raichu shiny pasa a ser azul noche, con la barriga, las orejas y la cola amarillas.',
-     'Shiny Raichu turns night blue, with a yellow belly, ears and tail.']
+     'Shiny Raichu turns night blue, with a yellow belly, ears and tail.'],
+    ['El Magnemite shiny, el Magneton shiny y el Magnezone shiny pasan a ser de latón, con los polos rojo y azul. La antena del Magnezone pasa a cobre.',
+     'Shiny Magnemite, Magneton and Magnezone turn brass, with red and blue poles. Magnezone\'s antenna turns copper.']
   ], new: [
     ['Los Pokémon shiny sueltan chispas quietas a su alrededor: aparecen y se apagan, en el menú, la colección, el gacha y la partida.',
      'Shiny Pokémon shed still sparkles around them: they appear and fade, in the menu, the collection, the gacha and the run.'],
