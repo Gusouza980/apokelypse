@@ -89,7 +89,8 @@ G.Watch = (() => {
       const a = ANIMS.indexOf(e.anim.cur);
       out.push([e.id, r1(e.x), r1(e.y), Math.ceil(e.hp), a < 0 ? 0 : a, e.anim.dir,
                 (e.burn > 0 ? 1 : 0) | (e.poison > 0 ? 2 : 0) | (e.shield > 0 ? 4 : 0) | (e.infestT > 0 ? 8 : 0),
-                e.dex, e.boss ? 1 : 0, e.shiny ? 1 : 0]);
+                e.dex, e.boss ? 1 : 0, e.shiny ? 1 : 0,
+                G.TypeStatus ? G.TypeStatus.pack(e) : 0]);
     }
     return out;
   }
@@ -281,7 +282,7 @@ G.Watch = (() => {
       } else { n.vx = 0; n.vy = 0; }
       n.x = a[1]; n.y = a[2]; n.age = 0; n.last = now;
       e.hp = Math.min(e.maxHp, a[3]);
-      n.anim = a[4]; n.dir = a[5]; n.st = a[6];
+      n.anim = a[4]; n.dir = a[5]; n.st = a[6]; n.st2 = a[10] | 0;
     }
     for (const e of G.EnemyMgr.all()) {
       if (e.remote && !seen.has(e.id)) G.EnemyMgr.removeRemote(e.id, false);

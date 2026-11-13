@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Estados de tipo — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{--bg:#0a1430;--card:#121c3c;--line:#2a3a68;--txt:#e8eefc;--dim:#9aa8cc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 64px;max-width:1100px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+p{color:var(--dim);font-size:13px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{margin:0 0 8px;font-size:14px;font-weight:400}
+canvas{width:100%;height:160px;background:#0c1838;border-radius:8px;display:block}
+</style>
+</head>
+<body>
+<h1>Estados de tipo</h1>
+<p>Cada carta é um inimigo com o efeito ligado. O corpo cinza é só um boneco para o overlay pixel art aparecer por cima.</p>
+<div class="grid" id="grid"></div>
+<script src="../js/core/util.js"></script>
+<script src="../js/core/sprites.js"></script>
+<script src="../js/entities/vfx.js"></script>
+<script>
+const ITEMS = [
+  ['Encharcado', 'drawStatusSoak', { stacks: 4 }],
+  ['Paralisia', 'drawStatusPara', { stacks: 6 }],
+  ['Sugador', 'drawStatusLeech', { stacks: 4, bodyH: 36 }],
+  ['Gelado', 'drawStatusCold', { stacks: 4, r: 16, bodyH: 32 }],
+  ['Congelado', 'drawStatusCold', { stacks: 8, freeze: true, r: 16, bodyH: 32 }],
+  ['Vulnerável', 'drawStatusVuln', { stacks: 6, r: 16, bodyH: 32 }],
+  ['Ancorado', 'drawStatusRoot', { stacks: 4 }],
+  ['Desorientado', 'drawStatusBlind', { stacks: 4, bodyH: 36 }],
+  ['Confusão', 'drawStatusConf', { stacks: 4, bodyH: 36 }],
+  ['Estilhaço', 'drawStatusShatter', { stacks: 5 }],
+  ['Corta cura', 'drawStatusHealCut', { stacks: 4, bodyH: 36, healer: true }],
+  ['Armadura quebrada', 'drawStatusBreak', { stacks: 4, r: 16 }],
+  ['Debilitado', 'drawStatusWeak', { stacks: 4, r: 16, bodyH: 32 }]
+];
+const grid = document.getElementById('grid');
+const views = ITEMS.map(([name, fn, opt]) => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML = '<h2></h2><canvas width="320" height="220"></canvas>';
+  card.querySelector('h2').textContent = name;
+  grid.appendChild(card);
+  return { fn, opt, cvs: card.querySelector('canvas') };
+});
+function body(ctx, x, y) {
+  ctx.fillStyle = '#2a3348';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 8, 22, 8, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = '#8d97ad';
+  ctx.beginPath();
+  ctx.ellipse(x, y - 8, 16, 22, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = '#1b2230';
+  ctx.fillRect(x - 6, y - 14, 4, 4);
+  ctx.fillRect(x + 3, y - 14, 4, 4);
+}
+function frame(t) {
+  for (const v of views) {
+    const ctx = v.cvs.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, v.cvs.width, v.cvs.height);
+    const x = v.cvs.width / 2, y = v.cvs.height / 2 + 16;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(2.4, 2.4);
+    body(ctx, 0, 0);
+    const draw = G.VFX[v.fn];
+    const feet = v.fn === 'drawStatusSoak' || v.fn === 'drawStatusRoot';
+    if (draw) draw(ctx, 0, feet ? 18 : 0, t, v.opt);
+    ctx.restore();
+  }
+  requestAnimationFrame(() => frame(performance.now() / 1000));
+}
+frame(0);
+</script>
+</body>
+</html>

@@ -207,7 +207,8 @@ G.Coop = (() => {
       if (e.dead || G.U.dist2(e.x, e.y, near.x, near.y) > r2n) continue;
       const a = ANIMS.indexOf(e.anim.cur);
       out.push([e.id, r1(e.x), r1(e.y), Math.ceil(e.hp), a < 0 ? 0 : a, e.anim.dir,
-                (e.burn > 0 ? 1 : 0) | (e.poison > 0 ? 2 : 0) | (e.shield > 0 ? 4 : 0) | (e.infestT > 0 ? 8 : 0)]);
+                (e.burn > 0 ? 1 : 0) | (e.poison > 0 ? 2 : 0) | (e.shield > 0 ? 4 : 0) | (e.infestT > 0 ? 8 : 0),
+                G.TypeStatus ? G.TypeStatus.pack(e) : 0]);
     }
     return out;
   }
@@ -312,6 +313,10 @@ G.Coop = (() => {
           else if (ev[2] === 's') e.applySlow(ev[3]);
           else if (ev[2] === 't' && e.applyStun) e.applyStun(ev[3]);
           else if (ev[2] === 'i' && e.applyInfest) e.applyInfest(ev[3]);
+          else if (G.TypeStatus && e.applyType) {
+            const key = G.TypeStatus.keyOfCode(ev[2]);
+            if (key) e.applyType(key, ev[3]);
+          }
           break;
         }
         case 'c':
@@ -384,7 +389,7 @@ G.Coop = (() => {
       } else { n.vx = 0; n.vy = 0; }
       n.x = a[1]; n.y = a[2]; n.age = 0; n.last = now;
       e.hp = Math.min(e.maxHp, a[3]);
-      n.anim = a[4]; n.dir = a[5]; n.st = a[6];
+      n.anim = a[4]; n.dir = a[5]; n.st = a[6]; n.st2 = a[7] | 0;
     }
   }
 

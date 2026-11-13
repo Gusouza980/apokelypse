@@ -149,7 +149,19 @@ G.Projectiles = (() => {
       if (p.friendly && sk <= 0) continue;
       const v = p.vis || G.VFX.forType('normal');
       const shape = v.proj;
-      const a = p.orb ? 1 : Math.min(1, (p.life - p.t) * 4);
+      const ghostShot = p.ethereal || p.mtype === 'ghost';
+      let a = p.orb ? 1 : Math.min(1, (p.life - p.t) * 4);
+      if (ghostShot) a *= 0.85;
+      if (ghostShot && !p.orb) {
+        const ang = Math.atan2(p.vy || 0, p.vx || 1);
+        ctx.save();
+        ctx.globalAlpha = (p.friendly ? sk : 1) * 0.4;
+        ctx.fillStyle = '#d4c6ff';
+        for (let t = 1; t <= 3; t++) {
+          ctx.fillRect(p.x - Math.cos(ang) * t * 6 - 1, p.y - L - Math.sin(ang) * t * 6 - 1, 3, 3);
+        }
+        ctx.restore();
+      }
       const mid = p.src && p.src.id;
       if (mid === 'thunder-shock' || mid === 'electro-ball') {
         const alpha = p.friendly ? sk * a : a;

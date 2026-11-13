@@ -2709,5 +2709,24 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Nuevos ataques bicho: Misil Aguja (varias agujas seguidas), Megacuerno (cornada), Viento Plata (cono plateado) y Doble Aguijón (izquierda y derecha). Los que pegan llevan Infestación.':
     'Novos ataques inseto: Pin Missile (várias agulhas seguidas), Megahorn (chifrada), Silver Wind (cone prateado) e Twinneedle (esquerda e direita). Os que dão dano levam Infestação.',
   'Multigolpe, en cada Pokémon, y Instinto múltiple, del entrenador, suben el mínimo y el máximo de los multi-golpe. De serie Misil Aguja pega de 2 a 5 veces y Doble Aguijón pega 2.':
-    'Multigolpe, em cada Pokémon, e Instinto múltiplo, do treinador, sobem o mínimo e o máximo dos multi-golpe. De série Pin Missile acerta de 2 a 5 vezes e Twinneedle acerta 2.'
+    'Multigolpe, em cada Pokémon, e Instinto múltiplo, do treinador, sobem o mínimo e o máximo dos multi-golpe. De série Pin Missile acerta de 2 a 5 vezes e Twinneedle acerta 2.',
+  'Absorción': 'Sugador',
+  'Astillas': 'Estilhaços',
+  'Encharcado': 'Encharcado',
+  'Parálisis': 'Paralisia',
+  'Helado': 'Gelado',
+  'Vulnerable': 'Vulnerável',
+  'Anclado': 'Ancorado',
+  'Desorientado': 'Desorientado',
+  'Estado de confusión': 'Estado de confusão',
+  'Anticura': 'Corta cura',
+  'Armadura rota': 'Armadura quebrada',
+  'Debilitado': 'Debilitado',
+  'Cada tipo de ataque (salvo Normal) aplica un estado propio al golpear. El agua encharca, ataca más despacio y el eléctrico duele más sobre eso; el eléctrico paraliza; la planta absorbe vida; el hielo enfría y puede congelar; la lucha deja vulnerable; la tierra ancla; el volador hace fallar disparos; el psíquico confunde el paso; la roca acumula grietas que estallan; el siniestro corta la cura recibida; el acero rompe escudos y el hada baja el daño enemigo. Fantasma atraviesa enemigos y hace más daño si el objetivo arde, está envenenado o pierde vida con el tiempo. Dragón pega más cuanto menos vida le quede.':
+    'Cada tipo de ataque (exceto Normal) aplica um estado próprio ao acertar. A água encharca, ataca mais devagar e o elétrico dói mais em cima disso; o elétrico paralisa; a planta suga vida; o gelo esfria e pode congelar; a luta deixa vulnerável; a terra ancora; o voador faz os tiros errarem; o psíquico confunde o passo; a pedra acumula rachaduras que estouram; o noturno corta a cura recebida; o aço quebra escudos e a fada reduz o dano inimigo. Fantasma atravessa inimigos e causa mais dano se o alvo estiver queimado, envenenado ou perdendo vida com o tempo. Dragão acerta mais quanto menos vida o alvo tiver.',
+  'Cada tipo de ataque, salvo Normal, deja una marca al golpear: agua encharca y ataca más despacio, eléctrico paraliza, planta absorbe vida, hielo puede congelar, lucha deja vulnerable, tierra ancla, volador desvía disparos, psíquico confunde, roca estalla en grietas, siniestro corta la cura, acero rompe armadura y hada baja el daño enemigo.':
+    'Cada tipo de ataque, exceto Normal, deixa uma marca ao acertar: água encharca e ataca mais devagar, elétrico paralisa, planta suga vida, gelo pode congelar, luta deixa vulnerável, terra ancora, voador desvia tiros, psíquico confunde, pedra estoura em rachaduras, noturno corta a cura, aço quebra armadura e fada reduz o dano inimigo.',
+  'Fantasma atraviesa enemigos desde el primer golpe y pega más si el objetivo ya arde, está envenenado o pierde vida con el tiempo. Dragón pega más cuanto menos vida le queda al enemigo.':
+    'Fantasma atravessa inimigos desde o primeiro golpe e acerta mais se o alvo já estiver queimado, envenenado ou perdendo vida com o tempo. Dragão acerta mais quanto menos vida restar ao inimigo.',
+  'Estados de tipo': 'Estados de tipo'
 });

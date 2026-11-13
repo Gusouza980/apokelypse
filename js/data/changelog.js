@@ -6,6 +6,12 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-13', title: ['Estados de tipo', 'Type status'], new: [
+    ['Cada tipo de ataque, salvo Normal, deja una marca al golpear: agua encharca y ataca más despacio, eléctrico paraliza, planta absorbe vida, hielo puede congelar, lucha deja vulnerable, tierra ancla, volador desvía disparos, psíquico confunde, roca estalla en grietas, siniestro corta la cura, acero rompe armadura y hada baja el daño enemigo.',
+     'Every attack type except Normal leaves a mark on hit: Water soaks and attacks more slowly, Electric paralyzes, Grass leeches, Ice can freeze, Fighting exposes, Ground anchors, Flying throws off shots, Psychic confuses, Rock bursts into cracks, Dark cuts healing, Steel breaks armor and Fairy lowers enemy damage.'],
+    ['Fantasma atraviesa enemigos desde el primer golpe y pega más si el objetivo ya arde, está envenenado o pierde vida con el tiempo. Dragón pega más cuanto menos vida le queda al enemigo.',
+     'Ghost passes through foes from the first hit and hits harder if the target is already burning, poisoned or losing health over time. Dragon hits harder the less health the foe has left.']
+  ]},
   { d: '2026-11-12', title: ['Multi-golpe', 'Multi-hit'], new: [
     ['Nuevos ataques bicho: Misil Aguja (varias agujas seguidas), Megacuerno (cornada), Viento Plata (cono plateado) y Doble Aguijón (izquierda y derecha). Los que pegan llevan Infestación.',
      'New Bug moves: Pin Missile (several needles in a row), Megahorn (horn thrust), Silver Wind (silver cone) and Twinneedle (left and right). Damaging ones carry Infestation.'],

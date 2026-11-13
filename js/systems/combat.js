@@ -177,7 +177,24 @@ G.Combat = (() => {
 
   function payload(m) {
     return { burn: m.burn || 0, poison: m.poison || 0, infest: m.infest || 0, slow: m.slow || 0, knock: m.knock || 0, mtype: m.type, mcat: m.cat, src: m,
-             bounce: m.bounce | 0, drain: m.drain || 0 };
+             bounce: m.bounce | 0, drain: m.drain || 0, ethereal: m.type === 'ghost' ? 1 : 0 };
+  }
+  const GHOST_PIERCE = new Set(['projectile', 'cone', 'jet', 'homing', 'bounce', 'boomerang', 'beam', 'charge', 'nova']);
+  function pierceOf(m) {
+    const base = m.pierce | 0;
+    if (m.type === 'ghost' && GHOST_PIERCE.has(m.kind)) return Math.max(base, 999);
+    return base;
+  }
+  function dressHit(e, m, dmg, col) {
+    if (!m || !e || !G.TypeStatus) return { dmg, col };
+    if (m.type === 'electric') dmg *= G.TypeStatus.soakElectricMul(e);
+    if (m.type === 'ghost') dmg *= G.TypeStatus.ghostDotMul(e);
+    if (m.type === 'dragon') {
+      const dm = G.TypeStatus.dragonMul(e);
+      dmg *= dm;
+      if (dm > 1.15) col = '#b06cff';
+    }
+    return { dmg, col };
   }
 
   function researchExtra(pl) {
@@ -275,7 +292,7 @@ G.Combat = (() => {
         x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
         vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
-        pierce: m.pierce | 0, color: col, homing: shotHome(pl, m),
+        pierce: pierceOf(m), color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl
       }, payload(m)));
     }
@@ -311,7 +328,7 @@ G.Combat = (() => {
       x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
       vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
       dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
-      pierce: m.pierce | 0, color: item.col, homing: shotHome(pl, m),
+      pierce: pierceOf(m), color: item.col, homing: shotHome(pl, m),
       hits: new Set(), vis: item.vis, ghost: item.ghost, owner: pl
     }, payload(m)));
   }
@@ -357,7 +374,7 @@ G.Combat = (() => {
         x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
         vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
-        pierce: m.pierce | 0, color: col, homing: shotHome(pl, m),
+        pierce: pierceOf(m), color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl
       }, payload(m)));
     }
@@ -551,7 +568,8 @@ G.Combat = (() => {
       }
       if (!ghost) {
         // Infortunio: más daño a quien ya sufre un estado.
-        const hex = m.hex && (cur.burn > 0 || cur.poison > 0 || cur.slow > 0) ? m.hex : 1;
+        const dotted = (G.TypeStatus && G.TypeStatus.hasDot(cur)) || cur.slow > 0 || cur.burn > 0 || cur.poison > 0;
+        const hex = m.hex && dotted ? m.hex : 1;
         hit(pl, cur, m.dmg * pl.atkFor(m) * k * hex, col, tx - fx, ty - fy, 0, m);
       }
       k *= 0.85;
@@ -947,7 +965,7 @@ G.Combat = (() => {
       const sp = shotSpd(pl, m.speed) * G.U.rand(0.85, 1.1);
       G.Projectiles.spawn(Object.assign({
         x: pl.x + Math.cos(a) * 4, y: pl.y + Math.sin(a) * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-        dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life * G.U.rand(0.85, 1.05), pierce: m.pierce | 0, color: col,
+        dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life * G.U.rand(0.85, 1.05), pierce: pierceOf(m), color: col,
         hits: new Set(), vis, ghost, owner: pl
       }, payload(m)));
     }
@@ -1255,7 +1273,7 @@ G.Combat = (() => {
             const a = Math.atan2(tg.y - f.y, tg.x - f.x);
             G.Projectiles.spawn(Object.assign({
               x: f.x, y: f.y, vx: Math.cos(a) * shotSpd(f.owner, m.speed || 300), vy: Math.sin(a) * shotSpd(f.owner, m.speed || 300),
-              dmg: f.dmg, r: sz(f.owner, m) || 6, life: 1.4, pierce: m.pierce | 0, color: f.col,
+              dmg: f.dmg, r: sz(f.owner, m) || 6, life: 1.4, pierce: pierceOf(m), color: f.col,
               hits: new Set(), vis: f.vis, ghost: f.ghost, owner: f.owner
             }, payload(m)));
             f.kick = 0.12;
@@ -1536,12 +1554,15 @@ G.Combat = (() => {
     const k = typeK(m.type, e, pl) * defK * abilOut(pl, m, e);
     const crit = isCrit(pl, m);
     dmg *= k * (crit ? critMul(pl) : 1);
+    const dressed = dressHit(e, m, dmg, col);
+    dmg = dressed.dmg; col = dressed.col;
     const infN = infestN(pl, m, sk);
     if (!ghost && infN && !e.dead && e.applyInfest) e.applyInfest(infN);
     e._credit = pl;
+    e._strike = { type: m.type, cat: m.cat };
     try {
       e.hurt(dmg, col, dx, dy, sk ? knock : 0, crit ? 'crit' : typeLabel((pl && pl.gemType) || m.type, e, pl));
-    } finally { e._credit = null; }
+    } finally { e._credit = null; e._strike = null; }
     if (!ghost && pl.hasItem && pl.hasItem('kingsrock') && !e.dead && !e.boss && !e.judge && e.applyStun && Math.random() < 0.12) {
       e.applyStun(0.6);
     }
@@ -1554,6 +1575,7 @@ G.Combat = (() => {
     if (m) m.dealt = (m.dealt || 0) + dmg;
     if (m.burn && sk && e.applyBurn) e.applyBurn(m.burn * sk);
     if (m.poison && sk && e.applyPoison) e.applyPoison(m.poison * sk);
+    if (!ghost && sk && G.TypeStatus) G.TypeStatus.onHit(pl, e, m, sk);
     if (m.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, m.slow * sk));
     if (m.drain) pl.heal(m.drain);
     afterHit(pl, e, m);
@@ -1586,7 +1608,8 @@ G.Combat = (() => {
         }
         if (G.U.dist2(p.x, p.y, pl.x, pl.y) < (p.r + pl.r) * (p.r + pl.r)) {
           const was = pl.invuln;
-          pl.hurt(p.dmg, p.mtype, false, p.cat || p.mcat);
+          const wk = (p.owner && G.TypeStatus) ? G.TypeStatus.outgoingMul(p.owner) : 1;
+          pl.hurt(p.dmg * wk, p.mtype, false, p.cat || p.mcat);
           if (p.slowPl) pl.slowT = Math.max(pl.slowT || 0, p.slowPl);
           if (p.onHitPl) p.onHitPl(p);
           if (was <= 0) bounce(pl, p.dmg, p.owner);
@@ -1666,23 +1689,27 @@ G.Combat = (() => {
 
         const crit = isCrit(pl, p.src || { type: p.mtype });
         const sk = statusK(pl);
+        const src = p.src || { type: p.mtype, cat: p.mcat, kind: 'projectile' };
         const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? critMul(pl) : 1) * abilOut(pl, p.src, e);
-        if (e.uid) G.Coop.strikePlayer(e, p.dmg * k, p.mtype);
+        const dressed = dressHit(e, src, p.dmg * k, p.color);
+        if (e.uid) G.Coop.strikePlayer(e, dressed.dmg, p.mtype);
         else {
           const infN = infestN(pl, p, sk);
           if (infN && !e.dead && e.applyInfest) e.applyInfest(infN);
           e._credit = pl;
+          e._strike = { type: src.type, cat: src.cat };
           try {
-            e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), sk ? p.knock : 0,
+            e.hurt(dressed.dmg, dressed.col, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), sk ? p.knock : 0,
                    crit ? 'crit' : p.mtype ? typeLabel((pl && pl.gemType) || p.mtype, e, pl) : null);
-          } finally { e._credit = null; }
+          } finally { e._credit = null; e._strike = null; }
         }
         if (Math.random() < 0.5) G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
-        pl.dmgDealt = (pl.dmgDealt || 0) + p.dmg * k;
-        if (typeof pl.onDealt === 'function') pl.onDealt(p.dmg * k);
-        if (p.src) p.src.dealt = (p.src.dealt || 0) + p.dmg * k;
+        pl.dmgDealt = (pl.dmgDealt || 0) + dressed.dmg;
+        if (typeof pl.onDealt === 'function') pl.onDealt(dressed.dmg);
+        if (p.src) p.src.dealt = (p.src.dealt || 0) + dressed.dmg;
         if (p.burn && sk && e.applyBurn) e.applyBurn(p.burn * sk);
         if (p.poison && sk && e.applyPoison) e.applyPoison(p.poison * sk);
+        if (!p.ghost && sk && G.TypeStatus && p.src) G.TypeStatus.onHit(pl, e, p.src, sk);
         if (p.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, p.slow * sk));
         if (p.drain) pl.heal(p.drain);
         afterHit(pl, e, p.src);
@@ -1709,7 +1736,8 @@ G.Combat = (() => {
       e.touchCd = 0.55;
       e.strike(pl);
       const was = pl.invuln;
-      pl.hurt(e.dmg, e.atkType, e.champ === 'pierce', e.cat);
+      const wk = G.TypeStatus ? G.TypeStatus.outgoingMul(e) : 1;
+      pl.hurt(e.dmg * wk, e.atkType, e.champ === 'pierce', e.cat);
       if (was <= 0) bounce(pl, e.dmg, e);
       if (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet')) {
         const hd = 15 + pl.level * 4;

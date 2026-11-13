@@ -151,6 +151,7 @@
       this.burn = 0; this.burnT = 0; this.burnTick = 0;
       this.poison = 0; this.poisonT = 0; this.poisonTick = 0;
       this.infestT = 0; this.infestGroup = 0; this.infestN = 0;
+      if (G.TypeStatus) G.TypeStatus.init(this);
       this.lavaTick = 0;
       this.kx = 0; this.ky = 0;
       this.touchCd = 0;
@@ -218,6 +219,10 @@
 
     reach() { return this._range || (this.def && this.def.range) || 200; }
     shotEvery() { return this._shotCd || (this.def && this.def.shotCd) || 2; }
+    atkDt(dt) {
+      const r = G.TypeStatus ? G.TypeStatus.atkRate(this) : 1;
+      return dt * r;
+    }
 
     /**
      * Campeón del mapa: 1 modificador visible. `visualOnly` = copia de red
@@ -263,21 +268,27 @@
      *  @param echo  copia de Infestación: misma vida, sin volver a repartir */
     hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null, echo = false) {
       if (this.dead || this.capturable) return 0;
-      const d = Math.max(1, Math.round(amount));
+      const d0 = Math.max(1, Math.round(amount));
       // Copia de un enemigo del anfitrión: el golpe se le manda a él, que es
       // quien decide si cae. Aquí sólo se ve (número, destello y animación).
       if (this.remote) {
         if (echo) return 0;
-        G.Coop.hit(this, d, color, dirX, dirY, knock);
-        this.hp = Math.max(1, this.hp - d);
-        this.showHurt(d, color, dirX, dirY, eff);
+        G.Coop.hit(this, d0, color, dirX, dirY, knock);
+        this.hp = Math.max(1, this.hp - d0);
+        this.showHurt(d0, color, dirX, dirY, eff);
         return 0;
       }
+      if (!echo && G.TypeStatus) {
+        const s = this._strike || {};
+        amount *= G.TypeStatus.damageTakenMul(this, s.type, s.cat);
+      }
+      const d = Math.max(1, Math.round(amount));
       const mates = !echo && this.infestT > 0 ? infestMates(this) : null;
       const credit = this._credit;
       // Escudo: absorbe primero. Lo que no llega a la vida no se reparte.
       if (this.shield > 0) {
-        const a = Math.min(this.shield, d);
+        const absorb = G.TypeStatus ? G.TypeStatus.shieldAbsorbMul(this) : 1;
+        const a = Math.min(this.shield, Math.max(1, Math.round(d * absorb)));
         this.shield -= a;
         if (a >= d) { G.FX.dmgText(this.x, this.y - this.bodyH - 4, d, '#9fd8ff'); this.flash = 0.05; return 0; }
         amount = d - a;
@@ -303,11 +314,13 @@
       }
       if (knock > 0 && !this.boss && !echo) {
         const [nx, ny] = G.U.norm(dirX, dirY);
-        this.kx += nx * knock;
-        this.ky += ny * knock;
+        const kk = knock * (G.TypeStatus ? G.TypeStatus.knockMul(this) : 1);
+        this.kx += nx * kk;
+        this.ky += ny * kk;
       }
       if (G.Coop.isHost && (!echo || taken > 0)) G.Coop.hurtShown(this, echo ? taken : d, echo ? '#c6e86a' : color);
       if (this.hp <= 0) this.die();
+      if (!echo && !this._shatterBurst && G.TypeStatus) G.TypeStatus.noteDamage(this, taken);
       if (mates && taken > 0 && !this._sharing) {
         this._sharing = true;
         try { infestSpread(mates, taken, credit); }
@@ -346,6 +359,30 @@
     applyPoison(stacks = 1) {
       if (this.remote) { G.Coop.status(this, 'p', stacks); return; }
       this.poison = Math.min(8, this.poison + stacks); this.poisonT = 4;
+    }
+    applyType(key, stacks = 1) {
+      if (this.remote) {
+        const code = G.TypeStatus && G.TypeStatus.netCode(key);
+        if (code && G.Coop) G.Coop.status(this, code, stacks);
+        return;
+      }
+      if (G.TypeStatus) G.TypeStatus.applyLocal(this, key, stacks);
+    }
+    applySoak(n) { this.applyType('soak', n); }
+    applyPara(n) { this.applyType('para', n); }
+    applyLeech(n) { this.applyType('leech', n); }
+    applyCold(n) { this.applyType('cold', n); }
+    applyVuln(n) { this.applyType('vuln', n); }
+    applyRoot(n) { this.applyType('root', n); }
+    applyBlind(n) { this.applyType('blind', n); }
+    applyConf(n) { this.applyType('conf', n); }
+    applyShatter(n) { this.applyType('shatter', n); }
+    applyHealCut(n) { this.applyType('healCut', n); }
+    applyBreak(n) { this.applyType('break', n); }
+    applyWeak(n) { this.applyType('weak', n); }
+    hazard(h) {
+      if (h && h.dmg && G.TypeStatus) h.dmg *= G.TypeStatus.outgoingMul(this);
+      return G.Hazards.add(h);
     }
 
     /** Enlaza a este enemigo con hasta `n` del grupo (él incluido) que estén cerca. */
@@ -427,7 +464,7 @@
         for (let i = 0; i < 10; i++) G.Pickups.drop('coin', this.x + G.U.rand(-50, 50), this.y + G.U.rand(-35, 35), 8);
       }
       if (this.champ === 'boom' && G.Hazards) {
-        G.Hazards.add({
+        this.hazard({
           kind: 'zone', x: this.x, y: this.y, r: 70, delay: 0.35,
           dmg: this.dmg * 2, type: this.atkType,
           color: (G.U.TYPE_COLOR && G.U.TYPE_COLOR[this.atkType]) || '#ff8d3d'
@@ -484,7 +521,7 @@
         return;
       }
       if (this.dead) { this.fade -= dt; return; }
-      if (this.touchCd > 0) this.touchCd -= dt;
+      if (this.touchCd > 0) this.touchCd -= this.atkDt(dt);
       this.bob += dt * 6;
 
       // --- estados ---
@@ -513,12 +550,14 @@
         }
         if (this.poisonT <= 0) this.poison = 0;
       }
+      if (G.TypeStatus) G.TypeStatus.tick(this, dt, pl);
       if (this.dead) return;
       if (this.infestT > 0) {
         this.infestT -= dt;
         if (this.infestT <= 0) infestLeave(this);
       }
       if (this.stunT > 0) { this.stunT -= dt; this.anim.loop('Idle'); return; }
+      if (this.freezeT > 0) { this.anim.loop('Idle'); return; }
 
       if (this.champ === 'heal' && !this.remote && (!G.Coop.active || G.Coop.isHost) && G.EnemyMgr) {
         this.healT -= dt;
@@ -526,7 +565,8 @@
           this.healT = 1.2;
           for (const o of G.EnemyMgr.queryCircle(this.x, this.y, 110)) {
             if (o.dead || o.remote) continue;
-            o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.04);
+            const gain = o.maxHp * 0.04 * (G.TypeStatus ? G.TypeStatus.healMul(o) : 1);
+          o.hp = Math.min(o.maxHp, o.hp + gain);
           }
         }
       }
@@ -543,7 +583,8 @@
         } else if (le.slow) terrainMul = le.slow < 0.5 ? 0.45 : 0.55;
       }
 
-      const spd = this.spd * (1 - this.slow) * terrainMul * G.Weather.speedFor(this.types);
+      const slowCap = Math.min(0.85, this.slow + (G.TypeStatus ? G.TypeStatus.slowAdd(this) : 0));
+      const spd = this.spd * (1 - slowCap) * terrainMul * G.Weather.speedFor(this.types);
       let [dx, dy] = G.U.norm(pl.x - this.x, pl.y - this.y);
       const dist = G.U.dist(this.x, this.y, pl.x, pl.y);
       // Duende del tesoro: huye de ti (en zigzag) en cuanto te acercas.
@@ -580,7 +621,7 @@
       }
       if (this.behavior === 'bomber' && dist < this.r + pl.r + 26) { this.startFuse(); return; }
       if (this.behavior === 'shielder' || this.behavior === 'jumper') {
-        this.skillCd -= dt;
+        this.skillCd -= this.atkDt(dt);
         if (this.skillCd <= 0) {
           if (this.behavior === 'shielder') { this.skillCd = 6; this.castShields(); }
           else if (dist < 250) { this.skillCd = G.U.rand(5, 7); this.startJump(pl); return; }
@@ -602,6 +643,13 @@
       }
 
       [dx, dy] = this.steerCrowd(pl, dx, dy, dist);
+      if (this.conf > 0 && G.TypeStatus) {
+        const off = G.TypeStatus.confOff(this, dt);
+        if (off) {
+          const a = Math.atan2(dy, dx) + off;
+          dx = Math.cos(a); dy = Math.sin(a);
+        }
+      }
 
       let vx = dx * spd, vy = dy * spd;
       let animBase = 'Walk';
@@ -614,7 +662,7 @@
         }
         [vx, vy, animBase] = this.bossMove(dt, pl, dist, dx, dy, spd);
       } else if (this.behavior === 'charger') {
-        this.pt -= dt;
+        this.pt -= this.phase === 'dash' ? dt : this.atkDt(dt);
         if (this.phase === 'walk') {
           if (dist < 200 && this.pt <= 0) {
             this.phase = 'aim'; this.pt = 0.55;
@@ -639,7 +687,7 @@
         const [ddx, ddy] = G.U.norm(pl.x - this.x, pl.y - this.y);
         if (dist < keep * 0.75) { vx = -ddx * spd * 0.8; vy = -ddy * spd * 0.8; }
         else if (dist < keep) { vx *= 0.1; vy *= 0.1; animBase = 'Idle'; }
-        this.shotCd -= dt;
+        this.shotCd -= this.atkDt(dt);
         if (this.shotCd <= 0 && dist < range) {
           this.shotCd = this.shotEvery();
           this.special(pl, ddx, ddy);
@@ -704,7 +752,7 @@
       if (!ai.fury && this.hp < this.maxHp * 0.5) this.enrage();
       const k = ai.fury ? 1.25 : 1;
       if (ai.cast) return this.bossCast(dt, pl);
-      ai.modeT -= dt; ai.cd -= dt * k;
+      ai.modeT -= dt; ai.cd -= this.atkDt(dt) * k;
       // Alterna siempre: en su distancia favorita está más rato (7-9 s) que en la otra (4-5 s).
       if (ai.modeT <= 0) {
         ai.mode = ai.mode === 'far' ? 'close' : 'far';
@@ -748,18 +796,18 @@
       switch (id) {
         case 'slam':       // pisotón: onda alrededor
           c.wind = 0.85 * f;
-          G.Hazards.add({ kind: 'zone', x: this.x, y: this.y, r: 96 + this.r, delay: c.wind, dmg: this.dmg * 1.3, type, color: col, boss: true });
+          this.hazard({ kind: 'zone', x: this.x, y: this.y, r: 96 + this.r, delay: c.wind, dmg: this.dmg * 1.3, type, color: col, boss: true });
           this.anim.play('Charge', { speed: 1.2 });
           break;
         case 'dash':       // embestida en línea recta
           c.wind = 0.75 * f; c.len = 330; c.dur = 0.32;
-          G.Hazards.add({ kind: 'beam', x: this.x, y: this.y, angle: ang, len: c.len + this.r, w: this.r * 2 + 16,
+          this.hazard({ kind: 'beam', x: this.x, y: this.y, angle: ang, len: c.len + this.r, w: this.r * 2 + 16,
                           delay: c.wind + c.dur, dmg: this.dmg * 1.2, type, color: col, boss: true });
           this.anim.play('Charge', { speed: 1.3 });
           break;
         case 'leap':       // salto y caída sobre ti
           this.jump = { sx: this.x, sy: this.y, tx: pl.x, ty: pl.y, t: -0.5 * f, dur: 0.65 };
-          G.Hazards.add({ kind: 'zone', x: pl.x, y: pl.y, r: 82, delay: 0.5 * f + 0.65, dmg: this.dmg * 1.25, type, color: col, boss: true });
+          this.hazard({ kind: 'zone', x: pl.x, y: pl.y, r: 82, delay: 0.5 * f + 0.65, dmg: this.dmg * 1.25, type, color: col, boss: true });
           this.anim.play('Charge', { speed: 1.4 });
           ai.cast = null; ai.cd = G.U.rand(1.4, 2) + 0.6;
           break;
@@ -767,7 +815,7 @@
           const n = ai.fury ? 6 : 4;
           for (let i = 0; i < n; i++) {
             const a = i ? Math.random() * 6.2832 : 0, d = i ? G.U.rand(40, 120) : 0;
-            G.Hazards.add({ kind: 'zone', x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d * 0.8, r: 50,
+            this.hazard({ kind: 'zone', x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d * 0.8, r: 50,
                             delay: 1.05 + i * 0.12, dmg: this.shotDmg() * 1.15, type, color: col, boss: true });
           }
           c.wind = 0.5; this.anim.play('Shoot');
@@ -776,7 +824,7 @@
         case 'beam': {     // rayos en abanico
           const n = ai.fury ? 5 : 3, sp = ai.fury ? 0.42 : 0.5;
           for (let i = 0; i < n; i++) {
-            G.Hazards.add({ kind: 'beam', x: this.x, y: this.y, angle: ang + (i - (n - 1) / 2) * sp, len: 400, w: 26,
+            this.hazard({ kind: 'beam', x: this.x, y: this.y, angle: ang + (i - (n - 1) / 2) * sp, len: 400, w: 26,
                             delay: 1.0, dmg: this.shotDmg() * 1.2, type, color: col, boss: true });
           }
           c.wind = 1.0; c.after = 0.25; this.anim.play('Charge', { speed: 1.1 });
@@ -858,11 +906,16 @@
       const slow = (G.Game && G.Game.player && G.Game.player.traitShotSlow) || 0;
       const sp = 190 * (G.Tiers ? G.Tiers.shotSpdMul() : 1) * (1 - slow), type = this.atkType;
       const base = Math.atan2(ay, ax);
+      const weak = G.TypeStatus ? G.TypeStatus.outgoingMul(this) : 1;
       for (let i = 0; i < n; i++) {
-        const a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
+        let a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread);
+        if (this.blind > 0) {
+          a += (Math.random() - 0.5) * 0.15 * this.blind * 2;
+          if (Math.random() < 0.08) a += (Math.random() < 0.5 ? -1 : 1) * 0.4;
+        }
         const shot = G.Projectiles.spawn({
           x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          dmg: this.shotDmg() * k, r: 7, life: 2.4, friendly: false, color: '#ff7a9e', mtype: type, cat: this.cat,
+          dmg: this.shotDmg() * k * weak, r: 7, life: 2.4, friendly: false, color: '#ff7a9e', mtype: type, cat: this.cat,
           vis: G.VFX.forType(type), owner: this
         });
         if (G.Coop.isHost) G.Coop.enemyShot(shot, type);
@@ -883,14 +936,14 @@
         }
         case 'beamer':
           // Rayo con aviso: primero se ve la franja en el suelo.
-          G.Hazards.add({ kind: 'beam', x: this.x, y: this.y, angle: Math.atan2(dy, dx), len: 360, w: 22,
+          this.hazard({ kind: 'beam', x: this.x, y: this.y, angle: Math.atan2(dy, dx), len: 360, w: 22,
                           delay: 1.0, dmg: this.shotDmg() * 1.05, type: this.atkType, color: col });
           this.anim.play('Charge', { speed: 1.2 });
           break;
         case 'zoner': {
           const n = G.U.randInt(1, this.def.zones || 3);
           for (let i = 0; i < n; i++) {
-            G.Hazards.add({ kind: 'zone', x: pl.x + (i ? G.U.rand(-70, 70) : 0), y: pl.y + (i ? G.U.rand(-55, 55) : 0), r: 44,
+            this.hazard({ kind: 'zone', x: pl.x + (i ? G.U.rand(-70, 70) : 0), y: pl.y + (i ? G.U.rand(-55, 55) : 0), r: 44,
                             delay: 1.2, dmg: this.shotDmg() * 0.95, type: this.atkType, color: col });
           }
           this.anim.play('Shoot');
@@ -912,7 +965,8 @@
       let n = 0;
       for (const e of G.EnemyMgr.queryCircle(this.x, this.y, 150)) {
         if (e.dead || e.hp >= e.maxHp) continue;
-        e.hp = Math.min(e.maxHp, e.hp + e.maxHp * k);
+        const gain = e.maxHp * k * (G.TypeStatus ? G.TypeStatus.healMul(e) : 1);
+        e.hp = Math.min(e.maxHp, e.hp + gain);
         G.FX.burst(e.x, e.y - e.bodyH * 0.6, '#7dffb0', 5, 60);
         n++;
       }
@@ -925,7 +979,11 @@
     castShields() {
       const near = G.EnemyMgr.queryCircle(this.x, this.y, 160).filter(e => !e.dead)
         .sort((a, b) => G.U.dist2(a.x, a.y, this.x, this.y) - G.U.dist2(b.x, b.y, this.x, this.y)).slice(0, 6);
-      for (const e of near) { e.shield = Math.max(e.shield, e.maxHp * 0.35); e.shieldT = 8; }
+      for (const e of near) {
+        e.shield = Math.max(e.shield, e.maxHp * 0.35);
+        const dur = 8 * (G.TypeStatus ? G.TypeStatus.shieldDurMul(e) : 1);
+        e.shieldT = Math.max(e.shieldT, dur);
+      }
       this.anim.play('Charge');
       G.FX.ring(this.x, this.y, 8, 160, '#7fc8ff', 0.5, 3);
       if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['fxr', Math.round(this.x), Math.round(this.y), 160, '#7fc8ff']);
@@ -952,14 +1010,14 @@
 
     startFuse() {
       this.phase = 'fuse'; this.pt = 1.0;
-      G.Hazards.add({ kind: 'zone', x: this.x, y: this.y, r: 62, delay: 1.0, dmg: this.dmg * 1.4, type: this.atkType, color: '#ff7b3d' });
+      this.hazard({ kind: 'zone', x: this.x, y: this.y, r: 62, delay: 1.0, dmg: this.dmg * 1.4, type: this.atkType, color: '#ff7b3d' });
     }
 
     startJump(pl) {
       const tx = pl.x, ty = pl.y;
       this.jump = { sx: this.x, sy: this.y, tx, ty, t: -0.45, dur: 0.6 };
       this.anim.play('Charge', { speed: 1.4 });
-      G.Hazards.add({ kind: 'zone', x: tx, y: ty, r: 50, delay: 1.05, dmg: this.dmg * 1.2, type: this.atkType,
+      this.hazard({ kind: 'zone', x: tx, y: ty, r: 50, delay: 1.05, dmg: this.dmg * 1.2, type: this.atkType,
                       color: G.U.TYPE_COLOR[this.atkType] || '#ff7a9e' });
     }
 
@@ -1051,6 +1109,7 @@
       if ((this.infestT > 0 || (this.net && this.net.st & 8)) && G.VFX && G.VFX.drawSwarm) {
         G.VFX.drawSwarm(ctx, this.x, this.y - this.bodyH * 0.45, performance.now() / 1000 + this.bob);
       }
+      if (G.TypeStatus) G.TypeStatus.drawOverlays(ctx, this);
 
       // Apoyos: icono encima, para saber a quién ir primero.
       const SUP = { healer: 'heart', shielder: 'shield', summoner: 'friends' };
@@ -1104,7 +1163,7 @@
       if (o.finale || (o.boss && o.dex === 150 && G.RegionBoss && G.RegionBoss.active)) e.finale = true;
       if (o.summon) e.summon = true;
       if (e.finale && G.RegionBoss && G.RegionBoss.dressFinale) G.RegionBoss.dressFinale(e);
-      e.net = { x: o.x, y: o.y, vx: 0, vy: 0, age: 0, dir: 0, anim: 0, st: 0 };
+      e.net = { x: o.x, y: o.y, vx: 0, vy: 0, age: 0, dir: 0, anim: 0, st: 0, st2: 0 };
       list.push(e);
       byId.set(e.id, e);
       return e;

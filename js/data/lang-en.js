@@ -1334,5 +1334,18 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Nuevos ataques bicho: Misil Aguja (varias agujas seguidas), Megacuerno (cornada), Viento Plata (cono plateado) y Doble Aguijón (izquierda y derecha). Los que pegan llevan Infestación.':
     'New Bug moves: Pin Missile (several needles in a row), Megahorn (horn thrust), Silver Wind (silver cone) and Twinneedle (left and right). Damaging ones carry Infestation.',
   'Multigolpe, en cada Pokémon, y Instinto múltiple, del entrenador, suben el mínimo y el máximo de los multi-golpe. De serie Misil Aguja pega de 2 a 5 veces y Doble Aguijón pega 2.':
-    'Multi-hit, on each Pokémon, and Multi instinct, from the trainer, raise the minimum and maximum of multi-hit moves. By default Pin Missile hits 2 to 5 times and Twinneedle hits 2.'
+    'Multi-hit, on each Pokémon, and Multi instinct, from the trainer, raise the minimum and maximum of multi-hit moves. By default Pin Missile hits 2 to 5 times and Twinneedle hits 2.',
+  'Absorción': 'Leech',
+  'Astillas': 'Shards',
+  'Encharcado': 'Soaked',
+  'Parálisis': 'Paralysis',
+  'Helado': 'Chilled',
+  'Vulnerable': 'Vulnerable',
+  'Anclado': 'Anchored',
+  'Desorientado': 'Disoriented',
+  'Estado de confusión': 'Confused',
+  'Anticura': 'Heal cut',
+  'Armadura rota': 'Broken armor',
+  'Debilitado': 'Weakened',
+  'Estados de tipo': 'Type status'
 });

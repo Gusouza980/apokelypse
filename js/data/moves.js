@@ -992,11 +992,20 @@
   }
 
 
-  const TAG_ORDER = ['duration', 'projectile', 'multihit', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'chain', 'dash', 'aura', 'trail'];
+  const TAG_ORDER = ['duration', 'projectile', 'multihit', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'chain', 'dash', 'aura', 'trail',
+    'soak', 'para', 'leech', 'cold', 'vuln', 'root', 'blind', 'conf', 'shatter', 'healcut', 'break', 'weak'];
   const TAG_LABEL = {
     duration: 'Duración', projectile: 'Proyectil', multihit: 'Multi-golpe', area: 'Área', contagion: 'Contagio', infest: 'Infestación', orbit: 'Órbita',
     mine: 'Mina', meteor: 'Meteoro', turret: 'Torreta', chain: 'Cadena',
-    dash: 'Embestida', aura: 'Aura', trail: 'Rastro'
+    dash: 'Embestida', aura: 'Aura', trail: 'Rastro',
+    soak: 'Encharcado', para: 'Parálisis', leech: 'Absorción', cold: 'Helado', vuln: 'Vulnerable',
+    root: 'Anclado', blind: 'Desorientado', conf: 'Estado de confusión', shatter: 'Astillas',
+    healcut: 'Anticura', break: 'Armadura rota', weak: 'Debilitado'
+  };
+  const TYPE_TAG = {
+    water: 'soak', electric: 'para', grass: 'leech', ice: 'cold', fighting: 'vuln',
+    ground: 'root', flying: 'blind', psychic: 'conf', rock: 'shatter',
+    dark: 'healcut', steel: 'break', fairy: 'weak'
   };
   const KIND_TAGS = {
     projectile: ['projectile', 'area'], nova: ['projectile', 'area'], cone: ['projectile', 'area'],
@@ -1017,6 +1026,7 @@
     const set = new Set(base);
     if ((m.burn > 0 || m.poison > 0) && !set.has('contagion')) set.add('contagion');
     if (m.infest > 0 && !set.has('infest')) set.add('infest');
+    if (m.kind !== 'buff' && TYPE_TAG[m.type]) set.add(TYPE_TAG[m.type]);
     if (m.hitsMax > 0 && !set.has('multihit')) set.add('multihit');
     if (G.VFX && G.VFX.skipsArea && G.VFX.skipsArea(m)) set.delete('area');
     if (G.VFX && G.VFX.attackShape && G.VFX.attackShape(m) === 'firearc') {

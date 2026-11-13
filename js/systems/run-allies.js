@@ -46,6 +46,7 @@ G.RunAllies = (() => {
     e.capturableT = 0;
     e.burn = 0;
     e.poison = 0;
+    if (G.TypeStatus) G.TypeStatus.clear(e);
     if (e.endInfest) e.endInfest();
     e.kx = e.ky = 0;
     G.Spawner.say('¡Un ' + e.name + ' está aturdido! Puedes intentar capturarlo', 3.2, '#7dffb0');

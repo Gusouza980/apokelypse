@@ -1423,6 +1423,238 @@ G.VFX = (() => {
     paintCells(ctx, cells, 1, SILVER);
   }
 
+  function statusOpts(opt) { return opt || {}; }
+
+  /** Gotas caindo e poça azul nos pés. */
+  function drawStatusSoak(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const puddle = 10 + Math.min(6, o.stacks || 1);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      cellPut(cells, x + Math.cos(a) * puddle, y + Math.sin(a) * puddle * 0.45, i % 2 ? 3 : 4);
+    }
+    const n = 2 + Math.min(3, (o.stacks || 1) >> 1);
+    for (let i = 0; i < n; i++) {
+      const fall = (time * 1.4 + i * 0.37) % 1;
+      const dx = Math.sin(i * 2.2) * 8;
+      cellPut(cells, x + dx, y - 18 + fall * 16, fall > 0.7 ? 5 : 4);
+      cellPut(cells, x + dx, y - 16 + fall * 16, 3);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.95, PAL.water);
+  }
+
+  /** Arcos amarelos curtos em volta do corpo. */
+  function drawStatusPara(ctx, x, y, time) {
+    const cells = new Map();
+    cellPut(cells, x, y, 5);
+    cellPut(cells, x + PX, y, 4);
+    cellPut(cells, x, y - PX, 4);
+    const flash = (time % 0.4) < 0.18;
+    if (flash) {
+      for (let i = 0; i < 3; i++) {
+        const a0 = time * 3 + i * 2.1;
+        for (let s = 0; s < 5; s++) {
+          const a = a0 + s * 0.18;
+          const r = 14 + i * 4;
+          cellPut(cells, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.72, s > 3 ? 5 : 4);
+        }
+      }
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.95, PAL.electric);
+  }
+
+  /** Vinhas que sobem do chão até o torso. */
+  function drawStatusLeech(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const n = 2 + ((o.stacks || 1) > 3 ? 1 : 0);
+    const h = (o.bodyH || 28) * 0.7;
+    for (let i = 0; i < n; i++) {
+      const side = i === 1 ? 1 : i === 2 ? 0 : -1;
+      const pulse = Math.sin(time * 4 + i) * 2;
+      const x0 = x + side * 10;
+      const y0 = y + (o.bodyH || 20) * 0.35;
+      for (let s = 0; s < 6; s++) {
+        const t = s / 5;
+        const cx = x0 + Math.sin(t * 3 + time * 2) * 3 + pulse * 0.2;
+        const cy = y0 - t * h;
+        cellPut(cells, cx, cy, t > 0.7 ? 5 : 3);
+      }
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.95, PAL.grass);
+  }
+
+  /** Cristais na borda; congelado deixa o corpo azulado. */
+  function drawStatusCold(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    if (o.freeze) {
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = '#9ee7ff';
+      ctx.beginPath();
+      ctx.ellipse(x, y, (o.r || 14) * 1.15, (o.bodyH || 28) * 0.42, 0, 0, 6.2832);
+      ctx.fill();
+      ctx.restore();
+    }
+    const cells = new Map();
+    const n = o.freeze ? 6 : 3 + Math.min(3, (o.stacks || 1) >> 1);
+    const bob = o.freeze ? 0 : Math.sin(time * 3) * 1.5;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + time * 0.4;
+      const r = (o.r || 14) + 6;
+      const cx = x + Math.cos(a) * r;
+      const cy = y + Math.sin(a) * r * 0.65 + bob;
+      cellPut(cells, cx, cy, 5);
+      cellPut(cells, cx, cy - PX, 4);
+      cellPut(cells, cx, cy - PX * 2, 5);
+      cellPut(cells, cx + PX, cy, 3);
+      cellPut(cells, cx - PX, cy + PX, 3);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.95, PAL.ice);
+  }
+
+  /** Contorno vermelho tracejado. */
+  function drawStatusVuln(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const rx = (o.r || 14) + 6;
+    const ry = (o.bodyH || 28) * 0.48;
+    const spin = time * 2;
+    for (let i = 0; i < 12; i++) {
+      if ((i + Math.floor(time * 6)) % 2) continue;
+      const a = spin + (i / 12) * Math.PI * 2;
+      const px = x + Math.cos(a) * rx;
+      const py = y + Math.sin(a) * ry;
+      cellPut(cells, px, py, 5);
+      cellPut(cells, px + PX, py, 4);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.9, PAL.fighting);
+  }
+
+  /** Raízes e poeira nos pés. */
+  function drawStatusRoot(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const n = 3 + Math.min(2, (o.stacks || 1) >> 1);
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1;
+      const x0 = x + side * (6 + i * 3);
+      for (let s = 0; s < 4; s++) {
+        cellPut(cells, x0 + side * s * 2, y - s * 2 + Math.sin(time * 2 + i), s > 2 ? 4 : 2);
+      }
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.92, PAL.ground);
+  }
+
+  /** Penas girando e um aro acima da cabeça. */
+  function drawStatusBlind(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const head = y - (o.bodyH || 28) * 0.55;
+    for (let i = 0; i < 3; i++) {
+      const a = time * 2.2 + i * 2.1;
+      const px = x + Math.cos(a) * 14;
+      const py = head + Math.sin(a) * 6;
+      cellPut(cells, px, py, 5);
+      cellPut(cells, px + PX, py, 4);
+      cellPut(cells, px - PX, py + PX, 3);
+    }
+    const wob = Math.sin(time * 5) * 2;
+    cellPut(cells, x + wob, head - 10, 5);
+    cellPut(cells, x + PX + wob, head - 10, 4);
+    cellPut(cells, x + wob, head - 10 - PX, 4);
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.95, PAL.flying);
+  }
+
+  /** Espirais roxas sobre a cabeça. */
+  function drawStatusConf(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const head = y - (o.bodyH || 28) * 0.62;
+    for (let s = 0; s < 8; s++) {
+      const t = s / 7;
+      const a = time * 4 + t * 4.2;
+      const r = 3 + t * 8;
+      cellPut(cells, x + Math.cos(a) * r, head + Math.sin(a) * r * 0.55, t > 0.6 ? 5 : 3);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.92, PAL.psychic);
+  }
+
+  /** Rachaduras no corpo, mais linhas quanto mais stacks. */
+  function drawStatusShatter(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const lines = 2 + Math.min(3, (o.stacks || 1) >> 1);
+    for (let i = 0; i < lines; i++) {
+      const a = -0.8 + i * 0.55 + Math.sin(time + i) * 0.05;
+      for (let s = 0; s < 5; s++) {
+        cellPut(cells, x - 6 + Math.cos(a) * s * 3, y - 4 + Math.sin(a) * s * 3, s === 4 ? 5 : 3);
+      }
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.9, PAL.rock);
+  }
+
+  /** X roxo; curandeiros soltam partículas que caem. */
+  function drawStatusHealCut(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const s = 5;
+    for (let i = -s; i <= s; i++) {
+      cellPut(cells, x + i, y - (o.bodyH || 24) * 0.15 + i, 4);
+      cellPut(cells, x + i, y - (o.bodyH || 24) * 0.15 - i, 5);
+    }
+    if (o.healer) {
+      const fall = (time * 1.6) % 1;
+      cellPut(cells, x + 8, y - 10 + fall * 14, 3);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.9, PAL.dark);
+  }
+
+  /** Lascas de metal se soltando. */
+  function drawStatusBreak(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const n = 3 + Math.min(3, o.stacks || 1);
+    for (let i = 0; i < n; i++) {
+      const a = time * 1.6 + i * 1.3;
+      const r = (o.r || 12) + 2 + (i % 3);
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r * 0.55;
+      cellPut(cells, px, py, 5);
+      cellPut(cells, px + PX, py, 4);
+      cellPut(cells, px, py + PX, 3);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.95, PAL.steel);
+  }
+
+  /** Aura rosa suave. */
+  function drawStatusWeak(ctx, x, y, time, opt) {
+    const o = statusOpts(opt);
+    const cells = new Map();
+    const pulse = 1 + Math.sin(time * 3) * 0.08;
+    const rx = ((o.r || 14) + 8) * pulse;
+    const ry = (o.bodyH || 28) * 0.5 * pulse;
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + time * 0.6;
+      cellPut(cells, x + Math.cos(a) * rx, y + Math.sin(a) * ry, i % 3 ? 4 : 5);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.72, PAL.fairy);
+  }
+
   return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust,
+           drawStatusSoak, drawStatusPara, drawStatusLeech, drawStatusCold, drawStatusVuln, drawStatusRoot, drawStatusBlind, drawStatusConf, drawStatusShatter, drawStatusHealCut, drawStatusBreak, drawStatusWeak,
            forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };
 })();

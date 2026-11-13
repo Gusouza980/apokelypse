@@ -855,7 +855,7 @@ G.RegionBoss = (() => {
     e.anim.loop('Walk', Math.max(0.8, spd / 90));
 
     e.finaleTp -= dt;
-    e.finaleCd -= dt;
+    e.finaleCd -= dt * (G.TypeStatus ? G.TypeStatus.atkRate(e) : 1);
     if (e.finalePhase === 3 && D.clone) {
       e.cloneT -= dt;
       if (e.cloneT <= 0) { spawnClones(e, tg); e.cloneT = D.clone; }
@@ -872,7 +872,7 @@ G.RegionBoss = (() => {
   }
 
   function touch(e, tg, dt) {
-    e.touchCd = (e.touchCd || 0) - dt;
+    e.touchCd = (e.touchCd || 0) - dt * (G.TypeStatus ? G.TypeStatus.atkRate(e) : 1);
     if (e.touchCd > 0 || tg.dead) return;
     if (G.U.dist(e.x, e.y, tg.x, tg.y) > e.r + tg.r) return;
     e.touchCd = 0.6;
