@@ -73,6 +73,11 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Picadura': 'Bug Bite',
   'Disparo Demora': 'String Shot',
   'Zumbido': 'Bug Buzz',
+  'Rayo Señal': 'Signal Beam',
+  'Misil Aguja': 'Pin Missile',
+  'Megacuerno': 'Megahorn',
+  'Viento Plata': 'Silver Wind',
+  'Doble Aguijón': 'Twinneedle',
   'Tijera X': 'X-Scissor',
   'Red Viscosa': 'Sticky Web',
   'Enjambre': 'Swarm',
@@ -618,6 +623,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Recarga': 'Recarga',
   'Daño': 'Dano',
   'Área': 'Área',
+  'Duración': 'Duração',
+  'Grosor': 'Espessura',
   'Proyectil': 'Projétil',
   'Órbita': 'Órbita',
   'Mina': 'Mina',
@@ -1648,6 +1655,13 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '+30% distancia': '+30% de distância',
   '+60% daño y más ancho': '+60% de dano e mais largo',
   '+40% duración': '+40% de duração',
+  '+40% de grosor': '+40% de espessura',
+  '+45% duración y +35% de grosor': '+45% de duração e +35% de espessura',
+  'Un láser que apunta al enemigo más cercano y lo atraviesa hasta el final de su alcance. Si cae y el haz sigue activo, gira hacia el siguiente.': 'Um laser que aponta para o inimigo mais próximo e atravessa até o fim do alcance. Se ele cai e o feixe ainda está ativo, gira para o próximo.',
+  '×1,8 daño, láser más ancho y más tiempo activo': '×1,8 de dano, laser mais largo e mais tempo ativo',
+  'Rayo Señal ya no rebota: apunta un láser al enemigo más cercano, lo atraviesa hasta el final del alcance y, si ese cae, gira hacia el siguiente. Dura un tiempo, el Área lo ensancha y no vuelve a disparar hasta que el haz se apaga.': 'Signal Beam não ricocheteia mais: aponta um laser para o inimigo mais próximo, atravessa até o fim do alcance e, se ele cai, gira para o próximo. Dura um tempo, a Área deixa ele mais largo e não dispara de novo até o feixe apagar.',
+  'Los ataques de bicho infligen Infestación: el golpe enlaza a ese enemigo con otros cercanos y, mientras dura, el daño que recibe cualquiera de ellos también lo reciben los demás, venga de un ataque, de un compañero, de quemadura o de veneno. Unos mosquitos revolotean a su alrededor.': 'Os golpes de inseto causam Infestação: o acerto liga aquele inimigo a outros por perto e, enquanto dura, o dano que qualquer um deles toma também é tomado pelos demais, venha de um ataque, de um aliado, de queimadura ou de veneno. Uns mosquitos voam ao redor deles.',
+  'El daño compartido de Infestación empieza al 60 %. Dos mejoras nuevas en cada Pokémon: Enjambre (+1 enemigo enlazado) y Eslabón (+10 % de ese daño compartido, hasta el 100 %).': 'O dano compartilhado da Infestação começa em 60%. Duas melhorias novas em cada Pokémon: Enxame (+1 inimigo ligado) e Elo (+10% desse dano compartilhado, até 100%).',
   'Charcos un 30% más grandes': 'Poças 30% maiores',
   '+50% daño y +30% radio': '+50% de dano e +30% de raio',
   '+3 disparos': '+3 disparos',
@@ -1721,6 +1735,11 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Toxinas': 'Toxinas',
   '+6% daño de quemadura y veneno': '+6% de dano de queimadura e veneno',
   'Contagio': 'Contágio',
+  'Infestación': 'Infestação',
+  'Enjambre': 'Enxame',
+  'Eslabón': 'Elo',
+  '+1 enemigo en Infestación': '+1 inimigo na Infestação',
+  '+10% daño compartido en Infestación': '+10% de dano compartilhado na Infestação',
   '-5% entre ticks de quemadura y veneno': '-5% entre ticks de queimadura e veneno',
   'Amplitud': 'Amplitude',
   '+5% área de ataque': '+5% de área de ataque',
@@ -1865,6 +1884,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Al minuto 30 (en Difícil y Endless) Arceus te lleva a su arena. En Difícil, aguantar 15 minutos es la victoria. En Endless la arena no tiene ese corte: la run sigue después. Arceus quita un 40 % de vida al tocarte; cada pocos segundos salen legendarios.': 'No minuto 30 (no Difícil e no Endless) Arceus te leva à arena dele. No Difícil, aguentar 15 minutos é a vitória. No Endless a arena não tem esse corte: a run segue depois. Arceus tira 40 % de vida ao te tocar; a cada poucos segundos saem lendários.',
   'Estados': 'Estados',
   'La quemadura y el veneno se acumulan (hasta 8) y hacen daño con el tiempo. La quemadura pega más fuerte; el veneno come un porcentaje de vida. Toxinas y Contagio del Pokémon los hacen más duros. El ralentizar baja la velocidad. Las trampas del mapa pueden envenenar, pegar o explotar.': 'A queimadura e o veneno se acumulam (até 8) e causam dano com o tempo. A queimadura acerta mais forte; o veneno come uma porcentagem de vida. Toxinas e Contágio do Pokémon os deixam mais duros. O ralentizar baixa a velocidade. As armadilhas do mapa podem envenenar, bater ou explodir.',
+  'Infestación es el estado de los ataques de bicho. Enlaza al golpeado con enemigos cercanos. Mientras dura, el daño que recibe uno lo reciben también los demás, venga de donde venga (al 60 % de serie; la mejora Eslabón sube ese porcentaje). La mejora Enjambre añade más enemigos al grupo. Unos mosquitos revolotean a su alrededor.': 'Infestação é o estado dos golpes de inseto. Liga o inimigo acertado a outros por perto. Enquanto dura, o dano que um deles toma os outros também tomam, venha de onde vier (60% na série; a melhoria Elo sobe essa porcentagem). A melhoria Enxame acrescenta mais inimigos ao grupo. Uns mosquitos voam ao redor deles.',
   'Clima': 'Clima',
   'Desde el minuto 2, de vez en cuando cambia el clima unos 60 s. Sol: Fuego ×1,5 y Agua ×0,5. Lluvia: Agua ×1,5, Eléctrico ×1,2 y Fuego ×0,5. Arena: Roca, Tierra y Acero ×1,3; los demás pierden vida. Nieve: Hielo ×1,5; los demás pierden vida y van más lentos. Niebla: Fantasma, Hada y Psíquico ×1,3.': 'A partir do minuto 2, de vez em quando o clima muda uns 60 s. Sol: Fogo ×1,5 e Água ×0,5. Chuva: Água ×1,5, Elétrico ×1,2 e Fogo ×0,5. Areia: Pedra, Terrestre e Aço ×1,3; os outros perdem vida. Neve: Gelo ×1,5; os outros perdem vida e ficam mais lentos. Névoa: Fantasma, Fada e Psíquico ×1,3.',
   'Altares, manantiales y trampas': 'Altares, nascentes e armadilhas',
@@ -2024,7 +2044,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Primera versión': 'Primeira versão',
   'Primera versión pública de PokéSurvivor.': 'Primeira versão pública de PokéSurvivor.',
   'Categoría': 'Categoria', 'Daño total': 'Dano total',
-  'Teledirigido': 'Teleguiado', 'Rebote': 'Ricochete', 'Carga': 'Carga', 'Giro': 'Giro',
+  'Teledirigido': 'Teleguiado', 'Rebote': 'Ricochete', 'Láser giratorio': 'Laser giratório', 'Carga': 'Carga', 'Giro': 'Giro',
   'Remolino': 'Redemoinho', 'Empujón': 'Empurrão', 'Aturdir': 'Atordoar',
   'Movimiento inicial': 'Golpe inicial',
   'Eliges con qué ataque empiezas la partida': 'Você escolhe com qual golpe começa a run',
@@ -2669,5 +2689,25 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Durante la partida la cámara está más lejos: se ve más terreno y los Pokémon se ven más pequeños. Las barras, las cartas y el joystick siguen del mismo tamaño.':
     'Durante a partida a câmera fica mais longe: dá para ver mais terreno e os Pokémon aparecem menores. As barras, as cartas e o joystick continuam do mesmo tamanho.',
   'Mientras dura Halloween, la partida también suena con el tema lento de suspense; jefes y grietas siguen con su música.':
-    'Enquanto o Halloween durar, a partida também toca o tema lento de suspense; chefes e fendas continuam com a música deles.'
+    'Enquanto o Halloween durar, a partida também toca o tema lento de suspense; chefes e fendas continuam com a música deles.',
+  'Multi-golpe': 'Multi-golpe',
+  'Multigolpe': 'Multigolpe',
+  'Instinto múltiple': 'Instinto múltiplo',
+  '+1 al mínimo y al máximo de multi-golpe': '+1 no mínimo e no máximo do multi-golpe',
+  'Viento': 'Vento',
+  'Doble aguijón': 'Ferrão duplo',
+  'Agujas que salen una detrás de otra, en la misma dirección. Cada tiro acierta de 2 a 5 veces.':
+    'Agulhas que saem uma atrás da outra, na mesma direção. Cada tiro acerta de 2 a 5 vezes.',
+  'Una cornada al frente que aparta un poco a quien alcanza.':
+    'Uma chifrada para a frente que afasta um pouco quem alcança.',
+  'Un viento plateado en un cono ancho delante de ti.':
+    'Um vento prateado num cone largo à sua frente.',
+  'Dos picotazos seguidos, primero a la izquierda y luego a la derecha.':
+    'Dois ferrões seguidos, primeiro à esquerda e depois à direita.',
+  'Multi-golpe es la etiqueta de los ataques que pegan varias veces. Misil Aguja suelta esa cantidad de agujas seguidas en la misma dirección. Doble Aguijón pega siempre el mismo número de veces, alternando izquierda y derecha. Multigolpe (mejora del Pokémon) e Instinto múltiple (mejora de entrenador) suben el mínimo y el máximo.':
+    'Multi-golpe é a etiqueta dos ataques que acertam várias vezes. Pin Missile solta essa quantidade de agulhas seguidas na mesma direção. Twinneedle acerta sempre o mesmo número de vezes, alternando esquerda e direita. Multigolpe (melhoria do Pokémon) e Instinto múltiplo (melhoria de treinador) sobem o mínimo e o máximo.',
+  'Nuevos ataques bicho: Misil Aguja (varias agujas seguidas), Megacuerno (cornada), Viento Plata (cono plateado) y Doble Aguijón (izquierda y derecha). Los que pegan llevan Infestación.':
+    'Novos ataques inseto: Pin Missile (várias agulhas seguidas), Megahorn (chifrada), Silver Wind (cone prateado) e Twinneedle (esquerda e direita). Os que dão dano levam Infestação.',
+  'Multigolpe, en cada Pokémon, y Instinto múltiple, del entrenador, suben el mínimo y el máximo de los multi-golpe. De serie Misil Aguja pega de 2 a 5 veces y Doble Aguijón pega 2.':
+    'Multigolpe, em cada Pokémon, e Instinto múltiplo, do treinador, sobem o mínimo e o máximo dos multi-golpe. De série Pin Missile acerta de 2 a 5 vezes e Twinneedle acerta 2.'
 });

@@ -1,15 +1,15 @@
 /* ============ dmg-meter.js — daño de la run por fuente ============
  * Los ataques siguen en m.dealt (combat.js). Aquí sólo entran los efectos
- * que no pasan por un movimiento: quemadura, veneno y contacto.
+ * que no pasan por un movimiento: quemadura, veneno, contacto e infestación.
  * El card lee las dos cosas y no vuelve a sumar el golpe.
  */
 G.DmgMeter = (() => {
-  const FX = { burn: 1, poison: 1, contact: 1 };
+  const FX = { burn: 1, poison: 1, contact: 1, infest: 1 };
   let lastAt = 0, lastSig = null;
 
   function note(pl, key, amount) {
     if (!pl || !G.Game || pl !== G.Game.player || !(amount > 0) || !FX[key]) return;
-    if (!pl.fxDmg) pl.fxDmg = { burn: 0, poison: 0, contact: 0 };
+    if (!pl.fxDmg) pl.fxDmg = { burn: 0, poison: 0, contact: 0, infest: 0 };
     pl.fxDmg[key] = (pl.fxDmg[key] || 0) + amount;
   }
 
@@ -28,6 +28,7 @@ G.DmgMeter = (() => {
     if (fx.burn > 0) list.push({ name: G.T('Quemadura'), dmg: fx.burn, color: '#ff9a4d' });
     if (fx.poison > 0) list.push({ name: G.T('Daño de veneno'), dmg: fx.poison, color: '#d47cf0' });
     if (fx.contact > 0) list.push({ name: G.T('Contacto'), dmg: fx.contact, color: '#9aa6b5' });
+    if (fx.infest > 0) list.push({ name: G.T('Infestación'), dmg: fx.infest, color: '#cbe86c' });
     list.sort((a, b) => b.dmg - a.dmg);
     let total = 0;
     for (const r of list) total += r.dmg;

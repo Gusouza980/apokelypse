@@ -1085,9 +1085,15 @@ G.HUD = (() => {
     }
 
     const m = it;
-    const locked = (kind === 'dmg' || kind === 'buf') && m.kind === 'dash' && pl.dashLock;
+    const locked = ((kind === 'dmg' || kind === 'buf') && m.kind === 'dash' && pl.dashLock)
+      || (m.kind === 'sweep' && pl && G.Combat && G.Combat.sweepLeft && G.Combat.sweepLeft(pl, m) > 0
+          && m.t <= 0);
     const col = G.U.TYPE_COLOR[m.type];
-    const cdFrac = m.kind === 'orbit' ? 0 : G.U.clamp(m.t / (m.cd * (G.Mastery ? G.Mastery.moveCdMul(pl, m) : pl.cdMul)), 0, 1);
+    const cdMul = G.Mastery ? G.Mastery.moveCdMul(pl, m) : pl.cdMul;
+    let cdFrac = m.kind === 'orbit' ? 0 : G.U.clamp(m.t / (m.cd * cdMul), 0, 1);
+    if (m.kind === 'sweep' && pl && G.Combat && G.Combat.sweepLeft) {
+      cdFrac = Math.max(cdFrac, G.Combat.sweepLeft(pl, m));
+    }
     if (cdFrac > 0) {
       ctx.save();
       roundRect(ctx, x, y, S, S, r); ctx.clip();

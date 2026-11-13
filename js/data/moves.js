@@ -18,6 +18,7 @@
  *   trail       vas dejando charcos que dañan a lo que los pisa
  *   cone        muchos disparos cortos en abanico (aliento, chorro...)
  *   jet         chorro sostenido en la mira (lanza llamas): dura `dur` s y daña por tick
+ *   sweep       láser que se clava en el más cercano y, si cae, gira al siguiente
  *   ---- desde 2026-10-19 (más ataques por tipo; mismos gráficos) ----
  *   homing      proyectiles que persiguen al enemigo
  *   bounce      un proyectil que rebota de enemigo en enemigo `bounce` veces
@@ -27,6 +28,8 @@
  *   vortex      un remolino atrae a los enemigos a su centro y les va dañando
  *   shove       onda alrededor que daña y aparta a los enemigos
  *   stun        zona con aviso que daña y deja aturdidos (quietos) `stun` s
+ *   gust        un golpe en cono delante (viento), sin proyectil
+ *   sting       varios golpes cortos que alternan izquierda y derecha
  *
  * En este fork se ejecutan TODOS los movimientos equipados a la vez.
  *
@@ -148,6 +151,12 @@
       { t: '-25% recarga',                  m: { cd: 0.75 } },
       { t: '+1 proyectil y +1 rebote',      m: { count: 1, bounce: 1, spread: 1.3 } }
     ],
+    sweep: [
+      { t: '+40% duración',                 m: { dur: 1.40 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '+40% de grosor',                m: { width: 1.40 } },
+      { t: '+45% duración y +35% de grosor', m: { dur: 1.45, width: 1.35 } }
+    ],
     charge: [
       { t: '+45% daño',                     m: { dmg: 1.45 } },
       { t: '+30% alcance y grosor',         m: { radius: 1.30, width: 1.30 } },
@@ -183,6 +192,18 @@
       { t: '+25% radio',                    m: { radius: 1.25 } },
       { t: '+50% aturdimiento',             m: { stun: 1.50 } },
       { t: '-25% recarga y +30% daño',      m: { cd: 0.75, dmg: 1.30 } }
+    ],
+    gust: [
+      { t: '+30% alcance',                  m: { radius: 1.30 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+25% alcance y arco más ancho', m: { radius: 1.25, arc: 1.20 } }
+    ],
+    sting: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% alcance',                  m: { radius: 1.25 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } }
     ],
     buff: [
       { t: '+1 acumulación máxima',         m: { stacks: 1 } },
@@ -343,15 +364,31 @@
     // ---------------- BICHO ----------------
     { id: 'bug-bite', name: 'Picadura', type: 'bug', kind: 'melee',
       desc: 'Mordisco rápido en arco corto.',
-      cd: 0.42, dmg: 11, radius: 44, arc: 1.6, knock: 40 },
+      cd: 0.42, dmg: 11, radius: 44, arc: 1.6, knock: 40, infest: 3 },
 
     { id: 'string-shot', name: 'Disparo Demora', type: 'bug', kind: 'mine',
       desc: 'Deja telarañas en el suelo que atrapan y frenan mucho al que las pisa.',
-      cd: 1.1, dmg: 14, count: 2, radius: 56, dur: 7, slow: 0.6 },
+      cd: 1.1, dmg: 14, count: 2, radius: 56, dur: 7, slow: 0.6, infest: 3 },
 
     { id: 'bug-buzz', name: 'Zumbido', type: 'bug', kind: 'aura',
       desc: 'Vibración constante que machaca lo cercano.',
-      cd: 0.45, dmg: 8, radius: 66 },
+      cd: 0.45, dmg: 8, radius: 66, infest: 3 },
+
+    { id: 'pin-missile', name: 'Misil Aguja', type: 'bug', kind: 'projectile',
+      desc: 'Agujas que salen una detrás de otra, en la misma dirección. Cada tiro acierta de 2 a 5 veces.',
+      cd: 0.8, dmg: 5, speed: 460, count: 1, spread: 0.28, pierce: 0, life: 0.55, size: 5, hitsMin: 2, hitsMax: 5, infest: 3 },
+
+    { id: 'megahorn', name: 'Megacuerno', type: 'bug', kind: 'melee',
+      desc: 'Una cornada al frente que aparta un poco a quien alcanza.',
+      cd: 0.9, dmg: 18, radius: 64, arc: 0.92, knock: 80, infest: 3 },
+
+    { id: 'silver-wind', name: 'Viento Plata', type: 'bug', kind: 'gust',
+      desc: 'Un viento plateado en un cono ancho delante de ti.',
+      cd: 0.75, dmg: 14, radius: 120, arc: 2.4, infest: 3 },
+
+    { id: 'twinneedle', name: 'Doble Aguijón', type: 'bug', kind: 'sting',
+      desc: 'Dos picotazos seguidos, primero a la izquierda y luego a la derecha.',
+      cd: 0.62, dmg: 9, radius: 46, hitsMin: 2, hitsMax: 2, infest: 3 },
 
     // ---------------- ROCA ----------------
     { id: 'rock-throw', name: 'Lanzarrocas', type: 'rock', kind: 'projectile',
@@ -537,12 +574,12 @@
       desc: 'Dos cuchillas de aire que buscan al enemigo.',
       cd: 0.55, dmg: 9, count: 2, spread: 0.35, speed: 330, life: 1.6, size: 7, homing: 4 },
     // Bicho
-    { id: 'signal-beam', name: 'Rayo Señal', type: 'bug', kind: 'bounce',
-      desc: 'Un destello que rebota entre los enemigos.',
-      cd: 0.6, dmg: 10, speed: 340, life: 1.6, size: 7, bounce: 3 },
+    { id: 'signal-beam', name: 'Rayo Señal', type: 'bug', kind: 'sweep',
+      desc: 'Un láser que apunta al enemigo más cercano y lo atraviesa hasta el final de su alcance. Si cae y el haz sigue activo, gira hacia el siguiente.',
+      cd: 2.6, dmg: 10, dur: 1.4, rate: 0.12, width: 18, range: 300, infest: 3 },
     { id: 'u-turn', name: 'Ida y Vuelta', type: 'bug', kind: 'dash',
       desc: 'Cruzas entre los enemigos golpeando a todos los del camino.',
-      cd: 0.7, dmg: 17, radius: 120, width: 34 },
+      cd: 0.7, dmg: 17, radius: 120, width: 34, infest: 3 },
     // Roca
     { id: 'rock-tomb', name: 'Tumba Rocas', type: 'rock', kind: 'stun',
       desc: 'Caen rocas donde avisa el suelo y dejan atrapados a los que pilla.',
@@ -754,7 +791,8 @@
     // nuevos del 19-10-2026
     'rapid-spin', 'flame-charge', 'seed-bomb', 'sand-tomb', 'magnitude', 'u-turn', 'rock-tomb', 'ice-shard',
     'rolling-kick', 'dynamic-punch', 'shadow-sneak', 'dragon-claw', 'outrage', 'play-rough', 'gyro-ball',
-    'sucker-punch', 'night-slash']);
+    'sucker-punch', 'night-slash',
+    'pin-missile', 'megahorn', 'twinneedle']);
 
   const BY_ID = {};
   for (const m of RAW) {
@@ -924,6 +962,7 @@
     jet:        { t: '×1,7 daño, chorro más ancho y quema más rápido', m: { dmg: 1.7, radius: 1.38, width: 1.38, dur: 1.25, rate: 0.68 } },
     homing:     { t: '×1,8 daño, +2 proyectiles y más grandes', m: { dmg: 1.8, count: 2, size: 1.3, spread: 1.2 } },
     bounce:     { t: '×1,8 daño, +2 rebotes y +1 proyectil', m: { dmg: 1.8, bounce: 2, count: 1, spread: 1.3 } },
+    sweep:      { t: '×1,8 daño, láser más ancho y más tiempo activo', m: { dmg: 1.8, width: 1.45, dur: 1.25 } },
     charge:     { t: '×1,8 daño, rayo un 50% más grueso y carga más rápido', m: { dmg: 1.8, width: 1.5, charge: 0.7 } },
     spin:       { t: '×1,8 daño, +1 vuelta y más radio', m: { dmg: 1.8, count: 1, radius: 1.2 } },
     quake:      { t: '×1,8 daño, +3 ondas y ondas más grandes', m: { dmg: 1.8, count: 3, radius: 1.25 } },
@@ -953,18 +992,19 @@
   }
 
 
-  const TAG_ORDER = ['projectile', 'area', 'contagion', 'orbit', 'mine', 'meteor', 'turret', 'chain', 'dash', 'aura', 'trail'];
+  const TAG_ORDER = ['duration', 'projectile', 'multihit', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'chain', 'dash', 'aura', 'trail'];
   const TAG_LABEL = {
-    projectile: 'Proyectil', area: 'Área', contagion: 'Contagio', orbit: 'Órbita',
+    duration: 'Duración', projectile: 'Proyectil', multihit: 'Multi-golpe', area: 'Área', contagion: 'Contagio', infest: 'Infestación', orbit: 'Órbita',
     mine: 'Mina', meteor: 'Meteoro', turret: 'Torreta', chain: 'Cadena',
     dash: 'Embestida', aura: 'Aura', trail: 'Rastro'
   };
   const KIND_TAGS = {
     projectile: ['projectile', 'area'], nova: ['projectile', 'area'], cone: ['projectile', 'area'],
     homing: ['projectile', 'area'], bounce: ['projectile', 'area'], boomerang: ['projectile', 'area'],
-    melee: ['area'], beam: ['area'], jet: ['area'], spin: ['area'], quake: ['area'],
+    melee: ['area'], beam: ['area'], jet: ['area'], sweep: ['duration', 'area'], spin: ['area'], quake: ['area'],
     shove: ['area'], stun: ['area'], vortex: ['area'], charge: ['area'], pulse: ['area'],
     aura: ['aura', 'area'], trail: ['trail', 'area'], dash: ['dash', 'area'],
+    gust: ['area'], sting: ['area', 'multihit'],
     orbit: ['orbit', 'area'], mine: ['mine', 'area'], meteor: ['meteor', 'area'],
     turret: ['turret', 'area'], chain: ['chain'], buff: []
   };
@@ -976,6 +1016,8 @@
     const base = (KIND_TAGS[m.kind] || []).slice();
     const set = new Set(base);
     if ((m.burn > 0 || m.poison > 0) && !set.has('contagion')) set.add('contagion');
+    if (m.infest > 0 && !set.has('infest')) set.add('infest');
+    if (m.hitsMax > 0 && !set.has('multihit')) set.add('multihit');
     if (G.VFX && G.VFX.skipsArea && G.VFX.skipsArea(m)) set.delete('area');
     if (G.VFX && G.VFX.attackShape && G.VFX.attackShape(m) === 'firearc') {
       set.add('orbit'); set.add('area'); set.add('projectile');
@@ -996,9 +1038,9 @@
     orbit: 'Orbes giratorios', nova: 'Ráfaga radial', aura: 'Aura continua', buff: 'Potenciador',
     boomerang: 'Bumerán', chain: 'Cadena de golpes', mine: 'Minas en el suelo', meteor: 'Caída de meteoros',
     turret: 'Torreta', dash: 'Embestida', trail: 'Rastro en el suelo', cone: 'Abanico', jet: 'Chorro sostenido',
-    homing: 'Teledirigido', bounce: 'Rebote', charge: 'Carga', spin: 'Giro',
+    homing: 'Teledirigido', bounce: 'Rebote', sweep: 'Láser giratorio', charge: 'Carga', spin: 'Giro',
     quake: 'Terremoto', vortex: 'Remolino', shove: 'Empujón', stun: 'Aturdir',
-    pulse: 'Onda expansiva'
+    pulse: 'Onda expansiva', gust: 'Viento', sting: 'Doble aguijón'
   };
   /** jet no usa count ni countAdd (ver combat.js shots). */
   const COUNT_LABEL = {
@@ -1024,6 +1066,14 @@
     if (m.kind === 'jet' && pl && G.Combat && G.Combat.jetReach) {
       radius = G.Combat.jetReach(pl, m);
     }
+    let hits = '';
+    if (m.hitsMax > 0) {
+      let bonus = pl && pl.multiAdd ? pl.multiAdd : 0;
+      if (G.Trainer && G.Trainer.run) bonus += G.Trainer.run.multiHit || 0;
+      const min = Math.max(1, Math.min(12, (m.hitsMin || 1) + bonus));
+      const max = Math.max(min, Math.min(12, (m.hitsMax || min) + bonus));
+      hits = min === max ? String(min) : min + '–' + max;
+    }
     return {
       name: m.name, type: m.type, kind: m.kind, cat: m.cat,
       kindName: KIND_NAME[m.kind] || m.kind,
@@ -1034,7 +1084,10 @@
       dmg: m.dmg,
       count, countLabel: COUNT_LABEL[m.kind] || null,
       radius,
+      dur: m.kind === 'sweep' ? (m.dur || 0) : 0,
+      width: m.kind === 'sweep' ? (m.width || 0) * (hasTag(m, 'area') ? rMul : 1) : 0,
       pierce: m.pierce | 0,
+      hits,
       next: nextUpText(m),
       evo,
       tags: tagsOf(m)

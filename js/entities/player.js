@@ -35,6 +35,9 @@ G.Player = class Player {
     this.coinMul = perks.coinMul || 1;
     this.dotDmgMul = perks.dotDmgMul || 1;
     this.dotCdMul = perks.dotCdMul == null ? 1 : perks.dotCdMul;
+    this.infestAdd = perks.infestAdd || 0;
+    this.infestSpreadMul = perks.infestSpreadMul != null ? perks.infestSpreadMul : 0.6;
+    this.multiAdd = perks.multiAdd || 0;
     this.radiusMul = perks.radiusMul || 1;
     this.countAdd = perks.countAdd || 0;
     this.orbitAdd = 0;
@@ -111,7 +114,7 @@ G.Player = class Player {
     this.pumpkins = 0;         // calabazas del evento, en esta run (0 si no hay evento)
     this.t1 = 0; this.t10 = 0; // tickets del gacha recogidos en esta run
     this.dmgDealt = 0;
-    this.fxDmg = { burn: 0, poison: 0, contact: 0 };
+    this.fxDmg = { burn: 0, poison: 0, contact: 0, infest: 0 };
 
     this.invuln = 0;
     this.flash = 0;
@@ -304,9 +307,9 @@ G.Player = class Player {
     }
     const anim = { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack', pulse: 'Attack',
                    aura: 'Charge', buff: 'Charge', orbit: 'Charge', boomerang: 'Shoot', chain: 'Shoot',
-                   mine: 'Charge', meteor: 'Charge', turret: 'Charge', dash: 'Attack', trail: 'Walk', cone: 'Shoot' }[m.kind] || 'Attack';
+                   mine: 'Charge', meteor: 'Charge', turret: 'Charge', dash: 'Attack', trail: 'Walk', cone: 'Shoot', sweep: 'Shoot', gust: 'Attack', sting: 'Attack' }[m.kind] || 'Attack';
     // Las familias nuevas suenan como la parecida de las de siempre.
-    const SND = { boomerang: 'projectile', chain: 'beam', mine: 'nova', meteor: 'nova', turret: 'buff', dash: 'melee', trail: 'aura', cone: 'projectile', pulse: 'nova' };
+    const SND = { boomerang: 'projectile', chain: 'beam', mine: 'nova', meteor: 'nova', turret: 'buff', dash: 'melee', trail: 'aura', cone: 'projectile', pulse: 'nova', sweep: 'beam', gust: 'projectile', sting: 'melee' };
     // El rastro no suena a cada charco (sería un zumbido constante).
     if (m.kind !== 'trail') G.Audio.sfx('shot', { kind: SND[m.kind] || m.kind, type: m.type });
     if (m.kind === 'trail') return;
@@ -583,7 +586,7 @@ G.Player = class Player {
         if (p !== this && !p.dead && !p.eliminated) all.push(p);
       }
     }
-    const ranged = this.dmgMoves.some(m => m.kind === 'projectile' || m.kind === 'beam');
+    const ranged = this.dmgMoves.some(m => m.kind === 'projectile' || m.kind === 'beam' || m.kind === 'sweep');
     const threat = G.Projectiles.nearest(all, this.x, this.y, this.r + 24);
     const boss = all.find(e => e.boss && !e.dead && G.U.dist(this.x, this.y, e.x, e.y) < 330);
     const tg = (ranged ? boss || threat : threat || boss)

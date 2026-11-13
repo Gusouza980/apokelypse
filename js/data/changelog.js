@@ -6,6 +6,22 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-12', title: ['Multi-golpe', 'Multi-hit'], new: [
+    ['Nuevos ataques bicho: Misil Aguja (varias agujas seguidas), Megacuerno (cornada), Viento Plata (cono plateado) y Doble Aguijón (izquierda y derecha). Los que pegan llevan Infestación.',
+     'New Bug moves: Pin Missile (several needles in a row), Megahorn (horn thrust), Silver Wind (silver cone) and Twinneedle (left and right). Damaging ones carry Infestation.'],
+    ['Multigolpe, en cada Pokémon, y Instinto múltiple, del entrenador, suben el mínimo y el máximo de los multi-golpe. De serie Misil Aguja pega de 2 a 5 veces y Doble Aguijón pega 2.',
+     'Multi-hit, on each Pokémon, and Multi instinct, from the trainer, raise the minimum and maximum of multi-hit moves. By default Pin Missile hits 2 to 5 times and Twinneedle hits 2.']
+  ]},
+  { d: '2026-11-12', title: ['Infestación', 'Infestation'], new: [
+    ['Los ataques de bicho infligen Infestación: el golpe enlaza a ese enemigo con otros cercanos y, mientras dura, el daño que recibe cualquiera de ellos también lo reciben los demás, venga de un ataque, de un compañero, de quemadura o de veneno. Unos mosquitos revolotean a su alrededor.',
+     'Bug moves inflict Infestation: the hit links that foe with others nearby and, while it lasts, damage any of them takes is also taken by the rest, whether it comes from an attack, an ally, burn or poison. Mosquitoes flutter around them.'],
+    ['El daño compartido de Infestación empieza al 60 %. Dos mejoras nuevas en cada Pokémon: Enjambre (+1 enemigo enlazado) y Eslabón (+10 % de ese daño compartido, hasta el 100 %).',
+     'Infestation shared damage starts at 60%. Two new Pokémon upgrades: Swarm (+1 linked foe) and Link (+10% of that shared damage, up to 100%).']
+  ]},
+  { d: '2026-11-12', title: ['Rayo Señal', 'Signal Beam'], chg: [
+    ['Rayo Señal ya no rebota: apunta un láser al enemigo más cercano, lo atraviesa hasta el final del alcance y, si ese cae, gira hacia el siguiente. Dura un tiempo, el Área lo ensancha y no vuelve a disparar hasta que el haz se apaga.',
+     'Signal Beam no longer bounces: it aims a laser at the nearest foe, passes through to the end of its range and, if that foe falls, turns toward the next. It lasts a while, Area makes it wider, and it does not fire again until the beam goes out.']
+  ]},
   { d: '2026-11-11', title: ['Invasión', 'Invasion'], new: [
     ['A veces, en una partida en solitario, un entrenador invade el mapa. Luchas contra su Pokémon en una arena y, si ganas, vuelves al mismo sitio.',
      'Sometimes, in a solo run, a trainer invades the map. You fight their Pokémon in an arena and, if you win, you return to the same spot.'],

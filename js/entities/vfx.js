@@ -851,7 +851,10 @@ G.VFX = (() => {
     'magnitude':     { proj: 'rock', trail: 'dirt' },
     'whirlwind':     { proj: 'tornado' },
     'air-slash':     { proj: 'crescent' },
-    'signal-beam':   { proj: 'star', trail: 'spark' },
+    'signal-beam':   { beam: 'signal' },
+    'pin-missile':   { proj: 'needle' },
+    'megahorn':      { melee: 'horn' },
+    'twinneedle':    { melee: 'sting' },
     'u-turn':        { proj: 'needle' },
     'rock-tomb':     { proj: 'rock', trail: 'dirt' },
     'ancient-power': { proj: 'gem' },
@@ -894,11 +897,13 @@ G.VFX = (() => {
 
   /** Forma del ataque en sí. Buffs no cuentan (son mejoras, no el golpe). */
   function attackShape(m) {
-    if (!m || m.kind === 'buff') return null;
+    if (!m || m.kind === 'buff' || m.kind === 'sweep') return null;
     const v = MOVE[m.id] || {};
     const fallback = TYPE_SHAPE[m.type] || 'ball';
     if (m.kind === 'pulse' || v.pulse) return 'pulse';
     if (m.kind === 'beam' || m.kind === 'jet' || m.kind === 'charge' || m.kind === 'chain') return v.beam || v.proj || fallback;
+    if (m.kind === 'gust') return null;
+    if (m.kind === 'sting') return (MOVE[m.id] && MOVE[m.id].melee) || 'sting';
     if (m.kind === 'melee' || m.kind === 'spin') return v.melee || null;
     if (m.kind === 'aura') return v.aura || fallback;
     if (m.kind === 'dash') return v.proj || v.melee || 'streak';
@@ -939,8 +944,8 @@ G.VFX = (() => {
     }
     for (const n of add) if (!cells.has(n)) cells.set(n, 1);
   }
-  function paintCells(ctx, cells, alpha) {
-    const cols = PAL.electric;
+  function paintCells(ctx, cells, alpha, pal) {
+    const cols = pal || PAL.electric;
     const rankCol = [null, cols[0], cols[1], cols[2], cols[3], cols[4]];
     ctx.save();
     if (alpha != null && alpha < 1) ctx.globalAlpha *= alpha;
@@ -1169,6 +1174,255 @@ G.VFX = (() => {
     return R;
   }
 
-  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawThunderShock, drawElectroBall, drawLightningPulse,
+  /** Rayo Señal: núcleo recto, anillos en la boca y óvalos que corren hasta el blanco.
+   *  `width` es el grosor en píxeles de pantalla. 18 es el láser fino. */
+  function drawSignalBeam(ctx, x0, y0, x1, y1, time, opt) {
+    opt = opt || {};
+    const grow = opt.grow == null ? 1 : opt.grow;
+    const fade = opt.fade == null ? 1 : opt.fade;
+    const alpha = opt.alpha == null ? 1 : opt.alpha;
+    if (!(fade > 0.02) || !(grow > 0) || !(alpha > 0.02)) return;
+    const width = opt.width > 0 ? opt.width : 18;
+    const extra = Math.max(0, Math.round((width - 18) / (PX * 3)));
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const reach = Math.max(PX * 4, len * Math.min(1, grow));
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    const cells = new Map();
+    const cols = PAL[opt.pal] || PAL.bug;
+
+    const steps = Math.max(1, Math.ceil(reach / PX));
+    for (let i = 0; i <= steps; i++) {
+      const d = (i / steps) * reach;
+      const x = x0 + ux * d, y = y0 + uy * d;
+      cellPut(cells, x, y, 5);
+      cellPut(cells, x + nx * PX, y + ny * PX, 3);
+      cellPut(cells, x - nx * PX, y - ny * PX, 3);
+      for (let b = 1; b <= extra; b++) {
+        const rank = b < extra ? 3 : 2;
+        cellPut(cells, x + nx * PX * (1 + b), y + ny * PX * (1 + b), rank);
+        cellPut(cells, x - nx * PX * (1 + b), y - ny * PX * (1 + b), rank);
+      }
+    }
+
+    const gap = 42 + extra * 4;
+    const scroll = ((time * 100) % gap + gap) % gap;
+    const rx0 = 6 + extra * 1.5;
+    for (let d = scroll + 20; d < reach - 10; d += gap) {
+      const cx = x0 + ux * d, cy = y0 + uy * d;
+      const open = Math.min(1, (d - 14) / 48);
+      const rx = rx0;
+      const ry = 9 + open * 3 + extra * 2.5;
+      const ext = ry + rx + PX;
+      for (let oy = -ext; oy <= ext; oy += PX) {
+        for (let ox = -ext; ox <= ext; ox += PX) {
+          const along = ox * ux + oy * uy;
+          const side = ox * nx + oy * ny;
+          const e = Math.hypot(along / rx, side / ry);
+          if (e < 0.7 || e > 1.08) continue;
+          cellPut(cells, cx + ox, cy + oy, e < 0.84 ? 5 : e < 0.96 ? 4 : 3);
+        }
+      }
+    }
+
+    const orb = 7 + extra;
+    for (let oy = -orb - PX; oy <= orb + PX; oy += PX) {
+      for (let ox = -orb - PX; ox <= orb + PX; ox += PX) {
+        const dist = Math.hypot(ox, oy);
+        if (dist > orb) continue;
+        const rank = dist < orb * 0.32 ? 5 : dist < orb * 0.57 ? 4 : dist < orb * 0.8 ? 3 : 2;
+        cellPut(cells, x0 + ox, y0 + oy, rank);
+      }
+    }
+    if (grow > 0.92) {
+      const tx = x0 + ux * reach, ty = y0 + uy * reach;
+      for (let i = -2; i <= 2; i++) {
+        cellPut(cells, tx + nx * i * PX, ty + ny * i * PX, Math.abs(i) === 2 ? 4 : 5);
+        cellPut(cells, tx + ux * i * PX, ty + uy * i * PX, Math.abs(i) === 2 ? 4 : 5);
+      }
+    }
+    cellOutline(cells);
+    const a = alpha * (fade > 0.66 ? 1 : fade > 0.33 ? 0.66 : 0.33);
+    paintCells(ctx, cells, a, cols);
+
+    const rip = new Map();
+    for (let i = 0; i < 2; i++) {
+      const ph = ((time * 1.25 + i * 0.5) % 1 + 1) % 1;
+      const rad = 9 + extra + ph * (18 + extra * 2);
+      const n = Math.max(12, Math.round(rad * 1.15));
+      const rank = ph < 0.4 ? 4 : 3;
+      for (let k = 0; k < n; k++) {
+        const ang = (k / n) * Math.PI * 2;
+        cellPut(rip, x0 + Math.cos(ang) * rad, y0 + Math.sin(ang) * rad * 0.78, rank);
+      }
+    }
+    cellOutline(rip);
+    paintCells(ctx, rip, a * 0.85, cols);
+  }
+
+  /** Mosquitos de la Infestación, dando vueltas al cuerpo. */
+  function drawSwarm(ctx, x, y, time) {
+    const t = time || 0;
+    const cells = new Map();
+    for (let i = 0; i < 3; i++) {
+      const ang = t * (2.1 + i * 0.28) + i * 2.0944;
+      const rx = 20 + i * 6;
+      const ry = 12 + i * 3;
+      const flap = Math.sin(t * 26 + i * 1.7) > 0;
+      const mx = x + Math.cos(ang) * rx;
+      const my = y + Math.sin(ang) * ry + (flap ? -PX : 0);
+      const put = (ox, oy, rank) => cellPut(cells, mx + ox * PX, my + oy * PX, rank);
+      const wing = flap ? -2 : -1;
+      put(-1, 0, 2);
+      put(0, 0, 3);
+      put(1, 0, 4);
+      put(2, 0, 5);
+      put(-1, wing, 5);
+      put(1, wing, 5);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 1, PAL.bug);
+  }
+
+  const MEGAHORN_SCALE = 0.7;
+  /** Parâmetro `hornReach` do desenho / hitbox a partir do raio de área do golpe. */
+  function megahornHornReach(areaRadius) {
+    const R = areaRadius || 0;
+    return Math.max(56, R * 1.5 * MEGAHORN_SCALE);
+  }
+  /** Alcance visual do Megacuerno (bate com o hitbox em combat.js). */
+  function hornMetrics(hornReach) {
+    const r = Math.max(56, hornReach || 56);
+    return {
+      len: r * 1.75,
+      baseHalf: PX * Math.min(16, 12 + r / 11)
+    };
+  }
+
+  /** Cornada de Megacuerno: um chifre só, grande desde a base. Origem = boca na frente do Pokémon. */
+  function drawHorn(ctx, x, y, angle, reach) {
+    const cells = new Map();
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    const nx = -sa, ny = ca;
+    const met = hornMetrics(reach);
+    const L = met.len;
+    const baseHalf = met.baseHalf;
+    const at = (f, s) => [x + ca * f + nx * s, y + sa * f + ny * s];
+
+    /** Segmento com meia-espessura em px, afilando do início ao fim. */
+    function rod(ax, ay, bx, by, w0, w1) {
+      const dx = bx - ax, dy = by - ay;
+      const dist = Math.hypot(dx, dy) || 1;
+      const steps = Math.max(1, Math.round(dist / PX));
+      const px = -dy / dist, py = dx / dist;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const half = w0 + (w1 - w0) * t;
+        const hw = Math.max(PX, Math.round(half));
+        const cx = ax + dx * t, cy = ay + dy * t;
+        const slices = Math.max(1, Math.round(hw / PX));
+        for (let w = -slices; w <= slices; w++) {
+          const edge = Math.abs(w) === slices;
+          const mid = w === 0;
+          cellPut(cells, cx + px * w * PX, cy + py * w * PX, edge ? 2 : mid ? 5 : 4);
+        }
+      }
+    }
+
+    const bodyEnd = L * 0.86;
+    const tip = at(L, 0);
+    const base = at(0, 0);
+    const bodyPt = at(bodyEnd, 0);
+    rod(base[0], base[1], bodyPt[0], bodyPt[1], baseHalf, baseHalf * 0.62);
+    rod(bodyPt[0], bodyPt[1], tip[0], tip[1], baseHalf * 0.58, PX * 2.5);
+
+    const collarCells = Math.round(baseHalf / PX);
+    for (let f = 0; f <= PX * 16; f += PX) {
+      const t = f / (PX * 16);
+      const half = Math.max(6, Math.round(collarCells - t * 3.5));
+      const p = at(f, 0);
+      const px = -sa, py = ca;
+      for (let w = -half; w <= half; w++) {
+        const edge = Math.abs(w) === half;
+        cellPut(cells, p[0] + px * w * PX, p[1] + py * w * PX, edge ? 2 : 4);
+      }
+    }
+
+    cellOutline(cells);
+    paintCells(ctx, cells, 1, PAL.bug);
+  }
+
+  /** Punta de Doble Aguijón. */
+  function drawSting(ctx, x, y, angle) {
+    const cells = new Map();
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    const L = 22;
+    const n = Math.max(4, Math.round(L / PX));
+    const px = -sa, py = ca;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const bx = x + ca * L * t, by = y + sa * L * t;
+      cellPut(cells, bx, by, t > 0.7 ? 5 : 3);
+      if (t < 0.4) cellPut(cells, bx + px * PX, by + py * PX, 2);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 1, PAL.bug);
+  }
+
+  const SILVER = ['#3a4250', '#8b98a8', '#d5dde6', '#f4f7fb', '#ffffff'];
+  /** Viento Plata: arcos ondulados e redemoinhos no cone (não raios retos). */
+  function drawGust(ctx, x, y, angle, radius, arc, time) {
+    const cells = new Map();
+    const span = arc || 2.4;
+    const half = span * 0.5;
+    const reach = Math.max(PX * 10, radius || 80);
+    const t = time || 0;
+    const a0 = angle - half;
+    const a1 = angle + half;
+
+    function arcBand(r, shrink, phase, band) {
+      const ba0 = a0 + shrink * 0.5 + Math.sin(phase) * 0.05;
+      const ba1 = a1 - shrink * 0.5 - Math.cos(phase * 1.2) * 0.05;
+      const steps = Math.max(10, Math.round(Math.abs(ba1 - ba0) * r / PX));
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const a = ba0 + (ba1 - ba0) * u;
+        const wob = Math.sin(u * 7 + phase) * PX * (1.5 + band * 0.25);
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const bx = x + ca * r + (-sa) * wob;
+        const by = y + sa * r + ca * wob;
+        const rank = u > 0.82 || u < 0.12 ? 5 : 4;
+        cellPut(cells, bx, by, rank);
+        cellPut(cells, bx - sa * PX * 0.5, by + ca * PX * 0.5, 3);
+      }
+    }
+
+    const bands = 5;
+    for (let b = 0; b < bands; b++) {
+      const phase = t * 5 + b * 1.1;
+      const r = reach * (0.2 + b * 0.17) + Math.sin(phase) * PX * 2;
+      arcBand(r, 0.08 + b * 0.02, phase, b);
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const a = angle + (H(0, i, Math.floor(t * 3)) - 0.5) * span * 0.85;
+      const r0 = reach * (0.28 + H(1, i, 4) * 0.15);
+      const r1 = reach * (0.72 + H(2, i, 5) * 0.22);
+      const curl = a + 0.55 * (H(3, i, 6) - 0.3);
+      const steps = 6;
+      for (let s = 0; s < steps; s++) {
+        const k = s / (steps - 1);
+        const a2 = curl - k * k * 0.45;
+        const cr = r0 + (r1 - r0) * k;
+        cellPut(cells, x + Math.cos(a2) * cr, y + Math.sin(a2) * cr, k > 0.75 ? 5 : k > 0.4 ? 4 : 3);
+      }
+    }
+
+    cellOutline(cells);
+    paintCells(ctx, cells, 1, SILVER);
+  }
+
+  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust,
            forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };
 })();

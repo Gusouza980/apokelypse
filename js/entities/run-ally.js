@@ -44,6 +44,9 @@ G.RunAlly = class RunAlly {
     this.coinMul = 1;
     this.dotDmgMul = 1;
     this.dotCdMul = 1;
+    this.infestAdd = perks.infestAdd || 0;
+    this.infestSpreadMul = perks.infestSpreadMul != null ? perks.infestSpreadMul : 0.6;
+    this.multiAdd = perks.multiAdd || 0;
     this.radiusMul = perks.radiusMul || 1;
     this.countAdd = perks.countAdd || 0;
     this.orbitAdd = 0;
@@ -181,11 +184,12 @@ G.RunAlly = class RunAlly {
     const anim = { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack', pulse: 'Attack',
       aura: 'Charge', buff: 'Charge', orbit: 'Charge', boomerang: 'Shoot', chain: 'Shoot',
       mine: 'Charge', meteor: 'Charge', turret: 'Charge', dash: 'Attack', trail: 'Walk', cone: 'Shoot',
-      charge: 'Charge', homing: 'Shoot', bounce: 'Shoot', spin: 'Attack', quake: 'Attack',
-      vortex: 'Charge', shove: 'Attack', stun: 'Shoot' }[m.kind] || 'Attack';
+      charge: 'Charge', homing: 'Shoot', bounce: 'Shoot', sweep: 'Shoot', spin: 'Attack', quake: 'Attack',
+      vortex: 'Charge', shove: 'Attack', stun: 'Shoot', gust: 'Attack', sting: 'Attack' }[m.kind] || 'Attack';
     const SND = { boomerang: 'projectile', chain: 'beam', mine: 'nova', meteor: 'nova', turret: 'buff',
       dash: 'melee', trail: 'aura', cone: 'projectile', charge: 'beam', homing: 'projectile',
-      bounce: 'projectile', spin: 'melee', quake: 'nova', vortex: 'aura', shove: 'melee', stun: 'beam', pulse: 'nova' };
+      bounce: 'projectile', sweep: 'beam', spin: 'melee', quake: 'nova', vortex: 'aura', shove: 'melee', stun: 'beam', pulse: 'nova',
+      gust: 'projectile', sting: 'melee' };
     if (m.kind !== 'trail') G.Audio.sfx('shot', { kind: SND[m.kind] || m.kind, type: m.type });
     if (m.kind === 'trail') return;
     if (this._castAnimT > 0) return;

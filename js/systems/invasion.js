@@ -272,6 +272,14 @@ G.Invasion = (() => {
       slot.t = cd;
       const kind = m.kind;
       if (kind === 'buff') { castBuff(e, m); continue; }
+      if (kind === 'sweep') {
+        const len = (m.range || 300) + (pl.r || 12);
+        if (dist > len) { slot.t = 0.25; continue; }
+        pl.hurt(hitDmg(e, m), m.type || e.atkType, false, m.cat || null);
+        slot.t = Math.max(cd, m.dur || 1.4);
+        if (e.anim && !e.anim.once) e.anim.play('Shoot');
+        continue;
+      }
       const rad = (m.radius || 36) * (e._radiusMul || 1);
       if (SHOT.has(kind)) {
         const extra = SHOT_EXTRA.has(kind) ? (e._countAdd || 0) : 0;

@@ -15,6 +15,7 @@
 G.Combat = (() => {
   let ghost = false;
   let fields = [];
+  let pending = [];
 
   // ---------------- ejecutar el movimiento activo ----------------
 
@@ -33,9 +34,14 @@ G.Combat = (() => {
 
     m.t -= dt;
     if (m.t > 0) return;
-    // Automática: los ataques que necesitan blanco esperan a tenerlo.
-    // Manual: se lanzan hacia donde mira (la cadena sí espera a alguien en el cono).
-    if (needsTarget(m, pl) && !(pl.target && G.U.dist(pl.x, pl.y, pl.target.x, pl.target.y) <= reach(m, pl))) {
+    // El láser sigue en el aire: la recarga ya pudo llegar a cero, pero no
+    // sale otro hasta que este se apaga. No se reinicia la recarga.
+    if (m.kind === 'sweep' && sweepField(pl, m)) return;
+    if (m.kind === 'sweep') {
+      const tgt = nearestSweep(pl, (m.range || 300) + 24);
+      if (!tgt) { m.t = 0.05; return; }
+      pl.aim = Math.atan2(tgt.y - pl.y, tgt.x - pl.x);
+    } else if (needsTarget(m, pl) && !(pl.target && G.U.dist(pl.x, pl.y, pl.target.x, pl.target.y) <= reach(m, pl))) {
       m.t = 0.05;
       return;
     }
@@ -70,7 +76,10 @@ G.Combat = (() => {
         case 'dash':       dash(pl, m); break;
         case 'trail':      trailPatch(pl, m); break;
         case 'cone':       cone(pl, m); break;
+        case 'gust':       gust(pl, m); break;
+        case 'sting':      sting(pl, m); break;
         case 'jet':        jet(pl, m); break;
+        case 'sweep':      sweep(pl, m); break;
         case 'homing':     fireProjectiles(pl, m); break;
         case 'bounce':     fireProjectiles(pl, m); break;
         case 'charge':     chargeUp(pl, m); break;
@@ -84,9 +93,9 @@ G.Combat = (() => {
     } finally { G.FX.popTeamFx(); }
   }
 
-  const TARGETED = ['melee', 'beam', 'projectile', 'boomerang', 'chain', 'meteor', 'dash', 'cone', 'jet',
-                    'homing', 'bounce', 'charge', 'spin', 'quake', 'vortex', 'shove', 'stun'];
-  const FREE_AIM = ['melee', 'beam', 'projectile', 'boomerang', 'dash', 'cone', 'jet', 'homing', 'bounce', 'charge', 'spin', 'quake', 'shove'];
+  const TARGETED = ['melee', 'beam', 'projectile', 'boomerang', 'chain', 'meteor', 'dash', 'cone', 'jet', 'sweep',
+                    'homing', 'bounce', 'charge', 'spin', 'quake', 'vortex', 'shove', 'stun', 'gust', 'sting'];
+  const FREE_AIM = ['melee', 'beam', 'projectile', 'boomerang', 'dash', 'cone', 'jet', 'homing', 'bounce', 'charge', 'spin', 'quake', 'shove', 'gust', 'sting'];
   function needsTarget(m, pl) {
     const manual = pl && G.Settings.get('aim') === 'manual';
     if (m.id === 'thunder-wave') return !manual;
@@ -127,7 +136,12 @@ G.Combat = (() => {
   }
   function reach(m, pl) {
     const r = rad(pl, m);
-    if (m.kind === 'melee') return r + 30;
+    if (m.id === 'megahorn') {
+      const hornReach = G.VFX && G.VFX.megahornHornReach ? G.VFX.megahornHornReach(r) : r * 1.05;
+      const met = G.VFX && G.VFX.hornMetrics ? G.VFX.hornMetrics(hornReach) : { len: hornReach * 1.75 };
+      return (pl.r || 12) + 10 + met.len;
+    }
+    if (m.kind === 'melee' || m.kind === 'gust' || m.kind === 'sting') return r + 30;
     if (m.kind === 'beam') return r + 20;
     if (m.kind === 'boomerang') return r + 40;
     if (m.kind === 'chain') return 280;
@@ -138,6 +152,7 @@ G.Combat = (() => {
       const vis = G.VFX.forMove(m);
       return jetMetrics(pl, m, vis).len + 24;
     }
+    if (m.kind === 'sweep') return (m.range || 300) + 24;
     if (m.kind === 'pulse') return r + 20;
     if (m.kind === 'spin' || m.kind === 'shove' || m.kind === 'charge') return r + 20;
     if (m.kind === 'quake') return (m.count | 0) * QSTEP + r;
@@ -161,7 +176,7 @@ G.Combat = (() => {
   }
 
   function payload(m) {
-    return { burn: m.burn || 0, poison: m.poison || 0, slow: m.slow || 0, knock: m.knock || 0, mtype: m.type, mcat: m.cat, src: m,
+    return { burn: m.burn || 0, poison: m.poison || 0, infest: m.infest || 0, slow: m.slow || 0, knock: m.knock || 0, mtype: m.type, mcat: m.cat, src: m,
              bounce: m.bounce | 0, drain: m.drain || 0 };
   }
 
@@ -226,10 +241,33 @@ G.Combat = (() => {
     return list;
   }
 
+  function multiBonus(pl) {
+    let n = pl && pl.multiAdd ? pl.multiAdd : 0;
+    if (G.Trainer && G.Trainer.run) n += G.Trainer.run.multiHit || 0;
+    return n;
+  }
+  function rollHits(pl, m) {
+    const bonus = multiBonus(pl);
+    const min = Math.max(1, Math.min(12, (m.hitsMin || 1) + bonus));
+    const max = Math.max(min, Math.min(12, (m.hitsMax || min) + bonus));
+    return min + Math.floor(Math.random() * (max - min + 1));
+  }
+
   function fireProjectiles(pl, m) {
     const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1);
     const spread = m.spread || 0;
+    if (m.hitsMax > 0) {
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * n;
+        const a = pl.aim + off + G.U.rand(-0.03, 0.03);
+        const hits = rollHits(pl, m);
+        for (let h = 0; h < hits; h++) pending.push({ t: h * 0.08, ghost, owner: pl, m, ang: a, kind: 'pin', col, vis });
+      }
+      G.FX.spark(pl.x + Math.cos(pl.aim) * pl.r, pl.y - G.LIFT + Math.sin(pl.aim) * pl.r,
+                 col, Math.cos(pl.aim), Math.sin(pl.aim), 3);
+      return;
+    }
     for (let i = 0; i < n; i++) {
       const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * n;
       const a = pl.aim + off + G.U.rand(-0.03, 0.03);
@@ -243,6 +281,71 @@ G.Combat = (() => {
     }
     G.FX.spark(pl.x + Math.cos(pl.aim) * pl.r, pl.y - G.LIFT + Math.sin(pl.aim) * pl.r,
                col, Math.cos(pl.aim), Math.sin(pl.aim), 3);
+  }
+
+  function gust(pl, m) {
+    const { col, vis } = castLook(pl, m);
+    const half = Math.min(m.arc || 2.4, 6.2832) / 2;
+    const R = rad(pl, m);
+    if (G.FX.gust) G.FX.gust(pl.x, pl.y - G.LIFT * 0.5, pl.aim, R, m.arc || 2.4, col, vis);
+    if (ghost) return;
+    for (const e of foes(pl, pl.x, pl.y, R)) {
+      if (!inArc(pl.x, pl.y, e.x, e.y, pl.aim, half)) continue;
+      hit(pl, e, m.dmg * pl.atkFor(m), col, e.x - pl.x, e.y - pl.y, 0, m);
+    }
+    for (const p of G.World.propsInCircle(pl.x, pl.y, R)) {
+      if (inArc(pl.x, pl.y, p.x, p.y, pl.aim, half)) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
+    }
+  }
+
+  function sting(pl, m) {
+    const hits = rollHits(pl, m);
+    const ang = pl.aim;
+    for (let h = 0; h < hits; h++) pending.push({ t: h * 0.12, ghost, owner: pl, m, ang, kind: 'sting', step: h });
+  }
+
+  function spawnPin(item) {
+    const pl = item.owner, m = item.m, a = item.ang;
+    if (!pl || !m) return;
+    G.Projectiles.spawn(Object.assign({
+      x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
+      vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
+      dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
+      pierce: m.pierce | 0, color: item.col, homing: shotHome(pl, m),
+      hits: new Set(), vis: item.vis, ghost: item.ghost, owner: pl
+    }, payload(m)));
+  }
+
+  function stingStrike(item) {
+    const pl = item.owner, m = item.m;
+    if (!pl || pl.dead || !m) return;
+    const ang = item.ang;
+    const side = item.step % 2 === 0 ? -1 : 1;
+    const px = Math.cos(ang + Math.PI / 2) * 32 * side;
+    const py = Math.sin(ang + Math.PI / 2) * 32 * side;
+    const x = pl.x + Math.cos(ang) * 40 + px;
+    const y = pl.y + Math.sin(ang) * 40 + py;
+    const { col } = castLook(pl, m);
+    if (G.FX.sting) G.FX.sting(x, y - G.LIFT * 0.5, ang);
+    if (item.ghost) return;
+    for (const e of foes(pl, x, y, 28)) {
+      hit(pl, e, m.dmg * pl.atkFor(m), col, Math.cos(ang), Math.sin(ang), 0, m);
+    }
+  }
+
+  function drainPending(dt) {
+    for (let i = pending.length - 1; i >= 0; i--) {
+      const item = pending[i];
+      item.t -= dt;
+      if (item.t > 0) continue;
+      pending.splice(i, 1);
+      const prev = ghost;
+      ghost = !!item.ghost;
+      try {
+        if (item.kind === 'pin') spawnPin(item);
+        else if (item.kind === 'sting') stingStrike(item);
+      } finally { ghost = prev; }
+    }
   }
 
   function nova(pl, m) {
@@ -289,6 +392,7 @@ G.Combat = (() => {
   }
 
   function melee(pl, m) {
+    if (m.id === 'megahorn') { megahornMelee(pl, m); return; }
     const { col, vis } = castLook(pl, m);
     const half = Math.min(m.arc, 6.2832) / 2;
     const R = rad(pl, m);
@@ -612,6 +716,50 @@ G.Combat = (() => {
     return { len, width, scale };
   }
 
+  /** Ponta da frente do corpo (chifre / chispas). */
+  function hornMouth(pl) {
+    const ca = Math.cos(pl.aim), sa = Math.sin(pl.aim);
+    const lead = (pl.r || 12) + 10;
+    return {
+      x: pl.x + ca * lead,
+      y: pl.y + sa * lead,
+      bx: pl.x + ca * lead,
+      by: pl.y - G.LIFT + sa * lead
+    };
+  }
+
+  function inHornStrike(mx, my, ex, ey, er, aim, len, baseHalf) {
+    const ca = Math.cos(aim), sa = Math.sin(aim);
+    const dx = ex - mx, dy = ey - my;
+    const along = dx * ca + dy * sa;
+    const pad = er || 8;
+    if (along < -pad * 0.6 || along > len + pad) return false;
+    const t = len > 0 ? Math.max(0, Math.min(1, along / len)) : 0;
+    const half = baseHalf * (1 - t * 0.38) + pad;
+    return Math.abs(-dx * sa + dy * ca) <= half;
+  }
+
+  function megahornMelee(pl, m) {
+    const { col, vis } = castLook(pl, m);
+    const R = rad(pl, m);
+    const hornReach = G.VFX.megahornHornReach ? G.VFX.megahornHornReach(R) : R * 1.05;
+    const met = G.VFX.hornMetrics ? G.VFX.hornMetrics(hornReach) : { len: hornReach * 1.75, baseHalf: 22 };
+    const mouth = hornMouth(pl);
+    if (G.FX.horn) G.FX.horn(mouth.bx, mouth.by, pl.aim, hornReach);
+    if (ghost) return;
+
+    const mx = mouth.x, my = mouth.y;
+    for (const e of allFoes(pl)) {
+      if (!inHornStrike(mx, my, e.x, e.y, e.r, pl.aim, met.len, met.baseHalf)) continue;
+      hit(pl, e, m.dmg * pl.atkFor(m), col, e.x - pl.x, e.y - pl.y, m.knock || 0, m);
+    }
+    for (const p of G.World.propsInCircle(mx, my, met.len + 16)) {
+      if (inHornStrike(mx, my, p.x, p.y, 6, pl.aim, met.len, met.baseHalf)) {
+        G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
+      }
+    }
+  }
+
   /** Boca del chorro: delante del Pokémon (misma referencia que disparos y chispas). */
   function jetMouth(pl, aim) {
     const a = aim != null ? aim : pl.aim;
@@ -694,6 +842,99 @@ G.Combat = (() => {
     if (!ghost) {
       jetStrike(pl, f);
       G.Camera.kick(0.04);
+    }
+  }
+
+  function foeDown(e) { return !e || e.dead || e.eliminated || (e.hp != null && e.hp <= 0); }
+
+  function turnToward(from, to, maxStep) {
+    const d = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+    if (Math.abs(d) <= maxStep) return to;
+    return from + Math.sign(d) * maxStep;
+  }
+
+  /** Enemigo vivo más cercano, dentro del largo del láser. */
+  function nearestSweep(pl, len) {
+    let best = null, bd = Infinity;
+    for (const e of foes(pl, pl.x, pl.y, len)) {
+      if (foeDown(e)) continue;
+      const d = G.U.dist(pl.x, pl.y, e.x, e.y);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+
+  function sweepField(pl, m) {
+    return fields.find(o => o.kind === 'sweep' && o.owner === pl && o.m && o.m.id === m.id && !o.gone && o.t < o.life);
+  }
+
+  /** Fracción que le queda al láser (0 si no hay ninguno). */
+  function sweepLeft(pl, m) {
+    const f = sweepField(pl, m);
+    if (!f || !(f.life > 0)) return 0;
+    return G.U.clamp(1 - f.t / f.life, 0, 1);
+  }
+
+  /** Boca del láser: el daño va a ras de suelo y el dibujo, a la altura del pecho. */
+  function sweepOrigin(pl, aim) {
+    const a = aim || 0;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const lead = Math.max(6, (pl.r || 12) * 0.4);
+    const x = pl.x + ca * lead;
+    const y = pl.y + sa * lead;
+    return { x, y, bx: x, by: y - G.LIFT * 0.55 };
+  }
+
+  /** El láser no se corta en el enemigo: llega hasta `range`, o a una pared. */
+  function sweepCut(pl, f) {
+    const o = sweepOrigin(pl, f.aim);
+    const ca = Math.cos(f.aim), sa = Math.sin(f.aim);
+    let len = f.len;
+    for (let d = 8; d < len; d += 8) {
+      if (G.World.isWall(o.x + ca * d, o.y + sa * d)) { len = d; break; }
+    }
+    f.lenNow = len;
+    return { o, ca, sa, len };
+  }
+
+  function sweepStrike(pl, f) {
+    const cut = sweepCut(pl, f);
+    if (f.ghost) return;
+    const m = f.m;
+    const { o, ca, sa, len } = cut;
+    const mx = o.x + ca * len / 2, my = o.y + sa * len / 2;
+    const onBeam = (x, y, r) => {
+      const px = x - o.x, py = y - o.y;
+      const along = px * ca + py * sa;
+      if (along < -r || along > len + r) return false;
+      return Math.abs(px * -sa + py * ca) <= f.w / 2 + r;
+    };
+    for (const e of foes(pl, mx, my, len / 2 + f.w)) {
+      if (foeDown(e) || !onBeam(e.x, e.y, e.r || 12)) continue;
+      hit(pl, e, f.dmg, f.col, ca, sa, m.knock || 0, m);
+    }
+    for (const p of G.World.propsInCircle(mx, my, len / 2 + f.w)) {
+      if (onBeam(p.x, p.y, p.r || 8)) G.World.damageProp(p, f.dmg, f.col);
+    }
+  }
+
+  /** Láser que se clava en el más cercano y gira al siguiente si ese cae. */
+  function sweep(pl, m) {
+    const { col, vis } = castLook(pl, m);
+    const len = m.range || 300;
+    const target = nearestSweep(pl, len + 24);
+    const aim = target ? Math.atan2(target.y - pl.y, target.x - pl.x) : pl.aim;
+    const dur = m.dur || 1.4;
+    const f = {
+      kind: 'sweep', owner: pl, ghost, m, col, vis,
+      x: pl.x, y: pl.y, aim, target,
+      t: 0, life: dur, tick: m.rate || 0.12, tickEvery: m.rate || 0.12,
+      len, w: wid(pl, m), dmg: m.dmg * pl.atkFor(m), visT: 0, lenNow: len
+    };
+    fields.push(f);
+    if (!ghost) {
+      sweepStrike(pl, f);
+      G.Camera.kick(0.035);
     }
   }
 
@@ -864,6 +1105,24 @@ G.Combat = (() => {
       }
       return f.t >= f.life;
     }
+    if (f.kind === 'sweep') {
+      if (!pl || pl.dead) return true;
+      f.x = pl.x; f.y = pl.y;
+      if (foeDown(f.target)) f.target = nearestSweep(pl, f.len + 24);
+      if (!foeDown(f.target)) {
+        const want = Math.atan2(f.target.y - pl.y, f.target.x - pl.x);
+        f.aim = turnToward(f.aim, want, 5.2 * dt);
+      }
+      f.w = wid(pl, m);
+      f.dmg = m.dmg * pl.atkFor(m);
+      f.tick -= dt;
+      if (f.tick <= 0) {
+        f.tick = f.tickEvery;
+        sweepStrike(pl, f);
+      } else sweepCut(pl, f);
+      f.visT += dt;
+      return false;
+    }
     if (f.kind === 'charge') {
       if (!pl) return true;
       f.x = pl.x; f.y = pl.y;
@@ -955,7 +1214,7 @@ G.Combat = (() => {
     for (const p of G.World.propsInCircle(f.x, f.y, r)) G.World.damageProp(p, f.dmg * k, f.col);
   }
 
-  const NEW_FIELDS = new Set(['jet', 'charge', 'spin', 'quake', 'vortex', 'stunzone']);
+  const NEW_FIELDS = new Set(['jet', 'sweep', 'charge', 'spin', 'quake', 'vortex', 'stunzone']);
   function updateFields(dt) {
     G.FX.pushTeamFx();
     try {
@@ -1112,9 +1371,20 @@ G.Combat = (() => {
     const now = performance.now() / 1000;
     const sk = G.Settings.skillAlpha();
     for (const f of fields) {
-      if (!G.Camera.sees(f.x, f.y, 200)) continue;
+      const seeR = f.kind === 'sweep' ? ((f.len || 300) + 80) : 200;
+      if (!G.Camera.sees(f.x, f.y, seeR)) continue;
       if (sk <= 0) continue;
-      if (f.kind === 'meteor' && f.t > 0) {
+      if (f.kind === 'sweep' && f.owner && !f.owner.dead) {
+        const o = sweepOrigin(f.owner, f.aim);
+        const len = f.lenNow || f.len;
+        const grow = Math.min(1, f.t / 0.1);
+        const left = f.life - f.t;
+        const fade = left < 0.14 ? Math.max(0, left / 0.14) : 1;
+        const pal = f.vis && f.vis.pal;
+        G.VFX.drawSignalBeam(ctx, o.bx, o.by,
+          o.bx + Math.cos(f.aim) * len, o.by + Math.sin(f.aim) * len,
+          f.visT, { grow, fade, width: f.w, alpha: sk, pal });
+      } else if (f.kind === 'meteor' && f.t > 0) {
         const k = G.U.clamp(f.t / f.fall, 0, 1);
         G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x + (1 - k) * 40, f.y - (1 - k) * 170 - 6,
                    { scale: 1.5, angle: Math.atan2(170, -40), frame: Math.floor(now * 12), alpha: sk });
@@ -1137,7 +1407,10 @@ G.Combat = (() => {
     }
   }
 
-  function clearFields(owner) { fields = owner ? fields.filter(f => f.owner !== owner) : []; }
+  function clearFields(owner) {
+    fields = owner ? fields.filter(f => f.owner !== owner) : [];
+    pending = owner ? pending.filter(it => it.owner !== owner) : [];
+  }
 
   function orbit(pl, m, dt, now, isGhost = false) {
     const { col, vis } = castLook(pl, m);
@@ -1176,7 +1449,7 @@ G.Combat = (() => {
         dmg: m.dmg * pl.atkFor(m),
         oa: s.oa, orad: s.orad, ospeed: spd,
         rehit: Math.max(0.12, m.cd),
-        knock: m.knock || 0, burn: m.burn || 0, poison: m.poison || 0, slow: m.slow || 0, mtype: m.type, mcat: m.cat, src: m
+        knock: m.knock || 0, burn: m.burn || 0, poison: m.poison || 0, infest: m.infest || 0, slow: m.slow || 0, mtype: m.type, mcat: m.cat, src: m
       });
     }
     const live = G.Projectiles.all().filter(mine);
@@ -1224,6 +1497,12 @@ G.Combat = (() => {
   const abilOut = (pl, m, e) => (pl.abil && pl.abil.out && m ? pl.abil.out(pl, m, e) : 1);
   const critMul = pl => (pl.abil && pl.abil.critMul) || CRIT_MUL;
   const statusK = pl => (!pl.abil ? 1 : pl.abil.sheer ? 0 : pl.abil.serene ? 2 : 1);
+  function infestN(pl, m, sk) {
+    if (!sk) return 0;
+    const base = m && (m.infest || 0);
+    if (!base) return 0;
+    return Math.min(12, base * sk + (pl && pl.infestAdd ? pl.infestAdd : 0));
+  }
   function afterHit(pl, e, m) {
     const a = pl.abil;
     if (!a || e.dead) return;
@@ -1257,7 +1536,12 @@ G.Combat = (() => {
     const k = typeK(m.type, e, pl) * defK * abilOut(pl, m, e);
     const crit = isCrit(pl, m);
     dmg *= k * (crit ? critMul(pl) : 1);
-    e.hurt(dmg, col, dx, dy, sk ? knock : 0, crit ? 'crit' : typeLabel((pl && pl.gemType) || m.type, e, pl));
+    const infN = infestN(pl, m, sk);
+    if (!ghost && infN && !e.dead && e.applyInfest) e.applyInfest(infN);
+    e._credit = pl;
+    try {
+      e.hurt(dmg, col, dx, dy, sk ? knock : 0, crit ? 'crit' : typeLabel((pl && pl.gemType) || m.type, e, pl));
+    } finally { e._credit = null; }
     if (!ghost && pl.hasItem && pl.hasItem('kingsrock') && !e.dead && !e.boss && !e.judge && e.applyStun && Math.random() < 0.12) {
       e.applyStun(0.6);
     }
@@ -1287,6 +1571,7 @@ G.Combat = (() => {
   }
 
   function resolve(dt, pl, now) {
+    drainPending(dt);
     const projectiles = G.Projectiles.all();
 
     for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -1383,8 +1668,15 @@ G.Combat = (() => {
         const sk = statusK(pl);
         const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? critMul(pl) : 1) * abilOut(pl, p.src, e);
         if (e.uid) G.Coop.strikePlayer(e, p.dmg * k, p.mtype);
-        else e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), sk ? p.knock : 0,
-               crit ? 'crit' : p.mtype ? typeLabel((pl && pl.gemType) || p.mtype, e, pl) : null);
+        else {
+          const infN = infestN(pl, p, sk);
+          if (infN && !e.dead && e.applyInfest) e.applyInfest(infN);
+          e._credit = pl;
+          try {
+            e.hurt(p.dmg * k, p.color, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), sk ? p.knock : 0,
+                   crit ? 'crit' : p.mtype ? typeLabel((pl && pl.gemType) || p.mtype, e, pl) : null);
+          } finally { e._credit = null; }
+        }
         if (Math.random() < 0.5) G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
         pl.dmgDealt = (pl.dmgDealt || 0) + p.dmg * k;
         if (typeof pl.onDealt === 'function') pl.onDealt(p.dmg * k);
@@ -1421,7 +1713,9 @@ G.Combat = (() => {
       if (was <= 0) bounce(pl, e.dmg, e);
       if (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet')) {
         const hd = 15 + pl.level * 4;
-        e.hurt(hd, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80);
+        e._credit = pl;
+        try { e.hurt(hd, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80); }
+        finally { e._credit = null; }
         if (G.DmgMeter) G.DmgMeter.note(pl, 'contact', hd);
       }
       if (pl.abil && pl.abil.contact && !pl.dead && !e.dead) pl.abil.contact(pl, e);
@@ -1435,6 +1729,6 @@ G.Combat = (() => {
   }
 
   return { tick, resolve, ghostCast, ghostOrbit, updateFields, drawGroundFields, drawAirFields, clearFields,
-           jetReach,
+           jetReach, sweepLeft,
            get fieldCount() { return fields.length; } };
 })();

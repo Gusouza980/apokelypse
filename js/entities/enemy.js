@@ -20,6 +20,58 @@
     pierce: { w: 1, color: '#f4f8ff', icon: 'fist',   title: 'Golpe puro' }
   };
   let nextId = 1;
+  // Infestación (bicho): un grupo comparte el daño. El golpeado se queda
+  // con el golpe entero y cada compañero del grupo recibe esa misma vida.
+  const INFEST_TIME = 5;
+  const INFEST_R = 150;
+  const infestGroups = new Map();
+  let infestSeq = 1;
+  function infestLeave(e) {
+    if (!e) return;
+    const set = e.infestGroup && infestGroups.get(e.infestGroup);
+    if (set) {
+      set.delete(e);
+      if (!set.size) infestGroups.delete(e.infestGroup);
+    }
+    e.infestGroup = 0;
+    e.infestT = 0;
+    e.infestN = 0;
+  }
+  function infestJoin(e, group, slots) {
+    if (e.infestGroup && e.infestGroup !== group) infestLeave(e);
+    e.infestGroup = group;
+    e.infestN = slots;
+    e.infestT = INFEST_TIME;
+    let set = infestGroups.get(group);
+    if (!set) { set = new Set(); infestGroups.set(group, set); }
+    set.add(e);
+  }
+  function infestMates(e) {
+    const set = e.infestGroup && infestGroups.get(e.infestGroup);
+    if (!set) return [];
+    const out = [];
+    for (const o of set) {
+      if (o !== e && !o.dead && !o.capturable && o.infestT > 0) out.push(o);
+    }
+    return out;
+  }
+  function infestSpreadMul(credit) {
+    if (credit && credit.infestSpreadMul != null) return credit.infestSpreadMul;
+    const pl = G.Game && G.Game.player;
+    if (pl && pl.infestSpreadMul != null) return pl.infestSpreadMul;
+    return 0.6;
+  }
+  function infestSpread(mates, amount, credit) {
+    const mul = infestSpreadMul(credit);
+    const shared = mul <= 0 ? 0 : Math.max(0, Math.round(amount * mul));
+    if (shared <= 0) return;
+    let sum = 0;
+    for (const o of mates) {
+      if (!o || o.dead || o.capturable || o.remote) continue;
+      sum += o.hurt(shared, '#c6e86a', 0, 0, 0, null, true) || 0;
+    }
+    if (sum > 0 && G.DmgMeter) G.DmgMeter.note(credit || (G.Game && G.Game.player), 'infest', sum);
+  }
   const stunOutlines = new WeakMap();
   function stunOutlineSheet(img) {
     let c = stunOutlines.get(img);
@@ -98,6 +150,7 @@
       this.slow = 0; this.slowT = 0;
       this.burn = 0; this.burnT = 0; this.burnTick = 0;
       this.poison = 0; this.poisonT = 0; this.poisonTick = 0;
+      this.infestT = 0; this.infestGroup = 0; this.infestN = 0;
       this.lavaTick = 0;
       this.kx = 0; this.ky = 0;
       this.touchCd = 0;
@@ -206,41 +259,61 @@
       return (d && d.icon) || 'star';
     }
 
-    /** @param eff  'super' | 'weak' | null (tabla de tipos, sólo para enseñarlo) */
-    hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null) {
-      if (this.dead || this.capturable) return;
+    /** @param eff  'super' | 'weak' | null (tabla de tipos, sólo para enseñarlo)
+     *  @param echo  copia de Infestación: misma vida, sin volver a repartir */
+    hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null, echo = false) {
+      if (this.dead || this.capturable) return 0;
       const d = Math.max(1, Math.round(amount));
       // Copia de un enemigo del anfitrión: el golpe se le manda a él, que es
       // quien decide si cae. Aquí sólo se ve (número, destello y animación).
       if (this.remote) {
+        if (echo) return 0;
         G.Coop.hit(this, d, color, dirX, dirY, knock);
         this.hp = Math.max(1, this.hp - d);
         this.showHurt(d, color, dirX, dirY, eff);
-        return;
+        return 0;
       }
-      // Escudo: absorbe primero.
+      const mates = !echo && this.infestT > 0 ? infestMates(this) : null;
+      const credit = this._credit;
+      // Escudo: absorbe primero. Lo que no llega a la vida no se reparte.
       if (this.shield > 0) {
         const a = Math.min(this.shield, d);
         this.shield -= a;
-        if (a >= d) { G.FX.dmgText(this.x, this.y - this.bodyH - 4, d, '#9fd8ff'); this.flash = 0.05; return; }
+        if (a >= d) { G.FX.dmgText(this.x, this.y - this.bodyH - 4, d, '#9fd8ff'); this.flash = 0.05; return 0; }
         amount = d - a;
       }
+      const before = this.hp;
       if (this.finale && G.RegionBoss && G.RegionBoss.clampHit) {
         amount = G.RegionBoss.clampHit(this, amount);
         this.hp -= Math.max(0, Math.round(amount));
       } else {
         this.hp -= Math.max(1, Math.round(amount));
       }
+      const taken = Math.max(0, before - Math.max(0, this.hp));
       G.Judgment.noteDmg(amount, this);
       if (G.RegionBoss) G.RegionBoss.noteDmg(amount, this);
-      this.showHurt(d, color, dirX, dirY, eff);
-      if (knock > 0 && !this.boss) {
+      if (echo) {
+        if (taken > 0) {
+          G.FX.dmgText(this.x, this.y - this.bodyH - 4, taken, '#c6e86a');
+          G.FX.spark(this.x, this.y - this.bodyH * 0.45, '#cbe86c', 0, 0, 2);
+          this.flash = 0.06;
+        }
+      } else {
+        this.showHurt(d, color, dirX, dirY, eff);
+      }
+      if (knock > 0 && !this.boss && !echo) {
         const [nx, ny] = G.U.norm(dirX, dirY);
         this.kx += nx * knock;
         this.ky += ny * knock;
       }
-      if (G.Coop.isHost) G.Coop.hurtShown(this, d, color);
+      if (G.Coop.isHost && (!echo || taken > 0)) G.Coop.hurtShown(this, echo ? taken : d, echo ? '#c6e86a' : color);
       if (this.hp <= 0) this.die();
+      if (mates && taken > 0 && !this._sharing) {
+        this._sharing = true;
+        try { infestSpread(mates, taken, credit); }
+        finally { this._sharing = false; }
+      }
+      return taken;
     }
 
     /** Lo que se VE al recibir un golpe. */
@@ -275,9 +348,48 @@
       this.poison = Math.min(8, this.poison + stacks); this.poisonT = 4;
     }
 
+    /** Enlaza a este enemigo con hasta `n` del grupo (él incluido) que estén cerca. */
+    applyInfest(n) {
+      if (this.dead || this.capturable) return;
+      if (this.remote) { if (G.Coop) G.Coop.status(this, 'i', n); return; }
+      const slots = Math.max(1, Math.min(12, n | 0));
+      let group = this.infestT > 0 ? this.infestGroup : 0;
+      if (!group && G.EnemyMgr) {
+        for (const o of G.EnemyMgr.queryCircle(this.x, this.y, INFEST_R)) {
+          if (o === this || o.capturable || o.remote || !(o.infestT > 0) || !o.infestGroup) continue;
+          if (G.U.dist2(this.x, this.y, o.x, o.y) > INFEST_R * INFEST_R) continue;
+          const set = infestGroups.get(o.infestGroup);
+          if (set && set.size < (o.infestN || slots)) { group = o.infestGroup; break; }
+        }
+      }
+      if (!group) group = ++infestSeq;
+      const cap = Math.max(slots, this.infestN || 0);
+      infestJoin(this, group, cap);
+      const set = infestGroups.get(group);
+      let want = cap;
+      for (const o of set) want = Math.max(want, o.infestN || 0);
+      if (set.size < want && G.EnemyMgr) {
+        const near = G.EnemyMgr.queryCircle(this.x, this.y, INFEST_R);
+        near.sort((a, b) => G.U.dist2(this.x, this.y, a.x, a.y) - G.U.dist2(this.x, this.y, b.x, b.y));
+        for (const o of near) {
+          if (set.size >= want) break;
+          if (o === this || o.capturable || o.remote) continue;
+          if (o.infestGroup && o.infestGroup !== group) continue;
+          if (G.U.dist2(this.x, this.y, o.x, o.y) > INFEST_R * INFEST_R) continue;
+          infestJoin(o, group, want);
+        }
+      }
+      for (const o of infestGroups.get(group) || []) {
+        o.infestN = want;
+        o.infestT = INFEST_TIME;
+      }
+    }
+    endInfest() { infestLeave(this); }
+
     die() {
       if (this.dead) return;
       this.dead = true;
+      infestLeave(this);
       this.fade = 0.9;
       this.anim.play('Faint', { hold: true });
       if (this.finale && G.RegionBoss && G.RegionBoss.onDead) G.RegionBoss.onDead(this);
@@ -383,7 +495,9 @@
           this.burnTick = Math.max(0.2, 0.5 * (pl.dotCdMul || 1));
           const burnDmg = 1.6 * this.burn * (1 + pl.level * 0.06) * (pl.dotDmgMul || 1);
           if (G.DmgMeter) G.DmgMeter.note(pl, 'burn', burnDmg);
-          this.hurt(burnDmg, '#ff9a4d');
+          this._credit = pl;
+          try { this.hurt(burnDmg, '#ff9a4d'); }
+          finally { this._credit = null; }
         }
         if (this.burnT <= 0) this.burn = 0;
       }
@@ -393,11 +507,17 @@
           this.poisonTick = Math.max(0.2, 0.6 * (pl.dotCdMul || 1));
           const poisonDmg = (this.maxHp * 0.012 * this.poison + 1) * (pl.dotDmgMul || 1);
           if (G.DmgMeter) G.DmgMeter.note(pl, 'poison', poisonDmg);
-          this.hurt(poisonDmg, '#d47cf0');
+          this._credit = pl;
+          try { this.hurt(poisonDmg, '#d47cf0'); }
+          finally { this._credit = null; }
         }
         if (this.poisonT <= 0) this.poison = 0;
       }
       if (this.dead) return;
+      if (this.infestT > 0) {
+        this.infestT -= dt;
+        if (this.infestT <= 0) infestLeave(this);
+      }
       if (this.stunT > 0) { this.stunT -= dt; this.anim.loop('Idle'); return; }
 
       if (this.champ === 'heal' && !this.remote && (!G.Coop.active || G.Coop.isHost) && G.EnemyMgr) {
@@ -928,6 +1048,9 @@
         ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * 1.2, this.r * 0.5, 0, 0, 6.2832); ctx.fill();
         ctx.restore();
       }
+      if ((this.infestT > 0 || (this.net && this.net.st & 8)) && G.VFX && G.VFX.drawSwarm) {
+        G.VFX.drawSwarm(ctx, this.x, this.y - this.bodyH * 0.45, performance.now() / 1000 + this.bob);
+      }
 
       // Apoyos: icono encima, para saber a quién ir primero.
       const SUP = { healer: 'heart', shielder: 'shield', summoner: 'friends' };
@@ -958,7 +1081,7 @@
     const grid = new Map();
 
     const byId = new Map();
-    function clear() { list = []; corpses = []; grid.clear(); byId.clear(); }
+    function clear() { list = []; corpses = []; grid.clear(); byId.clear(); infestGroups.clear(); }
     function all() { return list; }
     function add(e) {
       list.push(e);

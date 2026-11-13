@@ -1248,6 +1248,9 @@ G.RunUI = (() => {
     }
     if (s.countLabel && s.count) stats.push([s.countLabel, `<b>${s.count}</b>`]);
     if (s.radius) stats.push(['Área', `<b>${Math.round(s.radius)}</b>`]);
+    if (s.dur) stats.push(['Duración', `<b>${(+s.dur).toFixed(1)} s</b>`]);
+    if (s.width) stats.push(['Grosor', `<b>${Math.round(s.width)}</b>`]);
+    if (s.hits) stats.push(['Multi-golpe', `<b>${s.hits}</b>`]);
     if (s.pierce) stats.push(['Perforación', `<b>${s.pierce}</b>`]);
     const next = s.evolved ? '' : s.next ? `<p class="sh-next">Siguiente: ${s.next}</p>` : `<p class="sh-next">Nivel máximo</p>`;
     const evo = s.evo ? `<p class="sh-next">${s.evo.ready ? 'Listo para evolucionar a ' + s.evo.name : 'Evoluciona a ' + s.evo.name + ' con ' + s.evo.needName}</p>` : '';

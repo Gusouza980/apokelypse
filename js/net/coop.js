@@ -207,7 +207,7 @@ G.Coop = (() => {
       if (e.dead || G.U.dist2(e.x, e.y, near.x, near.y) > r2n) continue;
       const a = ANIMS.indexOf(e.anim.cur);
       out.push([e.id, r1(e.x), r1(e.y), Math.ceil(e.hp), a < 0 ? 0 : a, e.anim.dir,
-                (e.burn > 0 ? 1 : 0) | (e.poison > 0 ? 2 : 0) | (e.shield > 0 ? 4 : 0)]);
+                (e.burn > 0 ? 1 : 0) | (e.poison > 0 ? 2 : 0) | (e.shield > 0 ? 4 : 0) | (e.infestT > 0 ? 8 : 0)]);
     }
     return out;
   }
@@ -298,8 +298,10 @@ G.Coop = (() => {
           const e = G.EnemyMgr.get(ev[1]);
           if (!e || e.dead || e.remote) break;
           hitFrom = from;
-          e.hurt(ev[2], ev[3], ev[4], ev[5], ev[6]);
-          hitFrom = null;
+          const mate = mates.get(from);
+          e._credit = mate && mate.pl;
+          try { e.hurt(ev[2], ev[3], ev[4], ev[5], ev[6]); }
+          finally { e._credit = null; hitFrom = null; }
           break;
         }
         case 's': {
@@ -309,6 +311,7 @@ G.Coop = (() => {
           else if (ev[2] === 'p') e.applyPoison(ev[3]);
           else if (ev[2] === 's') e.applySlow(ev[3]);
           else if (ev[2] === 't' && e.applyStun) e.applyStun(ev[3]);
+          else if (ev[2] === 'i' && e.applyInfest) e.applyInfest(ev[3]);
           break;
         }
         case 'c':
@@ -392,7 +395,17 @@ G.Coop = (() => {
         break;
       case 'ed': G.EnemyMgr.removeRemote(ev[1], true); break;
       case 'eg': G.EnemyMgr.removeRemote(ev[1], false); break;
-      case 'hn': { const e = G.EnemyMgr.get(ev[1]); if (e && !e.dead) e.showHurt(ev[2], ev[3]); break; }
+      case 'hn': {
+        const e = G.EnemyMgr.get(ev[1]);
+        if (e && !e.dead) {
+          if (ev[3] === '#c6e86a') {
+            e.flash = 0.06;
+            G.FX.dmgText(e.x, e.y - e.bodyH - 4, ev[2], ev[3]);
+            G.FX.spark(e.x, e.y - e.bodyH * 0.45, '#cbe86c', 0, 0, 2);
+          } else e.showHurt(ev[2], ev[3]);
+        }
+        break;
+      }
       case 'es':
         G.Projectiles.spawn({ x: ev[1], y: ev[2], vx: ev[3], vy: ev[4], dmg: ev[5], r: ev[6], life: ev[7],
                               friendly: false, color: '#ff7a9e', vis: G.VFX.forType(ev[8]), mtype: ev[8] });

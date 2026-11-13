@@ -24,7 +24,8 @@ G.Trainer = (() => {
     { id: 'gachaball', icon: 'ball4', name: 'Mano experta del gacha',     unit: '+3% hacia bola mejor en el gacha',                      max: 5, base: 1900, grow: 1.85 },
     { id: 'legcap',    icon: 'bond',   name: 'Cazador de grietas',         unit: '+5% captura de legendarios en grieta',                  max: 4, base: 2100, grow: 1.85 },
     { id: 'megabracelet', icon: 'bond',  name: 'Megapulsera', unit: 'Permite megaevolucionar si cumples el resto', max: 1, base: 10000, grow: 1 },
-    { id: 'megaluck',     icon: 'shiny', name: 'Suerte de megapiedra', unit: '+0,16% de megapiedra al vencer la línea', max: 5, base: 2000, grow: 1.85 }
+    { id: 'megaluck',     icon: 'shiny', name: 'Suerte de megapiedra', unit: '+0,16% de megapiedra al vencer la línea', max: 5, base: 2000, grow: 1.85 },
+    { id: 'multihit', icon: 'shots', name: 'Instinto múltiple', unit: '+1 al mínimo y al máximo de multi-golpe', max: 3, base: 1800, grow: 1.85 }
   ];
   const BY = {};
   for (const u of LIST) BY[u.id] = u;
@@ -56,7 +57,8 @@ G.Trainer = (() => {
       gachaBallShift: L('gachaball'),
       legCapture: L('legcap') * 0.05,
       megaBracelet: L('megabracelet'),
-      megaDrop: L('megaluck') * 0.0016
+      megaDrop: L('megaluck') * 0.0016,
+      multiHit: L('multihit')
     };
   }
 

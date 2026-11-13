@@ -11,7 +11,7 @@ G.FX = (() => {
   // Topes según la calidad (Ajustes → Gráficos): bajo, medio, alto.
   const CAP_PARTS = [350, 800, 1400], CAP_SPRITES = [110, 210, 320], CAP_TEXTS = [25, 45, 70], DENS = [0.35, 0.65, 1];
   const q = () => G.Settings.fx;
-  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], arcBolts = [], pulses = [];
+  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], arcBolts = [], pulses = [], horns = [], gusts = [], stings = [];
   let teamFxDepth = 0;
 
   function teamFxActive() { return teamFxDepth > 0; }
@@ -19,7 +19,7 @@ G.FX = (() => {
   function popTeamFx() { if (teamFxDepth > 0) teamFxDepth--; }
   function fa(base, team) { return team ? G.Settings.skillAlpha(base) : base; }
 
-  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; arcBolts = []; pulses = []; teamFxDepth = 0; }
+  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; arcBolts = []; pulses = []; horns = []; gusts = []; stings = []; teamFxDepth = 0; }
 
   const snap = v => Math.round(v / PX) * PX;
 
@@ -124,6 +124,19 @@ G.FX = (() => {
     }
   }
 
+  /** Cornada (Megacuerno). */
+  function horn(x, y, angle, len) {
+    horns.push({ x, y, angle, len, t: 0, life: 0.28, team: teamFxActive() });
+  }
+  /** Cono de Viento Plata. */
+  function gust(x, y, angle, radius, arc) {
+    gusts.push({ x, y, angle, radius, arc, t: 0, life: 0.35, team: teamFxActive() });
+  }
+  /** Punta de Doble Aguijón. */
+  function sting(x, y, angle) {
+    stings.push({ x, y, angle, t: 0, life: 0.16, team: teamFxActive() });
+  }
+
   /** Raio novo (galhos e núcleo branco) entre dois pontos. */
   function arcBolt(x0, y0, x1, y1, o = {}) {
     if (arcBolts.length >= 24) arcBolts.shift();
@@ -190,7 +203,7 @@ G.FX = (() => {
       if (t.t >= t.life) { texts.splice(i, 1); continue; }
       t.y += t.vy * dt; t.vy *= 0.94;
     }
-    for (const arr of [rings, slashes, beams, arcBolts, pulses]) {
+    for (const arr of [rings, slashes, beams, arcBolts, pulses, horns, gusts, stings]) {
       for (let i = arr.length - 1; i >= 0; i--) {
         const b = arr[i];
         if (b.track) {
@@ -392,6 +405,27 @@ G.FX = (() => {
     }
     for (const b of beams) drawBeam(ctx, b);
     for (const s of slashes) drawSlash(ctx, s);
+    for (const h of horns) {
+      if (h.team && G.Settings.skillAlpha() <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha = fa(step(1 - h.t / h.life), h.team);
+      G.VFX.drawHorn(ctx, h.x, h.y, h.angle, h.len);
+      ctx.restore();
+    }
+    for (const g of gusts) {
+      if (g.team && G.Settings.skillAlpha() <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha = fa(step(1 - g.t / g.life), g.team);
+      G.VFX.drawGust(ctx, g.x, g.y, g.angle, g.radius, g.arc, g.t);
+      ctx.restore();
+    }
+    for (const s of stings) {
+      if (s.team && G.Settings.skillAlpha() <= 0) continue;
+      ctx.save();
+      ctx.globalAlpha = fa(step(1 - s.t / s.life), s.team);
+      G.VFX.drawSting(ctx, s.x, s.y, s.angle);
+      ctx.restore();
+    }
     for (const r of rings) drawRing(ctx, r);
 
     for (const p of parts) {
@@ -429,7 +463,7 @@ G.FX = (() => {
     }
   }
 
-  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, beam, arcBolt, lightningPulse, update, draw,
+  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
            pushTeamFx, popTeamFx, teamFxActive,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();

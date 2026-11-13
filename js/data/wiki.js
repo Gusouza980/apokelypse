@@ -236,7 +236,11 @@ G.WIKI = {
       { h: ['Estados', 'Status'],
         p: [
           ['La quemadura y el veneno se acumulan (hasta 8) y hacen daño con el tiempo. La quemadura pega más fuerte; el veneno come un porcentaje de vida. Toxinas y Contagio del Pokémon los hacen más duros. El ralentizar baja la velocidad. Las trampas del mapa pueden envenenar, pegar o explotar.',
-           'Burn and poison stack (up to 8) and deal damage over time. Burn hits harder; poison eats a percent of HP. The Pokémon’s Toxins and Contagion make them harsher. Slow cuts speed. Map traps can poison, stick or explode.']
+           'Burn and poison stack (up to 8) and deal damage over time. Burn hits harder; poison eats a percent of HP. The Pokémon’s Toxins and Contagion make them harsher. Slow cuts speed. Map traps can poison, stick or explode.'],
+          ['Infestación es el estado de los ataques de bicho. Enlaza al golpeado con enemigos cercanos. Mientras dura, el daño que recibe uno lo reciben también los demás, venga de donde venga (al 60 % de serie; la mejora Eslabón sube ese porcentaje). La mejora Enjambre añade más enemigos al grupo. Unos mosquitos revolotean a su alrededor.',
+           'Infestation is the status from bug moves. It links the foe that was hit with enemies nearby. While it lasts, damage one of them takes is also taken by the others, no matter the source (60% by default; the Link upgrade raises that share). The Swarm upgrade adds more foes to the group. Mosquitoes flutter around them.'],
+          ['Multi-golpe es la etiqueta de los ataques que pegan varias veces. Misil Aguja suelta esa cantidad de agujas seguidas en la misma dirección. Doble Aguijón pega siempre el mismo número de veces, alternando izquierda y derecha. Multigolpe (mejora del Pokémon) e Instinto múltiple (mejora de entrenador) suben el mínimo y el máximo.',
+           'Multi-hit is the tag for moves that strike several times. Pin Missile fires that many needles in a row, same direction. Twinneedle always hits the same number of times, alternating left and right. Multi-hit (Pokémon upgrade) and Multi instinct (trainer upgrade) raise the minimum and the maximum.']
         ] },
       { h: ['Clima', 'Weather'],
         p: [

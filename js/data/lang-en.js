@@ -22,7 +22,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Picotazo Veneno': 'Poison Sting', 'Tóxico': 'Toxic', 'Bomba Lodo': 'Sludge Bomb', 'Puya Nociva': 'Poison Jab',
   'Gas Venenoso': 'Poison Gas', 'Disparo Lodo': 'Mud Shot', 'Terratemblor': 'Bulldoze', 'Tierra Viva': 'Earth Power',
   'Terremoto': 'Earthquake', 'Tornado': 'Gust', 'Ataque Ala': 'Wing Attack', 'Vendaval': 'Hurricane', 'Pájaro Osado': 'Brave Bird',
-  'Picadura': 'Bug Bite', 'Disparo Demora': 'String Shot', 'Zumbido': 'Bug Buzz', 'Tijera X': 'X-Scissor', 'Red Viscosa': 'Sticky Web',
+  'Picadura': 'Bug Bite', 'Disparo Demora': 'String Shot', 'Zumbido': 'Bug Buzz', 'Rayo Señal': 'Signal Beam', 'Misil Aguja': 'Pin Missile', 'Megacuerno': 'Megahorn', 'Viento Plata': 'Silver Wind', 'Doble Aguijón': 'Twinneedle', 'Tijera X': 'X-Scissor', 'Red Viscosa': 'Sticky Web',
   'Enjambre': 'Swarm', 'Lanzarrocas': 'Rock Throw', 'Avalancha': 'Rock Slide', 'Roca Afilada': 'Stone Edge', 'Trampa Rocas': 'Stealth Rock',
   'Rayo Hielo': 'Ice Beam', 'Nieve Polvo': 'Powder Snow', 'Ventisca': 'Blizzard', 'Viento Hielo': 'Icy Wind',
   'Golpe Kárate': 'Karate Chop', 'Esfera Aural': 'Aura Sphere', 'A Bocajarro': 'Close Combat', 'Onda Certera': 'Focus Blast',
@@ -372,7 +372,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Suelto': 'Loose', 'Vacío': 'Empty', 'Vínculo · {x}': 'Bond · {x}',
   'Separar del vínculo': 'Split from bond',
   'Necesitas un hueco libre para separar.': 'You need a free slot to split.',
-  'Recarga': 'Cooldown', 'Daño': 'Damage', 'Área': 'Area', 'Perforación': 'Pierce',
+  'Recarga': 'Cooldown', 'Daño': 'Damage', 'Área': 'Area', 'Duración': 'Duration', 'Grosor': 'Width', 'Perforación': 'Pierce',
   'Proyectil': 'Projectile', 'Órbita': 'Orbit', 'Mina': 'Mine', 'Meteoro': 'Meteor',
   'Cadena': 'Chain', 'Aura': 'Aura', 'Rastro': 'Trail',
   'Regeneración': 'Regen', 'Reducción': 'Reduction', 'Crítico': 'Crit', 'Experiencia': 'XP',
@@ -933,7 +933,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '+30% radio de explosión': '+30% blast radius', '+1 mina y -25% recarga': '+1 mine and -25% cooldown', '+1 meteoro': '+1 meteor',
   '+2 meteoros y -20% recarga': '+2 meteors and -20% cooldown', 'Dispara un 35% más rápido': 'Fires 35% faster',
   '+1 a la vez': '+1 at a time', '+50% duración y +40% daño': '+50% duration and +40% damage', '+30% distancia': '+30% distance',
-  '+60% daño y más ancho': '+60% damage and wider', '+40% duración': '+40% duration', 'Charcos un 30% más grandes': 'Pools 30% bigger',
+  '+60% daño y más ancho': '+60% damage and wider', '+40% duración': '+40% duration', '+40% de grosor': '+40% width', '+45% duración y +35% de grosor': '+45% duration and +35% width', 'Un láser que apunta al enemigo más cercano y lo atraviesa hasta el final de su alcance. Si cae y el haz sigue activo, gira hacia el siguiente.': 'A laser that aims at the nearest foe and passes through to the end of its range. If that foe falls while the beam is still up, it turns toward the next one.', '×1,8 daño, láser más ancho y más tiempo activo': '×1.8 damage, a wider laser and a longer beam', 'Charcos un 30% más grandes': 'Pools 30% bigger',
   '+50% daño y +30% radio': '+50% damage and +30% radius', '+3 disparos': '+3 shots', '+3 disparos y +1 perforación': '+3 shots and +1 pierce',
   '×1,8 daño, +1 bumerán y más alcance': '×1.8 damage, +1 boomerang and more range', '×1,7 daño y +3 saltos': '×1.7 damage and +3 jumps',
   '×1,8 daño, +2 minas y explosión más grande': '×1.8 damage, +2 mines and a bigger blast', '×1,7 daño, +2 meteoros y más radio': '×1.7 damage, +2 meteors and more radius',
@@ -1000,6 +1000,8 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '+1 cambio': '+1 reroll', '+1 veto': '+1 ban',
   'Toxinas': 'Toxins', '+6% daño de quemadura y veneno': '+6% burn and poison damage',
   'Contagio': 'Contagion', '-5% entre ticks de quemadura y veneno': '-5% between burn and poison ticks',
+  'Enjambre': 'Swarm', '+1 enemigo en Infestación': '+1 foe in Infestation',
+  'Eslabón': 'Link', '+10% daño compartido en Infestación': '+10% Infestation shared damage',
   'Amplitud': 'Amplitude', '+5% área de ataque': '+5% attack area',
   'Ráfaga': 'Burst',
   'Extensión': 'Reach', '+12% de área en todos los ataques.': '+12% area on every attack.',
@@ -1072,7 +1074,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '¿Reportar la marca de {x} como trampa?': "Report {x}'s record as cheating?", 'Gracias: la revisaremos': 'Thanks: we will review it',
 
   'Categoría': 'Category', 'Daño total': 'Total damage',
-  'Teledirigido': 'Homing', 'Rebote': 'Bounce', 'Carga': 'Charge', 'Giro': 'Spin',
+  'Teledirigido': 'Homing', 'Rebote': 'Bounce', 'Láser giratorio': 'Sweeping laser', 'Carga': 'Charge', 'Giro': 'Spin',
   'Remolino': 'Vortex', 'Empujón': 'Shove', 'Aturdir': 'Stun',
   'Movimiento inicial': 'Starting move',
   'Eliges con qué ataque empiezas la partida': 'You choose which move you start the run with',
@@ -1308,7 +1310,29 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Daño de la partida': 'Damage this run',
   'Sin daño todavía': 'No damage yet',
   'Quemadura': 'Burn',
+  'Infestación': 'Infestation',
+  'El daño compartido de Infestación empieza al 60 %. Dos mejoras nuevas en cada Pokémon: Enjambre (+1 enemigo enlazado) y Eslabón (+10 % de ese daño compartido, hasta el 100 %).': 'Infestation shared damage starts at 60%. Two new Pokémon upgrades: Swarm (+1 linked foe) and Link (+10% of that shared damage, up to 100%).',
   'Daño de veneno': 'Poison damage',
   'Cazabichos': 'Bug Catcher',
-  'Teniente Surge': 'Lt. Surge'
+  'Teniente Surge': 'Lt. Surge',
+  'Multi-golpe': 'Multi-hit',
+  'Multigolpe': 'Multi-hit',
+  'Instinto múltiple': 'Multi instinct',
+  '+1 al mínimo y al máximo de multi-golpe': '+1 to the minimum and maximum of multi-hit',
+  'Viento': 'Wind',
+  'Doble aguijón': 'Twin stinger',
+  'Agujas que salen una detrás de otra, en la misma dirección. Cada tiro acierta de 2 a 5 veces.':
+    'Needles that come out one after another, in the same direction. Each shot hits 2 to 5 times.',
+  'Una cornada al frente que aparta un poco a quien alcanza.':
+    'A horn thrust forward that knocks back whoever it reaches a little.',
+  'Un viento plateado en un cono ancho delante de ti.':
+    'A silver wind in a wide cone in front of you.',
+  'Dos picotazos seguidos, primero a la izquierda y luego a la derecha.':
+    'Two stings in a row, first to the left and then to the right.',
+  'Multi-golpe es la etiqueta de los ataques que pegan varias veces. Misil Aguja suelta esa cantidad de agujas seguidas en la misma dirección. Doble Aguijón pega siempre el mismo número de veces, alternando izquierda y derecha. Multigolpe (mejora del Pokémon) e Instinto múltiple (mejora de entrenador) suben el mínimo y el máximo.':
+    'Multi-hit is the tag for moves that strike several times. Pin Missile fires that many needles in a row, same direction. Twinneedle always hits the same number of times, alternating left and right. Multi-hit (Pokémon upgrade) and Multi instinct (trainer upgrade) raise the minimum and the maximum.',
+  'Nuevos ataques bicho: Misil Aguja (varias agujas seguidas), Megacuerno (cornada), Viento Plata (cono plateado) y Doble Aguijón (izquierda y derecha). Los que pegan llevan Infestación.':
+    'New Bug moves: Pin Missile (several needles in a row), Megahorn (horn thrust), Silver Wind (silver cone) and Twinneedle (left and right). Damaging ones carry Infestation.',
+  'Multigolpe, en cada Pokémon, y Instinto múltiple, del entrenador, suben el mínimo y el máximo de los multi-golpe. De serie Misil Aguja pega de 2 a 5 veces y Doble Aguijón pega 2.':
+    'Multi-hit, on each Pokémon, and Multi instinct, from the trainer, raise the minimum and maximum of multi-hit moves. By default Pin Missile hits 2 to 5 times and Twinneedle hits 2.'
 });
