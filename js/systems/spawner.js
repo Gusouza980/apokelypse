@@ -124,7 +124,9 @@ G.Spawner = (() => {
   function rollShiny(dex) {
     if (!G.Sprites.hasShiny(dex)) return false;
     if (forceShiny > 0) { forceShiny--; return true; }
-    return Math.random() < SHINY_RATE + ((G.Trainer.run && G.Trainer.run.shinyBonus) || 0);
+    const bonus = (G.Trainer.run && G.Trainer.run.shinyBonus) || 0;
+    const mul = (G.PItems && G.DB && G.DB.save) ? G.PItems.runMult(G.DB.save) : 1;
+    return Math.random() < (SHINY_RATE + bonus) * mul;
   }
 
   function spawnOne(pl, t, angle) {

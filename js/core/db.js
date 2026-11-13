@@ -110,6 +110,7 @@ G.DB = (() => {
       itemsFound: {},         // id -> fecha: objetos equipables encontrados
       evoMoves: {},           // id -> fecha: movimientos evolucionados alguna vez
       ach: {},                // id -> fecha: logros conseguidos
+      pitems: {},             // id -> fecha: objetos permanentes (Amuleto shiny por región)
       missions: {},           // misiones del día / semana (systems/progress.js)
       profile: { favs: [], title: '' },   // perfil público: 3 favoritos y título
       watchOk: true,          // los amigos pueden ver tus partidas solo
@@ -303,6 +304,12 @@ G.DB = (() => {
     s.pumpkins = n(s.pumpkins);
     s.tickets.t1 = n(s.tickets.t1);
     s.tickets.t10 = n(s.tickets.t10);
+    if (!isObj(s.pitems)) s.pitems = {};
+    else {
+      for (const k of Object.keys(s.pitems)) {
+        if (!/^shiny-charm-[1-9]$/.test(k) || !(+s.pitems[k] > 0)) delete s.pitems[k];
+      }
+    }
     if (isObj(s.led)) {
       for (const dev of Object.keys(s.led)) {
         const e = s.led[dev];
@@ -733,9 +740,12 @@ G.DB = (() => {
     if (G.Research) G.Research.mergeInto(r, older);
     else r.tresearch = r.tresearch || {};
     // Lo conseguido nunca se pierde: unión de legendarios, arenas, objetos, logros...
-    for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach']) {
+    for (const coll of ['legends', 'arenas', 'itemsFound', 'evoMoves', 'ach', 'pitems']) {
       r[coll] = r[coll] || {};
-      for (const k in older[coll] || {}) if (!r[coll][k]) r[coll][k] = older[coll][k];
+      for (const k in older[coll] || {}) {
+        if (!r[coll][k]) r[coll][k] = older[coll][k];
+        else if (coll === 'pitems' && +older[coll][k] > 0 && +older[coll][k] < +r[coll][k]) r[coll][k] = older[coll][k];
+      }
     }
     // Misiones del mismo día/semana: el mayor progreso y lo ya recogido.
     const mo = older.missions || {}, mr = r.missions = r.missions || {};
@@ -806,9 +816,15 @@ G.DB = (() => {
     return s ? migrate(s, name) : newSave(name);
   }
 
+  /** Concede amuletos de regiones ya completas, sin aviso (el menú los muestra). */
+  function touchPerms() {
+    if (save && G.PItems) G.PItems.syncCharms(save, { silent: true });
+  }
+
   function beginLocal(k, name) {
     key = k; user = name; guest = false;
     save = fold(loadLocal(k, name));
+    touchPerms();
     write(K_SES, k);
   }
 
@@ -980,6 +996,7 @@ G.DB = (() => {
     docRef().get().then(snap => {
       if (!snap.exists || !save || uid !== u) return;
       applyInPlace(merge(plain(fold(save)), migrate(snap.data().save)));
+      touchPerms();
       write(K_CLOUD + uid, save);
       if (G.UI && G.UI.refreshCoins) G.UI.refreshCoins();
     }).catch(e => console.warn('[DB] no se pudo bajar la partida:', e.code || e.message));
@@ -1019,6 +1036,7 @@ G.DB = (() => {
     }
     save = fold(migrate(s, s.name));
     key = uid; user = save.name; guest = false;
+    touchPerms();
     write(K_CLOUD + uid, save);
     lastPull = Date.now();
     // Sólo se sube si hay algo que la nube no tenga (cuenta nueva, progreso de
@@ -1084,7 +1102,7 @@ G.DB = (() => {
       write(K_OK + uid, Date.now());
       // Se FUSIONA con lo de ahora (no se sobrescribe): si has cambiado algo
       // mientras se subía (elegir compañero, una compra...), no se pierde.
-      if (merged && save) { applyInPlace(merge(plain(fold(save)), merged)); write(K_CLOUD + uid, save); }
+      if (merged && save) { applyInPlace(merge(plain(fold(save)), merged)); touchPerms(); write(K_CLOUD + uid, save); }
       setSync(pending ? 'pending' : 'ok');
       if (G.UI && G.UI.refreshCoins) G.UI.refreshCoins();
     }).catch(e => {
@@ -1226,6 +1244,7 @@ G.DB = (() => {
   function playAsGuest() {
     user = 'Invitado'; key = null; guest = true; uid = null;
     save = newSave('Invitado');
+    touchPerms();
     if (mode === 'local') remove(K_SES);
     return { ok: true, isNew: true };
   }

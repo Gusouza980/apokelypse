@@ -679,11 +679,38 @@ G.ShopUI = (() => {
     const hwTab = showHw
       ? `<button type="button" class="tab${bagTab === 'halloween' ? ' on' : ''}" data-bag-tab="halloween">${G.T('Halloween')}</button>`
       : '';
-    const body = bagTab === 'halloween' ? halloweenHtml : bagTab === 'items' ? itemsHtml : stonesHtml;
+    const body = bagTab === 'halloween' ? halloweenHtml : bagTab === 'perm' ? permHtml(s) : bagTab === 'items' ? itemsHtml : stonesHtml;
     return `<div class="tabs bag-tabs">
       <button type="button" class="tab${bagTab === 'stones' ? ' on' : ''}" data-bag-tab="stones">${G.T('Megapiedras')}</button>
+      <button type="button" class="tab${bagTab === 'perm' ? ' on' : ''}" data-bag-tab="perm">${G.T('Permanentes')}</button>
       <button type="button" class="tab${bagTab === 'items' ? ' on' : ''}" data-bag-tab="items">${G.T('Objetos')}</button>${hwTab}
     </div>${body}`;
+  }
+
+  function permHtml(s) {
+    if (!G.PItems) return `<p class="sub center" style="margin:24px 0">${G.T('Aún no tienes objetos permanentes.')}</p>`;
+    const got = [], pend = [];
+    for (const def of G.PItems.charms()) (G.PItems.hasId(s, def.id) ? got : pend).push(def);
+    const card = (def, owned) => {
+      const region = G.T(def.region);
+      const title = G.I18n.f(def.name, region);
+      const loc = typeof G.I18n.locale === 'function' ? G.I18n.locale() : G.I18n.locale;
+      const when = owned ? new Date(s.pitems[def.id]).toLocaleDateString(loc) : '';
+      const prog = G.PItems.regionProgress(s, def.gen);
+      const desc = owned
+        ? `${G.T(def.desc)}<div class="bag-perm-meta">${G.I18n.f('Conseguido el {x}', when)}</div>`
+        : `${G.I18n.f('Completa la Pokédex de {x} para obtenerlo.', region)}<div class="bag-perm-meta">${prog.have}/${prog.total}</div>`;
+      return `<div class="panel upg-item${owned ? ' bag-perm-got' : ' bag-perm-lock'}">${rowInner(G.Icons.html(def.icon, 32), title, desc, owned ? G.Icons.html('shiny', 16) : '')}</div>`;
+    };
+    let h = '';
+    if (got.length) h += `<h3 style="margin:10px 0 6px">${G.T('Obtenidos')}</h3><div class="upg">${got.map(d => card(d, true)).join('')}</div>`;
+    if (pend.length) h += `<h3 style="margin:14px 0 6px">${G.T('Pendientes')}</h3><div class="upg">${pend.map(d => card(d, false)).join('')}</div>`;
+    return h || `<p class="sub center" style="margin:24px 0">${G.T('Aún no tienes objetos permanentes.')}</p>`;
+  }
+
+  /** Igual que row(), pero sin el panel exterior (la ficha permanente ya lo pone). */
+  function rowInner(icon, title, desc, right) {
+    return `<div class="ic">${icon}</div><div><b>${title}</b><div class="sub" style="font-size:13px">${desc}</div></div><div class="upg-btns">${right}</div>`;
   }
 
   return { open, openBag, render };

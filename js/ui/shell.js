@@ -43,7 +43,7 @@ G.Shell = (() => {
     gacha: '9 regiones · Pokémon y shinies',
     shop: 'Mentas, Cápsulas y MT',
     mimikyu: 'Cambia calabazas por premios',
-    bag: 'Megapiedras, MT y objetos',
+    bag: 'Megapiedras, objetos permanentes y MT',
     goals: 'Misiones, logros y perfil',
     friends: 'Juega en grupo, hasta 4',
     rank: 'Quién aguanta más',

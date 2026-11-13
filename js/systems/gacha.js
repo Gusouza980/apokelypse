@@ -122,15 +122,17 @@ G.Gacha = (() => {
     return G.ShinyFamily.family(dex).some(d => save.shiny && (save.shiny[d] || save.shiny[String(d)]));
   }
 
-  function shinyRate(id) {
+  function shinyRate(id, save) {
+    const s = save || (G.DB && G.DB.save);
     const b = findBanner(id);
     const mult = b && b.pool === 'ghost' ? SHINY_HALLOWEEN_MULT : 1;
-    return SHINY_RATE * mult;
+    const charm = (G.PItems && s) ? G.PItems.gachaMult(s, id) : 1;
+    return SHINY_RATE * mult * charm;
   }
 
   /** Porcentaje para el panel de probabilidades (p. ej. "1%" o "1.15%"). */
-  function shinyPctLabel(id) {
-    const pct = shinyRate(id) * 100;
+  function shinyPctLabel(id, save) {
+    const pct = shinyRate(id, save) * 100;
     return (Math.round(pct * 100) / 100) + '%';
   }
 
@@ -151,7 +153,7 @@ G.Gacha = (() => {
     const out = [];
     for (let i = 0; i < n; i++) {
       let mon = G.U.pick(list);
-      const shinyRoll = shinyRate(gen);
+      const shinyRoll = shinyRate(gen, save);
       let shiny = G.Sprites.hasShiny(mon.dex) && (forceShiny > 0 ? (forceShiny--, true) : Math.random() < shinyRoll);
       // Los shiny no se repiten: si ya tienes ese, sale otro del banner
       // cuyo shiny te falte; si los tienes todos, sale normal.

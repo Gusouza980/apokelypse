@@ -240,6 +240,8 @@ input { font: inherit; }
 /* ---------- formularios ---------- */
 .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
 .bag-tabs { margin: 8px 0 12px; }
+.bag-perm-lock { opacity: .62; }
+.bag-perm-meta { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .tab {
   flex: 1; padding: 8px; cursor: pointer; border-radius: 8px;
   background: rgba(0,0,0,.2); border: 2px solid transparent;

@@ -1003,6 +1003,9 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Enjambre': 'Swarm', '+1 enemigo en Infestación': '+1 foe in Infestation',
   'Eslabón': 'Link', '+10% daño compartido en Infestación': '+10% Infestation shared damage',
   'Amplitud': 'Amplitude', '+5% área de ataque': '+5% attack area',
+  'Brazos Largos': 'Long Arms', '+6% alcance cuerpo a cuerpo': '+6% melee reach',
+  'Nueva mejora permanente en cada Pokémon: Brazos Largos (+6 % de alcance en ataques cuerpo a cuerpo por nivel, hasta 8 niveles). Sólo cuenta en los movimientos con etiqueta Cuerpo a cuerpo.':
+    'New permanent upgrade on each Pokémon: Long Arms (+6% melee attack reach per level, up to 8 levels). Only applies to moves tagged Melee.',
   'Ráfaga': 'Burst',
   'Extensión': 'Reach', '+12% de área en todos los ataques.': '+12% area on every attack.',
   'Andanada': 'Volley', '+1 proyectil en los ataques que disparan.': '+1 projectile on attacks that shoot.',
@@ -1347,5 +1350,25 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Anticura': 'Heal cut',
   'Armadura rota': 'Broken armor',
   'Debilitado': 'Weakened',
-  'Estados de tipo': 'Type status'
+  'Estados de tipo': 'Type status',
+  'Permanentes': 'Permanents',
+  'Megapiedras, objetos permanentes y MT': 'Mega Stones, permanent items and TMs',
+  'Obtenidos': 'Obtained',
+  'Pendientes': 'Pending',
+  'Amuleto shiny': 'Shiny Charm',
+  'Amuleto shiny de {x}': 'Shiny Charm of {x}',
+  'Duplica la probabilidad de shiny en el gacha de esta región y en las partidas de su mapa.':
+    'Doubles the shiny chance on this region’s gacha and in runs on its map.',
+  'Completa la Pokédex de {x} para obtenerlo.': 'Complete the {x} Pokédex to get it.',
+  'Conseguido el {x}': 'Obtained on {x}',
+  '¡Amuleto shiny de {x}!': 'Shiny Charm of {x}!',
+  'Doble probabilidad de shiny en {x} (gacha y partidas).': 'Double shiny chance in {x} (gacha and runs).',
+  '(×2 con Amuleto shiny)': '(×2 with Shiny Charm)',
+  'Aún no tienes objetos permanentes.': 'You have no permanent items yet.',
+  'Nueva pestaña Permanentes en la Mochila. Al completar la Pokédex de una región (Colección), obtienes el Amuleto shiny de esa región: duplica la probabilidad de shiny en su banner del gacha y en partidas de ese mapa.':
+    'New Permanents tab in the Bag. When you complete a region’s Pokédex (Collection), you get that region’s Shiny Charm: it doubles the shiny chance on its gacha banner and in runs on that map.',
+  'En la Mochila, la pestaña Permanentes guarda objetos que no se gastan. Al completar la Pokédex de una región (todas las especies de esa generación en la Colección), recibes el Amuleto shiny de esa región.':
+    'In the Bag, the Permanents tab holds items that are not consumed. When you complete a region’s Pokédex (every species of that generation in the Collection), you receive that region’s Shiny Charm.',
+  'Con el amuleto, el shiny de esa región sale el doble: en su banner del gacha (1 % pasa a 2 %; Halloween no cambia) y en las partidas de ese mapa (la probabilidad base más la Suerte shiny, por dos). No afecta a Endless ni al legendario de la grieta.':
+    'With the charm, shinies from that region are twice as likely: on its gacha banner (1% becomes 2%; Halloween is unchanged) and in runs on that map (the base chance plus Shiny luck, times two). It does not affect Endless or the rift legendary.'
 });

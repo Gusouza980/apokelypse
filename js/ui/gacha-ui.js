@@ -108,7 +108,7 @@ G.GachaUI = (() => {
       '<h3>Probabilidades</h3>' +
       `<div><span>${G.T('Cada especie del banner')}</span><span>${G.Gacha.speciesOddsLabel(key)}</span></div>` +
       `<p class="note">${G.I18n.f('Las {x} formas iniciales de este banner salen con la misma probabilidad. Las estrellas marcan las Pokémonedas de un repetido, no la chance de salir.', pool.length)}</p>` +
-      `<div><span>${G.Icons.html('shiny', 12)} Shiny</span><span>${G.Gacha.shinyPctLabel(key)}</span></div>
+      `<div><span>${G.Icons.html('shiny', 12)} Shiny</span><span>${G.Gacha.shinyPctLabel(key, s)}${G.PItems && G.PItems.gachaMult(s, key) > 1 ? ' ' + G.T('(×2 con Amuleto shiny)') : ''}</span></div>
        <h3 class="gacha-sub">${G.T('Bolas del tragaperras')}</h3>` + ballRows +
       `<p class="note">${G.T('Las bolas del tragaperras marcan la calidad de los IVs (no la rareza del Pokémon).')}<br>
        ${G.T('Cualquier Pokémon del banner puede salir con cualquier bola: la bola no decide qué especie toca.')}</p>

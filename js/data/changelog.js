@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-13', title: ['Amuleto shiny', 'Shiny Charm'], new: [
+    ['Nueva pestaña Permanentes en la Mochila. Al completar la Pokédex de una región (Colección), obtienes el Amuleto shiny de esa región: duplica la probabilidad de shiny en su banner del gacha y en partidas de ese mapa.',
+     'New Permanents tab in the Bag. When you complete a region’s Pokédex (Collection), you get that region’s Shiny Charm: it doubles the shiny chance on its gacha banner and in runs on that map.']
+  ]},
   { d: '2026-11-13', title: ['Estados de tipo', 'Type status'], new: [
     ['Cada tipo de ataque, salvo Normal, deja una marca al golpear: agua encharca y ataca más despacio, eléctrico paraliza, planta absorbe vida, hielo puede congelar, lucha deja vulnerable, tierra ancla, volador desvía disparos, psíquico confunde, roca estalla en grietas, siniestro corta la cura, acero rompe armadura y hada baja el daño enemigo.',
      'Every attack type except Normal leaves a mark on hit: Water soaks and attacks more slowly, Electric paralyzes, Grass leeches, Ice can freeze, Fighting exposes, Ground anchors, Flying throws off shots, Psychic confuses, Rock bursts into cracks, Dark cuts healing, Steel breaks armor and Fairy lowers enemy damage.'],

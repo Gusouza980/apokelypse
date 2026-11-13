@@ -1743,6 +1743,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '-5% entre ticks de quemadura y veneno': '-5% entre ticks de queimadura e veneno',
   'Amplitud': 'Amplitude',
   '+5% área de ataque': '+5% de área de ataque',
+  'Brazos Largos': 'Braços Longos',
+  '+6% alcance cuerpo a cuerpo': '+6% de alcance corpo a corpo',
+  'Nueva mejora permanente en cada Pokémon: Brazos Largos (+6 % de alcance en ataques cuerpo a cuerpo por nivel, hasta 8 niveles). Sólo cuenta en los movimientos con etiqueta Cuerpo a cuerpo.':
+    'Nova melhoria permanente em cada Pokémon: Braços Longos (+6% de alcance em ataques corpo a corpo por nível, até 8 níveis). Só vale nos movimentos com a etiqueta Corpo a corpo.',
   'Ráfaga': 'Rajada',
   'Extensión': 'Extensão',
   '+12% de área en todos los ataques.': '+12% de área em todos os ataques.',
@@ -2728,5 +2732,25 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Cada tipo de ataque, exceto Normal, deixa uma marca ao acertar: água encharca e ataca mais devagar, elétrico paralisa, planta suga vida, gelo pode congelar, luta deixa vulnerável, terra ancora, voador desvia tiros, psíquico confunde, pedra estoura em rachaduras, noturno corta a cura, aço quebra armadura e fada reduz o dano inimigo.',
   'Fantasma atraviesa enemigos desde el primer golpe y pega más si el objetivo ya arde, está envenenado o pierde vida con el tiempo. Dragón pega más cuanto menos vida le queda al enemigo.':
     'Fantasma atravessa inimigos desde o primeiro golpe e acerta mais se o alvo já estiver queimado, envenenado ou perdendo vida com o tempo. Dragão acerta mais quanto menos vida restar ao inimigo.',
-  'Estados de tipo': 'Estados de tipo'
+  'Estados de tipo': 'Estados de tipo',
+  'Permanentes': 'Permanentes',
+  'Megapiedras, objetos permanentes y MT': 'Megapedras, itens permanentes e MT',
+  'Obtenidos': 'Obtidos',
+  'Pendientes': 'Pendentes',
+  'Amuleto shiny': 'Amuleto shiny',
+  'Amuleto shiny de {x}': 'Amuleto shiny de {x}',
+  'Duplica la probabilidad de shiny en el gacha de esta región y en las partidas de su mapa.':
+    'Dobra a chance de shiny no gacha desta região e nas partidas do mapa dela.',
+  'Completa la Pokédex de {x} para obtenerlo.': 'Complete a Pokédex de {x} para obtê-lo.',
+  'Conseguido el {x}': 'Obtido em {x}',
+  '¡Amuleto shiny de {x}!': 'Amuleto shiny de {x}!',
+  'Doble probabilidad de shiny en {x} (gacha y partidas).': 'O dobro de chance de shiny em {x} (gacha e partidas).',
+  '(×2 con Amuleto shiny)': '(×2 com Amuleto shiny)',
+  'Aún no tienes objetos permanentes.': 'Você ainda não tem itens permanentes.',
+  'Nueva pestaña Permanentes en la Mochila. Al completar la Pokédex de una región (Colección), obtienes el Amuleto shiny de esa región: duplica la probabilidad de shiny en su banner del gacha y en partidas de ese mapa.':
+    'Nova aba Permanentes na Mochila. Ao completar a Pokédex de uma região (Coleção), você ganha o Amuleto shiny dessa região: dobra a chance de shiny no banner do gacha dela e nas partidas desse mapa.',
+  'En la Mochila, la pestaña Permanentes guarda objetos que no se gastan. Al completar la Pokédex de una región (todas las especies de esa generación en la Colección), recibes el Amuleto shiny de esa región.':
+    'Na Mochila, a aba Permanentes guarda itens que não se gastam. Ao completar a Pokédex de uma região (todas as espécies dessa geração na Coleção), você recebe o Amuleto shiny dessa região.',
+  'Con el amuleto, el shiny de esa región sale el doble: en su banner del gacha (1 % pasa a 2 %; Halloween no cambia) y en las partidas de ese mapa (la probabilidad base más la Suerte shiny, por dos). No afecta a Endless ni al legendario de la grieta.':
+    'Com o amuleto, o shiny dessa região sai o dobro: no banner do gacha dela (1% passa a 2%; Halloween não muda) e nas partidas desse mapa (a chance base mais a Sorte shiny, vezes dois). Não afeta o Endless nem o lendário da fenda.'
 });

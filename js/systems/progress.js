@@ -192,6 +192,10 @@ G.Progress = (() => {
       grant(a.reward);
       notify('¡Logro: ' + a.name + '!', a.title ? 'Nuevo título: ' + a.title : '', a);
     }
+    if (G.PItems) {
+      G.PItems.syncCharms(s);
+      G.PItems.flushToasts();
+    }
   }
 
   /** Títulos que tienes (de los logros conseguidos). */
@@ -233,5 +237,5 @@ G.Progress = (() => {
     }, 2800);
   }
 
-  return { ensure, event, kill, claim, reroll, checkAch, titles, pending, text, done, rewardText, grant };
+  return { ensure, event, kill, claim, reroll, checkAch, titles, pending, text, done, rewardText, grant, notify };
 })();
