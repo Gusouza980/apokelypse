@@ -102,6 +102,7 @@ G.Combat = (() => {
     return TARGETED.includes(m.kind) && !(manual && FREE_AIM.includes(m.kind));
   }
   function radMul(pl) { return pl && pl.radiusMul > 0 ? pl.radiusMul : 1; }
+  function meleeReachMul(pl) { return pl && pl.meleeReachMul > 0 ? pl.meleeReachMul : 1; }
   function shotSpdMul(pl) { return pl && pl.shotSpdMul > 0 ? pl.shotSpdMul : 1; }
   function shotSpd(pl, v) { return v * shotSpdMul(pl); }
   /** Expansão do Pulso: começa menor e alinha VFX ↔ alcance de dano. */
@@ -112,6 +113,7 @@ G.Combat = (() => {
 
   function rad(pl, m) {
     let r = m.radius || 0;
+    if (m.kind === 'melee') r *= meleeReachMul(pl);
     if (G.Moves && G.Moves.hasTag(m, 'area')) r *= radMul(pl);
     if (pl && G.Moves && G.Moves.hasTag(m, 'mine') && pl.synMine && pl.synMine !== 1) r *= pl.synMine;
     if (pl && G.Moves && (G.Moves.hasTag(m, 'aura') || G.Moves.hasTag(m, 'trail')) && pl.synAura && pl.synAura !== 1) r *= pl.synAura;

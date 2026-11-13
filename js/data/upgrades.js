@@ -25,6 +25,7 @@ G.Upgrades = (() => {
     { id: 'infestpct', icon: 'bond', name: 'Eslabón', unit: '+10% daño compartido en Infestación', max: 4, base: 130, grow: 1.48, affects: ['infest'] },
     { id: 'multihit', icon: 'shots', name: 'Multigolpe', unit: '+1 al mínimo y al máximo de multi-golpe', max: 4, base: 140, grow: 1.5, affects: ['multihit'] },
     { id: 'area',   icon: 'area', name: 'Amplitud',     unit: '+5% área de ataque', max: 8, base: 110, grow: 1.45, affects: ['area'] },
+    { id: 'mreach', icon: 'fist', name: 'Brazos Largos', unit: '+6% alcance cuerpo a cuerpo', max: 8, base: 120, grow: 1.47, affects: ['melee'] },
     { id: 'shots',  icon: 'shots', name: 'Ráfaga',      unit: '+1 proyectil',       max: 2, base: 3000, grow: 2.1, affects: ['projectile'] },
     { id: 'start',  icon: 'cursor', name: 'Movimiento inicial', unit: 'Eliges con qué ataque empiezas la partida', max: 1, base: 400, grow: 1 },
     { id: 'start2', icon: 'cursor', name: 'Segundo movimiento inicial', unit: 'Eliges el segundo ataque con el que empiezas (necesita Repertorio)', max: 1, base: 400, grow: 1, needs: 'moves' }
@@ -140,6 +141,7 @@ G.Upgrades = (() => {
       infestSpreadMul: Math.min(1, 0.6 + L('infestpct') * 0.1),
       multiAdd: L('multihit'),
       radiusMul: 1 + L('area') * 0.05,
+      meleeReachMul: 1 + L('mreach') * 0.06,
       countAdd: L('shots')
     };
   }

@@ -992,10 +992,10 @@
   }
 
 
-  const TAG_ORDER = ['duration', 'projectile', 'multihit', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'chain', 'dash', 'aura', 'trail',
+  const TAG_ORDER = ['duration', 'projectile', 'multihit', 'melee', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'chain', 'dash', 'aura', 'trail',
     'soak', 'para', 'leech', 'cold', 'vuln', 'root', 'blind', 'conf', 'shatter', 'healcut', 'break', 'weak'];
   const TAG_LABEL = {
-    duration: 'Duración', projectile: 'Proyectil', multihit: 'Multi-golpe', area: 'Área', contagion: 'Contagio', infest: 'Infestación', orbit: 'Órbita',
+    duration: 'Duración', projectile: 'Proyectil', multihit: 'Multi-golpe', melee: 'Cuerpo a cuerpo', area: 'Área', contagion: 'Contagio', infest: 'Infestación', orbit: 'Órbita',
     mine: 'Mina', meteor: 'Meteoro', turret: 'Torreta', chain: 'Cadena',
     dash: 'Embestida', aura: 'Aura', trail: 'Rastro',
     soak: 'Encharcado', para: 'Parálisis', leech: 'Absorción', cold: 'Helado', vuln: 'Vulnerable',
@@ -1010,7 +1010,7 @@
   const KIND_TAGS = {
     projectile: ['projectile', 'area'], nova: ['projectile', 'area'], cone: ['projectile', 'area'],
     homing: ['projectile', 'area'], bounce: ['projectile', 'area'], boomerang: ['projectile', 'area'],
-    melee: ['area'], beam: ['area'], jet: ['area'], sweep: ['duration', 'area'], spin: ['area'], quake: ['area'],
+    melee: ['melee', 'area'], beam: ['area'], jet: ['area'], sweep: ['duration', 'area'], spin: ['area'], quake: ['area'],
     shove: ['area'], stun: ['area'], vortex: ['area'], charge: ['area'], pulse: ['area'],
     aura: ['aura', 'area'], trail: ['trail', 'area'], dash: ['dash', 'area'],
     gust: ['area'], sting: ['area', 'multihit'],

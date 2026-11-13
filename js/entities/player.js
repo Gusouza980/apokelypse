@@ -39,6 +39,7 @@ G.Player = class Player {
     this.infestSpreadMul = perks.infestSpreadMul != null ? perks.infestSpreadMul : 0.6;
     this.multiAdd = perks.multiAdd || 0;
     this.radiusMul = perks.radiusMul || 1;
+    this.meleeReachMul = perks.meleeReachMul || 1;
     this.countAdd = perks.countAdd || 0;
     this.orbitAdd = 0;
     this.shotSpdMul = 1;
