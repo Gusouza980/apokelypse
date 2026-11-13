@@ -6,6 +6,16 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-13', title: ['Mega Charizard X shiny', 'Shiny Mega Charizard X'], chg: [
+    ['Al megaevolucionar, un Charizard shiny seguía con el arte del Mega Charizard X normal. El Mega Charizard X shiny ahora tiene cuerpo rojo, barriga y interior del ala gris oscuro y llamas de humo gris.',
+     'When mega evolving, a shiny Charizard still used the normal Mega Charizard X artwork. Shiny Mega Charizard X now has a red body, dark grey belly and inner wings, and grey smoke flames.']
+  ]},
+  { d: '2026-11-13', title: ['Perks de entrenador', 'Trainer perks'], chg: [
+    ['Imán, Fortuna, Cambio de cartas y Veto dejan de ser mejoras del Pokémon y pasan a Mejoras de entrenador (valen con cualquier compañero). El mayor nivel que tenías en un Pokémon se conserva en el entrenador; lo quitado del Pokémon devuelve el 50 % de las Pokémonedas.',
+     'Magnet, Fortune, Card reroll and Ban are no longer Pokémon upgrades and move to Trainer upgrades (they apply with any partner). The highest level you had on one Pokémon carries over to the trainer; removed Pokémon levels refund 50% of the PokéCoins.'],
+    ['En entrenador, Cambio de cartas sube a 5 niveles (antes Cambio extra tenía 4).',
+     'On the trainer, Card reroll now goes up to 5 levels (Extra reroll used to cap at 4).']
+  ]},
   { d: '2026-11-13', title: ['Rayquaza de Halloween', 'Halloween Rayquaza'], new: [
     ['Rayquaza tiene skin de Halloween en la tienda de Mimikyu (1000 calabazas). En Hoenn, el Rayquaza jefe sale con esa skin mientras dura el evento.',
      'Rayquaza has a Halloween skin in Mimikyu’s shop (1000 pumpkins). In Hoenn, the boss Rayquaza appears with that skin while the event lasts.'],

@@ -1872,7 +1872,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '1 de cada 100 tiradas sale shiny. Los shiny no se repiten: si ya tienes ese, intenta darte otro del banner cuyo shiny te falte. Suerte shiny del entrenador no cambia el gacha, sólo los salvajes.':
     '1 em cada 100 tiradas sai shiny. Os shiny não se repetem: se você já tem aquele, tenta te dar outro do banner cujo shiny falte. Sorte shiny do treinador não muda o gacha, só os selvagens.',
   'Orbes e imán': 'Orbes e ímã',
-  'Al caer un salvaje suelta experiencia (y a veces cura, imán o bomba). El imán atrae orbes y objetos. La mejora Imán del Pokémon agranda el alcance; Imán de tickets del entrenador atrae mejor los tickets y los tokens de cambio o veto.': 'Ao cair, um selvagem solta experiência (e às vezes cura, ímã ou bomba). O ímã puxa orbes e itens. A melhoria Ímã do Pokémon aumenta o alcance; Ímã de tickets do treinador puxa melhor os tickets e os tokens de troca ou bloqueio.',
+  'Al caer un salvaje suelta experiencia (y a veces cura, imán o bomba). El imán atrae orbes y objetos. La mejora Imán del entrenador agranda el alcance; Imán de tickets atrae mejor los tickets y los tokens de cambio o veto.': 'Ao cair, um selvagem solta experiência (e às vezes cura, ímã ou bomba). O ímã puxa orbes e itens. A melhoria Ímã do treinador aumenta o alcance; Ímã de tickets puxa melhor os tickets e os tokens de troca ou bloqueio.',
   'Tickets': 'Tickets',
   'Los tickets salen jugando. Un salvaje, 1 de cada 750 (con tu suerte de tickets y la de la dificultad). Un jefe, ticket ×10 1 de cada 5. El legendario de una grieta suelta siempre 1 ticket, y el ×10 1 de cada 12. En Difícil, al vencer, un ×10 extra. Si aguantas más de un minuto, al acabar ganas 1 ticket extra.': 'Os tickets saem jogando. Um selvagem, 1 em cada 750 (com sua sorte de tickets e a da dificuldade). Um chefe, ticket ×10 1 em cada 5. O lendário de uma fenda solta sempre 1 ticket, e o ×10 1 em cada 12. No Difícil, ao vencer, um ×10 extra. Se você aguentar mais de um minuto, ao acabar ganha 1 ticket extra.',
   'Los jefes del mapa (1 de cada 6) y el legendario de una grieta (1 de cada 4) a veces sueltan un cambio o un veto extra para las cartas de nivel. La Sentencia no suelta estos tokens.': 'Os chefes do mapa (1 em cada 6) e o lendário de uma fenda (1 em cada 4) às vezes soltam uma troca ou um bloqueio extra para as cartas de nível. A Sentença não solta esses tokens.',
@@ -2676,6 +2676,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Ao publicar sprites novos (shiny, skins), o jogo deixa de ficar preso à imagem antiga no cache.',
   'Al megaevolucionar, un Gengar shiny se quedaba con el dibujo normal. El Mega Gengar shiny ahora tiene el cuerpo blanco y los pinchos rosa.':
     'Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.',
+  'Al megaevolucionar, un Charizard shiny seguía con el arte del Mega Charizard X normal. El Mega Charizard X shiny ahora tiene cuerpo rojo, barriga y interior del ala gris oscuro y llamas de humo gris.':
+    'Ao mega evoluir, um Charizard shiny ainda usava a arte do Mega Charizard X normal. O Mega Charizard X shiny agora tem corpo vermelho, barriga e interior da asa cinza escuro e chamas de fumaça cinza.',
   'El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.':
     'O Gengar shiny passa a ser branco, com sombra cinza, para não se confundir com o roxo normal.',
   'El Pidgey shiny, el Pidgeotto shiny y el Pidgeot shiny pasan a ser de aurora: alas violetas, pecho rosado, mejillas magenta y cresta al atardecer, para distinguirse del marrón normal.':
@@ -2763,5 +2765,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Con la skin de Halloween de Rayquaza, sus ataques de tipo dragón salen en cian y violeta.':
     'Com a skin de Halloween do Rayquaza, os ataques do tipo dragão saem em ciano e violeta.',
   'Las skins de Halloween de la tienda de Mimikyu cuestan 500 calabazas para los iniciales, 300 para los comunes y 1000 para los legendarios.':
-    'As skins de Halloween da loja do Mimikyu custam 500 abóboras para os iniciais, 300 para os comuns e 1000 para os lendários.'
+    'As skins de Halloween da loja do Mimikyu custam 500 abóboras para os iniciais, 300 para os comuns e 1000 para os lendários.',
+  'Imán, Fortuna, Cambio de cartas y Veto dejan de ser mejoras del Pokémon y pasan a Mejoras de entrenador (valen con cualquier compañero). El mayor nivel que tenías en un Pokémon se conserva en el entrenador; lo quitado del Pokémon devuelve el 50 % de las Pokémonedas.':
+    'Ímã, Fortuna, Troca de cartas e Bloqueio deixam de ser melhorias do Pokémon e passam para Melhorias de treinador (valem com qualquer companheiro). O maior nível que você tinha em um Pokémon é mantido no treinador; o que sair do Pokémon devolve 50 % das Pokémonedas.',
+  'En entrenador, Cambio de cartas sube a 5 niveles (antes Cambio extra tenía 4).':
+    'No treinador, Troca de cartas sobe para 5 níveis (antes Troca extra tinha 4).',
+  'Perks de entrenador': 'Perks de treinador'
 });

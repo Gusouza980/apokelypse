@@ -60,7 +60,7 @@ G.RunUI = (() => {
   /** Cambiar las cartas: 1 gratis por run + los de Mejoras + tokens de jefe. */
   function rerollsLeft() {
     const p = G.Game.player;
-    const extra = (p && p.rerollBonus || 0) + ((G.Trainer.run && G.Trainer.run.rerolls) || 0) + (p && p.rerollTok || 0);
+    const extra = (p && p.rerollBonus || 0) + (p && p.rerollTok || 0);
     return p ? Math.max(0, 1 + extra - (p.rerolls || 0)) : 0;
   }
 

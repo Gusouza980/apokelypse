@@ -119,6 +119,7 @@ G.DB = (() => {
       endless30: false,       // llegó a la Sentencia al menos una vez en Endless (desbloquea Hyper)
       shotsRefund: false,     // Ráfaga recortada: se devolvieron los niveles viejos
       tupgRefund: false,      // Entrenador más caro: se devolvieron y se vaciaron las perks
+      pupgTrainerMove: false, // Imán, Fortuna, Cambio y Veto pasaron al entrenador
       pbond: {},              // dex raíz -> segundos de vínculo (mega)
       mstones: {},            // dex mega -> { c,u,r,e,l -> cantidad }
       mseq: {},               // dex raíz -> { dex, tier } megapiedra equipada
@@ -151,6 +152,7 @@ G.DB = (() => {
     refundShots(s);
     sanitize(s);
     refundTrainer(s);
+    migratePupgToTrainer(s);
     migrateEvoRoots(s);
     if (G.ShinyFamily) G.ShinyFamily.backfillSave(s);
     fillIvs(s);
@@ -571,6 +573,59 @@ G.DB = (() => {
    * devuelve lo gastado a los precios viejos, una sola vez. El crédito va
    * al aparato `tupgR` del ledger para no pagarlo dos veces al fusionar.
    */
+  /**
+   * Imán, Fortuna, Cambio de cartas y Veto dejan de ser por Pokémon: el mayor
+   * nivel invertido en cualquier compañero pasa a entrenador y se quitan de pupg.
+   * Por cada nivel retirado se devuelve el 50 % del precio viejo (como al redistribuir).
+   */
+  function migratePupgToTrainer(s) {
+    if (!s || s.pupgTrainerMove) return;
+    const MOVED = ['magnet', 'coins', 'reroll', 'ban'];
+    const OLD = {
+      magnet: { max: 6, base: 60, grow: 1.45 },
+      coins: { max: 8, base: 140, grow: 1.50 },
+      reroll: { max: 5, base: 180, grow: 1.65 },
+      ban: { max: 3, base: 360, grow: 1.95 }
+    };
+    const CAP = { magnet: 6, coins: 8, reroll: 5, ban: 3 };
+    const pokeCost = (id, lvl) => {
+      const u = OLD[id];
+      return Math.round(u.base * Math.pow(u.grow, lvl) / 10) * 10;
+    };
+    const best = {};
+    let refund = 0;
+    for (const d of Object.keys(s.pupg || {})) {
+      const bag = s.pupg[d];
+      if (!bag || typeof bag !== 'object') continue;
+      for (const id of MOVED) {
+        const cap = OLD[id].max;
+        const lvl = Math.min(cap, Math.max(0, Math.floor(+bag[id] || 0)));
+        if (!lvl) continue;
+        for (let i = 0; i < lvl; i++) refund += Math.floor(pokeCost(id, i) / 2);
+        best[id] = Math.max(best[id] || 0, lvl);
+        delete bag[id];
+      }
+    }
+    s.tupg = s.tupg || {};
+    for (const id of MOVED) {
+      const cap = CAP[id];
+      const prev = Math.min(cap, Math.max(0, Math.floor(+s.tupg[id] || 0)));
+      const fromPoke = best[id] || 0;
+      const merged = Math.min(cap, Math.max(prev, fromPoke));
+      if (merged) s.tupg[id] = merged;
+      else delete s.tupg[id];
+    }
+    s.pupgTrainerMove = true;
+    if (!refund) return;
+    s.led = ledOf(s, DEV);
+    addTo(s.led, 'pupgTr', 'c', refund);
+    s.coins = Math.max(0, ledSum(s.led, 'c'));
+    setTimeout(() => {
+      if (G.UI && G.UI.toast) G.UI.toast('Imán, Fortuna, Cambio y Veto pasaron a Mejoras de entrenador. Te devolvimos parte de las Pokémonedas de los niveles quitados del Pokémon.');
+      if (G.UI && G.UI.refreshCoins) G.UI.refreshCoins();
+    }, 700);
+  }
+
   function refundTrainer(s) {
     if (!s || s.tupgRefund) return;
     const OLD = {
@@ -692,6 +747,7 @@ G.DB = (() => {
       if (any) r.pupg[d] = bag;
     }
     r.shotsRefund = newRef || oldRef;
+    r.pupgTrainerMove = !!(newer.pupgTrainerMove || older.pupgTrainerMove);
     r.pupgDone = r.pupgDone || older.pupgDone;
     r.dfav = r.dfav || {};
     for (const d in older.dfav || {}) if (Math.abs(+older.dfav[d] || 0) > Math.abs(+r.dfav[d] || 0)) r.dfav[d] = older.dfav[d];

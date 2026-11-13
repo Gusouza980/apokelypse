@@ -167,8 +167,8 @@ G.WIKI = {
     mech: [
       { h: ['Orbes e imán', 'Orbs and magnet'],
         p: [
-          ['Al caer un salvaje suelta experiencia (y a veces cura, imán o bomba). El imán atrae orbes y objetos. La mejora Imán del Pokémon agranda el alcance; Imán de tickets del entrenador atrae mejor los tickets y los tokens de cambio o veto.',
-           'When a wild Pokémon falls it drops XP (and sometimes heal, magnet or bomb). The magnet pulls orbs and items. The Pokémon Magnet upgrade grows the range; the trainer Ticket magnet pulls tickets and reroll/ban tokens better.']
+          ['Al caer un salvaje suelta experiencia (y a veces cura, imán o bomba). El imán atrae orbes y objetos. La mejora Imán del entrenador agranda el alcance; Imán de tickets atrae mejor los tickets y los tokens de cambio o veto.',
+           'When a wild Pokémon falls it drops XP (and sometimes heal, magnet or bomb). The magnet pulls orbs and items. The trainer Magnet upgrade grows the range; Ticket magnet pulls tickets and reroll/ban tokens better.']
         ] },
       { h: ['Tickets', 'Tickets'],
         p: [
