@@ -6,6 +6,23 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-13', title: ['Rayquaza de Halloween', 'Halloween Rayquaza'], new: [
+    ['Rayquaza tiene skin de Halloween en la tienda de Mimikyu (1000 calabazas). En Hoenn, el Rayquaza jefe sale con esa skin mientras dura el evento.',
+     'Rayquaza has a Halloween skin in Mimikyu’s shop (1000 pumpkins). In Hoenn, the boss Rayquaza appears with that skin while the event lasts.'],
+    ['Con la skin de Halloween de Rayquaza, sus ataques de tipo dragón salen en cian y violeta.',
+     'With Rayquaza’s Halloween skin, its Dragon-type attacks come out in cyan and violet.']
+  ]},
+  { d: '2026-11-13', title: ['Pidgey', 'Pidgey'], chg: [
+    ['El Pidgey shiny, el Pidgeotto shiny y el Pidgeot shiny pasan a ser de aurora: alas violetas, pecho rosado, mejillas magenta y cresta al atardecer, para distinguirse del marrón normal.',
+     'Shiny Pidgey, Pidgeotto and Pidgeot turn aurora-themed: violet wings, pink chest, magenta cheeks and a sunset crest, to stand apart from the normal brown.']
+  ]},
+  { d: '2026-11-13', title: ['Lugia de Halloween', 'Halloween Lugia'], new: [
+    ['Lugia tiene skin de Halloween en la tienda de Mimikyu. En Johto, el Lugia jefe sale con esa skin mientras dura el evento.',
+     'Lugia has a Halloween skin in Mimikyu’s shop. In Johto, the boss Lugia appears with that skin while the event lasts.']
+  ], chg: [
+    ['Las skins de Halloween de la tienda de Mimikyu cuestan 500 calabazas para los iniciales, 300 para los comunes y 1000 para los legendarios.',
+     'Halloween skins in Mimikyu’s shop cost 500 pumpkins for starters, 300 for common Pokémon and 1000 for legendaries.']
+  ]},
   { d: '2026-11-13', title: ['Amuleto shiny', 'Shiny Charm'], new: [
     ['Nueva pestaña Permanentes en la Mochila. Al completar la Pokédex de una región (Colección), obtienes el Amuleto shiny de esa región: duplica la probabilidad de shiny en su banner del gacha y en partidas de ese mapa.',
      'New Permanents tab in the Bag. When you complete a region’s Pokédex (Collection), you get that region’s Shiny Charm: it doubles the shiny chance on its gacha banner and in runs on that map.']

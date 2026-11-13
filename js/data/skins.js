@@ -22,9 +22,11 @@ G.Skins = (() => {
   const NEON = MEWTWO_PSY;
   // Fantasma do lençol: a chama da boca (contorno, escuro, médio, claro, brilho).
   const SHEET_FLAME = ['#180608', '#701014', '#d22418', '#ff8450', '#ffb070'];
+  // Dragão do Rayquaza zumbi (Éter): contorno, sombra violeta, ciano, claro, brilho.
+  const ETHER_DRAGON = ['#100818', '#483060', '#60e8ff', '#c8f8ff', '#f4ffff'];
   const LIST = [
     {
-      id: 'halloween', name: 'Halloween', dex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 81, 82, 92, 93, 94, 150, 462],
+      id: 'halloween', name: 'Halloween', dex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 81, 82, 92, 93, 94, 150, 249, 384, 462],
       // Cor dos ataques de um elemento, por dex. Cada Pokémon da skin pode diferir.
       colors: {
         1: { grass: DRIED_LEAF },
@@ -42,6 +44,8 @@ G.Skins = (() => {
         93: { ghost: SHEET_FLAME },
         94: { ghost: SHEET_FLAME },
         150: { psychic: MEWTWO_PSY },
+        249: { psychic: TOXIC },
+        384: { dragon: ETHER_DRAGON },
         462: { electric: NEON }
       }
     }

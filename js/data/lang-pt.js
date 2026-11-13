@@ -2678,6 +2678,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.',
   'El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.':
     'O Gengar shiny passa a ser branco, com sombra cinza, para não se confundir com o roxo normal.',
+  'El Pidgey shiny, el Pidgeotto shiny y el Pidgeot shiny pasan a ser de aurora: alas violetas, pecho rosado, mejillas magenta y cresta al atardecer, para distinguirse del marrón normal.':
+    'O Pidgey shiny, o Pidgeotto shiny e o Pidgeot shiny passam a ser de aurora: asas violetas, peito rosado, bochechas magenta e crista de pôr do sol, para se distinguir do marrom normal.',
   'El Pikachu shiny pasa a ser azul noche, con las mejillas amarillas, para distinguirse del amarillo normal.':
     'O Pikachu shiny passa a ser azul-noite, com as bochechas amarelas, para se distinguir do amarelo normal.',
   'El Pichu shiny pasa a ser azul noche, con las mejillas amarillas, para distinguirse del amarillo normal.':
@@ -2752,5 +2754,14 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'En la Mochila, la pestaña Permanentes guarda objetos que no se gastan. Al completar la Pokédex de una región (todas las especies de esa generación en la Colección), recibes el Amuleto shiny de esa región.':
     'Na Mochila, a aba Permanentes guarda itens que não se gastam. Ao completar a Pokédex de uma região (todas as espécies dessa geração na Coleção), você recebe o Amuleto shiny dessa região.',
   'Con el amuleto, el shiny de esa región sale el doble: en su banner del gacha (1 % pasa a 2 %; Halloween no cambia) y en las partidas de ese mapa (la probabilidad base más la Suerte shiny, por dos). No afecta a Endless ni al legendario de la grieta.':
-    'Com o amuleto, o shiny dessa região sai o dobro: no banner do gacha dela (1% passa a 2%; Halloween não muda) e nas partidas desse mapa (a chance base mais a Sorte shiny, vezes dois). Não afeta o Endless nem o lendário da fenda.'
+    'Com o amuleto, o shiny dessa região sai o dobro: no banner do gacha dela (1% passa a 2%; Halloween não muda) e nas partidas desse mapa (a chance base mais a Sorte shiny, vezes dois). Não afeta o Endless nem o lendário da fenda.',
+  'Lugia de Halloween': 'Lugia de Halloween',
+  'Lugia tiene skin de Halloween en la tienda de Mimikyu. En Johto, el Lugia jefe sale con esa skin mientras dura el evento.':
+    'Lugia tem skin de Halloween na loja do Mimikyu. Em Johto, o Lugia chefe aparece com essa skin enquanto o evento durar.',
+  'Rayquaza tiene skin de Halloween en la tienda de Mimikyu (1000 calabazas). En Hoenn, el Rayquaza jefe sale con esa skin mientras dura el evento.':
+    'Rayquaza tem skin de Halloween na loja do Mimikyu (1000 abóboras). Em Hoenn, o Rayquaza chefe aparece com essa skin enquanto o evento durar.',
+  'Con la skin de Halloween de Rayquaza, sus ataques de tipo dragón salen en cian y violeta.':
+    'Com a skin de Halloween do Rayquaza, os ataques do tipo dragão saem em ciano e violeta.',
+  'Las skins de Halloween de la tienda de Mimikyu cuestan 500 calabazas para los iniciales, 300 para los comunes y 1000 para los legendarios.':
+    'As skins de Halloween da loja do Mimikyu custam 500 abóboras para os iniciais, 300 para os comuns e 1000 para os lendários.'
 });

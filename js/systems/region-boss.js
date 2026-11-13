@@ -222,7 +222,7 @@ G.RegionBoss = (() => {
       if (G.KYUREM_FORM && G.KYUREM_FORM.black) G.Sprites.preload([646], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'], 'black');
       setupEntryCine();
     }
-    const bossSkin = hasArmy() ? halloweenBoss(sp.dex) : '';
+    const bossSkin = halloweenBoss(sp.dex);
     cineAnim = new G.Sprites.Animator(sp.dex, hasArmy() ? 2 : hasSummit() ? 1.5 : 1, false, bossSkin);
     if (bossSkin) G.Sprites.preload([sp.dex], 12000, false, null, bossSkin);
     G.Touch.reset();
@@ -321,9 +321,11 @@ G.RegionBoss = (() => {
     return dressFinale(e);
   }
 
-  /** Skin de Halloween solo en el Mewtwo jefe de Kanto, y solo con el evento activo. */
+  /** Skin de Halloween en el jefe de Kanto (Mewtwo), Johto (Lugia) y Hoenn (Rayquaza), solo con el evento activo. */
   function halloweenBoss(dex) {
-    return (dex | 0) === 150 && G.Season && G.Season.on && G.Season.on() ? 'halloween' : '';
+    const d = dex | 0;
+    if ((d === 150 || d === 249 || d === 384) && G.Season && G.Season.on && G.Season.on()) return 'halloween';
+    return '';
   }
   function dressFinale(e) {
     const form = e && e.finale ? halloweenBoss(e.dex) : '';

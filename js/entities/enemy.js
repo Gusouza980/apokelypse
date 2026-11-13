@@ -1160,7 +1160,7 @@
       if (o.shiny) e.makeShiny();
       e.maxHp = o.hp; e.hp = o.hp;
       if (o.champ) e.makeChamp(o.champ, true);
-      if (o.finale || (o.boss && o.dex === 150 && G.RegionBoss && G.RegionBoss.active)) e.finale = true;
+      if (o.finale || (o.boss && (o.dex === 150 || o.dex === 249 || o.dex === 384) && G.RegionBoss && G.RegionBoss.active)) e.finale = true;
       if (o.summon) e.summon = true;
       if (e.finale && G.RegionBoss && G.RegionBoss.dressFinale) G.RegionBoss.dressFinale(e);
       e.net = { x: o.x, y: o.y, vx: 0, vy: 0, age: 0, dir: 0, anim: 0, st: 0, st2: 0 };

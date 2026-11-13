@@ -3,9 +3,9 @@
  * el menú deja de ofrecerla. Las calabazas viven en save.pumpkins (libreta
  * `pk`), igual que las monedas: gastarlas aquí no se pierde al fusionar.
  *   Tickets: el amarillo cuesta 1, el morado (×10) cuesta 10. Se pueden
- *   repetir. Las skins de Charmander (4), Bulbasaur (1), Squirtle (7),
- *   Gastly (92) y Magnemite (81) cuestan 1000 y, una vez compradas, el botón
- *   se apaga. No pasan a la evolución. Mewtwo (150): 5000 calabazas, una sola vez.
+ *   repetir. Skins de Halloween, una sola vez y sin pasar a la evolución:
+ *   iniciales (1, 4, 7) 500 calabazas, comunes (81, 92) 300, legendarios
+ *   (150, 249, 384) 1000.
  */
 G.MimikyuUI = (() => {
   const $ = G.UI.$;
@@ -14,12 +14,14 @@ G.MimikyuUI = (() => {
   const GOODS = [
     { id: 't1', kind: 'ticket', ticket: 't1', n: 1, price: 1, icon: 'ticket', name: 'Ticket amarillo', desc: 'Una tirada del gacha.' },
     { id: 't10', kind: 'ticket', ticket: 't10', n: 1, price: 10, icon: 'ticket10', name: 'Ticket morado', desc: 'Diez tiradas del gacha.' },
-    { id: 'skin4', kind: 'skin', dex: 4, price: 1000 },
-    { id: 'skin1', kind: 'skin', dex: 1, price: 1000 },
-    { id: 'skin7', kind: 'skin', dex: 7, price: 1000 },
-    { id: 'skin92', kind: 'skin', dex: 92, price: 1000 },
-    { id: 'skin81', kind: 'skin', dex: 81, price: 1000 },
-    { id: 'skin150', kind: 'skin', dex: 150, price: 5000 }
+    { id: 'skin4', kind: 'skin', dex: 4, price: 500 },
+    { id: 'skin1', kind: 'skin', dex: 1, price: 500 },
+    { id: 'skin7', kind: 'skin', dex: 7, price: 500 },
+    { id: 'skin92', kind: 'skin', dex: 92, price: 300 },
+    { id: 'skin81', kind: 'skin', dex: 81, price: 300 },
+    { id: 'skin150', kind: 'skin', dex: 150, price: 1000 },
+    { id: 'skin249', kind: 'skin', dex: 249, price: 1000 },
+    { id: 'skin384', kind: 'skin', dex: 384, price: 1000 }
   ];
   const SKIN_DESC = 'Se desbloquea para ese Pokémon. No pasa a sus evoluciones.';
   const LINES = [
