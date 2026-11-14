@@ -833,6 +833,7 @@ G.DB = (() => {
     r.created = Math.min(a.created || Date.now(), b.created || Date.now());
     r.updated = Math.max(a.updated || 0, b.updated || 0);
     r.regionUnlock = Math.max(a.regionUnlock | 0, b.regionUnlock | 0, 1);
+    // El tope se queda con los ids más nuevos: si el aparato viejo ya trae 20, el recién liquidado no se cae.
     r.settledRuns = [...new Set([...(older.settledRuns || []), ...(newer.settledRuns || [])])].slice(-20);
     return r;
   }

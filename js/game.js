@@ -526,8 +526,8 @@ G.Game = (() => {
       try { localStorage.removeItem(CKPT_KEY); } catch (e) { /* nada */ }
       return;
     }
-    applyPayout(snap, { live: false });
     G.DB.save.settledRuns = settled.concat(snap.id).slice(-20);
+    applyPayout(snap, { live: false });
     const ok = !!G.DB.commit(true);
     if (!ok) return;
     try { localStorage.removeItem(CKPT_KEY); } catch (e) { /* nada */ }
@@ -539,7 +539,9 @@ G.Game = (() => {
     G.Trainer.run = null;
     if (G.RunChrome) G.RunChrome.hide();
     if (state === 'over' || !pl) return false;
-    if (G.DB.save && runId && (G.DB.save.settledRuns || []).indexOf(runId) >= 0) return false;
+    const save0 = G.DB && G.DB.save;
+    if (save0 && runId && (save0.settledRuns || []).indexOf(runId) >= 0) return false;
+    if (save0 && runId) save0.settledRuns = (save0.settledRuns || []).concat(runId).slice(-20);
     const snap = snapshotRun();
     const coop = !!pl.uid;                    // sólo las partidas en grupo le ponen uid
     const wasHost = !!pl.coopHost;
@@ -572,7 +574,6 @@ G.Game = (() => {
     }
     // A la nube al acabar la partida (como mucho cada 30 min); si la marca entra
     // en un top (hoy, semana o mes), enseguida (abajo, tras subirla al ranking).
-    if (save && runId) save.settledRuns = (save.settledRuns || []).concat(runId).slice(-20);
     const committed = !!(save && G.DB.commit('run'));
     if (committed) { try { localStorage.removeItem(CKPT_KEY); } catch (e) { /* nada */ } }
     if (G.Social.me) G.Social.publishProfile();

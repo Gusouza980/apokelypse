@@ -288,8 +288,9 @@ G.Sprites = (() => {
       if (!m || this.done) return;
       this.t += dt * 60 * this.speed;
       let steps = 0;
+      if (!m.d || !(m.d[this.frame] > 0)) { this.t = 0; return; }
       while (this.t >= m.d[this.frame]) {
-        if (!m.d || m.d[this.frame] <= 0 || ++steps > 64) { this.t = 0; return; }
+        if (++steps > 64 || !(m.d[this.frame] > 0)) { this.t = 0; return; }
         this.t -= m.d[this.frame];
         this.frame++;
         if (this.frame >= m.n) {
