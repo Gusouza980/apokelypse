@@ -863,6 +863,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Modo laboratorio: Mega Torterra (prototipo) activo.': 'Modo laboratório: Mega Torterra (protótipo) ativo.',
   'Modo laboratorio: Mega Torterra shiny Volcan activo.': 'Modo laboratório: Mega Torterra shiny Vulcão ativo.',
   'Modo laboratorio: Mega Torterra shiny Otono activo.': 'Modo laboratório: Mega Torterra shiny Outono ativo.',
+  'Modo laboratorio: Mega Dragapult shiny activo.': 'Modo laboratório: Mega Dragapult shiny ativo.',
   'Empiezas en el nivel 40. A los 10 s aparece un entrenador. No cuenta.': 'Você começa no nível 40. Aos 10 s aparece um treinador. Não conta.',
   'A veces, en una partida en solitario, un entrenador invade el mapa. Luchas contra su Pokémon en una arena y, si ganas, vuelves al mismo sitio.': 'Às vezes, numa partida solo, um treinador invade o mapa. Você luta contra o Pokémon dele numa arena e, se vencer, volta ao mesmo lugar.',
   'El Pokémon de la invasión tiene diez veces más vida, y su nivel queda entre un 20 % y un 50 % por encima del tuyo.': 'O Pokémon da invasão tem dez vezes mais vida, e o nível dele fica entre 20% e 50% acima do seu.',
@@ -2628,6 +2629,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Aún no ha caído ninguna megapiedra.': 'Ainda não caiu nenhuma megapedra.',
   'Mega {x}': 'Mega {x}',
   'Mega Charizard X': 'Mega Charizard X',
+  'Mega Charizard Y': 'Mega Charizard Y',
   'Mega Mewtwo Y': 'Mega Mewtwo Y',
   'Megapiedras, MT y objetos': 'Megapedras, MT e objetos',
   'Megapiedras': 'Megapedras',
@@ -2699,6 +2701,14 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Feraligatr pode mega evoluir com a megapedra Feraligita. Sprite e animações próprias na partida.',
   'La Feraligita cae al vencer la línea Totodile (0,2 %; más con Suerte de megapiedra). Totodile y Croconaw equipan la pedra en la ficha.':
     'A Feraligita cai ao vencer a linha Totodile (0,2%; mais com Sorte de megapedra). Totodile e Croconaw equipam a pedra na ficha.',
+  'El Mega Dragapult shiny usa la paleta Dourado: acentos ámbar y dardos dorados, escamas turquesa y cuerpo sombrío.':
+    'O Mega Dragapult shiny usa a paleta Dourado: detalhes âmbar e dardos dourados, escamas turquesa e corpo sombrio.',
+  'Dragapult puede megaevolucionar con la megapiedra Dragapultita. Sprite y animaciones propias en partida.':
+    'Dragapult pode mega evoluir com a megapedra Dragapultita. Sprite e animações próprias na partida.',
+  'La Dragapultita cae al vencer la línea Dreepy (0,2 %; más con Suerte de megapiedra). Dreepy y Drakloak equipan la piedra en la ficha.':
+    'A Dragapultita cai ao vencer a linha Dreepy (0,2%; mais com Sorte de megapedra). Dreepy e Drakloak equipam a pedra na ficha.',
+  'El aviso al megaevolucionar a Charizard X mostraba el nombre de la forma Y o un hueco {y} en lugar del nombre correcto.':
+    'O aviso ao mega evoluir para Charizard X mostrava o nome da forma Y ou um {y} solto em vez do nome correto.',
   'Al megaevolucionar, un Charizard shiny seguía con el arte del Mega Charizard X normal. El Mega Charizard X shiny ahora tiene cuerpo rojo, barriga y interior del ala gris oscuro y llamas de humo gris.':
     'Ao mega evoluir, um Charizard shiny ainda usava a arte do Mega Charizard X normal. O Mega Charizard X shiny agora tem corpo vermelho, barriga e interior da asa cinza escuro e chamas de fumaça cinza.',
   'El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.':

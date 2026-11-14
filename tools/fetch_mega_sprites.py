@@ -281,7 +281,7 @@ def main():
         ' * Lo produce tools/fetch_mega_sprites.py a partir de los AnimData.xml de',
         ' * SpriteCollab (formas mega oficiales con Idle+Walk+Attack) + fan en mega_fan_packs.json.',
         ' *',
-        ' * Por Pokémon:    s ShadowSize · a animaciones · sh=1 si hay shiny',
+        ' * Por Pokémon:    s ShadowSize · a animaciones · sh=1 si hay shiny · vs escala visual opcional',
         ' *                 sa geometría shiny que difiera de la normal (raro)',
         ' *                 sm animaciones que le faltan al shiny',
         ' * Por animación:  w,h fotograma · n fotogramas · r filas',

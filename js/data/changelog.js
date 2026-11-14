@@ -6,15 +6,23 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-14', title: ['Mega Charizard X', 'Mega Charizard X'], fix: [
+    ['El aviso al megaevolucionar a Charizard X mostraba el nombre de la forma Y o un hueco {y} en lugar del nombre correcto.',
+     'The message when mega evolving into Mega Charizard X showed the Y form name or a stray {y} instead of the correct name.']
+  ]},
+  { d: '2026-11-14', title: ['Mega Dragapult shiny', 'Shiny Mega Dragapult'], chg: [
+    ['El Mega Dragapult shiny usa la paleta Dourado: acentos ámbar y dardos dorados, escamas turquesa y cuerpo sombrío.',
+     'Shiny Mega Dragapult uses the Golden palette: amber accents and golden darts, turquoise scales and a shadowy body.']
+  ]},
+  { d: '2026-11-14', title: ['Mega Dragapult', 'Mega Dragapult'], new: [
+    ['Dragapult puede megaevolucionar con la megapiedra Dragapultita. Sprite y animaciones propias en partida.',
+     'Dragapult can mega evolve with the Dragapultite mega stone. Custom sprite and animations in runs.'],
+    ['La Dragapultita cae al vencer la línea Dreepy (0,2 %; más con Suerte de megapiedra). Dreepy y Drakloak equipan la piedra en la ficha.',
+     'Dragapultite drops when you beat the Dreepy line (0.2%; higher with Mega stone luck). Dreepy and Drakloak can equip the stone on the profile screen.']
+  ]},
   { d: '2026-11-14', title: ['Megapiedras', 'Mega stones'], chg: [
     ['Al vencer un jefe legendario (grieta o Sentencia de Arceus), hay un 30 % de que caiga una megapiedra de esa especie si puede megaevolucionar. El resto de la línea sigue con 0,2–1 %.',
      'When you beat a legendary boss (rift or Arceus Judgment), there is a 30% chance to drop a mega stone for that species if it can mega evolve. The rest of the line still uses 0.2–1%.']
-  ]},
-  { d: '2026-11-14', title: ['Grieta de Articuno', 'Articuno rift'], new: [
-    ['Articuno (Kanto) lucha en su propia grieta: un lago helado con una cruz de agua, cuatro rocas cuadradas y una entrada en la que sale del reflejo del hielo.',
-     'Articuno (Kanto) fights in its own rift: a frozen lake with a water cross, four square rocks, and an entrance where it rises from the ice reflection.'],
-    ['En esa grieta los ataques cambian con la fase: Bruma, Placa de Hielo, Carámbano, Espejo y Cierre Helado. La bruma recorre un canal; la placa resbala; el cierre congela el cuadrante y obliga a cruzar.',
-     'In that rift the attacks change with the phase: Mist, Ice Plate, Icicle, Mirror and Frozen Close. The mist travels a channel; the plate slides; the close freezes the quadrant and forces a crossing.']
   ]},
   { d: '2026-11-14', title: ['Mega Torterra shiny', 'Shiny Mega Torterra'], chg: [
     ['El Mega Torterra shiny usa la paleta Otoño: follaje cobre y ámbar, tierra cálida y flores doradas.',

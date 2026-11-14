@@ -33,6 +33,14 @@ G.Sprites = (() => {
     return G.SPRITE_META[dex] || null;
   }
 
+  /** Escala visual opcional (vs) na meta do mega ou protótipo; não altera folhas PNG. */
+  function packDrawScale(dex, form) {
+    const m = metaForm(dex, form || '');
+    if (!m || m.vs == null) return 1;
+    const v = +m.vs;
+    return (v > 0 && v <= 2) ? v : 1;
+  }
+
   /** ¿Flota en su sprite? (tools/hover_flags.py) Pasa por encima de rocas y agua. */
   function hovers(dex) { const m = meta(dex); return !!(m && m.hv); }
 
@@ -194,13 +202,15 @@ G.Sprites = (() => {
   function bodyRadius(dex, scale = 1, form) {
     const m = animMeta(dex, 'Idle', false, form);
     const w = m ? m.w : 32;
-    return G.U.clamp(w * 0.22, 5, 26) * PX * scale;
+    const vs = packDrawScale(dex, form || '');
+    return G.U.clamp(w * 0.22, 5, 26) * PX * scale * vs;
   }
 
   /** Alto visual aproximado (para barras de vida y números de daño). */
   function bodyHeight(dex, scale = 1, form) {
     const m = animMeta(dex, 'Idle', false, form);
-    return (m ? m.ay : 24) * PX * scale;
+    const vs = packDrawScale(dex, form || '');
+    return (m ? m.ay : 24) * PX * scale * vs;
   }
 
   /** Sombra elíptica bajo los pies, tamaño según el ShadowSize de PMD. */
@@ -386,6 +396,6 @@ G.Sprites = (() => {
     ctx.globalAlpha = base;
   }
 
-  return { PX, meta, metaForm, hasShiny, hovers, white, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,
+  return { PX, meta, metaForm, packDrawScale, hasShiny, hovers, white, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,
            drawShadow, Animator, ANIMS, get sheetCount() { return sheets.size; } };
 })();

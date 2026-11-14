@@ -30,6 +30,7 @@ G.MEGA_STONE_ITEM = {
   "6": "charizardite-x",
   "65": "alakazite",
   "719": "diancite",
+  "887": "dragapultite",
   "80": "slowbronite",
   "94": "gengarite"
 };

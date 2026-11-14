@@ -79,7 +79,8 @@ G.MegaCine = (() => {
     pl.form = 'mega';
     const dir = pl.anim ? pl.anim.dir : 0;
     const md = pl.megaStone ? pl.megaStone.dex : pl.dex;
-    pl.anim = new G.Sprites.Animator(md, 1, pl.shiny, 'mega');
+    const vs = G.Sprites.packDrawScale(md, 'mega');
+    pl.anim = new G.Sprites.Animator(md, vs, pl.shiny, 'mega');
     pl.anim.dir = dir;
     pl.anim.play('Attack', { speed: 0.9 });
     if (pl.refreshMega) pl.refreshMega();

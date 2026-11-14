@@ -184,7 +184,7 @@ G.Game = (() => {
     }
     if (G.Tiers.spriteLab && G.Tiers.spriteLab() && G.DevSpriteLab) {
       G.DevSpriteLab.preparePlayer(pl);
-      G.UI.toast(G.T('Modo laboratorio: Mega Torterra shiny Otono activo.'), 3200);
+      G.UI.toast(G.T('Modo laboratorio: Mega Dragapult shiny activo.'), 3200);
     }
     const startCoins = (G.Trainer.run && G.Trainer.run.startCoins) || 0;
     if (startCoins) {

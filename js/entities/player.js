@@ -431,6 +431,8 @@ G.Player = class Player {
     this._megaMul = mul;
     if (this.form === 'mega') {
       const md = this.megaStone ? this.megaStone.dex : this.dex;
+      const vs = G.Sprites.packDrawScale(md, 'mega');
+      if (this.anim) this.anim.scale = vs;
       this.r = G.Sprites.bodyRadius(md, 1, 'mega');
       this.bodyH = G.Sprites.bodyHeight(md, 1, 'mega');
     }

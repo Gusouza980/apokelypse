@@ -1,5 +1,5 @@
 /* ============ mega.js — megaevolución (catálogo, pedras, vínculo) ============
- * Formas mega com sprite jogável: SpriteCollab + fan (160 Feraligatr, 389 Torterra).
+ * Formas mega com sprite jogável: SpriteCollab + fan (160 Feraligatr, 389 Torterra, 887 Dragapult).
  * Inventário em save.mstones (não em bag: o sanitize apaga ids desconhecidos).
  */
 G.Mega = (() => {
@@ -33,7 +33,8 @@ G.Mega = (() => {
     { dex: 428, suf: '' },
     { dex: 448, suf: '' },
     { dex: 475, suf: '' },
-    { dex: 719, suf: '' }
+    { dex: 719, suf: '' },
+    { dex: 887, suf: '' }
   ];
   const BY = {};
   for (const s of SPECIES) BY[s.dex] = s;
@@ -78,9 +79,12 @@ G.Mega = (() => {
 
   function formName(dex) {
     dex = +dex;
-    if (dex === 6) return G.T('Mega Charizard X');
-    if (dex === 150) return G.T('Mega Mewtwo Y');
     const n = (G.DEX_BY[dex] && G.DEX_BY[dex].name) || ('#' + dex);
+    const slug = stoneItem(dex);
+    if (slug === 'charizardite-x') return G.T('Mega Charizard X');
+    if (slug === 'charizardite-y') return G.T('Mega Charizard Y');
+    const spec = BY[dex];
+    if (spec && spec.suf) return G.T('Mega ' + n + ' ' + spec.suf);
     return G.I18n.f('Mega {x}', n);
   }
 

@@ -115,8 +115,14 @@ G.I18n = (() => {
     return lead + (r === undefined ? body : r) + tail;
   }
 
-  /** Texto con huecos para el código: T('Nivel {x}', 5). */
-  function f(es, ...vals) { let i = 0; return t(es).replace(/\{x\}/g, () => vals[i++]); }
+  /** Texto con huecos para el código: T('Nivel {x}', 5); I18n.f('¡{x} a {y}!', a, b) reemplaza {x},{y}… en orden. */
+  function f(es, ...vals) {
+    let i = 0;
+    return t(es).replace(/\{[a-z]\}/g, () => {
+      const v = vals[i++];
+      return v === undefined ? '' : (typeof v === 'string' ? t(v) : String(v));
+    });
+  }
 
   // ---------------- DOM ----------------
   const ATTRS = ['placeholder', 'title', 'alt', 'aria-label'];
