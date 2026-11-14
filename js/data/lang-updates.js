@@ -679,6 +679,12 @@
      "Desbloqueia para esse Pokémon. Não passa para as evoluções.",
      "只为这只宝可梦解锁，不会传给进化形。",
      "只為這隻寶可夢解鎖，不會傳給進化形。"],
+    ["Se desbloquea para toda la línea evolutiva.",
+     "Elle se débloque pour toute la ligne évolutive.",
+     "Si sblocca per tutta la linea evolutiva.",
+     "Desbloqueia para toda a linha evolutiva.",
+     "解锁整条进化线。",
+     "解鎖整條進化線。"],
     ["Ya la tienes",
      "Tu l’as déjà",
      "Ce l’hai già",
@@ -835,6 +841,12 @@
      "Enquanto o Halloween durar, a partida também toca o tema lento de suspense; chefes e fendas continuam com a música deles.",
      "万圣节期间，对局也会播放缓慢的悬疑主题；头目和裂隙仍使用各自的音乐。",
      "萬聖節期間，對局也會播放緩慢的懸疑主題；頭目和裂隙仍使用各自的音樂。"],
+    ["Al comprar una skin de Halloween, se desbloquea en toda la línea evolutiva (Gastly también da Haunter y Gengar) y se mantiene al evolucionar en la partida. Quien ya la había comprado recibe las formas que faltaban.",
+     "Acheter une skin d’Halloween la débloque pour toute la ligne évolutive (Gastly donne aussi Spectrum et Ectoplasma) et elle reste à l’évolution en partie. Ceux qui l’avaient déjà achetée reçoivent les formes manquantes.",
+     "Comprando una skin di Halloween si sblocca per tutta la linea evolutiva (Gastly dà anche Haunter e Gengar) e resta evolvendo in partita. Chi l’aveva già comprata riceve le forme mancanti.",
+     "Ao comprar uma skin de Halloween, ela é desbloqueada em toda a linha evolutiva (Gastly também libera Haunter e Gengar) e se mantém ao evoluir na run. Quem já tinha comprado recebe as formas que faltavam.",
+     "购买万圣节皮肤会解锁整条进化线（鬼斯也会解锁鬼斯通和耿鬼），对局进化时会保留。已经买过的人会获得缺少的形态。",
+     "購買萬聖節外觀會解鎖整條進化線（鬼斯也會解鎖鬼斯通和耿鬼），對局進化時會保留。已經買過的人會獲得缺少的形態。"],
   ];
   languages.forEach((lang, i) => { if (G.I18n.lang === lang) G.I18n.add(Object.fromEntries(rows.map(r => [r[0], r[i + 1]]))); });
   if (G.I18n.lang === 'fr') G.I18n.add({

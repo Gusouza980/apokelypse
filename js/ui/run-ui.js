@@ -440,21 +440,31 @@ G.RunUI = (() => {
       return;
     }
     const cb = offerCb;
-    offers = null; offerCb = null;
-    banMode = false;
-    secondPick = false;
-    $('lvl-reroll').classList.add('hidden');
-    if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
-    if ($('lvl-skip')) $('lvl-skip').classList.add('hidden');
-    $('cards').classList.remove('ban-pick');
-    setReplaceLook(false);
-    $('lvl-second').classList.add('hidden');
+    if (!cb) return;
+    const closeCards = () => {
+      offers = null; offerCb = null;
+      banMode = false;
+      secondPick = false;
+      $('lvl-reroll').classList.add('hidden');
+      if ($('lvl-ban')) $('lvl-ban').classList.add('hidden');
+      if ($('lvl-skip')) $('lvl-skip').classList.add('hidden');
+      $('cards').classList.remove('ban-pick');
+      setReplaceLook(false);
+      $('lvl-second').classList.add('hidden');
+    };
     if (coopMode) {
       // Se queda la carta elegida a la vista mientras eligen los demás.
+      closeCards();
       $('cards').querySelectorAll('.card').forEach((el, j) => el.classList.toggle('picked', j === i));
       $('cards').classList.add('done');
-    } else G.UI.hide('scr-levelup');
-    cb(c, true);
+      cb(c, true);
+      return;
+    }
+    // Solo: aplicar antes de cerrar. Si el efecto falla, la carta sigue a la vista.
+    try { cb(c, true); }
+    catch (e) { console.error('[RunUI] carta', e); return; }
+    closeCards();
+    G.UI.hide('scr-levelup');
   }
 
   /** Cooperativo: quién falta por elegir. */

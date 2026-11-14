@@ -3,9 +3,9 @@
  * el menú deja de ofrecerla. Las calabazas viven en save.pumpkins (libreta
  * `pk`), igual que las monedas: gastarlas aquí no se pierde al fusionar.
  *   Tickets: el amarillo cuesta 1, el morado (×10) cuesta 10. Se pueden
- *   repetir. Skins de Halloween, una sola vez y sin pasar a la evolución:
- *   iniciales (1, 4, 7) 500 calabazas, comunes (81, 92) 300, legendarios
- *   (150, 249, 384) 1000.
+ *   repetir. Skins de Halloween, una sola vez y para toda la línea
+ *   evolutiva: iniciales (1, 4, 7) 500 calabazas, comunes (81, 92) 300,
+ *   legendarios (150, 249, 384) 1000.
  */
 G.MimikyuUI = (() => {
   const $ = G.UI.$;
@@ -23,7 +23,7 @@ G.MimikyuUI = (() => {
     { id: 'skin249', kind: 'skin', dex: 249, price: 1000 },
     { id: 'skin384', kind: 'skin', dex: 384, price: 1000 }
   ];
-  const SKIN_DESC = 'Se desbloquea para ese Pokémon. No pasa a sus evoluciones.';
+  const SKIN_DESC = 'Se desbloquea para toda la línea evolutiva.';
   const LINES = [
     '¡Truco o trato... si traes calabazas!',
     'El disfraz es de Pikachu. La tienda, no.',

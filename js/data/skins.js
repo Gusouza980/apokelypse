@@ -1,8 +1,8 @@
 /* ============ skins.js — apariencias del compañero ============
- * Una skin es de un dex concreto. Se elige en la Pokédex y en el menú, y
- * sólo se dibuja donde sale TU Pokémon (menú, colección, partida). Salvajes,
- * gacha, ayudantes y otros jugadores no la usan.
- * Cómo se consigue llega después: de momento el saco (save.skins) empieza vacío.
+ * Una skin se guarda por dex, pero al comprarla se concede a toda la línea
+ * evolutiva que también la tenga (Gastly → Haunter y Gengar). Se elige en la
+ * Pokédex y en el menú, y sólo se dibuja donde sale TU Pokémon (menú,
+ * colección, partida). Salvajes, gacha, ayudantes y otros jugadores no la usan.
  * La ficha avisa con el nombre y un candado, sin enseñar el dibujo.
  *
  * Hojas: assets/pokemon/{dex}/{id}/ y, si es shiny, {id}/s/. La geometría es
@@ -120,14 +120,85 @@ G.Skins = (() => {
     if (owns(dex, id)) s.skinPick[dex] = id;
   }
 
+  /** Dex de la misma línea que tienen esta skin (compra y backfill). */
+  function lineOf(anchorDex, id) {
+    const d0 = +anchorDex;
+    const fam = (G.Evo && G.Evo.family) ? G.Evo.family(d0) : [];
+    const out = fam.length ? fam.slice() : [d0];
+    if (!out.includes(d0)) out.push(d0);
+    return out.filter(d => of(d).some(sk => sk.id === id));
+  }
+
+  /**
+   * Marca la skin en todas las formas de la línea que la tengan.
+   * @returns {boolean} true si añadió al menos una entrada nueva
+   */
+  function grantLine(save, anchorDex, id, at) {
+    if (!save || !of(anchorDex).some(sk => sk.id === id)) return false;
+    if (!save.skins || typeof save.skins !== 'object') save.skins = {};
+    const targets = lineOf(anchorDex, id);
+    if (!targets.length) return false;
+    let ts = at;
+    if (ts == null) {
+      for (const d of targets) {
+        const ent = save.skins[d] && save.skins[d][id];
+        if (ent && ent.at != null && (ts == null || ent.at < ts)) ts = ent.at;
+      }
+    }
+    if (ts == null) ts = Date.now();
+    let pick = false;
+    if (save.skinPick && typeof save.skinPick === 'object') {
+      for (const d of targets) {
+        if (save.skinPick[d] === id || save.skinPick[String(d)] === id) pick = true;
+      }
+    }
+    let anyNew = false;
+    for (const d of targets) {
+      if (!save.skins[d] || typeof save.skins[d] !== 'object') save.skins[d] = {};
+      if (!save.skins[d][id]) {
+        save.skins[d][id] = { at: ts };
+        anyNew = true;
+        if (pick) {
+          if (!save.skinPick || typeof save.skinPick !== 'object') save.skinPick = {};
+          if (!save.skinPick[d]) save.skinPick[d] = id;
+        }
+      }
+    }
+    return anyNew;
+  }
+
   /** La Tienda Mimikyu llama aquí al comprar una skin del evento. */
   function grant(dex, id) {
     if (!of(dex).some(sk => sk.id === id) || !G.DB || !G.DB.save) return false;
-    const s = G.DB.save;
-    if (!s.skins || typeof s.skins !== 'object') s.skins = {};
-    if (!s.skins[dex] || typeof s.skins[dex] !== 'object') s.skins[dex] = {};
-    if (!s.skins[dex][id]) s.skins[dex][id] = { at: Date.now() };
+    grantLine(G.DB.save, dex, id);
     return true;
+  }
+
+  /** Completa formas faltantes para quien ya tenía la skin en parte de la línea. */
+  function backfillSave(save) {
+    if (!save || !save.skins || typeof save.skins !== 'object') return false;
+    const skins = save.skins;
+    const done = new Set();
+    let changed = false;
+    for (const key of Object.keys(skins)) {
+      const dex = +key;
+      const bag = skins[key];
+      if (!bag || typeof bag !== 'object' || !Number.isFinite(dex)) continue;
+      for (const id of Object.keys(bag)) {
+        if (!bag[id] || !of(dex).some(sk => sk.id === id)) continue;
+        const root = G.Evo ? G.Evo.rootOf(dex) : dex;
+        const mark = root + ':' + id;
+        if (done.has(mark)) continue;
+        done.add(mark);
+        let at = bag[id] && bag[id].at;
+        for (const d of lineOf(dex, id)) {
+          const ent = skins[d] && skins[d][id];
+          if (ent && ent.at != null && (at == null || ent.at < at)) at = ent.at;
+        }
+        if (grantLine(save, dex, id, at != null ? at : Date.now())) changed = true;
+      }
+    }
+    return changed;
   }
 
   function sanitize(s) {
@@ -169,5 +240,5 @@ G.Skins = (() => {
     for (const d in older.skinPick || {}) if (!r.skinPick[d]) r.skinPick[d] = older.skinPick[d];
   }
 
-  return { of, owns, selected, forRun, locked, select, grant, attackTint, sanitize, mergeInto };
+  return { of, owns, selected, forRun, locked, select, grant, grantLine, backfillSave, attackTint, sanitize, mergeInto };
 })();

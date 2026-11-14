@@ -287,7 +287,9 @@ G.Sprites = (() => {
       const m = animMeta(this.dex, this.cur, this.shiny, this.form);
       if (!m || this.done) return;
       this.t += dt * 60 * this.speed;
+      let steps = 0;
       while (this.t >= m.d[this.frame]) {
+        if (!m.d || m.d[this.frame] <= 0 || ++steps > 64) { this.t = 0; return; }
         this.t -= m.d[this.frame];
         this.frame++;
         if (this.frame >= m.n) {

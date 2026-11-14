@@ -155,6 +155,7 @@ G.DB = (() => {
     migratePupgToTrainer(s);
     migrateEvoRoots(s);
     if (G.ShinyFamily) G.ShinyFamily.backfillSave(s);
+    if (G.Skins && G.Skins.backfillSave) G.Skins.backfillSave(s);
     fillIvs(s);
     s.v = VERSION;
     return s;
@@ -540,6 +541,16 @@ G.DB = (() => {
     return s;
   }
 
+  function skinEntryCount(skins) {
+    let n = 0;
+    if (!skins || typeof skins !== 'object') return 0;
+    for (const d of Object.keys(skins)) {
+      const bag = skins[d];
+      if (bag && typeof bag === 'object' && !Array.isArray(bag)) n += Object.keys(bag).length;
+    }
+    return n;
+  }
+
   /**
    * Ráfaga pasó de 3 niveles baratos (200/310/480) a 2 caros (2500/5000).
    * Se quitan los niveles viejos y se devuelve lo gastado, una sola vez.
@@ -822,6 +833,7 @@ G.DB = (() => {
     r.created = Math.min(a.created || Date.now(), b.created || Date.now());
     r.updated = Math.max(a.updated || 0, b.updated || 0);
     r.regionUnlock = Math.max(a.regionUnlock | 0, b.regionUnlock | 0, 1);
+    r.settledRuns = [...new Set([...(older.settledRuns || []), ...(newer.settledRuns || [])])].slice(-20);
     return r;
   }
 
@@ -879,9 +891,11 @@ G.DB = (() => {
 
   function beginLocal(k, name) {
     key = k; user = name; guest = false;
+    const raw = read(K_SAVE + k);
     save = fold(loadLocal(k, name));
     touchPerms();
     write(K_SES, k);
+    if (raw && skinEntryCount(save.skins) > skinEntryCount(raw.skins)) write(K_SAVE + k, save);
   }
 
   async function registerLocal(name, pass) {
@@ -1084,6 +1098,7 @@ G.DB = (() => {
       if (!cached) throw e;                // sin conexión y sin copia: no hay nada que abrir
       online = false;
     }
+    const remoteSkinN = skinEntryCount(remote && remote.skins);
     let s = merge(cached && fold(migrate(cached)), remote && migrate(remote));
     if (!s) s = newSave(opts.name || displayNameOf(u));
     if (opts.legacy) {
@@ -1101,9 +1116,10 @@ G.DB = (() => {
     // (Comparar el texto entero daba "distinto" casi siempre y se subía en cada
     // entrada: ahora sólo si esta copia es más nueva que la de la nube.)
     const same = remote && !opts.legacy && (!cached || (cached.updated || 0) <= (remote.updated || 0));
+    const skinFilled = skinEntryCount(save.skins) > remoteSkinN;
     lastPush = Date.now();       // la primera compra o ticket no sube al momento: espera como las demás
     if (!online) { pending = true; setSync('offline'); scheduleRetry(); }
-    else if (same) setSync('ok');
+    else if (same && !skinFilled) setSync('ok');
     else pushNow();
   }
 
@@ -1316,12 +1332,12 @@ G.DB = (() => {
     save.updated = Date.now();
     fold(save);
     if (mode === 'local') return write(K_SAVE + key, save);
-    write(K_CLOUD + uid, save);
+    const wrote = write(K_CLOUD + uid, save);
     pending = true;
     setSync('pending');
     const gap = urgent === 'run' ? PUSH_GAP_RUN : urgent ? PUSH_GAP_URGENT : PUSH_GAP;
     schedulePush(Math.max(1200, gap - (Date.now() - lastPush)));
-    return true;
+    return wrote;
   }
 
   /** Funciones que se ejecutan al cerrar sesión o borrar la cuenta (amigos, salas...). */

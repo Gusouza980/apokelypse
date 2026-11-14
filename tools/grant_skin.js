@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
  * Desbloqueia uma skin no save Firestore (conta de serviço ou ADC do Firebase CLI).
+ * Concede a linha evolutiva inteira (Gastly → Haunter e Gengar).
  *
  *   export GOOGLE_APPLICATION_CREDENTIALS=/caminho/service-account.json
  *   node tools/grant_skin.js --name Ygfrit --dex 1 --skin halloween
  *   node tools/grant_skin.js --uid FIREBASE_UID --dex 1 --dry-run
  */
+const fs = require('fs');
+const path = require('path');
 const admin = require('firebase-admin');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 
+const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const name = (() => { const i = args.indexOf('--name'); return i >= 0 ? args[i + 1] : ''; })();
@@ -20,11 +24,19 @@ const project = (() => {
   return i >= 0 && args[i + 1] ? args[i + 1] : process.env.FIREBASE_PROJECT_ID || 'pokesurvivor-c1c62';
 })();
 
+function loadGameContext() {
+  global.G = {};
+  for (const rel of ['js/data/evo.js', 'js/data/skins.js']) {
+    // eslint-disable-next-line no-eval
+    eval(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+  }
+  if (!G.Skins || !G.Skins.grantLine) throw new Error('Falha ao carregar G.Skins');
+  return G;
+}
+
 function grantSkin(save, d, id) {
   const copy = JSON.parse(JSON.stringify(save || {}));
-  if (!copy.skins || typeof copy.skins !== 'object') copy.skins = {};
-  if (!copy.skins[d] || typeof copy.skins[d] !== 'object') copy.skins[d] = {};
-  if (!copy.skins[d][id]) copy.skins[d][id] = { at: Date.now() };
+  G.Skins.grantLine(copy, d, id);
   copy.updated = Date.now();
   return copy;
 }
@@ -49,6 +61,7 @@ async function resolveUid(db) {
 }
 
 async function main() {
+  loadGameContext();
   if (!admin.apps.length) admin.initializeApp({ projectId: project });
   const db = getFirestore();
   const uid = await resolveUid(db);
@@ -63,9 +76,11 @@ async function main() {
     process.exit(1);
   }
   const data = snap.data();
-  const before = data.save && data.save.skins && data.save.skins[dex];
+  const before = data.save && data.save.skins;
   const nextSave = grantSkin(data.save, dex, skin);
-  console.log('uid', uid, 'name', nextSave.name, 'dex', dex, 'skin', skin, 'before', before, 'after', nextSave.skins[dex]);
+  console.log('uid', uid, 'name', nextSave.name, 'dex', dex, 'skin', skin);
+  console.log('before', before);
+  console.log('after', nextSave.skins);
   if (dryRun) return;
   await ref.update({
     save: nextSave,

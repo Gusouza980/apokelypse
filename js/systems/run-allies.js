@@ -538,6 +538,8 @@ G.RunAllies = (() => {
     stunnedList, STUN_TIMEOUT, flushPending, registerCapture,
     get allies() { return allies; },
     get busy() { return !!(cine || replaceQueue); },
+    get inCine() { return !!cine; },
+    get inPreview() { return !!replaceQueue; },
     set DEBUG(v) { DEBUG_STUN = v; },
     debugStunNext(n = 1) { forceStun = n; }
   };

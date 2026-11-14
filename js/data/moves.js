@@ -857,6 +857,7 @@
 
   /** Sube de nivel una instancia ya creada. */
   function levelUp(s) {
+    if (!s || !s.def || !s.def.ups || !s.def.ups[s.lvl - 1]) return false;
     if (s.lvl >= s.def.maxLvl) return false;
     applyMods(s, s.def.ups[s.lvl - 1].m);
     s.lvl++;
@@ -983,7 +984,7 @@
   /** Evoluciona una instancia (cambia nombre y potencia; sigue siendo del mismo tipo). */
   function evolve(m) {
     const e = EVO[m.id];
-    if (!e || m.evolved) return false;
+    if (!e || m.evolved || !EVO_MODS[m.kind]) return false;
     applyMods(m, EVO_MODS[m.kind].m);
     m.baseName = m.name;
     m.name = e[0];

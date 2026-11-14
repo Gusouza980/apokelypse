@@ -6,6 +6,14 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-14', title: ['Partida trabada', 'Frozen run'], fix: [
+    ['Si la partida se trababa a mitad, ahora vuelve al juego si la pantalla de elección se perdió, y si se corta del todo el progreso queda guardado.',
+     'If the run froze mid-way, it now returns to play when a choice screen was lost, and if it dies completely the progress is kept.']
+  ]},
+  { d: '2026-11-14', title: ['Skins de Halloween', 'Halloween skins'], fix: [
+    ['Al comprar una skin de Halloween, se desbloquea en toda la línea evolutiva (Gastly también da Haunter y Gengar) y se mantiene al evolucionar en la partida. Quien ya la había comprado recibe las formas que faltaban.',
+     'Buying a Halloween skin unlocks it for the whole evolutionary line (Gastly also grants Haunter and Gengar) and it stays on when you evolve in a run. Anyone who already bought it receives the missing forms.']
+  ]},
   { d: '2026-11-14', title: ['Mega Charizard X', 'Mega Charizard X'], fix: [
     ['El aviso al megaevolucionar a Charizard X mostraba el nombre de la forma Y o un hueco {y} en lugar del nombre correcto.',
      'The message when mega evolving into Mega Charizard X showed the Y form name or a stray {y} instead of the correct name.']

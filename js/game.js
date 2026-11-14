@@ -36,6 +36,9 @@ G.Game = (() => {
     G.Touch.init(cv);
     // En móvil: al cambiar de app o girarlo en vertical, la partida se pausa.
     document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+    const hideCkpt = () => { if (state === 'playing' && pl) writeCkpt(); };
+    addEventListener('pagehide', hideCkpt);
+    addEventListener('beforeunload', hideCkpt);
     G.RunUI.wirePause(() => { state = 'playing'; G.UI.hideAll(); }, quitRun);
     if (G.Settings && G.Settings.on) G.Settings.on(() => resize());
     Backdrop.init();
@@ -141,6 +144,9 @@ G.Game = (() => {
     biome = 0;
     time = 0; pendingLevels = 0;
     runReal = performance.now(); tampered = !!(G.Tiers.sprint && G.Tiers.sprint());
+    if (G.DB && G.DB.save && !G.DB.guest) redeemCheckpoint();
+    runId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    ckptMark = 0; ckptWarned = false; nanQuit = false; cineStuck = 0; cineForce = false;
 
     pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex),
       (G.Skins && G.Skins.selected(mon.dex)) || '');
@@ -228,7 +234,7 @@ G.Game = (() => {
 
   function quitRun() {
     if (G.Coop.active) G.Coop.leave();
-    endRun(false);
+    return endRun(false);
   }
 
   /** Todos los jugadores de la partida (tú primero). */
@@ -328,8 +334,10 @@ G.Game = (() => {
         G.UI.hide('scr-pause');
         G.Audio.sfx('levelup');
         G.RunUI.showLevelUp(level, G.LevelUp.offer(pl, G.Trainer.cardCount()), (card, done) => {
-          G.Audio.sfx('confirm');
-          if (card && card.apply) card.apply(pl);
+          try {
+            G.Audio.sfx('confirm');
+            if (card && card.apply) card.apply(pl);
+          } catch (e) { console.error('[Game] carta', e); }
           if (done !== false) G.Coop.localPicked();
         }, true);
       };
@@ -419,10 +427,120 @@ G.Game = (() => {
     endRun(false);
   }
 
+  const CKPT_KEY = 'ps.run.ckpt';
+  let runId = '', ckptMark = 0, ckptWarned = false, nanQuit = false, cineStuck = 0, cineForce = false;
+
+  function devTestNow() {
+    return !!(G.Tiers.run && (G.Tiers.run.invasion || G.Tiers.run.spriteLab));
+  }
+
+  function snapshotRun() {
+    if (!pl || !runId) return null;
+    return {
+      id: runId, at: Date.now(), time, ranked: rankTime(),
+      kills: pl.kills | 0, bosses: pl.bosses | 0, pickupCoins: pl.coins | 0,
+      coinMul: (pl.coinMul || 1) * (G.Tiers.goldMul ? G.Tiers.goldMul() : 1),
+      level: pl.level | 0, t1: pl.t1 | 0, t10: pl.t10 | 0,
+      bankedT1: banked.t1 | 0, bankedT10: banked.t10 | 0,
+      pumpkins: pl.pumpkins | 0, dex: pl.dex | 0,
+      types: (pl.mon && pl.mon.types) ? pl.mon.types.slice() : [],
+      group: !!(G.Coop && G.Coop.active), won: !!won, devTest: devTestNow(),
+      sprint: !!(G.Tiers.sprint && G.Tiers.sprint()),
+      pvp: !!(pvpOver || (G.Coop && G.Coop.pvp)),
+      region: (G.Tiers.run && G.Tiers.run.region) | 0,
+      tierId: (G.Tiers.run && G.Tiers.run.id >= 0) ? G.Tiers.run.id : 0
+    };
+  }
+
+  function writeCkpt() {
+    if (G.DB && G.DB.guest) return;
+    const snap = snapshotRun();
+    if (!snap) return;
+    try {
+      const prev = JSON.parse(localStorage.getItem(CKPT_KEY) || 'null');
+      const settled = (G.DB && G.DB.save && G.DB.save.settledRuns) || [];
+      if (prev && prev.id && prev.id !== runId && settled.indexOf(prev.id) < 0 && !(G.DB && G.DB.guest)) return;
+      localStorage.setItem(CKPT_KEY, JSON.stringify(snap));
+    } catch (e) {
+      if (!ckptWarned) { ckptWarned = true; console.warn('[Game] checkpoint', e); }
+    }
+  }
+
+  function noteCheckpoint() {
+    if (state !== 'playing' || !pl) return;
+    const mark = Math.floor(time / 20);
+    if (mark < 1 || mark <= ckptMark) return;
+    ckptMark = mark;
+    writeCkpt();
+  }
+
+  /** Mismas monedas, tickets y marcas que el final de la run. `live` false no toca el ranking. */
+  function applyPayout(snap, opts) {
+    const live = !!(opts && opts.live);
+    const save = G.DB && G.DB.save;
+    if (!save || !snap) return { ok: false, coins: 0, parts: {}, mul: 1, record: false, t1: 0, t10: 0 };
+    save.stats = save.stats || {};
+    save.tickets = save.tickets || { t1: 0, t10: 0 };
+    const devTest = !!snap.devTest;
+    const ranked = snap.ranked != null ? (snap.ranked | 0) : (snap.time | 0);
+    const parts = {
+      tiempo: Math.floor(ranked / 5),
+      derrotados: Math.floor((snap.kills | 0) * 0.25),
+      jefes: (snap.bosses | 0) * 80,
+      recogidas: snap.pickupCoins | 0
+    };
+    const mul = snap.coinMul || 1;
+    const coins = devTest ? 0 : Math.round((parts.tiempo + parts.derrotados + parts.jefes + parts.recogidas) * mul);
+    let t1 = snap.t1 | 0, t10 = snap.t10 | 0;
+    if ((snap.time | 0) > 60) t1++;
+    save.tickets.t1 += Math.max(0, t1 - (snap.bankedT1 | 0));
+    save.tickets.t10 += Math.max(0, t10 - (snap.bankedT10 | 0));
+    const pumpkins = snap.pumpkins | 0;
+    if (pumpkins > 0) save.pumpkins = (save.pumpkins | 0) + pumpkins;
+    save.coins += coins;
+    save.stats.runs = (save.stats.runs || 0) + 1;
+    save.stats.totalKills = (save.stats.totalKills || 0) + (snap.kills | 0);
+    const record = !devTest && ranked > (save.stats.bestTime || 0);
+    if (!devTest) {
+      save.stats.bestTime = Math.max(save.stats.bestTime || 0, ranked);
+      if (snap.group) save.stats.bestGroupTime = Math.max(save.stats.bestGroupTime || 0, ranked);
+      save.stats.bestLevel = Math.max(save.stats.bestLevel || 0, snap.level | 0);
+    }
+    save.stats.coinsEarned = (save.stats.coinsEarned || 0) + coins;
+    if (live && pl) {
+      pl.t1 = t1; pl.t10 = t10;
+      banked = { t1, t10 };
+    }
+    if (!live && G.Progress && G.Progress.checkAch) G.Progress.checkAch();
+    return { ok: true, coins, parts, mul, record, t1, t10, pumpkins };
+  }
+
+  function redeemCheckpoint() {
+    if (!G.DB || !G.DB.save || G.DB.guest) return;
+    let snap = null;
+    try { snap = JSON.parse(localStorage.getItem(CKPT_KEY) || 'null'); }
+    catch (e) { snap = null; }
+    if (!snap || !snap.id) return;
+    const settled = G.DB.save.settledRuns || [];
+    if (settled.indexOf(snap.id) >= 0) {
+      try { localStorage.removeItem(CKPT_KEY); } catch (e) { /* nada */ }
+      return;
+    }
+    applyPayout(snap, { live: false });
+    G.DB.save.settledRuns = settled.concat(snap.id).slice(-20);
+    const ok = !!G.DB.commit(true);
+    if (!ok) return;
+    try { localStorage.removeItem(CKPT_KEY); } catch (e) { /* nada */ }
+    if ((snap.time | 0) >= 1 && G.UI && G.UI.toast)
+      G.UI.toast(G.T('La partida anterior se cortó. Guardamos lo conseguido hasta entonces.'), 5000);
+  }
+
   function endRun(dead = true) {
     G.Trainer.run = null;
     if (G.RunChrome) G.RunChrome.hide();
-    if (state === 'over' || !pl) return;
+    if (state === 'over' || !pl) return false;
+    if (G.DB.save && runId && (G.DB.save.settledRuns || []).indexOf(runId) >= 0) return false;
+    const snap = snapshotRun();
     const coop = !!pl.uid;                    // sólo las partidas en grupo le ponen uid
     const wasHost = !!pl.coopHost;
     const team = coop ? G.Coop.members.slice() : [];
@@ -433,34 +551,12 @@ G.Game = (() => {
     G.Audio.music(null);
     G.Audio.sfx(dead ? 'gameover' : 'back');
     const save = G.DB.save;
-    const mul = pl.coinMul * G.Tiers.goldMul();
-    const ranked = rankTime();
-    const parts = {
-      tiempo: Math.floor(ranked / 5),
-      derrotados: Math.floor(pl.kills * 0.25),
-      jefes: pl.bosses * 80,
-      recogidas: pl.coins
-    };
-    const coins = Math.round((parts.tiempo + parts.derrotados + parts.jefes + parts.recogidas) * mul);
-    const invasionRun = !!(G.Tiers.run && G.Tiers.run.invasion);
-    const spriteLabRun = !!(G.Tiers.run && G.Tiers.run.spriteLab);
-    const devTestRun = invasionRun || spriteLabRun;
+    const ranked = snap ? snap.ranked : rankTime();
+    const devTestRun = !!(snap && snap.devTest);
     if (won && !(G.Tiers.sprint && G.Tiers.sprint()) && !devTestRun) winInfo = G.Tiers.onWin();
-    const record = !devTestRun && ranked > save.stats.bestTime;
-
-    save.coins += coins;
-    const bankedPumpkins = pl.pumpkins | 0;
-    if (bankedPumpkins > 0) save.pumpkins = (save.pumpkins | 0) + bankedPumpkins;
-    if (time > 60) pl.t1++;
-    bankTickets(false);
-    save.stats.runs++;
-    save.stats.totalKills += pl.kills;
-    if (!devTestRun) {
-      save.stats.bestTime = Math.max(save.stats.bestTime, ranked);
-      if (coop) save.stats.bestGroupTime = Math.max(save.stats.bestGroupTime || 0, ranked);
-      save.stats.bestLevel = Math.max(save.stats.bestLevel, pl.level);
-    }
-    save.stats.coinsEarned += coins;
+    const pay = applyPayout(snap, { live: true });
+    const coins = pay.coins, parts = pay.parts, mul = pay.mul, record = pay.record;
+    const bankedPumpkins = pay.pumpkins | 0;
     const judge = G.Judgment.summary();
     const finale = G.RegionBoss && G.RegionBoss.summary ? G.RegionBoss.summary() : null;
     if (judge) G.Progress.event('judgeEnd', judge);
@@ -476,7 +572,9 @@ G.Game = (() => {
     }
     // A la nube al acabar la partida (como mucho cada 30 min); si la marca entra
     // en un top (hoy, semana o mes), enseguida (abajo, tras subirla al ranking).
-    G.DB.commit('run');
+    if (save && runId) save.settledRuns = (save.settledRuns || []).concat(runId).slice(-20);
+    const committed = !!(save && G.DB.commit('run'));
+    if (committed) { try { localStorage.removeItem(CKPT_KEY); } catch (e) { /* nada */ } }
     if (G.Social.me) G.Social.publishProfile();
 
     // Ranking: en solitario cada uno lo suyo; en grupo lo sube el anfitrión.
@@ -502,6 +600,7 @@ G.Game = (() => {
     if (G.Invasion) G.Invasion.reset();
     G.Tiers.end();
     if (G.DevSpriteLab) G.DevSpriteLab.uninstall();
+    return committed;
   }
 
   function rankTime() {
@@ -575,9 +674,12 @@ G.Game = (() => {
     state = 'levelup';
     G.Audio.sfx('levelup');
     G.RunUI.showLevelUp(pl.level, G.LevelUp.offer(pl, G.Trainer.cardCount()), (card, done) => {
-      G.Audio.sfx('confirm');
-      if (card && card.apply) card.apply(pl);
-      if (done !== false) state = 'playing';
+      try {
+        G.Audio.sfx('confirm');
+        if (card && card.apply) card.apply(pl);
+      } catch (e) { console.error('[Game] carta', e); }
+      if (done !== false) state = holdBy.length ? 'held' : 'playing';
+      if (state === 'playing' || state === 'held') afterLevelUp();
     });
   }
 
@@ -612,15 +714,18 @@ G.Game = (() => {
     let mine = false;            // esta elección es la que ha parado el juego
     const take = got => {
       openItem = null;
-      if (got !== pl.item) {
-        pl.equip(got);
-        G.Spawner.say('¡Llevas ' + G.Items.BY[got].name + '!', 2.6, true);
-        G.Progress.event('item', { id: got });
+      try {
+        if (got !== pl.item) {
+          pl.equip(got);
+          G.Spawner.say('¡Llevas ' + G.Items.BY[got].name + '!', 2.6, true);
+          G.Progress.event('item', { id: got });
+        }
+      } catch (e) { console.error('[Game] objeto', e); }
+      finally {
+        if (mine && state === 'choice') state = holdBy.length ? 'held' : 'playing';
+        if (mine && G.Coop.active) G.Coop.holdEnd();
+        afterLevelUp();
       }
-      if (!mine) { afterLevelUp(); return; }
-      if (state === 'choice') state = holdBy.length ? 'held' : 'playing';
-      if (G.Coop.active) G.Coop.holdEnd();
-      afterLevelUp();
     };
     if (!pl.item) { take(id); return; }
     if (pl.item === id) { G.Spawner.say('Ya llevas ' + G.Items.BY[id].name, 2, true); return; }
@@ -632,7 +737,15 @@ G.Game = (() => {
       if (G.Coop.active && !G.Coop.pvp) G.Coop.holdStart();
     }
     openItem = { cur: pl.item, next: id, take, get mine() { return mine; } };
-    G.RunUI.showItemChoice(pl.item, id, take);
+    try { G.RunUI.showItemChoice(pl.item, id, take); }
+    catch (e) {
+      console.error('[Game] objeto', e);
+      openItem = null;
+      if (mine && state === 'choice') {
+        state = holdBy.length ? 'held' : 'playing';
+        if (G.Coop.active && !G.Coop.pvp) G.Coop.holdEnd();
+      }
+    }
   }
 
   /** @param who  quien lo ha cogido (en cooperativo puede ser un compañero) */
@@ -828,6 +941,40 @@ G.Game = (() => {
   }
   function cameraTarget() { return (watched() || pl); }
 
+  // Estado modal sin su pantalla: al rato se vuelve a jugar (no es una pausa elegida).
+  let stuckT = 0;
+  function screenMissing() {
+    if (state === 'levelup') return !G.UI.isOpen('scr-levelup');
+    if (state === 'choice') return !G.UI.isOpen('scr-item');
+    if (state === 'evolve') return !(G.Evolve && G.Evolve.cinematic) && !G.UI.isOpen('scr-levelup');
+    if (state === 'tide') return !G.UI.isOpen('scr-tide');
+    if (state === 'capture') return !(G.RunAllies && (G.RunAllies.inCine || G.RunAllies.inPreview));
+    return false;
+  }
+  function recoverStuck(dt) {
+    if (!pl || state === 'ui' || state === 'over' || state === 'watch' || state === 'paused' || !screenMissing()) {
+      stuckT = 0;
+      return;
+    }
+    stuckT += dt;
+    if (stuckT < 0.45) return;
+    stuckT = 0;
+    console.warn('[Game] estado sem tela', state);
+    if (state === 'levelup') {
+      state = holdBy.length ? 'held' : 'playing';
+      afterLevelUp();
+    } else if (state === 'choice') {
+      openItem = null;
+      state = holdBy.length ? 'held' : 'playing';
+      if (G.Coop.active) G.Coop.holdEnd();
+      afterLevelUp();
+    } else if (state === 'evolve') {
+      if (G.Evolve && G.Evolve.abort) G.Evolve.abort();
+      if (state === 'evolve') state = holdBy.length ? 'held' : 'playing';
+    } else if (state === 'tide' && G.SpawnTheme && G.SpawnTheme.finish) G.SpawnTheme.finish();
+    else if (state === 'capture') setCapture(false);
+  }
+
   let frameDt = 0, speedK = 1;
   let fpsShown = 60, fpsAcc = 0, fpsN = 0;
   // El siguiente fotograma se pide ANTES de nada: si algo falla a mitad, el
@@ -836,24 +983,30 @@ G.Game = (() => {
   // Si falla fotograma tras fotograma (el juego ya no avanza ni se ve), la
   // partida se da por terminada a los ~3 s y se guarda: tiempo, derrotados,
   // récords y ranking. Mejor eso que una pantalla negra y perderlo todo.
-  let loopErrs = 0, errRun = 0;
+  let loopErrs = 0, errRun = 0, throwLeft = 0;
   function loop(ts) {
     requestAnimationFrame(loop);
     try { frame(ts); errRun = 0; }
     catch (e) {
       if (loopErrs++ < 5) console.error('[Game] fallo en un fotograma:', e);
-      G.Input.endFrame();
-      if (++errRun === 180 && pl && state !== 'ui' && state !== 'over' && state !== 'watch') {
+      try { G.Input.endFrame(); } catch (e2) { /* nada */ }
+      errRun++;
+      if (errRun >= 180 && pl && state !== 'ui' && state !== 'over' && state !== 'watch') {
+        errRun = -1;
         try {
+          writeCkpt();
           G.UI.hideAll();
-          quitRun();
-          G.UI.toast('El juego ha fallado: tu partida se ha guardado hasta aquí', 5000);
+          const ok = quitRun();
+          G.UI.toast(G.T(ok
+            ? 'El juego ha fallado: tu partida se ha guardado hasta aquí'
+            : 'No se pudo guardar la partida en este aparato'), 5000);
         } catch (e2) { console.error('[Game] no se pudo cerrar la partida:', e2); }
       }
     }
   }
 
   function frame(ts) {
+    if (throwLeft > 0) { throwLeft--; throw new Error('debug'); }
     const real = (ts - last) / 1000 || 0;
     const dt = Math.min(1 / 30, real) * speedK;
     last = ts;
@@ -883,6 +1036,7 @@ G.Game = (() => {
     }
     if (pl && state !== 'ui') render(); else Backdrop.render(ctx, w, h, dpr, dt);
     G.UI.tick(dt);
+    recoverStuck(Math.min(1 / 30, real));
 
     G.Input.endFrame();
   }
@@ -900,12 +1054,39 @@ G.Game = (() => {
     else if (!on && state === 'capture') state = 'playing';
   }
 
+  function pinCine(dt, kind) {
+    cineStuck += dt;
+    const cap = kind === 'region' ? 20 : kind === 'mega' ? 12 : kind === 'invasion' ? 6.4 : 14;
+    if (cineStuck < cap) return false;
+    if (!cineForce) {
+      cineForce = true;
+      try {
+        if (kind === 'judge' && G.Judgment.skip) G.Judgment.skip();
+        else if (kind === 'region' && G.RegionBoss.skip) G.RegionBoss.skip();
+        else if (kind === 'mega' && G.MegaCine.skip) G.MegaCine.skip();
+        else if (kind === 'invasion' && G.Invasion.cineTick) G.Invasion.cineTick(30);
+      } catch (e) { console.error('[Game] cine', e); }
+      return false;
+    }
+    writeCkpt();
+    quitRun();
+    return true;
+  }
+
   function update(dt) {
     const coop = G.Coop.active;
+    if (pl && (!isFinite(pl.x) || !isFinite(pl.y))) {
+      if (!nanQuit) { nanQuit = true; writeCkpt(); quitRun(); }
+      return;
+    }
+    const cineOn = (G.Invasion && G.Invasion.cinematic) || (G.Judgment && G.Judgment.cinematic)
+      || (G.RegionBoss && G.RegionBoss.cinematic) || (G.MegaCine && G.MegaCine.cinematic);
+    if (!cineOn) { cineStuck = 0; cineForce = false; }
     if (flashT > 0) flashT -= dt;
     // Cartel de la Invasión: el reloj y el resto del mundo esperan.
     if (G.Invasion && G.Invasion.cinematic) {
       G.Invasion.cineTick(dt);
+      if (pinCine(dt, 'invasion')) return;
       pl.anim.update(dt);
       G.World.update(dt, G.Camera);
       G.FX.update(dt);
@@ -915,6 +1096,7 @@ G.Game = (() => {
     // La Sentencia de Arceus / jefe de región: mientras dura la animación, todo lo demás se para.
     if (G.Judgment.cinematic) {
       G.Judgment.cineTick(dt);
+      if (pinCine(dt, 'judge')) return;
       pl.anim.update(dt);
       if (coop) for (const p of G.Coop.puppets()) p.netUpdate(dt);
       G.World.update(dt, G.Camera);
@@ -924,6 +1106,7 @@ G.Game = (() => {
     }
     if (G.RegionBoss && G.RegionBoss.cinematic) {
       G.RegionBoss.cineTick(dt);
+      if (pinCine(dt, 'region')) return;
       pl.anim.update(dt);
       if (coop) for (const p of G.Coop.puppets()) p.netUpdate(dt);
       G.World.update(dt, G.Camera);
@@ -933,6 +1116,7 @@ G.Game = (() => {
     }
     if (G.MegaCine && G.MegaCine.cinematic) {
       G.MegaCine.tick(dt);
+      if (pinCine(dt, 'mega')) return;
       if (coop) for (const p of G.Coop.puppets()) p.netUpdate(dt);
       G.World.update(dt, G.Camera);
       G.FX.update(dt);
@@ -1017,6 +1201,7 @@ G.Game = (() => {
     if (G.Coop.isHost) checkAllDown(dt);
     const cap = G.Tiers.cap();
     if ((!coop || G.Coop.isHost) && cap && time >= cap && !pl.dead && !G.Rift.inArena && !G.Judgment.active && !(G.Invasion && G.Invasion.active)) winRun();
+    noteCheckpoint();
   }
 
   /** Caído en grupo: un compañero a tu lado te va levantando. */
@@ -1369,6 +1554,29 @@ G.Game = (() => {
     },
     /** Para grabar vídeos: abre las cartas de subir de nivel. */
     debugLevelUp() { tampered = true; pl.level++; pendingLevels++; },
+    /** ?dev: deja un estado modal sin su pantalla, para ver si la run se suelta. */
+    debugStuck(which) {
+      if (!/\bdev\b/.test(location.search) || !pl || state === 'ui' || state === 'over') return;
+      tampered = true;
+      stuckT = 0;
+      const hide = id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); };
+      if (which === 'levelup') { state = 'levelup'; hide('scr-levelup'); }
+      else if (which === 'choice') { state = 'choice'; hide('scr-item'); }
+      else if (which === 'tide') { state = 'tide'; hide('scr-tide'); }
+      else if (which === 'capture') { state = 'capture'; hide('scr-ally'); hide('scr-ally-preview'); }
+      else if (which === 'evolve') { state = 'evolve'; hide('scr-levelup'); }
+    },
+    debugThrowFrames(n) {
+      if (!/\bdev\b/.test(location.search)) return;
+      tampered = true;
+      throwLeft = n | 0;
+    },
+    debugNan() {
+      if (!/\bdev\b/.test(location.search) || !pl) return;
+      tampered = true;
+      pl.x = NaN;
+    },
+    redeemCheckpoint,
     toUI() { state = 'ui'; Backdrop.restore(); },
     setTide, setCapture,
     get state() { return state; }, get player() { return pl; },
@@ -1420,6 +1628,7 @@ G.Flow = {
   },
   toLogin() { G.Audio.music(this.shellMusic()); G.LoginUI.open(); },
   afterLogin() {
+    if (G.DB && G.DB.save) G.Game.redeemCheckpoint();
     G.Audio.music(this.shellMusic());
     if (!G.DB.save.partner) G.TestUI.start();
     else this.goMenu();

@@ -1717,6 +1717,9 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Este mes se han llenado las plazas de cuentas nuevas: vuelven el 1 de {x}. Si ya tienes cuenta, entra normal. Si no, juega como invitado.': 'Neste mês as vagas de contas novas acabaram: voltam no dia 1º de {x}. Se você já tem conta, entre normalmente. Se não, jogue como convidado.',
   'Este mes ya no quedan plazas para cuentas nuevas (vuelven el 1 de {x}). Mientras, puedes jugar como invitado.': 'Neste mês não restam vagas para contas novas (voltam no dia 1º de {x}). Enquanto isso, você pode jogar como convidado.',
   'El juego ha fallado: tu partida se ha guardado hasta aquí': 'O jogo falhou: sua run foi salva até aqui',
+  'No se pudo guardar la partida en este aparato': 'Não foi possível salvar a partida neste aparelho',
+  'La partida anterior se cortó. Guardamos lo conseguido hasta entonces.': 'A partida anterior foi interrompida. Salvamos o que você tinha conseguido até então.',
+  'Si la partida se trababa a mitad, ahora vuelve al juego si la pantalla de elección se perdió, y si se corta del todo el progreso queda guardado.': 'Se a partida travava no meio, agora volta ao jogo quando a tela de escolha se perdia, e se corta de vez o progresso fica salvo.',
   'Pausa: esperando a {x} (anfitrión)…': 'Pausa: esperando {x} (anfitrião)…',
   'Novedades': 'Novidades',
   'Wiki': 'Wiki',
@@ -2835,5 +2838,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'En esa grieta los ataques cambian con la fase: Llamarada, Tornado de Fuego, Fisura, Pluma Ígnea e Incendio. El tornado arrastra al centro y sólo una embestida te saca; las grietas de lava y la pluma queman el suelo.':
     'Nessa fenda os ataques mudam com a fase: Llamarada, Tornado de Fogo, Fissura, Pluma Ígnea e Incêndio. O tornado puxa para o centro e só uma investida te tira; as fendas de lava e a pluma queimam o chão.',
   'Al evolucionar con una skin de Halloween (u otra) equipada, el compañero la mantiene en las siguientes formas de la misma línea si también la tienes en la colección.':
-    'Ao evoluir com uma skin de Halloween (ou outra) equipada, o companheiro a mantém nas formas seguintes da mesma linha se você também a tiver na coleção.'
+    'Ao evoluir com uma skin de Halloween (ou outra) equipada, o companheiro a mantém nas formas seguintes da mesma linha se você também a tiver na coleção.',
+  'Al comprar una skin de Halloween, se desbloquea en toda la línea evolutiva (Gastly también da Haunter y Gengar) y se mantiene al evolucionar en la partida. Quien ya la había comprado recibe las formas que faltaban.':
+    'Ao comprar uma skin de Halloween, ela é desbloqueada em toda a linha evolutiva (Gastly também libera Haunter e Gengar) e se mantém ao evoluir na run. Quem já tinha comprado recebe as formas que faltavam.',
+  'Se desbloquea para toda la línea evolutiva.': 'Desbloqueia para toda a linha evolutiva.'
 });

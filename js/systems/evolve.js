@@ -5,7 +5,7 @@
  */
 G.Evolve = (() => {
   const T_STROBE = 0.38, T_LOCK = 1.55, T_END = 2.85;
-  let busy = false, mode = null, ct = 0;
+  let busy = false, mode = null, ct = 0, failed = false;
   let pl = null, fromDex = 0, toDex = 0, fromName = '', toName = '';
   let oldAnim = null, newAnim = null, onDone = null, dir = 0;
 
@@ -16,6 +16,7 @@ G.Evolve = (() => {
     pl = player;
     onDone = done;
     busy = true;
+    failed = false;
     fromDex = player.dex;
     fromName = player.mon.name;
     dir = player.anim ? player.anim.dir : 0;
@@ -75,30 +76,52 @@ G.Evolve = (() => {
     if (ct >= T_END) finish();
   }
 
-  function finish() {
-    const at = G.Evo.of(fromDex).at;
-    pl.evoDone = pl.evoDone || {};
-    if (at) pl.evoDone[at] = 1;
-    pl.evolveTo(toDex);
-    if (G.DB.save) {
-      if (pl.shinyWanted) G.DB.grantShiny(toDex, 'evo');
-      else G.DB.grant(toDex, 'evo');
-      G.DB.commit(true);
+  /** Elección perdida: no evoluciona y no sigue el callback (la run vuelve a playing). */
+  function abort() {
+    if (G.Coop && G.Coop.active) {
+      try { G.Coop.holdEnd(); } catch (e) { /* nada */ }
     }
-    for (const d of G.Evo.nextOf(toDex)) {
-      const form = pl.remote ? '' : ((G.Skins && G.Skins.forRun(d, pl.skin)) || '');
-      G.Sprites.preload([d], 4000, pl.shiny, null, form || undefined);
-    }
-    if (pl === G.Game.player) {
-      if (G.Coop.active) G.Coop.partnerEvo(toDex);
-      if (G.Social.setPlayDex) G.Social.setPlayDex(toDex);
-    }
-    G.Spawner.say('¡' + fromName + ' evolucionó a ' + toName + '!', 3.4, true);
-    G.UI.toast('¡' + fromName + ' evolucionó a ' + toName + '!', 3200);
-    if (G.Coop.active) G.Coop.holdEnd();
-    busy = false; mode = null; ct = 0;
+    busy = false; mode = null; ct = 0; failed = false;
     oldAnim = newAnim = pl = null;
-    const cb = onDone; onDone = null;
+    onDone = null;
+  }
+
+  function finish() {
+    if (failed || !busy) return;
+    const who = pl, dex = toDex, from = fromDex;
+    const cb = onDone;
+    onDone = null;
+    try {
+      const at = G.Evo.of(from).at;
+      who.evoDone = who.evoDone || {};
+      if (at) who.evoDone[at] = 1;
+      who.evolveTo(dex);
+      if (G.DB.save) {
+        if (who.shinyWanted) G.DB.grantShiny(dex, 'evo');
+        else G.DB.grant(dex, 'evo');
+        G.DB.commit(true);
+      }
+      for (const d of G.Evo.nextOf(dex)) {
+        const form = who.remote ? '' : ((G.Skins && G.Skins.forRun(d, who.skin)) || '');
+        G.Sprites.preload([d], 4000, who.shiny, null, form || undefined);
+      }
+      if (who === G.Game.player) {
+        if (G.Coop.active) G.Coop.partnerEvo(dex);
+        if (G.Social.setPlayDex) G.Social.setPlayDex(dex);
+      }
+      G.Spawner.say('¡' + fromName + ' evolucionó a ' + toName + '!', 3.4, true);
+      G.UI.toast('¡' + fromName + ' evolucionó a ' + toName + '!', 3200);
+      if (G.Coop.active) G.Coop.holdEnd();
+    } catch (e) {
+      console.error('[Evolve] finish', e);
+      failed = true;
+      if (G.Coop && G.Coop.active) {
+        try { G.Coop.holdEnd(); } catch (e2) { /* nada */ }
+      }
+    } finally {
+      busy = false; mode = null; ct = 0;
+      oldAnim = newAnim = pl = null;
+    }
     if (cb) cb();
   }
 
@@ -126,7 +149,7 @@ G.Evolve = (() => {
   }
 
   return {
-    start, tick, drawOverlay,
+    start, tick, drawOverlay, abort,
     get busy() { return busy; },
     get cinematic() { return busy && mode === 'cine'; }
   };

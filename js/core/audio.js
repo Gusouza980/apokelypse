@@ -365,7 +365,10 @@ G.Audio = (() => {
     reap();
     if (!ctx || !current || ctx.state !== 'running') return;
     const c = current, sd = 60 / c.song.bpm / 4;
+    if (!(sd > 0) || !isFinite(sd)) { stopCurrent(); return; }
+    let steps = 0;
     while (c.next < ctx.currentTime + 0.15) {
+      if (++steps > 64) break;
       const i = c.step % c.song.steps;
       // Swing: retrasa las corcheas a contratiempo.
       const t = c.next + (i % 4 === 2 ? c.song.swing * sd : 0);
