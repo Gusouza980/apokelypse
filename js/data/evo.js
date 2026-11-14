@@ -820,6 +820,7 @@ G.EVO = {
   834: {"root":833,"next":[],"stage":1,"len":2},
   835: {"root":835,"next":[836],"stage":0,"len":2,"at":20},
   836: {"root":835,"next":[],"stage":1,"len":2},
+  837: {"root":837,"next":[],"stage":0,"len":1},
   840: {"root":840,"next":[841,842,1011],"stage":0,"len":3,"at":15},
   841: {"root":840,"next":[],"stage":1,"len":3},
   842: {"root":840,"next":[],"stage":1,"len":3},
@@ -855,6 +856,7 @@ G.EVO = {
   875: {"root":875,"next":[],"stage":0,"len":1},
   876: {"root":876,"next":[],"stage":0,"len":1},
   877: {"root":877,"next":[],"stage":0,"len":1},
+  878: {"root":878,"next":[],"stage":0,"len":1},
   880: {"root":880,"next":[],"stage":0,"len":1},
   881: {"root":881,"next":[],"stage":0,"len":1},
   882: {"root":882,"next":[],"stage":0,"len":1},
@@ -924,6 +926,7 @@ G.EVO = {
   959: {"root":957,"next":[],"stage":2,"len":3},
   960: {"root":960,"next":[961],"stage":0,"len":2,"at":20},
   961: {"root":960,"next":[],"stage":1,"len":2},
+  962: {"root":962,"next":[],"stage":0,"len":1},
   963: {"root":963,"next":[964],"stage":0,"len":2,"at":20},
   964: {"root":963,"next":[],"stage":1,"len":2},
   965: {"root":965,"next":[966],"stage":0,"len":2,"at":20},
@@ -992,9 +995,6 @@ G.Evo = (() => {
     }
     return out;
   }
-  // Rareza del gacha: sólo salen iniciales (sin legendarios: van en las grietas).
-  // Pirámide por BST (~50 % común, 28 % poco común, 14 % rara); del resto, los
-  // de mayor BST son 5★ (mín. 3 por banner) y el resto épica.
   const rareCache = {};
   let rareBuilt = false;
   function buildGachaRarity() {
@@ -1003,36 +1003,26 @@ G.Evo = (() => {
     const gens = {};
     for (const p of G.DEX) {
       if (!isRoot(p.dex)) continue;
-      if (p.leg) continue;
       if (G.SPRITE_META && !G.SPRITE_META[p.dex]) continue;
       (gens[p.gen] = gens[p.gen] || []).push(p);
     }
     for (const list of Object.values(gens)) {
-      const rest = list.slice();
+      const rest = [];
+      for (const p of list) {
+        if (p.leg) rareCache[p.dex] = 5;
+        else rest.push(p);
+      }
       rest.sort((a, b) => a.bst - b.bst || a.dex - b.dex);
       const n = rest.length;
-      if (!n) continue;
       let n1 = Math.round(n * 0.50), n2 = Math.round(n * 0.28), n3 = Math.round(n * 0.14);
-      let tail = n - n1 - n2 - n3;
-      let n5 = Math.min(tail, Math.max(3, Math.round(n * 0.015)));
-      let n4 = tail - n5;
+      let n4 = n - n1 - n2 - n3;
       if (n >= 8) {
-        while (n4 < 1 && n5 > 1) { n4++; n5--; }
-        while (n3 < 1 && n1 > 1) { n3++; n1--; tail++; n5 = Math.min(tail, Math.max(3, Math.round(n * 0.015))); n4 = tail - n5; }
+        while (n4 < 1 && n1 > 1) { n4++; n1--; }
+        while (n3 < 1 && n1 > 1) { n3++; n1--; }
         while (n2 < 1 && n1 > 1) { n2++; n1--; }
-        tail = n - n1 - n2 - n3;
-        n5 = Math.min(tail, Math.max(3, Math.round(n * 0.015)));
-        n4 = tail - n5;
-        while (n4 < 1 && n5 > 1) { n4++; n5--; }
       }
       for (let i = 0; i < n; i++) {
-        let r;
-        if (i < n1) r = 1;
-        else if (i < n1 + n2) r = 2;
-        else if (i < n1 + n2 + n3) r = 3;
-        else if (i >= n - n5) r = 5;
-        else r = 4;
-        rareCache[rest[i].dex] = r;
+        rareCache[rest[i].dex] = i < n1 ? 1 : i < n1 + n2 ? 2 : i < n1 + n2 + n3 ? 3 : 4;
       }
     }
   }
@@ -1056,18 +1046,11 @@ G.Evo = (() => {
     if (!pl) return null;
     const e = of(pl.dex);
     if (!e.at || !e.next || !e.next.length) return null;
-    const need = (G.Mastery && G.Mastery.combatOn()) ? G.Mastery.evoNeed(e.at, pl.mon) : e.at;
-    if (pl.level < need) return null;
+    if (pl.level < e.at) return null;
     if (pl.evoDone && pl.evoDone[e.at]) return null;
     const next = nextOf(pl.dex);
     if (!next.length) return null;
     return { at: e.at, next };
-  }
-  function evoAtLabel(dex) {
-    const at = of(dex).at;
-    if (!at) return 0;
-    const mon = G.DEX_BY[dex] || G.DEX_BY[rootOf(dex)];
-    return G.Mastery ? G.Mastery.evoNeed(at, mon) : at;
   }
   function lineLabel(dex) {
     const r = rootOf(dex);
@@ -1080,11 +1063,11 @@ G.Evo = (() => {
       let n = r;
       while (of(n).next && of(n).next.length === 1) {
         const nx = of(n).next[0];
-        parts.push(name(nx) + (of(n).at ? ' (nv. ' + evoAtLabel(n) + ')' : ''));
+        parts.push(name(nx) + (of(n).at ? ' (nv. ' + of(n).at + ')' : ''));
         n = nx;
       }
       if (of(n).next && of(n).next.length > 1) {
-        const at = of(n).at ? 'nv. ' + evoAtLabel(n) + ': ' : '';
+        const at = of(n).at ? 'nv. ' + of(n).at + ': ' : '';
         parts.push('(' + at + of(n).next.map(name).join(', ') + ')');
       }
       return parts.join(' → ');
@@ -1093,7 +1076,7 @@ G.Evo = (() => {
     let n = r;
     while (of(n).next && of(n).next.length) {
       const nx = of(n).next[0];
-      parts.push(name(nx) + (of(n).at ? ' (nv. ' + evoAtLabel(n) + ')' : ''));
+      parts.push(name(nx) + (of(n).at ? ' (nv. ' + of(n).at + ')' : ''));
       n = nx;
     }
     return parts.join(' → ');
@@ -1102,9 +1085,8 @@ G.Evo = (() => {
   function playHint(dex) {
     const r = rootOf(dex), e = of(r), name = (G.DEX_BY[r] && G.DEX_BY[r].name) || '';
     if (e.len <= 1) return '';
-    if (e.len === 2) return 'Se juega como ' + name + ' · Nv. ' + evoAtLabel(r);
-    const mid = (e.next || [])[0];
-    return 'Se juega como ' + name + ' · Nv. ' + evoAtLabel(r) + ' y ' + (mid ? evoAtLabel(mid) : 40);
+    if (e.len === 2) return 'Se juega como ' + name + ' · Nv. 20';
+    return 'Se juega como ' + name + ' · Nv. 15 y 40';
   }
 
   return { of, rootOf, isRoot, nextOf, family, gachaRarity, playMul, pending, lineLabel, nextAt, playHint };

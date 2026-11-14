@@ -319,7 +319,7 @@ guitarra punteada, bajo, pad, lead y batería, con reverb). Cero ficheros.
 - [ ] Gráficos propios para los proyectiles (ahora son orbes de color)
 - [ ] Movimientos propios por Pokémon (ahora salen de sus tipos)
 - [ ] Controles táctiles / mando
-- [ ] 59 Pokémon sin sprite en SpriteCollab (sobre todo gen 5, 8 y 9)
+- [ ] 56 Pokémon sin sprite en SpriteCollab (sobre todo gen 5, 8 y 9; 3 añadidos: Rolycoly, Cufant, Bombirdier)
 
 ---
 

@@ -821,6 +821,7 @@ G.DEX = [
   {"dex":834,"name":"Drednaw","types":["water","rock"],"hp":110,"spd":109,"atk":1.33,"rarity":3,"bst":485,"starter":false,"gen":8,"pa":1.33,"sa":0.96,"df":90,"sd":68},
   {"dex":835,"name":"Yamper","types":["electric"],"hp":97,"spd":89,"atk":0.95,"rarity":1,"bst":270,"starter":false,"gen":8,"pa":0.95,"sa":0.92,"df":50,"sd":50},
   {"dex":836,"name":"Boltund","types":["electric"],"hp":101,"spd":129,"atk":1.2,"rarity":3,"bst":490,"starter":false,"gen":8,"pa":1.2,"sa":1.2,"df":60,"sd":60},
+  {"dex":837,"name":"Rolycoly","types":["rock"],"hp":84,"spd":91,"atk":0.92,"rarity":1,"bst":240,"starter":false,"gen":8,"pa":0.92,"sa":0.92,"df":50,"sd":50},
   {"dex":840,"name":"Applin","types":["grass","dragon"],"hp":88,"spd":86,"atk":0.92,"rarity":1,"bst":260,"starter":false,"gen":8,"pa":0.92,"sa":0.92,"df":80,"sd":40},
   {"dex":841,"name":"Flapple","types":["grass","dragon"],"hp":102,"spd":107,"atk":1.31,"rarity":3,"bst":485,"starter":false,"gen":8,"pa":1.31,"sa":1.22,"df":80,"sd":60},
   {"dex":842,"name":"Appletun","types":["grass","dragon"],"hp":120,"spd":91,"atk":1.25,"rarity":3,"bst":485,"starter":false,"gen":8,"pa":1.17,"sa":1.25,"df":80,"sd":80},
@@ -856,6 +857,7 @@ G.DEX = [
   {"dex":875,"name":"Eiscue","types":["ice"],"hp":104,"spd":99,"atk":1.14,"rarity":3,"bst":470,"starter":false,"gen":8,"pa":1.14,"sa":1.06,"df":110,"sd":90},
   {"dex":876,"name":"Indeedee","types":["psychic","normal"],"hp":97,"spd":118,"atk":1.28,"rarity":3,"bst":475,"starter":false,"gen":8,"pa":1.06,"sa":1.28,"df":55,"sd":95},
   {"dex":877,"name":"Morpeko","types":["electric","dark"],"hp":96,"spd":119,"atk":1.22,"rarity":3,"bst":436,"starter":false,"gen":8,"pa":1.22,"sa":1.08,"df":58,"sd":58},
+  {"dex":878,"name":"Cufant","types":["steel"],"hp":102,"spd":95,"atk":1.14,"rarity":2,"bst":330,"starter":false,"gen":8,"pa":1.14,"sa":0.92,"df":49,"sd":49},
   {"dex":880,"name":"Dracozolt","types":["electric","dragon"],"hp":110,"spd":110,"atk":1.25,"rarity":4,"bst":505,"starter":false,"gen":8,"pa":1.25,"sa":1.14,"df":90,"sd":70},
   {"dex":881,"name":"Arctozolt","types":["electric","ice"],"hp":110,"spd":101,"atk":1.25,"rarity":4,"bst":505,"starter":false,"gen":8,"pa":1.25,"sa":1.2,"df":90,"sd":80},
   {"dex":882,"name":"Dracovish","types":["water","dragon"],"hp":110,"spd":110,"atk":1.2,"rarity":4,"bst":505,"starter":false,"gen":8,"pa":1.2,"sa":1.08,"df":100,"sd":80},
@@ -925,6 +927,7 @@ G.DEX = [
   {"dex":959,"name":"Tinkaton","types":["fairy","steel"],"hp":108,"spd":117,"atk":1.11,"rarity":4,"bst":506,"starter":false,"gen":9,"pa":1.11,"sa":1.08,"df":77,"sd":105},
   {"dex":960,"name":"Wiglett","types":["water"],"hp":74,"spd":118,"atk":1.0,"rarity":1,"bst":245,"starter":false,"gen":9,"pa":1.0,"sa":0.89,"df":25,"sd":25},
   {"dex":961,"name":"Wugtrio","types":["water"],"hp":86,"spd":128,"atk":1.25,"rarity":3,"bst":425,"starter":false,"gen":9,"pa":1.25,"sa":0.97,"df":50,"sd":70},
+  {"dex":962,"name":"Bombirdier","types":["flying","dark"],"hp":102,"spd":112,"atk":1.27,"rarity":3,"bst":485,"starter":false,"gen":9,"pa":1.27,"sa":1.03,"df":85,"sd":85},
   {"dex":963,"name":"Finizen","types":["water"],"hp":102,"spd":110,"atk":0.95,"rarity":1,"bst":315,"starter":false,"gen":9,"pa":0.95,"sa":0.95,"df":40,"sd":40},
   {"dex":964,"name":"Palafin","types":["water"],"hp":115,"spd":120,"atk":1.08,"rarity":3,"bst":457,"starter":false,"gen":9,"pa":1.08,"sa":0.99,"df":72,"sd":62},
   {"dex":965,"name":"Varoom","types":["steel","poison"],"hp":90,"spd":98,"atk":1.08,"rarity":1,"bst":300,"starter":false,"gen":9,"pa":1.08,"sa":0.86,"df":63,"sd":45},
@@ -978,3 +981,4 @@ G.DEX = [
 G.DEX_BY = {};
 for (const p of G.DEX) G.DEX_BY[p.dex] = p;
 G.getPokemon = dex => G.DEX_BY[dex];
+

@@ -6,6 +6,20 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-13', title: ['SpriteCollab', 'SpriteCollab'], new: [
+    ['Nuevos Pokémon jugables con sprite del SpriteCollab: Rolycoly, Cufant y Bombirdier (gacha, colección y salvajes).',
+     'New playable Pokémon with SpriteCollab sprites: Rolycoly, Cufant and Bombirdier (gacha, collection and wild).']
+  ]},
+  { d: '2026-11-13', title: ['Mega Feraligatr shiny', 'Shiny Mega Feraligatr'], chg: [
+    ['El Mega Feraligatr shiny usa la paleta Obsidiana: cuerpo carbón, escamas violeta y acentos magenta.',
+     'Shiny Mega Feraligatr uses the Obsidian palette: charcoal body, violet scales and magenta accents.']
+  ]},
+  { d: '2026-11-13', title: ['Mega Feraligatr', 'Mega Feraligatr'], new: [
+    ['Feraligatr puede megaevolucionar con la megapiedra Feraligita. Sprite y animaciones propias en partida.',
+     'Feraligatr can mega evolve with the Feraligite mega stone. Custom sprite and animations in runs.'],
+    ['La Feraligita cae al vencer la línea Totodile (0,2 %; más con Suerte de megapiedra). Totodile y Croconaw equipan la pedra en la ficha.',
+     'Feraligite drops when you beat the Totodile line (0.2%; higher with Mega stone luck). Totodile and Croconaw can equip the stone on the profile screen.']
+  ]},
   { d: '2026-11-13', title: ['Mega Charizard X shiny', 'Shiny Mega Charizard X'], chg: [
     ['Al megaevolucionar, un Charizard shiny seguía con el arte del Mega Charizard X normal. El Mega Charizard X shiny ahora tiene cuerpo rojo, barriga y interior del ala gris oscuro y llamas de humo gris.',
      'When mega evolving, a shiny Charizard still used the normal Mega Charizard X artwork. Shiny Mega Charizard X now has a red body, dark grey belly and inner wings, and grey smoke flames.']

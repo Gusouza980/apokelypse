@@ -250,7 +250,12 @@ def main():
 
     # Funde con lo que ya hubiera en caché fuera del rango pedido.
     for fn in os.listdir(CACHE):
-        d = int(fn.split('.')[0])
+        if not fn.endswith('.json'):
+            continue
+        try:
+            d = int(fn.split('.')[0])
+        except ValueError:
+            continue
         if d not in metas and os.path.isdir(os.path.join(OUT_ASSETS, str(d))):
             metas[d] = json.load(open(os.path.join(CACHE, fn), encoding='utf-8'))
 

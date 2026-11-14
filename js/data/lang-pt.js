@@ -856,6 +856,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'El reloj va al doble. Salen más Pokémon y el tope es mayor. No cuenta para el ranking.': 'O relógio corre duas vezes mais rápido. Saem mais Pokémon e o limite é maior. Não conta para o ranking.',
   'El jefe sale al minuto 1. Sólo para pruebas. No cuenta para el ranking.': 'O chefe sai no minuto 1. Só para testes. Não conta para o ranking.',
   'Invasión': 'Invasão',
+  'Laboratorio sprite': 'Laboratório de sprite',
+  'Juegas con el prototipo del laboratorio en el mapa que elijas. Nivel 35 con cartas. No cuenta.': 'Você joga com o protótipo do laboratório no mapa que escolher. Nível 35 com cartas. Não conta.',
+  'Modo laboratorio: prototipo activo.': 'Modo laboratório: protótipo ativo.',
+  'Modo laboratorio: prototipo shiny Obsidiana activo.': 'Modo laboratório: protótipo shiny Obsidiana ativo.',
   'Empiezas en el nivel 40. A los 10 s aparece un entrenador. No cuenta.': 'Você começa no nível 40. Aos 10 s aparece um treinador. Não conta.',
   'A veces, en una partida en solitario, un entrenador invade el mapa. Luchas contra su Pokémon en una arena y, si ganas, vuelves al mismo sitio.': 'Às vezes, numa partida solo, um treinador invade o mapa. Você luta contra o Pokémon dele numa arena e, se vencer, volta ao mesmo lugar.',
   'El Pokémon de la invasión tiene diez veces más vida, y su nivel queda entre un 20 % y un 50 % por encima del tuyo.': 'O Pokémon da invasão tem dez vezes mais vida, e o nível dele fica entre 20% e 50% acima do seu.',
@@ -2676,6 +2680,12 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Ao publicar sprites novos (shiny, skins), o jogo deixa de ficar preso à imagem antiga no cache.',
   'Al megaevolucionar, un Gengar shiny se quedaba con el dibujo normal. El Mega Gengar shiny ahora tiene el cuerpo blanco y los pinchos rosa.':
     'Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.',
+  'El Mega Feraligatr shiny usa la paleta Obsidiana: cuerpo carbón, escamas violeta y acentos magenta.':
+    'O Mega Feraligatr shiny usa a paleta Obsidiana: corpo carvão, escamas violeta e detalhes magenta.',
+  'Feraligatr puede megaevolucionar con la megapiedra Feraligita. Sprite y animaciones propias en partida.':
+    'Feraligatr pode mega evoluir com a megapedra Feraligita. Sprite e animações próprias na partida.',
+  'La Feraligita cae al vencer la línea Totodile (0,2 %; más con Suerte de megapiedra). Totodile y Croconaw equipan la pedra en la ficha.':
+    'A Feraligita cai ao vencer a linha Totodile (0,2%; mais com Sorte de megapedra). Totodile e Croconaw equipam a pedra na ficha.',
   'Al megaevolucionar, un Charizard shiny seguía con el arte del Mega Charizard X normal. El Mega Charizard X shiny ahora tiene cuerpo rojo, barriga y interior del ala gris oscuro y llamas de humo gris.':
     'Ao mega evoluir, um Charizard shiny ainda usava a arte do Mega Charizard X normal. O Mega Charizard X shiny agora tem corpo vermelho, barriga e interior da asa cinza escuro e chamas de fumaça cinza.',
   'El Gengar shiny pasa a ser blanco, con sombra gris, para no confundirse con el morado normal.':
@@ -2770,5 +2780,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Ímã, Fortuna, Troca de cartas e Bloqueio deixam de ser melhorias do Pokémon e passam para Melhorias de treinador (valem com qualquer companheiro). O maior nível que você tinha em um Pokémon é mantido no treinador; o que sair do Pokémon devolve 50 % das Pokémonedas.',
   'En entrenador, Cambio de cartas sube a 5 niveles (antes Cambio extra tenía 4).':
     'No treinador, Troca de cartas sobe para 5 níveis (antes Troca extra tinha 4).',
-  'Perks de entrenador': 'Perks de treinador'
+  'Perks de entrenador': 'Perks de treinador',
+  'Nuevos Pokémon jugables con sprite del SpriteCollab: Rolycoly, Cufant y Bombirdier (gacha, colección y salvajes).':
+    'Novos Pokémon jogáveis com sprite do SpriteCollab: Rolycoly, Cufant e Bombirdier (gacha, coleção e selvagens).'
 });
