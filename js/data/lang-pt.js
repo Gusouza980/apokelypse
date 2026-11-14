@@ -2803,5 +2803,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Moltres (Kanto) lucha en su propia grieta: cráter de ceniza con lava, puentes y cuatro rocas, y una entrada con meteoros.':
     'Moltres (Kanto) luta na própria fenda: cratera de cinza com lava, pontes e quatro rochas, e uma entrada com meteoros.',
   'En esa grieta los ataques cambian con la fase: Llamarada, Tornado de Fuego, Fisura, Pluma Ígnea e Incendio. El tornado arrastra al centro y sólo una embestida te saca; las grietas de lava y la pluma queman el suelo.':
-    'Nessa fenda os ataques mudam com a fase: Llamarada, Tornado de Fogo, Fissura, Pluma Ígnea e Incêndio. O tornado puxa para o centro e só uma investida te tira; as fendas de lava e a pluma queimam o chão.'
+    'Nessa fenda os ataques mudam com a fase: Llamarada, Tornado de Fogo, Fissura, Pluma Ígnea e Incêndio. O tornado puxa para o centro e só uma investida te tira; as fendas de lava e a pluma queimam o chão.',
+  'Al evolucionar con una skin de Halloween (u otra) equipada, el compañero la mantiene en las siguientes formas de la misma línea si también la tienes en la colección.':
+    'Ao evoluir com uma skin de Halloween (ou outra) equipada, o companheiro a mantém nas formas seguintes da mesma linha se você também a tiver na coleção.'
 });

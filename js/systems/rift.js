@@ -23,7 +23,9 @@ G.Rift = (() => {
   // probable (20 %, 40 %, 60 %, 80 %, 100 %): como mucho 2,5 min sin grieta.
   // Desde 2 min antes de la Sentencia de Arceus (minuto 30) ya no se abren.
   const CHECK = 30, CHANCE = 0.2, TTL = 45;
-  const ARENA_R = 11, ARENA_TIME = 120, FROM = 75;
+  const ARENA_R = 11, ARENA_TIME = 150, FROM = 75;
+  const LEG_HIT_CAP = 0.01;
+  const LEG_GATES = [0.70, 0.35];
 
   function riftCut() {
     const finale = G.Tiers && G.Tiers.finaleAt ? G.Tiers.finaleAt() : 0;
@@ -49,7 +51,10 @@ G.Rift = (() => {
   const authority = () => !(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost);
   const TS = () => G.Tiles.T * G.Sprites.PX;
 
-  function reset() { rift = null; arena = null; legCine = null; checkT = CHECK; asked = false; downT = 0; misses = 0; }
+  function reset() {
+    rift = null; arena = null; legCine = null; checkT = CHECK; asked = false; downT = 0; misses = 0;
+    if (G.RiftBoss && G.RiftBoss.resetIntro) G.RiftBoss.resetIntro();
+  }
 
   function T(s) { return G.T ? G.T(s) : s; }
   function Tf(s, ...vals) { return G.I18n && G.I18n.f ? G.I18n.f(s, ...vals) : s.replace(/\{x\}/g, () => vals.shift()); }
@@ -306,11 +311,14 @@ G.Rift = (() => {
     let r = Math.random() * ws.reduce((a, b) => a + b, 0), mi = 0;
     while (mi < pool.length - 1 && (r -= ws[mi]) > 0) mi++;
     const mon = pool[mi];
+    const bossDef = G.RiftBosses && G.RiftBosses.byDex(mon.dex);
+    const typePick = forceType || G.U.pick(mon.types);
+    const arenaKey = bossDef ? bossDef.arenaKey : typePick;
     const cfg = {
       tx: 5000 + Math.floor(Math.random() * 3000), ty: 5000 + Math.floor(Math.random() * 3000), r: ARENA_R,
       dex: mon.dex, shiny: G.Sprites.hasShiny(mon.dex) && Math.random() < 1 / 512,
-      // La arena es la de uno de sus tipos, al azar.
-      type: forceType || G.U.pick(mon.types)
+      type: typePick,
+      arenaKey
     };
     if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['arena', cfg]);
     begin(cfg);
@@ -331,10 +339,14 @@ G.Rift = (() => {
     let r = Math.random() * ws.reduce((a, b) => a + b, 0), mi = 0;
     while (mi < pool.length - 1 && (r -= ws[mi]) > 0) mi++;
     const mon = pool[mi];
+    const bossDef = G.RiftBosses && G.RiftBosses.byDex(mon.dex);
+    const typePick = G.U.pick(mon.types);
     const cfg = {
       tx: 5000 + Math.floor(Math.random() * 3000), ty: 5000 + Math.floor(Math.random() * 3000), r: ARENA_R,
       dex: mon.dex, shiny: G.Sprites.hasShiny(mon.dex) && Math.random() < 1 / 512,
-      type: G.U.pick(mon.types), uid, exclusive: 1
+      type: typePick,
+      arenaKey: bossDef ? bossDef.arenaKey : typePick,
+      uid, exclusive: 1
     };
     if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['arena', cfg]);
     begin(cfg);
@@ -354,7 +366,8 @@ G.Rift = (() => {
       exclusive, uid: cfg.uid || null, pvp: !!cfg.pvp
     });
     rift = null; asked = false; downT = 0;
-    G.World.setArena({ tx: cfg.tx, ty: cfg.ty, r: cfg.r, type: cfg.type });
+    const aKey = cfg.arenaKey || cfg.type;
+    G.World.setArena({ tx: cfg.tx, ty: cfg.ty, r: cfg.r, type: aKey });
 
     if (exclusive) {
       if (occ) { occ.x = arena.x; occ.y = arena.y + ts * 3; }
@@ -373,9 +386,12 @@ G.Rift = (() => {
     G.Projectiles.clear();
     G.Combat.clearFields();
     G.Hazards.clear();
-    G.World.setBiome(G.Tiles.arenaBiome(cfg.type), true);
-    const th = G.Tiles.ARENA_THEMES[cfg.type];
+    G.World.setBiome(G.Tiles.arenaBiome(aKey), true);
+    const th = G.Tiles.ARENA_THEMES[aKey];
     if (th && th.weather) G.Weather.force(th.weather, ARENA_TIME + 15);
+    if (G.RiftBoss && G.RiftBosses && G.RiftBosses.byDex(cfg.dex) && !cfg.pvp && !exclusive) {
+      G.RiftBoss.startIntro(arena);
+    }
     if (cfg.pvp) {
       const alive = G.Game.everyone().filter(p => !p.dead && !p.eliminated);
       alive.forEach((p, i) => {
@@ -412,6 +428,70 @@ G.Rift = (() => {
     begin(cfg);
   }
 
+  function gatesOf(e) {
+    return (e && e.gates && e.gates.length) ? e.gates : LEG_GATES;
+  }
+
+  /** Vida mínima mientras dura el bloqueo de fase (no se cruza el portón). */
+  function holdFloor(e) {
+    const g = gatesOf(e);
+    if ((e.legendPhase || 1) <= 2) return Math.floor(e.maxHp * g[0]) + 1;
+    return Math.floor(e.maxHp * g[1]) + 1;
+  }
+
+  function enterLegendPhase(e, next) {
+    if (!e || e.dead || next === e.legendPhase || next < 2 || next > 3) return;
+    if (!e.ai && e.bossInit) e.bossInit();
+    e.legendPhase = next;
+    e.legendLock = next === 3 ? 1.4 : 1.0;
+    if (e._legendDmg0 == null) e._legendDmg0 = e.dmg;
+    if (next === 2) {
+      e.legendDmgMul = 1.12;
+      e.dmg = e._legendDmg0 * e.legendDmgMul;
+      e.spd *= 1.08;
+      G.Camera.kick(1.0);
+      if (G.Game && G.Game.flash) G.Game.flash('#b48aff', 0.35);
+      G.FX.ring(e.x, e.y, e.r || 10, (e.r || 16) * 6, '#b48aff', 0.7, 6);
+      G.FX.burst(e.x, e.y - 16, '#b48aff', 28, 220);
+      // Español a propósito: el canvas traduce el patrón "{x} concentra su poder".
+      G.Spawner.say(e.name + ' concentra su poder', 2.6, true);
+    } else {
+      e.legendDmgMul = 1.2;
+      e.dmg = e._legendDmg0 * e.legendDmgMul;
+      if (e.ai && !e.ai.fury && e.enrage) e.enrage();
+      G.Camera.kick(1.0);
+      if (G.Game && G.Game.flash) G.Game.flash('#ff4a4a', 0.45);
+      G.Spawner.say(e.name + ' pierde el control', 2.8, true);
+    }
+  }
+
+  /**
+   * Tope del 1 % de la vida por golpe y portones de fase (70 % / 35 %).
+   * Devuelve el daño que sí se resta de la vida.
+   */
+  function clampHit(e, amount) {
+    if (!e || !e.legend || e.dead) return amount;
+    if (e.legendLock > 0) amount *= 0.2;
+    amount = Math.max(0, amount);
+    const cap = (e.maxHp || 1) * LEG_HIT_CAP;
+    amount = Math.min(amount, cap);
+    if (!e.legendPhase) return amount;
+    if (e.legendLock > 0) {
+      const hold = holdFloor(e);
+      if (e.hp - amount < hold) return Math.max(0, e.hp - hold);
+      return amount;
+    }
+    const g = gatesOf(e);
+    const gate = e.legendPhase <= g.length ? g[e.legendPhase - 1] : 0;
+    if (!gate) return amount;
+    const floor = Math.floor(e.maxHp * gate) + 1;
+    if (e.hp - amount < floor) {
+      enterLegendPhase(e, e.legendPhase + 1);
+      return Math.max(0, e.hp - floor);
+    }
+    return amount;
+  }
+
   function spawnLegend() {
     const mon = G.DEX_BY[arena.dex];
     const t = G.Game.st.time;
@@ -427,9 +507,24 @@ G.Rift = (() => {
     };
     const e = new G.Enemy(def, arena.x, arena.y - ts * 3.5, { hp: 1, spd: 1, dmg: 1 }, true);
     e.legend = true;
-    // Choca con las paredes y columnas como tú: si volara por encima de las
-    // rocas, tus disparos no podrían alcanzarle (bug de Celebi).
-    e.flying = false;
+    e.legendPhase = 1;
+    e.legendLock = 0;
+    e.gates = LEG_GATES.slice();
+    e.legendDmgMul = 1;
+    e._legendDmg0 = e.dmg;
+    const bossDef = G.RiftBosses && G.RiftBosses.byDex(arena.dex);
+    if (bossDef) {
+      e.riftBossDex = arena.dex;
+      e.flying = true;
+      if (G.RiftBoss && G.RiftBoss.introActive && G.RiftBoss.introActive()) {
+        e.y = arena.y - ts * 18;
+        e.riftCine = true;
+      }
+    } else {
+      // Choca con las paredes y columnas como tú: si volara por encima de las
+      // rocas, tus disparos no podrían alcanzarle (bug de Celebi).
+      e.flying = false;
+    }
     if (arena.shiny) e.makeShiny();
     G.EnemyMgr.add(e);
     arena.bossId = e.id;
@@ -442,6 +537,7 @@ G.Rift = (() => {
   function keepInside() {
     const ts = TS(), max = (arena.r - 1.4) * ts;
     const clamp = o => {
+      if (o.riftCine) return;
       const dx = o.x - arena.x, dy = o.y - arena.y, d = Math.hypot(dx, dy);
       if (d > max) { o.x = arena.x + dx / d * max; o.y = arena.y + dy / d * max; }
     };
@@ -458,6 +554,13 @@ G.Rift = (() => {
   }
 
   function arenaTick(dt, pl) {
+    // La cinemática de un jefe único congela arena.t (los 150 s empiezan al aterrizar).
+    if (G.RiftBoss && G.RiftBoss.tickAtmosphere) G.RiftBoss.tickAtmosphere(dt);
+    if (G.RiftBoss && G.RiftBoss.introActive()) {
+      G.RiftBoss.updateIntro(dt, arena);
+      keepInside();
+      return;
+    }
     arena.t += dt;
     if (arena.pvp) { keepInside(); return; }
     if (arena.phase === 'fight') {
@@ -576,6 +679,7 @@ G.Rift = (() => {
     const pl = G.Game.player;
     const a = arena;
     arena = null;
+    if (G.RiftBoss && G.RiftBoss.resetIntro) G.RiftBoss.resetIntro();
     legCine = null;
     if (a.exclusive) {
       G.World.setArena(null);
@@ -649,7 +753,7 @@ G.Rift = (() => {
   }
 
   return {
-    reset, update, drawable, onEvent, startPvpArena,
+    reset, update, drawable, onEvent, startPvpArena, clampHit,
     enterRequest(uid) {
       if (arena) return;
       if (G.Coop.pvp) startExclusive(uid || G.Game.player.uid);
@@ -664,6 +768,21 @@ G.Rift = (() => {
     debugOpen() { open(); },
     /** Para pruebas: arena de un tipo ya. */
     debugArena(type) { start(type); },
+    /** Pruebas: arena del lendario por dex (p. ej. 145 Zapdos). */
+    debugArenaDex(dex) {
+      if (arena) return;
+      const mon = G.DEX_BY[dex];
+      if (!mon || !mon.leg) return;
+      const bossDef = G.RiftBosses && G.RiftBosses.byDex(dex);
+      const typePick = (mon.types && mon.types[0]) || 'normal';
+      const cfg = {
+        tx: 5000 + Math.floor(Math.random() * 3000), ty: 5000 + Math.floor(Math.random() * 3000), r: ARENA_R,
+        dex: +dex, shiny: false, type: typePick, arenaKey: bossDef ? bossDef.arenaKey : typePick
+      };
+      if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['arena', cfg]);
+      begin(cfg);
+      if (authority()) spawnLegend();
+    },
     debugPvpArena() { startPvpArena(); },
     /** Para vídeos: la próxima grieta en la que entres será de este tipo. */
     debugNextType(type) { nextType = type; },

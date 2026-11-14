@@ -201,7 +201,7 @@ G.Game = (() => {
     G.Camera.x = pl.x; G.Camera.y = pl.y; G.Camera.shake = 0;
     // Hojas de sprites locales: el compañero (con su skin) y los primeros enemigos.
     for (const d of (G.Evo ? G.Evo.family(mon.dex) : [mon.dex])) {
-      G.Sprites.preload([d], 8000, pl.shiny, null, (G.Skins && G.Skins.selected(d)) || undefined);
+      G.Sprites.preload([d], 8000, pl.shiny, null, (G.Skins && G.Skins.forRun(d, pl.skin)) || undefined);
     }
     G.Audio.music(runBiomeMusic(0));
     // Para el ranking: el servidor apunta cuándo empieza la partida (anti-trampas).

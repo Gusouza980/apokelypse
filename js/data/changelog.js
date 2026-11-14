@@ -18,6 +18,10 @@ G.CHANGELOG = [
     ['En esa grieta los ataques cambian con la fase: Thundershock, Bico Broca, Thunderbolt, Canhão Zap y High-Voltage Siege. El asedio electrocuta el agua; las islas secas protegen.',
      'In that rift the attacks change with the phase: Thundershock, Drill Peck, Thunderbolt, Zap Cannon and High-Voltage Siege. The siege electrocutes the water; the dry islands protect you.']
   ]},
+  { d: '2026-11-14', title: ['Skins', 'Skins'], fix: [
+    ['Al evolucionar con una skin de Halloween (u otra) equipada, el compañero la mantiene en las siguientes formas de la misma línea si también la tienes en la colección.',
+     'When you evolve with a Halloween (or other) skin equipped, your partner keeps it on later forms in the same line if you also own it on that form.']
+  ]},
   { d: '2026-11-13', title: ['Grietas', 'Rifts'], chg: [
     ['Cada golpe contra un legendario de la grieta le quita como máximo un 1 % de su vida.',
      'Each hit against a rift legendary removes at most 1% of its health.'],

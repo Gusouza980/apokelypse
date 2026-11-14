@@ -72,6 +72,16 @@ G.Skins = (() => {
     return id && owns(dex, id) ? id : '';
   }
 
+  /**
+   * Skin en partida: si llevas una en la run y la siguiente forma también la
+   * tiene, se mantiene en toda la línea; si no, la equipada en ese dex.
+   */
+  function forRun(dex, carry) {
+    const d = +dex;
+    if (typeof carry === 'string' && carry && owns(d, carry) && of(d).some(sk => sk.id === carry)) return carry;
+    return selected(d);
+  }
+
   /** Hay alguna skin de este dex que todavía no tiene. */
   function locked(dex) {
     return of(dex).some(sk => !owns(dex, sk.id));
@@ -159,5 +169,5 @@ G.Skins = (() => {
     for (const d in older.skinPick || {}) if (!r.skinPick[d]) r.skinPick[d] = older.skinPick[d];
   }
 
-  return { of, owns, selected, locked, select, grant, attackTint, sanitize, mergeInto };
+  return { of, owns, selected, forRun, locked, select, grant, attackTint, sanitize, mergeInto };
 })();

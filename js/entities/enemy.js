@@ -268,6 +268,7 @@
      *  @param echo  copia de Infestación: misma vida, sin volver a repartir */
     hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null, echo = false) {
       if (this.dead || this.capturable) return 0;
+      if (this.riftBossDex && G.RiftBoss && G.RiftBoss.introActive && G.RiftBoss.introActive()) return 0;
       const d0 = Math.max(1, Math.round(amount));
       // Copia de un enemigo del anfitrión: el golpe se le manda a él, que es
       // quien decide si cae. Aquí sólo se ve (número, destello y animación).
@@ -294,7 +295,10 @@
         amount = d - a;
       }
       const before = this.hp;
-      if (this.finale && G.RegionBoss && G.RegionBoss.clampHit) {
+      if (this.legend && G.Rift && G.Rift.clampHit) {
+        amount = G.Rift.clampHit(this, amount);
+        this.hp -= Math.max(0, Math.round(amount));
+      } else if (this.finale && G.RegionBoss && G.RegionBoss.clampHit) {
         amount = G.RegionBoss.clampHit(this, amount);
         this.hp -= Math.max(0, Math.round(amount));
       } else {
@@ -309,8 +313,8 @@
           G.FX.spark(this.x, this.y - this.bodyH * 0.45, '#cbe86c', 0, 0, 2);
           this.flash = 0.06;
         }
-      } else {
-        this.showHurt(d, color, dirX, dirY, eff);
+      } else if (!this.legend || taken > 0) {
+        this.showHurt(this.legend ? taken : d, color, dirX, dirY, eff);
       }
       if (knock > 0 && !this.boss && !echo) {
         const [nx, ny] = G.U.norm(dirX, dirY);
@@ -318,7 +322,7 @@
         this.kx += nx * kk;
         this.ky += ny * kk;
       }
-      if (G.Coop.isHost && (!echo || taken > 0)) G.Coop.hurtShown(this, echo ? taken : d, echo ? '#c6e86a' : color);
+      if (G.Coop.isHost && (!echo || taken > 0)) G.Coop.hurtShown(this, echo || this.legend ? taken : d, echo ? '#c6e86a' : color);
       if (this.hp <= 0) this.die();
       if (!echo && !this._shatterBurst && G.TypeStatus) G.TypeStatus.noteDamage(this, taken);
       if (mates && taken > 0 && !this._sharing) {
@@ -343,6 +347,7 @@
     /** Aturdido: se queda quieto y no ataca `dur` s. */
     applyStun(dur) {
       if (this.finale) dur = Math.min(dur, 0.15);
+      if (this.legend && this.legendPhase >= 2) dur = Math.min(dur, 0.2);
       if (this.remote) { G.Coop.status(this, 't', dur); return; }
       this.stunT = Math.max(this.stunT || 0, dur);
     }
@@ -503,12 +508,14 @@
       const moving = Math.abs(vx) + Math.abs(vy) > 8;
       this.anim.dir = n.dir;
       // Animaciones de una vez (embestida, disparo...) que ha empezado el anfitrión.
+      const netName = G.Coop.ANIMS[n.anim];
       if (n.anim !== this.lastNetAnim) {
         this.lastNetAnim = n.anim;
-        const a = G.Coop.ANIMS[n.anim];
-        if (a && a !== 'Idle' && a !== 'Walk' && a !== 'Faint') this.anim.play(a, { speed: 1.4 });
+        if (netName && netName !== 'Idle' && netName !== 'Walk' && netName !== 'Faint') this.anim.play(netName, { speed: 1.4 });
       }
-      this.anim.loop(moving ? 'Walk' : 'Idle');
+      if (this.riftBossDex && netName && netName !== 'Idle' && netName !== 'Walk' && netName !== 'Hurt' && netName !== 'Faint') {
+        this.anim.loop(netName);
+      } else this.anim.loop(moving ? 'Walk' : 'Idle');
     }
 
     update(dt, pl) {
@@ -556,6 +563,7 @@
         this.infestT -= dt;
         if (this.infestT <= 0) infestLeave(this);
       }
+      if (this.legend && this.legendLock > 0) this.legendLock -= dt;
       if (this.stunT > 0) { this.stunT -= dt; this.anim.loop('Idle'); return; }
       if (this.freezeT > 0) { this.anim.loop('Idle'); return; }
 
@@ -660,6 +668,10 @@
           G.RegionBoss.drive(this, dt, pl);
           return;
         }
+        if (this.riftBossDex && G.RiftBoss && G.RiftBoss.drive) {
+          G.RiftBoss.drive(this, dt, pl);
+          return;
+        }
         [vx, vy, animBase] = this.bossMove(dt, pl, dist, dx, dy, spd);
       } else if (this.behavior === 'charger') {
         this.pt -= this.phase === 'dash' ? dt : this.atkDt(dt);
@@ -749,8 +761,9 @@
       }
       if (!this.ai) this.bossInit();
       const ai = this.ai;
-      if (!ai.fury && this.hp < this.maxHp * 0.5) this.enrage();
-      const k = ai.fury ? 1.25 : 1;
+      if (!ai.fury && this.hp < this.maxHp * 0.5 && !(this.legend && this.legendPhase)) this.enrage();
+      const phaseK = (this.legend && this.legendPhase) ? (1 + (this.legendPhase - 1) * 0.12) : 1;
+      const k = (ai.fury ? 1.25 : 1) * phaseK;
       if (ai.cast) return this.bossCast(dt, pl);
       ai.modeT -= dt; ai.cd -= this.atkDt(dt) * k;
       // Alterna siempre: en su distancia favorita está más rato (7-9 s) que en la otra (4-5 s).
@@ -1161,6 +1174,13 @@
       e.maxHp = o.hp; e.hp = o.hp;
       if (o.champ) e.makeChamp(o.champ, true);
       if (o.finale || (o.boss && (o.dex === 150 || o.dex === 249 || o.dex === 384) && G.RegionBoss && G.RegionBoss.active)) e.finale = true;
+      if (o.boss && !e.finale && G.Rift && G.Rift.localIn) {
+        e.legend = true;
+        if (G.RiftBosses && G.RiftBosses.byDex(o.dex)) {
+          e.riftBossDex = o.dex;
+          e.flying = true;
+        }
+      }
       if (o.summon) e.summon = true;
       if (e.finale && G.RegionBoss && G.RegionBoss.dressFinale) G.RegionBoss.dressFinale(e);
       e.net = { x: o.x, y: o.y, vx: 0, vy: 0, age: 0, dir: 0, anim: 0, st: 0, st2: 0 };

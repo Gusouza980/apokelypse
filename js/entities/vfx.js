@@ -1038,6 +1038,484 @@ G.VFX = (() => {
     paintCells(ctx, cells, alpha);
   }
 
+  /** Descarga de céu: canal branco-azul, galhos em ângulo agudo, clarão no chão.
+   *  A forma segura dois quadros e depois salta — raio de verdade, não um zigue-zague. */
+  const SKY_PAL = ['#06101c', '#1c3c78', '#7eb6ff', '#e4f2ff', '#ffffff'];
+
+  function skyDisplace(x0, y0, x1, y1, seed, amp, depth, out) {
+    if (depth <= 0 || Math.hypot(x1 - x0, y1 - y0) < PX * 4) {
+      out.push([x1, y1]);
+      return;
+    }
+    const mx = (x0 + x1) * 0.5, my = (y0 + y1) * 0.5;
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const h = (G.U.hash(seed, depth, out.length + 3) - 0.5) * 2 * amp;
+    const qx = mx + nx * h, qy = my + ny * h;
+    skyDisplace(x0, y0, qx, qy, seed + 101, amp * 0.55, depth - 1, out);
+    skyDisplace(qx, qy, x1, y1, seed + 307, amp * 0.55, depth - 1, out);
+  }
+
+  function skyJag(x0, y0, x1, y1, seed, amp) {
+    const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const depth = Math.max(4, Math.min(7, Math.round(Math.log2(len / 11))));
+    const out = [[x0, y0]];
+    skyDisplace(x0, y0, x1, y1, seed | 0, amp, depth, out);
+    return out;
+  }
+
+  function strokeSky(cells, pts, thick) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const A = pts[i], B = pts[i + 1];
+      const dx = B[0] - A[0], dy = B[1] - A[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const steps = Math.max(1, Math.round(len / PX));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const x = A[0] + dx * t, y = A[1] + dy * t;
+        const hot = ((s + i * 3) % 4) !== 0;
+        if (thick) {
+          cellPut(cells, x + nx * PX * 3, y + ny * PX * 3, 2);
+          cellPut(cells, x - nx * PX * 3, y - ny * PX * 3, 2);
+          cellPut(cells, x + nx * PX * 2, y + ny * PX * 2, 2);
+          cellPut(cells, x - nx * PX * 2, y - ny * PX * 2, 2);
+          cellPut(cells, x + nx * PX, y + ny * PX, 3);
+          cellPut(cells, x - nx * PX, y - ny * PX, 3);
+        } else {
+          cellPut(cells, x + nx * PX, y + ny * PX, 2);
+          cellPut(cells, x - nx * PX, y - ny * PX, 2);
+        }
+        cellPut(cells, x, y, hot ? 5 : 4);
+      }
+    }
+  }
+
+  function skyFork(from, ang, len, seed, amp) {
+    const bend = (G.U.hash(seed, 1, 3) - 0.5) * 0.35;
+    return skyJag(
+      from[0], from[1],
+      from[0] + Math.cos(ang + bend) * len,
+      from[1] + Math.sin(ang + bend) * len,
+      seed, amp
+    );
+  }
+
+  /** Polilinha de poucas quinas: o raio dobra em ângulos, não vira um tubo. */
+  function yellowPath(x0, y0, x1, y1, seed, amp) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const ang = Math.atan2(dy, dx);
+    const px = -Math.sin(ang), py = Math.cos(ang);
+    const n = len < 48 ? 3 : Math.max(5, Math.min(14, Math.round(len / 40)));
+    const pts = [[x0, y0]];
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      const env = Math.sin(Math.PI * t);
+      const kick = (G.U.hash(i, seed, 2) - 0.5) * 2 * amp * (0.65 + G.U.hash(i, seed, 4));
+      pts.push([x0 + dx * t + px * kick * env, y0 + dy * t + py * kick * env]);
+    }
+    pts.push([x1, y1]);
+    return pts;
+  }
+
+  /** Núcleo branco fino e borda amarela quebrada. */
+  function strokeBolt(cells, pts) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const A = pts[i], B = pts[i + 1];
+      const dx = B[0] - A[0], dy = B[1] - A[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const steps = Math.max(1, Math.round(len / PX));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const x = A[0] + dx * t, y = A[1] + dy * t;
+        const side = (i + (s >> 1)) % 2 ? 1 : -1;
+        if (s % 2 === 0) cellPut(cells, x + nx * PX * side, y + ny * PX * side, 3);
+        cellPut(cells, x, y, s % 3 === 0 ? 4 : 5);
+      }
+    }
+  }
+
+  /** Raio amarelo do Thundershock: quinas, galhos curtos, sem corpo de laser. */
+  function drawYellowBolt(ctx, x0, y0, x1, y1, shape, len, ang, alpha, ampOverride) {
+    const amp = ampOverride != null ? ampOverride : Math.min(64, Math.max(16, len * 0.1));
+    const cells = new Map();
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.7;
+    const tip = amp < 10 ? 8 : (len > 280 ? 42 : 18);
+    const glow = ctx.createRadialGradient(x1, y1, 1, x1, y1, tip);
+    glow.addColorStop(0, 'rgba(255,255,210,0.9)');
+    glow.addColorStop(0.5, 'rgba(255,200,30,0.35)');
+    glow.addColorStop(1, 'rgba(255,160,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x1, y1, tip, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    const main = yellowPath(x0, y0, x1, y1, shape, amp);
+    strokeBolt(cells, main);
+    if (len >= 48) [0.28, 0.55, 0.78].forEach((t, n) => {
+      const idx = Math.min(main.length - 2, Math.max(1, Math.round(t * (main.length - 1))));
+      const from = main[idx];
+      const side = G.U.hash(n, shape, 5) < 0.5 ? 1 : -1;
+      const spread = 0.7 + G.U.hash(n, shape, 6) * 0.45;
+      const fl = Math.min(36, 14 + len * 0.06);
+      const tipA = ang + side * spread;
+      strokeBolt(cells, yellowPath(
+        from[0], from[1],
+        from[0] + Math.cos(tipA) * fl, from[1] + Math.sin(tipA) * fl,
+        shape + 40 + n * 11, amp * 0.45
+      ));
+    });
+    paintCells(ctx, cells, alpha, PAL.electric);
+  }
+
+  function drawSkyBolt(ctx, x0, y0, x1, y1, seed, frame, alpha, opts) {
+    opts = opts || {};
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    if (len < PX * 4) return;
+    const shape = (seed | 0) + (((frame >> 1) * 97) | 0);
+    if (opts.yellow) {
+      drawYellowBolt(ctx, x0, y0, x1, y1, shape, len, Math.atan2(dy, dx), alpha == null ? 1 : alpha, opts.amp);
+      return;
+    }
+    const amp = opts.amp != null ? opts.amp : Math.min(64, Math.max(14, len * 0.085));
+    const ang = Math.atan2(dy, dx);
+    const a = alpha == null ? 1 : alpha;
+    const cells = new Map();
+    const tipR = opts.straight ? 34 : 72;
+    ctx.save();
+    ctx.globalAlpha = a * 0.9;
+    const glow = ctx.createRadialGradient(x1, y1, 2, x1, y1, tipR);
+    glow.addColorStop(0, 'rgba(255,255,255,0.95)');
+    glow.addColorStop(0.22, 'rgba(190,225,255,0.55)');
+    glow.addColorStop(0.55, 'rgba(80,150,255,0.18)');
+    glow.addColorStop(1, 'rgba(40,90,180,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(x1, y1 + (opts.straight ? 2 : 6), opts.straight ? 36 : 78, opts.straight ? 16 : 28, 0, 0, 6.2832);
+    ctx.fill();
+    if (!opts.straight) {
+      const head = ctx.createRadialGradient(x0, y0, 2, x0, y0, 36);
+      head.addColorStop(0, 'rgba(255,255,255,0.5)');
+      head.addColorStop(1, 'rgba(140,190,255,0)');
+      ctx.fillStyle = head;
+      ctx.beginPath();
+      ctx.arc(x0, y0, 36, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.restore();
+    const main = skyJag(x0, y0, x1, y1, shape, amp);
+    strokeSky(cells, main, true);
+    strokeSky(cells, skyJag(x0, y0, x1, y1, shape + 19, amp * 0.28), false);
+    if (!opts.straight) [0.18, 0.34, 0.52, 0.7, 0.84].forEach((t, n) => {
+      const idx = Math.min(main.length - 2, Math.max(1, Math.floor(t * (main.length - 1))));
+      const from = main[idx];
+      const side = G.U.hash(n, shape, 4) < 0.5 ? 1 : -1;
+      const spread = 0.28 + G.U.hash(n, shape, 6) * 0.42;
+      const fl = len * (0.08 + G.U.hash(n, shape, 8) * 0.16);
+      const branch = skyFork(from, ang + side * spread, fl, shape + 40 + n * 17, amp * 0.34);
+      strokeSky(cells, branch, fl > len * 0.16);
+      if (n % 2 === 0 && branch.length > 5) {
+        const bi = Math.max(1, Math.floor(branch.length * 0.42));
+        const tw = skyFork(branch[bi], ang + side * (spread + 0.55), fl * 0.42, shape + 120 + n, amp * 0.18);
+        strokeSky(cells, tw, false);
+      }
+    });
+    if (opts.straight) {
+      for (let n = 0; n < 4; n++) {
+        const t = 0.22 + n * 0.18;
+        const idx = Math.min(main.length - 2, Math.max(1, Math.floor(t * (main.length - 1))));
+        const side = n % 2 ? 1 : -1;
+        strokeSky(cells, skyFork(main[idx], ang + side * 1.2, 14 + (n % 2) * 10, shape + 40 + n * 9, 3), false);
+      }
+    } else for (let i = 0; i < 7; i++) {
+      const sa = G.U.hash(i, shape, 11) * 6.2832;
+      const sp = 8 + G.U.hash(i, shape, 12) * 26;
+      strokeSky(cells, skyJag(
+        x1, y1,
+        x1 + Math.cos(sa) * sp, y1 + Math.sin(sa) * sp * 0.62,
+        shape + 200 + i * 9, 3.5
+      ), false);
+    }
+    paintCells(ctx, cells, a, SKY_PAL);
+  }
+
+  /** Esfera elétrica grande (Canhão Zap): núcleo branco, corona e chicotes. */
+  function drawZapOrb(ctx, x, y, time, alpha) {
+    const frame = Math.floor(time * 14);
+    const RC = 15;
+    const cells = new Map();
+    const a = alpha == null ? 1 : alpha;
+    ctx.save();
+    ctx.globalAlpha = a * 0.55;
+    const halo = ctx.createRadialGradient(x, y, RC, x, y, RC * PX * 2.4);
+    halo.addColorStop(0, 'rgba(255,244,180,0.85)');
+    halo.addColorStop(0.45, 'rgba(255,210,60,0.28)');
+    halo.addColorStop(1, 'rgba(255,180,40,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, RC * PX * 2.4, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    for (let dy = -RC - 5; dy <= RC + 5; dy++) {
+      for (let dx = -RC - 5; dx <= RC + 5; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d > RC + 0.6) continue;
+        const lit = Math.hypot(dx + 3.2, dy + 2.2);
+        let rank = 2;
+        if (d > RC - 0.2) rank = 1;
+        else if (d > RC - 2.4) rank = 3;
+        else if (lit < 2.6) rank = 5;
+        else if (lit < RC * 0.42) rank = 4;
+        if (rank >= 3 && G.U.hash(dx + 8, dy + 8, frame) < 0.16) rank = 5;
+        cellPut(cells, x + dx * PX, y + dy * PX, rank);
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const seed = (frame >> 1) + i * 19;
+      const a0 = G.U.hash(i, seed, 4) * 6.2832;
+      const reach = (RC + 4 + (i % 3) * 3) * PX;
+      strokeSky(cells, skyJag(
+        x + Math.cos(a0) * (RC - 4) * PX, y + Math.sin(a0) * (RC - 4) * PX,
+        x + Math.cos(a0) * reach, y + Math.sin(a0) * reach,
+        seed, 6 + (i % 2) * 4
+      ), i % 3 === 0);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, a);
+  }
+
+  /** Língua de fogo: blocos curtos da paleta, miolo claro na boca, brasas subindo. */
+  function drawFireTongue(ctx, x0, y0, x1, y1, seed, frame, alpha) {
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    if (len < PX * 4) return;
+    const ang = Math.atan2(dy, dx);
+    const nx = -Math.sin(ang), ny = Math.cos(ang);
+    const a = alpha == null ? 1 : alpha;
+    const shape = (seed | 0) + (((frame >> 1) * 53) | 0);
+    const cells = new Map();
+    const steps = Math.max(4, Math.round(len / 10));
+    ctx.save();
+    ctx.globalAlpha = a * 0.32;
+    const glow = ctx.createRadialGradient(x1, y1, 2, x1, y1, 26);
+    glow.addColorStop(0, 'rgba(255,210,120,0.85)');
+    glow.addColorStop(1, 'rgba(140,30,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x1, y1, 26, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = x0 + dx * t, y = y0 + dy * t;
+      const nBlob = 3 + ((G.U.hash(i, shape, 1) * 3) | 0);
+      for (let b = 0; b < nBlob; b++) {
+        const off = (G.U.hash(i, shape, 2 + b) - 0.5) * 18;
+        const s = 3 + ((G.U.hash(i, shape, 8 + b) * 4) | 0);
+        const rank = t < 0.33 ? (b === 0 ? 5 : 4) : (t < 0.7 ? 3 : 2);
+        const bx = x + nx * off, by = y + ny * off;
+        for (let yy = 0; yy < s; yy += PX) for (let xx = 0; xx < s; xx += PX) {
+          cellPut(cells, bx + xx, by + yy, rank);
+        }
+      }
+      if (t < 0.33) {
+        cellPut(cells, x, y, 5);
+        cellPut(cells, x + PX, y, 5);
+      }
+      const edge = (G.U.hash(i, shape, 9) - 0.5) * 14;
+      cellPut(cells, x + nx * (edge + 8), y + ny * (edge + 8), 1);
+      for (let e = 0; e < 4; e++) {
+        const drift = ((frame + e * 3) % 12) * PX;
+        const ex = x + nx * ((G.U.hash(i, e, shape) - 0.5) * 16);
+        const ey = y - drift - e * 2;
+        cellPut(cells, ex, ey, e % 2 ? 4 : 3);
+      }
+    }
+    paintCells(ctx, cells, a, PAL.fire);
+  }
+
+  /** Meteoro: corpo caindo com cauda e explosão de brasas no chão. */
+  function drawMeteor(ctx, x, y, sky, t, life, seed, alpha) {
+    const a = alpha == null ? 1 : alpha;
+    const u = G.U.clamp(t / Math.max(0.05, life), 0, 1);
+    const cells = new Map();
+    const frame = (seed + ((t * 16) | 0)) | 0;
+    if (u < 0.72) {
+      const cy = (y - sky) + (sky * (u / 0.72));
+      const tail = Math.min(sky * 0.42, 240);
+      ctx.save();
+      ctx.globalAlpha = a * 0.35;
+      const glow = ctx.createRadialGradient(x, cy, 4, x, cy, 36);
+      glow.addColorStop(0, 'rgba(255,220,140,0.9)');
+      glow.addColorStop(1, 'rgba(180,40,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, cy, 36, 0, 6.2832);
+      ctx.fill();
+      ctx.restore();
+      for (let i = 0; i < 18; i++) {
+        const ty = cy - (i / 17) * tail;
+        const wob = (G.U.hash(i, seed, frame) - 0.5) * (8 + i * 1.4);
+        const rank = i < 2 ? 5 : i < 6 ? 4 : i < 12 ? 3 : 2;
+        const wide = i < 5 ? 5 : 3;
+        for (let k = 0; k < wide; k++) {
+          cellPut(cells, x + wob + (k - 1) * PX, ty, rank);
+          cellPut(cells, x + wob + (k - 1) * PX, ty + PX, Math.max(1, rank - 1));
+        }
+      }
+      const R = 8;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        if (dx * dx + dy * dy > R * R) continue;
+        const hot = dx * dx + dy * dy;
+        cellPut(cells, x + dx * PX, cy + dy * PX, hot < 8 ? 5 : hot < 28 ? 4 : 3);
+      }
+      paintCells(ctx, cells, a, PAL.fire);
+      return;
+    }
+    const burst = (u - 0.72) / 0.28;
+    ctx.save();
+    ctx.globalAlpha = a * (1 - burst) * 0.45;
+    ctx.fillStyle = '#ffb22e';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4, 18 + burst * 28, 8 + burst * 10, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    for (let i = 0; i < 22; i++) {
+      const ang = G.U.hash(i, seed, 1) * 6.2832;
+      const d = (10 + G.U.hash(i, seed, 2) * 52) * (0.35 + burst);
+      const rank = i % 3 === 0 ? 5 : i % 3 === 1 ? 4 : 2;
+      const px = x + Math.cos(ang) * d;
+      const py = y + Math.sin(ang) * d * 0.55;
+      cellPut(cells, px, py, rank);
+      cellPut(cells, px + PX, py, rank);
+      cellPut(cells, px, py - PX * 2, Math.max(2, rank - 1));
+    }
+    paintCells(ctx, cells, a * (1 - burst * 0.65), PAL.fire);
+  }
+
+  /** Bola de fogo grande: borda irregular, miolo claro e brasas atrás do movimento. */
+  function drawFireball(ctx, x, y, time, alpha, vx, vy) {
+    const frame = Math.floor((time || 0) * 12);
+    const a = alpha == null ? 1 : alpha;
+    const R = 11;
+    const cells = new Map();
+    ctx.save();
+    ctx.globalAlpha = a * 0.4;
+    const halo = ctx.createRadialGradient(x, y, 4, x, y, R * PX * 2.2);
+    halo.addColorStop(0, 'rgba(255,220,140,0.9)');
+    halo.addColorStop(0.5, 'rgba(255,90,20,0.35)');
+    halo.addColorStop(1, 'rgba(120,20,0,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, R * PX * 2.2, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    for (let dy = -R - 3; dy <= R + 3; dy++) {
+      for (let dx = -R - 3; dx <= R + 3; dx++) {
+        const wob = (G.U.hash(dx + 20, dy + 20, frame) - 0.5) * 1.4;
+        const d = Math.hypot(dx, dy) + wob;
+        if (d > R + 0.4) continue;
+        const lit = Math.hypot(dx + 2.4, dy + 1.6);
+        let rank = 3;
+        if (d > R - 0.6) rank = 1;
+        else if (d > R - 2.2) rank = 2;
+        else if (lit < 2.2) rank = 5;
+        else if (lit < R * 0.45) rank = 4;
+        cellPut(cells, x + dx * PX, y + dy * PX, rank);
+      }
+    }
+    const sp = Math.hypot(vx || 0, vy || 0) || 1;
+    const bx = -(vx || 0) / sp, by = -(vy || 1) / sp;
+    for (let i = 0; i < 6; i++) {
+      const back = (6 + i * 4) * PX;
+      const side = (G.U.hash(i, frame, 3) - 0.5) * 10;
+      const px = -by, py = bx;
+      cellPut(cells, x + bx * back + px * side, y + by * back + py * side, i < 2 ? 4 : 2);
+    }
+    paintCells(ctx, cells, a, PAL.fire);
+  }
+
+  /** Coluna de fogo: corpo denso que afunila para cima, brasas subindo. O círculo de puxão fica no chão. */
+  function drawFireTornado(ctx, x, y, time, alpha) {
+    const a = alpha == null ? 1 : alpha;
+    const t = time || 0;
+    const cells = new Map();
+    const H = 128;
+    ctx.save();
+    ctx.globalAlpha = a * 0.45;
+    const halo = ctx.createRadialGradient(x, y - 36, 4, x, y - 28, 54);
+    halo.addColorStop(0, 'rgba(255,220,140,0.95)');
+    halo.addColorStop(0.55, 'rgba(255,90,20,0.35)');
+    halo.addColorStop(1, 'rgba(120,20,0,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.ellipse(x, y - 40, 34, 70, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    const bands = 16;
+    for (let i = 0; i < bands; i++) {
+      const k = i / (bands - 1);
+      const ang = t * 9 + k * 9.5;
+      const rad = (20 - k * 14) * PX;
+      const py = y - k * H;
+      const rank = k < 0.15 ? 5 : k < 0.45 ? 4 : k < 0.75 ? 3 : 2;
+      const n = k < 0.4 ? 7 : 4;
+      for (let b = 0; b < n; b++) {
+        const a2 = ang + b * (6.2832 / n);
+        const px = x + Math.cos(a2) * rad * (0.35 + 0.65 * (b / n));
+        const yy = py + Math.sin(a2) * rad * 0.22;
+        const s = k < 0.25 ? 4 : 3;
+        for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) {
+          cellPut(cells, px + dx * PX, yy + dy * PX, rank);
+        }
+      }
+      cellPut(cells, x, py, k < 0.3 ? 5 : 4);
+      cellPut(cells, x + PX, py, 5);
+    }
+    for (let i = 0; i < 14; i++) {
+      const k = (t * 0.62 + i * 0.07) % 1;
+      const ang = t * 5 + i * 1.1;
+      const rad = (26 * (1 - k) + 4) * PX;
+      const s = 2 + (i % 2);
+      const ex = x + Math.cos(ang) * rad;
+      const ey = y - 8 - k * (H + 28);
+      for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) {
+        cellPut(cells, ex + dx * PX, ey + dy * PX, k < 0.3 ? 5 : 3);
+      }
+    }
+    paintCells(ctx, cells, a, PAL.fire);
+  }
+
+  /** Pluma de fogo: corpo alongado na direção do voo, não uma bola. */
+  function drawFireFeather(ctx, x, y, ang, time, alpha) {
+    const a = alpha == null ? 1 : alpha;
+    const frame = Math.floor((time || 0) * 12);
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    const px = -uy, py = ux;
+    const cells = new Map();
+    for (let i = 0; i < 18; i++) {
+      const back = i * PX * 3;
+      const half = Math.max(PX, (12 - i * 0.55) * PX);
+      const rank = i < 3 ? 5 : i < 9 ? 4 : 2;
+      const flutter = (G.U.hash(i, frame, 2) - 0.5) * PX * 3;
+      for (let s = 0; s < 2; s++) {
+        cellPut(cells, x - ux * (back + s * PX) + px * flutter, y - uy * (back + s * PX) + py * flutter, rank);
+      }
+      if (i > 1 && i < 15) {
+        cellPut(cells, x - ux * back + px * half, y - uy * back + py * half, i < 7 ? 4 : 2);
+        cellPut(cells, x - ux * back - px * half, y - uy * back - py * half, i < 7 ? 4 : 2);
+        cellPut(cells, x - ux * back + px * half * 0.5, y - uy * back + py * half * 0.5, i < 5 ? 5 : 3);
+        cellPut(cells, x - ux * back - px * half * 0.5, y - uy * back - py * half * 0.5, i < 5 ? 5 : 3);
+      }
+    }
+    paintCells(ctx, cells, a, PAL.fire);
+  }
+
   /** Impactrueno: cabeça elétrica e cauda de raio para trás. */
   function drawThunderShock(ctx, x, y, ang, time, alpha) {
     const frame = Math.floor(time * 18);
@@ -1654,7 +2132,7 @@ G.VFX = (() => {
     paintCells(ctx, cells, 0.72, PAL.fairy);
   }
 
-  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust,
+  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust,
            drawStatusSoak, drawStatusPara, drawStatusLeech, drawStatusCold, drawStatusVuln, drawStatusRoot, drawStatusBlind, drawStatusConf, drawStatusShatter, drawStatusHealCut, drawStatusBreak, drawStatusWeak,
            forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };
 })();

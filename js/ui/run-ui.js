@@ -515,7 +515,7 @@ G.RunUI = (() => {
          <div class="txt"><div class="nm">${c.title}</div><div class="ds">${c.desc}</div></div>
          <div class="key">${i + 1}</div>`;
       el.querySelector('.ico').appendChild(G.UI.spriteCanvas(c.dex, 46, 40, {
-        scale: 1, lively: true, skin: (G.Skins && G.Skins.selected(c.dex)) || ''
+        scale: 1, lively: true, skin: (G.Skins && G.Skins.forRun(c.dex, G.Game.player && G.Game.player.skin)) || ''
       }));
       el.onclick = () => pick(i);
       box.appendChild(el);

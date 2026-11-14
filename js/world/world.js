@@ -100,9 +100,29 @@ G.World = (() => {
     if (ad < arena_outer()) {
       if (ad >= arena.r) return WALL;
       const th = arena.th;
+      const lx = tx - arena.tx, ly = ty - arena.ty;
       // `lake` no tema: água no centro; ganha do corredor seguro (arenaSafe).
       if (th.lake && ad < th.lake) return LIQUID;
       if (th.split && inSkyPool(tx - arena.tx, ty - arena.ty)) return LIQUID;
+      // Zapdos: a água cobre a arena. O corredor seguro dos outros chefes não abre chão aqui.
+      if (th.layout === 'zapdos' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.pillarTiles) ? G.RiftBoss.pillarTiles() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        const dry = (G.RiftBoss && G.RiftBoss.dryPatches) ? G.RiftBoss.dryPatches() : [];
+        for (const [ix, iy, rad] of dry) {
+          if (Math.hypot(lx - ix, ly - iy) <= rad) return FLOOR;
+        }
+        return LIQUID;
+      }
+      // Moltres: basalto, fosso de lava, raios diagonais e pontes. Antes do corredor seguro.
+      if (th.layout === 'moltres' && ad < arena.r - 0.5) {
+        const cell = (G.RiftBoss && G.RiftBoss.moltresCell) ? G.RiftBoss.moltresCell(lx, ly) : 'floor';
+        if (cell === 'wall') return WALL;
+        if (cell === 'liquid') return LIQUID;
+        return FLOOR;
+      }
       if (arenaSafe(tx, ty)) return FLOOR;
       // Columnas de 2×2 (cobertura) y charcos según el tipo de la arena.
       if (th.pillars && ad < arena.r - 2 && H(tx >> 1, ty >> 1, seed + 31 + arena.tx) < th.pillars) return WALL;

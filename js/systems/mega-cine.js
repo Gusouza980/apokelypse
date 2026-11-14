@@ -78,7 +78,8 @@ G.MegaCine = (() => {
     burstDone = true;
     pl.form = 'mega';
     const dir = pl.anim ? pl.anim.dir : 0;
-    pl.anim = new G.Sprites.Animator(pl.dex, 1, pl.shiny, 'mega');
+    const md = pl.megaStone ? pl.megaStone.dex : pl.dex;
+    pl.anim = new G.Sprites.Animator(md, 1, pl.shiny, 'mega');
     pl.anim.dir = dir;
     pl.anim.play('Attack', { speed: 0.9 });
     if (pl.refreshMega) pl.refreshMega();
@@ -91,13 +92,14 @@ G.MegaCine = (() => {
     if (busy || !player) return;
     pl = player;
     fromName = player.mon.name;
-    toName = G.Mega.formName(player.dex);
+    toName = G.Mega.formName(player.megaStone ? player.megaStone.dex : player.dex);
     busy = true;
     ct = 0;
     burstDone = false;
     resetFx();
     applyZoom();
-    G.Sprites.preload([player.dex], 5000, player.shiny, G.Sprites.ANIMS, 'mega');
+    const md = player.megaStone ? player.megaStone.dex : player.dex;
+    G.Sprites.preload([md], 5000, player.shiny, G.Sprites.ANIMS, 'mega');
     G.Audio.sfx('evolve');
   }
 

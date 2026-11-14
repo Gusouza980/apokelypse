@@ -430,8 +430,9 @@ G.Player = class Player {
     }
     this._megaMul = mul;
     if (this.form === 'mega') {
-      this.r = G.Sprites.bodyRadius(this.dex, 1, 'mega');
-      this.bodyH = G.Sprites.bodyHeight(this.dex, 1, 'mega');
+      const md = this.megaStone ? this.megaStone.dex : this.dex;
+      this.r = G.Sprites.bodyRadius(md, 1, 'mega');
+      this.bodyH = G.Sprites.bodyHeight(md, 1, 'mega');
     }
   }
 
@@ -464,7 +465,7 @@ G.Player = class Player {
     this.r = G.Sprites.bodyRadius(next.dex);
     this.bodyH = G.Sprites.bodyHeight(next.dex);
     const dir = this.anim ? this.anim.dir : 0;
-    this.skin = this.remote ? '' : ((G.Skins && G.Skins.selected(next.dex)) || '');
+    this.skin = this.remote ? '' : ((G.Skins && G.Skins.forRun(next.dex, this.skin)) || '');
     this.anim = new G.Sprites.Animator(next.dex, 1, this.shiny, this.skin);
     this.anim.dir = dir;
     if (G.Vitamins) G.Vitamins.reapplyFlats(this);
@@ -551,13 +552,16 @@ G.Player = class Player {
 
     // --- movimiento con colisiones ---
     // (En cooperativo la pausa no para el juego: sólo te quedas quieto.)
-    const [ax, ay] = this.frozen ? [0, 0] : G.Input.axis();
+    // Tornado de Moltres: andar no saca. La embestida corre después de este update y sí puede salir.
+    const caught = this._riftPull > 0;
+    if (this._riftPull > 0) this._riftPull -= dt;
+    const [ax, ay] = (this.frozen || caught) ? [0, 0] : G.Input.axis();
     this.walking = ax !== 0 || ay !== 0;
     const s = this.spd;
     // Hielo: resbalas (la velocidad cambia despacio).
     const slide = this.inLiquid && G.World.liquidEffect(this.mon.types, this.x, this.y).slide;
-    this.svx = slide ? G.U.damp(this.svx || 0, ax * s * 1.15, 1.6, dt) : ax * s;
-    this.svy = slide ? G.U.damp(this.svy || 0, ay * s * 1.15, 1.6, dt) : ay * s;
+    this.svx = caught ? 0 : (slide ? G.U.damp(this.svx || 0, ax * s * 1.15, 1.6, dt) : ax * s);
+    this.svy = caught ? 0 : (slide ? G.U.damp(this.svy || 0, ay * s * 1.15, 1.6, dt) : ay * s);
     this.x += this.svx * dt;
     this.y += this.svy * dt;
     G.World.collide(this);

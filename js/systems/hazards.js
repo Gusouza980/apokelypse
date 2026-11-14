@@ -27,7 +27,7 @@ G.Hazards = (() => {
     list.push(o);
     if (!fromNet && (G.Coop.isHost || (G.Watch && G.Watch.hosting))) {
       G.Coop.broadcast(['hz', { kind: o.kind, x: Math.round(o.x), y: Math.round(o.y), r: o.r, angle: o.angle, len: o.len, w: o.w,
-                                delay: o.delay, dmg: Math.round(o.dmg), type: o.type, color: o.color, pct: o.pct, pure: o.pure, vis: o.vis }]);
+                                delay: o.delay, end: o.end, dmg: Math.round(o.dmg), type: o.type, color: o.color, pct: o.pct, pure: o.pure, vis: o.vis }]);
     }
     return o;
   }
@@ -48,6 +48,10 @@ G.Hazards = (() => {
     for (let i = list.length - 1; i >= 0; i--) {
       const h = list[i];
       h.t += dt;
+      if (G.RiftBoss && G.RiftBoss.tickVis && G.RiftBoss.tickVis(h, dt, pl)) {
+        if (h.t >= h.delay + h.end) list.splice(i, 1);
+        continue;
+      }
       if (!h.hit && h.t >= h.delay) {
         h.hit = true;
         detonate(h);
@@ -82,6 +86,7 @@ G.Hazards = (() => {
   function draw(ctx) {
     const blink = Math.sin(performance.now() / 60) > 0;
     for (const h of list) {
+      if (G.RiftBoss && G.RiftBoss.drawGround && G.RiftBoss.drawGround(ctx, h)) continue;
       if (h.hit) continue;
       const k = Math.min(1, h.t / h.delay);
       ctx.save();

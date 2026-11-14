@@ -51,7 +51,7 @@ G.RunChrome = (() => {
     if (G.Mega && !coop && !(G.Coop && G.Coop.pvp) && G.Mega.speciesForRoot(G.Evo ? G.Evo.rootOf(pl.dex) : pl.dex).length) {
       const root = G.Evo ? G.Evo.rootOf(pl.dex) : pl.dex;
       line += '  ·  ' + G.T('Vínculo') + ' ' + Math.floor(G.Mega.bond01(root) * 100) + '%';
-      if (pl.megaStone && pl.dex === pl.megaStone.dex && pl.form !== 'mega') {
+      if (G.Mega.stoneFitsPlayer(pl) && pl.form !== 'mega') {
         line += '  ·  ' + G.I18n.f('Mega {x}/100', Math.min(100, pl.megaKills || 0));
       }
     }
@@ -85,7 +85,10 @@ G.RunChrome = (() => {
     const xpF = G.U.clamp(pl.xp / pl.xpNext, 0, 1);
     if (xpFill) xpFill.style.width = (xpF * 100).toFixed(1) + '%';
 
-    if (nameEl) nameEl.textContent = (pl.form === 'mega' && G.Mega) ? G.Mega.formName(pl.dex) : pl.mon.name;
+    if (nameEl) {
+      nameEl.textContent = (pl.form === 'mega' && G.Mega)
+        ? G.Mega.formName(pl.megaStone ? pl.megaStone.dex : pl.dex) : pl.mon.name;
+    }
     if (lvlEl) lvlEl.textContent = 'Nv. ' + pl.level;
     const hpR = G.U.clamp(pl.hp / pl.maxHp, 0, 1);
     if (hpFill) hpFill.style.width = (hpR * 100).toFixed(1) + '%';

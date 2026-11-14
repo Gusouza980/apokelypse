@@ -623,7 +623,10 @@ G.HUD = (() => {
         const col = ent.tao === 'reshiram' ? '#ffb199' : ent.tao === 'zekrom' ? '#9ec4ff'
           : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : C('boss', '#ffcb3d');
         bar(ctx, bx0, y, bw, 12, ent.hp / ent.maxHp, col);
-        const marks = !ent.finale ? [] : (ent.gates && ent.gates.length === 1) ? ent.gates : [0.70, 0.35];
+        const riftBoss = !!(ent.legend || (ent.boss && G.Rift && G.Rift.localIn && !ent.finale));
+        const marks = ent.finale
+          ? ((ent.gates && ent.gates.length === 1) ? ent.gates : [0.70, 0.35])
+          : (riftBoss ? [0.70, 0.35] : []);
         ctx.fillStyle = '#f2e6ff';
         for (const m of marks) ctx.fillRect(bx0 + bw * m - 1, y, 2, 12);
         ctx.font = F(800, 10);
