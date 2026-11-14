@@ -13,7 +13,7 @@ META = ROOT / "tools/out/custom-sprite-preview/meta.json"
 OUT = ROOT / "js/data/dev-sprite-lab.js"
 ASSETS = ROOT / "assets/pokemon/9999"
 SRC_DIR = ROOT / "tools/out/custom-sprite-preview"
-SHINY_SRC = ROOT / "assets/pokemon/160/mega/s"
+SHINY_SRC = ROOT / "assets/pokemon/389/mega/s"
 
 
 def main() -> None:

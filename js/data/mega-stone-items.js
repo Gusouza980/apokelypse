@@ -23,6 +23,7 @@ G.MEGA_STONE_ITEM = {
   "380": "latiasite",
   "381": "latiosite",
   "384": "meteorite",
+  "389": "torterrite",
   "428": "lopunnite",
   "448": "lucarionite",
   "475": "galladite",

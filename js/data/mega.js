@@ -1,5 +1,5 @@
 /* ============ mega.js — megaevolución (catálogo, pedras, vínculo) ============
- * Formas mega com sprite jogável: SpriteCollab + Mega Feraligatr (fan, dex 160).
+ * Formas mega com sprite jogável: SpriteCollab + fan (160 Feraligatr, 389 Torterra).
  * Inventário em save.mstones (não em bag: o sanitize apaga ids desconhecidos).
  */
 G.Mega = (() => {
@@ -29,6 +29,7 @@ G.Mega = (() => {
     { dex: 380, suf: '' },
     { dex: 381, suf: '' },
     { dex: 384, suf: '' },
+    { dex: 389, suf: '' },
     { dex: 428, suf: '' },
     { dex: 448, suf: '' },
     { dex: 475, suf: '' },
@@ -48,6 +49,7 @@ G.Mega = (() => {
   const BOND_FULL = 250 * 60;
   const DROP = 0.002;
   const DROP_MAX = 0.01;
+  const DROP_LEG_BOSS = 0.30;
   const KILLS_NEED = 100;
 
   function isMegaSpecies(dex) { return !!BY[+dex]; }
@@ -95,6 +97,15 @@ G.Mega = (() => {
   function dropChance() {
     const luck = (G.Trainer && G.Trainer.run && G.Trainer.run.megaDrop) || 0;
     return Math.min(DROP_MAX, DROP + luck);
+  }
+
+  /** Jefe o legendario de grieta / Sentencia (specie leg): drop generoso de megapedra. */
+  function dropChanceForKill(enemy) {
+    if (enemy && enemy.boss && enemy.dex) {
+      const mon = G.DEX_BY[enemy.dex];
+      if (mon && mon.leg) return DROP_LEG_BOSS;
+    }
+    return dropChance();
   }
 
   function bondOf(root) {
@@ -267,7 +278,7 @@ G.Mega = (() => {
     if (enemy && enemy.dex) {
       const opts = stoneSpeciesForVictim(enemy.dex);
       if (opts.length) {
-        if (Math.random() < dropChance()) {
+        if (Math.random() < dropChanceForKill(enemy)) {
           const dex = opts[Math.floor(Math.random() * opts.length)];
           const tier = rollTier();
           add(dex, tier, 1);
@@ -366,7 +377,7 @@ G.Mega = (() => {
 
   return {
     SPECIES, DEXES, BY, TIERS, TIER_MAX, TIER_NAME, TIER_NEXT, BOND_FULL, KILLS_NEED,
-    DROP, DROP_MAX,
+    DROP, DROP_MAX, DROP_LEG_BOSS, dropChanceForKill,
     isMegaSpecies, formName, stoneItem, bondOf, bond01, addBond, bonus, rollTier,
     droppers, stoneSpeciesForVictim, speciesForRoot, stoneFitsPlayer, spriteDex, finalDexOfLine,
     count, add, take, equipped, equip, unequip, fuse,

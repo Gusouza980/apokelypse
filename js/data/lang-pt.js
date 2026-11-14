@@ -860,6 +860,9 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Juegas con el prototipo del laboratorio en el mapa que elijas. Nivel 35 con cartas. No cuenta.': 'Você joga com o protótipo do laboratório no mapa que escolher. Nível 35 com cartas. Não conta.',
   'Modo laboratorio: prototipo activo.': 'Modo laboratório: protótipo ativo.',
   'Modo laboratorio: prototipo shiny Obsidiana activo.': 'Modo laboratório: protótipo shiny Obsidiana ativo.',
+  'Modo laboratorio: Mega Torterra (prototipo) activo.': 'Modo laboratório: Mega Torterra (protótipo) ativo.',
+  'Modo laboratorio: Mega Torterra shiny Volcan activo.': 'Modo laboratório: Mega Torterra shiny Vulcão ativo.',
+  'Modo laboratorio: Mega Torterra shiny Otono activo.': 'Modo laboratório: Mega Torterra shiny Outono ativo.',
   'Empiezas en el nivel 40. A los 10 s aparece un entrenador. No cuenta.': 'Você começa no nível 40. Aos 10 s aparece um treinador. Não conta.',
   'A veces, en una partida en solitario, un entrenador invade el mapa. Luchas contra su Pokémon en una arena y, si ganas, vuelves al mismo sitio.': 'Às vezes, numa partida solo, um treinador invade o mapa. Você luta contra o Pokémon dele numa arena e, se vencer, volta ao mesmo lugar.',
   'El Pokémon de la invasión tiene diez veces más vida, y su nivel queda entre un 20 % y un 50 % por encima del tuyo.': 'O Pokémon da invasão tem dez vezes mais vida, e o nível dele fica entre 20% e 50% acima do seu.',
@@ -2648,6 +2651,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'As megapedras caem ao vencer a linha daquele Pokémon (8%). Sorte de megapedra do treinador aumenta essa chance.',
   'Las megapiedras caen al vencer la línea de ese Pokémon (0,2 %). Suerte de megapiedra del entrenador sube esa chance hasta el 1 %.':
     'As megapedras caem ao vencer a linha daquele Pokémon (0,2%). Sorte de megapedra do treinador aumenta essa chance até 1%.',
+  'Al vencer un jefe legendario (grieta o Sentencia de Arceus), hay un 30 % de que caiga una megapiedra de esa especie si puede megaevolucionar. El resto de la línea sigue con 0,2–1 %.':
+    'Ao vencer um chefe lendário (fenda ou Sentença de Arceus), há 30% de chance de cair uma megapedra daquela espécie se ela puder mega evoluir. O resto da linha continua com 0,2–1%.',
   'En pausa, la pestaña Botín lista las megapiedras de esta run. Al terminar, también salen en el resumen.':
     'Na pausa, a aba Loot lista as megapedras desta run. Ao terminar, elas também aparecem no resumo.',
   'Al megaevolucionar, el compañero se envuelve en un disco de energía que se rompe y revela la megaforma.':
@@ -2682,6 +2687,14 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Ao mega evoluir, um Gengar shiny ficava com o desenho normal. O Mega Gengar shiny agora tem o corpo branco e os espinhos rosa.',
   'El Mega Feraligatr shiny usa la paleta Obsidiana: cuerpo carbón, escamas violeta y acentos magenta.':
     'O Mega Feraligatr shiny usa a paleta Obsidiana: corpo carvão, escamas violeta e detalhes magenta.',
+  'El Mega Torterra shiny usa la paleta Otoño: follaje cobre y ámbar, tierra cálida y flores doradas.':
+    'O Mega Torterra shiny usa a paleta Outono: folhagem cobre e âmbar, terra quente e flores douradas.',
+  'El Mega Torterra shiny usa la paleta Volcán: corteza de carbón, vegetación cálida y flores de brasa.':
+    'O Mega Torterra shiny usa a paleta Vulcão: casca de carvão, vegetação quente e flores de brasa.',
+  'Torterra puede megaevolucionar con la megapiedra Torterrita. Sprite y animaciones propias en partida.':
+    'Torterra pode mega evoluir com a megapedra Torterrita. Sprite e animações próprias na partida.',
+  'La Torterrita cae al vencer la línea Turtwig (0,2 %; más con Suerte de megapiedra). Turtwig y Grotle equipan la piedra en la ficha.':
+    'A Torterrita cai ao vencer a linha Turtwig (0,2%; mais com Sorte de megapedra). Turtwig e Grotle equipam a pedra na ficha.',
   'Feraligatr puede megaevolucionar con la megapiedra Feraligita. Sprite y animaciones propias en partida.':
     'Feraligatr pode mega evoluir com a megapedra Feraligita. Sprite e animações próprias na partida.',
   'La Feraligita cae al vencer la línea Totodile (0,2 %; más con Suerte de megapiedra). Totodile y Croconaw equipan la pedra en la ficha.':
@@ -2792,6 +2805,13 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Grietas': 'Fendas',
   'Tormenta Eléctrica': 'Tempestade Elétrica',
   'Cráter de Ceniza': 'Cratera de Cinza',
+  'Lago Espejo': 'Lago Espelho',
+  '¡Articuno ha emergido!': 'Articuno emergiu!',
+  'Grieta de Articuno': 'Fenda do Articuno',
+  'Articuno (Kanto) lucha en su propia grieta: un lago helado con una cruz de agua, cuatro rocas cuadradas y una entrada en la que sale del reflejo del hielo.':
+    'Articuno (Kanto) luta na própria fenda: um lago congelado com uma cruz de água, quatro rochas quadradas e uma entrada em que sai do reflexo do gelo.',
+  'En esa grieta los ataques cambian con la fase: Bruma, Placa de Hielo, Carámbano, Espejo y Cierre Helado. La bruma recorre un canal; la placa resbala; el cierre congela el cuadrante y obliga a cruzar.':
+    'Nessa fenda os ataques mudam com a fase: Bruma, Placa de Gelo, Carámbano, Espelho e Fecho Gelado. A bruma percorre um canal; a placa escorrega; o fecho congela o quadrante e obriga a cruzar.',
   '¡Zapdos ha descendido!': 'Zapdos desceu!',
   'Grieta de Zapdos': 'Fenda do Zapdos',
   'Zapdos (Kanto) lucha en su propia grieta: arena inundada con islas secas y cuatro rocas, y una entrada con tormenta.':
