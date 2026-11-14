@@ -51,16 +51,18 @@ G.DiffUI = (() => {
     box.innerHTML = '';
     const sel = G.Tiers.picked;
     const invasionOn = !!(G.Tiers.wantInvasion && G.Tiers.isDev && G.Tiers.isDev());
+    const spriteLabOn = !!(G.Tiers.wantSpriteLab && G.Tiers.isDev && G.Tiers.isDev());
+    const devModeOn = invasionOn || spriteLabOn;
     fillRegions($('diff-regions'), render);
     for (const d of G.Tiers.LIST) {
       const locked = !G.Tiers.isOpen(d.id);
       const el = document.createElement('button');
       el.type = 'button';
-      el.className = 'diff-card' + (!invasionOn && d.id === sel ? ' on' : '') + (locked ? ' locked' : '');
+      el.className = 'diff-card' + (!devModeOn && d.id === sel ? ' on' : '') + (locked ? ' locked' : '');
       el.disabled = locked;
       const dur = d.label || (d.cap ? G.U.mmss(d.cap) : 'Sin límite');
       el.innerHTML = `<b>${d.name}</b><small>${locked ? G.Icons.html('lock', 14) + ' ' : ''}${dur}</small>`;
-      el.onclick = () => { G.Tiers.setInvasion(false); G.Tiers.pick(d.id); render(); };
+      el.onclick = () => { G.Tiers.setInvasion(false); G.Tiers.setSpriteLab(false); G.Tiers.pick(d.id); render(); };
       box.appendChild(el);
     }
     if (G.Tiers.isDev && G.Tiers.isDev()) {
@@ -69,25 +71,34 @@ G.DiffUI = (() => {
       el.className = 'diff-card' + (invasionOn ? ' on' : '');
       const blurb = G.T('Empiezas en el nivel 40. A los 10 s aparece un entrenador. No cuenta.');
       el.innerHTML = `<b>${G.T('Invasión')}</b><small>${blurb}</small>`;
-      el.onclick = () => { G.Tiers.setInvasion(true); render(); };
+      el.onclick = () => { G.Tiers.setInvasion(true); G.Tiers.setSpriteLab(false); render(); };
       box.appendChild(el);
+      const lab = document.createElement('button');
+      lab.type = 'button';
+      lab.className = 'diff-card' + (spriteLabOn ? ' on' : '');
+      const labBlurb = G.T('Juegas con el prototipo del laboratorio en el mapa que elijas. Nivel 35 con cartas. No cuenta.');
+      lab.innerHTML = `<b>${G.T('Laboratorio sprite')}</b><small>${labBlurb}</small>`;
+      lab.onclick = () => { G.Tiers.setSpriteLab(true); G.Tiers.setInvasion(false); render(); };
+      box.appendChild(lab);
     }
     const d = G.Tiers.LIST[sel];
     $('diff-detail').innerHTML = invasionOn
       ? `<p>${G.T('Empiezas en el nivel 40. A los 10 s aparece un entrenador. No cuenta.')}</p>`
-      : (d ? `<p>${d.blurb}</p><ul>${d.perks.map(perkLi).join('')}</ul>` : '');
+      : spriteLabOn
+        ? `<p>${G.T('Juegas con el prototipo del laboratorio en el mapa que elijas. Nivel 35 con cartas. No cuenta.')}</p>`
+        : (d ? `<p>${d.blurb}</p><ul>${d.perks.map(perkLi).join('')}</ul>` : '');
     fillHyper($('diff-hyper'));
     fillSprint($('diff-sprint'));
-    if (invasionOn) {
+    if (devModeOn) {
       const hyp = $('diff-hyper');
       if (hyp) hyp.classList.add('hidden');
       const sp = $('diff-sprint');
       if (sp) sp.classList.add('hidden');
     }
     const heat = $('diff-heat');
-    heat.classList.toggle('hidden', sel !== 3 || invasionOn);
-    if (sel === 3 && !invasionOn) fillHeat($('diff-heat-list'), $('diff-reward'));
-    $('diff-start').disabled = !G.Tiers.isOpen(sel);
+    heat.classList.toggle('hidden', sel !== 3 || devModeOn);
+    if (sel === 3 && !devModeOn) fillHeat($('diff-heat-list'), $('diff-reward'));
+    $('diff-start').disabled = !devModeOn && !G.Tiers.isOpen(sel);
   }
 
   function fillHyper(el) {

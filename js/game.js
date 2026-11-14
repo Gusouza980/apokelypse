@@ -105,7 +105,9 @@ G.Game = (() => {
       const root = G.DEX_BY[G.Evo.rootOf(save.partner)];
       if (root) { save.partner = root.dex; G.DB.commit(); }
     }
-    const mon = G.Mons ? G.Mons.monFor(save.partner) : G.DEX_BY[save.partner];
+    const labRun = !!(G.Tiers.wantSpriteLab && G.Tiers.isDev && G.Tiers.isDev());
+    let mon = G.Mons ? G.Mons.monFor(save.partner) : G.DEX_BY[save.partner];
+    if (labRun && G.DevSpriteLab) mon = G.DevSpriteLab.partnerMon();
     const perks = G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
     G.Trainer.run = G.Trainer.snapshot(coop);
     if (G.Mega && G.Mega.beginRun) G.Mega.beginRun();
@@ -179,6 +181,10 @@ G.Game = (() => {
       pl.xpNext = G.Player.xpFor(40);
       // Las 39 cartas del camino hasta el 40, no sólo el golpe inicial.
       if (G.InvasionData && G.InvasionData.grantTestBuild) G.InvasionData.grantTestBuild(pl);
+    }
+    if (G.Tiers.spriteLab && G.Tiers.spriteLab() && G.DevSpriteLab) {
+      G.DevSpriteLab.preparePlayer(pl);
+      G.UI.toast(G.T('Modo laboratorio: prototipo shiny Obsidiana activo.'), 3200);
     }
     const startCoins = (G.Trainer.run && G.Trainer.run.startCoins) || 0;
     if (startCoins) {
@@ -437,8 +443,10 @@ G.Game = (() => {
     };
     const coins = Math.round((parts.tiempo + parts.derrotados + parts.jefes + parts.recogidas) * mul);
     const invasionRun = !!(G.Tiers.run && G.Tiers.run.invasion);
-    if (won && !(G.Tiers.sprint && G.Tiers.sprint()) && !invasionRun) winInfo = G.Tiers.onWin();
-    const record = !invasionRun && ranked > save.stats.bestTime;
+    const spriteLabRun = !!(G.Tiers.run && G.Tiers.run.spriteLab);
+    const devTestRun = invasionRun || spriteLabRun;
+    if (won && !(G.Tiers.sprint && G.Tiers.sprint()) && !devTestRun) winInfo = G.Tiers.onWin();
+    const record = !devTestRun && ranked > save.stats.bestTime;
 
     save.coins += coins;
     const bankedPumpkins = pl.pumpkins | 0;
@@ -447,7 +455,7 @@ G.Game = (() => {
     bankTickets(false);
     save.stats.runs++;
     save.stats.totalKills += pl.kills;
-    if (!invasionRun) {
+    if (!devTestRun) {
       save.stats.bestTime = Math.max(save.stats.bestTime, ranked);
       if (coop) save.stats.bestGroupTime = Math.max(save.stats.bestGroupTime || 0, ranked);
       save.stats.bestLevel = Math.max(save.stats.bestLevel, pl.level);
@@ -475,7 +483,7 @@ G.Game = (() => {
     const mark = { t: ranked, lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
     const region = (G.Tiers.run && G.Tiers.run.region) | 0;
-    const ok = clean() && !pvpOver && !invasionRun && !(G.Tiers.hyper && G.Tiers.hyper()) && !(G.Tiers.sprint && G.Tiers.sprint()) && (region === 0 || won);
+    const ok = clean() && !pvpOver && !devTestRun && !(G.Tiers.hyper && G.Tiers.hyper()) && !(G.Tiers.sprint && G.Tiers.sprint()) && (region === 0 || won);
     const tier = (G.Tiers.run && G.Tiers.run.id >= 0) ? G.Tiers.run.id : 0;
     const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny, tier, region }))
                : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team, tier, region })) : null;
@@ -493,6 +501,7 @@ G.Game = (() => {
     }, () => { pl = null; G.Flow.afterRun(); });
     if (G.Invasion) G.Invasion.reset();
     G.Tiers.end();
+    if (G.DevSpriteLab) G.DevSpriteLab.uninstall();
   }
 
   function rankTime() {
@@ -1101,6 +1110,7 @@ G.Game = (() => {
     if (G.MegaCine) G.MegaCine.draw(ctx);
     G.Judgment.drawAir(ctx);
     if (G.RegionBoss) G.RegionBoss.drawAir(ctx);
+    if (G.RiftBoss && G.RiftBoss.drawAir) G.RiftBoss.drawAir(ctx);
     ctx.restore();
 
     G.Weather.draw(ctx, w, h, frameDt);
@@ -1114,6 +1124,7 @@ G.Game = (() => {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
+    if (G.RiftBoss && G.RiftBoss.drawOverlay) G.RiftBoss.drawOverlay(ctx, w, h);
     cv.classList.toggle('aim-manual', state === 'playing' && G.Settings.get('aim') === 'manual' && !(G.Touch && G.Touch.active));
     if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic) && !(G.MegaCine && G.MegaCine.cinematic) && !(G.Invasion && G.Invasion.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
     if (G.Invasion && G.Invasion.cinematic) G.Invasion.drawCine(ctx, w, h);

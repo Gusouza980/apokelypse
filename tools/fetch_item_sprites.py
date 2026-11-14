@@ -30,6 +30,7 @@ MEGA_ITEMS = [
     (115, 'kangaskhanite'),
     (142, 'aerodactylite'),
     (150, 'mewtwonite-y'),
+    (160, 'feraligite'),  # fan: PNG local em assets/items/feraligite.png
     (208, 'steelixite'),
     (229, 'houndoominite'),
     (248, 'tyranitarite'),
@@ -52,6 +53,9 @@ MEGA_ITEMS = [
     (475, 'galladite'),
     (719, 'diancite'),
 ]
+
+# Slugs sem espelho na PokeAPI — não tentar download remoto
+FAN_ITEM_SLUGS = {'feraligite'}
 
 
 def fetch(url, retries=4):
@@ -99,6 +103,15 @@ def main():
 
     ok, fail = [], []
     for slug in sorted(slugs):
+        if slug in FAN_ITEM_SLUGS:
+            local = os.path.join(OUT_DIR, slug + '.png')
+            if os.path.isfile(local):
+                ok.append(slug)
+                print('ok (local)', slug)
+            else:
+                fail.append((slug, 'missing local fan PNG'))
+                print('FAIL (local)', slug)
+            continue
         url = REMOTE.format(slug=slug)
         try:
             data = fetch(url)

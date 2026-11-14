@@ -5,6 +5,7 @@ G.MEGA_STONE_ITEM = {
   "115": "kangaskhanite",
   "142": "aerodactylite",
   "150": "mewtwonite-y",
+  "160": "feraligite",
   "208": "steelixite",
   "229": "houndoominite",
   "248": "tyranitarite",

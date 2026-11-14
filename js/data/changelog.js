@@ -6,6 +6,26 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-14', title: ['Grieta de Moltres', 'Moltres rift'], new: [
+    ['Moltres (Kanto) lucha en su propia grieta: cráter de ceniza con lava, puentes y cuatro rocas, y una entrada con meteoros.',
+     'Moltres (Kanto) fights in its own rift: an ash crater with lava, bridges and four rocks, and a meteor entrance.'],
+    ['En esa grieta los ataques cambian con la fase: Llamarada, Tornado de Fuego, Fisura, Pluma Ígnea e Incendio. El tornado arrastra al centro y sólo una embestida te saca; las grietas de lava y la pluma queman el suelo.',
+     'In that rift the attacks change with the phase: Fire Blast, Fire Tornado, Fissure, Burning Feather and Wildfire. The tornado pulls you to the center and only a dash gets you out; the lava cracks and the feather burn the ground.']
+  ]},
+  { d: '2026-11-14', title: ['Grieta de Zapdos', 'Zapdos rift'], new: [
+    ['Zapdos (Kanto) lucha en su propia grieta: arena inundada con islas secas y cuatro rocas, y una entrada con tormenta.',
+     'Zapdos (Kanto) fights in its own rift: a flooded arena with dry islands and four rocks, and a storm entrance.'],
+    ['En esa grieta los ataques cambian con la fase: Thundershock, Bico Broca, Thunderbolt, Canhão Zap y High-Voltage Siege. El asedio electrocuta el agua; las islas secas protegen.',
+     'In that rift the attacks change with the phase: Thundershock, Drill Peck, Thunderbolt, Zap Cannon and High-Voltage Siege. The siege electrocutes the water; the dry islands protect you.']
+  ]},
+  { d: '2026-11-13', title: ['Grietas', 'Rifts'], chg: [
+    ['Cada golpe contra un legendario de la grieta le quita como máximo un 1 % de su vida.',
+     'Each hit against a rift legendary removes at most 1% of its health.'],
+    ['Los legendarios de la grieta luchan en tres fases (100–70 %, 70–35 %, 35–0 %); en cada una se vuelven más duros.',
+     'Rift legendaries fight in three phases (100–70%, 70–35%, 35–0%); each phase makes them tougher.'],
+    ['El combate en la arena de la grieta dura 150 s (antes 120 s).',
+     'The rift arena fight lasts 150 s (it used to be 120 s).']
+  ]},
   { d: '2026-11-13', title: ['SpriteCollab', 'SpriteCollab'], new: [
     ['Nuevos Pokémon jugables con sprite del SpriteCollab: Rolycoly, Cufant y Bombirdier (gacha, colección y salvajes).',
      'New playable Pokémon with SpriteCollab sprites: Rolycoly, Cufant and Bombirdier (gacha, collection and wild).']

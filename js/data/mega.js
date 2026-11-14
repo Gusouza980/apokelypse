@@ -1,5 +1,5 @@
 /* ============ mega.js — megaevolución (catálogo, pedras, vínculo) ============
- * Só as 28 formas oficiais com sprite jogável no SpriteCollab.
+ * Formas mega com sprite jogável: SpriteCollab + Mega Feraligatr (fan, dex 160).
  * Inventário em save.mstones (não em bag: o sanitize apaga ids desconhecidos).
  */
 G.Mega = (() => {
@@ -11,6 +11,7 @@ G.Mega = (() => {
     { dex: 115, suf: '' },
     { dex: 142, suf: '' },
     { dex: 150, suf: 'Y' },
+    { dex: 160, suf: '' },
     { dex: 208, suf: '' },
     { dex: 229, suf: '' },
     { dex: 248, suf: '' },
@@ -53,6 +54,24 @@ G.Mega = (() => {
 
   function stoneItem(dex) {
     return (G.MEGA_STONE_ITEM && G.MEGA_STONE_ITEM[String(+dex)]) || null;
+  }
+
+  function finalDexOfLine(root) {
+    root = +root;
+    if (!G.Evo || !G.Evo.family) return root;
+    const fam = G.Evo.family(root);
+    return fam.length ? fam[fam.length - 1] : root;
+  }
+
+  function stoneFitsPlayer(pl) {
+    if (!pl || !pl.megaStone) return false;
+    const root = G.Evo ? G.Evo.rootOf(pl.dex) : pl.dex;
+    return speciesForRoot(root).includes(pl.megaStone.dex) && pl.dex === finalDexOfLine(root);
+  }
+
+  function spriteDex(pl) {
+    if (pl && pl.form === 'mega' && pl.megaStone) return pl.megaStone.dex;
+    return pl ? pl.dex : 0;
   }
 
   function formName(dex) {
@@ -228,7 +247,7 @@ G.Mega = (() => {
     if (G.Coop && G.Coop.active) return false;
     if (G.Watch && G.Watch.viewing) return false;
     if (!(G.Trainer && G.Trainer.run && G.Trainer.run.megaBracelet)) return false;
-    if (!pl.megaStone || pl.dex !== pl.megaStone.dex) return false;
+    if (!stoneFitsPlayer(pl)) return false;
     if ((pl.megaKills || 0) < KILLS_NEED) return false;
     const root = G.Evo ? G.Evo.rootOf(pl.dex) : pl.dex;
     return bond01(root) >= 0.5;
@@ -259,7 +278,7 @@ G.Mega = (() => {
         }
       }
     }
-    if (pl.megaStone && pl.dex === pl.megaStone.dex && pl.form !== 'mega') {
+    if (stoneFitsPlayer(pl) && pl.form !== 'mega') {
       pl.megaKills = (pl.megaKills || 0) + 1;
     }
     tryStart(pl);
@@ -285,7 +304,8 @@ G.Mega = (() => {
       equip(root, dex, 'c');
     }
     pl.megaStone = { dex, tier: equipped(root).tier };
-    if (pl.dex !== dex && pl.evolveTo) pl.evolveTo(dex);
+    const final = finalDexOfLine(root);
+    if (pl.dex !== final && pl.evolveTo) pl.evolveTo(final);
     pl.megaKills = KILLS_NEED;
     if (G.DB && G.DB.commit) G.DB.commit(true);
     tryStart(pl);
@@ -348,7 +368,7 @@ G.Mega = (() => {
     SPECIES, DEXES, BY, TIERS, TIER_MAX, TIER_NAME, TIER_NEXT, BOND_FULL, KILLS_NEED,
     DROP, DROP_MAX,
     isMegaSpecies, formName, stoneItem, bondOf, bond01, addBond, bonus, rollTier,
-    droppers, stoneSpeciesForVictim, speciesForRoot,
+    droppers, stoneSpeciesForVictim, speciesForRoot, stoneFitsPlayer, spriteDex, finalDexOfLine,
     count, add, take, equipped, equip, unequip, fuse,
     ready, tryStart, onKill, debugArm, sanitizeSave, mergeInto,
     beginRun, runLoot: runLootOf, dropChance

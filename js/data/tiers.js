@@ -46,6 +46,7 @@ G.Tiers = (() => {
   let wantHyper = false;     // interruptor de la pantalla de dificultad
   let wantSprint = false;    // ?dev: run de 1 min (solo local)
   let wantInvasion = false;  // ?dev: nivel 40 y la invasión a los 10 s
+  let wantSpriteLab = false; // ?dev: mapa normal con prototipo dex 9999 (folhas locais)
   let run = null;            // { id, cap, judge, winArena, spdMul, …, heat, hyper, pvp }
 
   function isDev() { return /[?&]dev\b/.test(location.search); }
@@ -66,13 +67,18 @@ G.Tiers = (() => {
   }
   function setSprint(on) {
     wantSprint = !!on && isDev();
-    if (wantSprint) wantInvasion = false;
+    if (wantSprint) { wantInvasion = false; wantSpriteLab = false; }
     return wantSprint;
   }
   function setInvasion(on) {
     wantInvasion = !!on && isDev();
-    if (wantInvasion) wantSprint = false;
+    if (wantInvasion) { wantSprint = false; wantSpriteLab = false; }
     return wantInvasion;
+  }
+  function setSpriteLab(on) {
+    wantSpriteLab = !!on && isDev();
+    if (wantSpriteLab) { wantSprint = false; wantInvasion = false; }
+    return wantSpriteLab;
   }
   function markEndless30() {
     const s = save();
@@ -105,7 +111,7 @@ G.Tiers = (() => {
     picked = G.U.clamp(id | 0, 0, 3);
     if (!isOpen(picked)) picked = unlocked();
     if (!canHyper(picked)) wantHyper = false;
-    if (!isDev()) { wantSprint = false; wantInvasion = false; }
+    if (!isDev()) { wantSprint = false; wantInvasion = false; wantSpriteLab = false; }
     return picked;
   }
   function setHeat(id, lv) {
@@ -118,7 +124,7 @@ G.Tiers = (() => {
 
   function blank() {
     return { id: 0, key: 'easy', cap: 0, judge: false, winArena: 0, finaleAt: 0, region: 0,
-             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, hyper: false, sprint: false, invasion: false, pvp: false };
+             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, hyper: false, sprint: false, invasion: false, spriteLab: false, pvp: false };
   }
 
   function regionOf(id, region) {
@@ -135,16 +141,17 @@ G.Tiers = (() => {
   function begin(id, heat, hyper, region) {
     if (id < 0) { run = Object.assign(blank(), { id: -1, pvp: true, region: 0 }); return run; }
     const d = LIST[G.U.clamp(id | 0, 0, 3)] || LIST[0];
-    const invasionOn = isDev() && wantInvasion && hyper === undefined;
-    const on = invasionOn ? false : (hyper != null ? !!hyper : wantHyper);
+    const spriteLabOn = isDev() && wantSpriteLab && hyper === undefined;
+    const invasionOn = isDev() && wantInvasion && hyper === undefined && !spriteLabOn;
+    const on = (invasionOn || spriteLabOn) ? false : (hyper != null ? !!hyper : wantHyper);
     // Sprint sólo en solitario con ?dev (en coop `hyper` llega definido).
-    const sprintOn = isDev() && wantSprint && hyper === undefined && !invasionOn;
+    const sprintOn = isDev() && wantSprint && hyper === undefined && !invasionOn && !spriteLabOn;
     const reg = regionOf(d.id, region);
     run = {
       id: d.id, key: d.key, cap: d.cap, judge: d.judge, winArena: d.winArena || 0,
       finaleAt: sprintOn && d.finaleAt ? SPRINT_AT : (d.finaleAt || 0), region: reg,
       spdMul: d.spdMul, atkMul: d.atkMul, xpMul: d.xpMul * (sprintOn ? 15 : 1), ticketMul: d.ticketMul,
-      heat: d.id === 3 ? heatOf(heat) : {}, hyper: !!on, sprint: sprintOn, invasion: invasionOn, pvp: false
+      heat: d.id === 3 ? heatOf(heat) : {}, hyper: !!on, sprint: sprintOn, invasion: invasionOn, spriteLab: spriteLabOn, pvp: false
     };
     return run;
   }
@@ -178,7 +185,7 @@ G.Tiers = (() => {
   }
 
   function onWin() {
-    if (!run || run.pvp || run.id < 0 || run.invasion) return { unlocked: null, unlockedRegion: null, arceus: false, boss: null, cap: 60, capRaised: false };
+    if (!run || run.pvp || run.id < 0 || run.invasion || run.spriteLab) return { unlocked: null, unlockedRegion: null, arceus: false, boss: null, cap: 60, capRaised: false };
     const s = save();
     const firstHard = (s.diff | 0) < 3;
     const next = run.id + 1;
@@ -223,13 +230,15 @@ G.Tiers = (() => {
 
   return {
     LIST, HEAT, MAX, TICKET_PCT, GOLD_PCT, SPRINT_AT,
-    unlocked, isOpen, canHyper, setHyper, setSprint, setInvasion, isDev, markEndless30, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
+    unlocked, isOpen, canHyper, setHyper, setSprint, setInvasion, setSpriteLab, isDev, markEndless30, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
     hyper, sprint, timeMul, enemyCapMul,
     get picked() { return picked; },
     get wantHyper() { return wantHyper; },
     get wantSprint() { return wantSprint; },
     get wantInvasion() { return wantInvasion; },
+    get wantSpriteLab() { return wantSpriteLab; },
     invasion() { return !!(run && run.invasion); },
+    spriteLab() { return !!(run && run.spriteLab); },
     get run() { return run; },
     cap() { return run && run.cap ? run.cap : 0; },
     hasJudgment() { return !!(run && run.judge); },

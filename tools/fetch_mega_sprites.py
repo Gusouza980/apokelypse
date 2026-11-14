@@ -29,37 +29,40 @@ OUT_ASSETS = os.path.join(ROOT, 'assets', 'pokemon')
 OUT_META = os.path.join(ROOT, 'js', 'data', 'mega-sprites.js')
 CACHE = os.path.join(ROOT, 'tools', 'cache', 'mega')
 
-# dex, subpasta SpriteCollab, sufixo de nome (vazio = só "Mega {nome}")
+# out_dex (pasta assets), dex SpriteCollab, subpasta, sufixo de nome (só referência)
 MEGA = [
-    (6, '0001', 'X'),
-    (65, '0001', ''),
-    (80, '0002', ''),
-    (94, '0001', ''),
-    (115, '0001', ''),
-    (142, '0001', ''),
-    (150, '0002', 'Y'),
-    (208, '0001', ''),
-    (229, '0001', ''),
-    (248, '0001', ''),
-    (282, '0001', ''),
-    (302, '0001', ''),
-    (303, '0001', ''),
-    (308, '0001', ''),
-    (310, '0001', ''),
-    (319, '0001', ''),
-    (323, '0001', ''),
-    (334, '0001', ''),
-    (354, '0001', ''),
-    (359, '0001', ''),
-    (362, '0001', ''),
-    (380, '0001', ''),
-    (381, '0001', ''),
-    (384, '0001', ''),
-    (428, '0001', ''),
-    (448, '0001', ''),
-    (475, '0001', ''),
-    (719, '0001', ''),
+    (6, 6, '0001', 'X'),
+    (65, 65, '0001', ''),
+    (80, 80, '0002', ''),
+    (94, 94, '0001', ''),
+    (115, 115, '0001', ''),
+    (142, 142, '0001', ''),
+    (150, 150, '0002', 'Y'),
+    (208, 208, '0001', ''),
+    (229, 229, '0001', ''),
+    (248, 248, '0001', ''),
+    (282, 282, '0001', ''),
+    (302, 302, '0001', ''),
+    (303, 303, '0001', ''),
+    (308, 308, '0001', ''),
+    (310, 310, '0001', ''),
+    (319, 319, '0001', ''),
+    (323, 323, '0001', ''),
+    (334, 334, '0001', ''),
+    (354, 354, '0001', ''),
+    (359, 359, '0001', ''),
+    (362, 362, '0001', ''),
+    (380, 380, '0001', ''),
+    (381, 381, '0001', ''),
+    (384, 384, '0001', ''),
+    (428, 428, '0001', ''),
+    (448, 448, '0001', ''),
+    (475, 475, '0001', ''),
+    (719, 719, '0001', ''),
 ]
+
+# Megas fan (não SpriteCollab): pack em tools/mega_fan_packs.json, PNGs em assets/pokemon/{dex}/mega/
+FAN_PACKS_PATH = os.path.join(ROOT, 'tools', 'mega_fan_packs.json')
 
 WANT = ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint']
 FALLBACK = {
@@ -192,25 +195,25 @@ def download_set(url_base, out_dir, anims, geometry_from=None):
 
 
 def do_mega(job):
-    dex, sub = job
-    cache_file = os.path.join(CACHE, f'{dex}.json')
-    out_dir = os.path.join(OUT_ASSETS, str(dex), 'mega')
+    out_dex, collab_dex, sub, _suf = job
+    cache_file = os.path.join(CACHE, f'{out_dex}.json')
+    out_dir = os.path.join(OUT_ASSETS, str(out_dex), 'mega')
     if os.path.exists(cache_file):
         meta = json.load(open(cache_file, encoding='utf-8'))
         if REQUIRED <= set(meta.get('a', {})) and all(
             os.path.exists(os.path.join(out_dir, a + '.png')) for a in REQUIRED
         ):
-            return dex, meta
+            return out_dex, meta
 
-    tag = f'{dex:04d}'
+    tag = f'{collab_dex:04d}'
     url_base = f'{BASE}/{tag}/{sub}'
     xml = fetch(f'{url_base}/AnimData.xml')
     if not xml:
-        return dex, None
+        return out_dex, None
     anims, shadow = parse_animdata(xml.decode('utf-8', 'replace'))
     normal = download_set(url_base, out_dir, anims)
     if not REQUIRED <= set(normal):
-        return dex, None
+        return out_dex, None
     meta = {'s': shadow, 'a': normal}
 
     sxml = fetch(f'{url_base}/0000/0001/AnimData.xml')
@@ -227,17 +230,19 @@ def do_mega(job):
         missing_s = [k for k in normal if k not in shiny]
         if missing_s:
             meta['sm'] = missing_s
+    elif all(os.path.isfile(os.path.join(out_dir, 's', a + '.png')) for a in REQUIRED):
+        meta['sh'] = 1
 
     os.makedirs(CACHE, exist_ok=True)
     with open(cache_file, 'w', encoding='utf-8') as f:
         json.dump(meta, f, separators=(',', ':'))
-    return dex, meta
+    return out_dex, meta
 
 
 def main():
     os.makedirs(OUT_ASSETS, exist_ok=True)
     os.makedirs(CACHE, exist_ok=True)
-    jobs = [(dex, sub) for dex, sub, _suf in MEGA]
+    jobs = list(MEGA)
     print(f'{len(jobs)} formas mega oficiais')
 
     metas, missing, done = {}, [], 0
@@ -258,10 +263,23 @@ def main():
         print('Nem todas as formas foram gravadas.')
         sys.exit(1)
 
+    fan_path = FAN_PACKS_PATH
+    if os.path.isfile(fan_path):
+        with io.open(fan_path, 'r', encoding='utf-8') as f:
+            fan = json.load(f)
+        for dex_s, pack in fan.items():
+            dex = int(dex_s)
+            mega_dir = os.path.join(OUT_ASSETS, str(dex), 'mega')
+            if not os.path.isdir(mega_dir):
+                print(f'  AVISO fan {dex}: falta pasta {mega_dir}')
+                continue
+            metas[dex] = pack
+            print(f'  fan {dex} (tools/mega_fan_packs.json)')
+
     lines = [
         '/* ============ mega-sprites.js — GENERADO, no editar a mano ============',
         ' * Lo produce tools/fetch_mega_sprites.py a partir de los AnimData.xml de',
-        ' * SpriteCollab (formas mega oficiales con Idle+Walk+Attack).',
+        ' * SpriteCollab (formas mega oficiales con Idle+Walk+Attack) + fan en mega_fan_packs.json.',
         ' *',
         ' * Por Pokémon:    s ShadowSize · a animaciones · sh=1 si hay shiny',
         ' *                 sa geometría shiny que difiera de la normal (raro)',

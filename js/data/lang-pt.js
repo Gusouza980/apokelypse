@@ -2782,5 +2782,26 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'No treinador, Troca de cartas sobe para 5 níveis (antes Troca extra tinha 4).',
   'Perks de entrenador': 'Perks de treinador',
   'Nuevos Pokémon jugables con sprite del SpriteCollab: Rolycoly, Cufant y Bombirdier (gacha, colección y salvajes).':
-    'Novos Pokémon jogáveis com sprite do SpriteCollab: Rolycoly, Cufant e Bombirdier (gacha, coleção e selvagens).'
+    'Novos Pokémon jogáveis com sprite do SpriteCollab: Rolycoly, Cufant e Bombirdier (gacha, coleção e selvagens).',
+  'Cada golpe contra un legendario de la grieta le quita como máximo un 1 % de su vida.':
+    'Cada golpe num lendário da fenda tira no máximo 1% da vida dele.',
+  'Los legendarios de la grieta luchan en tres fases (100–70 %, 70–35 %, 35–0 %); en cada una se vuelven más duros.':
+    'Os lendários da fenda lutam em três fases (100–70%, 70–35%, 35–0%); em cada uma ficam mais duros.',
+  'El combate en la arena de la grieta dura 150 s (antes 120 s).':
+    'O combate na arena da fenda dura 150 s (antes 120 s).',
+  'Grietas': 'Fendas',
+  'Tormenta Eléctrica': 'Tempestade Elétrica',
+  'Cráter de Ceniza': 'Cratera de Cinza',
+  '¡Zapdos ha descendido!': 'Zapdos desceu!',
+  'Grieta de Zapdos': 'Fenda do Zapdos',
+  'Zapdos (Kanto) lucha en su propia grieta: arena inundada con islas secas y cuatro rocas, y una entrada con tormenta.':
+    'Zapdos (Kanto) luta na própria fenda: arena alagada com ilhas secas e quatro rochas, e uma entrada com tempestade.',
+  'En esa grieta los ataques cambian con la fase: Thundershock, Bico Broca, Thunderbolt, Canhão Zap y High-Voltage Siege. El asedio electrocuta el agua; las islas secas protegen.':
+    'Nessa fenda os ataques mudam com a fase: Thundershock, Bico Broca, Thunderbolt, Canhão Zap e High-Voltage Siege. O cerco eletrocuta a água; as ilhas secas protegem.',
+  '¡Moltres ha descendido!': 'Moltres desceu!',
+  'Grieta de Moltres': 'Fenda do Moltres',
+  'Moltres (Kanto) lucha en su propia grieta: cráter de ceniza con lava, puentes y cuatro rocas, y una entrada con meteoros.':
+    'Moltres (Kanto) luta na própria fenda: cratera de cinza com lava, pontes e quatro rochas, e uma entrada com meteoros.',
+  'En esa grieta los ataques cambian con la fase: Llamarada, Tornado de Fuego, Fisura, Pluma Ígnea e Incendio. El tornado arrastra al centro y sólo una embestida te saca; las grietas de lava y la pluma queman el suelo.':
+    'Nessa fenda os ataques mudam com a fase: Llamarada, Tornado de Fogo, Fissura, Pluma Ígnea e Incêndio. O tornado puxa para o centro e só uma investida te tira; as fendas de lava e a pluma queimam o chão.'
 });
