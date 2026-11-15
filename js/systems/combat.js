@@ -21,6 +21,7 @@ G.Combat = (() => {
 
   function tick(dt, pl, now) {
     if (pl.dead) return;
+    if (G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer()) return;
     for (const m of pl.allMoves()) tickMove(dt, pl, m, now);
   }
 

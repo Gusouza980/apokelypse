@@ -7,6 +7,93 @@ G.RiftBoss = (() => {
   const ARTICUNO = 144;
   const ZAPDOS = 145;
   const MOLTRES = 146;
+  const MEW = 151;
+  /** Relógio da entrada do Mew. A arena não muda: só luz, câmera e o corpo. */
+  const MEW_T = {
+    MOTES: 1.15,
+    BUBBLE: 4.15,
+    BUBBLE_IN: 4.85,
+    BUBBLE_SHUT: 5.85,
+    BUBBLE_END: 6.35,
+    BEHIND: 6.45,
+    FLY: 9.05,
+    FLY_LOSE: 11.35,
+    FLY_END: 13.15,
+    ECHO: 13.15,
+    ECHO_FADE: 15.15,
+    ECHO_END: 16.15,
+    POWER: 16.15,
+    STILL: 18.55,
+    STARE: 19.45,
+    GLOW: 20.05,
+    GLOW_END: 21.15,
+    STEP: 21.15,
+    END: 22.55
+  };
+  const MEW_MOTES = [
+    { t: 1.2, x: -3.2, y: -1.1, vx: 70, vy: 16 },
+    { t: 1.55, x: 2.4, y: -2.2, vx: -36, vy: 12 },
+    { t: 1.9, x: -0.6, y: 1.4, vx: 18, vy: -28 },
+    { t: 2.25, x: 3.2, y: 0.3, vx: -120, vy: 18, dash: 1 },
+    { t: 2.6, x: -2.8, y: 2.0, vx: 32, vy: -16 },
+    { t: 2.95, x: 0.5, y: -2.6, vx: -22, vy: 36 },
+    { t: 3.25, x: -1.5, y: -0.3, vx: 90, vy: 20, dash: 1 },
+    { t: 3.55, x: 1.8, y: 2.1, vx: -28, vy: -18 },
+    { t: 3.9, x: -3.4, y: 0.7, vx: 44, vy: -10 },
+    { t: 4.2, x: 0.3, y: 0.4, vx: -14, vy: -32 },
+    { t: 1.4, x: 0.2, y: -1.6, vx: 24, vy: 18 },
+    { t: 2.4, x: -2.2, y: -1.8, vx: 48, vy: 8, dash: 1 },
+    { t: 3.05, x: 2.8, y: -0.8, vx: -60, vy: 14 },
+    { t: 3.7, x: -0.2, y: 2.4, vx: 16, vy: -40 }
+  ];
+  const MEW_NEAR = [
+    { t: 2.05, x: 0.16, y: 0.34, vx: 0.72, vy: 0.08 },
+    { t: 2.6, x: 0.8, y: 0.22, vx: -0.66, vy: 0.28 },
+    { t: 3.15, x: 0.42, y: 0.16, vx: 0.1, vy: 0.7 },
+    { t: 3.7, x: 0.12, y: 0.58, vx: 0.8, vy: -0.12 },
+    { t: 4.2, x: 0.7, y: 0.46, vx: -0.48, vy: -0.32 }
+  ];
+  /** Abanico: círculo, líneas que se abren siguiendo al jugador, pausa y ráfaga.
+   *  La mira se congela antes de que las líneas terminen de abrirse: esa pausa
+   *  es la ventana para salir por el lado. */
+  const MEW_FAN_CIRCLE = 0.32;
+  const MEW_FAN_TRACK = 0.5;
+  const MEW_FAN_SPREAD = 0.72;
+  const MEW_FAN_TURN = 2.6;
+  const MEW_FAN_GAP = 0.045;
+  const MEW_FAN_LIFE = 0.18;
+  const MEW_FAN_HIT_W = 12;
+  const MEW_FAN_PAD = 16;
+  /** Pilares 2×2 e cristais fixos. Cada cristal tem linha aberta e linha coberta. */
+  const MEW_PILLARS = [[-5, -2], [3, -2], [-5, 2], [3, 2]];
+  const MEW_CRYSTALS = [[-8, -1], [8, -1], [-7, -6], [7, -6], [-7, 6], [7, 6]];
+  const MEW_SHARD_RAISE = 0.3;
+  const MEW_SHARD_TRACK = 0.64;
+  const MEW_SHARD_HOLD = 0.52;
+  const MEW_SHARD_FLY = 0.3;
+  const MEW_SHARD_W = 14;
+  const MEW_FEINT_SPLIT = 0.42;
+  const MEW_FEINT_LUNGES = 3;
+  const MEW_FEINT_WARN = 0.14;
+  const MEW_FEINT_LUNGE = 0.11;
+  const MEW_FEINT_CHAIN = 0.3;
+  const MEW_FEINT_R = 30;
+  const MEW_RING_TEL = 0.88;
+  const MEW_RING_EXP = 1.18;
+  const MEW_RING_PAUSE = 0.3;
+  const MEW_RING_HALF = 0.42;
+  const MEW_RING_THICK = 36;
+  const MEW_RING_R0 = 20;
+  /** Ruptura: Mew va al centro, la luz cae y una onda radial se corta
+   *  en pilares y cristales grandes. La cobertura que protegió al jugador
+   *  se rompe solo después, para la pasada siguiente. */
+  const MEW_RIFT_CHARGE = 3.15;
+  const MEW_RIFT_WAVE = 1.02;
+  const MEW_RIFT_GAP = 2.05;
+  const MEW_RIFT_THICK = 44;
+  const MEW_RIFT_WAVES = 2;
+  const MEW_RIFT_CR = 28;
+  const MEW_RIFT_PAD = 6;
   /** Pilares 2×2 en tiles respecto al centro de la arena (cobertura). */
   const ZAPDOS_PILLARS = [[-6, -3], [6, -3], [-5, 5], [5, 5]];
   /** Parches secos (centro, radio en tiles). */
@@ -51,6 +138,7 @@ G.RiftBoss = (() => {
   let freezeVeil = 0;
   let introFlash = 0;
   let rayKick = 0;
+  let riftHum = false;
 
   const authority = () => !(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost);
   const tile = () => G.Tiles.T * G.Sprites.PX;
@@ -63,6 +151,8 @@ G.RiftBoss = (() => {
   function dryPatches() { return ZAPDOS_DRY; }
   function moltresPillars() { return MOLTRES_PILLARS; }
   function articunoPillars() { return ARTICUNO_PILLARS; }
+  function mewPillars() { return MEW_PILLARS; }
+  function mewCrystals() { return MEW_CRYSTALS; }
 
   function spokeDist(x, y) {
     let best = 99;
@@ -138,19 +228,27 @@ G.RiftBoss = (() => {
   }
 
   function resetIntro() {
+    const pl = G.Game && G.Game.player;
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    const e = bossEnt();
+    if (e) { e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; }
     intro = null;
     strikes = [];
     veil = 0;
     freezeVeil = 0;
     introFlash = 0;
+    if (G.Camera && G.Camera.zoom !== 1 && G.Camera.setZoom) G.Camera.setZoom(1);
+    riftHum = false;
+    if (G.Audio && G.Audio.mewAir) G.Audio.mewAir(-1, -1, 0);
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW)) return;
     const sp = spec(arena.dex);
     let dur;
-    if (arena.dex === ARTICUNO) {
+    if (arena.dex === MEW) dur = MEW_T.END;
+    else if (arena.dex === ARTICUNO) {
       dur = ARTIC_DIVE1 + 1.2;
     } else {
       const dark = (sp && sp.intro && sp.intro.darkSec) || (arena.dex === MOLTRES ? 2.2 : 2.4);
@@ -161,9 +259,19 @@ G.RiftBoss = (() => {
     strikes = [];
     introFlash = 0;
     freezeVeil = 0;
+    arena.cineT = 0;
+    if (arena.dex === MEW) {
+      intro.motes = [];
+      intro.near = [];
+      intro.trail = [];
+      arena.cine = 'mew';
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([MEW], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Shoot']);
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === ZAPDOS && G.Weather) G.Weather.force('rain', 180);
     if (arena.dex === ARTICUNO && G.Weather) G.Weather.force('snow', 180);
-    arena.cineT = 0;
     arena.cine = arena.dex === ZAPDOS ? 'zapdos' : arena.dex === MOLTRES ? 'moltres' : 'articuno';
   }
 
@@ -173,6 +281,7 @@ G.RiftBoss = (() => {
     if (!intro || intro.done || !arena) return;
     intro.t += dt;
     arena.cineT = intro.t;
+    if (intro.dex === MEW) { updateMewIntro(dt, arena); return; }
     for (let i = strikes.length - 1; i >= 0; i--) {
       strikes[i].t += dt;
       if (strikes[i].t >= strikes[i].life) strikes.splice(i, 1);
@@ -318,13 +427,23 @@ G.RiftBoss = (() => {
       const storm = articStormPower(t);
       freezeTarget = intro && !intro.done ? articFreezeU(t) : 0.35;
       if (storm > 0.04) target = storm * 0.22;
+    } else if (a && a.dex === MEW && !a.pvp && !(intro && !intro.done)) {
+      const h = mewRiftHazard();
+      if (h) {
+        const tail = h.delay + h.end - h.t;
+        if (h.t < MEW_RIFT_CHARGE) target = 0.72;
+        else if (tail < 0.45) target = 0.16;
+        else target = 0.5;
+      }
     }
-    const k = 1 - Math.exp(-Math.max(0, dt) * 2.2);
+    const rush = target > veil + 0.05 ? 4.4 : 2.2;
+    const k = 1 - Math.exp(-Math.max(0, dt) * rush);
     veil += (target - veil) * k;
     freezeVeil += (freezeTarget - freezeVeil) * k;
     if (veil < 0.012) veil = 0;
     if (freezeVeil < 0.012) freezeVeil = 0;
     introFlash = Math.max(0, introFlash - dt * 4.5);
+    mewRiftAtmosphere();
   }
 
   function power(e, base) {
@@ -488,6 +607,19 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
+    if (e.riftBossDex === MEW) {
+      if (introActive() && intro.dex === MEW) {
+        e.riftCine = true;
+        e.touchCd = 0.6;
+        return;
+      }
+      e.riftCine = false;
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      driveMew(e, dt, pl);
+      return;
+    }
     if (e.riftBossDex === MOLTRES) { driveMoltres(e, dt, pl); return; }
     if (e.riftBossDex === ARTICUNO) { driveArticuno(e, dt, pl); return; }
     if (e.riftBossDex !== ZAPDOS) return;
@@ -646,6 +778,7 @@ G.RiftBoss = (() => {
   /** true = este peligro no usa el golpe genérico. */
   function tickVis(h, dt) {
     if (!h || !h.vis) return false;
+    if (h.vis.indexOf('mew-') === 0) return tickMewVis(h, dt);
     if (h.vis.indexOf('ice-') === 0) return tickArtic(h, dt);
     if (h.vis.indexOf('molt-') === 0) return tickMolt(h, dt);
     if (h.vis.indexOf('zap-') !== 0) return false;
@@ -674,6 +807,7 @@ G.RiftBoss = (() => {
   /** true = ya se dibujó (no usar el aviso genérico). */
   function drawGround(ctx, h) {
     if (!h || !h.vis) return false;
+    if (h.vis.indexOf('mew-') === 0) return drawMewGround(ctx, h);
     if (h.vis.indexOf('ice-') === 0) return drawArticGround(ctx, h);
     if (h.vis.indexOf('molt-') === 0) return drawMoltGround(ctx, h);
     if (h.vis.indexOf('zap-') !== 0) return false;
@@ -725,6 +859,7 @@ G.RiftBoss = (() => {
   }
 
   function drawAir(ctx) {
+    if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
     if (!G.VFX) return;
     const frame = boltFrame();
     for (const s of strikes) {
@@ -770,6 +905,10 @@ G.RiftBoss = (() => {
       else if (h.vis === 'ice-barrage' && h.t >= h.delay) drawIceBarrageAir(ctx, h);
       else if (h.vis === 'ice-tornado') drawIceTornadoAir(ctx, h);
       else if (h.vis === 'ice-stake') drawIceStakeAir(ctx, h);
+      else if (h.vis === 'mew-fan') drawMewFanAir(ctx, h);
+      else if (h.vis === 'mew-shard') drawMewShardAir(ctx, h);
+      else if (h.vis === 'mew-feint') drawMewFeintAir(ctx, h);
+      else if (h.vis === 'mew-rift') drawMewRiftAir(ctx, h);
     }
     const a = arenaOf();
     if (a && a.dex === ARTICUNO && !a.pvp && G.VFX && G.Camera) {
@@ -853,7 +992,9 @@ G.RiftBoss = (() => {
   }
 
   function drawOverlay(ctx, w, h) {
+    if (intro && !intro.done && intro.dex === MEW) { drawMewOverlay(ctx, w, h); return; }
     const a = arenaOf();
+    if (a && a.dex === MEW && !a.pvp) { drawMewRiftOverlay(ctx, w, h); return; }
     if (a && a.dex === ARTICUNO && !a.pvp) { drawArticOverlay(ctx, w, h); return; }
     if (a && a.dex === MOLTRES && !a.pvp) { drawMoltOverlay(ctx, w, h); return; }
     if (!a || a.dex !== ZAPDOS || a.pvp) return;
@@ -1876,11 +2017,2012 @@ G.RiftBoss = (() => {
     ctx.restore();
   }
 
+  function mewFanAimEnd() { return MEW_FAN_CIRCLE + MEW_FAN_TRACK; }
+
+  function mewFanHold(h) { return h.len > 0 ? h.len : 0.78; }
+
+  /** Carriles de -1 a 1. El del centro queda en 0: quedarse quieto o huir de frente pega. */
+  function mewFanLanes(n, mirror) {
+    const m = mirror < 0 ? -1 : 1;
+    if (n <= 1) return [0];
+    const lanes = [];
+    for (let i = 0; i < n; i++) lanes.push(((i / (n - 1)) * 2 - 1) * m);
+    let bi = 0;
+    for (let i = 1; i < n; i++) if (Math.abs(lanes[i]) < Math.abs(lanes[bi])) bi = i;
+    lanes[bi] = 0;
+    return lanes;
+  }
+
+  function mewFanSpread(h) {
+    if (h.t <= MEW_FAN_CIRCLE) return 0;
+    if (h.t >= h.delay) return 1;
+    return mewSmooth((h.t - MEW_FAN_CIRCLE) / Math.max(0.05, h.delay - MEW_FAN_CIRCLE));
+  }
+
+  function mewFanFireAt(h, i) {
+    return h.delay + mewFanHold(h) + i * MEW_FAN_GAP;
+  }
+
+  function mewHurt(pl, pct) {
+    if (!pl || pl.dead) return;
+    const now = performance.now();
+    if (pl._mewAt && now - pl._mewAt < 320) return;
+    pl._mewAt = now;
+    pl.invuln = 0;
+    pl.hurt(Math.max(1, pl.maxHp * (pct || 0.14)), null, true);
+  }
+
+  function aimMewFan(h, dt) {
+    const e = bossEnt();
+    const pl = victim();
+    if (e && h.t < h.delay) { h.x = e.x; h.y = e.y; }
+    if (h.t >= mewFanAimEnd()) return;
+    if (authority() && e && e.mewAim != null) {
+      h.angle = e.mewAim;
+      return;
+    }
+    if (!pl || !e) return;
+    const want = Math.atan2(pl.y - e.y, pl.x - e.x);
+    h.angle = angStep(h.angle == null ? want : h.angle, want, dt, MEW_FAN_TURN);
+  }
+
+  function lockMewFan(h) {
+    h._locked = 1;
+    const n = Math.max(1, h.r | 0);
+    const span = Math.abs(h.w) || 0.7;
+    const lanes = mewFanLanes(n, h.w < 0 ? -1 : 1);
+    const order = lanes.map((lane, i) => i);
+    order.sort((a, b) => Math.abs(lanes[a]) - Math.abs(lanes[b]) || a - b);
+    h._beams = order.map(i => {
+      const ang = h.angle + lanes[i] * (span / 2);
+      return { ang, len: clipRay(h.x, h.y, ang), sfx: false };
+    });
+    if (G.FX) G.FX.ring(h.x, h.y, 6, 42, '#ffc4e6', 0.34, 2);
+    if (G.Audio) G.Audio.sfx('pulse');
+  }
+
+  function tickMewVis(h, dt) {
+    if (!h || !h.vis || h.vis.indexOf('mew-') !== 0) return false;
+    if (h.vis === 'mew-rift') return tickMewRiftVis(h, dt);
+    if (h.vis === 'mew-shard') return tickMewShardVis(h, dt);
+    if (h.vis === 'mew-feint') return tickMewFeintVis(h);
+    if (h.vis === 'mew-ring') return tickMewRingVis(h);
+    if (h.vis !== 'mew-fan') return false;
+    if (!h._locked) {
+      if (h.t >= h.delay) {
+        aimMewFan(h, dt);
+        lockMewFan(h);
+      } else {
+        aimMewFan(h, dt);
+        if (G.FX && h.t > 0.08) {
+          h._pxT = (h._pxT || 0) + dt;
+          if (h._pxT > 0.1) {
+            h._pxT = 0;
+            const a = Math.random() * 6.2832;
+            const rad = 20 + mewFanSpread(h) * 10;
+            G.FX.px(h.x + Math.cos(a) * rad, h.y + Math.sin(a) * rad * 0.62, '#ffb0e0', {
+              vx: Math.cos(a) * 10, vy: -18 - Math.random() * 14,
+              life: 0.38, size: 1, grav: 12, drag: 0.4
+            });
+          }
+        }
+        return true;
+      }
+    }
+    const pl = victim();
+    const beams = h._beams || [];
+    for (let i = 0; i < beams.length; i++) {
+      const b = beams[i];
+      const at = mewFanFireAt(h, i);
+      if (h.t < at) continue;
+      if (!b.sfx) {
+        b.sfx = true;
+        if (G.Audio) G.Audio.sfx('shot', { kind: 'beam', type: 'psychic' });
+        if (G.FX) {
+          const x1 = h.x + Math.cos(b.ang) * b.len;
+          const y1 = h.y + Math.sin(b.ang) * b.len;
+          G.FX.burst(x1, y1 - 4, '#ffd0ee', 5, 70);
+        }
+        if (i === 0 && G.Camera) G.Camera.kick(0.22);
+      }
+      if (!h._hurt && pl && h.t < at + 0.12 && G.Hazards.inside(
+        { kind: 'beam', x: h.x, y: h.y, angle: b.ang, len: b.len, w: MEW_FAN_HIT_W },
+        pl.x, pl.y, pl.r || 10)) {
+        h._hurt = true;
+        mewHurt(pl, h.pct);
+      }
+    }
+    return true;
+  }
+
+  function mewFanSpecs(h) {
+    if (h._beams) return h._beams.map(b => ({ ang: b.ang, len: b.len }));
+    const n = Math.max(1, h.r | 0);
+    const span = Math.abs(h.w) || 0.7;
+    const spread = mewFanSpread(h);
+    if (spread <= 0.02) return [];
+    const lanes = mewFanLanes(n, h.w < 0 ? -1 : 1);
+    return lanes.map(lane => {
+      const ang = h.angle + lane * (span / 2) * spread;
+      const full = clipRay(h.x, h.y, ang);
+      return { ang, len: full * (0.18 + 0.82 * spread) };
+    });
+  }
+
+  function drawMewLane(ctx, x, y, ang, len, fillA, strokeA, hot) {
+    const drawLen = len - MEW_FAN_PAD;
+    if (drawLen < 8 || fillA <= 0.02) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = hot ? '#ffd6ee' : '#ff7eb8';
+    ctx.globalAlpha = fillA;
+    ctx.fillRect(MEW_FAN_PAD, -MEW_FAN_HIT_W / 2, drawLen, MEW_FAN_HIT_W);
+    ctx.globalAlpha = Math.min(1, fillA + 0.35);
+    ctx.fillStyle = hot ? '#fff' : '#ffd0ea';
+    ctx.fillRect(MEW_FAN_PAD, -1.5, drawLen, 3);
+    if (strokeA > 0) {
+      ctx.globalAlpha = strokeA;
+      ctx.strokeStyle = '#fff4fb';
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash(hot ? [] : [5, 4]);
+      ctx.strokeRect(MEW_FAN_PAD + 0.5, -MEW_FAN_HIT_W / 2, drawLen, MEW_FAN_HIT_W);
+    }
+    ctx.restore();
+  }
+
+  function drawMewGround(ctx, h) {
+    if (!h || !h.vis || h.vis.indexOf('mew-') !== 0) return false;
+    if (h.vis === 'mew-rift') return drawMewRiftGround(ctx, h);
+    if (h.vis === 'mew-shard') return drawMewShardGround(ctx, h);
+    if (h.vis === 'mew-feint') return drawMewFeintGround(ctx, h);
+    if (h.vis === 'mew-ring') return drawMewRingGround(ctx, h);
+    if (h.vis !== 'mew-fan') return false;
+    const fire0 = h.delay + mewFanHold(h);
+    const circleK = h.t < fire0 ? 1 : Math.max(0, 1 - (h.t - fire0) / 0.22);
+    if (circleK > 0.03) {
+      const grow = mewSmooth(Math.min(1, h.t / MEW_FAN_CIRCLE));
+      const pulse = 0.86 + 0.14 * Math.sin(h.t * (h._locked ? 11 : 5.5));
+      const rx = (16 + grow * 20) * pulse;
+      const ry = rx * 0.62;
+      ctx.save();
+      ctx.globalAlpha = (0.22 + grow * 0.16) * circleK;
+      ctx.fillStyle = '#ff8ec8';
+      ctx.beginPath();
+      ctx.ellipse(h.x, h.y + 3, rx, ry, 0, 0, 6.2832);
+      ctx.fill();
+      ctx.globalAlpha = (0.75 + grow * 0.2) * circleK;
+      ctx.strokeStyle = '#ffe6f6';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(h.x, h.y + 3, rx, ry, 0, 0, 6.2832);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const specs = mewFanSpecs(h);
+    if (!specs.length) return true;
+    const untilShot = fire0 - h.t;
+    let blink = 1;
+    if (h.t >= mewFanAimEnd() && untilShot > 0) {
+      const urgent = G.U.clamp(1 - untilShot / 0.38, 0, 1);
+      const wob = 0.5 + 0.5 * Math.sin(h.t * (10 + urgent * 22));
+      blink = 0.62 + 0.38 * (urgent > 0 ? wob : 0.85);
+    }
+    for (let i = 0; i < specs.length; i++) {
+      const s = specs[i];
+      const at = h._beams ? mewFanFireAt(h, i) : 1e9;
+      const age = h.t - at;
+      const hot = age >= 0 && age < MEW_FAN_LIFE;
+      const settled = h.t >= mewFanAimEnd();
+      let fill = settled ? 0.28 : 0.12 + mewFanSpread(h) * 0.12;
+      let stroke = settled ? 0.9 : 0.45 + mewFanSpread(h) * 0.35;
+      if (!hot && settled && h.t < fire0) { fill *= blink; stroke *= blink; }
+      if (hot) {
+        const k = age < 0.06 ? 1 : 1 - (age - 0.06) / (MEW_FAN_LIFE - 0.06);
+        fill = 0.35 + 0.4 * Math.max(0, k);
+        stroke = 0.95 * Math.max(0, k);
+      } else if (age >= MEW_FAN_LIFE) {
+        fill *= 0.35;
+        stroke *= 0.4;
+      }
+      drawMewLane(ctx, h.x, h.y, s.ang, s.len, fill, stroke, hot);
+    }
+    return true;
+  }
+
+  function drawMewFanAir(ctx, h) {
+    if (!h._beams || !G.VFX) return;
+    const P = G.VFX.colors('psychic');
+    for (let i = 0; i < h._beams.length; i++) {
+      const b = h._beams[i];
+      const age = h.t - mewFanFireAt(h, i);
+      if (age < 0 || age > MEW_FAN_LIFE) continue;
+      const grow = Math.min(1, age / 0.045);
+      const fade = age < MEW_FAN_LIFE * 0.55 ? 1 : 1 - (age - MEW_FAN_LIFE * 0.55) / (MEW_FAN_LIFE * 0.45);
+      const reach = Math.max(0, b.len * grow - MEW_FAN_PAD);
+      if (reach < 6 || fade <= 0.02) continue;
+      const a = fade > 0.66 ? 1 : fade > 0.33 ? 0.66 : 0.33;
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      ctx.rotate(b.ang);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = P[1];
+      ctx.fillRect(MEW_FAN_PAD, -6, reach, 12);
+      ctx.fillStyle = P[2];
+      ctx.fillRect(MEW_FAN_PAD, -4, reach, 8);
+      ctx.fillStyle = P[3];
+      ctx.fillRect(MEW_FAN_PAD, -2, reach, 4);
+      ctx.fillStyle = P[4];
+      ctx.fillRect(MEW_FAN_PAD, -1, reach, 2);
+      ctx.restore();
+    }
+  }
+
+  function angNorm(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  function clipCover(x, y, ang, self) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const max = tile() * 22;
+    let prev = 28;
+    for (let d = 28; d <= max; d += 5) {
+      const px = x + c * d, py = y + s * d;
+      if (G.World.isWall(px, py)) return Math.max(24, prev);
+      const block = G.World.projectileBlock(px, py, 4);
+      if (block && block !== self) return Math.max(24, prev);
+      prev = d;
+    }
+    return max;
+  }
+
+  function mewCrystalList() {
+    const a = arenaOf();
+    if (!a || !G.World || !G.World.projectileBlock) return MEW_CRYSTALS.map(() => null);
+    const ts = tile();
+    return MEW_CRYSTALS.map(([lx, ly]) => {
+      const p = G.World.projectileBlock(a.x + lx * ts, a.y + ly * ts, 10);
+      return p && p !== 'wall' ? p : null;
+    });
+  }
+
+  function clearMewCrystals() {
+    for (const p of mewCrystalList()) {
+      if (!p) continue;
+      p.lean = 0;
+      p.glow = 0;
+      p.shake = 0;
+      p.riftBreak = 0;
+    }
+  }
+
+  function mewShardFireAt() {
+    return MEW_SHARD_RAISE + MEW_SHARD_TRACK + MEW_SHARD_HOLD;
+  }
+
+  function mewShardShots(h, dt, pl) {
+    if (!h._shots) {
+      const props = mewCrystalList();
+      h._shots = [];
+      for (let i = 0; i < props.length; i++) {
+        if (!(h.r & (1 << i)) || !props[i]) continue;
+        const p = props[i];
+        const want = pl ? Math.atan2(pl.y - p.y, pl.x - p.x) : 0;
+        h._shots.push({ i, x: p.x, y: p.y, prop: p, ang: want, len: 48, did: false, broke: false });
+      }
+    }
+    const lock = MEW_SHARD_RAISE + MEW_SHARD_TRACK;
+    if (!h._locked) {
+      for (const s of h._shots) {
+        if (pl && h.t >= MEW_SHARD_RAISE) {
+          const want = Math.atan2(pl.y - s.y, pl.x - s.x);
+          s.ang = angStep(s.ang, want, dt, 2.8);
+        }
+        s.len = clipCover(s.x, s.y, s.ang, s.prop);
+      }
+      if (h.t >= lock) h._locked = 1;
+    }
+    for (const s of h._shots) {
+      const p = s.prop;
+      if (!p) continue;
+      if (h.t < MEW_SHARD_RAISE) { p.glow = 0; p.lean = 0; p.shake = 0; continue; }
+      const lean = G.U.clamp(angNorm(s.ang + Math.PI / 2), -1.1, 1.1) * 0.42;
+      const vib = Math.sin(h.t * (h._locked ? 16 : 28) + s.i) * (h._locked ? 0.03 : 0.08);
+      p.lean = lean + vib;
+      p.shake = Math.sin(h.t * 34 + s.i * 2) * (h._locked ? 0.3 : 1.4);
+      p.glow = 0.55 + 0.45 * Math.sin(h.t * 9 + s.i);
+    }
+    return h._shots;
+  }
+
+  function mewShardHits(s, dist, pl) {
+    const ca = Math.cos(s.ang), sa = Math.sin(s.ang);
+    const dx = pl.x - s.x, dy = pl.y - s.y;
+    const along = dx * ca + dy * sa;
+    const side = Math.abs(-dx * sa + dy * ca);
+    const pr = pl.r || 10;
+    if (along < dist - 14 || along > dist + pr * 0.35) return false;
+    return side <= MEW_SHARD_W / 2 + pr * 0.35;
+  }
+
+  function tickMewShardVis(h, dt) {
+    const pl = victim();
+    const shots = mewShardShots(h, dt || 0, pl);
+    const fire = mewShardFireAt();
+    if (h.t < fire) return true;
+    for (const s of shots) {
+      const age = h.t - fire;
+      const u = G.U.clamp(age / MEW_SHARD_FLY, 0, 1);
+      const dist = 20 + Math.max(0, s.len - 20) * u;
+      if (pl && !s.did && age < MEW_SHARD_FLY + 0.02 && mewShardHits(s, dist, pl)) {
+        s.did = true;
+        mewHurt(pl, h.pct);
+      }
+      if (u >= 1 && !s.broke) {
+        s.broke = true;
+        const x = s.x + Math.cos(s.ang) * s.len;
+        const y = s.y + Math.sin(s.ang) * s.len;
+        if (G.FX) G.FX.burst(x, y - 4, '#ffd0ee', 8, 90);
+      }
+    }
+    return true;
+  }
+
+  function drawMewShardGround(ctx, h) {
+    const shots = h._shots;
+    if (!shots || h.t < MEW_SHARD_RAISE) return true;
+    const fire = mewShardFireAt();
+    let blink = 1;
+    if (h._locked && h.t < fire) {
+      const urgent = G.U.clamp(1 - (fire - h.t) / 0.42, 0, 1);
+      blink = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(h.t * (11 + urgent * 22)));
+    }
+    for (const s of shots) {
+      const age = h.t - fire;
+      const hot = age >= 0 && age < MEW_SHARD_FLY;
+      let fill = h._locked ? 0.3 * blink : 0.16;
+      let stroke = h._locked ? 0.95 * blink : 0.55;
+      if (hot) { fill = 0.5; stroke = 0.25; }
+      else if (age >= MEW_SHARD_FLY) { fill = 0.08; stroke = 0.22; }
+      drawMewLane(ctx, s.x, s.y, s.ang, Math.max(s.len, MEW_FAN_PAD + 10), fill, stroke, hot);
+    }
+    return true;
+  }
+
+  function drawMewShardAir(ctx, h) {
+    const e = bossEnt();
+    if (e && h.t < MEW_SHARD_RAISE + 0.4) {
+      const k = h.t < 0.1 ? h.t / 0.1 : (h.t > MEW_SHARD_RAISE ? 1 - (h.t - MEW_SHARD_RAISE) / 0.4 : 1);
+      if (k > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = 0.9 * k;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(e.x + 12, e.y - 34, 5, 5);
+        ctx.fillStyle = '#ff8ec8';
+        ctx.fillRect(e.x + 10, e.y - 32, 3, 6);
+        ctx.restore();
+      }
+    }
+    if (!h._shots || h.t < mewShardFireAt()) return;
+    const u = G.U.clamp((h.t - mewShardFireAt()) / MEW_SHARD_FLY, 0, 1);
+    if (u >= 1) return;
+    for (const s of h._shots) {
+      const dist = 20 + Math.max(0, s.len - 20) * u;
+      ctx.save();
+      ctx.translate(s.x + Math.cos(s.ang) * dist, s.y + Math.sin(s.ang) * dist);
+      ctx.rotate(s.ang);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-8, -1.5, 16, 3);
+      ctx.fillStyle = '#ff7eb8';
+      ctx.fillRect(-5, -3.5, 8, 7);
+      ctx.restore();
+    }
+  }
+
+  function tickMewShardBoss(e, pl, h) {
+    e.touchCd = 0.5;
+    const aim = pl ? Math.atan2(pl.y - e.y, pl.x - e.x) : 0;
+    e.anim.dir = G.Sprites.dirFromAngle(aim);
+    const fire = mewShardFireAt();
+    if (h.t < MEW_SHARD_RAISE) {
+      e.cineXform = { rot: -0.42, alpha: 1, keepHud: true, aura: 0.7 };
+      e.anim.loop('Charge', 0.7);
+    } else {
+      e.cineXform = null;
+      e.anim.loop(h.t >= fire ? 'Shoot' : 'Charge', h.t >= fire ? 1.3 : 0.9);
+    }
+    if (h.t >= fire && !h._sfx) {
+      h._sfx = 1;
+      if (G.Audio) G.Audio.sfx('shot', { kind: 'beam', type: 'psychic' });
+      if (G.Camera) G.Camera.kick(0.2);
+    }
+  }
+
+  function beginMewShards(e, pl) {
+    const props = mewCrystalList();
+    const scored = [];
+    for (let i = 0; i < props.length; i++) {
+      if (!props[i]) continue;
+      const ang = Math.atan2(pl.y - props[i].y, pl.x - props[i].x);
+      scored.push({ i, len: clipCover(props[i].x, props[i].y, ang, props[i]) });
+    }
+    const usable = scored.filter(s => s.len > 70);
+    const pool = (usable.length >= 2 ? usable : scored).slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    const n = pool.length >= 3 && Math.random() < 0.6 ? 3 : Math.min(2, pool.length);
+    let mask = 0;
+    for (let k = 0; k < n; k++) mask |= 1 << pool[k].i;
+    if (!mask && scored.length) mask = 1 << scored[0].i;
+    const fire = mewShardFireAt();
+    e.mewFan = G.Hazards.add({
+      kind: 'zone', vis: 'mew-shard',
+      x: e.x, y: e.y, r: mask, angle: 0, w: MEW_SHARD_W, len: 0,
+      delay: fire, end: MEW_SHARD_FLY + 0.16,
+      dmg: 1, pct: power(e, 0.15),
+      type: 'psychic', color: '#ff7ec8'
+    });
+    e.anim.loop('Charge', 0.7);
+    e.touchCd = 0.5;
+    if (G.Audio) G.Audio.sfx('shimmer');
+  }
+
+  function mewFeintOffset(h, i, t) {
+    const n = Math.max(2, h.r | 0);
+    const ang = (h.angle || 0) + i * (Math.PI * 2 / n);
+    const split = mewSmooth(Math.min(1, t / MEW_FEINT_SPLIT));
+    const cruise = Math.max(0, t - MEW_FEINT_SPLIT);
+    const dist = (i === 0 ? 26 : 48 + i * 14) * split + cruise * (i === 0 ? 12 : 46 + i * 10);
+    const zig = i === 0 ? 0 : Math.sin(t * 6.5 + i * 1.7) * 18;
+    const side = ang + Math.PI / 2;
+    return {
+      real: i === 0,
+      x: h.x + Math.cos(ang) * dist + Math.cos(side) * zig,
+      y: h.y + Math.sin(ang) * dist * 0.8 + Math.sin(side) * zig * 0.8
+    };
+  }
+
+  function mewFeintEnd() {
+    const last = MEW_FEINT_SPLIT + (MEW_FEINT_LUNGES - 1) * MEW_FEINT_CHAIN;
+    return last + MEW_FEINT_WARN + MEW_FEINT_LUNGE + 0.18;
+  }
+
+  function mewFeintSchedule(h) {
+    if (h._lunges) return h._lunges;
+    const out = [];
+    let markAt = MEW_FEINT_SPLIT;
+    for (let i = 0; i < MEW_FEINT_LUNGES; i++) {
+      out.push({
+        markAt,
+        dashAt: markAt + MEW_FEINT_WARN,
+        hitAt: markAt + MEW_FEINT_WARN + MEW_FEINT_LUNGE,
+        x: 0, y: 0, snap: 0, done: 0, from: null
+      });
+      markAt += MEW_FEINT_CHAIN;
+    }
+    h._lunges = out;
+    return out;
+  }
+
+  function mewFeintPose(h, pl) {
+    const n = Math.max(2, h.r | 0);
+    const t = h.t;
+    const lunges = mewFeintSchedule(h);
+    const offCap = lunges[lunges.length - 1].dashAt;
+    const bodies = [];
+    for (let i = 0; i < n; i++) bodies.push(mewFeintOffset(h, i, Math.min(t, offCap)));
+    for (const L of lunges) {
+      if (t >= L.markAt && !L.snap && pl) { L.x = pl.x; L.y = pl.y; L.snap = 1; }
+    }
+    let dash = -1;
+    for (let i = 0; i < lunges.length; i++) {
+      const L = lunges[i];
+      if (t >= L.dashAt && t < L.dashAt + MEW_FEINT_LUNGE + 0.1) dash = i;
+    }
+    if (dash >= 0) {
+      const L = lunges[dash];
+      if (!L.from) L.from = mewFeintOffset(h, 0, L.dashAt);
+      const u = mewSmooth(Math.min(1, (t - L.dashAt) / MEW_FEINT_LUNGE));
+      bodies[0].x = L.from.x + (L.x - L.from.x) * u;
+      bodies[0].y = L.from.y + (L.y - L.from.y) * u;
+      for (let i = 1; i < n; i++) {
+        const keep = mewFeintOffset(h, i, t);
+        bodies[i].x = keep.x;
+        bodies[i].y = keep.y;
+      }
+    }
+    h._bodies = bodies;
+    h._dash = dash;
+    return bodies;
+  }
+
+  function tickMewFeintVis(h) {
+    const pl = victim();
+    mewFeintPose(h, pl);
+    const reach = MEW_FEINT_R + (pl ? (pl.r || 10) * 0.35 : 0);
+    for (const L of h._lunges || []) {
+      if (L.done || !L.snap || !pl) continue;
+      if (h.t >= L.hitAt && h.t < L.hitAt + 0.08) {
+        L.done = 1;
+        if (G.U.dist2(pl.x, pl.y, L.x, L.y) <= reach * reach) mewHurt(pl, h.pct);
+        if (G.FX) G.FX.burst(L.x, L.y - 6, '#ffd0ee', 10, 120);
+        if (G.Camera) G.Camera.kick(0.28);
+        if (G.Audio) G.Audio.sfx('pulse');
+      }
+    }
+    return true;
+  }
+
+  function tickMewFeintBoss(e, pl, h) {
+    e.touchCd = 0.5;
+    e.cineXform = { alpha: 0 };
+    const bodies = mewFeintPose(h, pl);
+    const real = bodies[0];
+    e.x = real.x;
+    e.y = real.y;
+    const lunges = h._lunges || [];
+    const active = h._dash >= 0 ? lunges[h._dash] : null;
+    const face = active
+      ? Math.atan2(active.y - real.y, active.x - real.x)
+      : (pl ? Math.atan2(pl.y - e.y, pl.x - e.x) : 0);
+    e.anim.dir = G.Sprites.dirFromAngle(face);
+    const atk = h._dash >= 0;
+    e.anim.loop(atk ? 'Attack' : 'Idle', atk ? 1.55 : 0.8);
+  }
+
+  function drawMewFeintGround(ctx, h) {
+    const real = h._bodies && h._bodies[0];
+    if (real) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(12, 4, 16, .9)';
+      ctx.beginPath();
+      ctx.ellipse(real.x, real.y + 1, 16, 6.5, 0, 0, 6.2832);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 244, 250, .55)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+      ctx.restore();
+    }
+    const lunges = h._lunges;
+    if (!lunges) return true;
+    for (const L of lunges) {
+      if (!L.snap) continue;
+      const left = L.dashAt - h.t;
+      let blink = 1;
+      if (left < 0.32 && left > 0) blink = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(h.t * 26));
+      const gone = h.t > L.dashAt + MEW_FEINT_LUNGE + 0.1;
+      const hot = h._dash >= 0 && lunges[h._dash] === L;
+      const alpha = (gone ? 0.22 : hot ? 1 : 0.72) * blink;
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.92;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = hot ? 2.25 : 1.75;
+      ctx.beginPath();
+      ctx.arc(L.x, L.y, MEW_FEINT_R, 0, 6.2832);
+      ctx.stroke();
+      ctx.globalAlpha = alpha * (gone ? 0.05 : 0.16);
+      ctx.fillStyle = '#ff7eb8';
+      ctx.beginPath();
+      ctx.arc(L.x, L.y, MEW_FEINT_R, 0, 6.2832);
+      ctx.fill();
+      ctx.restore();
+    }
+    return true;
+  }
+
+  function drawMewFeintAir(ctx, h) {
+    const e = bossEnt();
+    const bodies = h._bodies;
+    if (!e || !bodies || !bodies.length) return;
+    const lunges = h._lunges;
+    const dash0 = lunges && lunges.length ? lunges[0].dashAt : MEW_FEINT_SPLIT;
+    const fade = h.t > dash0 ? G.U.clamp(1 - (h.t - dash0) / 0.55, 0, 1) : 1;
+    const host = authority();
+    for (let i = bodies.length - 1; i >= 0; i--) {
+      const b = bodies[i];
+      if (!host && b.real) continue;
+      ctx.save();
+      ctx.globalAlpha = b.real ? 1 : 0.4 * Math.max(0.2, fade);
+      e.anim.draw(ctx, b.x, b.y, { alpha: 1 });
+      ctx.restore();
+    }
+    let x = 0, y = 0;
+    for (const b of bodies) { x += b.x; y += b.y; }
+    x /= bodies.length;
+    y /= bodies.length;
+    const w = 90;
+    const yb = y - (e.bodyH || 40) - 14;
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.fillRect(x - w / 2, yb, w, 3.4);
+    ctx.fillStyle = '#ffcb3d';
+    ctx.fillRect(x - w / 2, yb, w * Math.max(0, e.hp / (e.maxHp || 1)), 3.4);
+  }
+
+  function beginMewFeint(e) {
+    const n = 2 + ((Math.random() * 2) | 0);
+    e.mewFan = G.Hazards.add({
+      kind: 'zone', vis: 'mew-feint',
+      x: e.x, y: e.y, r: n, angle: Math.random() * Math.PI * 2, w: MEW_FEINT_R, len: 0,
+      delay: 0, end: mewFeintEnd(),
+      dmg: 1, pct: power(e, 0.18),
+      type: 'psychic', color: '#ff7ec8'
+    });
+    e.cineXform = { alpha: 0 };
+    e.touchCd = 0.5;
+    e.anim.loop('Idle', 0.8);
+    if (G.Audio) G.Audio.sfx('shimmer');
+  }
+
+  function mewRingMax(x, y) {
+    const a = arenaOf();
+    const ts = tile();
+    if (!a) return ts * 8;
+    return Math.hypot(x - a.x, y - a.y) + (a.r - 1.05) * ts;
+  }
+
+  function mewPickGap(base, lo, hi) {
+    const sign = Math.random() < 0.5 ? -1 : 1;
+    return angNorm(base + sign * (lo + Math.random() * (hi - lo)));
+  }
+
+  function mewRingPlan(h) {
+    const t0 = 0.1;
+    const w1 = { tel0: t0, exp0: t0 + MEW_RING_TEL, exp1: t0 + MEW_RING_TEL + MEW_RING_EXP, gap: h.angle };
+    const t2 = w1.exp1 + MEW_RING_PAUSE;
+    const w2 = {
+      tel0: t2, exp0: t2 + MEW_RING_TEL,
+      exp1: t2 + MEW_RING_TEL + MEW_RING_EXP, gap: h.len
+    };
+    return [w1, w2];
+  }
+
+  function mewInRing(px, py, ox, oy, rad, gap) {
+    const dx = px - ox, dy = py - oy;
+    const d = Math.hypot(dx, dy);
+    if (Math.abs(d - rad) > MEW_RING_THICK / 2 + 8) return false;
+    if (d < 10) return true;
+    return Math.abs(angNorm(Math.atan2(dy, dx) - gap)) > MEW_RING_HALF;
+  }
+
+  function mewSectorPath(ctx, x, y, r0, r1, a0, a1) {
+    const steps = Math.max(8, Math.ceil(Math.abs(a1 - a0) / (Math.PI / 18)));
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const a = a0 + (a1 - a0) * (i / steps);
+      const px = x + Math.cos(a) * r1, py = y + Math.sin(a) * r1;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const a = a0 + (a1 - a0) * (i / steps);
+      ctx.lineTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0);
+    }
+    ctx.closePath();
+  }
+
+  function mewOpenArc(ctx, x, y, r, gap, half) {
+    const span = Math.PI * 2 - half * 2;
+    const steps = 36;
+    for (let i = 0; i <= steps; i++) {
+      const a = gap + half + span * (i / steps);
+      const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+  }
+
+  function tickMewRingVis(h) {
+    const pl = victim();
+    if (!h._max) h._max = mewRingMax(h.x, h.y);
+    if (!pl) return true;
+    const waves = mewRingPlan(h);
+    for (let i = 0; i < waves.length; i++) {
+      const w = waves[i];
+      if (h.t < w.exp0 || h.t > w.exp1) continue;
+      if (h._hit & (1 << i)) continue;
+      const u = (h.t - w.exp0) / Math.max(0.05, w.exp1 - w.exp0);
+      const rad = MEW_RING_R0 + (h._max - MEW_RING_R0) * u;
+      if (!mewInRing(pl.x, pl.y, h.x, h.y, rad, w.gap)) continue;
+      h._hit = (h._hit || 0) | (1 << i);
+      mewHurt(pl, h.pct);
+      if (G.Camera) G.Camera.kick(0.22);
+      if (G.Audio) G.Audio.sfx('pulse');
+    }
+    return true;
+  }
+
+  function drawMewRingGround(ctx, h) {
+    const waves = mewRingPlan(h);
+    const max = h._max || mewRingMax(h.x, h.y);
+    for (const w of waves) {
+      if (h.t < w.tel0 || h.t > w.exp1 + 0.08) continue;
+      const tel = h.t < w.exp0;
+      const grow = mewSmooth(G.U.clamp((h.t - w.tel0) / 0.24, 0, 1));
+      const danger0 = w.gap + MEW_RING_HALF;
+      const danger1 = w.gap + Math.PI * 2 - MEW_RING_HALF;
+      ctx.save();
+      const arena = arenaOf();
+      if (arena) {
+        ctx.beginPath();
+        ctx.arc(arena.x, arena.y, (arena.r - 0.55) * tile(), 0, 6.2832);
+        ctx.clip();
+      }
+      if (tel) {
+        ctx.globalAlpha = 0.14 * grow;
+        ctx.fillStyle = '#ff7eb8';
+        mewSectorPath(ctx, h.x, h.y, 16, max, danger0, danger1);
+        ctx.fill();
+        ctx.globalAlpha = 0.2 * grow;
+        ctx.fillStyle = '#fff';
+        mewSectorPath(ctx, h.x, h.y, 16, max, w.gap - MEW_RING_HALF, w.gap + MEW_RING_HALF);
+        ctx.fill();
+        ctx.globalAlpha = 0.95 * grow;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (const s of [-1, 1]) {
+          const a = w.gap + s * MEW_RING_HALF;
+          ctx.moveTo(h.x + Math.cos(a) * 16, h.y + Math.sin(a) * 16);
+          ctx.lineTo(h.x + Math.cos(a) * max, h.y + Math.sin(a) * max);
+        }
+        ctx.stroke();
+      } else {
+        const u = G.U.clamp((h.t - w.exp0) / Math.max(0.05, w.exp1 - w.exp0), 0, 1);
+        const rad = MEW_RING_R0 + (max - MEW_RING_R0) * u;
+        const fade = u > 0.9 ? Math.max(0, 1 - (u - 0.9) / 0.1) : 1;
+        const inner = Math.max(4, rad - MEW_RING_THICK / 2);
+        const outer = rad + MEW_RING_THICK / 2;
+        ctx.globalAlpha = 0.34 * fade;
+        ctx.fillStyle = '#ff7eb8';
+        mewSectorPath(ctx, h.x, h.y, inner, outer, danger0, danger1);
+        ctx.fill();
+        ctx.globalAlpha = 0.16 * fade;
+        ctx.fillStyle = '#fff';
+        mewSectorPath(ctx, h.x, h.y, inner, outer, w.gap - MEW_RING_HALF, w.gap + MEW_RING_HALF);
+        ctx.fill();
+        ctx.globalAlpha = 0.95 * fade;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (const s of [-1, 1]) {
+          const a = w.gap + s * MEW_RING_HALF;
+          ctx.moveTo(h.x + Math.cos(a) * inner, h.y + Math.sin(a) * inner);
+          ctx.lineTo(h.x + Math.cos(a) * outer, h.y + Math.sin(a) * outer);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 0.85 * fade;
+        ctx.strokeStyle = '#ffe6f6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        mewOpenArc(ctx, h.x, h.y, rad, w.gap, MEW_RING_HALF);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    return true;
+  }
+
+  function tickMewRingBoss(e, pl, h) {
+    e.touchCd = 0.5;
+    let charging = true;
+    for (const w of mewRingPlan(h)) {
+      if (h.t >= w.exp0 && h.t <= w.exp1) charging = false;
+    }
+    if (pl) e.anim.dir = G.Sprites.dirFromAngle(Math.atan2(pl.y - e.y, pl.x - e.x));
+    e.anim.loop(charging ? 'Charge' : 'Attack', charging ? 0.75 : 1.15);
+    e.cineXform = null;
+  }
+
+  function beginMewRings(e, pl) {
+    const face = Math.atan2(pl.y - e.y, pl.x - e.x);
+    const g1 = Math.random() < 0.4 ? mewPickGap(face, 0.18, 0.42) : mewPickGap(face, 0.55, 0.82);
+    let g2 = mewPickGap(g1, 0.62, 0.88);
+    if (Math.abs(angNorm(g2 - g1)) < 0.55) g2 = angNorm(g1 + 0.75);
+    const plan = mewRingPlan({ angle: g1, len: g2 });
+    e.mewFan = G.Hazards.add({
+      kind: 'zone', vis: 'mew-ring',
+      x: e.x, y: e.y, r: mewRingMax(e.x, e.y), angle: g1, len: g2, w: MEW_RING_HALF,
+      delay: 0, end: plan[1].exp1 + 0.16,
+      dmg: 1, pct: power(e, 0.14),
+      type: 'psychic', color: '#ff7ec8'
+    });
+    e.mewFan._max = e.mewFan.r;
+    e.anim.loop('Charge', 0.75);
+    e.touchCd = 0.5;
+    if (G.Audio) G.Audio.sfx('shimmer');
+  }
+
+  function rollMewFan(e) {
+    let n = 3 + ((Math.random() * 4) | 0);
+    if (n === e.mewFanN && Math.random() < 0.7) n = 3 + ((Math.random() * 4) | 0);
+    let span = 0.4 + Math.random() * 0.42;
+    if (e.mewFanSpan && Math.abs(span - e.mewFanSpan) < 0.1) span = 0.4 + Math.random() * 0.42;
+    e.mewFanN = n;
+    e.mewFanSpan = span;
+    const hold = 0.52 + ((span - 0.4) / 0.42) * 0.2;
+    const mirror = Math.random() < 0.5 ? -1 : 1;
+    return { n, span, hold, mirror };
+  }
+
+  function beginMewFan(e, pl) {
+    const roll = rollMewFan(e);
+    const aim = Math.atan2(pl.y - e.y, pl.x - e.x);
+    const fireSpan = (roll.n - 1) * MEW_FAN_GAP + MEW_FAN_LIFE;
+    e.mewAim = aim;
+    e.mewFan = G.Hazards.add({
+      kind: 'zone', vis: 'mew-fan',
+      x: e.x, y: e.y, angle: aim,
+      r: roll.n, w: roll.span * roll.mirror, len: roll.hold,
+      delay: MEW_FAN_CIRCLE + MEW_FAN_SPREAD,
+      end: roll.hold + fireSpan + 0.08,
+      dmg: 1, pct: power(e, 0.14),
+      type: 'psychic', color: '#ff7ec8'
+    });
+    e.anim.dir = G.Sprites.dirFromAngle(aim);
+    e.anim.loop('Charge', 0.9);
+    e.touchCd = 0.5;
+    if (G.FX) G.FX.ring(e.x, e.y, 4, 28, '#ffb0e0', 0.3, 2);
+    if (G.Audio) G.Audio.sfx('shimmer');
+  }
+
+  function mewRiftDuration() {
+    return MEW_RIFT_CHARGE + MEW_RIFT_WAVES * MEW_RIFT_WAVE + (MEW_RIFT_WAVES - 1) * MEW_RIFT_GAP + 0.48;
+  }
+
+  function mewRiftWaveT0(i) {
+    return MEW_RIFT_CHARGE + i * (MEW_RIFT_WAVE + MEW_RIFT_GAP);
+  }
+
+  function mewRiftWaveAt(t) {
+    for (let i = 0; i < MEW_RIFT_WAVES; i++) {
+      const t0 = mewRiftWaveT0(i);
+      if (t >= t0 && t <= t0 + MEW_RIFT_WAVE) return i;
+    }
+    return -1;
+  }
+
+  function mewRiftHazard() {
+    const list = G.Hazards && G.Hazards.all && G.Hazards.all();
+    if (!list) return null;
+    for (let i = 0; i < list.length; i++) if (list[i].vis === 'mew-rift') return list[i];
+    return null;
+  }
+
+  function mewRiftReach() {
+    const a = arenaOf();
+    return a ? (a.r - 1.05) * tile() : 320;
+  }
+
+  function mewRiftHum(on, wind, chime, freq) {
+    if (!G.Audio || !G.Audio.mewAir) return;
+    if (!on) {
+      if (riftHum) { riftHum = false; G.Audio.mewAir(-1, -1, 0); }
+      return;
+    }
+    riftHum = true;
+    G.Audio.mewAir(wind, chime, freq);
+  }
+
+  function mewCoverCenter(c) {
+    if (c.kind === 'pillar') return { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 };
+    return { x: c.x, y: c.y };
+  }
+
+  function mewRayBox(ox, oy, ux, uy, x0, y0, x1, y1) {
+    let t0 = 0, t1 = 1e9;
+    if (Math.abs(ux) < 1e-8) { if (ox < x0 || ox > x1) return null; }
+    else {
+      let a = (x0 - ox) / ux, b = (x1 - ox) / ux;
+      if (a > b) { const s = a; a = b; b = s; }
+      t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+    }
+    if (Math.abs(uy) < 1e-8) { if (oy < y0 || oy > y1) return null; }
+    else {
+      let a = (y0 - oy) / uy, b = (y1 - oy) / uy;
+      if (a > b) { const s = a; a = b; b = s; }
+      t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+    }
+    if (t0 > t1 || t1 < 0) return null;
+    return { near: t0 >= 0 ? t0 : 0, far: t1 };
+  }
+
+  function mewRayCircle(ox, oy, ux, uy, cx, cy, r) {
+    const fx = ox - cx, fy = oy - cy;
+    const b = fx * ux + fy * uy;
+    const c = fx * fx + fy * fy - r * r;
+    const disc = b * b - c;
+    if (disc < 0) return null;
+    const s = Math.sqrt(disc);
+    const near = -b - s, far = -b + s;
+    if (far < 0) return null;
+    return { near: near >= 0 ? near : 0, far };
+  }
+
+  function mewCoverRay(ox, oy, c, ux, uy) {
+    if (c.kind === 'pillar') {
+      return mewRayBox(ox, oy, ux, uy, c.x0 - MEW_RIFT_PAD, c.y0 - MEW_RIFT_PAD, c.x1 + MEW_RIFT_PAD, c.y1 + MEW_RIFT_PAD);
+    }
+    return mewRayCircle(ox, oy, ux, uy, c.x, c.y, c.r);
+  }
+
+  /** La onda se corta en el obstáculo. Solo cuenta si el jugador está detrás. */
+  function mewRiftBlock(ox, oy, px, py, covers, spent) {
+    const dx = px - ox, dy = py - oy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 12) return null;
+    const ux = dx / dist, uy = dy / dist;
+    let best = null;
+    for (let i = 0; i < covers.length; i++) {
+      const c = covers[i];
+      if (spent && spent[c.id]) continue;
+      const hit = mewCoverRay(ox, oy, c, ux, uy);
+      if (!hit || hit.near >= dist - 4) continue;
+      const ctr = mewCoverCenter(c);
+      if (dist + 2 < Math.hypot(ctr.x - ox, ctr.y - oy)) continue;
+      if (!best || hit.near < best.near) best = { cover: c, near: hit.near, far: hit.far, dist };
+    }
+    return best;
+  }
+
+  function mewPointSolid(x, y, covers) {
+    for (let i = 0; i < covers.length; i++) {
+      const c = covers[i];
+      if (c.kind === 'pillar' && x >= c.x0 && x <= c.x1 && y >= c.y0 && y <= c.y1) return true;
+      if (c.kind === 'crystal') {
+        const rr = (c.prop && c.prop.r) || 13;
+        if (G.U.dist2(x, y, c.x, c.y) < (rr + 8) * (rr + 8)) return true;
+      }
+    }
+    return false;
+  }
+
+  function mewCoverPlayable(c, ox, oy, all) {
+    const a = arenaOf();
+    const max = a ? (a.r - 1.5) * tile() : 290;
+    const ctr = mewCoverCenter(c);
+    const base = Math.atan2(ctr.y - oy, ctr.x - ox);
+    const d0 = Math.hypot(ctr.x - ox, ctr.y - oy) || 1;
+    for (let extra = 20; extra <= 70; extra += 10) {
+      for (let s = 0; s < 3; s++) {
+        const ang = base + (s - 1) * 0.12;
+        const d = d0 + extra;
+        if (d > max) continue;
+        const px = ox + Math.cos(ang) * d, py = oy + Math.sin(ang) * d;
+        if (mewPointSolid(px, py, all)) continue;
+        if (mewRiftBlock(ox, oy, px, py, [c], null)) return true;
+      }
+    }
+    return false;
+  }
+
+  function mewRiftCovers() {
+    const a = arenaOf();
+    if (!a) return [];
+    const ts = tile();
+    const out = [];
+    for (const [lx, ly] of MEW_PILLARS) {
+      const x0 = (a.tx + lx) * ts, y0 = (a.ty + ly) * ts;
+      out.push({ id: 'p' + lx + '_' + ly, kind: 'pillar', x0, y0, x1: x0 + ts * 2, y1: y0 + ts * 2 });
+    }
+    const props = mewCrystalList();
+    for (let i = 0; i < MEW_CRYSTALS.length; i++) {
+      const [lx, ly] = MEW_CRYSTALS[i];
+      const tx = a.tx + lx, ty = a.ty + ly;
+      const prop = props[i];
+      out.push({
+        id: 'c' + i, kind: 'crystal', prop,
+        x: prop ? prop.x : tx * ts + ts / 2,
+        y: prop ? prop.y : ty * ts + ts - 4,
+        r: MEW_RIFT_CR
+      });
+    }
+    return out;
+  }
+
+  function mewRiftEnsure(h) {
+    if (!h._spent) h._spent = {};
+    if (!h._next) h._next = {};
+    if (!h._sparked) h._sparked = {};
+    if (!h._reach) h._reach = mewRiftReach();
+    if (h._closed == null) h._closed = -1;
+    if (!h._play) {
+      h._play = {};
+      const covers = mewRiftCovers();
+      for (let i = 0; i < covers.length; i++) {
+        if (mewCoverPlayable(covers[i], h.x, h.y, covers)) h._play[covers[i].id] = 1;
+      }
+    }
+    for (let i = 0; i < MEW_RIFT_WAVES; i++) {
+      if (i <= h._closed) continue;
+      if (h.t <= mewRiftWaveT0(i) + MEW_RIFT_WAVE) break;
+      for (const id in h._next) h._spent[id] = h._next[id];
+      h._next = {};
+      h._closed = i;
+    }
+  }
+
+  function mewRiftRadius(h) {
+    const wi = mewRiftWaveAt(h.t);
+    if (wi < 0) return 0;
+    const u = G.U.clamp((h.t - mewRiftWaveT0(wi)) / MEW_RIFT_WAVE, 0, 1);
+    return u * (h._reach || mewRiftReach());
+  }
+
+  function mewRiftInBand(dist, radius, pr) {
+    if (radius <= 0) return false;
+    const inner = radius - MEW_RIFT_THICK;
+    return dist + pr * 0.45 >= inner && dist - pr * 0.25 <= radius;
+  }
+
+  function mewRiftFloat(t) {
+    if (t < 1.35) return mewSmooth(t / 1.35);
+    const end = mewRiftWaveT0(MEW_RIFT_WAVES - 1) + MEW_RIFT_WAVE;
+    if (t > end) return 1 - mewSmooth(G.U.clamp((t - end) / 0.4, 0, 1));
+    return 1;
+  }
+
+  function mewRiftHint(h) {
+    const t = h.t;
+    const slots = [
+      [0.22, 1.05],
+      [MEW_RIFT_CHARGE - 0.7, MEW_RIFT_CHARGE - 0.08]
+    ];
+    const after = mewRiftWaveT0(0) + MEW_RIFT_WAVE;
+    slots.push([after + 0.12, after + 0.95]);
+    for (let i = 0; i < slots.length; i++) {
+      const a = slots[i][0], b = slots[i][1];
+      if (t < a || t > b) continue;
+      return G.U.clamp(Math.min(t - a, b - t) / 0.16, 0, 1);
+    }
+    return 0;
+  }
+
+  function mewRiftBits(h) {
+    if (h._bits) return h._bits;
+    const a = arenaOf();
+    const reach = a ? (a.r - 2.2) * tile() : 260;
+    const bits = [];
+    for (let i = 0; i < 28; i++) {
+      const ang = G.U.hash(i, 3, 151) * Math.PI * 2;
+      const dist = (0.22 + G.U.hash(i, 4, 151) * 0.72) * reach;
+      const x = h.x + Math.cos(ang) * dist;
+      const y = h.y + Math.sin(ang) * dist;
+      if (G.World && G.World.isWall(x, y)) continue;
+      bits.push({
+        sx: x, sy: y, ang,
+        stone: G.U.hash(i, 5, 151) > 0.42,
+        lift: 6 + G.U.hash(i, 7, 151) * 16
+      });
+    }
+    h._bits = bits;
+    return bits;
+  }
+
+  function mewRiftSound(h) {
+    const end = h.delay + h.end;
+    if (h.t > end - 0.35) { mewRiftHum(false); return; }
+    let wind = 0.008, chime = 0.006, freq = 240;
+    if (h.t < MEW_RIFT_CHARGE) {
+      const e = (h.t / MEW_RIFT_CHARGE) ** 2;
+      wind = 0.004 + e * 0.028;
+      chime = 0.003 + e * 0.034;
+      freq = 180 + e * 740;
+    } else {
+      const wi = mewRiftWaveAt(h.t);
+      if (wi >= 0) {
+        const u = (h.t - mewRiftWaveT0(wi)) / MEW_RIFT_WAVE;
+        wind = 0.02 * (1 - u * 0.45);
+        chime = 0.012;
+        freq = 140 + (1 - u) * 80;
+      } else {
+        const g0 = mewRiftWaveT0(0) + MEW_RIFT_WAVE;
+        const u = G.U.clamp((h.t - g0) / MEW_RIFT_GAP, 0, 1);
+        const e = u * u;
+        wind = 0.006 + e * 0.02;
+        chime = 0.004 + e * 0.022;
+        freq = 220 + e * 480;
+      }
+    }
+    mewRiftHum(true, wind, chime, freq);
+  }
+
+  function tickMewRiftVis(h, dt) {
+    mewRiftEnsure(h);
+    mewRiftSound(h);
+    const covers = mewRiftCovers();
+    const wi = mewRiftWaveAt(h.t);
+    const rad = mewRiftRadius(h);
+    if (wi >= 0 && h._sparkWave !== wi) {
+      h._sparkWave = wi;
+      h._sparked = {};
+    }
+    if (wi >= 0 && h._roar !== wi) {
+      h._roar = wi;
+      if (G.Audio) G.Audio.sfx('whoosh');
+      if (G.Camera) G.Camera.kick(0.32);
+      if (G.Game && G.Game.flash) G.Game.flash('#ff8ec8', 0.14);
+    }
+    for (let i = 0; i < covers.length; i++) {
+      const c = covers[i];
+      if (h._spent[c.id] || h._sparked[c.id]) continue;
+      const ctr = mewCoverCenter(c);
+      const dx = ctr.x - h.x, dy = ctr.y - h.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const hit = mewCoverRay(h.x, h.y, c, dx / dist, dy / dist);
+      if (!hit || rad < hit.near) continue;
+      h._sparked[c.id] = h.t;
+      const x = h.x + dx / dist * hit.near, y = h.y + dy / dist * hit.near;
+      if (G.FX) {
+        G.FX.burst(x, y - 6, '#ff8ec8', 8, 110);
+        G.FX.spark(x, y - 4, '#ffd0ee', dx / dist, dy / dist, 4);
+      }
+    }
+    const pl = victim();
+    if (pl && wi >= 0) {
+      const distP = G.U.dist(pl.x, pl.y, h.x, h.y);
+      const inBand = mewRiftInBand(distP, rad, pl.r || 10);
+      const b = mewRiftBlock(h.x, h.y, pl.x, pl.y, covers, h._spent);
+      // Marca la cobertura que frena la onda: mientras el frente cruza el obstáculo, o si el jugador entra en la sombra con la franja ya encima.
+      if (!h._protect && b && (inBand || (rad >= b.near && rad <= b.near + MEW_RIFT_THICK + 10))) {
+        h._protect = b.cover.id;
+        h._protectFar = b.far;
+      }
+      if (h._protect && !h._spent[h._protect] && !h._next[h._protect] && h._protectFar != null && rad >= h._protectFar) {
+        h._next[h._protect] = h.t;
+        if (G.Audio) G.Audio.sfx('break');
+        if (G.Camera) G.Camera.kick(0.22);
+      }
+      if (h._hurtWave !== wi && inBand && !b) {
+        h._hurtWave = wi;
+        mewHurt(pl, h.pct);
+      }
+    }
+    return true;
+  }
+
+  function mewRiftAtmosphere() {
+    if (intro && !intro.done && intro.dex === MEW) return;
+    const e = bossEnt();
+    if (!e || e.dex !== MEW) return;
+    const h = mewRiftHazard();
+    if (!h) {
+      if (e._riftPose) {
+        e._riftPose = 0;
+        e.jumpLift = 0;
+        e.cineXform = null;
+        clearMewCrystals();
+        mewRiftHum(false);
+      }
+      return;
+    }
+    mewRiftEnsure(h);
+    e._riftPose = 1;
+    const end = h.delay + h.end;
+    const up = mewSmooth(Math.min(1, h.t / 0.85));
+    const down = h.t > end - 0.4 ? mewSmooth((h.t - (end - 0.4)) / 0.4) : 0;
+    const k = up * (1 - down);
+    e.jumpLift = 28 * k;
+    const open = h.t >= MEW_RIFT_CHARGE - 0.18 && down < 0.85;
+    e.cineXform = { aura: open ? 0.9 : 0.35 + k * 0.5, keepHud: true, alpha: 1, glow: open ? 0.28 : 0 };
+    const covers = mewRiftCovers();
+    const lastEnd = mewRiftWaveT0(MEW_RIFT_WAVES - 1) + MEW_RIFT_WAVE;
+    const heal = h.t > lastEnd ? mewSmooth(G.U.clamp((h.t - lastEnd) / 0.42, 0, 1)) : 0;
+    const pulseOn = h.t < lastEnd;
+    for (let i = 0; i < covers.length; i++) {
+      const c = covers[i];
+      if (!c.prop) continue;
+      const tBreak = (h._next && h._next[c.id]) || (h._spent && h._spent[c.id]) || 0;
+      if (tBreak) {
+        c.prop.riftBreak = (1 - heal) * G.U.clamp((h.t - tBreak) / 0.35, 0, 1);
+        c.prop.glow = 0.15 * (1 - c.prop.riftBreak);
+      } else if (pulseOn) {
+        c.prop.riftBreak = 0;
+        const wob = 0.5 + 0.5 * Math.sin(h.t * 6.5 + i * 0.8);
+        c.prop.glow = h.t < MEW_RIFT_CHARGE ? 0.35 + wob * 0.65 : 0.22 + wob * 0.28;
+      } else {
+        c.prop.riftBreak = 0;
+        c.prop.glow = 0;
+      }
+    }
+  }
+
+  function drawMewRiftGround(ctx, h) {
+    mewRiftEnsure(h);
+    const covers = mewRiftCovers();
+    const hint = mewRiftHint(h);
+    if (hint > 0.02) {
+      ctx.save();
+      for (let i = 0; i < covers.length; i++) {
+        const c = covers[i];
+        if (!h._play[c.id] || h._spent[c.id]) continue;
+        const ctr = mewCoverCenter(c);
+        const dx = ctr.x - h.x, dy = ctr.y - h.y;
+        const d = Math.hypot(dx, dy) || 1;
+        // La elipse queda en el suelo donde cabe el jugador, detrás de la cara, no encima del obstáculo.
+        const extra = c.kind === 'pillar' ? 64 : 32;
+        const sx = ctr.x + dx / d * extra, sy = ctr.y + dy / d * extra;
+        ctx.globalAlpha = 0.16 * hint;
+        ctx.fillStyle = '#ffd0ee';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, c.kind === 'pillar' ? 16 : 14, 9, Math.atan2(dy, dx), 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (h.t < MEW_RIFT_CHARGE) {
+      const u = mewSmooth(h.t / MEW_RIFT_CHARGE);
+      const wob = 0.65 + 0.35 * Math.sin(h.t * 8);
+      ctx.save();
+      ctx.globalAlpha = (0.18 + u * 0.28) * wob;
+      ctx.strokeStyle = '#ffd0ee';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, 16 + u * 18, 0, 6.2832);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const rad = mewRiftRadius(h);
+    if (rad > 6) {
+      const n = 56;
+      ctx.save();
+      ctx.fillStyle = '#ff7ec8';
+      ctx.globalAlpha = 0.42;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const a0 = (i / n) * Math.PI * 2;
+        const a1 = ((i + 1) / n) * Math.PI * 2;
+        const mid = (a0 + a1) / 2;
+        const clip = mewRiftClip(h.x, h.y, mid, covers, h._spent);
+        if (clip < rad - MEW_RIFT_THICK) continue;
+        const outer = Math.min(rad, clip);
+        const inner = Math.max(0, outer - MEW_RIFT_THICK);
+        if (outer - inner < 3) continue;
+        ctx.moveTo(h.x + Math.cos(a0) * inner, h.y + Math.sin(a0) * inner);
+        ctx.arc(h.x, h.y, outer, a0, a1);
+        ctx.arc(h.x, h.y, Math.max(inner, 0.5), a1, a0, true);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const a0 = (i / n) * Math.PI * 2;
+        const a1 = ((i + 1) / n) * Math.PI * 2;
+        const mid = (a0 + a1) / 2;
+        const clip = mewRiftClip(h.x, h.y, mid, covers, h._spent);
+        if (clip < rad - 2) continue;
+        const outer = Math.min(rad, clip);
+        ctx.moveTo(h.x + Math.cos(a0) * outer, h.y + Math.sin(a0) * outer);
+        ctx.lineTo(h.x + Math.cos(a1) * outer, h.y + Math.sin(a1) * outer);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    return true;
+  }
+
+  function mewRiftClip(ox, oy, ang, covers, spent) {
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    let best = Infinity;
+    for (let i = 0; i < covers.length; i++) {
+      const c = covers[i];
+      if (spent && spent[c.id]) continue;
+      const hit = mewCoverRay(ox, oy, c, ux, uy);
+      if (hit && hit.near < best) best = hit.near;
+    }
+    return best;
+  }
+
+  function drawMewRiftAir(ctx, h) {
+    mewRiftEnsure(h);
+    const covers = mewRiftCovers();
+    const hint = mewRiftHint(h);
+    const lastEnd = mewRiftWaveT0(MEW_RIFT_WAVES - 1) + MEW_RIFT_WAVE;
+    const heal = h.t > lastEnd ? mewSmooth(G.U.clamp((h.t - lastEnd) / 0.42, 0, 1)) : 0;
+    ctx.save();
+    if (hint > 0.02) {
+      ctx.lineWidth = 2;
+      for (let i = 0; i < covers.length; i++) {
+        const c = covers[i];
+        if (!h._play[c.id] || h._spent[c.id]) continue;
+        const flick = 0.65 + 0.35 * Math.sin(h.t * 10 + i);
+        ctx.globalAlpha = hint * flick;
+        ctx.strokeStyle = '#fff';
+        if (c.kind === 'pillar') {
+          ctx.strokeRect(c.x0 - 3, c.y0 - 3, c.x1 - c.x0 + 6, c.y1 - c.y0 + 6);
+          ctx.globalAlpha = hint * 0.7;
+          ctx.strokeStyle = '#ff8ec8';
+          ctx.strokeRect(c.x0 - 6, c.y0 - 6, c.x1 - c.x0 + 12, c.y1 - c.y0 + 12);
+        } else {
+          ctx.beginPath();
+          ctx.arc(c.x, c.y - 10, c.r, 0, 6.2832);
+          ctx.stroke();
+          ctx.globalAlpha = hint * 0.65;
+          ctx.strokeStyle = '#ff8ec8';
+          ctx.beginPath();
+          ctx.arc(c.x, c.y - 10, c.r + 4, 0, 6.2832);
+          ctx.stroke();
+        }
+      }
+    }
+    for (let i = 0; i < covers.length; i++) {
+      const c = covers[i];
+      const tBreak = (h._next && h._next[c.id]) || (h._spent && h._spent[c.id]) || 0;
+      const sparked = h._sparked && h._sparked[c.id];
+      let crack = 0;
+      if (tBreak) crack = (1 - heal) * G.U.clamp((h.t - tBreak) / 0.28, 0, 1);
+      else if (sparked) crack = Math.max(0, 1 - (h.t - sparked) / 0.32) * 0.55;
+      if (crack < 0.04 || c.kind !== 'pillar') continue;
+      const ctr = mewCoverCenter(c);
+      ctx.globalAlpha = crack;
+      ctx.strokeStyle = '#ff7eb8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(c.x0 + 4, c.y0 + 8);
+      ctx.lineTo(ctr.x, ctr.y);
+      ctx.lineTo(c.x1 - 6, c.y1 - 4);
+      ctx.moveTo(c.x0 + 8, c.y1 - 6);
+      ctx.lineTo(c.x1 - 4, c.y0 + 10);
+      ctx.stroke();
+    }
+    const bits = mewRiftBits(h);
+    const u = mewRiftFloat(h.t);
+    if (u > 0.02) {
+      for (let i = 0; i < bits.length; i++) {
+        const b = bits[i];
+        const pull = u * 18;
+        const x = b.sx - Math.cos(b.ang) * pull;
+        const y = b.sy - Math.sin(b.ang) * pull;
+        const lift = b.lift * u;
+        ctx.globalAlpha = 0.28 * u;
+        ctx.fillStyle = '#140c18';
+        ctx.fillRect(x - 2, y - 1, b.stone ? 5 : 3, 2);
+        ctx.globalAlpha = 0.4 + 0.6 * u;
+        ctx.fillStyle = b.stone ? '#8d7c9a' : '#ffd6f0';
+        ctx.fillRect(x - 1, y - lift - 1, b.stone ? 4 : 2, b.stone ? 3 : 2);
+        ctx.globalAlpha = 0.5 * u;
+        ctx.fillStyle = '#ff8ec8';
+        ctx.fillRect(x - Math.cos(b.ang) * 7, y - lift - Math.sin(b.ang) * 7, 2, 2);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawMewRiftOverlay(ctx, w, h) {
+    if (veil <= 0.012) return;
+    ctx.save();
+    const g = ctx.createRadialGradient(w / 2, h * 0.46, Math.min(w, h) * 0.08, w / 2, h * 0.5, Math.max(w, h) * 0.74);
+    g.addColorStop(0, `rgba(42,12,32,${(veil * 0.16).toFixed(3)})`);
+    g.addColorStop(0.5, `rgba(18,6,20,${(veil * 0.48).toFixed(3)})`);
+    g.addColorStop(1, `rgba(6,2,10,${Math.min(0.8, veil).toFixed(3)})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  function tickMewRiftBoss(e, dt, pl, h) {
+    e.touchCd = 0.5;
+    const a = arenaOf();
+    if (a) {
+      const dx = a.x - e.x, dy = a.y - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 2) {
+        const spd = h.t < 1.05 ? 380 : 520;
+        const step = Math.min(d, spd * dt);
+        e.x += dx / d * step;
+        e.y += dy / d * step;
+      }
+    }
+    const open = h.t >= MEW_RIFT_CHARGE - 0.2 && h.t < h.delay + h.end - 0.28;
+    const aim = pl ? Math.atan2(pl.y - e.y, pl.x - e.x) : -Math.PI / 2;
+    e.anim.dir = G.Sprites.dirFromAngle(aim);
+    e.anim.loop(open ? 'Attack' : 'Charge', open ? 0.72 : 0.62);
+  }
+
+  function beginMewRift(e) {
+    const a = arenaOf();
+    e.mewFan = G.Hazards.add({
+      kind: 'zone', vis: 'mew-rift',
+      x: a ? a.x : e.x, y: a ? a.y : e.y,
+      r: 1, angle: 0, w: MEW_RIFT_THICK, len: 0,
+      delay: 0, end: mewRiftDuration(),
+      dmg: 1, pct: power(e, 0.17),
+      type: 'psychic', color: '#ff7ec8'
+    });
+    e.anim.loop('Charge', 0.62);
+    e.touchCd = 0.5;
+    if (G.Audio) G.Audio.sfx('shimmer');
+  }
+
+  function beginMewCast(e, pl) {
+    const pool = G.RiftBosses.attacksForPhase(MEW, e.legendPhase || 1);
+    if (!pool.length || !G.Hazards || !pl) { e.mewCd = 1; return; }
+    const ids = pool.map(a => a.id);
+    let id = ids[(Math.random() * ids.length) | 0];
+    if ((e.legendPhase || 1) >= 3 && !e.mewRiftIntro && ids.indexOf('ruptura') >= 0) {
+      e.mewRiftIntro = 1;
+      id = 'ruptura';
+    } else if (ids.length > 1 && id === e.mewLast && Math.random() < 0.7) {
+      const alt = ids[(Math.random() * ids.length) | 0];
+      if (alt !== id) id = alt;
+    }
+    e.mewLast = id;
+    if (id === 'abanico') beginMewFan(e, pl);
+    else if (id === 'astillas') beginMewShards(e, pl);
+    else if (id === 'fintas') beginMewFeint(e);
+    else if (id === 'anillos') beginMewRings(e, pl);
+    else if (id === 'ruptura') beginMewRift(e);
+    else e.mewCd = 0.8;
+  }
+
+  function driftMewRange(e, dt, pl) {
+    const dist = G.U.dist(e.x, e.y, pl.x, pl.y);
+    const ang = Math.atan2(pl.y - e.y, pl.x - e.x);
+    let v = 0;
+    if (dist > 190) v = 46;
+    else if (dist < 120) v = -40;
+    if (!v) return;
+    e.x += Math.cos(ang) * v * dt;
+    e.y += Math.sin(ang) * v * dt;
+  }
+
+  function tickMewCast(e, dt, pl, h) {
+    e.touchCd = 0.5;
+    const want = Math.atan2(pl.y - e.y, pl.x - e.x);
+    if (h.t < mewFanAimEnd()) {
+      driftMewRange(e, dt, pl);
+      e.mewAim = angStep(e.mewAim == null ? want : e.mewAim, want, dt, MEW_FAN_TURN);
+      h.angle = e.mewAim;
+    }
+    const aim = h.t < mewFanAimEnd() ? e.mewAim : h.angle;
+    e.anim.dir = G.Sprites.dirFromAngle(aim);
+    const firing = h.t >= h.delay + mewFanHold(h);
+    e.anim.loop(firing ? 'Shoot' : 'Charge', firing ? 1.4 : 0.95);
+  }
+
+  function tickMewBoss(e, dt, pl, h) {
+    if (h.vis === 'mew-rift') { tickMewRiftBoss(e, dt, pl, h); return; }
+    if (h.vis === 'mew-shard') { tickMewShardBoss(e, pl, h); return; }
+    if (h.vis === 'mew-feint') { tickMewFeintBoss(e, pl, h); return; }
+    if (h.vis === 'mew-ring') { tickMewRingBoss(e, pl, h); return; }
+    tickMewCast(e, dt, pl, h);
+  }
+
+  function driveMew(e, dt, pl) {
+    if (e.mewFan) {
+      const h = e.mewFan;
+      const list = G.Hazards && G.Hazards.all();
+      const alive = !!(list && list.indexOf(h) >= 0 && h.t < h.delay + h.end);
+      if (alive) {
+        if (pl) tickMewBoss(e, dt, pl, h);
+        else e.anim.loop('Idle');
+        return;
+      }
+      const wasRift = h.vis === 'mew-rift';
+      clearMewCrystals();
+      e.jumpLift = 0;
+      e.cineXform = null;
+      e._riftPose = 0;
+      e.mewFan = null;
+      e.mewAim = null;
+      const ph = e.legendPhase || 1;
+      e.mewCd = (wasRift ? 1.75 : (ph >= 3 ? 0.95 : ph === 2 ? 1.2 : 1.45)) + Math.random() * 0.35;
+    }
+    if (!pl) { e.anim.loop('Idle'); return; }
+    if (e.legendLock > 0) {
+      hover(e, dt, pl, 0.35);
+      if ((e.mewCd || 0) < 0.65) e.mewCd = 0.65;
+      return;
+    }
+    if (e.mewCd == null) e.mewCd = 0.9;
+    e.mewCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.12);
+    hover(e, dt, pl, e.legendPhase >= 3 ? 1.02 : 0.78);
+    if (e.mewCd <= 0) beginMewCast(e, pl);
+  }
+
+  function holdsPlayer() { return !!(intro && !intro.done && intro.dex === MEW); }
+
+  function musicOverride() { if (holdsPlayer()) return null; }
+
+  function mewSmooth(u) {
+    u = G.U.clamp(u, 0, 1);
+    return u * u * (3 - 2 * u);
+  }
+
+  /** Voo: rente ao chão, espiral, zigue-zague. Offsets em px a partir do centro. */
+  function mewFlight(u) {
+    if (u < 0.3) {
+      const k = u / 0.3;
+      const e = mewSmooth(k);
+      return { x: G.U.lerp(24, -150, e), y: G.U.lerp(150, 16, e), z: 8 + Math.sin(k * Math.PI) * 6 };
+    }
+    if (u < 0.62) {
+      const k = (u - 0.3) / 0.32;
+      const ang = 0.5 + k * Math.PI * 2.05;
+      const rad = G.U.lerp(40, 170, k);
+      return { x: Math.cos(ang) * rad, y: Math.sin(ang) * rad * 0.68, z: G.U.lerp(12, 56, k) };
+    }
+    const k = (u - 0.62) / 0.38;
+    const zig = Math.sin(k * Math.PI * 3);
+    return { x: G.U.lerp(150, -120, k), y: G.U.lerp(-36, 64, k) + zig * 76, z: G.U.lerp(40, 14, k) };
+  }
+
+  function mewSound(t) {
+    if (!G.Audio || !G.Audio.mewAir) return;
+    const T = MEW_T;
+    let wind = 0.013, chime = 0.008, freq = 1568;
+    if (t < 1.3) {
+      const u = t / 1.3;
+      wind = 0.003 + u * 0.011;
+      chime = u * 0.007;
+      freq = 1760;
+    } else if (t >= T.POWER && t < T.STILL) {
+      const u = G.U.clamp((t - T.POWER) / (T.STILL - T.POWER), 0, 1);
+      const e = mewSmooth(u);
+      wind = G.U.lerp(0.014, 0.02, e);
+      chime = G.U.lerp(0.008, 0.018, e);
+      freq = G.U.lerp(1568, 392, e);
+    } else if (t >= T.STILL && t < T.STARE) {
+      wind = 0.0001;
+      chime = 0.0001;
+      freq = 392;
+    } else if (t >= T.STARE) {
+      wind = 0.006;
+      chime = 0.005;
+      freq = 523.25;
+    }
+    G.Audio.mewAir(wind, chime, freq);
+  }
+
+  function mewCamGoal(t, arena, pose, pl) {
+    const T = MEW_T;
+    const px = pose ? pose.x : arena.x;
+    const py = pose ? pose.y : arena.y;
+    const mx = pl ? (px + pl.x) / 2 : px;
+    const my = pl ? (py + pl.y) / 2 : py;
+    if (t < T.BUBBLE) return { x: arena.x, y: arena.y + 24, z: 1.04, k: 1.5 };
+    if (t < T.BEHIND) return { x: arena.x, y: arena.y, z: 1.58, k: 2.6 };
+    if (t < T.FLY) return { x: mx, y: my, z: 1.6, k: 3.4 };
+    if (t < T.FLY_LOSE) return { x: px, y: py - 8, z: 1.26, k: 5 };
+    if (t < T.ECHO) return { x: arena.x, y: arena.y, z: 1.02, k: 1.35 };
+    if (t < T.POWER) return { x: arena.x, y: arena.y + 12, z: 0.92, k: 2.1 };
+    if (t < T.STARE) return { x: arena.x, y: arena.y + 18, z: 1.05, k: 1.8 };
+    const u = G.U.clamp((t - T.STEP) / Math.max(0.001, T.END - T.STEP), 0, 1);
+    return { x: mx, y: my + 6, z: G.U.lerp(0.88, 1, u), k: 2.2 };
+  }
+
+  function updateMewIntro(dt, arena) {
+    const T = MEW_T;
+    const t = intro.t;
+    const ts = tile();
+    mewSound(t);
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      if (!intro.anchor) intro.anchor = { x: pl.x, y: pl.y };
+      pl.x = intro.anchor.x;
+      pl.y = intro.anchor.y;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const standX = arena.x;
+    const standY = arena.y + ts * 3;
+
+    for (const src of MEW_MOTES) {
+      if (t < src.t || intro.fired['m' + src.t]) continue;
+      intro.fired['m' + src.t] = 1;
+      intro.motes.push({
+        x: arena.x + src.x * ts, y: arena.y + src.y * ts,
+        vx: src.vx, vy: src.vy, t: 0, life: src.dash ? 0.38 : 0.58,
+        dash: !!src.dash, hist: []
+      });
+    }
+    for (const src of MEW_NEAR) {
+      if (t < src.t || intro.fired['n' + src.t]) continue;
+      intro.fired['n' + src.t] = 1;
+      intro.near.push({ x: src.x, y: src.y, vx: src.vx, vy: src.vy, t: 0, life: 0.32, hist: [] });
+    }
+    for (let i = intro.motes.length - 1; i >= 0; i--) {
+      const m = intro.motes[i];
+      m.t += dt;
+      m.hist.push({ x: m.x, y: m.y });
+      if (m.hist.length > (m.dash ? 6 : 3)) m.hist.shift();
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.t >= m.life) intro.motes.splice(i, 1);
+    }
+    for (let i = intro.near.length - 1; i >= 0; i--) {
+      const m = intro.near[i];
+      m.t += dt;
+      m.hist.push({ x: m.x, y: m.y });
+      if (m.hist.length > 4) m.hist.shift();
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.t >= m.life) intro.near.splice(i, 1);
+    }
+
+    const bob = Math.sin(t * 2.15);
+    let pose = {
+      show: false, x: arena.x, y: arena.y - ts * 8, ground: arena.y, rot: 0, flip: false,
+      alpha: 1, dir: 0, anim: 'Idle', spd: 0.8, glow: 0, aura: 0, eyes: false, smile: false,
+      echoes: null
+    };
+
+    if (t >= T.BUBBLE && t < T.BUBBLE_END) {
+      const uIn = mewSmooth((t - T.BUBBLE) / 0.4);
+      const shut = t >= T.BUBBLE_SHUT ? mewSmooth((t - T.BUBBLE_SHUT) / (T.BUBBLE_END - T.BUBBLE_SHUT)) : 0;
+      const open = 1 - shut;
+      let sil = 0;
+      if (t >= T.BUBBLE_IN && t < T.BUBBLE_SHUT + 0.08) {
+        sil = Math.sin(G.U.clamp((t - T.BUBBLE_IN) / 0.7, 0, 1) * Math.PI) * open;
+      }
+      intro.bubble = { x: arena.x, y: arena.y - 6, r: 22 * Math.max(0.15, uIn), open: Math.max(0.04, open), sil };
+      pose.x = arena.x;
+      pose.y = arena.y - 6;
+    } else intro.bubble = null;
+
+    if (t >= T.BUBBLE_END && !intro.fired.pop) {
+      intro.fired.pop = 1;
+      if (G.FX) G.FX.burst(arena.x, arena.y - 6, '#ffe6f6', 8, 28);
+    }
+
+    if (t >= T.BEHIND && t < T.FLY) {
+      const lift = 28 + bob * 5;
+      pose.show = true;
+      pose.flip = true;
+      pose.anim = 'Idle';
+      pose.spd = 0.72;
+      pose.dir = 0;
+      pose.x = standX + Math.sin(t * 1.15) * 8;
+      pose.y = standY + 96 - lift;
+      pose.ground = pose.y + lift;
+      pose.rot = Math.sin((t - T.BEHIND) * 1.05) * 0.14;
+      pose.alpha = mewSmooth((t - T.BEHIND) / 0.4);
+      if (!intro.fired.appear) {
+        intro.fired.appear = 1;
+        if (G.FX) G.FX.burst(pose.x, pose.y - 16, '#ffd0ee', 10, 36);
+      }
+      intro.hand = { x: pose.x, y: pose.y };
+    }
+
+    if (t >= T.FLY && t < T.FLY_END) {
+      const u = G.U.clamp((t - T.FLY) / (T.FLY_END - T.FLY), 0, 1);
+      const raw = mewFlight(u);
+      let x = arena.x + raw.x;
+      let y = arena.y + raw.y - raw.z;
+      if (intro.hand && u < 0.1) {
+        const b = mewSmooth(u / 0.1);
+        x = G.U.lerp(intro.hand.x, x, b);
+        y = G.U.lerp(intro.hand.y, y, b);
+      }
+      let ang = intro.pang == null ? -Math.PI / 2 : intro.pang;
+      if (intro.px != null) {
+        const dx = x - intro.px, dy = y - intro.py;
+        if (dx * dx + dy * dy > 9) {
+          const nang = Math.atan2(dy, dx);
+          let dlt = nang - ang;
+          while (dlt > Math.PI) dlt -= Math.PI * 2;
+          while (dlt < -Math.PI) dlt += Math.PI * 2;
+          if (Math.abs(dlt) > 0.85 && t - (intro.waveAt || 0) > 0.18 && G.FX) {
+            intro.waveAt = t;
+            G.FX.ring(x, y, 4, 34, '#ffc4e8', 0.28, 2);
+          }
+          ang = nang;
+        }
+      }
+      intro.pang = ang;
+      pose.show = true;
+      pose.flip = false;
+      pose.anim = 'Walk';
+      pose.spd = 1.35;
+      pose.dir = G.Sprites.dirFromAngle(ang);
+      pose.x = x;
+      pose.y = y;
+      pose.ground = y + raw.z;
+      pose.rot = 0;
+      pose.alpha = 1;
+      intro.trail = intro.trail || [];
+      intro.trail.push({ x, y: y - 12 });
+      if (intro.trail.length > 12) intro.trail.shift();
+    } else if (intro.trail && intro.trail.length && t >= T.FLY_END) {
+      intro.trail.shift();
+    }
+    intro.px = pose.x;
+    intro.py = pose.y;
+
+    if (t >= T.ECHO && t < T.ECHO_END) {
+      pose.show = false;
+      pose.anim = 'Idle';
+      pose.spd = 0.9;
+      const spots = [[0, -10, 0], [-158, 28, 0.22], [150, 22, 0.36]];
+      pose.echoes = spots.map(([lx, ly, delay], i) => {
+        const ph = t - delay;
+        let alpha = i === 0 ? 1 : 0.4;
+        if (i > 0 && t >= T.ECHO_FADE) {
+          const u = G.U.clamp((t - T.ECHO_FADE) / (T.ECHO_END - T.ECHO_FADE), 0, 1);
+          const blink = Math.sin(u * Math.PI * 5) > 0 ? 1 : 0.08;
+          alpha = 0.4 * (1 - u) * blink;
+        }
+        const lift = 14 + Math.sin(ph * 2) * 4;
+        const x = arena.x + lx + Math.sin(ph * 2.15) * 22;
+        const y = arena.y + ly - lift;
+        return { x, y, ground: y + lift, rot: Math.sin(ph * 1.35) * 0.16, alpha, dir: 0, flip: false };
+      });
+      const real = pose.echoes[0];
+      pose.x = real.x;
+      pose.y = real.y;
+      pose.ground = real.ground;
+    }
+
+    if (t >= T.POWER) {
+      const lift = t < T.STARE ? 18 + bob * 2 : 16 + bob * 4;
+      let y = arena.y - ts * 0.2 - lift;
+      let rot = Math.sin(t * 1.3) * 0.04;
+      if (t >= T.STARE && t < T.GLOW_END) {
+        const u = (t - T.STARE) / (T.GLOW_END - T.STARE);
+        rot = Math.sin(u * Math.PI) * 0.34;
+      }
+      if (t >= T.STEP) y += mewSmooth((t - T.STEP) / (T.END - T.STEP)) * 16;
+      let glow = 0;
+      if (t >= T.GLOW && t < T.GLOW_END) glow = Math.sin((t - T.GLOW) / (T.GLOW_END - T.GLOW) * Math.PI);
+      pose.show = true;
+      pose.flip = false;
+      pose.echoes = null;
+      pose.anim = 'Idle';
+      pose.spd = t < T.STARE ? (t >= T.STILL ? 0.08 : 0.28) : 0.85;
+      pose.dir = 0;
+      pose.x = arena.x + Math.sin(t * 1.1) * 3;
+      pose.y = y;
+      pose.ground = y + lift;
+      pose.rot = rot;
+      pose.alpha = 1;
+      pose.eyes = t >= T.POWER + 0.2 && t < T.STARE;
+      pose.smile = t >= T.STEP;
+      pose.glow = glow;
+      pose.aura = t < T.STARE ? 0.9 : (t < T.GLOW_END ? 0.4 : 0.15);
+    }
+
+    if (t >= T.POWER + 0.4 && t < T.STILL) {
+      const u = mewSmooth((t - T.POWER - 0.4) / (T.STILL - T.POWER - 0.7));
+      const rad = 18 + u * ts * 8;
+      intro.ring = { x: arena.x, y: arena.y + 8, rx: rad, ry: rad * 0.58, a: 0.7 * (1 - u * 0.45) };
+      intro.dustT = (intro.dustT || 0) + dt;
+      if (intro.dustT > 0.07 && G.FX) {
+        intro.dustT = 0;
+        for (let i = 0; i < 5; i++) {
+          const a = Math.random() * 6.2832;
+          const x = arena.x + Math.cos(a) * rad * (0.82 + Math.random() * 0.2);
+          const y = arena.y + 8 + Math.sin(a) * rad * 0.58 * (0.82 + Math.random() * 0.2);
+          const leaf = Math.random() < 0.4;
+          G.FX.px(x, y, leaf ? '#ff8ad8' : '#d9c8e4', {
+            vx: Math.cos(a) * 14, vy: -28 - Math.random() * 36,
+            life: 0.65 + Math.random() * 0.4, size: leaf ? 2 : 1, grav: 18, drag: 0.35
+          });
+        }
+      }
+    } else intro.ring = null;
+
+    intro.pose = pose;
+    const e = bossEnt();
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.touchCd = 0.6;
+      e.x = pose.x;
+      e.y = pose.y;
+      e.anim.dir = pose.dir;
+      e.anim.loop(pose.anim, pose.spd);
+      e.anim.update(dt);
+      e.cineHide = !pose.show;
+      e.cineXform = pose.show ? {
+        rot: pose.rot, flip: pose.flip, alpha: pose.alpha, ground: pose.ground,
+        eyes: pose.eyes, smile: pose.smile, glow: pose.glow, aura: pose.aura
+      } : null;
+    }
+
+    if (G.Camera) {
+      const goal = mewCamGoal(t, arena, pose, pl);
+      if (intro.cx == null) {
+        intro.cx = G.Camera.x;
+        intro.cy = G.Camera.y;
+        intro.cz = G.Camera.zoom || 1;
+      }
+      intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+      intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+      intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+
+    if (t < T.END) return;
+    intro.done = true;
+    intro.ring = null;
+    intro.bubble = null;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (G.Audio && G.Audio.mewAir) G.Audio.mewAir(-1, -1, 0);
+    if (G.Spawner) G.Spawner.say('Mew quiere jugar.', 2.2, true);
+  }
+
+  function paintMewAt(ctx, e, o) {
+    if (!e || !o || o.alpha <= 0.03) return;
+    ctx.save();
+    ctx.globalAlpha = o.alpha;
+    if (o.ground != null) G.Sprites.drawShadow(ctx, e.dex, o.x, o.ground, e.scale);
+    const py = o.y - (e.bodyH || 36) * 0.42;
+    ctx.translate(o.x, py);
+    if (o.rot) ctx.rotate(o.rot);
+    if (o.flip) ctx.scale(1, -1);
+    ctx.translate(-o.x, -py);
+    const prev = e.anim.dir;
+    if (o.dir != null) e.anim.dir = o.dir;
+    e.anim.draw(ctx, o.x, o.y, { alpha: 1 });
+    e.anim.dir = prev;
+    ctx.restore();
+  }
+
+  /** Olhos fechados, sorriso e pontos de luz: a folha do Mew não tem esses quadros. */
+  function drawMewMarks(ctx, x, y, scale, xf, frame) {
+    if (!xf || (!xf.eyes && !xf.smile && !(xf.glow > 0.03))) return;
+    const k = G.Sprites.PX * (scale || 1);
+    const base = ctx.globalAlpha;
+    const bob = [0, 1, 2, 1][(frame | 0) % 4];
+    const dot = (ax, ay, w, h, color, a) => {
+      ctx.globalAlpha = base * a;
+      ctx.fillStyle = color;
+      ctx.fillRect(
+        Math.round(x + (ax - 15.5) * k),
+        Math.round(y + (ay - bob - 31.5) * k),
+        Math.max(1, Math.round(w * k)),
+        Math.max(1, Math.round(h * k))
+      );
+    };
+    if (xf.glow > 0.03) {
+      const spots = [[11, 23], [22, 23], [12, 28], [21, 28], [9, 4]];
+      for (const [ax, ay] of spots) {
+        dot(ax - 1.1, ay - 1.1, 3.4, 3.4, '#ffd0ee', xf.glow * 0.55);
+        dot(ax - 0.3, ay - 0.3, 1.8, 1.8, '#fff', xf.glow);
+      }
+    }
+    if (xf.eyes) {
+      dot(12.7, 15, 2.6, 3.05, '#ffc7d7', 1);
+      dot(17.3, 15, 2.6, 3.05, '#ffc7d7', 1);
+      dot(12.7, 17.15, 2.6, 0.7, '#e878a4', 1);
+      dot(17.3, 17.15, 2.6, 0.7, '#e878a4', 1);
+    }
+    if (xf.smile) dot(14, 18.3, 3.3, 0.85, '#e07098', 1);
+    ctx.globalAlpha = base;
+  }
+
+  function drawFloor(ctx) {
+    const ring = intro && !intro.done && intro.ring;
+    if (!ring || ring.a <= 0.02) return;
+    ctx.save();
+    ctx.globalAlpha = ring.a;
+    ctx.strokeStyle = '#ffd0ea';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(ring.x, ring.y, ring.rx, ring.ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = ring.a * 0.45;
+    ctx.beginPath();
+    ctx.ellipse(ring.x, ring.y, ring.rx * 0.78, ring.ry * 0.78, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawMote(ctx, m) {
+    const u = m.t / m.life;
+    if (u <= 0 || u >= 1) return;
+    const a = Math.sin(u * Math.PI);
+    if (m.hist) {
+      for (let i = 0; i < m.hist.length; i++) {
+        const p = m.hist[i];
+        ctx.globalAlpha = a * (i / m.hist.length) * 0.55;
+        ctx.fillStyle = '#ffb0e0';
+        ctx.fillRect(p.x - 2, p.y - 2, m.dash ? 4 : 3, m.dash ? 4 : 3);
+      }
+    }
+    const s = m.dash ? 5 : 4;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(m.x - 1, m.y, s, 2);
+    ctx.fillRect(m.x, m.y - 1, 2, s);
+    ctx.fillStyle = '#ff7ec8';
+    ctx.fillRect(m.x, m.y, 3, 3);
+  }
+
+  function drawMewAir(ctx) {
+    if (!intro || intro.done) return;
+    const e = bossEnt();
+    ctx.save();
+    if (intro.trail) {
+      for (let i = 0; i < intro.trail.length; i++) {
+        const p = intro.trail[i];
+        ctx.globalAlpha = (i / intro.trail.length) * 0.7;
+        ctx.fillStyle = '#ffd0ee';
+        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+      }
+    }
+    if (intro.motes) for (const m of intro.motes) drawMote(ctx, m);
+    const b = intro.bubble;
+    if (b && b.r > 1 && e) {
+      ctx.save();
+      ctx.globalAlpha = 0.92 * Math.min(1, b.open + 0.25);
+      ctx.fillStyle = 'rgba(255, 226, 244, 0.3)';
+      ctx.strokeStyle = '#fff4fb';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y, b.r, Math.max(1, b.r * b.open), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      if (b.sil > 0.04) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y, b.r * 0.82, Math.max(1, b.r * b.open * 0.82), 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.globalAlpha = b.sil;
+        ctx.translate(b.x, b.y);
+        ctx.scale(0.36, 0.36 * Math.max(0.12, b.open));
+        e.anim.draw(ctx, 0, 62, { alpha: 1 });
+        ctx.restore();
+      }
+    }
+    if (intro.pose && intro.pose.echoes && e) {
+      const list = intro.pose.echoes.slice().sort((a, c) => a.y - c.y);
+      for (const o of list) paintMewAt(ctx, e, o);
+    }
+    ctx.restore();
+  }
+
+  function drawMewOverlay(ctx, w, h) {
+    if (!intro || !intro.near || !intro.near.length) return;
+    ctx.save();
+    for (const m of intro.near) {
+      const u = m.t / m.life;
+      if (u <= 0 || u >= 1) continue;
+      const a = Math.sin(u * Math.PI);
+      if (m.hist) {
+        for (let i = 0; i < m.hist.length; i++) {
+          const p = m.hist[i];
+          ctx.globalAlpha = a * (i / m.hist.length) * 0.4;
+          ctx.fillStyle = '#ffd6f2';
+          ctx.fillRect(p.x * w - 2, p.y * h - 2, 6, 6);
+        }
+      }
+      const x = m.x * w, y = m.y * h;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x - 4, y - 1, 10, 3);
+      ctx.fillRect(x - 1, y - 4, 3, 10);
+      ctx.fillStyle = '#ff8ec8';
+      ctx.fillRect(x - 2, y - 2, 5, 5);
+    }
+    ctx.restore();
+  }
+
   return {
     spec, pillarTiles, dryPatches, isZapdosDry, moltresPillars, moltresCell, moltresSector,
-    articunoPillars, hitsArticRock,
+    articunoPillars, hitsArticRock, mewPillars, mewCrystals,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
-    tickVis, drawGround, drawAir, drawOverlay,
+    holdsPlayer, musicOverride, drawMewMarks,
+    tickVis, drawGround, drawFloor, drawAir, drawOverlay,
     ZAPDOS_PILLARS, ZAPDOS_DRY
   };
 })();

@@ -142,7 +142,10 @@ G.Tiles = (() => {
                 floorR: '#1a2438', liqR: '#3a6ad0', foamR: '#d0e4ff',
                 strip: '#2c2830',
                 leaf: '#c8b0a8', trunk: '#3a2828', flowers: ['#ffb199', '#9ec4ff', '#f4f7ff'], grass: '#4a3838', rock: '#5a5048',
-                pools: 0, pillars: 0.03, props: { rock: 0.02 }, weather: null, clear: 4.5 }
+                pools: 0, pillars: 0.03, props: { rock: 0.02 }, weather: null, clear: 4.5 },
+    mew:      { name: 'Templo Mental', layout: 'mew', floor: '#5e4470', wall: '#3e2a55', liquid: 'water', liq: '#8a5ad0', prop: 'crystal',
+                leaf: '#ff8ad8', trunk: '#5a3a7a', flowers: ['#ff8ad8', '#c9a6ff', '#ffffff'], grass: '#8a5a9a', rock: '#7a6a8a',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
 
@@ -198,6 +201,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('zapdos')].name = ARENA_THEMES.zapdos.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('moltres')].name = ARENA_THEMES.moltres.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('articuno')].name = ARENA_THEMES.articuno.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('mew')].name = ARENA_THEMES.mew.name;
 
   // ---------------- utilidades de color / píxel ----------------
 

@@ -413,7 +413,9 @@ G.Rift = (() => {
     G.Camera.x = pl.x; G.Camera.y = pl.y;
     G.Game.flash('#c9a6ff', 0.9);
     G.Audio.sfx('rift');
-    G.Spawner.say('Has entrado en la grieta…', 2.4, true);
+    if (!(G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer())) {
+      G.Spawner.say('Has entrado en la grieta…', 2.4, true);
+    }
   }
 
   /** A los 15 min: saca a quien esté en la grieta y manda a los vivos a la arena. */
@@ -528,9 +530,12 @@ G.Rift = (() => {
     if (arena.shiny) e.makeShiny();
     G.EnemyMgr.add(e);
     arena.bossId = e.id;
-    G.Spawner.say('¡' + e.name + (e.shiny ? ' shiny' : '') + ' te esperaba en la grieta!', 3.2);
-    G.Camera.kick(1.1);
-    G.Audio.sfx('boss');
+    const quiet = G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer();
+    if (!quiet) {
+      G.Spawner.say('¡' + e.name + (e.shiny ? ' shiny' : '') + ' te esperaba en la grieta!', 3.2);
+      G.Camera.kick(1.1);
+      G.Audio.sfx('boss');
+    }
   }
 
   /** Nadie sale del círculo de la arena (por si algo empuja demasiado). */

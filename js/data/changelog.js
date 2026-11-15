@@ -6,6 +6,23 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-15', title: ['Grieta de Mew', 'Mew rift'], new: [
+    ['Mew (Kanto) entra en la grieta del templo psíquico con una presentación propia: el sonido baja, surgen luces rosadas y una burbuja, y Mew flota por la arena antes de que empiece el combate.',
+     'Mew (Kanto) enters the psychic temple rift with its own entrance: the sound fades, pink lights and a bubble appear, and Mew floats across the arena before the fight starts.'],
+    ['En la fase 1, Mew usa el Abanico Psíquico: flota, te sigue con la mirada, aparece un círculo rosa bajo él y unas líneas estrechas se abren en abanico. Mantiene la mira un instante y dispara varios rayos seguidos. El ancho del abanico y la cantidad de rayos cambian; es más fácil salir por el lado que huir en línea recta.',
+     'In phase 1, Mew uses Psychic Fan: it floats, tracks you with its gaze, a pink circle appears under it and narrow lines open into a fan. It holds its aim for a moment and fires several beams in a row. Fan width and beam count change; stepping sideways is easier than running straight away.'],
+    ['En la fase 2, Mew levanta una mano y dos o tres cristales avisan su línea antes de disparar astillas. Salir de la línea o poner un pilar de piedra en medio rompe el tiro.',
+     'In phase 2, Mew raises a hand and two or three crystals telegraph their line before firing shards. Stepping off the line or putting a stone pillar in between breaks the shot.'],
+    ['En la fase 2, Mew crea dos o tres copias. Solo la verdadera tiene sombra nítida y marca un círculo antes de la embestida: hay que salir de ese círculo, no seguir el movimiento de las imágenes.',
+     'In phase 2, Mew creates two or three copies. Only the real one has a sharp shadow and marks a circle before the dash: leave that circle instead of following the images.'],
+    ['En la fase 2, Mew suelta dos ondas en anillo. Cada una avisa una abertura y la siguiente la cambia de sitio: hay que cruzar el hueco y moverse otra vez. Quedarse en el borde no siempre salva.',
+     'In phase 2, Mew releases two ring waves. Each one telegraphs an opening and the next one moves it: cross the gap and move again. Staying on the edge does not always save you.'],
+    ['En la fase 3, Mew usa la Ruptura del Árbol del Inicio: sube al centro y se queda quieto, la luz baja, los cristales rosas laten y del suelo se levantan piedras hacia él. Luego abre los brazos y una onda cruza la arena. Los bloques de piedra y los cristales grandes la cortan; hay que esconderse detrás antes de que llegue. Al frenarla, esa cobertura se rompe y la siguiente pide otro sitio.',
+     'In phase 3, Mew uses Rupture of the Tree of Beginning: it rises to the center and holds still, the light falls, the pink crystals pulse and stones lift off the floor toward it. Then it opens its arms and a wave crosses the arena. Stone blocks and large crystals cut it short; hide behind one before it arrives. Once it stops the wave, that cover breaks and the next pass needs another spot.']
+  ], chg: [
+    ['Mew en la grieta pega más fuerte: el Abanico Psíquico aprieta la pausa y dispara los rayos más seguidos; la Onda de Anéis deja menos hueco; las Fintas encadenan tres embestidas rápidas.',
+     'Mew in the rift hits harder: Psychic Fan shortens the hold and fires beams closer together; the Ring Wave gap is smaller; Feints chain three quick lunges.']
+  ]},
   { d: '2026-11-15', title: ['Megaevolución', 'Mega Evolution'], fix: [
     ['Al megaevolucionar, el compañero asume los tipos de su forma mega: en las cartas de nivel vuelven a salir ataques de esos tipos (p. ej. Dragón con Mega Charizard X).',
      'When mega evolving, your partner takes its mega form types: level-up cards include moves of those types again (e.g. Dragon with Mega Charizard X).']

@@ -613,8 +613,9 @@ G.Player = class Player {
     // Automática: mira al objetivo al atacar, si no a donde camina.
     // Manual: siempre hacia donde apuntas.
     const face = manual || this.attackFace > 0 || !this.walking ? this.aim : this.moveAngle;
-    this.anim.dir = G.Sprites.dirFromAngle(face);
-    this.anim.loop(this.walking ? 'Walk' : 'Idle', this.walking ? s / 110 : 1);
+    this.anim.dir = this.cineDir != null ? this.cineDir : G.Sprites.dirFromAngle(face);
+    if (this.cineAnim) this.anim.loop(this.cineAnim, 0.85);
+    else this.anim.loop(this.walking ? 'Walk' : 'Idle', this.walking ? s / 110 : 1);
   }
 
   /** Mira manual: joystick de mira si está desviado; si no, el ratón (PC). */

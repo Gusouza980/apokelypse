@@ -641,7 +641,7 @@ G.HUD = (() => {
         finales.forEach((ent, i) => paintBoss(ent, 70 + i * 16));
         boss = finales[0];
       } else {
-        boss = G.EnemyMgr.all().find(en => en.boss && !en.dead);
+        boss = G.EnemyMgr.all().find(en => en.boss && !en.dead && !en.cineHide && !en.cineXform);
         if (boss) paintBoss(boss, 70);
       }
     } else {

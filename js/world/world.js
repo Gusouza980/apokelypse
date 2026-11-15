@@ -133,6 +133,14 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Mew: chão limpo, quatro pilares e cristais fixos. A fase 2 dispara dos cristais; a fase 3 corta a onda neles.
+      if (th.layout === 'mew' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.mewPillars) ? G.RiftBoss.mewPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
       if (arenaSafe(tx, ty)) return FLOOR;
       // Columnas de 2×2 (cobertura) y charcos según el tipo de la arena.
       if (th.pillars && ad < arena.r - 2 && H(tx >> 1, ty >> 1, seed + 31 + arena.tx) < th.pillars) return WALL;
@@ -221,6 +229,17 @@ G.World = (() => {
       const p = makeProp(type, tx, ty, kind);
       c.props.push(p);
       if (p.solid) c.propAt.set(tx + ',' + ty, p);
+    }
+    if (arena && arena.th && arena.th.layout === 'mew' && G.RiftBoss && G.RiftBoss.mewCrystals) {
+      for (const [lx, ly] of G.RiftBoss.mewCrystals()) {
+        const tx = arena.tx + lx, ty = arena.ty + ly;
+        if (Math.floor(tx / N) !== c.cx || Math.floor(ty / N) !== c.cy) continue;
+        const key = tx + ',' + ty;
+        if (c.propAt.has(key) || broken.has(key)) continue;
+        const crystal = makeProp('tree', tx, ty);
+        c.props.push(crystal);
+        c.propAt.set(key, crystal);
+      }
     }
   }
 
@@ -649,17 +668,32 @@ G.World = (() => {
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.1, p.r * 0.38, 0, 0, 6.2832); ctx.fill();
     }
     ctx.save();
+    const breakA = p.riftBreak > 0.02 ? Math.max(0.12, 1 - p.riftBreak * 0.88) : 1;
     const x = Math.round(p.x - w / 2), y = Math.round(p.y - h + (p.type === 'grass' ? 4 : 2));
+    if (p.glow > 0.02) {
+      ctx.globalAlpha = 0.34 * Math.min(1, p.glow);
+      ctx.fillStyle = '#ffd6f2';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - h * 0.62, 14 + p.glow * 6, 0, 6.2832);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (p.lean) {
+      const ax = p.x + (p.shake || 0), ay = p.y - h * 0.78;
+      ctx.translate(ax, ay);
+      ctx.rotate(p.lean);
+      ctx.translate(-ax, -ay);
+    }
     const k = fadeK();
     if (k != null) {
       // El objeto viejo se desvanece mientras aparece el nuevo.
       const old = G.Tiles.propSprite(fade.from, p.type, variant);
-      ctx.globalAlpha = 1 - k;
+      ctx.globalAlpha = (1 - k) * breakA;
       ctx.drawImage(old, Math.round(p.x - old.width * P / 2), Math.round(p.y - old.height * P + (p.type === 'grass' ? 4 : 2)), old.width * P, old.height * P);
-      ctx.globalAlpha = k;
-    }
+      ctx.globalAlpha = k * breakA;
+    } else if (breakA < 1) ctx.globalAlpha = breakA;
     ctx.drawImage(img, x, y, w, h);
-    if (p.flash > 0) { ctx.globalAlpha = 0.6; ctx.drawImage(G.Sprites.white(img), x, y, w, h); }
+    if (p.flash > 0) { ctx.globalAlpha = 0.6 * breakA; ctx.drawImage(G.Sprites.white(img), x, y, w, h); }
     ctx.restore();
   }
 

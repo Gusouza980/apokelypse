@@ -490,6 +490,10 @@
      * se mueva o según la animación que tenga en el anfitrión.
      */
     netUpdate(dt) {
+      if (this.cineOwnAnim) {
+        if (this.flash > 0) this.flash -= dt;
+        return;
+      }
       this.anim.update(dt);
       if (this.flash > 0) this.flash -= dt;
       if (this.dead) { this.fade -= dt; return; }
@@ -521,7 +525,7 @@
     update(dt, pl) {
       // Fuera de pantalla no hace falta animar (sí moverse y pensar).
       const seen = G.Camera.sees(this.x, this.y, 120);
-      if (seen || this.dead || this.capturable) this.anim.update(dt);
+      if ((seen || this.dead || this.capturable) && !this.cineOwnAnim) this.anim.update(dt);
       if (this.flash > 0) this.flash -= dt;
       if (this.capturable) {
         this.anim.loop('Faint', 1);
@@ -669,8 +673,7 @@
           return;
         }
         if (this.riftBossDex && G.RiftBoss && G.RiftBoss.drive) {
-          G.RiftBoss.drive(this, dt, pl);
-          return;
+          if (G.RiftBoss.drive(this, dt, pl) !== false) return;
         }
         [vx, vy, animBase] = this.bossMove(dt, pl, dist, dx, dy, spd);
       } else if (this.behavior === 'charger') {
@@ -1060,12 +1063,13 @@
     }
 
     draw(ctx) {
-      if (this.captureHidden) return;
+      if (this.captureHidden || this.cineHide) return;
       const alpha = this.dead ? G.U.clamp(this.fade / 0.5, 0, 1) : 1;
       if (alpha <= 0) return;
+      const xf = this.cineXform;
 
       const gold = this.golden || this.behavior === 'thief' || (this.remote && !this.boss && G.Events.golden);
-      if ((this.boss || this.shiny || gold || this.champ) && !this.dead) {
+      if ((this.boss || this.shiny || gold || this.champ) && !this.dead && !xf) {
         ctx.save();
         ctx.globalAlpha = (gold && !this.boss ? 0.32 : this.champ ? 0.38 : 0.22) + Math.sin(this.bob * 0.5) * 0.06;
         ctx.fillStyle = this.champ ? this.champColor()
@@ -1075,12 +1079,24 @@
       }
 
       ctx.save();
-      ctx.globalAlpha = alpha;
-      G.Sprites.drawShadow(ctx, this.dex, this.x, this.y, this.scale);
+      ctx.globalAlpha = alpha * (xf && xf.alpha != null ? xf.alpha : 1);
+      const shadowY = xf && xf.ground != null ? xf.ground : this.y;
+      G.Sprites.drawShadow(ctx, this.dex, this.x, shadowY, this.scale);
       // Los que flotan ya van en el aire en su sprite: sólo se mecen un poco.
       // (Y los que saltan, en arco.)
       const lift = (this.flying && !this.boss ? 1 + Math.sin(this.bob) * 1.5 : 0) + (this.jumpLift || 0);
       const feetY = this.y - lift;
+      if (xf && xf.aura > 0) {
+        const cy = feetY - (this.bodyH || 36) * 0.42;
+        const rad = (this.bodyH || 40) * 0.7;
+        const g = ctx.createRadialGradient(this.x, cy, 4, this.x, cy, rad);
+        g.addColorStop(0, `rgba(255,190,224,${(0.22 * xf.aura).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(255,190,224,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(this.x, cy, rad, 0, 6.2832);
+        ctx.fill();
+      }
       if (this.capturable) {
         // Pulso de escala anclado a los pies (latido débil: lub-dub + pausa).
         const t = performance.now() / 1000 + this.bob * 0.05;
@@ -1094,12 +1110,20 @@
         ctx.scale(k, k);
         drawStunOutline(ctx, this.anim, 0, 0, glow);
         this.anim.draw(ctx, 0, 0, { flash: this.flash > 0, alpha });
+      } else if (xf) {
+        const py = feetY - (this.bodyH || 36) * 0.42;
+        ctx.translate(this.x, py);
+        if (xf.rot) ctx.rotate(xf.rot);
+        if (xf.flip) ctx.scale(1, -1);
+        ctx.translate(-this.x, -py);
+        this.anim.draw(ctx, this.x, feetY, { flash: this.flash > 0, alpha: 1 });
+        if (G.RiftBoss && G.RiftBoss.drawMewMarks) G.RiftBoss.drawMewMarks(ctx, this.x, feetY, this.scale || 1, xf, this.anim.frame);
       } else {
         this.anim.draw(ctx, this.x, feetY, { flash: this.flash > 0, alpha });
       }
       ctx.restore();
 
-      if (this.dead) return;
+      if (this.dead || (xf && !xf.keepHud)) return;
 
       // Escudo: burbuja azul.
       if (this.shield > 0 || (this.net && this.net.st & 4)) {

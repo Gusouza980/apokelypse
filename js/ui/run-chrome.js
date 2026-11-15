@@ -121,7 +121,7 @@ G.RunChrome = (() => {
       }
     }
 
-    const allBoss = G.EnemyMgr ? G.EnemyMgr.all().filter(e => e.boss && !e.dead) : [];
+    const allBoss = G.EnemyMgr ? G.EnemyMgr.all().filter(e => e.boss && !e.dead && !e.cineHide && !e.cineXform) : [];
     const finales = allBoss.filter(e => e.finale);
     const shown = finales.length >= 2 ? finales : (allBoss[0] ? [allBoss[0]] : []);
     if (bossWrap) {

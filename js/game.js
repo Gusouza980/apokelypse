@@ -96,6 +96,10 @@ G.Game = (() => {
   }
 
   function runMusic() {
+    if (G.RiftBoss && G.RiftBoss.musicOverride) {
+      const over = G.RiftBoss.musicOverride();
+      if (over !== undefined) return over;
+    }
     return G.RegionBoss && G.RegionBoss.active ? G.RegionBoss.music
       : G.Judgment.active ? G.Judgment.music : G.Rift.localIn ? 'rift' : G.EnemyMgr.bossAlive() ? 'boss' : runBiomeMusic();
   }
@@ -1163,7 +1167,8 @@ G.Game = (() => {
       G.Spawner.say('— ' + G.World.biomeName() + ' —', 3);
     }
 
-    pl.frozen = coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item') || (G.Coop.pvp && state === 'levelup'));
+    pl.frozen = (coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item') || (G.Coop.pvp && state === 'levelup')))
+      || !!(G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer());
     pl.update(dt);
     const cam = cameraTarget();
     if (G.Coop.pvp && pl.dead && !pl.eliminated && !G.Coop.pvpArena && !G.Rift.holds(pl)) {
@@ -1272,6 +1277,7 @@ G.Game = (() => {
     G.World.drawGround(ctx, cam);
     profMap = performance.now() - g0;
     G.World.drawLiquid(ctx, cam, t);
+    if (G.RiftBoss && G.RiftBoss.drawFloor) G.RiftBoss.drawFloor(ctx);
     G.Hazards.draw(ctx);
     G.Combat.drawGroundFields(ctx);
     G.Pickups.draw(ctx);

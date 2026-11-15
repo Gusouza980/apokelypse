@@ -57,6 +57,25 @@ G.RiftBosses = (() => {
           desc: 'El sector donde está el jugador se enciende. El centro se calienta después. La salida es un puente u otro sector.' }
       ],
       intro: { darkSec: 2.2, descendSec: 5.2, meteors: 8 }
+    },
+    // Templo psíquico. Fase 1: Abanico. Fase 2: astillas, fintas y anillos. Fase 3: ruptura.
+    151: {
+      dex: 151,
+      arenaKey: 'mew',
+      music: 'rift',
+      attacks: [
+        { id: 'abanico', minPhase: 1, name: 'Abanico Psíquico',
+          desc: 'Flota y te sigue con la mirada. Un círculo rosa aparece bajo él y unas líneas estrechas se abren en abanico. Mantiene la mira un instante y dispara varios rayos. El ancho y la cantidad cambian.' },
+        { id: 'astillas', minPhase: 2, name: 'Astillas Telequinéticas',
+          desc: 'Levanta una mano. Dos o tres cristales avisan la línea y disparan astillas. Un pilar de piedra en medio rompe el tiro.' },
+        { id: 'fintas', minPhase: 2, name: 'Fintas de Mew',
+          desc: 'Crea dos o tres copias. Solo la verdadera tiene sombra nítida y marca un círculo antes de la embestida.' },
+        { id: 'anillos', minPhase: 2, name: 'Onda de Anillos',
+          desc: 'Cada onda avisa una abertura y la siguiente la cambia de sitio. Hay que cruzar el hueco. El borde no siempre salva.' },
+        { id: 'ruptura', minPhase: 3, name: 'Ruptura del Árbol del Inicio',
+          desc: 'Sube al centro y se queda quieto. La luz baja, los cristales laten y el suelo se levanta. Al abrir los brazos, una onda cruza la arena: un bloque o un cristal grande la corta y, después de protegerte, se rompe.' }
+      ],
+      intro: { dur: 22.55 }
     }
   };
 

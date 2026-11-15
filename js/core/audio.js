@@ -547,8 +547,59 @@ G.Audio = (() => {
     return d.stream;
   }
 
+  // Cama da entrada do Mew: vento + nota cristalina. wind/chime < 0 corta.
+  let mewAirNodes = null;
+  function mewAirStop() {
+    if (!mewAirNodes || !ctx) { mewAirNodes = null; return; }
+    const n = mewAirNodes;
+    mewAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.g.gain.setTargetAtTime(0.0001, t, 0.12);
+      n.og.gain.setTargetAtTime(0.0001, t, 0.12);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.src.stop(); n.o.stop(); } catch (e2) { /* já parado */ }
+      try { n.g.disconnect(); n.og.disconnect(); n.b.disconnect(); } catch (e3) { /* já solto */ }
+    }, 600);
+  }
+  function mewAir(wind, chime, freq) {
+    if (!ctx) return;
+    if (wind < 0 || chime < 0) { mewAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { mewAirStop(); return; }
+    if (!mewAirNodes) {
+      if (wind <= 0.0004 && chime <= 0.0004) return;
+      const g = ctx.createGain();
+      g.gain.value = 0.0001;
+      const b = ctx.createBiquadFilter();
+      b.type = 'bandpass';
+      b.frequency.value = 740;
+      b.Q.value = 0.45;
+      b.connect(g);
+      g.connect(sfxBus);
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      src.loop = true;
+      src.connect(b);
+      src.start();
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = freq || 1760;
+      const og = ctx.createGain();
+      og.gain.value = 0.0001;
+      o.connect(og);
+      og.connect(sfxBus);
+      o.start();
+      mewAirNodes = { g, og, o, src, b };
+    }
+    const t = ctx.currentTime;
+    mewAirNodes.g.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.35);
+    mewAirNodes.og.gain.setTargetAtTime(Math.max(0.0001, chime), t, 0.4);
+    if (freq > 0) mewAirNodes.o.frequency.setTargetAtTime(freq, t, 0.45);
+  }
+
   return {
-    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream,
+    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },
     get settings() { return settings; },

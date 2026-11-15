@@ -2847,5 +2847,24 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Ao evoluir com uma skin de Halloween (ou outra) equipada, o companheiro a mantém nas formas seguintes da mesma linha se você também a tiver na coleção.',
   'Al comprar una skin de Halloween, se desbloquea en toda la línea evolutiva (Gastly también da Haunter y Gengar) y se mantiene al evolucionar en la partida. Quien ya la había comprado recibe las formas que faltaban.':
     'Ao comprar uma skin de Halloween, ela é desbloqueada em toda a linha evolutiva (Gastly também libera Haunter e Gengar) e se mantém ao evoluir na run. Quem já tinha comprado recebe as formas que faltavam.',
-  'Se desbloquea para toda la línea evolutiva.': 'Desbloqueia para toda a linha evolutiva.'
+  'Se desbloquea para toda la línea evolutiva.': 'Desbloqueia para toda a linha evolutiva.',
+  'Grieta de Mew': 'Fenda do Mew',
+  'Mew quiere jugar.': 'Mew quer brincar.',
+  'Mew (Kanto) entra en la grieta del templo psíquico con una presentación propia: el sonido baja, surgen luces rosadas y una burbuja, y Mew flota por la arena antes de que empiece el combate.':
+    'Mew (Kanto) entra na fenda do templo psíquico com uma apresentação própria: o som baixa, surgem luzes rosadas e uma bolha, e Mew flutua pela arena antes de a luta começar.',
+  'En la fase 1, Mew usa el Abanico Psíquico: flota, te sigue con la mirada, aparece un círculo rosa bajo él y unas líneas estrechas se abren en abanico. Mantiene la mira un instante y dispara varios rayos seguidos. El ancho del abanico y la cantidad de rayos cambian; es más fácil salir por el lado que huir en línea recta.':
+    'Na fase 1, o Mew usa o Leque Psíquico: flutua, acompanha você com o olhar, um círculo rosa aparece sob ele e linhas estreitas se abrem em leque. Mantém a mira por um instante e dispara vários feixes em sequência. A largura do leque e a quantidade de feixes mudam; é mais fácil sair para o lado do que fugir em linha reta.',
+  'En la fase 2, Mew levanta una mano y dos o tres cristales avisan su línea antes de disparar astillas. Salir de la línea o poner un pilar de piedra en medio rompe el tiro.':
+    'Na fase 2, o Mew ergue uma mão e dois ou três cristais avisam a linha antes de disparar estilhaços. Sair da linha ou pôr um pilar de pedra no meio quebra o tiro.',
+  'En la fase 2, Mew crea dos o tres copias. Solo la verdadera tiene sombra nítida y marca un círculo antes de la embestida: hay que salir de ese círculo, no seguir el movimiento de las imágenes.':
+    'Na fase 2, o Mew cria duas ou três cópias. Só a verdadeira tem sombra nítida e marca um círculo antes da investida: é preciso sair desse círculo, não seguir o movimento das imagens.',
+  'En la fase 2, Mew suelta dos ondas en anillo. Cada una avisa una abertura y la siguiente la cambia de sitio: hay que cruzar el hueco y moverse otra vez. Quedarse en el borde no siempre salva.':
+    'Na fase 2, o Mew solta duas ondas em anel. Cada uma avisa uma abertura e a seguinte muda de lugar: é preciso atravessar o vão e se mover de novo. Ficar na borda nem sempre salva.',
+  'En la fase 3, Mew usa la Ruptura del Árbol del Inicio: sube al centro y se queda quieto, la luz baja, los cristales rosas laten y del suelo se levantan piedras hacia él. Luego abre los brazos y una onda cruza la arena. Los bloques de piedra y los cristales grandes la cortan; hay que esconderse detrás antes de que llegue. Al frenarla, esa cobertura se rompe y la siguiente pide otro sitio.':
+    'Na fase 3, o Mew usa a Ruptura da Árvore do Início: sobe até o centro e para, a luz baixa, os cristais rosas pulsam e pedras se erguem do chão em direção a ele. Depois abre os braços e uma onda atravessa a arena. Blocos de pedra e cristais grandes cortam a onda; é preciso se esconder atrás de um antes que ela chegue. Ao segurá-la, essa cobertura se quebra e a repetição seguinte pede outro lugar.',
+  'Ruptura del Árbol del Inicio': 'Ruptura da Árvore do Início',
+  'Sube al centro y se queda quieto. La luz baja, los cristales laten y el suelo se levanta. Al abrir los brazos, una onda cruza la arena: un bloque o un cristal grande la corta y, después de protegerte, se rompe.':
+    'Sobe até o centro e fica parado. A luz baixa, os cristais pulsam e o chão se ergue. Ao abrir os braços, uma onda atravessa a arena: um bloco ou um cristal grande a corta e, depois de te proteger, se quebra.',
+  'Mew en la grieta pega más fuerte: el Abanico Psíquico aprieta la pausa y dispara los rayos más seguidos; la Onda de Anéis deja menos hueco; las Fintas encadenan tres embestidas rápidas.':
+    'O Mew na fenda pega mais forte: o Leque Psíquico encurta a pausa e dispara os feixes mais juntos; a Onda de Anéis deixa menos vão; as Fintas encadeiam três investidas rápidas.'
 });
