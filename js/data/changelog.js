@@ -6,6 +6,20 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-15', title: ['Megaevolución', 'Mega Evolution'], fix: [
+    ['Al megaevolucionar, el compañero asume los tipos de su forma mega: en las cartas de nivel vuelven a salir ataques de esos tipos (p. ej. Dragón con Mega Charizard X).',
+     'When mega evolving, your partner takes its mega form types: level-up cards include moves of those types again (e.g. Dragon with Mega Charizard X).']
+  ]},
+  { d: '2026-11-15', title: ['Grieta de Articuno', 'Articuno rift'], new: [
+    ['Articuno (Kanto) lucha en su propia grieta: montaña de roca con cuatro pilares y una entrada con nevasca y descenso desde el cielo.',
+     'Articuno (Kanto) fights in its own rift: a rocky mountain with four pillars and a blizzard entrance with a descent from the sky.'],
+    ['En esa grieta los ataques cambian con la fase: Rajada de Nieve, Estilhaços de Hielo, Tornados de Hielo, Estacas de Hielo y Cierre Helado. La rajada persigue al jugador; los tornados arrastran; las estacas dividen la arena en cuatro sectores.',
+     'In that rift the attacks change with the phase: Snow Gust, Ice Shards, Ice Tornadoes, Ice Stakes and Frozen Closure. The gust chases the player; tornadoes pull you in; stakes split the arena into four sectors.']
+  ]},
+  { d: '2026-11-14', title: ['Quadro da run', 'Run frame'], chg: [
+    ['El suelo nuevo y los disparos teledirigidos ya no frenan tanto la partida.',
+     'Newly entered ground and homing shots no longer slow the run as much.']
+  ]},
   { d: '2026-11-14', title: ['Partida trabada', 'Frozen run'], fix: [
     ['Si la partida se trababa a mitad, ahora vuelve al juego si la pantalla de elección se perdió, y si se corta del todo el progreso queda guardado.',
      'If the run froze mid-way, it now returns to play when a choice screen was lost, and if it dies completely the progress is kept.']

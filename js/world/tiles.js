@@ -132,6 +132,10 @@ G.Tiles = (() => {
                 liq: '#e45a1f', foam: '#ffd46a', prop: 'rock',
                 leaf: '#5a4038', trunk: '#3a2824', flowers: ['#ffb22e', '#ff6a1f', '#fff2a0'], grass: '#4a3830', rock: '#8a7568',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    articuno: { name: 'Montaña Helada', layout: 'articuno', floor: '#8a5a32', wall: '#5c6772', liquid: 'water',
+                liq: '#3a6a8a', foam: '#d5e8f4', prop: 'rock',
+                leaf: '#5a6a48', trunk: '#3a4a38', flowers: ['#d5e8f4', '#f4fbff', '#9ec8ff'], grass: '#5a6848', rock: '#6a5348',
+                pools: 0, pillars: 0, props: {}, weather: 'snow', clear: 0 },
     unova:    { name: 'Torre Espiral', floor: '#3a2428', wall: '#1e1418', liquid: 'water',
                 liquidL: 'lava', liquidR: 'water', split: true,
                 liq: '#ff5a3c', foam: '#ffd0c0',
@@ -193,6 +197,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('unova')].name = ARENA_THEMES.unova.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('zapdos')].name = ARENA_THEMES.zapdos.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('moltres')].name = ARENA_THEMES.moltres.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('articuno')].name = ARENA_THEMES.articuno.name;
 
   // ---------------- utilidades de color / píxel ----------------
 

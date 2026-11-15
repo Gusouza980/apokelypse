@@ -150,7 +150,10 @@ G.Player = class Player {
 
   /** Segundos que hay que estar junto a un compañero caído para levantarlo. */
   static get REVIVE_TIME() { return 3; }
-  get types() { return this.mon.types; }
+  get types() {
+    return (this.form === 'mega' && G.Mega && G.Mega.typesFor)
+      ? G.Mega.typesFor(this) : this.mon.types;
+  }
   get moves() { return this.dmgMoves.concat(this.bufMoves); }
 
   // (×2 y luego ×4 el 2026-10-10: se subía de nivel demasiado rápido.)
@@ -449,6 +452,7 @@ G.Player = class Player {
     }
     this.form = '';
     this._megaMul = 1;
+    this._megaTypesBase = null;
     const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
     const oldBase = G.U.playStats(this.mon, this.shinyWanted, null, this.masteryOn).hp;
     const natMon = G.Mons && G.Mons.applyNature ? G.Mons.applyNature(next, G.Mons.natureOf(next.dex).id) : next;

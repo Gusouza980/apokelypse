@@ -114,11 +114,21 @@ G.Projectiles = (() => {
 
   function nearest(enemies, x, y, maxDist) {
     let best = null, bd = maxDist * maxDist;
-    for (const e of enemies) {
+    const around = G.EnemyMgr.queryCircle(x, y, maxDist);
+    for (const e of around) {
       if (e.dead || e.eliminated) continue;
       const cy = e.cy ? e.cy() : e.y;
       const d = G.U.dist2(x, y, e.x, cy);
       if (d < bd) { bd = d; best = e; }
+    }
+    // Arena PvP: los rivales (uid) no están en la grade de salvajes.
+    if (G.Coop && G.Coop.pvpArena) {
+      for (const e of enemies) {
+        if (!e.uid || e.dead || e.eliminated) continue;
+        const cy = e.cy ? e.cy() : e.y;
+        const d = G.U.dist2(x, y, e.x, cy);
+        if (d < bd) { bd = d; best = e; }
+      }
     }
     return best;
   }
@@ -131,19 +141,20 @@ G.Projectiles = (() => {
   function draw(ctx) {
     const L = G.LIFT;
     const sk = G.Settings.skillAlpha();
-    // Sombras primero, todas juntas.
-    ctx.fillStyle = 'rgba(0,0,0,.25)';
-    for (const p of list) {
-      if (p.friendly && sk <= 0) continue;
-      if (p.friendly) ctx.globalAlpha = sk;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 0.9, p.r * 0.38, 0, 0, 6.2832); ctx.fill();
-      if (p.friendly) ctx.globalAlpha = 1;
-    }
-    // Los disparos enemigos llevan un aro rojo en el suelo: "esto te hace daño".
-    ctx.fillStyle = 'rgba(255,60,80,.35)';
-    for (const p of list) {
-      if (p.friendly) continue;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.5, p.r * 0.6, 0, 0, 6.2832); ctx.fill();
+    // Gráfico bajo: sin elipses de suelo. El sprite del disparo sigue.
+    if (G.Settings.fx !== 0) {
+      ctx.fillStyle = 'rgba(0,0,0,.25)';
+      for (const p of list) {
+        if (p.friendly && sk <= 0) continue;
+        if (p.friendly) ctx.globalAlpha = sk;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 0.9, p.r * 0.38, 0, 0, 6.2832); ctx.fill();
+        if (p.friendly) ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = 'rgba(255,60,80,.35)';
+      for (const p of list) {
+        if (p.friendly) continue;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.5, p.r * 0.6, 0, 0, 6.2832); ctx.fill();
+      }
     }
     for (const p of list) {
       if (p.friendly && sk <= 0) continue;

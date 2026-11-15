@@ -44,7 +44,10 @@ G.World = (() => {
   const MAX_IMAGES = 48, MAX_DATA = 400;
   const broken = new Set();                // props destruidos: "tx,ty"
   let nextPropId = 1;
-  let baked = 0;                           // paintChunk de este fotograma (tope 2)
+  let baked = 0;                           // paintChunk deste quadro
+  let bakeCap = 2;                         // 2, ou 1 se o quadro anterior passou de 12 ms
+  let prevCamX = null, prevCamY = null;
+  const chunkBuf = [];
 
   // ---------------- ruido ----------------
 
@@ -121,6 +124,13 @@ G.World = (() => {
         const cell = (G.RiftBoss && G.RiftBoss.moltresCell) ? G.RiftBoss.moltresCell(lx, ly) : 'floor';
         if (cell === 'wall') return WALL;
         if (cell === 'liquid') return LIQUID;
+        return FLOOR;
+      }
+      if (th.layout === 'articuno' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.articunoPillars) ? G.RiftBoss.articunoPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
         return FLOOR;
       }
       if (arenaSafe(tx, ty)) return FLOOR;
@@ -488,7 +498,7 @@ G.World = (() => {
     const k = cx + ',' + cy;
     let img = cache.get(k);
     if (img) return img;
-    if (baked >= 2) return null;
+    if (baked >= bakeCap) return null;
     baked++;
     const at = (tx, ty) => KIND[terrainAt(tx, ty)];
     // Campo continuo de "tierra"; tiles.js lo muestrea en rejilla y lo
@@ -505,11 +515,23 @@ G.World = (() => {
   function fadeK() { if (!fade) return null; const x = Math.min(1, fade.t / FADE); return x * x * (3 - 2 * x); }
 
   function visibleChunks(cam, pad = 0) {
-    const out = [];
+    chunkBuf.length = 0;
     const x0 = Math.floor((cam.left() - pad) / CW), x1 = Math.floor((cam.left() + cam.w + pad) / CW);
     const y0 = Math.floor((cam.top() - pad) / CW), y1 = Math.floor((cam.top() + cam.h + pad) / CW);
-    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) out.push([cx, cy]);
-    return out;
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) chunkBuf.push([cx, cy]);
+    const px = cam.x, py = cam.y;
+    chunkBuf.sort((a, b) => {
+      const ax = (a[0] + 0.5) * CW - px, ay = (a[1] + 0.5) * CW - py;
+      const bx = (b[0] + 0.5) * CW - px, by = (b[1] + 0.5) * CW - py;
+      return ax * ax + ay * ay - (bx * bx + by * by);
+    });
+    return chunkBuf;
+  }
+
+  /** Quadro anterior lento (mais de 12 ms) horneia só 1 chunk; senão 2. Nunca 0. */
+  function noteFrame(sec) {
+    if (!Number.isFinite(sec) || sec >= 0.25) { bakeCap = 2; return; }
+    bakeCap = sec > 0.012 ? 1 : 2;
   }
 
   function fillChunk(ctx, cx, cy, bi) {
@@ -539,6 +561,17 @@ G.World = (() => {
       else fillChunk(ctx, cx, cy, biome);
       ctx.globalAlpha = 1;
     }
+    if (prevCamX != null && baked < bakeCap) {
+      const dx = cam.x - prevCamX, dy = cam.y - prevCamY;
+      const len2 = dx * dx + dy * dy;
+      if (len2 >= 1) {
+        const len = Math.sqrt(len2);
+        const cx = Math.floor((cam.x + dx / len * CW) / CW);
+        const cy = Math.floor((cam.y + dy / len * CW) / CW);
+        if (!images.has(cx + ',' + cy)) chunkImage(cx, cy);
+      }
+    }
+    prevCamX = cam.x; prevCamY = cam.y;
   }
 
   /** Brillos animados sobre el agua / burbujas de la lava (y del veneno y la electricidad). */
@@ -678,6 +711,7 @@ G.World = (() => {
     kindAt, isWall, isLiquid, isFree, collide, projectileBlock, propsInCircle, nearestBreakable, chestsNear,
     damageProp, breakAt, specialsNear, update,
     breakProp(p) { if (!broken.has(p.tx + ',' + p.ty)) destroyProp(p); },
+    noteFrame,
     /** Arena de la grieta: { tx, ty, r } (en tiles) o null. */
     setArena(a) {
       arena = a;

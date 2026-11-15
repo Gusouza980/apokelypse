@@ -53,7 +53,43 @@ G.Mega = (() => {
   const DROP_LEG_BOSS = 0.30;
   const KILLS_NEED = 100;
 
+  /** Tipos da forma mega quando diferem do dex base (ex.: Altaria, Lopunny). Charizard X/Y pela pedra. */
+  const MEGA_TYPES = {
+    334: ['dragon', 'fairy'],
+    428: ['normal', 'fighting']
+  };
+
   function isMegaSpecies(dex) { return !!BY[+dex]; }
+
+  /** Tipos efetivos em partida (mega usa a forma mega; senão, o mon atual). */
+  function typesFor(pl) {
+    if (!pl || pl.form !== 'mega') {
+      return (pl && pl.mon && pl.mon.types) ? pl.mon.types.slice() : [];
+    }
+    const md = (pl.megaStone && pl.megaStone.dex) || pl.dex;
+    if (+md === 6) {
+      const slug = stoneItem(md);
+      if (slug === 'charizardite-x') return ['fire', 'dragon'];
+      if (slug === 'charizardite-y') return ['fire', 'flying'];
+    }
+    const o = MEGA_TYPES[+md];
+    if (o) return o.slice();
+    const mon = G.DEX_BY[pl.dex] || G.DEX_BY[md];
+    return (mon && mon.types) ? mon.types.slice() : [];
+  }
+
+  function effectiveMon(pl) {
+    if (!pl || !pl.mon) return pl && pl.mon;
+    if (pl.form !== 'mega') return pl.mon;
+    return Object.assign({}, pl.mon, { types: typesFor(pl) });
+  }
+
+  /** Sincroniza pl.mon.types com a megaforma (pool de nivel, STAB, etc.). */
+  function applyTypes(pl) {
+    if (!pl || !pl.mon || pl.form !== 'mega') return;
+    if (!pl._megaTypesBase) pl._megaTypesBase = pl.mon.types.slice();
+    pl.mon.types = typesFor(pl);
+  }
 
   function stoneItem(dex) {
     return (G.MEGA_STONE_ITEM && G.MEGA_STONE_ITEM[String(+dex)]) || null;
@@ -382,7 +418,8 @@ G.Mega = (() => {
   return {
     SPECIES, DEXES, BY, TIERS, TIER_MAX, TIER_NAME, TIER_NEXT, BOND_FULL, KILLS_NEED,
     DROP, DROP_MAX, DROP_LEG_BOSS, dropChanceForKill,
-    isMegaSpecies, formName, stoneItem, bondOf, bond01, addBond, bonus, rollTier,
+    isMegaSpecies, formName, stoneItem, typesFor, effectiveMon, applyTypes, MEGA_TYPES,
+    bondOf, bond01, addBond, bonus, rollTier,
     droppers, stoneSpeciesForVictim, speciesForRoot, stoneFitsPlayer, spriteDex, finalDexOfLine,
     count, add, take, equipped, equip, unequip, fuse,
     ready, tryStart, onKill, debugArm, sanitizeSave, mergeInto,

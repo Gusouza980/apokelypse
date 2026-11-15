@@ -4,6 +4,7 @@
  * la cinemática (rift.js arenaTick sale antes de sumar arena.t).
  */
 G.RiftBoss = (() => {
+  const ARTICUNO = 144;
   const ZAPDOS = 145;
   const MOLTRES = 146;
   /** Pilares 2×2 en tiles respecto al centro de la arena (cobertura). */
@@ -27,10 +28,27 @@ G.RiftBoss = (() => {
     [2.25, 0.4, 3.2], [2.7, 1.8, 5.4], [3.15, 3.2, 2.1], [3.6, 4.6, 6.0],
     [4.1, 5.5, 3.6], [4.7, 0.9, 4.8], [5.3, 2.6, 1.6], [5.9, 4.0, 5.8]
   ];
+  const ARTICUNO_PILLARS = [[-6, -3], [6, -3], [-5, 5], [5, 5]];
+  const ARTIC_STORM = 1.25;
+  const ARTIC_FREEZE = 1.85;
+  const ARTIC_DIVE0 = 3.55;
+  const ARTIC_DIVE1 = 7.15;
+  const ARTIC_GUST_SPREAD = 0.68;
+  const ARTIC_GUST_TURN = 1.05;
+  const ARTIC_TORNADO_HOME = [
+    { x: -200, y: -20, rx: 52, ry: 36, w: 0.72 },
+    { x: -48, y: -162, rx: 44, ry: 36, w: -0.58 },
+    { x: 188, y: 96, rx: 54, ry: 34, w: 0.64 }
+  ];
+  const ARTIC_STAKE_WARN = 1.9;
+  const ARTIC_STAKE_DOT = 0.42;
+  const ARTIC_STAKE_BIG = 0.22;
+  const ARTIC_STAKE_TICK = 0.06;
 
   let intro = null; // { dex, t, dur, done, fired }
   let strikes = [];
   let veil = 0;
+  let freezeVeil = 0;
   let introFlash = 0;
   let rayKick = 0;
 
@@ -44,6 +62,7 @@ G.RiftBoss = (() => {
   function pillarTiles() { return ZAPDOS_PILLARS; }
   function dryPatches() { return ZAPDOS_DRY; }
   function moltresPillars() { return MOLTRES_PILLARS; }
+  function articunoPillars() { return ARTICUNO_PILLARS; }
 
   function spokeDist(x, y) {
     let best = 99;
@@ -122,21 +141,30 @@ G.RiftBoss = (() => {
     intro = null;
     strikes = [];
     veil = 0;
+    freezeVeil = 0;
     introFlash = 0;
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ZAPDOS && arena.dex !== MOLTRES)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES)) return;
     const sp = spec(arena.dex);
-    const dark = (sp && sp.intro && sp.intro.darkSec) || (arena.dex === MOLTRES ? 2.2 : 2.4);
-    const descend = (sp && sp.intro && sp.intro.descendSec) || (arena.dex === MOLTRES ? 5.2 : 5.5);
-    intro = { dex: arena.dex, t: 0, dur: dark + descend + 1.2, done: false, fired: {} };
+    let dur;
+    if (arena.dex === ARTICUNO) {
+      dur = ARTIC_DIVE1 + 1.2;
+    } else {
+      const dark = (sp && sp.intro && sp.intro.darkSec) || (arena.dex === MOLTRES ? 2.2 : 2.4);
+      const descend = (sp && sp.intro && sp.intro.descendSec) || (arena.dex === MOLTRES ? 5.2 : 5.5);
+      dur = dark + descend + 1.2;
+    }
+    intro = { dex: arena.dex, t: 0, dur, done: false, fired: {} };
     strikes = [];
     introFlash = 0;
+    freezeVeil = 0;
     if (arena.dex === ZAPDOS && G.Weather) G.Weather.force('rain', 180);
+    if (arena.dex === ARTICUNO && G.Weather) G.Weather.force('snow', 180);
     arena.cineT = 0;
-    arena.cine = arena.dex === ZAPDOS ? 'zapdos' : 'moltres';
+    arena.cine = arena.dex === ZAPDOS ? 'zapdos' : arena.dex === MOLTRES ? 'moltres' : 'articuno';
   }
 
   function introActive() { return !!(intro && !intro.done); }
@@ -150,7 +178,9 @@ G.RiftBoss = (() => {
       if (strikes[i].t >= strikes[i].life) strikes.splice(i, 1);
     }
     const ts = tile();
-    if (intro.dex === MOLTRES) {
+    if (intro.dex === ARTICUNO) {
+      // Nevasca visual; sin rayos en la intro de Articuno.
+    } else if (intro.dex === MOLTRES) {
       for (const [m, ang, dist] of MOLTRES_INTRO_MARKS) {
         if (intro.t < m || intro.t >= m + 0.78 || intro.fired[m]) continue;
         intro.fired[m] = 1;
@@ -186,14 +216,18 @@ G.RiftBoss = (() => {
         e.riftCine = false;
         if (authority()) {
           if (intro.dex === MOLTRES) e.moltCd = 1.35;
+          else if (intro.dex === ARTICUNO) e.articCd = 1.35;
           else e.zapCd = 1.35;
         }
       }
-      G.Spawner.say(intro.dex === MOLTRES ? '¡Moltres ha descendido!' : '¡Zapdos ha descendido!', 2.4, true);
+      const msg = intro.dex === MOLTRES ? '¡Moltres ha descendido!' :
+        intro.dex === ARTICUNO ? '¡Articuno ha emergido!' : '¡Zapdos ha descendido!';
+      G.Spawner.say(msg, 2.4, true);
       return;
     }
     if (authority()) {
       if (intro.dex === MOLTRES) placeMoltresIntro(arena);
+      else if (intro.dex === ARTICUNO) placeArticIntro(arena);
       else placeIntroBoss(arena);
     }
   }
@@ -234,18 +268,62 @@ G.RiftBoss = (() => {
     e.anim.loop(intro.t > 5.6 && intro.t < 8.7 ? 'Charge' : 'Idle');
   }
 
+  function articStormPower(t) {
+    if (t < ARTIC_STORM) return 0;
+    if (t < ARTIC_STORM + 1.15) return (t - ARTIC_STORM) / 1.15;
+    if (t < ARTIC_DIVE1 + 0.4) return 1;
+    return Math.max(0.42, 1 - (t - (ARTIC_DIVE1 + 0.4)) / 2.4);
+  }
+
+  function articFreezeU(t) {
+    if (t < ARTIC_FREEZE) return 0;
+    const u = G.U.clamp((t - ARTIC_FREEZE) / 3.1, 0, 1);
+    return u * u * (3 - 2 * u);
+  }
+
+  function placeArticIntro(arena) {
+    const e = bossEnt();
+    if (!e) return;
+    const ts = tile();
+    const landY = arena.y + ts * 0.85;
+    e.riftCine = true;
+    const startY = (G.Camera && G.Camera.top ? G.Camera.top() : arena.y) + 248;
+    if (intro.t < ARTIC_DIVE0) {
+      e.x = arena.x;
+      e.y = landY - 720;
+    } else {
+      const u = G.U.clamp((intro.t - ARTIC_DIVE0) / (ARTIC_DIVE1 - ARTIC_DIVE0), 0, 1);
+      const ease = u * u * (3 - 2 * u);
+      const sway = Math.sin(intro.t * 1.05) * (1 - ease) * 48;
+      const bob = Math.sin(intro.t * 2.4) * (1 - ease) * 8;
+      e.x = arena.x + sway;
+      e.y = lerp(startY, landY, ease) + bob;
+    }
+    e.anim.dir = 0;
+    e.anim.loop(intro.t > ARTIC_DIVE0 && intro.t < ARTIC_DIVE1 + 0.3 ? 'Charge' : 'Idle',
+      intro.t > ARTIC_DIVE0 ? 0.36 : 1);
+  }
+
   /** Oscurece la arena. Lo llama rift.js cada frame, también fuera de la cine. */
   function tickAtmosphere(dt) {
     const a = arenaOf();
     let target = 0;
+    let freezeTarget = 0;
     if (a && a.dex === ZAPDOS && !a.pvp) {
       target = (intro && !intro.done) ? Math.min(0.88, 0.25 + intro.t / 2.4) : 0.26;
     } else if (a && a.dex === MOLTRES && !a.pvp) {
       target = (intro && !intro.done) ? Math.min(0.72, 0.2 + intro.t / 2.2) : 0.22;
+    } else if (a && a.dex === ARTICUNO && !a.pvp) {
+      const t = intro && !intro.done ? intro.t : 999;
+      const storm = articStormPower(t);
+      freezeTarget = intro && !intro.done ? articFreezeU(t) : 0.35;
+      if (storm > 0.04) target = storm * 0.22;
     }
     const k = 1 - Math.exp(-Math.max(0, dt) * 2.2);
     veil += (target - veil) * k;
+    freezeVeil += (freezeTarget - freezeVeil) * k;
     if (veil < 0.012) veil = 0;
+    if (freezeVeil < 0.012) freezeVeil = 0;
     introFlash = Math.max(0, introFlash - dt * 4.5);
   }
 
@@ -282,10 +360,10 @@ G.RiftBoss = (() => {
     return max;
   }
 
-  function holdFace(e, pl, anim) {
+  function holdFace(e, pl, anim, spd) {
     const ang = Math.atan2(pl.y - e.y, pl.x - e.x);
     e.anim.dir = G.Sprites.dirFromAngle(ang);
-    e.anim.loop(anim);
+    e.anim.loop(anim, spd || 1);
     e.touchCd = 0.5;
   }
 
@@ -411,6 +489,7 @@ G.RiftBoss = (() => {
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
     if (e.riftBossDex === MOLTRES) { driveMoltres(e, dt, pl); return; }
+    if (e.riftBossDex === ARTICUNO) { driveArticuno(e, dt, pl); return; }
     if (e.riftBossDex !== ZAPDOS) return;
     if (!pl) { e.anim.loop('Idle'); return; }
     if (introActive()) {
@@ -567,6 +646,7 @@ G.RiftBoss = (() => {
   /** true = este peligro no usa el golpe genérico. */
   function tickVis(h, dt) {
     if (!h || !h.vis) return false;
+    if (h.vis.indexOf('ice-') === 0) return tickArtic(h, dt);
     if (h.vis.indexOf('molt-') === 0) return tickMolt(h, dt);
     if (h.vis.indexOf('zap-') !== 0) return false;
     if (h.vis === 'zap-ray' || h.vis === 'zap-sky') { strikeLine(h); return true; }
@@ -594,6 +674,7 @@ G.RiftBoss = (() => {
   /** true = ya se dibujó (no usar el aviso genérico). */
   function drawGround(ctx, h) {
     if (!h || !h.vis) return false;
+    if (h.vis.indexOf('ice-') === 0) return drawArticGround(ctx, h);
     if (h.vis.indexOf('molt-') === 0) return drawMoltGround(ctx, h);
     if (h.vis.indexOf('zap-') !== 0) return false;
     if (h.vis === 'zap-ray') {
@@ -685,6 +766,22 @@ G.RiftBoss = (() => {
         G.VFX.drawFireFeather(ctx, h._px, h._py, h._ang || h.angle, h.t, 1);
       }
       else if (h.vis === 'molt-burn') drawMoltFlames(ctx, h, frame);
+      else if (h.vis === 'ice-gust' && h.t >= h.delay) drawIceGustAir(ctx, h);
+      else if (h.vis === 'ice-barrage' && h.t >= h.delay) drawIceBarrageAir(ctx, h);
+      else if (h.vis === 'ice-tornado') drawIceTornadoAir(ctx, h);
+      else if (h.vis === 'ice-stake') drawIceStakeAir(ctx, h);
+    }
+    const a = arenaOf();
+    if (a && a.dex === ARTICUNO && !a.pvp && G.VFX && G.Camera) {
+      const now = performance.now() / 1000;
+      const t = intro && !intro.done ? intro.t : now * 0.15;
+      const storm = intro && !intro.done ? articStormPower(intro.t) : 0.28;
+      const freeze = intro && !intro.done ? articFreezeU(intro.t) : freezeVeil;
+      if (storm > 0.03 || freeze > 0.03) {
+        const view = { x: G.Camera.left(), y: G.Camera.top(), w: G.Camera.w, h: G.Camera.h };
+        G.VFX.drawSnowcap(ctx, a.x, a.y, tile(), t, freeze);
+        G.VFX.drawBlizzard(ctx, view, t, storm * 0.35 + freeze * 0.12, 'far', 2);
+      }
     }
   }
 
@@ -757,6 +854,7 @@ G.RiftBoss = (() => {
 
   function drawOverlay(ctx, w, h) {
     const a = arenaOf();
+    if (a && a.dex === ARTICUNO && !a.pvp) { drawArticOverlay(ctx, w, h); return; }
     if (a && a.dex === MOLTRES && !a.pvp) { drawMoltOverlay(ctx, w, h); return; }
     if (!a || a.dex !== ZAPDOS || a.pvp) return;
     if (veil <= 0.012 && introFlash <= 0) return;
@@ -1244,6 +1342,514 @@ G.RiftBoss = (() => {
     }
   }
 
+  function iceHurt(pl, pct) { zapHurt(pl, pct); }
+
+  function angDelta(a, b) {
+    let d = b - a;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+  function angStep(a, b, dt, rate) {
+    const d = angDelta(a, b);
+    const step = Math.max(-rate * dt, Math.min(rate * dt, d));
+    return a + step;
+  }
+
+  function hitsArticRock(x, y) {
+    if (G.World.isWall(x, y)) return true;
+    const a = arenaOf();
+    if (!a) return false;
+    const ts = tile();
+    for (const [px, py] of ARTICUNO_PILLARS) {
+      const cx = a.x + (px + 0.5) * ts, cy = a.y + (py + 0.5) * ts;
+      if (Math.hypot(x - cx, y - cy) < ts * 1.35) return true;
+    }
+    const max = (a.r - 0.8) * ts;
+    if (Math.hypot(x - a.x, y - a.y) > max) return true;
+    return false;
+  }
+
+  function articClip(ox, oy, ang) {
+    const max = tile() * 11.2;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    let prev = 18;
+    for (let d = 28; d <= max; d += 8) {
+      if (hitsArticRock(ox + c * d, oy + s * d)) return prev;
+      prev = d;
+    }
+    return max;
+  }
+
+  function articReachCone(ox, oy, baseAng) {
+    const n = 36;
+    const lens = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const lane = (i / (n - 1)) * 2 - 1;
+      lens[i] = articClip(ox, oy, baseAng + lane * ARTIC_GUST_SPREAD);
+    }
+    return (a) => {
+      let u = (a - baseAng) / (ARTIC_GUST_SPREAD * 2) + 0.5;
+      u = Math.max(0, Math.min(1, u));
+      const f = u * (n - 1);
+      const i = Math.min(n - 2, f | 0);
+      return lens[i] + (lens[i + 1] - lens[i]) * (f - i);
+    };
+  }
+
+  function articRingReach(ox, oy) {
+    const n = 48;
+    const lens = new Array(n);
+    for (let i = 0; i < n; i++) lens[i] = articClip(ox, oy, (i / n) * Math.PI * 2 - Math.PI);
+    return (a) => {
+      let u = (a + Math.PI) / (Math.PI * 2);
+      u = u - Math.floor(u);
+      const f = u * n;
+      const i = Math.min(n - 1, f | 0);
+      const j = (i + 1) % n;
+      return lens[i] + (lens[j] - lens[i]) * (f - i);
+    };
+  }
+
+  function articSectorOf(wx, wy) {
+    const a = arenaOf();
+    if (!a) return 0;
+    const dx = wx - a.x, dy = wy - a.y;
+    if (dx >= 0 && dy < 0) return 0;
+    if (dx >= 0) return 1;
+    if (dy < 0) return 2;
+    return 3;
+  }
+
+  function stakeState(h, now) {
+    const seed0 = (h._seed | 0) || 14411;
+    let seed = seed0;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const pick = (list) => list[Math.floor(rnd() * list.length)];
+    const warnFast = h._fast ? 1.45 : 1;
+    const warnDur = ARTIC_STAKE_WARN / warnFast;
+    let staked = [];
+    let warn = -1;
+    const erupts = [];
+    const clears = [];
+    let sink = null;
+    function mark(t, fresh) {
+      const has = (id) => staked.includes(id);
+      if (staked.length >= 3) {
+        const fourth = [0, 1, 2, 3].find(id => !has(id));
+        const pool = staked.filter(id => id !== fresh);
+        const kill = pick(pool.length ? pool : staked.slice());
+        staked = staked.filter(id => id !== kill);
+        sink = { id: kill, t0: t };
+        clears.push({ id: kill, t });
+        warn = fourth;
+      } else {
+        const choices = [0, 1, 2, 3].filter(id => !has(id));
+        warn = pick(choices);
+      }
+    }
+    mark(0, -1);
+    let t = 0;
+    while (t + warnDur <= now + 1e-4) {
+      t += warnDur;
+      const fresh = warn;
+      erupts.push({ id: fresh, t });
+      if (!staked.includes(fresh)) staked.push(fresh);
+      warn = -1;
+      mark(t, fresh);
+    }
+    return {
+      staked: staked.slice(),
+      warn,
+      warnU: warn < 0 ? 0 : Math.max(0, Math.min(1, (now - t) / warnDur)),
+      sink: sink && now - sink.t0 < 0.42 ? sink : null,
+      erupts,
+      clears,
+      phaseT: t
+    };
+  }
+
+  function syncArticHazards(e) {
+    if (!e.artic || !G.Hazards) return;
+    for (const h of G.Hazards.all()) {
+      if (!h.vis || h.vis.indexOf('ice-') !== 0 || h._boss !== e.id) continue;
+      if (h.vis === 'ice-gust' || h.vis === 'ice-barrage') {
+        h.x = e.x;
+        h.y = e.y - (h.vis === 'ice-gust' ? 58 : 70);
+        if (h.vis === 'ice-gust' && h._ang != null) h.angle = h._ang;
+      }
+    }
+  }
+
+  function driveArticuno(e, dt, pl) {
+    if (!pl) { e.anim.loop('Idle'); return; }
+    e.touchCd = 0.5;
+    if (introActive()) {
+      e.riftCine = true;
+      e.touchCd = 0.6;
+      e.anim.loop(intro.t > ARTIC_DIVE0 && intro.t < ARTIC_DIVE1 + 0.3 ? 'Charge' : 'Idle');
+      return;
+    }
+    e.riftCine = false;
+    if (e.artic) { tickArticCast(e, dt, pl); return; }
+    if (e.legendLock > 0) {
+      hover(e, dt, pl, 0.4);
+      if ((e.articCd || 0) < 0.7) e.articCd = 0.7;
+      return;
+    }
+    if (e.articCd == null) e.articCd = 1.35;
+    e.articCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.15);
+    hover(e, dt, pl, e.legendPhase >= 3 ? 1.12 : 1);
+    if (e.articCd <= 0) beginArticCast(e, pl);
+  }
+
+  function beginArticCast(e, pl) {
+    const pool = G.RiftBosses.attacksForPhase(ARTICUNO, e.legendPhase || 1);
+    if (!pool.length || !G.Hazards) return;
+    let id = pool[(Math.random() * pool.length) | 0].id;
+    if (pool.length > 1 && id === e.articLast && Math.random() < 0.7) {
+      id = pool[(Math.random() * pool.length) | 0].id;
+    }
+    e.articLast = id;
+    const a = arenaOf();
+    if (id === 'cierre-helado') id = 'estacas';
+    if (id === 'rajada') {
+      const ang = Math.atan2(pl.y - e.y, pl.x - e.x);
+      G.Hazards.add({
+        kind: 'beam', vis: 'ice-gust', x: e.x, y: e.y - 58, angle: ang, w: ARTIC_GUST_SPREAD,
+        delay: 0.45, end: 3.6, dmg: 1, pct: power(e, 0.14), type: 'ice', color: '#d5e8f4',
+        _boss: e.id, _ang: ang, len: tile() * 11.2
+      });
+      e.artic = { id, t: 0, dur: 4.1 };
+    } else if (id === 'estilhacos') {
+      G.Hazards.add({
+        kind: 'zone', vis: 'ice-barrage', x: e.x, y: e.y - 70, r: tile() * 11.2,
+        delay: 0.2, end: 3.4, dmg: 1, pct: power(e, 0.12), type: 'ice', color: '#bff3ff',
+        _boss: e.id
+      });
+      e.artic = { id, t: 0, dur: 3.7 };
+    } else if (id === 'tornados') {
+      const c = a || { x: e.x, y: e.y };
+      G.Hazards.add({
+        kind: 'zone', vis: 'ice-tornado', x: c.x, y: c.y, r: tile() * 10,
+        delay: 0.35, end: 4.2, dmg: 1, pct: power(e, 0.1), type: 'ice', color: '#9fe7ff',
+        _boss: e.id
+      });
+      e.artic = { id, t: 0, dur: 4.6 };
+    } else if (id === 'estacas') {
+      const c = a || { x: e.x, y: e.y, tx: 0, ty: 0 };
+      const fast = (e.legendPhase || 1) >= 3;
+      G.Hazards.add({
+        kind: 'zone', vis: 'ice-stake', x: c.x, y: c.y, r: tile() * 10,
+        delay: 1.2, end: 5.5, dmg: 1, pct: power(e, fast ? 0.24 : 0.2), type: 'ice', color: '#3aa8c8',
+        _boss: e.id, _seed: (c.tx * 31 + c.ty * 17 + 144) | 0, _fast: fast ? 1 : 0
+      });
+      e.artic = { id, t: 0, dur: fast ? 6.8 : 5.6 };
+    }
+  }
+
+  function tickArticCast(e, dt, pl) {
+    const z = e.artic;
+    z.t += dt;
+    syncArticHazards(e);
+    if (z.id === 'rajada') {
+      const grow = Math.min(1, z.t / 0.45);
+      const want = Math.atan2(pl.y - (e.y - 58), pl.x - e.x);
+      for (const h of G.Hazards.all()) {
+        if (h.vis === 'ice-gust' && h._boss === e.id) {
+          h._ang = h._ang == null ? want : angStep(h._ang, want, dt, ARTIC_GUST_TURN);
+          h.angle = h._ang;
+        }
+      }
+      holdFace(e, pl, z.t < 0.45 ? 'Charge' : 'Attack', 0.42);
+    } else if (z.id === 'estilhacos') holdFace(e, pl, z.t < 0.2 ? 'Charge' : 'Attack', 0.48);
+    else if (z.id === 'tornados') holdFace(e, pl, 'Charge', 0.4);
+    else if (z.id === 'estacas') holdFace(e, pl, z.t < 1.2 ? 'Charge' : 'Attack', 0.36);
+    if (z.t >= z.dur) {
+      e.artic = null;
+      const ph = e.legendPhase || 1;
+      e.articCd = ph >= 3 ? 1.05 : ph === 2 ? 1.45 : 1.9;
+    }
+  }
+
+  function articTornadoAt(h, i, t) {
+    const ts = tile();
+    const home = ARTIC_TORNADO_HOME[i];
+    const spin = i === 1 ? -1 : 1;
+    const delay = i * 0.28;
+    const launch = Math.max(0, Math.min(1, (t - delay) / 0.95));
+    const ease = launch * launch * (3 - 2 * launch);
+    const ang = t * home.w + i * 1.7;
+    const tx = h.x + home.x * (ts / 32), ty = h.y + home.y * (ts / 32);
+    const fx = h.x + Math.cos(ang) * home.rx * (ts / 32);
+    const fy = h.y - 16 * (ts / 32) + Math.sin(ang) * home.ry * (ts / 32);
+    return {
+      x: tx + (fx - tx) * ease,
+      y: ty + (fy - ty) * ease,
+      range: 118,
+      spin,
+      power: Math.max(0, Math.min(1, (t - delay) / 0.35)),
+      scale: 0.94 + i * 0.07
+    };
+  }
+
+  function tickArtic(h, dt) {
+    if (h.vis === 'ice-gust') { tickIceGust(h, dt || 0); return true; }
+    if (h.vis === 'ice-barrage') { tickIceBarrage(h, dt || 0); return true; }
+    if (h.vis === 'ice-tornado') { tickIceTornadoTriple(h, dt || 0); return true; }
+    if (h.vis === 'ice-stake') { tickIceStake(h, dt || 0); return true; }
+    return true;
+  }
+
+  function tickIceGust(h, dt) {
+    if (h.t < h.delay) return;
+    const pl = victim();
+    if (!pl) return;
+    const ang = h._ang != null ? h._ang : h.angle;
+    const grow = Math.min(1, (h.t - h.delay) / 0.45);
+    const reach = articReachCone(h.x, h.y, ang);
+    const max = h.len || tile() * 11.2;
+    const dx = pl.x - h.x, dy = pl.y - h.y;
+    const dist = Math.hypot(dx, dy);
+    const a = Math.atan2(dy, dx);
+    const lane = (a - ang) / (ARTIC_GUST_SPREAD * 2) + 0.5;
+    if (lane < 0 || lane > 1) return;
+    const len = Math.min(max * grow, reach(ang));
+    if (dist > len + (pl.r || 10)) return;
+    if (h._next == null) h._next = h.delay;
+    if (h.t >= h._next) {
+      iceHurt(pl, h.pct * (0.09 / 0.35));
+      h._next = h.t + 0.35;
+    }
+  }
+
+  function tickIceBarrage(h, dt) {
+    if (h.t < h.delay) return;
+    const pl = victim();
+    if (!pl) return;
+    const gap = 0.048;
+    const speed = 340;
+    const reach = articRingReach(h.x, h.y);
+    const gold = Math.PI * (3 - Math.sqrt(5));
+    const i = Math.floor(h.t / gap);
+    const age = h.t - i * gap;
+    const ang = i * gold;
+    const frac = (i * 0.618033988) % 1;
+    const spd = speed * (0.86 + frac * 0.28);
+    const len = Math.max(36, reach(ang));
+    const dist = Math.min(spd * age, len);
+    const sx = h.x + Math.cos(ang) * dist;
+    const sy = h.y + Math.sin(ang) * dist;
+    const body = 22 + (pl.r || 8);
+    if (G.U.dist2(sx, sy, pl.x, pl.y) > body * body) return;
+    if (h._last === i) return;
+    h._last = i;
+    iceHurt(pl, h.pct);
+    if (dist >= len - 4 && G.Camera) G.Camera.kick(0.25);
+  }
+
+  function tickIceTornadoTriple(h, dt) {
+    if (h.t < h.delay) return;
+    const pl = victim();
+    if (!pl) return;
+    const ts = dt || 0;
+    const storms = [0, 1, 2].map(i => articTornadoAt(h, i, h.t - h.delay));
+    for (const n of storms) {
+      if (n.power < 0.35) continue;
+      const dx = n.x - pl.x, dy = n.y - pl.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d > n.range) continue;
+      const u = 1 - d / n.range;
+      const pull = (160 + u * 460) * ts;
+      pl.x += (dx / d) * pull;
+      pl.y += (dy / d) * pull;
+      G.World.collide(pl);
+      if (d < 52) {
+        pl.x += (-dy / d) * n.spin * 110 * ts;
+        pl.y += (dx / d) * n.spin * 110 * ts;
+        G.World.collide(pl);
+      }
+      if (d < 40) {
+        if (h._next == null) h._next = h.delay;
+        if (h.t >= h._next) {
+          iceHurt(pl, h.pct * (0.08 / 0.5));
+          h._next = h.t + 0.5;
+        }
+      }
+    }
+    pl._riftPull = 0.22;
+  }
+
+  function tickIceStake(h, dt) {
+    const pl = victim();
+    if (!pl) return;
+    const now = h.t;
+    const state = stakeState(h, now);
+    const here = articSectorOf(pl.x, pl.y);
+    for (const e of state.erupts) {
+      if (e.t > (h._phase || 0) && e.t <= now && here === e.id) {
+        h._phase = e.t;
+        iceHurt(pl, h.pct);
+        if (G.Camera) G.Camera.kick(0.5);
+      }
+    }
+    if (state.staked.includes(here)) {
+      h._dot = (h._dot || 0) - (dt || 0);
+      if (h._dot <= 0) {
+        iceHurt(pl, h.pct * (0.06 / 0.2));
+        h._dot = ARTIC_STAKE_DOT / (h._fast ? 1.35 : 1);
+      }
+    } else h._dot = Math.min(h._dot || 0.2, 0.2);
+    if (now >= h.delay && !h._boom) {
+      h._boom = 1;
+      if (G.Audio) G.Audio.sfx('boss');
+    }
+  }
+
+  function drawIceGustAir(ctx, h) {
+    if (!G.VFX) return;
+    const grow = Math.min(1, (h.t - h.delay) / 0.45);
+    const ang = h._ang != null ? h._ang : h.angle;
+    const reach = articReachCone(h.x, h.y, ang);
+    const max = h.len || tile() * 11.2;
+    G.VFX.drawBlizzardCone(ctx, h.x, h.y, ang, h.t, {
+      spread: ARTIC_GUST_SPREAD * (0.35 + grow * 0.65),
+      reach(a) { return Math.max(20, reach(a) * grow); },
+      max,
+      count: 700,
+      speed: 340
+    });
+  }
+
+  function drawIceBarrageAir(ctx, h) {
+    if (!G.VFX) return;
+    const reach = articRingReach(h.x, h.y);
+    const max = h.r || tile() * 11.2;
+    G.VFX.drawIceBarrage(ctx, h.x, h.y, h.t, {
+      gap: 0.048,
+      speed: 340,
+      max,
+      reach,
+      sortY: h.y
+    });
+  }
+
+  function drawIceTornadoAir(ctx, h) {
+    if (!G.VFX || h.t < h.delay) return;
+    const t = h.t - h.delay;
+    for (let i = 0; i < 3; i++) {
+      const n = articTornadoAt(h, i, t);
+      G.VFX.drawIceTornado(ctx, n.x, n.y, h.t + n.spin, {
+        spin: n.spin, power: n.power, scale: n.scale
+      });
+    }
+  }
+
+  function drawIceStakeAir(ctx, h) {
+    if (!G.VFX) return;
+    const a = arenaOf();
+    if (!a) return;
+    const ts = tile();
+    const state = stakeState(h, h.t);
+    const now = h.t;
+    for (let ly = -10; ly <= 10; ly++) for (let lx = -10; lx <= 10; lx++) {
+      const cx = a.x + lx * ts, cy = a.y + ly * ts;
+      const id = articSectorOf(cx, cy);
+      let grow = 0;
+      if (state.staked.includes(id)) {
+        let born = 0;
+        for (const e of state.erupts) if (e.id === id && e.t <= now) born = e.t;
+        grow = Math.min(1, (now - born) / 0.26);
+      } else if (state.sink && state.sink.id === id) {
+        grow = Math.max(0, 1 - (now - state.sink.t0) / 0.42);
+      }
+      if (grow <= 0.02) continue;
+      for (let n = 0; n < 2; n++) {
+        const ox = n === 0 ? -8 : 7, oy = n === 0 ? -5 : 6;
+        const hash = Math.sin(lx * 12.9898 + ly * 78.233 + n * 3.1) * 43758.5453;
+        const height = (14 + (hash - Math.floor(hash)) * 14) * grow;
+        G.VFX.drawIceStake(ctx, cx + ox, cy + oy, height, 1);
+      }
+    }
+  }
+
+  function drawArticGround(ctx, h) {
+    if (h.vis !== 'ice-stake') return true;
+    const a = arenaOf();
+    if (!a) return true;
+    const ts = tile();
+    const state = stakeState(h, h.t);
+    ctx.save();
+    for (let ly = -10; ly <= 10; ly++) for (let lx = -10; lx <= 10; lx++) {
+      const cx = a.x + lx * ts, cy = a.y + ly * ts;
+      const id = articSectorOf(cx, cy);
+      const warned = id === state.warn;
+      const live = state.staked.includes(id);
+      let eruptAge = 99;
+      if (live) {
+        for (const e of state.erupts) if (e.id === id) eruptAge = Math.min(eruptAge, h.t - e.t);
+      }
+      if (!warned && !live) continue;
+      if (warned) {
+        const pulse = 0.5 + 0.5 * Math.sin(h.t * 9);
+        ctx.globalAlpha = 0.42 + pulse * 0.2;
+        ctx.fillStyle = '#1f7ea3';
+      } else if (eruptAge < 0.16) {
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = '#ffffff';
+      } else {
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = '#2f8aa8';
+      }
+      ctx.fillRect(cx - ts / 2, cy - ts / 2, ts, ts);
+    }
+    const R = a.r * ts * 0.96;
+    ctx.strokeStyle = 'rgba(232, 248, 255, 0.7)';
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(a.x - R, a.y);
+    ctx.lineTo(a.x + R, a.y);
+    ctx.moveTo(a.x, a.y - R);
+    ctx.lineTo(a.x, a.y + R);
+    ctx.stroke();
+    ctx.restore();
+    return true;
+  }
+
+  function drawArticOverlay(ctx, w, h) {
+    const storm = intro && !intro.done ? articStormPower(intro.t) : veil;
+    const freeze = intro && !intro.done ? articFreezeU(intro.t) : freezeVeil;
+    if (storm <= 0.03 && freeze <= 0.03 && introFlash <= 0) return;
+    ctx.save();
+    if (freeze > 0.03) {
+      const warm = 1 - freeze;
+      if (warm > 0.03) {
+        ctx.globalCompositeOperation = 'color';
+        ctx.globalAlpha = 0.35 * warm;
+        ctx.fillStyle = '#8a5a32';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.globalCompositeOperation = 'color';
+      ctx.globalAlpha = Math.min(0.45, freeze * 0.5);
+      ctx.fillStyle = '#d5e6f2';
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (storm > 0.04 && G.VFX) {
+      const t = intro && !intro.done ? intro.t : performance.now() / 1000;
+      G.VFX.drawBlizzard(ctx, { x: 0, y: 0, w, h }, t + 10, storm * 0.85, 'near', 4);
+    }
+    if (introFlash > 0) {
+      ctx.fillStyle = `rgba(200,232,255,${Math.min(0.28, introFlash * 0.22).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
+  }
+
   function drawMoltOverlay(ctx, w, h) {
     if (veil <= 0.012 && introFlash <= 0) return;
     ctx.save();
@@ -1272,6 +1878,7 @@ G.RiftBoss = (() => {
 
   return {
     spec, pillarTiles, dryPatches, isZapdosDry, moltresPillars, moltresCell, moltresSector,
+    articunoPillars, hitsArticRock,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
     tickVis, drawGround, drawAir, drawOverlay,
     ZAPDOS_PILLARS, ZAPDOS_DRY

@@ -4,6 +4,24 @@
 G.RiftBosses = (() => {
   /** @type {Record<number, object>} */
   const BY_DEX = {
+    144: {
+      dex: 144,
+      arenaKey: 'articuno',
+      music: 'rift',
+      attacks: [
+        { id: 'rajada', minPhase: 1, name: 'Rajada de Nieve',
+          desc: 'Cono de nevasca que gira persiguiendo al jugador y se detiene en las rocas o en el borde.' },
+        { id: 'estilhacos', minPhase: 1, name: 'Estilhaços de Hielo',
+          desc: 'Golpes de hielo en 360°, uno por vez y rápido; paran en la roca o en el borde.' },
+        { id: 'tornados', minPhase: 2, name: 'Tornados de Hielo',
+          desc: 'Tres columnas de hielo se mueven por separado y arrastran a quien entra en el alcance.' },
+        { id: 'estacas', minPhase: 2, name: 'Estacas de Hielo',
+          desc: 'La arena se divide en cuatro sectores: aviso, estacas, golpe fuerte y daño continuo; con tres llenos, se abre una salida.' },
+        { id: 'cierre-helado', minPhase: 3, name: 'Cierre Helado',
+          desc: 'Las estacas vuelven más rápido y el cuarto sector queda menos tiempo libre antes del cierre.' }
+      ],
+      intro: { stormSec: 1.25, freezeSec: 1.85, dive0Sec: 3.55, dive1Sec: 7.15 }
+    },
     145: {
       dex: 145,
       arenaKey: 'zapdos',

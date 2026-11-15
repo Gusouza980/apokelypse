@@ -1151,6 +1151,7 @@
     let corpses = [];         // cayendo / desvaneciéndose
     const CELL = 52;
     const grid = new Map();
+    const bucketPool = [];
 
     const byId = new Map();
     function clear() { list = []; corpses = []; grid.clear(); byId.clear(); infestGroups.clear(); }
@@ -1228,12 +1229,13 @@
     function key(cx, cy) { return cx * 73856093 ^ cy * 19349663; }
 
     function rebuildGrid() {
+      for (const b of grid.values()) { b.length = 0; bucketPool.push(b); }
       grid.clear();
       for (const e of list) {
         if (e.dead) continue;
         const k = key(Math.floor(e.x / CELL), Math.floor(e.y / CELL));
         let b = grid.get(k);
-        if (!b) grid.set(k, b = []);
+        if (!b) { b = bucketPool.pop() || []; grid.set(k, b); }
         b.push(e);
       }
     }

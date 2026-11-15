@@ -2132,7 +2132,366 @@ G.VFX = (() => {
     paintCells(ctx, cells, 0.72, PAL.fairy);
   }
 
+  function frac01(v) { return v - Math.floor(v); }
+
+  /**
+   * Nevasca em pixels. view {x,y,w,h} no espaço atual do ctx.
+   * layer 'far' fica atrás (miúda); 'near' na frente (flocos grandes e cortinas de vento).
+   * unit é o tamanho do pixel nesse espaço. power 0..1. Sai só do tempo.
+   */
+  function drawBlizzard(ctx, view, time, power, layer, unit) {
+    if (!view || power <= 0.02 || view.w < 8 || view.h < 8) return;
+    const near = layer === 'near';
+    const px = unit || PX;
+    const count = near ? Math.round(180 + power * 980) : Math.round(220 + power * 640);
+    const gust = 0.82 + 0.18 * Math.sin(time * 0.9);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(view.x, view.y, view.w, view.h);
+    ctx.clip();
+    if (near && power > 0.12) {
+      for (let s = 0; s < 5; s++) {
+        const span = view.w + view.w * 0.45;
+        const drift = frac01(s * 0.19 + time * (0.045 + s * 0.012) * (0.7 + power));
+        const x0 = view.x - view.w * 0.2 + drift * span;
+        const width = (46 + s * 18) * (0.8 + power * 0.35);
+        const cols = Math.ceil(width / px);
+        for (let c = 0; c < cols; c++) {
+          const u = c / cols;
+          const bell = Math.sin(u * Math.PI);
+          ctx.globalAlpha = bell * power * (0.1 + (s % 2) * 0.04);
+          ctx.fillStyle = s % 2 ? '#f4fbff' : '#d7e8f4';
+          ctx.fillRect(Math.round((x0 + c * px) / px) * px, view.y, px, view.h);
+        }
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      const n = i + (near ? 8000 : 0);
+      const hx = frac01(n * 0.754877666);
+      const hy = frac01(n * 0.569840291);
+      const depth = near ? 0.55 + frac01(n * 0.37) * 0.45 : frac01(n * 0.41);
+      const fall = (near ? 70 + depth * 190 : 40 + depth * 90) * (0.75 + power * 0.5) * gust;
+      const wind = (near ? 140 + depth * 260 : 36 + depth * 70) * (0.7 + power * 0.6) * gust;
+      const spanX = view.w + 140;
+      const spanY = view.h + 140;
+      const wobble = Math.sin(time * (1.2 + depth) + n) * px * (near ? 1.4 : 0.6);
+      let x = view.x - 70 + ((hx * spanX + time * wind + wobble) % spanX);
+      let y = view.y - 70 + ((hy * spanY + time * fall) % spanY);
+      x = Math.round(x / px) * px;
+      y = Math.round(y / px) * px;
+      const kind = n % 7;
+      const a = (near ? 0.72 + depth * 0.26 : 0.4 + depth * 0.35) * (0.55 + power * 0.45);
+      ctx.globalAlpha = Math.min(1, a);
+      ctx.fillStyle = kind > 4 || depth > 0.8 ? '#ffffff' : (depth > 0.35 ? '#eef8ff' : '#d5e6f2');
+      if (!near || kind < 3) {
+        const cells = near ? (kind === 0 ? 1 : 2) : 1;
+        ctx.fillRect(x, y, px * cells, px * cells);
+      } else if (kind < 5) {
+        const len = px * (3 + (n % 3));
+        ctx.fillRect(x, y, len, Math.max(px, near ? 2 : px));
+        ctx.globalAlpha = Math.min(1, a * 0.4);
+        ctx.fillRect(x - px, y, px, px);
+      } else {
+        ctx.fillRect(x, y, px, px * (2 + (n % 2)));
+      }
+    }
+    ctx.restore();
+  }
+
+  /** Lascas de gelo saindo de vários pontos (pontas das asas). Janela t0..t1. */
+  function drawIceShards(ctx, time, t0, t1, tips, cell) {
+    if (!tips || !tips.length || time < t0) return;
+    const px = cell || PX;
+    const life = 0.78;
+    const per = 22;
+    ctx.save();
+    for (let p = 0; p < tips.length; p++) {
+      const tip = tips[p];
+      for (let i = 0; i < per; i++) {
+        const stagger = frac01(p * 0.37 + i * 0.21) * 0.14;
+        const period = 0.2;
+        const local = time - t0 - stagger;
+        if (local < 0) continue;
+        const wave = Math.floor(local / period);
+        const birth = t0 + stagger + wave * period;
+        if (birth > t1) continue;
+        const age = time - birth;
+        if (age < 0 || age > life) continue;
+        const ang = (i / per) * Math.PI * 2 + p * 0.55 + wave * 0.31;
+        const spd = 210 + ((i * 5 + p * 3) % 8) * 28;
+        const x = tip.x + Math.cos(ang) * spd * age;
+        const y = tip.y + Math.sin(ang) * spd * age * 0.78 + age * age * 80;
+        const a = 1 - age / life;
+        const sx = Math.round(x / px) * px;
+        const sy = Math.round(y / px) * px;
+        const dx = Math.cos(ang) >= 0 ? px : -px;
+        const dy = Math.sin(ang) >= 0 ? px : -px;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#9fe7ff';
+        ctx.fillRect(sx, sy, px, px);
+        ctx.fillRect(sx + dx, sy + dy, px, px);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx + dx, sy, px, px);
+        if ((i + wave) % 3 === 0) ctx.fillRect(sx + dx * 2, sy + dy * 2, px, px);
+      }
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Estilhaços de gelo, um por vez, em volta inteira. O ângulo de cada tiro
+   * anda pelo círculo (razão áurea) para não deixar um setor sempre livre.
+   * reach(ang) devolve o alcance já cortado no obstáculo. pass 'behind' só
+   * desenha o que vai para o fundo; 'front', o que vem para a câmera.
+   */
+  function drawIceBarrage(ctx, x, y, time, opt) {
+    const o = opt || {};
+    const gap = o.gap > 0 ? o.gap : 0.06;
+    const speed = o.speed || 400;
+    const reach = o.reach;
+    const pass = o.pass || 'all';
+    const sortY = o.sortY == null ? y : o.sortY;
+    const hide = o.hide;
+    const max = o.max || 480;
+    if (!reach || time < 0) return;
+    const gold = Math.PI * (3 - Math.sqrt(5));
+    const last = Math.floor(time / gap);
+    const first = Math.max(0, last - Math.ceil((max / speed + 0.22) / gap) - 2);
+    ctx.save();
+    for (let i = first; i <= last; i++) {
+      const age = time - i * gap;
+      if (age < 0) continue;
+      const ang = i * gold;
+      const spd = speed * (0.86 + frac01(i * 0.618033988) * 0.28);
+      const len = Math.max(36, reach(ang));
+      const fly = len / spd;
+      const dist = Math.min(spd * age, len);
+      const c = Math.cos(ang), s = Math.sin(ang);
+      const px = x + c * dist;
+      const py = y + s * dist;
+      const layer = s < -0.18 ? 'behind' : (s > 0.18 ? 'front' : (py < sortY ? 'behind' : 'front'));
+      if (pass !== 'all' && pass !== layer) continue;
+      if (hide && hide(px, py, ang)) continue;
+      const sx = Math.round(px);
+      const sy = Math.round(py);
+      if (age >= fly) {
+        const boom = age - fly;
+        if (boom > 0.16) continue;
+        const a = 1 - boom / 0.16;
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx - 2, sy - 2, 6, 6);
+        ctx.fillStyle = '#bff3ff';
+        ctx.fillRect(sx - 8, sy - 2, 4, 4);
+        ctx.fillRect(sx + 6, sy, 4, 4);
+        ctx.fillRect(sx - 2, sy - 8, 4, 4);
+        ctx.fillRect(sx, sy + 6, 4, 4);
+        continue;
+      }
+      ctx.globalAlpha = 1;
+      const blot = (dist, size, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(sx + Math.round(c * dist) - (size >> 1), sy + Math.round(s * dist) - (size >> 1), size, size);
+      };
+      blot(-18, 5, '#0c3344');
+      blot(-9, 5, '#0c3344');
+      blot(0, 4, '#0c3344');
+      blot(8, 4, '#0c3344');
+      blot(15, 3, '#0c3344');
+      blot(-18, 3, '#1a6d8a');
+      blot(-9, 3, '#49b6d4');
+      blot(0, 3, '#d8f4ff');
+      blot(8, 3, '#ffffff');
+      blot(15, 2, '#ffffff');
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Cone de nevasca. reach(ang) devolve o alcance naquele ângulo (já cortado
+   * no obstáculo). spread é o meio-ângulo em radianos. max é o alcance livre.
+   */
+  function drawBlizzardCone(ctx, x, y, ang, time, opt) {
+    const o = opt || {};
+    const spread = o.spread == null ? 0.62 : o.spread;
+    const reach = o.reach;
+    const max = o.max || 480;
+    const speed = o.speed || 320;
+    const count = o.count || 860;
+    const hide = o.hide;
+    if (!reach) return;
+    ctx.save();
+    const c0 = Math.cos(ang), s0 = Math.sin(ang);
+    const covered = (px, py) => hide && hide(px, py);
+    for (let i = 0; i < count; i++) {
+      const n = i + 11;
+      const u = frac01(n * 0.618033988);
+      const signed = (u - 0.5) * 2;
+      const lane = Math.sign(signed) * Math.pow(Math.abs(signed), 1.15);
+      const a = ang + lane * spread;
+      const len = Math.max(18, reach(a));
+      const span = Math.min(len, 360);
+      const along = (time * speed + frac01(n * 0.173) * span) % len;
+      const side = Math.sin(time * 3.4 + n * 0.55) * (3 + along * 0.02);
+      const px = x + Math.cos(a) * along + Math.cos(a + 1.5708) * side;
+      const py = y + Math.sin(a) * along + Math.sin(a + 1.5708) * side;
+      if (covered(px, py)) continue;
+      const edge = Math.abs(lane);
+      const core = edge < 0.55;
+      const hit = along > len - 18 && len < max * 0.94;
+      const sx = Math.round(px);
+      const sy = Math.round(py);
+      ctx.globalAlpha = hit ? 1 : (core ? 0.96 : 0.78);
+      ctx.fillStyle = hit || edge < 0.3 ? '#ffffff' : (edge > 0.75 ? '#d7ecf8' : '#f4fbff');
+      const kind = n % 6;
+      const s = hit ? 8 : (core ? (kind < 2 ? 8 : 6) : (kind < 3 ? 6 : 4));
+      ctx.fillRect(sx, sy, s, s);
+      if (kind > 3 && !hit) {
+        const bx = Math.cos(a) * 4;
+        const by = Math.sin(a) * 4;
+        if (!covered(px - bx, py - by)) {
+          ctx.globalAlpha = 0.45;
+          ctx.fillRect(sx - Math.round(bx), sy - Math.round(by), 4, 4);
+        }
+      }
+    }
+    for (let i = 0; i < 64; i++) {
+      const lane = (i / 63) * 2 - 1;
+      const a = ang + lane * spread * 0.98;
+      const len = reach(a);
+      if (len > max * 0.94) continue;
+      const jx = ((i * 5) % 9) - 4;
+      const jy = ((i * 3) % 7) - 3;
+      const sx = Math.round(x + Math.cos(a) * (len - 6) + jx);
+      const sy = Math.round(y + Math.sin(a) * (len - 6) + jy);
+      if (covered(sx, sy)) continue;
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(sx, sy, 8, 6);
+      ctx.fillRect(sx + 4, sy - 3, 4, 4);
+    }
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = '#f7fdff';
+    if (!covered(x, y)) ctx.fillRect(Math.round(x - 3), Math.round(y - 3), 7, 7);
+    const mx = x + c0 * 10, my = y + s0 * 10;
+    if (!covered(mx, my)) ctx.fillRect(Math.round(mx - 2), Math.round(my - 2), 5, 5);
+    ctx.restore();
+  }
+
+  /** Neve assentada no chão. cover 0..1 faz os flocos aparecerem e ficarem. */
+  function drawSnowcap(ctx, originX, originY, tile, time, cover) {
+    if (cover <= 0.04) return;
+    const px = PX;
+    ctx.save();
+    for (let i = 0; i < 160; i++) {
+      const appear = (i % 19) / 19;
+      if (cover < appear) continue;
+      const lx = ((i * 19) % 23) - 11;
+      const ly = ((i * 11) % 23) - 11;
+      if (lx * lx + ly * ly > 132) continue;
+      const x = originX + lx * tile + ((i * 5) % 8) / 8 * tile;
+      const y = originY + ly * tile + ((i * 3) % 6) / 6 * tile;
+      const glint = 0.82 + 0.18 * Math.sin(time * 1.1 + i * 0.7);
+      ctx.globalAlpha = (0.4 + (i % 3) * 0.16) * glint * Math.min(1, cover * 1.25);
+      ctx.fillStyle = i % 4 === 0 ? '#ffffff' : '#e7f6ff';
+      const s = px * (i % 5 === 0 ? 3 : 2);
+      ctx.fillRect(Math.round(x / px) * px, Math.round(y / px) * px, s, px * (i % 2 ? 1 : 2));
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Tornado de gelo. Funil oco: ponta estreita no chão, boca larga no topo.
+   * x,y é o chão. spin 1 ou -1. power 0..1.
+   */
+  function drawIceTornado(ctx, x, y, time, opt) {
+    const o = opt || {};
+    const spin = o.spin || 1;
+    const power = o.power == null ? 1 : o.power;
+    const scale = o.scale || 1;
+    if (power <= 0.04) return;
+    const t = time || 0;
+    const H = 158 * scale;
+    const sway = Math.sin(t * 1.8) * 7 * scale;
+    const flat = 0.36;
+    ctx.save();
+    ctx.globalAlpha = 0.34 * power;
+    ctx.fillStyle = '#152028';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 4, 22 * scale * power, 8 * scale * power, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+    const cells = new Map();
+    const radAt = (k) => {
+      const mouth = Math.pow(k, 1.25);
+      return (14 + 58 * mouth) * scale * (0.7 + 0.3 * power);
+    };
+    const blob = (px, py, a, rank, big) => {
+      const s = big ? 3 : 2;
+      for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) {
+        cellPut(cells, px + dx * PX, py + dy * PX, dx + dy === 0 ? rank : Math.max(2, rank - 1));
+      }
+      const tx = -Math.sin(a) * spin;
+      const ty = Math.cos(a) * spin * flat;
+      cellPut(cells, px + tx * PX * 2, py + ty * PX * 2, Math.max(2, rank - 1));
+      cellPut(cells, px + tx * PX * 4, py + ty * PX * 4, 2);
+    };
+    for (let i = 0; i < 32; i++) {
+      const a = t * 3.8 * spin + i * 1.67;
+      const rad = (12 + (i % 4) * 4) * scale * power;
+      blob(x + Math.cos(a) * rad, y + Math.sin(a) * rad * flat, a, i % 4 === 0 ? 5 : 4, i % 5 === 0);
+    }
+    const bands = 20;
+    for (let i = 0; i < bands; i++) {
+      const k = i / (bands - 1);
+      const rad = radAt(k);
+      const py0 = y - 6 - k * H;
+      const ax = x + sway * k;
+      const n = k > 0.72 ? 12 : (k < 0.22 ? 6 : 8);
+      const ang0 = t * (7.2 - k * 2) * spin + k * 2.6;
+      for (let b = 0; b < n; b++) {
+        const a = ang0 + b * (6.2832 / n) + ((i + b) % 5) * 0.05;
+        const wob = 0.88 + 0.12 * Math.sin(t * 2.8 + b * 1.3 + i);
+        const px = ax + Math.cos(a) * rad * wob;
+        const py = py0 + Math.sin(a) * rad * flat * wob;
+        const lit = Math.cos(a - t * 1.4 * spin) > 0.15;
+        const rank = lit ? (k > 0.78 ? 5 : 4) : 3;
+        blob(px, py, a, rank, k > 0.8);
+      }
+    }
+    for (let i = 0; i < 12; i++) {
+      const k = frac01(t * 0.4 + i * 0.19);
+      const rad = Math.max(16 * scale, radAt(k) * (0.72 + (i % 3) * 0.1));
+      const a = t * 5.4 * spin + i * 2.399;
+      const px = x + sway * k + Math.cos(a) * rad;
+      const py = y - k * (H + 8) + Math.sin(a) * rad * flat;
+      blob(px, py, a, 5, true);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, 0.97, PAL.ice);
+  }
+
+  /** Estaca de gelo saindo do chão. height em px de mundo. A ponta aponta para cima. */
+  function drawIceStake(ctx, x, y, height, alpha) {
+    const h = height | 0;
+    if (h < 3 || alpha <= 0.02) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#152028';
+    ctx.fillRect(x - 4, y - 1, 8, 3);
+    ctx.fillStyle = '#0c3344';
+    ctx.fillRect(x - 3, y - h, 6, h);
+    ctx.fillStyle = '#3aa8c8';
+    ctx.fillRect(x - 2, y - h + 3, 4, Math.max(2, h - 6));
+    ctx.fillStyle = '#e7f8ff';
+    ctx.fillRect(x - 1, y - h, 3, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y - h, 1, 2);
+    ctx.restore();
+  }
+
   return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust,
+           drawBlizzard, drawIceShards, drawSnowcap, drawBlizzardCone, drawIceBarrage, drawIceTornado, drawIceStake,
            drawStatusSoak, drawStatusPara, drawStatusLeech, drawStatusCold, drawStatusVuln, drawStatusRoot, drawStatusBlind, drawStatusConf, drawStatusShatter, drawStatusHealCut, drawStatusBreak, drawStatusWeak,
            forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };
 })();

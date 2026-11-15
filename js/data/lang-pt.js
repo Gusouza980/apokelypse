@@ -1720,6 +1720,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'No se pudo guardar la partida en este aparato': 'Não foi possível salvar a partida neste aparelho',
   'La partida anterior se cortó. Guardamos lo conseguido hasta entonces.': 'A partida anterior foi interrompida. Salvamos o que você tinha conseguido até então.',
   'Si la partida se trababa a mitad, ahora vuelve al juego si la pantalla de elección se perdió, y si se corta del todo el progreso queda guardado.': 'Se a partida travava no meio, agora volta ao jogo quando a tela de escolha se perdia, e se corta de vez o progresso fica salvo.',
+  'El suelo nuevo y los disparos teledirigidos ya no frenan tanto la partida.': 'O chão novo e os tiros teleguiados já não deixam a partida tão lenta.',
   'Pausa: esperando a {x} (anfitrión)…': 'Pausa: esperando {x} (anfitrião)…',
   'Novedades': 'Novidades',
   'Wiki': 'Wiki',
@@ -2662,6 +2663,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Na pausa, a aba Loot lista as megapedras desta run. Ao terminar, elas também aparecem no resumo.',
   'Al megaevolucionar, el compañero se envuelve en un disco de energía que se rompe y revela la megaforma.':
     'Ao mega evoluir, o companheiro se envolve num disco de energia que se parte e revela a megaforma.',
+  'Al megaevolucionar, el compañero asume los tipos de su forma mega: en las cartas de nivel vuelven a salir ataques de esos tipos (p. ej. Dragón con Mega Charizard X).':
+    'Ao mega evoluir, o companheiro assume os tipos da megaforma: nas cartas de nível voltam a aparecer ataques desses tipos (ex.: Dragão com Mega Charizard X).',
   'Las megapiedras muestran su icono oficial en la Mochila, en el botín de la run y en el resumen al terminar.':
     'As megapedras mostram o ícone oficial do item na Mochila, no loot da run e no resumo ao terminar.',
   'Al fundir megapiedras o equiparlas, el inventario ya no vuelve atrás al recargar o sincronizar.':
@@ -2818,13 +2821,14 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Grietas': 'Fendas',
   'Tormenta Eléctrica': 'Tempestade Elétrica',
   'Cráter de Ceniza': 'Cratera de Cinza',
+  'Montaña Helada': 'Montanha Gelada',
   'Lago Espejo': 'Lago Espelho',
   '¡Articuno ha emergido!': 'Articuno emergiu!',
   'Grieta de Articuno': 'Fenda do Articuno',
-  'Articuno (Kanto) lucha en su propia grieta: un lago helado con una cruz de agua, cuatro rocas cuadradas y una entrada en la que sale del reflejo del hielo.':
-    'Articuno (Kanto) luta na própria fenda: um lago congelado com uma cruz de água, quatro rochas quadradas e uma entrada em que sai do reflexo do gelo.',
-  'En esa grieta los ataques cambian con la fase: Bruma, Placa de Hielo, Carámbano, Espejo y Cierre Helado. La bruma recorre un canal; la placa resbala; el cierre congela el cuadrante y obliga a cruzar.':
-    'Nessa fenda os ataques mudam com a fase: Bruma, Placa de Gelo, Carámbano, Espelho e Fecho Gelado. A bruma percorre um canal; a placa escorrega; o fecho congela o quadrante e obriga a cruzar.',
+  'Articuno (Kanto) lucha en su propia grieta: montaña de roca con cuatro pilares y una entrada con nevasca y descenso desde el cielo.':
+    'Articuno (Kanto) luta na própria fenda: montanha de rocha com quatro pilares e uma entrada com nevasca e descida do céu.',
+  'En esa grieta los ataques cambian con la fase: Rajada de Nieve, Estilhaços de Hielo, Tornados de Hielo, Estacas de Hielo y Cierre Helado. La rajada persigue al jugador; los tornados arrastran; las estacas dividen la arena en cuatro sectores.':
+    'Nessa fenda os ataques mudam com a fase: Rajada de Neve, Estilhaços de Gelo, Tornados de Gelo, Estacas de Gelo e Fecho Gelado. A rajada persegue o jogador; os tornados puxam; as estacas dividem a arena em quatro setores.',
   '¡Zapdos ha descendido!': 'Zapdos desceu!',
   'Grieta de Zapdos': 'Fenda do Zapdos',
   'Zapdos (Kanto) lucha en su propia grieta: arena inundada con islas secas y cuatro rocas, y una entrada con tormenta.':

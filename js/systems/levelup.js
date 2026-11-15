@@ -97,14 +97,15 @@ G.LevelUp = (() => {
 
     // --- movimientos nuevos ---
     const taught = pl.allyLearnMoves ? [...pl.allyLearnMoves] : [];
-    const pool = [...new Set(G.Moves.poolFor(pl.mon).concat(taught))].filter(id =>
+    const runMon = (G.Mega && G.Mega.effectiveMon) ? G.Mega.effectiveMon(pl) : pl.mon;
+    const pool = [...new Set(G.Moves.poolFor(runMon).concat(taught))].filter(id =>
       !pl.hasMove(id) && !(pl.banned && pl.banned.has(id)));
     const fitNote = (mon, cat) => {
       const st = G.U.playStats(mon, pl.shinyWanted, null, pl.masteryOn);
       const f = G.Stats.fit({ pa: st.pa, sa: st.sa, atk: st.atk }, cat);
       return f < 0.95 ? ` <span class="fit-low">Con ${mon.name} rinde un ${Math.round(f * 100)} %: pega mejor con ataques ${G.Stats.sideOf({ pa: st.pa, sa: st.sa }) === 'special' ? 'especiales' : 'físicos'}.</span>` : '';
     };
-    const weight = id => { const d = G.Moves.BY_ID[id]; return G.Stats.fit(G.U.playStats(pl.mon, pl.shinyWanted, null, pl.masteryOn), d.cat) >= 0.999 ? 2 : 1; };
+    const weight = id => { const d = G.Moves.BY_ID[id]; return G.Stats.fit(G.U.playStats(runMon, pl.shinyWanted, null, pl.masteryOn), d.cat) >= 0.999 ? 2 : 1; };
     for (const id of G.U.pickN(pool, 8)) {
       const d = G.Moves.BY_ID[id];
       if (!d) continue;
@@ -116,7 +117,7 @@ G.LevelUp = (() => {
         w: (full ? 2 : 10) * weight(id) * kindW, type: 'new', key: 'new:' + id,
         icon: 'move:' + id, color: G.U.TYPE_COLOR[d.type],
         tag: G.U.TYPE_NAME[d.type] + (d.cat ? ' · ' + G.Stats.NAME[d.cat] : ''),
-        title: d.name, desc: d.desc + fitNote(pl.mon, d.cat),
+        title: d.name, desc: d.desc + fitNote(runMon, d.cat),
         slot, replace: full, id, mechTags: G.Moves.tagsOf(d),
         apply: p => p.addMove(id)
       });

@@ -978,6 +978,9 @@ G.Game = (() => {
 
   let frameDt = 0, speedK = 1;
   let fpsShown = 60, fpsAcc = 0, fpsN = 0;
+  // ?dev + FPS: milissegundos do último quadro (chão, inimigos, combate, tiros, efeitos, desenho).
+  let profMap = 0, profEne = 0, profCmb = 0, profPrj = 0, profFx = 0, profDrw = 0;
+  let vignetteGrad = null, vignetteW = 0, vignetteH = 0;
   // El siguiente fotograma se pide ANTES de nada: si algo falla a mitad, el
   // juego sigue (antes se quedaba congelado para siempre y había que recargar;
   // así se perdió una partida enorme al abrirse una grieta).
@@ -1008,7 +1011,9 @@ G.Game = (() => {
 
   function frame(ts) {
     if (throwLeft > 0) { throwLeft--; throw new Error('debug'); }
+    if (G.Sprites.beginFrame) G.Sprites.beginFrame();
     const real = (ts - last) / 1000 || 0;
+    if (G.World.noteFrame) G.World.noteFrame(real);
     const dt = Math.min(1 / 30, real) * speedK;
     last = ts;
     if (state === 'playing') G.Settings.sample(real);
@@ -1175,17 +1180,25 @@ G.Game = (() => {
     const all = everyone();
     if (!coop || G.Coop.isHost) { G.Path.update(dt, all); G.Spawner.update(tdt, all, time); }
     else G.Spawner.tickBanner(dt);
+    let tProf = performance.now();
     G.EnemyMgr.update(dt, all);
     if (G.Invasion) G.Invasion.update(dt, pl, time);
     G.EnemyMgr.rebuildGrid();
+    profEne = performance.now() - tProf;
+    tProf = performance.now();
     G.Combat.tick(dt, pl, time);
+    const cmbTick = performance.now() - tProf;
     if (G.RunAllies) {
       G.RunAllies.update(dt, pl);
       G.RunAllies.combatTick(dt, time);
     }
     if (G.Buffs) for (const u of G.Buffs.living()) G.Buffs.recompute(u);
+    tProf = performance.now();
     G.Projectiles.update(dt, pl, G.EnemyMgr.all());
+    profPrj = performance.now() - tProf;
+    tProf = performance.now();
     G.Combat.resolve(dt, pl, time);
+    profCmb = cmbTick + (performance.now() - tProf);
     G.Combat.updateFields(dt);
     G.Pickups.update(dt, all, onCollect);
     G.Hazards.update(dt);
@@ -1195,7 +1208,9 @@ G.Game = (() => {
     if (G.RegionBoss) G.RegionBoss.update(dt, pl, time);
     G.Events.update(dt, all, time);
     G.Weather.update(dt, time, pl);
+    tProf = performance.now();
     G.FX.update(dt);
+    profFx = performance.now() - tProf;
 
     G.Audio.music(runMusic());
     if (!coop || G.Coop.isHost || G.Coop.pvp) maybeLevelUp();
@@ -1253,7 +1268,9 @@ G.Game = (() => {
 
   function drawScene(cam, extra) {
     const t = performance.now() / 1000;
+    const g0 = performance.now();
     G.World.drawGround(ctx, cam);
+    profMap = performance.now() - g0;
     G.World.drawLiquid(ctx, cam, t);
     G.Hazards.draw(ctx);
     G.Combat.drawGroundFields(ctx);
@@ -1289,10 +1306,12 @@ G.Game = (() => {
     ctx.save();
     ctx.scale(G.Camera.scale, G.Camera.scale);
     G.Camera.apply(ctx);
+    const d0 = performance.now();
     drawScene(G.Camera, G.Coop.active ? [pl, ...G.Coop.puppets()] : [pl]);
     G.Projectiles.draw(ctx);
     G.Combat.drawAirFields(ctx);
     G.FX.draw(ctx);
+    profDrw = performance.now() - d0 - profMap;
     if (G.MegaCine) G.MegaCine.draw(ctx);
     G.Judgment.drawAir(ctx);
     if (G.RegionBoss) G.RegionBoss.drawAir(ctx);
@@ -1300,7 +1319,14 @@ G.Game = (() => {
     ctx.restore();
 
     G.Weather.draw(ctx, w, h, frameDt);
-    G.World.drawVignette(ctx, w, h);
+    if (!vignetteGrad || vignetteW !== w || vignetteH !== h) {
+      vignetteW = w; vignetteH = h;
+      vignetteGrad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.78);
+      vignetteGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      vignetteGrad.addColorStop(1, 'rgba(0,0,0,.5)');
+    }
+    ctx.fillStyle = vignetteGrad;
+    ctx.fillRect(0, 0, w, h);
     // Niebla: la viñeta se cierra un poco (sin tapar el centro).
     const fog = G.Weather.vignette;
     if (fog > 0) {
@@ -1333,6 +1359,11 @@ G.Game = (() => {
       ctx.textAlign = 'right';
       ctx.fillStyle = fpsShown >= 50 ? '#5fe08a' : fpsShown >= 30 ? '#ffd23f' : '#ff5f6d';
       ctx.fillText(fpsShown + ' FPS', w - 10, h - 8);
+      if (/\bdev\b/.test(location.search)) {
+        ctx.fillStyle = '#fff';
+        const ms = (n) => (n || 0).toFixed(1);
+        ctx.fillText('map ' + ms(profMap) + ' ene ' + ms(profEne) + ' cmb ' + ms(profCmb) + ' prj ' + ms(profPrj) + ' fx ' + ms(profFx) + ' drw ' + ms(profDrw), w - 10, h - 22);
+      }
       ctx.restore();
     }
     drawHurtEdge(ctx, w, h);

@@ -84,6 +84,7 @@ G.MegaCine = (() => {
     pl.anim.dir = dir;
     pl.anim.play('Attack', { speed: 0.9 });
     if (pl.refreshMega) pl.refreshMega();
+    if (G.Mega && G.Mega.applyTypes) G.Mega.applyTypes(pl);
     G.Game.flash('#fff8dc', 0.35);
     G.Camera.kick(1.4);
     G.Audio.sfx('legend');

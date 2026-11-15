@@ -51,9 +51,17 @@ G.Sprites = (() => {
    * enemigos a la vez.
    */
   const whites = new WeakMap();
+  let whitesThisFrame = 0;
+  function beginFrame() {
+    whitesThisFrame = 0;
+    if (sheets.size >= MAX_SHEETS) evict(performance.now());
+  }
   function white(img) {
+    if (!img) return null;
     let c = whites.get(img);
     if (c) return c;
+    if (whitesThisFrame >= 1) return null;
+    whitesThisFrame++;
     c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
     const x = c.getContext('2d');
@@ -143,8 +151,7 @@ G.Sprites = (() => {
          G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a) ? form + '/' : '';
     const k = dex + '/' + sub + name + (shiny ? '/s' : '');
     let s = sheets.get(k);
-    const now = Date.now();
-    if (sheets.size > HARD_SHEETS) evict(now);
+    const now = performance.now();
     if (s) {
       s.at = now;
       // Si la descarga se cortó (red mala, servidor saturado), reintenta más tarde.
@@ -154,7 +161,6 @@ G.Sprites = (() => {
       }
       return s;
     }
-    if (sheets.size >= MAX_SHEETS) evict(now);
     while (sheets.size >= HARD_SHEETS && dropOldest()) { /* abre hueco */ }
     s = { ready: false, failed: false, img: new Image(), tries: 0, retryAt: 0, at: now,
           src: assetUrl(`assets/pokemon/${dex}/${sub}${shiny ? 's/' : ''}${name}.png`) };
@@ -281,6 +287,7 @@ G.Sprites = (() => {
       this.cur = animName(this.dex, anim, this.shiny, this.form) || 'Idle';
       this.frame = 0; this.t = 0;
       this.once = once; this.done = false;
+      this._sheet = null; this._sheetKey = '';
     }
 
     update(dt) {
@@ -310,11 +317,17 @@ G.Sprites = (() => {
     draw(ctx, x, y, opts = {}) {
       let shiny = this.shiny;
       let m = animMeta(this.dex, this.cur, shiny, this.form);
-      let s = sheet(this.dex, this.cur, shiny, this.form);
+      const sheetKey = this.dex + '/' + (this.form || '') + '/' + this.cur + (shiny ? '/s' : '');
+      let s = this._sheetKey === sheetKey ? this._sheet : null;
+      if (!s || s.failed) {
+        s = sheet(this.dex, this.cur, shiny, this.form);
+        this._sheet = s; this._sheetKey = sheetKey;
+      } else s.at = performance.now();
       if (this.form === 'mega' && shiny && s && s.failed) {
         shiny = false;
         m = animMeta(this.dex, this.cur, false, this.form);
         s = sheet(this.dex, this.cur, false, this.form);
+        this._sheet = s; this._sheetKey = this.dex + '/' + (this.form || '') + '/' + this.cur;
       }
       const k = PX * this.scale;
       if (s && !s.ready) {
@@ -322,7 +335,7 @@ G.Sprites = (() => {
         const idle = sheet(this.dex, 'Idle', shiny, this.form);
         if (idle && idle.ready) { s = idle; m = animMeta(this.dex, 'Idle', shiny, this.form); }
       }
-      const frame = s === sheet(this.dex, this.cur, shiny, this.form) ? this.frame : 0;
+      const frame = s === this._sheet ? this.frame : 0;
       if (!m || !s || !s.ready) {
         // Respaldo: bolita, por si falta el fichero.
         ctx.fillStyle = opts.color || '#6b7a94';
@@ -339,10 +352,11 @@ G.Sprites = (() => {
       // Destello: blanco entero (enemigos) o medio blanco encima (tu Pokémon).
       // En gráficos bajos no se crea la copia blanca (otra hoja entera en GPU).
       const noWhite = opts.flash && G.Settings && G.Settings.fx === 0;
-      if (!opts.flash || opts.softFlash || noWhite) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
-      if (opts.flash && !noWhite) {
+      const wh = (opts.flash && !noWhite) ? white(s.img) : null;
+      if (!opts.flash || opts.softFlash || noWhite || !wh) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+      if (wh) {
         if (opts.softFlash) ctx.globalAlpha = prev * alpha * 0.55;
-        ctx.drawImage(white(s.img), sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+        ctx.drawImage(wh, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
       }
       if (this.shiny && alpha > 0.05 && (!ctx.filter || ctx.filter === 'none')) {
         drawSparkles(this, ctx, x, y, m.h * k, m.w * k, k);
@@ -399,6 +413,6 @@ G.Sprites = (() => {
     ctx.globalAlpha = base;
   }
 
-  return { PX, meta, metaForm, packDrawScale, hasShiny, hovers, white, animMeta, sheet, preload, dirFromAngle, bodyRadius, bodyHeight,
+  return { PX, meta, metaForm, packDrawScale, hasShiny, hovers, white, animMeta, sheet, preload, beginFrame, dirFromAngle, bodyRadius, bodyHeight,
            drawShadow, Animator, ANIMS, get sheetCount() { return sheets.size; } };
 })();

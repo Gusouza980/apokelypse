@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Articuno — estacas</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{--bg:#14110e;--card:#241c16;--line:#6a5340;--txt:#f3eadf;--dim:#c4b09a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:16px 16px 40px;max-width:1240px;margin:0 auto}
+h1{font-size:18px;margin:0 0 6px}
+.lead{color:var(--dim);font-size:12px;max-width:78ch;margin:0 0 12px}
+.tabs,.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.bar[hidden]{display:none}
+button{background:#2a2118;color:var(--txt);border:1px solid var(--line);font:11px Silkscreen,system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
+button.on{background:#3d4e5c;border-color:#d5e8f4}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:12px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.stage{position:relative;background:#1a1612;border:1px solid var(--line);border-radius:12px;overflow:hidden;height:min(74vh,640px)}
+.stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.cap{position:absolute;left:12px;bottom:12px;background:rgba(16,14,12,.84);border:1px solid #6a5340;border-radius:8px;padding:8px 10px;font-size:11px;max-width:52ch}
+.side{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.card h3{margin:0;font-size:13px}
+.card p{margin:4px 0 0;color:var(--dim);font-size:11px}
+.card.on{border-color:#d5e8f4}
+#status{color:#d5e8f4;font-size:12px;min-height:1.2em}
+</style>
+</head>
+<body>
+<h1>Articuno — estacas</h1>
+<p class="lead">A arena se divide em quatro setores. O Articuno marca um e, pouco depois, estacas de gelo cobrem ele inteiro. Estar em cima na hora da subida dói muito. Andar nas estacas dói sem parar. Com três setores tomados, o quarto é marcado e um dos outros abre, dando tempo de correr pra lá.</p>
+<p id="status">Montando a montanha…</p>
+<div class="tabs" id="tabs">
+  <button type="button" data-tab="arena">Montanha</button>
+  <button type="button" data-tab="intro">Entrada</button>
+  <button type="button" data-tab="rajada">Rajada</button>
+  <button type="button" data-tab="estilha">Estilhaços</button>
+  <button type="button" data-tab="tornado">Tornados</button>
+  <button type="button" class="on" data-tab="estaca">Estacas</button>
+</div>
+<div class="bar" id="bar-intro" hidden>
+  <button type="button" id="btn-intro">Recomeçar</button>
+  <button type="button" data-seek="0">Montanha</button>
+  <button type="button" data-seek="2.1">Nevasca</button>
+  <button type="button" data-seek="4.2">Gelo</button>
+  <button type="button" data-seek="5.4">Descida</button>
+  <button type="button" data-seek="7.4">Pouso</button>
+</div>
+<div class="layout">
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="cap" id="cap">Montanha de terra. Ainda sem neve.</div>
+  </div>
+  <div class="side" id="side">
+    <div class="card" id="step-mountain"><h3>1 · Montanha</h3><p>Chão marrom de terra e rocha. Sem gelo e sem o pássaro.</p></div>
+    <div class="card" id="step-storm"><h3>2 · Nevasca</h3><p>Vento forte, flocos em camadas e rajadas. O chão começa a esfriar.</p></div>
+    <div class="card" id="step-dive"><h3>3 · Descida</h3><p>Articuno vem do céu de frente, asas abertas, lascas de gelo para todos os lados.</p></div>
+    <div class="card" id="step-gust"><h3>Rajada</h3><p>Cone de nevasca. Gira perseguindo o jogador e morre na rocha ou na borda.</p></div>
+    <div class="card" id="step-shard"><h3>Estilhaços</h3><p>Gelo em 360º. Um por vez, rápido. Morre na rocha ou na borda.</p></div>
+    <div class="card" id="step-tornado"><h3>Tornados</h3><p>Três colunas de gelo. Andam separadas e puxam quem entra no alcance.</p></div>
+    <div class="card on" id="step-stake"><h3>Estacas</h3><p>Quatro setores. Marca, estacas, golpe forte e dano contínuo. O quarto abre uma saída.</p></div>
+  </div>
+</div>
+
+<script src="js/core/util.js?v=4"></script>
+<script src="js/data/sprites-meta.js?v=4"></script>
+<script src="js/core/sprites.js?v=4"></script>
+<script src="js/world/tiles.js?v=4"></script>
+<script src="js/world/world.js?v=4"></script>
+<script src="js/core/camera.js?v=4"></script>
+<script src="js/entities/vfx.js?v=20"></script>
+<script>
+G.Settings = { fx: 2, get() { return false; }, skillAlpha(f) { return f == null ? 1 : f; } };
+G.Trainer = { run: null };
+G.FX = { spark() {}, burst() {}, ring() {}, twinkle() {} };
+G.Camera.setZoom(1.22);
+
+const ARENA = { tx: 240, ty: 240, r: 11 };
+const DEX = 144;
+const STORM = 1.25;
+const FREEZE = 1.85;
+const DIVE0 = 3.55;
+const DIVE1 = 7.15;
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+const capEl = document.getElementById('cap');
+let tab = 'estaca';
+let introT = 0;
+let clock = 0;
+let foe = null;
+let gustAng = null;
+let gustT = 0;
+const GUST_SPREAD = 0.68;
+const GUST_TURN = 1.05;
+let bird = null;
+let mon = null;
+let origin = { x: 0, y: 0, ts: 32 };
+let actor = null;
+let ready = false;
+
+function boot() {
+  const rock = G.Tiles.ARENA + G.Tiles.ARENA_TYPES.indexOf('rock');
+  G.World.reset(14411);
+  G.World.setBiome(rock, true);
+  G.World.setArena({ tx: ARENA.tx, ty: ARENA.ty, r: ARENA.r, type: 'rock' });
+  origin.ts = G.Tiles.T * G.Sprites.PX;
+  origin.x = ARENA.tx * origin.ts + origin.ts / 2;
+  origin.y = ARENA.ty * origin.ts + origin.ts / 2;
+  bird = new G.Sprites.Animator(DEX, 2);
+  bird.dir = 0;
+  mon = new G.Sprites.Animator(4, 1);
+  mon.dir = 0;
+  G.Sprites.preload([DEX, 4], 12000);
+  ready = true;
+  statusEl.textContent = 'Estacas no ar. Quatro setores, um marcado por vez.';
+}
+
+function stormPower(t) {
+  if (t < STORM) return 0;
+  if (t < STORM + 1.15) return (t - STORM) / 1.15;
+  if (t < DIVE1 + 0.4) return 1;
+  return Math.max(0.42, 1 - (t - (DIVE1 + 0.4)) / 2.4);
+}
+function freezeU(t) {
+  if (t < FREEZE) return 0;
+  const u = G.U.clamp((t - FREEZE) / 3.1, 0, 1);
+  return u * u * (3 - 2 * u);
+}
+function landPoint() {
+  return { x: origin.x, y: origin.y + origin.ts * 0.85 };
+}
+function birdAt(t) {
+  if (t < DIVE0) return null;
+  const u = G.U.clamp((t - DIVE0) / (DIVE1 - DIVE0), 0, 1);
+  const e = u * u * (3 - 2 * u);
+  const land = landPoint();
+  const startY = G.Camera.top() + 248;
+  const sway = Math.sin(t * 1.05) * (1 - e) * 48;
+  const bob = Math.sin(t * 2.4) * (1 - e) * 8;
+  return { x: land.x + sway, y: startY + (land.y - startY) * e + bob, u };
+}
+
+function paintClimate(freeze) {
+  const x = G.Camera.left();
+  const y = G.Camera.top();
+  const w = G.Camera.w;
+  const h = G.Camera.h;
+  const warm = 1 - freeze;
+  ctx.save();
+  if (warm > 0.03) {
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = 0.72 * warm;
+    ctx.fillStyle = '#8a5a32';
+    ctx.fillRect(x, y, w, h);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = 0.22 * warm;
+    ctx.fillStyle = '#c4a06a';
+    ctx.fillRect(x, y, w, h);
+  }
+  if (freeze > 0.03) {
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = Math.min(0.9, freeze * 0.92);
+    ctx.fillStyle = '#d5e6f2';
+    ctx.fillRect(x, y, w, h);
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.globalAlpha = freeze * 0.38;
+    ctx.fillStyle = '#f4fbff';
+    ctx.fillRect(x, y, w, h);
+  }
+  ctx.restore();
+}
+
+function placeCamera(t, wind) {
+  const drift = wind || 0;
+  G.Camera.x = origin.x + Math.sin(t * 0.48) * 12 * drift;
+  G.Camera.y = origin.y - 78 + Math.sin(t * 0.31) * 5 * drift;
+}
+
+let monFlash = 0;
+function paintActor(anim, x, y) {
+  G.Sprites.drawShadow(ctx, anim.dex, x, y, anim.scale);
+  anim.draw(ctx, x, y, { alpha: 1, flash: anim === mon && monFlash > clock });
+}
+
+function paintFlying(pose) {
+  const land = landPoint();
+  const air = Math.max(0, land.y - pose.y);
+  ctx.save();
+  ctx.globalAlpha = air > 24 ? 0.28 : 0.4;
+  ctx.fillStyle = '#1a120c';
+  ctx.beginPath();
+  const rr = air > 24 ? 18 : 34;
+  ctx.ellipse(land.x + (pose.x - land.x) * 0.25, land.y, rr, rr * 0.38, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.restore();
+  bird.draw(ctx, pose.x, pose.y, { alpha: 1 });
+}
+
+function wingTips(pose) {
+  return [
+    { x: pose.x - 118, y: pose.y - 86 },
+    { x: pose.x + 118, y: pose.y - 86 },
+    { x: pose.x, y: pose.y - 102 }
+  ];
+}
+
+function scene(dt, hooks) {
+  hooks = hooks || {};
+  const rect = cv.parentElement.getBoundingClientRect();
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  const w = rect.width, h = rect.height;
+  if (cv.width !== Math.floor(w * dpr)) {
+    cv.width = Math.floor(w * dpr);
+    cv.height = Math.floor(h * dpr);
+  }
+  G.Camera.resize(w, h, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#1a1612';
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.scale(G.Camera.scale, G.Camera.scale);
+  G.Camera.apply(ctx);
+  G.World.update(dt, G.Camera);
+  G.World.drawGround(ctx, G.Camera);
+  G.World.drawLiquid(ctx, G.Camera, clock);
+  if (hooks.ground) hooks.ground();
+  const props = G.World.visibleProps(G.Camera);
+  props.sort((a, b) => a.y - b.y);
+  const zy = actor ? actor.y : 1e9;
+  const mp = foe || { x: origin.x, y: origin.y + origin.ts * 3.2 };
+  const extras = hooks.actors ? hooks.actors.slice() : [];
+  extras.sort((a, b) => a.y - b.y);
+  let ei = 0;
+  function drawExtrasUpTo(y) {
+    while (ei < extras.length && extras[ei].y <= y) extras[ei++].draw();
+  }
+  let drawnB = !actor, drawnM = false;
+  function drawBird() {
+    if (drawnB) return;
+    drawExtrasUpTo(zy);
+    if (hooks.behind) hooks.behind();
+    paintFlying(actor);
+    drawnB = true;
+  }
+  function drawMon() {
+    if (drawnM) return;
+    drawExtrasUpTo(mp.y);
+    paintActor(mon, mp.x, mp.y);
+    drawnM = true;
+  }
+  for (const p of props) {
+    const next = [];
+    if (!drawnB && p.y > zy) next.push({ y: zy, fn: drawBird });
+    if (!drawnM && p.y > mp.y) next.push({ y: mp.y, fn: drawMon });
+    next.sort((a, b) => a.y - b.y);
+    for (const n of next) n.fn();
+    drawExtrasUpTo(p.y);
+    G.World.drawProp(ctx, p, clock);
+  }
+  if (zy <= mp.y) {
+    if (!drawnB && actor) drawBird();
+    if (!drawnM) drawMon();
+  } else {
+    if (!drawnM) drawMon();
+    if (!drawnB && actor) drawBird();
+  }
+  drawExtrasUpTo(1e9);
+  if (hooks.air) hooks.air();
+  ctx.restore();
+  if (hooks.screen) hooks.screen(w, h);
+  return { w, h };
+}
+
+function markStep() {
+  const freeze = tab === 'intro' ? freezeU(introT) : 0;
+  const power = tab === 'intro' ? stormPower(introT) : 0;
+  const diving = tab === 'intro' && introT >= DIVE0;
+  document.getElementById('step-mountain').classList.toggle('on', tab === 'intro' && freeze < 0.35 && power < 0.45);
+  document.getElementById('step-storm').classList.toggle('on', tab === 'intro' && power >= 0.45 && !diving);
+  document.getElementById('step-dive').classList.toggle('on', tab === 'intro' && diving);
+  document.getElementById('step-gust').classList.toggle('on', tab === 'rajada');
+  document.getElementById('step-shard').classList.toggle('on', tab === 'estilha');
+  document.getElementById('step-tornado').classList.toggle('on', tab === 'tornado');
+  document.getElementById('step-stake').classList.toggle('on', tab === 'estaca');
+}
+
+function caption() {
+  if (tab === 'rajada') {
+    capEl.textContent = 'A rajada gira atrás do jogador e para na rocha ou na borda.';
+    return;
+  }
+  if (tab === 'estilha') {
+    capEl.textContent = 'Estilhaços saem um a um, em volta inteira, e param na rocha ou na borda.';
+    return;
+  }
+  if (tab === 'tornado') {
+    capEl.textContent = 'Três tornados andam separados. Quem entra no alcance é puxado para dentro.';
+    return;
+  }
+  if (tab === 'estaca') {
+    const s = stakeState(clock);
+    const nome = SECTOR_NAME[s.warn] || '';
+    const opened = s.clears.length && clock - s.clears[s.clears.length - 1].t < STAKE_WARN;
+    if (opened && s.warn >= 0) {
+      capEl.textContent = SECTOR_NAME[s.clears[s.clears.length - 1].id] + ' abriu. Corre antes das estacas em ' + nome + '.';
+    } else if (s.warn >= 0) {
+      capEl.textContent = nome + ' marcado. As estacas sobem já.';
+    } else {
+      capEl.textContent = 'Estacas cobrem o setor. Andar nelas machuca sem parar.';
+    }
+    return;
+  }
+  if (tab !== 'intro') {
+    capEl.textContent = 'Montanha de terra. Ainda sem neve.';
+    return;
+  }
+  if (introT < STORM) capEl.textContent = 'Montanha de terra. O céu ainda está quieto.';
+  else if (introT < DIVE0) capEl.textContent = 'A nevasca toma a montanha e o chão vira gelo.';
+  else if (introT < DIVE1) capEl.textContent = 'Articuno desce do céu, asas abertas, lascas de gelo para todos os lados.';
+  else capEl.textContent = 'Ele pousa na montanha já coberta de gelo.';
+}
+
+function angDelta(a, b) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+function angStep(a, b, dt, rate) {
+  const d = angDelta(a, b);
+  const step = Math.max(-rate * dt, Math.min(rate * dt, d));
+  return a + step;
+}
+function playerAt(t) {
+  const sweep = Math.sin(t * 0.55);
+  const ang = -0.4 + sweep * 2.15;
+  const rad = origin.ts * 4.8;
+  return {
+    x: origin.x + Math.cos(ang) * rad,
+    y: origin.y + Math.sin(ang) * rad * 0.82 + origin.ts * 0.35
+  };
+}
+function gustClip(ox, oy, a) {
+  const max = origin.ts * 11.2;
+  const c = Math.cos(a), s = Math.sin(a);
+  let prev = 18;
+  for (let d = 28; d <= max; d += 8) {
+    if (G.World.projectileBlock(ox + c * d, oy + s * d, 8)) return prev;
+    prev = d;
+  }
+  return max;
+}
+function ringReach(ox, oy) {
+  const n = 48;
+  const lens = new Array(n);
+  for (let i = 0; i < n; i++) lens[i] = gustClip(ox, oy, (i / n) * Math.PI * 2 - Math.PI);
+  return (a) => {
+    let u = (a + Math.PI) / (Math.PI * 2);
+    u = u - Math.floor(u);
+    const f = u * n;
+    const i = Math.min(n - 1, f | 0);
+    const j = (i + 1) % n;
+    return lens[i] + (lens[j] - lens[i]) * (f - i);
+  };
+}
+function shardPlayer(t) {
+  const ang = -0.8 + t * 0.95;
+  const rad = origin.ts * (4.1 + Math.sin(t * 1.7) * 1.5);
+  return {
+    x: origin.x + Math.cos(ang) * rad,
+    y: origin.y + Math.sin(ang) * rad * 0.84 + origin.ts * 0.15
+  };
+}
+function gustReach(ox, oy, ang) {
+  const n = 36;
+  const lens = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const lane = (i / (n - 1)) * 2 - 1;
+    lens[i] = gustClip(ox, oy, ang + lane * GUST_SPREAD);
+  }
+  return (a) => {
+    let u = (a - ang) / (GUST_SPREAD * 2) + 0.5;
+    u = Math.max(0, Math.min(1, u));
+    const f = u * (n - 1);
+    const i = Math.min(n - 2, f | 0);
+    return lens[i] + (lens[i + 1] - lens[i]) * (f - i);
+  };
+}
+/** Boca em relação aos pés, por direção 0..7. Medida no bico do Charge. */
+const MOUTH = [
+  [0, -52],
+  [26, -70],
+  [46, -98],
+  [-8, -148],
+  [0, -128],
+  [8, -148],
+  [-46, -98],
+  [-26, -70]
+];
+/** Corpo opaco, em relação aos pés: esquerda, topo, direita, base. */
+const BODY = [
+  [-136, -132, 132, -4],
+  [-98, -202, 62, -2],
+  [-140, -184, 68, 2],
+  [-106, -194, 86, 38],
+  [-130, -174, 130, 46],
+  [-86, -194, 106, 38],
+  [-68, -184, 140, 2],
+  [-62, -202, 98, -2]
+];
+function beakOf(pose, ang) {
+  const dir = G.Sprites.dirFromAngle(ang);
+  const m = MOUTH[dir];
+  return {
+    x: pose.x + m[0] + Math.cos(ang) * 10,
+    y: pose.y + m[1] + Math.sin(ang) * 10
+  };
+}
+function gustAway(ang) {
+  return Math.sin(ang) < -0.2;
+}
+function gustCovered(pose, ang, mouth, px, py) {
+  const dx = px - pose.x;
+  const dy = py - pose.y;
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const along = dx * c + dy * s;
+  const mouthAlong = (mouth.x - pose.x) * c + (mouth.y - pose.y) * s;
+  if (!gustAway(ang) && along >= mouthAlong - 4) return false;
+  const b = BODY[G.Sprites.dirFromAngle(ang)];
+  return dx >= b[0] && dx <= b[2] && dy >= b[1] && dy <= b[3];
+}
+
+function tickGust(dt) {
+  gustT += dt;
+  foe = playerAt(clock);
+  const pose = landPoint();
+  pose.y += Math.sin(clock * 1.5) * 3;
+  actor = pose;
+  const guess = gustAng == null ? Math.atan2(foe.y - pose.y, foe.x - pose.x) : gustAng;
+  const want = Math.atan2(foe.y - beakOf(pose, guess).y, foe.x - beakOf(pose, guess).x);
+  gustAng = gustAng == null ? want : angStep(gustAng, want, dt, GUST_TURN);
+  const mouth = beakOf(pose, gustAng);
+  const grow = Math.min(1, gustT / 0.45);
+  bird.dir = G.Sprites.dirFromAngle(gustAng);
+  bird.loop('Charge', 0.42);
+  bird.update(dt);
+  const ahead = playerAt(clock + 0.08);
+  mon.dir = G.Sprites.dirFromAngle(Math.atan2(ahead.y - foe.y, ahead.x - foe.x));
+  mon.loop('Walk', 1);
+  mon.update(dt);
+  G.Camera.x = origin.x;
+  G.Camera.y = origin.y + 8;
+  const laneReach = gustReach(mouth.x, mouth.y, gustAng);
+  const max = origin.ts * 11.2 * grow;
+  const away = gustAway(gustAng);
+  const blow = () => G.VFX.drawBlizzardCone(ctx, mouth.x, mouth.y, gustAng, clock, {
+    spread: GUST_SPREAD * (0.35 + grow * 0.65),
+    reach(a) { return Math.max(20, laneReach(a) * grow); },
+    max,
+    count: 900,
+    speed: 340,
+    hide(px, py) { return gustCovered(pose, gustAng, mouth, px, py); }
+  });
+  scene(dt, {
+    ground() {
+      paintClimate(1);
+      G.VFX.drawSnowcap(ctx, origin.x, origin.y, origin.ts, clock, 1);
+      const view = { x: G.Camera.left(), y: G.Camera.top(), w: G.Camera.w, h: G.Camera.h };
+      G.VFX.drawBlizzard(ctx, view, clock, 0.22, 'far', 2);
+    },
+    behind() { if (away) blow(); },
+    air() { if (!away) blow(); }
+  });
+  caption();
+  markStep();
+}
+
+function shardHidden(pose, px, py) {
+  const b = BODY[bird.dir];
+  const dx = px - pose.x;
+  const dy = py - pose.y;
+  return dx >= b[0] && dx <= b[2] && dy >= b[1] && dy <= b[3];
+}
+
+function tickShard(dt) {
+  foe = shardPlayer(clock);
+  const pose = landPoint();
+  pose.y += Math.sin(clock * 1.5) * 3;
+  actor = pose;
+  const face = Math.PI / 2 + clock * 0.7;
+  const chest = { x: pose.x, y: pose.y - 70 };
+  bird.dir = G.Sprites.dirFromAngle(face);
+  bird.loop('Charge', 0.48);
+  bird.update(dt);
+  const ahead = shardPlayer(clock + 0.08);
+  mon.dir = G.Sprites.dirFromAngle(Math.atan2(ahead.y - foe.y, ahead.x - foe.x));
+  mon.loop('Walk', 1.15);
+  mon.update(dt);
+  G.Camera.x = origin.x;
+  G.Camera.y = origin.y + 8;
+  const reach = ringReach(chest.x, chest.y);
+  const max = origin.ts * 11.2;
+  const blow = (pass) => G.VFX.drawIceBarrage(ctx, chest.x, chest.y, clock, {
+    gap: 0.048,
+    speed: 340,
+    max,
+    reach,
+    sortY: chest.y,
+    pass,
+    hide(px, py, ang) {
+      if (shardHidden(pose, px, py)) return true;
+      if (ang == null) return false;
+      return shardHidden(pose, px - Math.cos(ang) * 18, py - Math.sin(ang) * 18);
+    }
+  });
+  scene(dt, {
+    ground() {
+      paintClimate(1);
+      G.VFX.drawSnowcap(ctx, origin.x, origin.y, origin.ts, clock, 1);
+      const view = { x: G.Camera.left(), y: G.Camera.top(), w: G.Camera.w, h: G.Camera.h };
+      G.VFX.drawBlizzard(ctx, view, clock, 0.05, 'far', 2);
+    },
+    behind() { blow('behind'); },
+    air() { blow('front'); }
+  });
+  caption();
+  markStep();
+}
+
+const TORNADO_HOME = [
+  { x: -200, y: -20, rx: 52, ry: 36, w: 0.72 },
+  { x: -48, y: -162, rx: 44, ry: 36, w: -0.58 },
+  { x: 188, y: 96, rx: 54, ry: 34, w: 0.64 }
+];
+let body = null;
+let bodyT = -1;
+function tornadoAt(i, t) {
+  const home = TORNADO_HOME[i];
+  const spin = i === 1 ? -1 : 1;
+  const delay = i * 0.28;
+  const launch = Math.max(0, Math.min(1, (t - delay) / 0.95));
+  const e = launch * launch * (3 - 2 * launch);
+  const ang = t * home.w + i * 1.7;
+  const feet = landPoint();
+  const tx = feet.x + home.x + Math.cos(ang) * home.rx;
+  const ty = feet.y + home.y + Math.sin(ang) * home.ry;
+  return {
+    x: feet.x + (tx - feet.x) * e,
+    y: feet.y - 16 + (ty - (feet.y - 16)) * e,
+    range: 118,
+    spin,
+    power: Math.max(0, Math.min(1, (t - delay) / 0.35)),
+    scale: 0.94 + i * 0.07
+  };
+}
+function tornadoIntent(t) {
+  const ang = 0.4 + t * 0.48;
+  const rad = origin.ts * (2.4 + Math.sin(t * 0.55) * 1.8);
+  return {
+    x: origin.x + Math.cos(ang) * rad,
+    y: origin.y + Math.sin(ang) * rad * 0.82
+  };
+}
+function resetBody() { body = null; bodyT = -1; }
+function tornadoBody(t) {
+  if (!body || t + 0.02 < bodyT) {
+    body = tornadoIntent(0);
+    bodyT = 0;
+  }
+  let guard = 0;
+  while (bodyT < t - 1e-4 && guard++ < 900) {
+    const step = Math.min(0.02, t - bodyT);
+    const goal = tornadoIntent(bodyT + step);
+    body.x += (goal.x - body.x) * Math.min(1, step * 2.2);
+    body.y += (goal.y - body.y) * Math.min(1, step * 2.2);
+    for (let i = 0; i < 3; i++) {
+      const n = tornadoAt(i, bodyT + step);
+      if (n.power < 0.35) continue;
+      const dx = n.x - body.x;
+      const dy = n.y - body.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d > n.range) continue;
+      const u = 1 - d / n.range;
+      const pull = (160 + u * 460) * step;
+      body.x += (dx / d) * pull;
+      body.y += (dy / d) * pull;
+      if (d < 52) {
+        body.x += (-dy / d) * n.spin * 110 * step;
+        body.y += (dx / d) * n.spin * 110 * step;
+      }
+    }
+    bodyT += step;
+  }
+  return { x: body.x, y: body.y };
+}
+function tickTornado(dt) {
+  const pose = landPoint();
+  pose.y += Math.sin(clock * 1.4) * 3;
+  actor = pose;
+  bird.dir = 0;
+  bird.loop('Charge', 0.4);
+  bird.update(dt);
+  foe = tornadoBody(clock);
+  const intent = tornadoIntent(clock);
+  const ahead = tornadoIntent(clock + 0.12);
+  const pulled = Math.hypot(foe.x - intent.x, foe.y - intent.y) > 28;
+  let face = Math.atan2(ahead.y - intent.y, ahead.x - intent.x);
+  if (pulled) {
+    let best = null;
+    for (let i = 0; i < 3; i++) {
+      const n = tornadoAt(i, clock);
+      const d = Math.hypot(n.x - foe.x, n.y - foe.y);
+      if (!best || d < best.d) best = { d, n };
+    }
+    if (best) face = Math.atan2(foe.y - best.n.y, foe.x - best.n.x);
+  }
+  mon.dir = G.Sprites.dirFromAngle(face);
+  mon.loop('Walk', pulled ? 1.4 : 1);
+  mon.update(dt);
+  G.Camera.x = origin.x;
+  G.Camera.y = origin.y + 8;
+  const storms = [0, 1, 2].map(i => tornadoAt(i, clock));
+  scene(dt, {
+    ground() {
+      paintClimate(1);
+      G.VFX.drawSnowcap(ctx, origin.x, origin.y, origin.ts, clock, 1);
+      const view = { x: G.Camera.left(), y: G.Camera.top(), w: G.Camera.w, h: G.Camera.h };
+      G.VFX.drawBlizzard(ctx, view, clock, 0.08, 'far', 2);
+    },
+    actors: storms.map(n => ({
+      y: n.y,
+      draw() {
+        G.VFX.drawIceTornado(ctx, n.x, n.y, clock + n.spin, {
+          spin: n.spin, power: n.power, scale: n.scale
+        });
+      }
+    }))
+  });
+  caption();
+  markStep();
+}
+
+const SECTOR_NAME = ['Nordeste', 'Sudeste', 'Noroeste', 'Sudoeste'];
+const STAKE_WARN = 1.9;
+const STAKE_DOT = 0.42;
+const STAKE_BIG = 38;
+const STAKE_TICK = 6;
+let floorTiles = null;
+let runner = null;
+let runnerT = -1;
+let stakeHp = 100;
+let stakeFloats = [];
+
+function sectorOf(x, y) {
+  const dx = x - origin.x;
+  const dy = y - origin.y;
+  if (dx >= 0 && dy < 0) return 0;
+  if (dx >= 0) return 1;
+  if (dy < 0) return 2;
+  return 3;
+}
+function sectorGoal(id) {
+  const dir = [[1, -1], [1, 1], [-1, -1], [-1, 1]][id];
+  const rad = origin.ts * 4.15;
+  return { x: origin.x + dir[0] * rad * 0.7, y: origin.y + dir[1] * rad * 0.7 };
+}
+function stakeState(now) {
+  let seed = 14411;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  let staked = [];
+  let warn = -1;
+  const erupts = [];
+  const clears = [];
+  let sink = null;
+  function mark(t, fresh) {
+    const has = (id) => staked.includes(id);
+    if (staked.length >= 3) {
+      const fourth = [0, 1, 2, 3].find(id => !has(id));
+      const pool = staked.filter(id => id !== fresh);
+      const kill = pick(pool.length ? pool : staked.slice());
+      staked = staked.filter(id => id !== kill);
+      sink = { id: kill, t0: t };
+      clears.push({ id: kill, t });
+      warn = fourth;
+    } else {
+      const choices = [0, 1, 2, 3].filter(id => !has(id));
+      warn = pick(choices);
+    }
+  }
+  mark(0, -1);
+  let t = 0;
+  while (t + STAKE_WARN <= now + 1e-4) {
+    t += STAKE_WARN;
+    const fresh = warn;
+    erupts.push({ id: fresh, t });
+    if (!staked.includes(fresh)) staked.push(fresh);
+    warn = -1;
+    mark(t, fresh);
+  }
+  return {
+    staked: staked.slice(),
+    warn,
+    warnU: warn < 0 ? 0 : Math.max(0, Math.min(1, (now - t) / STAKE_WARN)),
+    sink: sink && now - sink.t0 < 0.42 ? sink : null,
+    erupts,
+    clears,
+    phaseT: t
+  };
+}
+function ensureFloor() {
+  if (floorTiles) return floorTiles;
+  const ts = origin.ts;
+  const r = ARENA.r;
+  const lim = r * ts;
+  const list = [];
+  for (let ty = ARENA.ty - r; ty <= ARENA.ty + r; ty++) {
+    for (let tx = ARENA.tx - r; tx <= ARENA.tx + r; tx++) {
+      const x = tx * ts + ts / 2;
+      const y = ty * ts + ts / 2;
+      const dx = x - origin.x;
+      const dy = y - origin.y;
+      if (dx * dx + dy * dy > lim * lim) continue;
+      if (G.World.isWall(x, y)) continue;
+      if (G.World.projectileBlock(x, y, 6)) continue;
+      list.push({ x, y, tx, ty, id: sectorOf(x, y) });
+    }
+  }
+  floorTiles = list;
+  return list;
+}
+function stakeHeight(tx, ty, n) {
+  const h = Math.sin(tx * 12.9898 + ty * 78.233 + n * 3.1) * 43758.5453;
+  return 14 + (h - Math.floor(h)) * 14;
+}
+function resetStake() {
+  runner = null;
+  runnerT = -1;
+  stakeHp = 100;
+  stakeFloats = [];
+  monFlash = 0;
+}
+function hurt(n, x, y, t, big) {
+  stakeHp = Math.max(0, stakeHp - n);
+  stakeFloats.push({ x, y: y - 28, n, t, big });
+  monFlash = t + (big ? 0.18 : 0.08);
+  if (stakeHp <= 0) stakeHp = 100;
+}
+function stakeBody(t) {
+  if (!runner || t + 0.02 < runnerT) {
+    const home = sectorGoal(3);
+    runner = { x: home.x, y: home.y, dot: 0.3, boot: 1.75 };
+    runnerT = 0;
+    stakeHp = 100;
+    stakeFloats = [];
+  }
+  let guard = 0;
+  while (runnerT < t - 1e-4 && guard++ < 1200) {
+    const step = Math.min(0.02, t - runnerT);
+    const at = runnerT + step;
+    const before = runnerT;
+    const state = stakeState(at);
+    const safe = [0, 1, 2, 3].filter(id => !state.staked.includes(id) && id !== state.warn);
+    let goalId = safe[0];
+    let best = 1e9;
+    for (const id of safe) {
+      const g = sectorGoal(id);
+      const d = Math.hypot(g.x - runner.x, g.y - runner.y);
+      if (d < best) { best = d; goalId = id; }
+    }
+    const goal = sectorGoal(goalId == null ? 3 : goalId);
+    if (runner.boot > 0) runner.boot -= step;
+    else {
+      const dx = goal.x - runner.x;
+      const dy = goal.y - runner.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const move = Math.min(dist, 210 * step);
+      runner.x += dx / dist * move;
+      runner.y += dy / dist * move;
+    }
+    const here = sectorOf(runner.x, runner.y);
+    for (const e of state.erupts) {
+      if (e.t > before && e.t <= at && here === e.id) {
+        hurt(STAKE_BIG, runner.x, runner.y, e.t, true);
+        runner.dot = STAKE_DOT;
+      }
+    }
+    if (state.staked.includes(here)) {
+      runner.dot -= step;
+      if (runner.dot <= 0) {
+        hurt(STAKE_TICK, runner.x, runner.y, at, false);
+        runner.dot = STAKE_DOT;
+      }
+    } else runner.dot = Math.min(runner.dot, 0.2);
+    runnerT = at;
+  }
+  stakeFloats = stakeFloats.filter(f => t - f.t < 0.95);
+  return { x: runner.x, y: runner.y };
+}
+function tickStake(dt) {
+  const pose = landPoint();
+  pose.y += Math.sin(clock * 1.3) * 2;
+  actor = pose;
+  bird.dir = 0;
+  bird.loop('Charge', 0.36);
+  bird.update(dt);
+  foe = stakeBody(clock);
+  const ahead = sectorGoal(sectorOf(foe.x, foe.y));
+  mon.dir = G.Sprites.dirFromAngle(Math.atan2(ahead.y - foe.y, ahead.x - foe.x));
+  mon.loop('Walk', monFlash > clock ? 1.5 : 1.2);
+  mon.update(dt);
+  G.Camera.x = origin.x;
+  G.Camera.y = origin.y + 8;
+  const state = stakeState(clock);
+  const tiles = ensureFloor();
+  const ts = origin.ts;
+  const actors = [];
+  for (const tile of tiles) {
+    let grow = 0;
+    if (state.staked.includes(tile.id)) {
+      let born = 0;
+      for (const e of state.erupts) if (e.id === tile.id && e.t <= clock) born = e.t;
+      grow = Math.min(1, (clock - born) / 0.26);
+    } else if (state.sink && state.sink.id === tile.id) {
+      grow = Math.max(0, 1 - (clock - state.sink.t0) / 0.42);
+    }
+    if (grow <= 0.02) continue;
+    for (let n = 0; n < 2; n++) {
+      const ox = n === 0 ? -8 : 7;
+      const oy = n === 0 ? -5 : 6;
+      const h = stakeHeight(tile.tx, tile.ty, n) * grow;
+      const sx = tile.x + ox;
+      const sy = tile.y + oy;
+      actors.push({
+        y: sy,
+        draw() { G.VFX.drawIceStake(ctx, sx, sy, h, 1); }
+      });
+    }
+  }
+  scene(dt, {
+    ground() {
+      paintClimate(1);
+      G.VFX.drawSnowcap(ctx, origin.x, origin.y, ts, clock, 1);
+      const view = { x: G.Camera.left(), y: G.Camera.top(), w: G.Camera.w, h: G.Camera.h };
+      G.VFX.drawBlizzard(ctx, view, clock, 0.06, 'far', 2);
+      for (const tile of tiles) {
+        const warned = tile.id === state.warn;
+        const live = state.staked.includes(tile.id);
+        let eruptAge = 99;
+        if (live) {
+          for (const e of state.erupts) if (e.id === tile.id) eruptAge = Math.min(eruptAge, clock - e.t);
+        }
+        if (!warned && !live) continue;
+        ctx.save();
+        if (warned) {
+          const pulse = 0.5 + 0.5 * Math.sin(clock * 9);
+          ctx.globalAlpha = 0.42 + pulse * 0.2;
+          ctx.fillStyle = '#1f7ea3';
+        } else if (eruptAge < 0.16) {
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = '#ffffff';
+        } else {
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = '#2f8aa8';
+        }
+        ctx.fillRect(tile.x - ts / 2, tile.y - ts / 2, ts, ts);
+        if (warned && (tile.tx + tile.ty) % 2 === 0) {
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = '#f4fdff';
+          ctx.fillRect(tile.x - 2, tile.y - 6, 4, 4);
+          ctx.fillRect(tile.x - 1, tile.y - 8, 2, 2);
+        }
+        ctx.restore();
+      }
+      const R = ARENA.r * ts * 0.96;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(232, 248, 255, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(origin.x - R, origin.y);
+      ctx.lineTo(origin.x + R, origin.y);
+      ctx.moveTo(origin.x, origin.y - R);
+      ctx.lineTo(origin.x, origin.y + R);
+      ctx.stroke();
+      ctx.restore();
+    },
+    actors,
+    air() {
+      ctx.save();
+      ctx.font = '14px Silkscreen, monospace';
+      ctx.textAlign = 'center';
+      for (const f of stakeFloats) {
+        const age = clock - f.t;
+        if (age < 0 || age > 0.9) continue;
+        ctx.globalAlpha = 1 - age / 0.9;
+        ctx.fillStyle = f.big ? '#ffe7df' : '#ffb0a4';
+        ctx.font = (f.big ? 20 : 13) + 'px Silkscreen, monospace';
+        ctx.fillText(String(f.n), f.x, f.y - age * 28);
+      }
+      ctx.restore();
+    },
+    screen(w, h) {
+      ctx.save();
+      ctx.setTransform(cv.width / w, 0, 0, cv.height / h, 0, 0);
+      ctx.fillStyle = 'rgba(16,14,12,0.8)';
+      ctx.fillRect(14, 14, 132, 16);
+      ctx.fillStyle = stakeHp > 45 ? '#7fd4ef' : '#e25b4c';
+      ctx.fillRect(16, 16, 128 * (stakeHp / 100), 12);
+      ctx.restore();
+    }
+  });
+  caption();
+  markStep();
+}
+
+function tickIntro(dt) {
+  foe = null;
+  introT += dt;
+  const power = stormPower(introT);
+  const freeze = freezeU(introT);
+  placeCamera(introT, power);
+  actor = birdAt(introT);
+  bird.dir = 0;
+  bird.loop(actor ? 'Charge' : 'Idle', actor ? 0.36 : 1);
+  bird.update(dt);
+  mon.loop('Idle', 1);
+  mon.update(dt);
+  scene(dt, {
+    ground() {
+      paintClimate(freeze);
+      const view = { x: G.Camera.left(), y: G.Camera.top(), w: G.Camera.w, h: G.Camera.h };
+      G.VFX.drawSnowcap(ctx, origin.x, origin.y, origin.ts, introT, freeze);
+      G.VFX.drawBlizzard(ctx, view, introT, power * 0.9, 'far', 2);
+    },
+    air() {},
+    screen(w, h) {
+      ctx.save();
+      ctx.setTransform(cv.width / w, 0, 0, cv.height / h, 0, 0);
+      G.VFX.drawBlizzard(ctx, { x: 0, y: 0, w, h }, introT + 20, power, 'near', 4);
+      if (actor) {
+        const sc = G.Camera.scale;
+        const tips = wingTips(actor).map(p => ({
+          x: (p.x - G.Camera.left()) * sc,
+          y: (p.y - G.Camera.top()) * sc
+        }));
+        G.VFX.drawIceShards(ctx, introT, DIVE0 + 0.05, DIVE1 + 0.45, tips, 4);
+      }
+      if (power > 0.05) {
+        const g = ctx.createRadialGradient(w / 2, h * 0.42, h * 0.2, w / 2, h * 0.5, Math.max(w, h) * 0.72);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(1, `rgba(18,28,38,${0.18 + power * 0.22})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.restore();
+    }
+  });
+  caption();
+  markStep();
+}
+
+let last = 0;
+let hold = false;
+window.__art = {
+  get hold() { return hold; },
+  set hold(v) { hold = v; },
+  seekIntro(t) { introT = t; tab = 'intro'; },
+  setTab(name) {
+    tab = name;
+    if (name === 'rajada') { gustAng = null; gustT = 0; }
+    if (name === 'tornado') resetBody();
+    if (name === 'estaca') resetStake();
+  },
+  setClock(t) { clock = t; gustT = 2; },
+  debug() {
+    const intent = tornadoIntent(clock);
+    return {
+      clock,
+      player: foe,
+      intent,
+      pull: foe ? Math.hypot(foe.x - intent.x, foe.y - intent.y) : 0,
+      storms: [0, 1, 2].map(i => tornadoAt(i, clock))
+    };
+  },
+  stake() {
+    const s = stakeState(clock);
+    return {
+      clock,
+      hp: stakeHp,
+      player: foe,
+      sector: foe ? sectorOf(foe.x, foe.y) : -1,
+      warn: s.warn,
+      staked: s.staked,
+      warnU: +s.warnU.toFixed(2),
+      sink: s.sink,
+      tiles: ensureFloor().length
+    };
+  }
+};
+function frame(ts) {
+  if (!ready) return;
+  try {
+    if (!last) last = ts;
+    const dt = hold ? 0 : Math.min(0.05, (ts - last) / 1000);
+    last = ts;
+    clock += dt;
+    if (tab === 'intro') tickIntro(dt);
+    else if (tab === 'rajada') tickGust(dt);
+    else if (tab === 'estilha') tickShard(dt);
+    else if (tab === 'tornado') tickTornado(dt);
+    else if (tab === 'estaca') tickStake(dt);
+    else {
+      placeCamera(0, 0);
+      actor = null;
+      bird.loop('Idle', 1);
+      bird.update(dt);
+      mon.loop('Idle', 1);
+      mon.update(dt);
+      scene(dt, { ground() { paintClimate(0); } });
+      caption();
+      markStep();
+    }
+  } catch (err) {
+    statusEl.textContent = String(err && err.stack || err);
+    console.error(err);
+  }
+  requestAnimationFrame(frame);
+}
+
+document.getElementById('tabs').onclick = (ev) => {
+  const b = ev.target.closest('button[data-tab]');
+  if (!b) return;
+  tab = b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.getElementById('bar-intro').hidden = tab !== 'intro';
+  if (tab === 'intro') introT = 0;
+  if (tab === 'rajada') { gustAng = null; gustT = 0; }
+  if (tab === 'tornado') resetBody();
+  if (tab === 'estaca') resetStake();
+  caption();
+};
+document.getElementById('bar-intro').onclick = (ev) => {
+  if (ev.target.id === 'btn-intro') introT = 0;
+  const s = ev.target.getAttribute('data-seek');
+  if (s != null) { tab = 'intro'; introT = +s; }
+};
+
+boot();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
