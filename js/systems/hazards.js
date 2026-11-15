@@ -117,5 +117,7 @@ G.Hazards = (() => {
     }
   }
 
-  return { add, clear, update, draw, inside, get all() { return list; }, get count() { return list.length; } };
+  function all() { return list; }
+
+  return { add, clear, update, draw, inside, all, get count() { return list.length; } };
 })();

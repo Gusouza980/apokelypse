@@ -2829,6 +2829,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Articuno (Kanto) luta na própria fenda: montanha de rocha com quatro pilares e uma entrada com nevasca e descida do céu.',
   'En esa grieta los ataques cambian con la fase: Rajada de Nieve, Estilhaços de Hielo, Tornados de Hielo, Estacas de Hielo y Cierre Helado. La rajada persigue al jugador; los tornados arrastran; las estacas dividen la arena en cuatro sectores.':
     'Nessa fenda os ataques mudam com a fase: Rajada de Neve, Estilhaços de Gelo, Tornados de Gelo, Estacas de Gelo e Fecho Gelado. A rajada persegue o jogador; os tornados puxam; as estacas dividem a arena em quatro setores.',
+  'En la grieta de Articuno, el primer ataque de hielo hacía desaparecer los sprites y acababa la partida. El combate sigue con normalidad.':
+    'Na fenda do Articuno, o primeiro ataque de gelo fazia os sprites sumirem e encerrava a partida. O combate segue normalmente.',
   '¡Zapdos ha descendido!': 'Zapdos desceu!',
   'Grieta de Zapdos': 'Fenda do Zapdos',
   'Zapdos (Kanto) lucha en su propia grieta: arena inundada con islas secas y cuatro rocas, y una entrada con tormenta.':

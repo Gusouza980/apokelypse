@@ -15,6 +15,9 @@ G.CHANGELOG = [
      'Articuno (Kanto) fights in its own rift: a rocky mountain with four pillars and a blizzard entrance with a descent from the sky.'],
     ['En esa grieta los ataques cambian con la fase: Rajada de Nieve, Estilhaços de Hielo, Tornados de Hielo, Estacas de Hielo y Cierre Helado. La rajada persigue al jugador; los tornados arrastran; las estacas dividen la arena en cuatro sectores.',
      'In that rift the attacks change with the phase: Snow Gust, Ice Shards, Ice Tornadoes, Ice Stakes and Frozen Closure. The gust chases the player; tornadoes pull you in; stakes split the arena into four sectors.']
+  ], fix: [
+    ['En la grieta de Articuno, el primer ataque de hielo hacía desaparecer los sprites y acababa la partida. El combate sigue con normalidad.',
+     'In the Articuno rift, the first ice attack made sprites vanish and ended the run. The fight now continues normally.']
   ]},
   { d: '2026-11-14', title: ['Quadro da run', 'Run frame'], chg: [
     ['El suelo nuevo y los disparos teledirigidos ya no frenan tanto la partida.',

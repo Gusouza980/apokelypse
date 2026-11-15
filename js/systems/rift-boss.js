@@ -738,7 +738,7 @@ G.RiftBoss = (() => {
       const lean = (G.U.hash(s.seed, 2, 5) - 0.5) * 110;
       G.VFX.drawSkyBolt(ctx, s.x + lean, s.y - s.sky, s.x, s.y, s.seed, frame, alpha);
     }
-    const list = G.Hazards ? G.Hazards.all : null;
+    const list = G.Hazards ? G.Hazards.all() : null;
     if (!list) return;
     for (const h of list) {
       if (!h.vis) continue;
