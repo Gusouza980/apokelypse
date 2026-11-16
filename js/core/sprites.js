@@ -101,41 +101,55 @@ G.Sprites = (() => {
   // Hojas en memoria como mucho. Antes no se soltaba ninguna: en partidas de
   // más de una hora pasaban cientos de especies, se llenaba la memoria gráfica
   // y la pantalla se quedaba en negro hasta que el navegador recargaba la página.
-  // El techo es duro: la precarga periódica tocaba todas las hojas cada 10 s y
-  // ninguna llegaba a "ociosa", así que el recorte no cortaba nada.
+  // at = último dibujo (0 = nunca). La precarga no toca at: si lo hacía, ninguna
+  // hoja quedaba ociosa y el recorte acababa tirando los sprites de la pantalla.
   const MAX_SHEETS = 200, KEEP_MS = 1500, HARD_SHEETS = 240;
   function dropSheet(k, s) {
     sheets.delete(k);
     if (!s || !s.img) return;
+    s.ready = false;
+    s.dropped = true;
     s.img.onload = s.img.onerror = null;
     // data: suelta el bitmap sin pedir de nuevo el HTML (src '' recarga la página como imagen).
     try { s.img.src = 'data:,'; } catch (e) { try { s.img.src = ''; } catch (e2) { /* igual */ } }
   }
   function dropOldest() {
-    let oldestK = null, oldestAt = Infinity, oldestS = null;
+    const now = performance.now();
+    let neverK = null, neverBorn = Infinity, neverS = null;
+    let idleK = null, idleAt = Infinity, idleS = null;
+    let anyK = null, anyAt = Infinity, anyS = null;
     for (const [k, s] of sheets) {
       const at = s.at || 0;
-      if (at < oldestAt) { oldestAt = at; oldestK = k; oldestS = s; }
+      if (!at) {
+        const born = s.born || 0;
+        if (born < neverBorn) { neverBorn = born; neverK = k; neverS = s; }
+      } else if (now - at >= KEEP_MS && at < idleAt) {
+        idleAt = at; idleK = k; idleS = s;
+      }
+      if (at < anyAt) { anyAt = at; anyK = k; anyS = s; }
     }
-    if (oldestK == null) return false;
-    dropSheet(oldestK, oldestS);
+    const k = neverK != null ? neverK : idleK != null ? idleK : anyK;
+    const s = neverK != null ? neverS : idleK != null ? idleS : anyS;
+    if (k == null) return false;
+    dropSheet(k, s);
     return true;
   }
   function evict(now) {
     if (sheets.size < MAX_SHEETS) return;
     const target = Math.floor(MAX_SHEETS * 0.75);
     const byAge = [];
-    for (const [k, s] of sheets) byAge.push(k, s.at || 0);
-    // Pares [clave, at] en índices pares; los más viejos primero.
+    for (const [k, s] of sheets) {
+      const at = s.at || 0;
+      if (at && now - at < KEEP_MS) continue;
+      byAge.push(k, at ? now - at : 1e15);
+    }
     const idx = [];
     for (let i = 0; i < byAge.length; i += 2) idx.push(i);
-    idx.sort((a, b) => byAge[a + 1] - byAge[b + 1]);
+    idx.sort((a, b) => byAge[b + 1] - byAge[a + 1]);
     for (let n = 0; n < idx.length && sheets.size > target; n++) {
       const k = byAge[idx[n]];
       const s = sheets.get(k);
-      if (!s) continue;
-      if (now - (s.at || 0) < KEEP_MS) continue;
-      dropSheet(k, s);
+      if (s) dropSheet(k, s);
     }
     while (sheets.size > HARD_SHEETS && dropOldest()) { /* teto duro */ }
   }
@@ -153,16 +167,15 @@ G.Sprites = (() => {
     let s = sheets.get(k);
     const now = performance.now();
     if (s) {
-      s.at = now;
       // Si la descarga se cortó (red mala, servidor saturado), reintenta más tarde.
-      if (s.failed && performance.now() > s.retryAt) {
+      if (s.failed && now > s.retryAt) {
         s.failed = false;
         s.img.src = s.src + (s.src.includes('?') ? '&' : '?') + 'r=' + s.tries;
       }
       return s;
     }
     while (sheets.size >= HARD_SHEETS && dropOldest()) { /* abre hueco */ }
-    s = { ready: false, failed: false, img: new Image(), tries: 0, retryAt: 0, at: now,
+    s = { ready: false, failed: false, dropped: false, img: new Image(), tries: 0, retryAt: 0, at: 0, born: now,
           src: assetUrl(`assets/pokemon/${dex}/${sub}${shiny ? 's/' : ''}${name}.png`) };
     s.img.onload = () => { s.ready = true; };
     s.img.onerror = () => { s.failed = true; s.retryAt = performance.now() + 1000 * Math.min(8, 2 ** s.tries++); };
@@ -319,21 +332,27 @@ G.Sprites = (() => {
       let m = animMeta(this.dex, this.cur, shiny, this.form);
       const sheetKey = this.dex + '/' + (this.form || '') + '/' + this.cur + (shiny ? '/s' : '');
       let s = this._sheetKey === sheetKey ? this._sheet : null;
-      if (!s || s.failed) {
+      if (!s || s.failed || s.dropped) {
         s = sheet(this.dex, this.cur, shiny, this.form);
         this._sheet = s; this._sheetKey = sheetKey;
-      } else s.at = performance.now();
+      }
+      if (s) s.at = performance.now();
       if (this.form === 'mega' && shiny && s && s.failed) {
         shiny = false;
         m = animMeta(this.dex, this.cur, false, this.form);
         s = sheet(this.dex, this.cur, false, this.form);
         this._sheet = s; this._sheetKey = this.dex + '/' + (this.form || '') + '/' + this.cur;
+        if (s) s.at = performance.now();
       }
       const k = PX * this.scale;
       if (s && !s.ready) {
         // Mientras carga esta animación, enseña Idle si ya está.
         const idle = sheet(this.dex, 'Idle', shiny, this.form);
-        if (idle && idle.ready) { s = idle; m = animMeta(this.dex, 'Idle', shiny, this.form); }
+        if (idle && idle.ready) {
+          s = idle;
+          m = animMeta(this.dex, 'Idle', shiny, this.form);
+          idle.at = performance.now();
+        }
       }
       const frame = s === this._sheet ? this.frame : 0;
       if (!m || !s || !s.ready) {

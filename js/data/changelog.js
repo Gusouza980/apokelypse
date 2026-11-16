@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-15', title: ['Sprites', 'Sprites'], fix: [
+    ['A mitad de la partida los Pokémon podían quedarse sin sprite (sombra o bola gris) al reciclar las hojas de animación. Vuelven a dibujarse en cuanto se recargan.',
+     'Mid-run, Pokémon could lose their sprite (a shadow or a grey blob) when animation sheets were recycled. They draw again as soon as the sheets reload.']
+  ]},
   { d: '2026-11-15', title: ['Grieta de Mew', 'Mew rift'], new: [
     ['Mew (Kanto) entra en la grieta del templo psíquico con una presentación propia: el sonido baja, surgen luces rosadas y una burbuja, y Mew flota por la arena antes de que empiece el combate.',
      'Mew (Kanto) enters the psychic temple rift with its own entrance: the sound fades, pink lights and a bubble appear, and Mew floats across the arena before the fight starts.'],
