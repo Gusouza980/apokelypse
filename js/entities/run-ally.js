@@ -300,6 +300,7 @@ G.RunAlly = class RunAlly {
   draw(ctx) {
     if (G.Buffs) G.Buffs.drawAura(ctx, this);
     const cy = this.y - this.bodyH;
-    this.anim.draw(ctx, this.x, cy);
+    const ivPerfect = G.IVs && G.IVs.isPerfect(this.iv);
+    this.anim.draw(ctx, this.x, cy, { ivPerfect });
   }
 };

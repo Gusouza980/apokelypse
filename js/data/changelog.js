@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-15', title: ['IVs al 100 %', '100% IVs'], new: [
+    ['Los Pokémon con IVs al 100 % (los seis stats en 31) muestran una aura brillante en la silueta en partida, menú, Pokédex y gacha.',
+     'Pokémon with 100% IVs (all six stats at 31) show a bright silhouette aura in runs, the menu, Pokédex and gacha.']
+  ]},
   { d: '2026-11-15', title: ['Ataques invisibles', 'Invisible attacks'], fix: [
     ['Si un sprite no cargaba, el fotograma entero fallaba: los ataques desaparecían y a los pocos segundos se cerraba la partida. Un sprite roto ya no tumba el dibujo ni la run.',
      'If a sprite failed to load, the whole frame died: attacks vanished and a few seconds later the run ended. A broken sprite no longer knocks out drawing or the run.']

@@ -263,14 +263,15 @@ G.UI = (() => {
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         ctx.beginPath(); ctx.ellipse(fx, fy, 9 * k, 3.4 * k, 0, 0, 6.2832); ctx.fill();
       }
+      const sprOpt = s.opts.ivPerfect ? { ivPerfect: true } : null;
       if (s.opts.silhouette) {
         ctx.save();
         ctx.filter = 'brightness(0)';
         ctx.globalAlpha = 0.55;
-        s.a.draw(ctx, fx, fy);
+        s.a.draw(ctx, fx, fy, sprOpt);
         ctx.restore();
       } else {
-        s.a.draw(ctx, fx, fy);
+        s.a.draw(ctx, fx, fy, sprOpt);
       }
     }
   }

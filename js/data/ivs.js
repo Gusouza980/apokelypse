@@ -75,6 +75,13 @@ G.IVs = (() => {
   }
   function cmp(a, b) { return pct(a) - pct(b); }
 
+  /** Los seis stats en 31 (100 % en la ficha, sin redondeo). */
+  function isPerfect(iv) {
+    const v = parse(iv);
+    if (!v) return false;
+    return v.hp === MAX && v.atk === MAX && v.spa === MAX && v.def === MAX && v.sdf === MAX && v.spd === MAX;
+  }
+
   /** Gacha: probabilidades peor / igual / mejor según bola (1–4). */
   const GACHA_OUTCOME = {
     1: { worse: 60, equal: 20, better: 20 },
@@ -169,7 +176,7 @@ G.IVs = (() => {
 
   return {
     MAX, MIN_MUL, MAX_MUL, NEUTRAL, KEYS, GACHA_OUTCOME, GACHA_MASTER_PERFECT,
-    roll, parse, neutral, total, pct, mul, apply, of, set, tip, cmp, rootDex,
+    roll, parse, neutral, total, pct, mul, apply, of, set, tip, cmp, isPerfect, rootDex,
     pickGachaOutcome, rollGacha
   };
 })();

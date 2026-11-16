@@ -722,7 +722,8 @@ G.Player = class Player {
     }
 
     const alpha = this.invuln > 0 && !this.dead ? (Math.floor(this.invuln * 18) % 2 ? 0.45 : 1) : 1;
-    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });
+    const ivPerfect = G.IVs && G.IVs.isPerfect(G.IVs.of(this.dex));
+    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d', ivPerfect });
     if (G.Settings.get('aim') === 'manual' && !this.dead) {
       const ca = Math.cos(this.aim), sa = Math.sin(this.aim);
       const d = this.r + 12;

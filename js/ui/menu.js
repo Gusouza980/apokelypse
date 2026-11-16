@@ -68,7 +68,8 @@ G.MenuUI = (() => {
       }
     }
     const skin = (G.Skins && G.Skins.selected(mon.dex)) || '';
-    G.UI.sprite($('menu-partner'), mon.dex, { lively: true, scale: 4, hero: true, shiny, skin });
+    const ivPerfect = G.IVs && G.IVs.isPerfect(G.IVs.of(mon.dex));
+    G.UI.sprite($('menu-partner'), mon.dex, { lively: true, scale: 4, hero: true, shiny, skin, ivPerfect });
     $('menu-partner').style.setProperty('--stage-c', shiny ? '#9ae6ff' : G.U.TYPE_COLOR[mon.types[0]]);
     $('menu-partner').classList.toggle('shiny', shiny);
     $('menu-partner-name').innerHTML = mon.name + (shiny ? ' ' + G.Icons.html('shiny', 24) : '');
@@ -354,7 +355,8 @@ G.MenuUI = (() => {
     sprWrap.className = 'dex-row-spr';
     const useShiny = sh && p.dex === s.partner && s.partnerShiny;
     const skin = own && G.Skins ? G.Skins.selected(p.dex) : '';
-    sprWrap.appendChild(G.UI.spriteCanvas(p.dex, 48, 44, { scale: 2, silhouette: !own, shadow: own, shiny: useShiny, skin }));
+    const ivPerfect = own && G.IVs && G.IVs.isPerfect(G.IVs.of(p.dex));
+    sprWrap.appendChild(G.UI.spriteCanvas(p.dex, 48, 44, { scale: 2, silhouette: !own, shadow: own, shiny: useShiny, skin, ivPerfect }));
     cell.appendChild(sprWrap);
     const badges = [];
     if (p.dex === s.partner) badges.push(G.Icons.html('crown', 14));
@@ -515,7 +517,8 @@ G.MenuUI = (() => {
     $('dex-big').style.setProperty('--stage-c', !own ? '#5b83d6' : viewShiny ? '#9ae6ff' : G.U.TYPE_COLOR[p.types[0]]);
     $('dex-big').classList.toggle('shiny', own && viewShiny);
     const skinOn = own && G.Skins ? G.Skins.selected(dex) : '';
-    G.UI.sprite($('dex-big'), dex, { lively: own, spin: own, silhouette: !own, scale: 3, hero: true, shiny: own && viewShiny, skin: skinOn });
+    const ivHero = own && G.IVs && G.IVs.isPerfect(G.IVs.of(dex));
+    G.UI.sprite($('dex-big'), dex, { lively: own, spin: own, silhouette: !own, scale: 3, hero: true, shiny: own && viewShiny, skin: skinOn, ivPerfect: ivHero });
     if (own && G.Traits) G.Traits.mountSlot($('dex-traits'), dex);
     box.querySelectorAll('#dex-shiny button').forEach(b => {
       b.onclick = () => {
@@ -853,7 +856,8 @@ G.MenuUI = (() => {
     const mon = G.DEX_BY[upgDex];
     const shiny = upgDex === s.partner && !!s.partnerShiny && G.DB.ownsShiny(upgDex);
     const skin = (G.Skins && G.Skins.selected(upgDex)) || '';
-    G.UI.sprite($('upg-stage'), upgDex, { lively: true, scale: 2, hero: true, shiny, skin });
+    const ivPerfect = G.IVs && G.IVs.isPerfect(G.IVs.of(upgDex));
+    G.UI.sprite($('upg-stage'), upgDex, { lively: true, scale: 2, hero: true, shiny, skin, ivPerfect });
     $('upg-stage').style.setProperty('--stage-c', shiny ? '#9ae6ff' : G.U.TYPE_COLOR[mon.types[0]]);
     const spent = G.Upgrades.spent(levels);
     const cap = G.Upgrades.capOf(upgDex);
