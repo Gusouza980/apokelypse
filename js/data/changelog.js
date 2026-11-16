@@ -8,7 +8,9 @@
 G.CHANGELOG = [
   { d: '2026-11-16', title: ['Sprites', 'Sprites'], fix: [
     ['Tras el brillo de IVs al 100 %, los sprites del menú y de la colección dejaban de dibujarse (el juego pasaba null como opciones de dibujo).',
-     'After the 100% IV aura, menu and collection sprites stopped drawing (the game passed null as draw options).']
+     'After the 100% IV aura, menu and collection sprites stopped drawing (the game passed null as draw options).'],
+    ['Con gráficos en Bajo o en Automático reducido a ese nivel, el aura de IV al 100 % no se dibujaba (sí seguía el brillo shiny).',
+     'With graphics on Low or Auto stepped down to that level, the 100% IV aura did not draw (shiny sparkles still did).']
   ]},
   { d: '2026-11-15', title: ['IVs al 100 %', '100% IVs'], new: [
     ['Los Pokémon con IVs al 100 % (los seis stats en 31) muestran una aura brillante en la silueta en partida, menú, Pokédex y gacha.',

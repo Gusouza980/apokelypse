@@ -392,10 +392,10 @@ G.Sprites = (() => {
       const prev = ctx.globalAlpha;
       if (alpha < 1) ctx.globalAlpha = prev * alpha;
       const lowFx = G.Settings && G.Settings.fx === 0;
-      const canIvAura = opts.ivPerfect && !lowFx && alpha > 0.05 &&
+      const canIvAura = opts.ivPerfect && alpha > 0.05 &&
         (!ctx.filter || ctx.filter === 'none') && sheetOk(s);
       if (canIvAura) {
-        drawIvPerfectAura(ctx, s.img, sx, sy, m.w, m.h, dx, dy, k, alpha, this._auraKey(sheetKey, frame, row));
+        drawIvPerfectAura(ctx, s.img, sx, sy, m.w, m.h, dx, dy, k, alpha, this._auraKey(sheetKey, frame, row), lowFx);
       }
       // Destello: blanco entero (enemigos) o medio blanco encima (tu Pokémon).
       // En gráficos bajos no se crea la copia blanca (otra hoja entera en GPU).
@@ -503,17 +503,23 @@ G.Sprites = (() => {
     ctx.restore();
   }
 
-  function drawIvPerfectAura(ctx, img, sx, sy, fw, fh, dx, dy, k, alpha, key) {
+  function drawIvPerfectAura(ctx, img, sx, sy, fw, fh, dx, dy, k, alpha, key, lite) {
     const t = performance.now() / 1000;
     const pulse = 1 + Math.sin(t * 3.2) * IV_AURA.pulse;
     const dw = fw * k;
     const dh = fh * k;
-    const thick = IV_AURA.thick;
+    const thick = lite ? Math.max(2, IV_AURA.thick - 1) : IV_AURA.thick;
     const base = IV_AURA.intensity * alpha;
     const silOut = ivSilFrame(img, sx, sy, fw, fh, IV_AURA.out, key);
     const silMid = ivSilFrame(img, sx, sy, fw, fh, IV_AURA.mid, key);
+    if (!silOut || !silMid) return;
+    if (lite) {
+      ivAuraDilate(ctx, silMid, dx, dy, dw, dh, thick, base * 0.85, pulse);
+      ivAuraDilate(ctx, silOut, dx, dy, dw, dh, Math.max(1, thick - 1), base * 0.5, pulse);
+      return;
+    }
     const silCore = ivSilFrame(img, sx, sy, fw, fh, IV_AURA.core, key);
-    if (!silOut || !silMid || !silCore) return;
+    if (!silCore) return;
     ivAuraShell(ctx, silOut, dx, dy, dw, dh, thick, base * 0.55, pulse);
     ivAuraDilate(ctx, silMid, dx, dy, dw, dh, thick, base * 0.75, pulse);
     const inner = Math.max(1, Math.ceil(thick * 0.6));

@@ -2237,6 +2237,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Se um ajudante tinha Hyper Beam ou Solar Beam, uma falha ao disparar o raio repetia a cada frame e encerrava a run com a vida cheia. O disparo não é mais repetido se falhar.',
   'Tras el brillo de IVs al 100 %, los sprites del menú y de la colección dejaban de dibujarse (el juego pasaba null como opciones de dibujo).':
     'Depois do brilho de IVs a 100 %, os sprites do menu e da coleção deixavam de aparecer (o jogo passava null nas opções de desenho).',
+  'Con gráficos en Bajo o en Automático reducido a ese nivel, el aura de IV al 100 % no se dibujaba (sí seguía el brillo shiny).':
+    'Com gráficos em Baixo ou Automático reduzido a esse nível, a aura de IV a 100 % não aparecia (o brilho shiny continuava).',
   'Los Pokémon con IVs al 100 % (los seis stats en 31) muestran una aura brillante en la silueta en partida, menú, Pokédex y gacha.':
     'Pokémon com IVs a 100 % (os seis stats em 31) exibem uma aura brilhante na silhueta na partida, no menu, na Pokédex e no gacha.',
   'En la ficha del Pokédex y en el menú, la lista de Traits al desplegar ya no queda tapada por los IVs ni recortada por el contenedor.':
