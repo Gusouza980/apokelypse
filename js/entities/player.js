@@ -20,9 +20,8 @@ G.Player = class Player {
     this.megaStone = null;
     this.shiny = shiny && G.Sprites.hasShiny(mon.dex);
     this.anim = new G.Sprites.Animator(mon.dex, 1, this.shiny, this.skin);
+    this.syncPackScale();
     this.x = 0; this.y = 0;
-    this.r = G.Sprites.bodyRadius(mon.dex);
-    this.bodyH = G.Sprites.bodyHeight(mon.dex);
     this.evoDone = {};
 
     this.atkMul = perks.atkMul || 1;
@@ -419,6 +418,19 @@ G.Player = class Player {
 
   addMaxHp(amount) { this.maxHp += amount; this.hp += amount; }
 
+  /** Escala visual do sprite (mega ou skin com G.SKIN_SPRITE). */
+  syncPackScale() {
+    if (this.form === 'mega') {
+      this.refreshMega();
+      return;
+    }
+    const drawForm = this.skin || '';
+    const vs = drawForm ? G.Sprites.packDrawScale(this.dex, drawForm) : 1;
+    if (this.anim) this.anim.scale = vs;
+    this.r = G.Sprites.bodyRadius(this.dex, 1, drawForm);
+    this.bodyH = G.Sprites.bodyHeight(this.dex, 1, drawForm);
+  }
+
   refreshMega() {
     const old = this._megaMul || 1;
     let mul = 1;
@@ -468,12 +480,11 @@ G.Player = class Player {
     this.df = st.df || 75;
     this.sd = st.sd || 75;
     this.baseSpd = st.spd;
-    this.r = G.Sprites.bodyRadius(next.dex);
-    this.bodyH = G.Sprites.bodyHeight(next.dex);
     const dir = this.anim ? this.anim.dir : 0;
     this.skin = this.remote ? '' : ((G.Skins && G.Skins.forRun(next.dex, this.skin)) || '');
     this.anim = new G.Sprites.Animator(next.dex, 1, this.shiny, this.skin);
     this.anim.dir = dir;
+    this.syncPackScale();
     if (G.Vitamins) G.Vitamins.reapplyFlats(this);
     if (this.item === 'eviolite' && G.Items && G.Items.BY.eviolite) {
       G.Items.BY.eviolite.off(this);
@@ -711,7 +722,8 @@ G.Player = class Player {
       ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * 1.5, this.r * 0.6, 0, 0, 6.2832); ctx.stroke();
       ctx.restore();
     }
-    G.Sprites.drawShadow(ctx, this.dex, this.x, this.y, 1, this.form);
+    const shadowForm = this.form === 'mega' ? 'mega' : (this.skin || '');
+    G.Sprites.drawShadow(ctx, this.dex, this.x, this.y, 1, shadowForm);
     // Poder de altar: aro de su color latiendo bajo los pies.
     if (this.power && !this.dead) {
       ctx.save();

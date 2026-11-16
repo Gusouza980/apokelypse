@@ -28,6 +28,7 @@ G.Sprites = (() => {
   function meta(dex) { return G.SPRITE_META[dex] || null; }
   function metaForm(dex, form) {
     if (form === 'mega' && G.MEGA_SPRITE && G.MEGA_SPRITE[dex]) return G.MEGA_SPRITE[dex];
+    if (SKIN_FORMS.has(form) && G.SKIN_SPRITE && G.SKIN_SPRITE[dex]) return G.SKIN_SPRITE[dex];
     if ((dex | 0) === 646 && (form === 'white' || form === 'black') &&
         G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a) return G.KYUREM_FORM[form];
     return G.SPRITE_META[dex] || null;

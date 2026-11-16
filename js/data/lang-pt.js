@@ -2830,6 +2830,12 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Lugia tem skin de Halloween na loja do Mimikyu. Em Johto, o Lugia chefe aparece com essa skin enquanto o evento durar.',
   'Rayquaza tiene skin de Halloween en la tienda de Mimikyu (1000 calabazas). En Hoenn, el Rayquaza jefe sale con esa skin mientras dura el evento.':
     'Rayquaza tem skin de Halloween na loja do Mimikyu (1000 abóboras). Em Hoenn, o Rayquaza chefe aparece com essa skin enquanto o evento durar.',
+  'Giratina tiene skin de Halloween en la tienda de Mimikyu (1000 calabazas), con sprite de forma Origen.':
+    'Giratina tem skin de Halloween na loja do Mimikyu (1000 abóboras), com sprite da forma Origem.',
+  'Con la skin de Halloween de Giratina, sus ataques de tipo fantasma y dragón salen en verde espectral y éter.':
+    'Com a skin de Halloween do Giratina, ataques do tipo fantasma e dragão saem em verde espectral e éter.',
+  'La skin de Halloween de Giratina usa escala visual propia para no tapar la pantalla en combate.':
+    'A skin de Halloween do Giratina usa escala visual própria para não tapar a tela no combate.',
   'Los shiny de Dratini, Dragonair y Dragonite usan la paleta Aurora: cuerpo índigo y alas cian-menta.':
     'Os shiny de Dratini, Dragonair e Dragonite usam a paleta Aurora: corpo índigo e asas ciano-menta.',
   'Con la skin de Halloween de Rayquaza, sus ataques de tipo dragón salen en cian y violeta.':

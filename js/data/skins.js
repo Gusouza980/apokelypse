@@ -26,7 +26,7 @@ G.Skins = (() => {
   const ETHER_DRAGON = ['#100818', '#483060', '#60e8ff', '#c8f8ff', '#f4ffff'];
   const LIST = [
     {
-      id: 'halloween', name: 'Halloween', dex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 81, 82, 92, 93, 94, 150, 249, 384, 462],
+      id: 'halloween', name: 'Halloween', dex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 81, 82, 92, 93, 94, 150, 249, 384, 462, 487],
       // Cor dos ataques de um elemento, por dex. Cada Pokémon da skin pode diferir.
       colors: {
         1: { grass: DRIED_LEAF },
@@ -46,7 +46,8 @@ G.Skins = (() => {
         150: { psychic: MEWTWO_PSY },
         249: { psychic: TOXIC },
         384: { dragon: ETHER_DRAGON },
-        462: { electric: NEON }
+        462: { electric: NEON },
+        487: { ghost: GHOST_FIRE, dragon: ETHER_DRAGON }
       }
     }
   ];

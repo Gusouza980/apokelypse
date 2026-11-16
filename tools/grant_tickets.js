@@ -51,7 +51,7 @@ async function resolveUid(db) {
 }
 
 async function main() {
-  if (!admin.apps.length) admin.initializeApp({ projectId: project });
+  if (!admin.apps || !admin.apps.length) admin.initializeApp({ projectId: project });
   const db = getFirestore();
   const uid = await resolveUid(db);
   if (!uid) {

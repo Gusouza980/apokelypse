@@ -250,11 +250,13 @@ G.UI = (() => {
       ctx.imageSmoothingEnabled = false;
 
       // Escala entera para que los píxeles queden nítidos.
-      const m = G.Sprites.animMeta(s.dex, 'Idle');
+      const skin = s.opts.skin || s.a.form || '';
+      const m = G.Sprites.animMeta(s.dex, 'Idle', false, skin);
       const ay = m ? m.ay : 24;
+      const vs = G.Sprites.packDrawScale(s.dex, skin);
       let k = s.opts.scale || 2;
-      if (s.opts.hero) k = Math.max(1, Math.min(k, Math.floor(cv.height * 0.8 / ay)));
-      s.a.scale = k / G.Sprites.PX;
+      if (s.opts.hero) k = Math.max(1, Math.min(k, Math.floor(cv.height * 0.8 / (ay * vs))));
+      s.a.scale = (k / G.Sprites.PX) * vs;
       // Si no cabe de pie, se centra el cuerpo en el recuadro.
       const big = ay * k > cv.height * 0.8;
       const fx = cv.width / 2, fy = big ? cv.height / 2 + ay * k * 0.45 : cv.height * 0.88;

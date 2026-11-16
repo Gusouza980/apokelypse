@@ -6,6 +6,15 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-16', title: ['Giratina Halloween', 'Halloween Giratina'], new: [
+    ['Giratina tiene skin de Halloween en la tienda de Mimikyu (1000 calabazas), con sprite de forma Origen.',
+     'Giratina has a Halloween skin in the Mimikyu shop (1000 pumpkins), with an Origin Forme sprite.'],
+    ['Con la skin de Halloween de Giratina, sus ataques de tipo fantasma y dragón salen en verde espectral y éter.',
+     'With Halloween Giratina, ghost- and dragon-type attacks use spectral green and ether palettes.']
+  ], chg: [
+    ['La skin de Halloween de Giratina usa escala visual propia para no tapar la pantalla en combate.',
+     'Giratina’s Halloween skin uses its own draw scale so it does not cover the screen in combat.']
+  ]},
   { d: '2026-11-16', title: ['Mega Giratina shiny', 'Shiny Mega Giratina'], chg: [
     ['El Mega Giratina shiny usa la paleta Inferno: carbón, alas en llamas blancas y dorado fundido.',
      'Shiny Mega Giratina uses the Inferno palette: charcoal body, white-flame wings and molten gold.']
