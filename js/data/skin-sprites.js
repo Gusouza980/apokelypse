@@ -5,6 +5,7 @@
 G.SKIN_SPRITE = {
   487: {
     s: 2,
+    sh: 1,
     hv: 0,
     vs: 0.5,
     a: {

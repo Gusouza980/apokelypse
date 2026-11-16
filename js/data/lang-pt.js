@@ -2836,6 +2836,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Com a skin de Halloween do Giratina, ataques do tipo fantasma e dragão saem em verde espectral e éter.',
   'La skin de Halloween de Giratina usa escala visual propia para no tapar la pantalla en combate.':
     'A skin de Halloween do Giratina usa escala visual própria para não tapar a tela no combate.',
+  'La skin de Halloween de Giratina tiene versión shiny Éter: cuerpo índigo profundo, ectoplasma cian y garras violeta.':
+    'A skin de Halloween do Giratina tem versão shiny Éter: corpo índigo profundo, ectoplasma ciano e garras violeta.',
   'Los shiny de Dratini, Dragonair y Dragonite usan la paleta Aurora: cuerpo índigo y alas cian-menta.':
     'Os shiny de Dratini, Dragonair e Dragonite usam a paleta Aurora: corpo índigo e asas ciano-menta.',
   'Con la skin de Halloween de Rayquaza, sus ataques de tipo dragón salen en cian y violeta.':

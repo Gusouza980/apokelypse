@@ -12,6 +12,8 @@ G.CHANGELOG = [
     ['Con la skin de Halloween de Giratina, sus ataques de tipo fantasma y dragón salen en verde espectral y éter.',
      'With Halloween Giratina, ghost- and dragon-type attacks use spectral green and ether palettes.']
   ], chg: [
+    ['La skin de Halloween de Giratina tiene versión shiny Éter: cuerpo índigo profundo, ectoplasma cian y garras violeta.',
+     'Giratina’s Halloween skin has an Éther shiny version: deep indigo body, cyan ectoplasm and violet claws.'],
     ['La skin de Halloween de Giratina usa escala visual propia para no tapar la pantalla en combate.',
      'Giratina’s Halloween skin uses its own draw scale so it does not cover the screen in combat.']
   ]},
