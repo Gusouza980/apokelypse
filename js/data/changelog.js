@@ -6,6 +6,14 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-16', title: ['Mega Giratina shiny', 'Shiny Mega Giratina'], chg: [
+    ['El Mega Giratina shiny usa la paleta Inferno: carbón, alas en llamas blancas y dorado fundido.',
+     'Shiny Mega Giratina uses the Inferno palette: charcoal body, white-flame wings and molten gold.']
+  ]},
+  { d: '2026-11-16', title: ['Shiny Dratini', 'Shiny Dratini line'], chg: [
+    ['Los shiny de Dratini, Dragonair y Dragonite usan la paleta Aurora: cuerpo índigo y alas cian-menta.',
+     'Shiny Dratini, Dragonair and Dragonite use the Aurora palette: indigo body and cyan-mint wings.']
+  ]},
   { d: '2026-11-16', title: ['Mega Giratina', 'Mega Giratina'], new: [
     ['Giratina puede megaevolucionar con la megapiedra Giratinita. Sprite y animaciones propias en partida.',
      'Giratina can mega evolve with the Giratinite mega stone. Custom sprite and animations in runs.'],

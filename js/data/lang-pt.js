@@ -865,6 +865,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Modo laboratorio: Mega Torterra shiny Otono activo.': 'Modo laboratório: Mega Torterra shiny Outono ativo.',
   'Modo laboratorio: Mega Dragapult shiny activo.': 'Modo laboratório: Mega Dragapult shiny ativo.',
   'Modo laboratorio: Mega Giratina (prototipo) activo.': 'Modo laboratório: Mega Giratina (protótipo) ativo.',
+  'El Mega Giratina shiny usa la paleta Inferno: carbón, alas en llamas blancas y dorado fundido.':
+    'O Mega Giratina shiny usa a paleta Inferno: carvão, asas em chamas brancas e ouro fundido.',
   'Giratina puede megaevolucionar con la megapiedra Giratinita. Sprite y animaciones propias en partida.':
     'Giratina pode mega evoluir com a megapedra Giratinita. Sprite e animações próprias na partida.',
   'La Giratinita cae al vencer a Giratina (0,2 %; más con Suerte de megapiedra). En la ficha se equipa la piedra.':
@@ -2828,6 +2830,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Lugia tem skin de Halloween na loja do Mimikyu. Em Johto, o Lugia chefe aparece com essa skin enquanto o evento durar.',
   'Rayquaza tiene skin de Halloween en la tienda de Mimikyu (1000 calabazas). En Hoenn, el Rayquaza jefe sale con esa skin mientras dura el evento.':
     'Rayquaza tem skin de Halloween na loja do Mimikyu (1000 abóboras). Em Hoenn, o Rayquaza chefe aparece com essa skin enquanto o evento durar.',
+  'Los shiny de Dratini, Dragonair y Dragonite usan la paleta Aurora: cuerpo índigo y alas cian-menta.':
+    'Os shiny de Dratini, Dragonair e Dragonite usam a paleta Aurora: corpo índigo e asas ciano-menta.',
   'Con la skin de Halloween de Rayquaza, sus ataques de tipo dragón salen en cian y violeta.':
     'Com a skin de Halloween do Rayquaza, os ataques do tipo dragão saem em ciano e violeta.',
   'Las skins de Halloween de la tienda de Mimikyu cuestan 500 calabazas para los iniciales, 300 para los comunes y 1000 para los legendarios.':
