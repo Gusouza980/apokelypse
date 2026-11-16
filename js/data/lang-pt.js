@@ -2239,6 +2239,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Depois do brilho de IVs a 100 %, os sprites do menu e da coleção deixavam de aparecer (o jogo passava null nas opções de desenho).',
   'Con gráficos en Bajo o en Automático reducido a ese nivel, el aura de IV al 100 % no se dibujaba (sí seguía el brillo shiny).':
     'Com gráficos em Baixo ou Automático reduzido a esse nível, a aura de IV a 100 % não aparecia (o brilho shiny continuava).',
+  'En gráficos bajos el aura de IV al 100 % quedaba solo en el contorno: vuelve el modo híbrido completo (casca + dilatación).':
+    'Em gráficos baixos a aura de IV a 100 % ficava só no contorno: volta o modo híbrido completo (casca + dilatação).',
   'Los Pokémon con IVs al 100 % (los seis stats en 31) muestran una aura brillante en la silueta en partida, menú, Pokédex y gacha.':
     'Pokémon com IVs a 100 % (os seis stats em 31) exibem uma aura brilhante na silhueta na partida, no menu, na Pokédex e no gacha.',
   'En la ficha del Pokédex y en el menú, la lista de Traits al desplegar ya no queda tapada por los IVs ni recortada por el contenedor.':
