@@ -2241,6 +2241,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Com gráficos em Baixo ou Automático reduzido a esse nível, a aura de IV a 100 % não aparecia (o brilho shiny continuava).',
   'En gráficos bajos el aura de IV al 100 % quedaba solo en el contorno: vuelve el modo híbrido completo (casca + dilatación).':
     'Em gráficos baixos a aura de IV a 100 % ficava só no contorno: volta o modo híbrido completo (casca + dilatação).',
+  'El efecto visual de IV al 100 % queda desactivado de forma temporal hasta retocarlo.':
+    'O efeito visual de IV a 100 % fica desativado por enquanto até refinarmos o visual.',
   'Los Pokémon con IVs al 100 % (los seis stats en 31) muestran una aura brillante en la silueta en partida, menú, Pokédex y gacha.':
     'Pokémon com IVs a 100 % (os seis stats em 31) exibem uma aura brilhante na silhueta na partida, no menu, na Pokédex e no gacha.',
   'En la ficha del Pokédex y en el menú, la lista de Traits al desplegar ya no queda tapada por los IVs ni recortada por el contenedor.':

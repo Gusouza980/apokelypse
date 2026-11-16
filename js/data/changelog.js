@@ -6,7 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
-  { d: '2026-11-16', title: ['Sprites', 'Sprites'], fix: [
+  { d: '2026-11-16', title: ['Sprites', 'Sprites'], chg: [
+    ['El efecto visual de IV al 100 % queda desactivado de forma temporal hasta retocarlo.',
+     'The 100% IV visual effect is temporarily disabled until it is reworked.']
+  ], fix: [
     ['Tras el brillo de IVs al 100 %, los sprites del menú y de la colección dejaban de dibujarse (el juego pasaba null como opciones de dibujo).',
      'After the 100% IV aura, menu and collection sprites stopped drawing (the game passed null as draw options).'],
     ['Con gráficos en Bajo o en Automático reducido a ese nivel, el aura de IV al 100 % no se dibujaba (sí seguía el brillo shiny).',

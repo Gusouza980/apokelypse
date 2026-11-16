@@ -392,7 +392,7 @@ G.Sprites = (() => {
       const prev = ctx.globalAlpha;
       if (alpha < 1) ctx.globalAlpha = prev * alpha;
       const lowFx = G.Settings && G.Settings.fx === 0;
-      const canIvAura = opts.ivPerfect && alpha > 0.05 &&
+      const canIvAura = IV_AURA_ENABLED && opts.ivPerfect && alpha > 0.05 &&
         (!ctx.filter || ctx.filter === 'none') && sheetOk(s);
       if (canIvAura) {
         drawIvPerfectAura(ctx, s.img, sx, sy, m.w, m.h, dx, dy, k, alpha, this._auraKey(sheetKey, frame, row));
@@ -423,7 +423,8 @@ G.Sprites = (() => {
     _auraKey(sheetKey, frame, row) { return sheetKey + ':' + frame + ':' + row; }
   }
 
-  /** IV 100 % — híbrido (casca + dilatação). Ajustes do preview iv-perfeito-preview.html. */
+  /** IV 100 % — híbrido (casca + dilatação). Desligado até refinar o visual. */
+  const IV_AURA_ENABLED = false;
   const IV_AURA = {
     thick: 3,
     intensity: 1,
