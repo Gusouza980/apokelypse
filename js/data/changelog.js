@@ -6,6 +6,17 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-16', title: ['Mega Giratina', 'Mega Giratina'], new: [
+    ['Giratina puede megaevolucionar con la megapiedra Giratinita. Sprite y animaciones propias en partida.',
+     'Giratina can mega evolve with the Giratinite mega stone. Custom sprite and animations in runs.'],
+    ['La Giratinita cae al vencer a Giratina (0,2 %; más con Suerte de megapiedra). En la ficha se equipa la piedra.',
+     'Giratinite drops when you beat Giratina (0.2%; higher with Mega stone luck). The stone is equipped on the profile screen.']
+  ], chg: [
+    ['Un jefe shiny de la grieta o el jefe final de la región se captura siempre.',
+     'A shiny rift boss or the region final boss is always caught.'],
+    ['Un jefe de una especie que puede megaevolucionar tiene un 30 % de soltar su megapiedra. El resto de la línea sigue en 0,2–1 %.',
+     'A boss of a species that can mega evolve has a 30% chance to drop its mega stone. The rest of the line stays at 0.2–1%.']
+  ]},
   { d: '2026-11-16', title: ['Mega Dusknoir', 'Mega Dusknoir'], new: [
     ['Dusknoir puede megaevolucionar con la megapiedra Dusknoirita. Sprite y animaciones propias en partida.',
      'Dusknoir can mega evolve with the Dusknoirite mega stone. Custom sprite and animations in runs.'],

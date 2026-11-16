@@ -139,7 +139,7 @@ G.RegionBoss = (() => {
   let ct = 0, cfg = null, ported = false, landed = false, canSkip = false;
   let center = null, arenaT = 0, musicName = 'mewtwo';
   let cineAnim = null, cam = null, boss = null, D = DIFF[1];
-  let seenPhase = 1, winArmed = false, winT = 0;
+  let seenPhase = 1, winArmed = false, winT = 0, shinyFinale = false;
   let hits = new Map(), hitT = 0, samples = [];
   let T = T_DEFAULT, army = [], trio = [], summit = [], bolts = [], cineLift = 0, skyFrom = LIFT0;
   let armyPreloaded = false;
@@ -167,7 +167,7 @@ G.RegionBoss = (() => {
     phase = null; ct = 0; cfg = null; ported = landed = canSkip = false;
     center = null; arenaT = 0; musicName = spec().music;
     cineAnim = null; cam = null; boss = null; D = DIFF[1];
-    seenPhase = 1; winArmed = false; winT = 0;
+    seenPhase = 1; winArmed = false; winT = 0; shinyFinale = false;
     hits = new Map(); hitT = 0; samples = [];
     T = T_DEFAULT; army = []; trio = []; summit = []; bolts = []; cineLift = 0; skyFrom = LIFT0;
     armyPreloaded = false;
@@ -305,7 +305,11 @@ G.RegionBoss = (() => {
     return Math.max(floor, singleDps() * D.ttk);
   }
 
-  function makeFinale(def, x, y) {
+  function rollFinaleShiny(dex) {
+    return !!(G.Sprites && G.Sprites.hasShiny(dex) && Math.random() < 1 / 512);
+  }
+
+  function makeFinale(def, x, y, shiny) {
     const e = new G.Enemy(def, x, y, { hp: 1, dmg: 1, spd: 1 }, true);
     e.finale = true;
     e.finalePhase = 1;
@@ -317,8 +321,19 @@ G.RegionBoss = (() => {
     e.cloneT = 0;
     e.finaleCast = null;
     e.tp = null;
+    if (shiny) {
+      e.shiny = true;
+      e.maxHp *= 2;
+      e.hp = e.maxHp;
+    }
     G.EnemyMgr.add(e);
-    return dressFinale(e);
+    dressFinale(e);
+    if (e.shiny) {
+      const form = (e.anim && e.anim.form) || '';
+      e.anim = new G.Sprites.Animator(e.dex, e.scale || 1, true, form);
+      if (G.Sprites.preload) G.Sprites.preload([e.dex], 8000, true);
+    }
+    return e;
   }
 
   /** Skin de Halloween en el jefe de Kanto (Mewtwo), Johto (Lugia) y Hoenn (Rayquaza), solo con el evento activo. */
@@ -340,7 +355,7 @@ G.RegionBoss = (() => {
       dex: sp.dex, name: bossName(), behavior: 'ranged',
       hp: Math.round(bossHp()), spd: 96, dmg: 18, xp: 0,
       shotDmg: 14, shotCd: 2.2, range: 260
-    }, center.x, center.y);
+    }, center.x, center.y, rollFinaleShiny(sp.dex));
     boss = e;
     return e;
   }
@@ -359,7 +374,7 @@ G.RegionBoss = (() => {
       clearSummit();
       land(true);
       snapPlayers(spawnOffY());
-      arenaT = 0; musicName = spec().music; seenPhase = 1; winArmed = false; winT = 0;
+      arenaT = 0; musicName = spec().music; seenPhase = 1; winArmed = false; winT = 0; shinyFinale = false;
       const s = G.DB.save;
       if (s && s.stats) s.stats.finale = (s.stats.finale | 0) + 1;
       if (authority()) {
@@ -367,13 +382,14 @@ G.RegionBoss = (() => {
         else spawnBoss();
       }
       if (hasLake()) G.Weather.force('rain', 3600, { quiet: true, full: true });
-      G.Spawner.say(hasTao() ? 'Reshiram y Zekrom han despertado' : bossName() + ' ha despertado', 3, true);
+      const woke = boss && boss.shiny ? ' shiny' : '';
+      G.Spawner.say(hasTao() ? 'Reshiram y Zekrom han despertado' : bossName() + woke + ' ha despertado', 3, true);
     } else {
       musicName = spec().music;
       winArmed = false;
       if (authority()) spawnFusion();
       const who = fusionForm === 'white' ? 'Kyurem Blanco' : 'Kyurem Negro';
-      G.Spawner.say(who + ' ha despertado', 3, true);
+      G.Spawner.say(who + (boss && boss.shiny ? ' shiny' : '') + ' ha despertado', 3, true);
     }
   }
 
@@ -1286,6 +1302,7 @@ G.RegionBoss = (() => {
       beginFusion(e);
       return;
     }
+    if (e.shiny) shinyFinale = true;
     winArmed = true; winT = 1.05;
     const sp = spec();
     for (let i = 0; i < 4; i++) G.FX.ring(e.x, e.y, 12 + i * 16, 220 + i * 90, i % 2 ? sp.flash : sp.main, 0.55 + i * 0.12, 7 - i);
@@ -2184,11 +2201,11 @@ G.RegionBoss = (() => {
       dex: 646, name: info.name, behavior: 'ranged',
       hp: Math.round(bossHp()), spd: 96, dmg: 18, xp: 0,
       shotDmg: 14, shotCd: 2.2, range: 260
-    }, (fuseAt && fuseAt.x) || center.x, (fuseAt && fuseAt.y) || center.y);
+    }, (fuseAt && fuseAt.x) || center.x, (fuseAt && fuseAt.y) || center.y, rollFinaleShiny(646));
     e.name = info.name;
     e.tao = form;
     const use = formSheet(form) ? form : '';
-    e.anim = new G.Sprites.Animator(646, e.anim.scale, false, use);
+    e.anim = new G.Sprites.Animator(646, e.anim.scale, !!e.shiny, use);
     if (!use) e.taoAura = form;
     e.finaleLock = 1.2;
     boss = e;
@@ -2204,7 +2221,7 @@ G.RegionBoss = (() => {
         e.tao = fusionForm;
         e.name = TAO[fusionForm].name;
         const use = formSheet(fusionForm) ? fusionForm : '';
-        if (use && e.anim.form !== use) e.anim = new G.Sprites.Animator(646, e.anim.scale, false, use);
+        if (use && e.anim.form !== use) e.anim = new G.Sprites.Animator(646, e.anim.scale, !!e.shiny, use);
         if (!use) e.taoAura = fusionForm;
       }
     }
@@ -2433,6 +2450,7 @@ G.RegionBoss = (() => {
     get arenaT() { return arenaT; },
     get bossName() { return bossName(); },
     summary() { return phase === 'fight' ? { time: arenaT, name: bossName() } : null; },
+    wasShiny() { return !!shinyFinale; },
     dressFinale,
     debugStart() { if (!phase && authority() && G.Game && G.Game.player) start(); }
   };

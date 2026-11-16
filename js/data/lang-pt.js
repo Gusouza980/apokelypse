@@ -864,6 +864,17 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Modo laboratorio: Mega Torterra shiny Volcan activo.': 'Modo laboratório: Mega Torterra shiny Vulcão ativo.',
   'Modo laboratorio: Mega Torterra shiny Otono activo.': 'Modo laboratório: Mega Torterra shiny Outono ativo.',
   'Modo laboratorio: Mega Dragapult shiny activo.': 'Modo laboratório: Mega Dragapult shiny ativo.',
+  'Modo laboratorio: Mega Giratina (prototipo) activo.': 'Modo laboratório: Mega Giratina (protótipo) ativo.',
+  'Giratina puede megaevolucionar con la megapiedra Giratinita. Sprite y animaciones propias en partida.':
+    'Giratina pode mega evoluir com a megapedra Giratinita. Sprite e animações próprias na partida.',
+  'La Giratinita cae al vencer a Giratina (0,2 %; más con Suerte de megapiedra). En la ficha se equipa la piedra.':
+    'A Giratinita cai ao vencer o Giratina (0,2%; mais com Sorte de megapedra). Na ficha você equipa a pedra.',
+  'Un jefe shiny de la grieta o el jefe final de la región se captura siempre.':
+    'Um chefe shiny da fenda ou o chefe final da região é sempre capturado.',
+  'Un jefe de una especie que puede megaevolucionar tiene un 30 % de soltar su megapiedra. El resto de la línea sigue en 0,2–1 %.':
+    'Um chefe de uma espécie que pode mega evoluir tem 30% de chance de soltar a megapedra. O resto da linha continua em 0,2–1%.',
+  'De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12) y monedas, y tienes un 10 % de capturarlo (hasta 30 % con Cazador de grietas). Si ese jefe es shiny, la captura es segura. Puede traer Poder Legendario u otra Trait.':
+    'De vez em quando se abre uma fenda (não com um chefe vivo nem perto da Sentença). Entre e o grupo vai a uma arena contra um lendário. Se vencer, solta um ticket (o ×10, 1 em cada 12) e moedas, e você tem 10% de capturá-lo (até 30% com Caçador de fendas). Se esse chefe for shiny, a captura é certa. Pode vir com Poder Lendário ou outra Trait.',
   'Empiezas en el nivel 40. A los 10 s aparece un entrenador. No cuenta.': 'Você começa no nível 40. Aos 10 s aparece um treinador. Não conta.',
   'A veces, en una partida en solitario, un entrenador invade el mapa. Luchas contra su Pokémon en una arena y, si ganas, vuelves al mismo sitio.': 'Às vezes, numa partida solo, um treinador invade o mapa. Você luta contra o Pokémon dele numa arena e, se vencer, volta ao mesmo lugar.',
   'El Pokémon de la invasión tiene diez veces más vida, y su nivel queda entre un 20 % y un 50 % por encima del tuyo.': 'O Pokémon da invasão tem dez vezes mais vida, e o nível dele fica entre 20% e 50% acima do seu.',

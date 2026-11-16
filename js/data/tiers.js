@@ -212,7 +212,8 @@ G.Tiers = (() => {
         const reg = G.Regions && G.Regions.current();
         const dex = (reg && reg.boss) || 150;
         const owned = !!(s.owned && s.owned[dex]);
-        const cap = G.Rift.tryCapture(s, dex, { from: 'hard', guaranteed: !owned, shiny: false });
+        const shiny = !!(G.RegionBoss && G.RegionBoss.wasShiny && G.RegionBoss.wasShiny());
+        const cap = G.Rift.tryCapture(s, dex, { from: 'hard', guaranteed: !owned || shiny, shiny });
         if (cap && cap.captured) boss = (G.DEX_BY[dex] && G.DEX_BY[dex].name) || (reg && reg.bossName) || 'Mewtwo';
       } else {
         const cap = G.Rift.tryCapture(s, 493, { from: 'hard', guaranteed: firstHard, shiny: false });

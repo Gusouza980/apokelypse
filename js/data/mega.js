@@ -1,5 +1,5 @@
 /* ============ mega.js — megaevolución (catálogo, pedras, vínculo) ============
- * Formas mega com sprite jogável: SpriteCollab + fan (160 Feraligatr, 389 Torterra, 477 Dusknoir, 887 Dragapult).
+ * Formas mega com sprite jogável: SpriteCollab + fan (160 Feraligatr, 389 Torterra, 477 Dusknoir, 487 Giratina, 887 Dragapult).
  * Inventário em save.mstones (não em bag: o sanitize apaga ids desconhecidos).
  */
 G.Mega = (() => {
@@ -34,6 +34,7 @@ G.Mega = (() => {
     { dex: 448, suf: '' },
     { dex: 475, suf: '' },
     { dex: 477, suf: '' },
+    { dex: 487, suf: '' },
     { dex: 719, suf: '' },
     { dex: 887, suf: '' }
   ];
@@ -140,12 +141,9 @@ G.Mega = (() => {
     return Math.min(DROP_MAX, DROP + luck);
   }
 
-  /** Jefe o legendario de grieta / Sentencia (specie leg): drop generoso de megapedra. */
+  /** Jefe cuya especie tiene megaevolución: 30 % de megapedra. El resto de la línea sigue en dropChance. */
   function dropChanceForKill(enemy) {
-    if (enemy && enemy.boss && enemy.dex) {
-      const mon = G.DEX_BY[enemy.dex];
-      if (mon && mon.leg) return DROP_LEG_BOSS;
-    }
+    if (enemy && enemy.boss && isMegaSpecies(enemy.dex)) return DROP_LEG_BOSS;
     return dropChance();
   }
 

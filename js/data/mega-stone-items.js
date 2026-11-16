@@ -28,6 +28,7 @@ G.MEGA_STONE_ITEM = {
   "448": "lucarionite",
   "475": "galladite",
   "477": "dusknoirite",
+  "487": "giratinaite",
   "6": "charizardite-x",
   "65": "alakazite",
   "719": "diancite",

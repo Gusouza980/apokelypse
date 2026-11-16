@@ -184,8 +184,8 @@ G.WIKI = {
         ] },
       { h: ['Grietas', 'Rifts'],
         p: [
-          ['De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12) y monedas, y tienes un 10 % de capturarlo (hasta 30 % con Cazador de grietas). Puede traer Poder Legendario u otra Trait.',
-           'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12) and coins, and you have a 10% chance to catch it (up to 30% with Rift hunter). It may bring Legendary Power or another Trait.'],
+          ['De vez en cuando se abre una grieta (no con un jefe vivo ni cerca de la Sentencia). Entra y el grupo va a una arena contra un legendario. Si ganas, suelta un ticket (el ×10, 1 de cada 12) y monedas, y tienes un 10 % de capturarlo (hasta 30 % con Cazador de grietas). Si ese jefe es shiny, la captura es segura. Puede traer Poder Legendario u otra Trait.',
+           'Now and then a rift opens (not while a boss is up, and not near Judgment). Step in and the group goes to an arena against a legendary. If you win, it drops a ticket (the ×10, 1 in 12) and coins, and you have a 10% chance to catch it (up to 30% with Rift hunter). If that boss is shiny, the catch is guaranteed. It may bring Legendary Power or another Trait.'],
           ['Si perdéis o se acaba el tiempo, volvéis al mapa sin premio, con algo de vida. La partida sigue.',
            'If you lose or time runs out, you return to the map with no reward and some HP. The run goes on.']
         ] },

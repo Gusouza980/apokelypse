@@ -606,7 +606,7 @@ G.Rift = (() => {
     const root = G.Evo ? G.Evo.rootOf(+dex) : +dex;
     const mon = G.DEX_BY[root] || G.DEX_BY[dex];
     const name = mon.name;
-    const ok = !!opts.guaranteed || debugForceCapture || Math.random() < captureRate();
+    const ok = !!opts.guaranteed || !!opts.shiny || debugForceCapture || Math.random() < captureRate();
     if (!ok) return { captured: false, dex: root, name };
     const from = opts.from || 'rift';
     const iv = G.IVs ? G.IVs.roll() : null;
