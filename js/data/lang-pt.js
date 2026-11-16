@@ -2235,6 +2235,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Capturar um segundo ajudante não congela mais a partida (os golpes corpo a corpo do aliado quebravam o frame). Agora espera um ciclo de ataques antes de atacar e carrega o sprite durante a Pokébola, não ao aparecer.',
   'Si un ayudante llevaba Hiperrayo o Rayo Solar, un fallo al disparar el rayo se repetía cada fotograma y acababa la run con la vida llena. El disparo ya no se reintenta si falla.':
     'Se um ajudante tinha Hyper Beam ou Solar Beam, uma falha ao disparar o raio repetia a cada frame e encerrava a run com a vida cheia. O disparo não é mais repetido se falhar.',
+  'Tras el brillo de IVs al 100 %, los sprites del menú y de la colección dejaban de dibujarse (el juego pasaba null como opciones de dibujo).':
+    'Depois do brilho de IVs a 100 %, os sprites do menu e da coleção deixavam de aparecer (o jogo passava null nas opções de desenho).',
   'Los Pokémon con IVs al 100 % (los seis stats en 31) muestran una aura brillante en la silueta en partida, menú, Pokédex y gacha.':
     'Pokémon com IVs a 100 % (os seis stats em 31) exibem uma aura brilhante na silhueta na partida, no menu, na Pokédex e no gacha.',
   'En la ficha del Pokédex y en el menú, la lista de Traits al desplegar ya no queda tapada por los IVs ni recortada por el contenedor.':

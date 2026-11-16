@@ -349,6 +349,7 @@ G.Sprites = (() => {
 
     /** Dibuja con los pies en (x, y). opts: { flash, alpha } */
     draw(ctx, x, y, opts = {}) {
+      if (!opts) opts = {};
       let shiny = this.shiny;
       let m = animMeta(this.dex, this.cur, shiny, this.form);
       const sheetKey = this.dex + '/' + (this.form || '') + '/' + this.cur + (shiny ? '/s' : '');
