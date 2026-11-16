@@ -2833,6 +2833,9 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Na fenda do Articuno, o primeiro ataque de gelo fazia os sprites sumirem e encerrava a partida. O combate segue normalmente.',
   'A mitad de la partida los Pokémon podían quedarse sin sprite (sombra o bola gris) al reciclar las hojas de animación. Vuelven a dibujarse en cuanto se recargan.':
     'No meio da partida os Pokémon podiam ficar sem sprite (sombra ou bola cinza) ao reciclar as folhas de animação. Eles voltam a ser desenhados assim que as folhas recarregam.',
+  'Ataques invisibles': 'Ataques invisíveis',
+  'Si un sprite no cargaba, el fotograma entero fallaba: los ataques desaparecían y a los pocos segundos se cerraba la partida. Un sprite roto ya no tumba el dibujo ni la run.':
+    'Se um sprite não carregava, o quadro inteiro falhava: os ataques sumiam e poucos segundos depois a partida encerrava. Um sprite quebrado já não derruba o desenho nem a run.',
   '¡Zapdos ha descendido!': 'Zapdos desceu!',
   'Grieta de Zapdos': 'Fenda do Zapdos',
   'Zapdos (Kanto) lucha en su propia grieta: arena inundada con islas secas y cuatro rocas, y una entrada con tormenta.':

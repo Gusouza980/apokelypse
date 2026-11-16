@@ -693,7 +693,10 @@ G.World = (() => {
       ctx.globalAlpha = k * breakA;
     } else if (breakA < 1) ctx.globalAlpha = breakA;
     ctx.drawImage(img, x, y, w, h);
-    if (p.flash > 0) { ctx.globalAlpha = 0.6 * breakA; ctx.drawImage(G.Sprites.white(img), x, y, w, h); }
+    if (p.flash > 0) {
+      const wh = G.Sprites.white(img);
+      if (wh) { ctx.globalAlpha = 0.6 * breakA; ctx.drawImage(wh, x, y, w, h); }
+    }
     ctx.restore();
   }
 

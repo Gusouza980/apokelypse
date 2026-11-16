@@ -56,16 +56,33 @@ G.Sprites = (() => {
     whitesThisFrame = 0;
     if (sheets.size >= MAX_SHEETS) evict(performance.now());
   }
+  /** Imagen lista para drawImage. Un <img> roto (Firefox) tiene complete y naturalWidth 0 y lanza. */
+  function imgOk(img) {
+    if (!img) return false;
+    if (img.naturalWidth > 0) return true;
+    return !!(img.tagName === 'CANVAS' && img.width && img.height);
+  }
+  function sheetOk(s) {
+    return !!(s && !s.dropped && !s.failed && s.ready && s.img && s.img.naturalWidth > 0);
+  }
+  function markBroken(s) {
+    if (!s) return;
+    s.ready = false;
+    s.failed = true;
+    s.retryAt = performance.now() + 1000 * Math.min(8, 2 ** (s.tries || 0));
+  }
   function white(img) {
-    if (!img) return null;
+    if (!imgOk(img)) return null;
     let c = whites.get(img);
     if (c) return c;
     if (whitesThisFrame >= 1) return null;
     whitesThisFrame++;
     c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
+    if (!c.width || !c.height) return null;
     const x = c.getContext('2d');
-    x.drawImage(img, 0, 0);
+    try { x.drawImage(img, 0, 0); }
+    catch (e) { return null; }
     x.globalCompositeOperation = 'source-in';
     x.fillStyle = '#ffffff';
     x.fillRect(0, 0, c.width, c.height);
@@ -170,6 +187,7 @@ G.Sprites = (() => {
       // Si la descarga se cortó (red mala, servidor saturado), reintenta más tarde.
       if (s.failed && now > s.retryAt) {
         s.failed = false;
+        s.ready = false;
         s.img.src = s.src + (s.src.includes('?') ? '&' : '?') + 'r=' + s.tries;
       }
       return s;
@@ -177,8 +195,11 @@ G.Sprites = (() => {
     while (sheets.size >= HARD_SHEETS && dropOldest()) { /* abre hueco */ }
     s = { ready: false, failed: false, dropped: false, img: new Image(), tries: 0, retryAt: 0, at: 0, born: now,
           src: assetUrl(`assets/pokemon/${dex}/${sub}${shiny ? 's/' : ''}${name}.png`) };
-    s.img.onload = () => { s.ready = true; };
-    s.img.onerror = () => { s.failed = true; s.retryAt = performance.now() + 1000 * Math.min(8, 2 ** s.tries++); };
+    s.img.onload = () => {
+      if (s.img.naturalWidth > 0) { s.ready = true; s.failed = false; }
+      else markBroken(s);
+    };
+    s.img.onerror = () => { s.ready = false; s.failed = true; s.retryAt = performance.now() + 1000 * Math.min(8, 2 ** s.tries++); };
     s.img.src = s.src;
     sheets.set(k, s);
     return s;
@@ -332,6 +353,7 @@ G.Sprites = (() => {
       let m = animMeta(this.dex, this.cur, shiny, this.form);
       const sheetKey = this.dex + '/' + (this.form || '') + '/' + this.cur + (shiny ? '/s' : '');
       let s = this._sheetKey === sheetKey ? this._sheet : null;
+      if (s && s.ready && s.img && !s.img.naturalWidth) markBroken(s);
       if (!s || s.failed || s.dropped) {
         s = sheet(this.dex, this.cur, shiny, this.form);
         this._sheet = s; this._sheetKey = sheetKey;
@@ -345,17 +367,17 @@ G.Sprites = (() => {
         if (s) s.at = performance.now();
       }
       const k = PX * this.scale;
-      if (s && !s.ready) {
+      if (s && !sheetOk(s)) {
         // Mientras carga esta animación, enseña Idle si ya está.
         const idle = sheet(this.dex, 'Idle', shiny, this.form);
-        if (idle && idle.ready) {
+        if (sheetOk(idle)) {
           s = idle;
           m = animMeta(this.dex, 'Idle', shiny, this.form);
           idle.at = performance.now();
         }
       }
       const frame = s === this._sheet ? this.frame : 0;
-      if (!m || !s || !s.ready) {
+      if (!m || !sheetOk(s)) {
         // Respaldo: bolita, por si falta el fichero.
         ctx.fillStyle = opts.color || '#6b7a94';
         ctx.beginPath(); ctx.arc(x, y - 12 * k, 8 * k, 0, 6.2832); ctx.fill();
@@ -371,11 +393,19 @@ G.Sprites = (() => {
       // Destello: blanco entero (enemigos) o medio blanco encima (tu Pokémon).
       // En gráficos bajos no se crea la copia blanca (otra hoja entera en GPU).
       const noWhite = opts.flash && G.Settings && G.Settings.fx === 0;
-      const wh = (opts.flash && !noWhite) ? white(s.img) : null;
-      if (!opts.flash || opts.softFlash || noWhite || !wh) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
-      if (wh) {
-        if (opts.softFlash) ctx.globalAlpha = prev * alpha * 0.55;
-        ctx.drawImage(wh, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+      try {
+        const wh = (opts.flash && !noWhite) ? white(s.img) : null;
+        if (!opts.flash || opts.softFlash || noWhite || !wh) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+        if (wh) {
+          if (opts.softFlash) ctx.globalAlpha = prev * alpha * 0.55;
+          ctx.drawImage(wh, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+        }
+      } catch (e) {
+        markBroken(s);
+        ctx.globalAlpha = prev;
+        ctx.fillStyle = opts.color || '#6b7a94';
+        ctx.beginPath(); ctx.arc(x, y - 12 * k, 8 * k, 0, 6.2832); ctx.fill();
+        return;
       }
       if (this.shiny && alpha > 0.05 && (!ctx.filter || ctx.filter === 'none')) {
         drawSparkles(this, ctx, x, y, m.h * k, m.w * k, k);
@@ -432,6 +462,6 @@ G.Sprites = (() => {
     ctx.globalAlpha = base;
   }
 
-  return { PX, meta, metaForm, packDrawScale, hasShiny, hovers, white, animMeta, sheet, preload, beginFrame, dirFromAngle, bodyRadius, bodyHeight,
+  return { PX, meta, metaForm, packDrawScale, hasShiny, hovers, white, imgOk, sheetOk, animMeta, sheet, preload, beginFrame, dirFromAngle, bodyRadius, bodyHeight,
            drawShadow, Animator, ANIMS, get sheetCount() { return sheets.size; } };
 })();

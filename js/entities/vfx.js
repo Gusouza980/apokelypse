@@ -611,18 +611,21 @@ G.VFX = (() => {
   function draw(ctx, shape, pal, x, y, o = {}) {
     const S = SHAPES[shape] || SHAPES.ball;
     const cv = sprite(shape, pal, o.frame || 0);
+    if (!cv || !cv.width || !cv.height) return;
     const k = PX * (o.scale || 1);
     ctx.save();
-    if (o.alpha != null && o.alpha < 1) ctx.globalAlpha *= o.alpha;
-    ctx.imageSmoothingEnabled = false;
-    ctx.translate(Math.round(x), Math.round(y));
-    let a = o.angle || 0;
-    if (a) {
-      a = Math.round(a / (Math.PI / 8)) * (Math.PI / 8);          // 16 direcciones: menos parpadeo
-      ctx.rotate(a);
-    }
-    ctx.drawImage(cv, -S.w * k / 2, -S.h * k / 2, S.w * k, S.h * k);
-    ctx.restore();
+    try {
+      if (o.alpha != null && o.alpha < 1) ctx.globalAlpha *= o.alpha;
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(Math.round(x), Math.round(y));
+      let a = o.angle || 0;
+      if (a) {
+        a = Math.round(a / (Math.PI / 8)) * (Math.PI / 8);          // 16 direcciones: menos parpadeo
+        ctx.rotate(a);
+      }
+      ctx.drawImage(cv, -S.w * k / 2, -S.h * k / 2, S.w * k, S.h * k);
+    } catch (e) { /* un VFX no tumba el fotograma */ }
+    finally { ctx.restore(); }
   }
 
   function isDir(shape) { return !!(SHAPES[shape] && SHAPES[shape].dir); }

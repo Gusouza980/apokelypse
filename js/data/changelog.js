@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-15', title: ['Ataques invisibles', 'Invisible attacks'], fix: [
+    ['Si un sprite no cargaba, el fotograma entero fallaba: los ataques desaparecían y a los pocos segundos se cerraba la partida. Un sprite roto ya no tumba el dibujo ni la run.',
+     'If a sprite failed to load, the whole frame died: attacks vanished and a few seconds later the run ended. A broken sprite no longer knocks out drawing or the run.']
+  ]},
   { d: '2026-11-15', title: ['Sprites', 'Sprites'], fix: [
     ['A mitad de la partida los Pokémon podían quedarse sin sprite (sombra o bola gris) al reciclar las hojas de animación. Vuelven a dibujarse en cuanto se recargan.',
      'Mid-run, Pokémon could lose their sprite (a shadow or a grey blob) when animation sheets were recycled. They draw again as soon as the sheets reload.']

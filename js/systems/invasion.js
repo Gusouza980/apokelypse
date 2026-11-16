@@ -529,24 +529,26 @@ G.Invasion = (() => {
     const uO = ease((cine.t - 0.16) / 0.24);
     const meta = G.Sprites.animMeta(cine.dex, 'Idle');
     const sh = G.Sprites.sheet(cine.dex, 'Idle');
-    if (uO > 0 && meta && sh && sh.ready) {
+    if (uO > 0 && meta && sh && sh.ready && sh.img && sh.img.naturalWidth) {
       const k = (h * 0.46) / meta.h;
       const x = w * 0.50;
       const y = floorAt(x) + (1 - uO) * 22;
       ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.globalAlpha = uO;
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(x, floorAt(x), 54 * (k / 2.4), 12, 0, 0, 6.2832);
-      ctx.fill();
-      ctx.drawImage(
-        sh.img,
-        cine.frame * meta.w, (cine.row || 0) * meta.h, meta.w, meta.h,
-        Math.round(x - meta.ax * k), Math.round(y - meta.ay * k),
-        Math.round(meta.w * k), Math.round(meta.h * k)
-      );
-      ctx.restore();
+      try {
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = uO;
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(x, floorAt(x), 54 * (k / 2.4), 12, 0, 0, 6.2832);
+        ctx.fill();
+        ctx.drawImage(
+          sh.img,
+          cine.frame * meta.w, (cine.row || 0) * meta.h, meta.w, meta.h,
+          Math.round(x - meta.ax * k), Math.round(y - meta.ay * k),
+          Math.round(meta.w * k), Math.round(meta.h * k)
+        );
+      } catch (e) { /* retrato roto no tumba el cine */ }
+      finally { ctx.restore(); }
     }
 
     const uT = ease((cine.t - 0.32) / 0.22);

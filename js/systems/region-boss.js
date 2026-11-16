@@ -480,12 +480,15 @@ G.RegionBoss = (() => {
     return 0.82 + Math.sin(t * 7) * 0.18;
   }
   function purpleSheet(img) {
+    if (!(img && img.naturalWidth > 0)) return null;
     let c = purples.get(img);
     if (c) return c;
     c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
+    if (!c.width || !c.height) return null;
     const x = c.getContext('2d');
-    x.drawImage(img, 0, 0);
+    try { x.drawImage(img, 0, 0); }
+    catch (e) { return null; }
     x.globalCompositeOperation = 'source-in';
     x.fillStyle = OUTLINE;
     x.fillRect(0, 0, c.width, c.height);
@@ -1599,21 +1602,24 @@ G.RegionBoss = (() => {
   }
 
   function drawFrame(ctx, img, meta, frame, dir, x, y, scale, alpha) {
+    if (!img || (img.naturalWidth === 0 && !(img.width && img.height))) return;
     const k = G.Sprites.PX * scale;
     const row = Math.min(dir, meta.r - 1);
     const fr = Math.min(frame, meta.n - 1);
     const dx = Math.round(x - meta.ax * k), dy = Math.round(y - meta.ay * k);
     const prev = ctx.globalAlpha;
     if (alpha < 1) ctx.globalAlpha = prev * alpha;
-    ctx.drawImage(img, fr * meta.w, row * meta.h, meta.w, meta.h, dx, dy, meta.w * k, meta.h * k);
+    try { ctx.drawImage(img, fr * meta.w, row * meta.h, meta.w, meta.h, dx, dy, meta.w * k, meta.h * k); }
+    catch (e) { ctx.globalAlpha = prev; return; }
     ctx.globalAlpha = prev;
   }
 
   function drawOutlined(ctx, anim, x, y, glow) {
     const meta = G.Sprites.animMeta(anim.dex, anim.cur, anim.shiny);
     const s = G.Sprites.sheet(anim.dex, anim.cur, anim.shiny);
-    if (glow > 0 && s && s.ready && meta) {
+    if (glow > 0 && s && s.ready && s.img && s.img.naturalWidth && meta) {
       const sil = purpleSheet(s.img);
+      if (!sil) { anim.draw(ctx, x, y); return; }
       const prev = ctx.globalAlpha;
       ctx.globalAlpha = prev * glow;
       for (let i = 0; i < 8; i++) {

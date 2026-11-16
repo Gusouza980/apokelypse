@@ -1299,8 +1299,12 @@ G.Game = (() => {
     if (pl && state !== 'ui') for (const d of G.Events.drawables()) items.push({ y: d.y, ent: d });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) {
-      if (it.prop) G.World.drawProp(ctx, it.prop, t);
-      else it.ent.draw(ctx);
+      ctx.save();
+      try {
+        if (it.prop) G.World.drawProp(ctx, it.prop, t);
+        else it.ent.draw(ctx);
+      } catch (e) { /* un sprite roto no tumba el fotograma ni oculta los ataques */ }
+      finally { ctx.restore(); }
     }
   }
 
@@ -1310,19 +1314,22 @@ G.Game = (() => {
     ctx.imageSmoothingEnabled = false;
 
     ctx.save();
-    ctx.scale(G.Camera.scale, G.Camera.scale);
-    G.Camera.apply(ctx);
-    const d0 = performance.now();
-    drawScene(G.Camera, G.Coop.active ? [pl, ...G.Coop.puppets()] : [pl]);
-    G.Projectiles.draw(ctx);
-    G.Combat.drawAirFields(ctx);
-    G.FX.draw(ctx);
-    profDrw = performance.now() - d0 - profMap;
-    if (G.MegaCine) G.MegaCine.draw(ctx);
-    G.Judgment.drawAir(ctx);
-    if (G.RegionBoss) G.RegionBoss.drawAir(ctx);
-    if (G.RiftBoss && G.RiftBoss.drawAir) G.RiftBoss.drawAir(ctx);
-    ctx.restore();
+    try {
+      ctx.scale(G.Camera.scale, G.Camera.scale);
+      G.Camera.apply(ctx);
+      const d0 = performance.now();
+      drawScene(G.Camera, G.Coop.active ? [pl, ...G.Coop.puppets()] : [pl]);
+      try { G.Projectiles.draw(ctx); } catch (e) { /* ataques siguen el fotograma */ }
+      try { G.Combat.drawAirFields(ctx); } catch (e) { /* nada */ }
+      try { G.FX.draw(ctx); } catch (e) { /* nada */ }
+      profDrw = performance.now() - d0 - profMap;
+      if (G.MegaCine) G.MegaCine.draw(ctx);
+      G.Judgment.drawAir(ctx);
+      if (G.RegionBoss) G.RegionBoss.drawAir(ctx);
+      if (G.RiftBoss && G.RiftBoss.drawAir) G.RiftBoss.drawAir(ctx);
+    } finally {
+      ctx.restore();
+    }
 
     G.Weather.draw(ctx, w, h, frameDt);
     if (!vignetteGrad || vignetteW !== w || vignetteH !== h) {

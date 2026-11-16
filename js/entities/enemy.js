@@ -74,12 +74,15 @@
   }
   const stunOutlines = new WeakMap();
   function stunOutlineSheet(img) {
+    if (!(img && img.naturalWidth > 0)) return null;
     let c = stunOutlines.get(img);
     if (c) return c;
     c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
+    if (!c.width || !c.height) return null;
     const x = c.getContext('2d');
-    x.drawImage(img, 0, 0);
+    try { x.drawImage(img, 0, 0); }
+    catch (e) { return null; }
     x.globalCompositeOperation = 'source-in';
     x.fillStyle = '#7dffb0';
     x.fillRect(0, 0, c.width, c.height);
@@ -89,8 +92,9 @@
   function drawStunOutline(ctx, anim, x, y, glow) {
     const meta = G.Sprites.animMeta(anim.dex, anim.cur, anim.shiny);
     const s = G.Sprites.sheet(anim.dex, anim.cur, anim.shiny);
-    if (!glow || !s || !s.ready || !meta) return;
+    if (!glow || !s || !s.ready || !s.img || !s.img.naturalWidth || !meta) return;
     const sil = stunOutlineSheet(s.img);
+    if (!sil) return;
     const k = G.Sprites.PX * (anim.scale || 1);
     const row = Math.min(anim.dir, meta.r - 1);
     const fr = Math.min(anim.frame, meta.n - 1);
