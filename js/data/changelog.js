@@ -6,6 +6,16 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-16', title: ['Mega Dusknoir', 'Mega Dusknoir'], new: [
+    ['Dusknoir puede megaevolucionar con la megapiedra Dusknoirita. Sprite y animaciones propias en partida.',
+     'Dusknoir can mega evolve with the Dusknoirite mega stone. Custom sprite and animations in runs.'],
+    ['La Dusknoirita cae al vencer la línea Duskull (0,2 %; más con Suerte de megapiedra). Duskull y Dusclops equipan la piedra en la ficha.',
+     'Dusknoirite drops when you beat the Duskull line (0.2%; higher with Mega stone luck). Duskull and Dusclops can equip the stone on the profile screen.']
+  ]},
+  { d: '2026-11-16', title: ['Mega Dusknoir shiny', 'Shiny Mega Dusknoir'], chg: [
+    ['El Mega Dusknoir shiny usa la paleta Canal: cuerpo turquesa de portal, marcas doradas en el vientre y guanteletes claros.',
+     'Shiny Mega Dusknoir uses the Canal palette: portal-turquoise body, golden belly zigzags and pale gauntlets.']
+  ]},
   { d: '2026-11-16', title: ['Sprites', 'Sprites'], chg: [
     ['El efecto visual de IV al 100 % queda desactivado de forma temporal hasta retocarlo.',
      'The 100% IV visual effect is temporarily disabled until it is reworked.']

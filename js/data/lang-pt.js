@@ -2719,6 +2719,12 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'A Feraligita cai ao vencer a linha Totodile (0,2%; mais com Sorte de megapedra). Totodile e Croconaw equipam a pedra na ficha.',
   'El Mega Dragapult shiny usa la paleta Dourado: acentos ámbar y dardos dorados, escamas turquesa y cuerpo sombrío.':
     'O Mega Dragapult shiny usa a paleta Dourado: detalhes âmbar e dardos dourados, escamas turquesa e corpo sombrio.',
+  'Dusknoir puede megaevolucionar con la megapiedra Dusknoirita. Sprite y animaciones propias en partida.':
+    'Dusknoir pode mega evoluir com a megapedra Dusknoirita. Sprite e animações próprias na partida.',
+  'La Dusknoirita cae al vencer la línea Duskull (0,2 %; más con Suerte de megapiedra). Duskull y Dusclops equipan la piedra en la ficha.':
+    'A Dusknoirita cai ao vencer a linha Duskull (0,2%; mais com Sorte de megapedra). Duskull e Dusclops equipam a pedra na ficha.',
+  'El Mega Dusknoir shiny usa la paleta Canal: cuerpo turquesa de portal, marcas doradas en el vientre y guanteletes claros.':
+    'O Mega Dusknoir shiny usa a paleta Canal: corpo turquesa de portal, marcas douradas na barriga e manoplas claras.',
   'Dragapult puede megaevolucionar con la megapiedra Dragapultita. Sprite y animaciones propias en partida.':
     'Dragapult pode mega evoluir com a megapedra Dragapultita. Sprite e animações próprias na partida.',
   'La Dragapultita cae al vencer la línea Dreepy (0,2 %; más con Suerte de megapiedra). Dreepy y Drakloak equipan la piedra en la ficha.':

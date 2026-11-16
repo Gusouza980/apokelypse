@@ -61,7 +61,7 @@ MEGA = [
     (719, 719, '0001', ''),
 ]
 
-# Megas fan (não SpriteCollab): pack em tools/mega_fan_packs.json, PNGs em assets/pokemon/{dex}/mega/
+# Megas fan (não SpriteCollab): pack em tools/mega_fan_packs.json, PNGs em assets/pokemon/{dex}/mega/ (ex. 477 Dusknoir).
 FAN_PACKS_PATH = os.path.join(ROOT, 'tools', 'mega_fan_packs.json')
 
 WANT = ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint']

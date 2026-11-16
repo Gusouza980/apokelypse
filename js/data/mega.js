@@ -1,5 +1,5 @@
 /* ============ mega.js — megaevolución (catálogo, pedras, vínculo) ============
- * Formas mega com sprite jogável: SpriteCollab + fan (160 Feraligatr, 389 Torterra, 887 Dragapult).
+ * Formas mega com sprite jogável: SpriteCollab + fan (160 Feraligatr, 389 Torterra, 477 Dusknoir, 887 Dragapult).
  * Inventário em save.mstones (não em bag: o sanitize apaga ids desconhecidos).
  */
 G.Mega = (() => {
@@ -33,6 +33,7 @@ G.Mega = (() => {
     { dex: 428, suf: '' },
     { dex: 448, suf: '' },
     { dex: 475, suf: '' },
+    { dex: 477, suf: '' },
     { dex: 719, suf: '' },
     { dex: 887, suf: '' }
   ];

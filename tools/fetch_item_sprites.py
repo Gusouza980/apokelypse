@@ -49,6 +49,7 @@ MEGA_ITEMS = [
     (381, 'latiosite'),
     (384, 'meteorite'),  # Rayquaza não usa megapedra; ícone temático oficial
     (389, 'torterrite'),  # fan: PNG local
+    (477, 'dusknoirite'),  # fan: PNG local
     (887, 'dragapultite'),  # fan: PNG local
     (428, 'lopunnite'),
     (448, 'lucarionite'),
@@ -57,7 +58,7 @@ MEGA_ITEMS = [
 ]
 
 # Slugs sem espelho na PokeAPI — não tentar download remoto
-FAN_ITEM_SLUGS = {'feraligite', 'torterrite', 'dragapultite'}
+FAN_ITEM_SLUGS = {'feraligite', 'torterrite', 'dusknoirite', 'dragapultite'}
 
 
 def fetch(url, retries=4):
