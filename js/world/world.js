@@ -149,6 +149,14 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Entei: chão de basalto limpo e um anel de pedras 2×2 onde ele salta.
+      if (th.layout === 'entei' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.enteiPillars) ? G.RiftBoss.enteiPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
       if (arenaSafe(tx, ty)) return FLOOR;
       // Columnas de 2×2 (cobertura) y charcos según el tipo de la arena.
       if (th.pillars && ad < arena.r - 2 && H(tx >> 1, ty >> 1, seed + 31 + arena.tx) < th.pillars) return WALL;
@@ -529,7 +537,18 @@ G.World = (() => {
     if (img) return img;
     if (baked >= bakeCap) return null;
     baked++;
-    const at = (tx, ty) => KIND[terrainAt(tx, ty)];
+    const at = (tx, ty) => {
+      const t = terrainAt(tx, ty);
+      // Entei: as pedras 2×2 bloqueiam, mas o desenho é um sprite próprio; o tile fica como chão.
+      if (t === WALL && arena && arena.th && arena.th.layout === 'entei' && G.RiftBoss && G.RiftBoss.enteiPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.enteiPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
+      return KIND[t];
+    };
     // Campo continuo de "tierra"; tiles.js lo muestrea en rejilla y lo
     // interpola por píxel para que las manchas tengan bordes orgánicos.
     const S = 6 * G.Tiles.T;

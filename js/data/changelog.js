@@ -34,6 +34,10 @@ G.CHANGELOG = [
      'On the profile, nature shows the raised stat in a green badge and the lowered stat in red; neutral natures get a gray badge.'],
     ['En la ficha, la línea evolutiva es una cronología horizontal: sprite, nombre y nivel de cada forma (sin la base).',
      'The evolution line on the profile is a horizontal timeline: sprite, name and level for each form (excluding the base).'],
+    ['La entrada de Entei en la grieta es más espectacular: polvo y rocas al saltar entre piedras, grieta que se abre bajo sus pies y se extiende por toda la arena, rugido con temblor de cámara más fuerte y llamas que saltan por las grietas y dejan charcos de fuego que queman si pisas encima durante el combate.',
+     'Entei’s rift entrance is more spectacular: dust and rubble as it leaps between stones, a crack that opens under its feet and spreads across the whole arena, a roar with a stronger camera tremor, and flames that burst through the cracks and leave fire pools that burn you if you step on them during the fight.'],
+    ['Las piedras del volcán de Entei ahora son basalto con vetas de lava y él salta de verdad sobre cada una. Las grietas brillan al rojo vivo y los charcos de lava, más grandes y con pixel art nuevo, queman a quien los pise.',
+     'Entei’s volcano stones are now basalt with lava veins and he really leaps onto each one. The cracks glow red-hot, and the lava pools, bigger and with new pixel art, burn anyone who steps on them.'],
     ['En el menú y en la ficha, elegir Trait abre un popup con la lista completa, efecto visible y Confirmar (como las skins).',
      'On the menu and profile, choosing a Trait opens a popup with the full list, visible effects and Confirm (like skins).']
   ]},

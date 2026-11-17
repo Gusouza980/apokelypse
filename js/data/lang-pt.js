@@ -2761,6 +2761,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Sprites em listas e vitrines pequenas (coleção, Mimikyu etc.) são reduzidos para aparecer inteiros, sem corte.',
   'La sección Megaevolución en la ficha de la colección tiene mejor jerarquía: título, vínculo con barra y bloques separados para la megapiedra.':
     'A seção Megaevolução na ficha da coleção ficou mais clara: título, barra de vínculo e blocos separados para a megapedra.',
+  'La entrada de Entei en la grieta es más espectacular: polvo y rocas al saltar entre piedras, grieta que se abre bajo sus pies y se extiende por toda la arena, rugido con temblor de cámara más fuerte y llamas que saltan por las grietas y dejan charcos de fuego que queman si pisas encima durante el combate.':
+    'A entrada do Entei na fenda ficou mais espetacular: poeira e pedras saltando enquanto ele pula entre as rochas, uma rachadura que se abre debaixo dele e se espalha por toda a arena, um rugido com tremor de câmera mais forte, e chamas que saltam pelas rachaduras e deixam poças de fogo que queimam se você pisar nelas durante a luta.',
+  'Las piedras del volcán de Entei ahora son basalto con vetas de lava y él salta de verdad sobre cada una. Las grietas brillan al rojo vivo y los charcos de lava, más grandes y con pixel art nuevo, queman a quien los pise.':
+    'As pedras do vulcão do Entei agora são de basalto com veios de lava e ele salta de verdade em cada uma. As rachaduras brilham em brasa e as poças de lava, maiores e com pixel art novo, queimam quem pisar nelas.',
   'En la ficha, naturaleza, habilidad, MT y movimientos usan el mismo estilo de bloques con títulos y datos destacados.':
     'Na ficha, natureza, habilidade, MT e movimentos usam o mesmo estilo de blocos com títulos e dados em destaque.',
   'En la ficha, la naturaleza muestra el stat que sube en una insignia verde y el que baja en roja; si es neutra, una insignia gris.':

@@ -80,7 +80,7 @@ G.RiftBosses = (() => {
     // Vulcão Ígneo. A entrada é própria; a luta segue a IA genérica.
     244: {
       dex: 244,
-      arenaKey: 'fire',
+      arenaKey: 'entei',
       music: 'rift',
       attacks: [],
       intro: { dur: 13.4 }
