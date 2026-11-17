@@ -7,6 +7,8 @@
  */
 G.CHANGELOG = [
   { d: '2026-11-17', title: ['Mega Mismagius', 'Mega Mismagius'], new: [
+    ['Raikou tiene entrada propia en la grieta: la arena se oscurece, el viento arrastra polvo, un trueno lejano y un golpe en el suelo. Arcos eléctricos corren por los monolitos hasta el centro, su silueta aparece en cada destello, cae un rayo y ruge con ondas de choque; luego corre media vuelta con un rastro eléctrico y frena frente a ti. La arena es una meseta de monolitos con pista y sello rúnicos.',
+     'Raikou has its own rift entrance: the arena darkens, wind drags dust, distant thunder and a thud in the ground. Electric arcs run along the monoliths to the center, his silhouette shows in each flash, lightning strikes and he roars with shockwaves; then he sprints half a lap leaving an electric trail and skids to face you. The arena is a plateau of monoliths with a runic track and seal.'],
     ['Mismagius puede megaevolucionar con la megapiedra Mismagiusita. Sprite y animaciones propias en partida.',
      'Mismagius can mega evolve with the Mismagiusite mega stone. Custom sprite and animations in runs.'],
     ['La Mismagiusita cae al vencer la línea Misdreavus (0,2 %; más con Suerte de megapiedra). Misdreavus y Mismagius equipan la piedra en la ficha.',

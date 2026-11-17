@@ -85,6 +85,14 @@ G.RiftBosses = (() => {
       attacks: [],
       intro: { dur: 13.4 }
     },
+    // Platô de monólitos. A entrada é própria; a luta segue a IA genérica.
+    243: {
+      dex: 243,
+      arenaKey: 'raikou',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 17.8 }
+    },
     // Clareira de pedra. A entrada é própria; a luta segue a IA genérica.
     251: {
       dex: 251,

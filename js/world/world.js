@@ -157,6 +157,14 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Raikou: platô liso e sete monólitos 2×2 que servem de cobertura.
+      if (th.layout === 'raikou' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.raikouPillars) ? G.RiftBoss.raikouPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
       if (arenaSafe(tx, ty)) return FLOOR;
       // Columnas de 2×2 (cobertura) y charcos según el tipo de la arena.
       if (th.pillars && ad < arena.r - 2 && H(tx >> 1, ty >> 1, seed + 31 + arena.tx) < th.pillars) return WALL;
@@ -544,6 +552,13 @@ G.World = (() => {
           arenaDist(tx, ty) < arena.r - 0.5) {
         const lx = tx - arena.tx, ly = ty - arena.ty;
         for (const [px, py] of G.RiftBoss.enteiPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'raikou' && G.RiftBoss && G.RiftBoss.raikouPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.raikouPillars()) {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
         }
       }

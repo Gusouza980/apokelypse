@@ -521,7 +521,7 @@ G.Rift = (() => {
     const bossDef = G.RiftBosses && G.RiftBosses.byDex(arena.dex);
     if (bossDef) {
       e.riftBossDex = arena.dex;
-      e.flying = arena.dex !== 251 && arena.dex !== 244;
+      e.flying = arena.dex !== 251 && arena.dex !== 244 && arena.dex !== 243;
       if (G.RiftBoss && G.RiftBoss.introActive && G.RiftBoss.introActive()) {
         e.y = arena.y - ts * 18;
         e.riftCine = true;

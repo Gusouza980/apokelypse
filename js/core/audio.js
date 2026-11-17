@@ -716,6 +716,116 @@ G.Audio = (() => {
     INST.kick(ctx.currentTime, 0.75, sfxBus);
   }
 
+  // Cama da entrada do Raikou: vento (ruído em banda) + zumbido grave. wind/sub < 0 corta.
+  let raikouAirNodes = null;
+  function raikouAirStop() {
+    if (!raikouAirNodes || !ctx) { raikouAirNodes = null; return; }
+    const n = raikouAirNodes;
+    raikouAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.g.gain.setTargetAtTime(0.0001, t, 0.12);
+      n.og.gain.setTargetAtTime(0.0001, t, 0.12);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.src.stop(); n.o.stop(); } catch (e2) { /* já parado */ }
+      try { n.g.disconnect(); n.og.disconnect(); n.b.disconnect(); } catch (e3) { /* já solto */ }
+    }, 600);
+  }
+  function raikouAir(wind, sub, freq) {
+    if (!ctx) return;
+    if (wind < 0 || sub < 0) { raikouAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { raikouAirStop(); return; }
+    if (!raikouAirNodes) {
+      if (wind <= 0.0004 && sub <= 0.0004) return;
+      const g = ctx.createGain();
+      g.gain.value = 0.0001;
+      const b = ctx.createBiquadFilter();
+      b.type = 'bandpass';
+      b.frequency.value = 520;
+      b.Q.value = 0.55;
+      b.connect(g);
+      g.connect(sfxBus);
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      src.loop = true;
+      src.connect(b);
+      src.start();
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = 46;
+      const og = ctx.createGain();
+      og.gain.value = 0.0001;
+      o.connect(og);
+      og.connect(sfxBus);
+      o.start();
+      raikouAirNodes = { g, og, o, src, b };
+    }
+    const t = ctx.currentTime;
+    raikouAirNodes.g.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.3);
+    raikouAirNodes.og.gain.setTargetAtTime(Math.max(0.0001, sub), t, 0.35);
+    if (freq > 0) raikouAirNodes.b.frequency.setTargetAtTime(freq, t, 0.25);
+  }
+  /** Trovão: 'far' = rolando ao longe; 'crack' = estalo seco + estrondo; 'final' = estalo longo. */
+  function raikouThunder(kind) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    if (kind === 'far') {
+      hiss(1.9, 0.07, 'lowpass', 260, 48, 0, 0.7);
+      tone('sine', 58, 30, 1.6, 0.06, 0.05);
+      hiss(1.2, 0.035, 'lowpass', 180, 40, 0.5, 0.7);
+    } else if (kind === 'crack') {
+      hiss(0.09, 0.3, 'highpass', 2400, 5200, 0, 0.8);
+      hiss(0.22, 0.26, 'bandpass', 1800, 300, 0, 0.9);
+      tone('sawtooth', 190, 38, 0.42, 0.11);
+      tone('sine', 64, 26, 1.25, 0.16, 0.04);
+      hiss(1.5, 0.12, 'lowpass', 380, 44, 0.08, 0.7);
+      INST.kick(ctx.currentTime, 0.9, sfxBus);
+    } else {
+      hiss(0.07, 0.24, 'highpass', 2600, 5000, 0, 0.8);
+      hiss(0.5, 0.2, 'bandpass', 1500, 240, 0, 0.8);
+      tone('sawtooth', 160, 34, 0.5, 0.09);
+      tone('sine', 60, 24, 1.7, 0.15, 0.05);
+      hiss(2.0, 0.1, 'lowpass', 340, 40, 0.1, 0.7);
+      INST.kick(ctx.currentTime, 0.8, sfxBus);
+    }
+  }
+  /** Estalido curto de arco elétrico (p = 0..1: tamanho). */
+  function raikouZap(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.15, Math.min(1, p == null ? 0.5 : p));
+    hiss(0.05 + 0.05 * k, 0.05 + 0.07 * k, 'highpass', 2800 + 1400 * k, 6400, 0, 0.9);
+    tone('square', 1700 + 600 * k, 260, 0.06 + 0.04 * k, 0.018 + 0.02 * k);
+    if (k > 0.5) tone('sawtooth', 420, 90, 0.12, 0.03, 0.01);
+  }
+  function raikouThump() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 66, 28, 0.34, 0.2);
+    hiss(0.18, 0.06, 'lowpass', 260, 60);
+    INST.kick(ctx.currentTime, 0.7, sfxBus);
+  }
+  function raikouRoar() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sawtooth', 210, 92, 0.95, 0.07);
+    tone('sawtooth', 318, 128, 0.82, 0.04, 0.03);
+    tone('square', 140, 70, 0.7, 0.03, 0.02);
+    hiss(0.7, 0.06, 'bandpass', 520, 190, 0, 0.6);
+    hiss(0.9, 0.03, 'highpass', 3200, 5600, 0.05, 0.9);
+    INST.kick(ctx.currentTime, 0.7, sfxBus);
+  }
+  /** Passada veloz: sopro que corre + estalos. */
+  function raikouDash() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.1, 0.1, 'bandpass', 420, 2600, 0, 0.8);
+    hiss(0.9, 0.05, 'highpass', 3000, 6200, 0.1, 0.9);
+    tone('sawtooth', 130, 320, 0.5, 0.035);
+    tone('sine', 52, 38, 0.8, 0.07);
+  }
+  function raikouSkid() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.5, 0.08, 'bandpass', 1900, 500, 0, 1.1);
+    tone('sine', 78, 34, 0.25, 0.12);
+  }
+
   function celebiChirp() {
     if (!ctx || settings.muted || settings.sfx <= 0) return;
     const o = ctx.createOscillator();
@@ -735,6 +845,7 @@ G.Audio = (() => {
   return {
     music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir, celebiAir, celebiChirp,
     enteiAir, enteiThud, enteiPop, enteiRoar,
+    raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },
     get settings() { return settings; },

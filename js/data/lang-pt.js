@@ -2773,6 +2773,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Os ataques de Fantasma ficaram mais bonitos: Bola Sombra com redemoinho e brilho, Lengüetazo com uma língua espectral de verdade, Viento Aciago com anéis de pixels e Maldición e Paso Fantasma com um resplendor.',
   'Los ataques de Fuego se ven mucho mejor: bola de fuego con núcleo brillante, chorro del Lanzallamas con llamas que corren y chispas, arcos de Giro Fuego con estela, charcos de llamas más vivos, llama flotante con carita para Fuego Fatuo y sol con rayos más detallados.':
     'Os ataques de Fogo ficaram muito mais bonitos: bola de fogo com núcleo brilhante, jato do Lanzallamas com chamas que correm e faíscas, arcos do Giro Fuego com rastro, poças de chamas mais vivas, uma chama flutuante com carinha para o Fuego Fatuo e um sol com raios mais detalhados.',
+  'Raikou tiene entrada propia en la grieta: la arena se oscurece, el viento arrastra polvo, un trueno lejano y un golpe en el suelo. Arcos eléctricos corren por los monolitos hasta el centro, su silueta aparece en cada destello, cae un rayo y ruge con ondas de choque; luego corre media vuelta con un rastro eléctrico y frena frente a ti. La arena es una meseta de monolitos con pista y sello rúnicos.':
+    'Raikou ganhou uma entrada própria na fenda: a arena escurece, o vento arrasta poeira, um trovão distante soa e o chão treme com uma batida. Arcos elétricos correm pelos monólitos até o centro, a silhueta dele aparece em cada clarão, um raio cai e ele ruge com ondas de choque; depois corre meia volta deixando um rastro elétrico e freia de frente para você. A arena é um platô de monólitos com trilha e selo rúnicos.',
   'La entrada de Entei en la grieta es más espectacular: polvo y rocas al saltar entre piedras, grieta que se abre bajo sus pies y se extiende por toda la arena, rugido con temblor de cámara más fuerte y llamas que saltan por las grietas y dejan charcos de fuego que queman si pisas encima durante el combate.':
     'A entrada do Entei na fenda ficou mais espetacular: poeira e pedras saltando enquanto ele pula entre as rochas, uma rachadura que se abre debaixo dele e se espalha por toda a arena, um rugido com tremor de câmera mais forte, e chamas que saltam pelas rachaduras e deixam poças de fogo que queimam se você pisar nelas durante a luta.',
   'Las piedras del volcán de Entei ahora son basalto con vetas de lava y él salta de verdad sobre cada una. Las grietas brillan al rojo vivo y los charcos de lava, más grandes y con pixel art nuevo, queman a quien los pise.':
@@ -2977,6 +2979,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Entei salta de piedra en piedra por el volcán de la grieta. Al caer en el centro, las grietas cruzan la arena y el rugido hace brotar llamas de ellas.':
     'Entei salta de pedra em pedra pelo vulcão da fenda. Ao cair no centro, as rachaduras cruzam a arena e o rugido faz chamas brotarem delas.',
   '¡Entei ruge!': 'Entei ruge!',
+  '¡Raikou ruge!': 'Raikou ruge!',
+  'Meseta de la Tormenta': 'Platô da Tempestade',
   'Celebi aparece en el Claro Ancestral: el tiempo retrocede, se abre un portal y la piedra recuerda el bosque antes del combate.':
     'Celebi aparece na Clareira Ancestral: o tempo anda para trás, um portal se abre e a pedra lembra a floresta antes do combate.',
   'El portal de Celebi es grande y muestra un bosque antiguo; la arena queda en niebla y el brote crece hasta un árbol enorme.':

@@ -10,6 +10,7 @@ G.RiftBoss = (() => {
   const MEW = 151;
   const CELEBI = 251;
   const ENTEI = 244;
+  const RAIKOU = 243;
   /** Entrada do Entei. Os tempos depois da queda saem do número de pedras. */
   const ENTEI_HOP = 1.08;
   const ENTEI_T = { PAD: 0.22, END: 14 };
@@ -294,15 +295,17 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.mewAir) G.Audio.mewAir(-1, -1, 0);
     if (G.Audio && G.Audio.celebiAir) G.Audio.celebiAir(-1, -1, 0);
     if (G.Audio && G.Audio.enteiAir) G.Audio.enteiAir(-1, -1, 0);
+    if (G.Audio && G.Audio.raikouAir) G.Audio.raikouAir(-1, -1, 0);
     celebiKept = false;
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU)) return;
     const sp = spec(arena.dex);
     let dur;
-    if (arena.dex === ENTEI) dur = ENTEI_T.END;
+    if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
+    else if (arena.dex === ENTEI) dur = ENTEI_T.END;
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
     else if (arena.dex === MEW) dur = MEW_T.END;
     else if (arena.dex === ARTICUNO) {
@@ -317,6 +320,13 @@ G.RiftBoss = (() => {
     introFlash = 0;
     freezeVeil = 0;
     arena.cineT = 0;
+    if (arena.dex === RAIKOU) {
+      arena.cine = 'raikou';
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([RAIKOU], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === ENTEI) {
       arena.cine = 'entei';
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([ENTEI], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
@@ -356,6 +366,7 @@ G.RiftBoss = (() => {
     if (intro.dex === CELEBI) { updateCelebiIntro(dt, arena); return; }
     if (intro.dex === MEW) { updateMewIntro(dt, arena); return; }
     if (intro.dex === ENTEI) { updateEnteiIntro(dt, arena); return; }
+    if (intro.dex === RAIKOU) { updateRaikouIntro(dt, arena); return; }
     for (let i = strikes.length - 1; i >= 0; i--) {
       strikes[i].t += dt;
       if (strikes[i].t >= strikes[i].life) strikes.splice(i, 1);
@@ -682,8 +693,8 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
-    if (e.riftBossDex === ENTEI) {
-      if (introActive() && intro.dex === ENTEI) {
+    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU) {
+      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU)) {
         e.riftCine = true;
         e.touchCd = 0.6;
         e.cineOwnAnim = true;
@@ -964,6 +975,7 @@ G.RiftBoss = (() => {
 
   function drawAir(ctx) {
     if (intro && !intro.done && intro.dex === ENTEI) drawEnteiAir(ctx);
+    if (intro && !intro.done && intro.dex === RAIKOU) drawRaikouAir(ctx);
     if ((intro && !intro.done && intro.dex === CELEBI) || celebiKept) drawCelebiAir(ctx);
     if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
     if (!G.VFX) return;
@@ -1099,6 +1111,7 @@ G.RiftBoss = (() => {
 
   function drawOverlay(ctx, w, h) {
     if (intro && !intro.done && intro.dex === ENTEI) { drawEnteiOverlay(ctx, w, h); return; }
+    if (intro && !intro.done && intro.dex === RAIKOU) { drawRaikouOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === CELEBI) { drawCelebiOverlay(ctx, w, h); return; }
     const celebiArena = arenaOf();
     if (celebiArena && celebiArena.dex === CELEBI && !celebiArena.pvp && celebiKept) {
@@ -3638,17 +3651,18 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI));
+    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU));
   }
 
   function musicOverride() {
     if (intro && !intro.done && intro.dex === MEW) return null;
     if (intro && !intro.done && intro.dex === CELEBI && intro.t < CELEBI_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ENTEI && intro.t < ((intro.mark && intro.mark.FRAME) || 99)) return null;
+    if (intro && !intro.done && intro.dex === RAIKOU && intro.t < RAIKOU_T.FRAME) return null;
   }
 
   function mewSmooth(u) {
@@ -4034,6 +4048,7 @@ G.RiftBoss = (() => {
 
   function drawFloor(ctx) {
     drawEnteiFloor(ctx);
+    drawRaikouFloor(ctx);
     drawCelebiFloor(ctx);
     const ring = intro && !intro.done && intro.ring;
     if (!ring || ring.a <= 0.02) return;
@@ -4330,6 +4345,13 @@ G.RiftBoss = (() => {
 
   function debugSeek(t) {
     if (!intro || intro.done) return;
+    if (intro.dex === RAIKOU) {
+      intro.t = G.U.clamp(+t || 0, 0, RAIKOU_T.END);
+      intro.fired = {};
+      intro.zapN = 0;
+      intro.seeked = true;
+      return;
+    }
     if (intro.dex === ENTEI) {
       const end = (intro.mark && intro.mark.END) || ENTEI_T.END;
       intro.t = G.U.clamp(+t || 0, 0, end);
@@ -5515,12 +5537,617 @@ G.RiftBoss = (() => {
     ctx.restore();
   }
 
+  /* ====================== RAIKOU ======================
+   * Entrada: escurece, vento, trovão longe, batida no chão, arcos que correm
+   * pelas pedras até o centro, raio, encara o jogador, ruge com onda de choque,
+   * corre uma volta parcial e freia. Tudo sai de intro.t (debugSeek funciona). */
+  const RAIKOU_T = {
+    DARK: 2.1,
+    FAR: 2.7,
+    HUSH: 3.5,
+    THUMP: 4.3,
+    ARC0: 5.0,
+    ARC_STEP: 0.41,
+    ARC_TRAVEL: 0.95,
+    CHARGE: 8.2,
+    STRIKE: 9.0,
+    LOOK: 10.5,
+    ROAR: 11.4,
+    ROAR_END: 13.2,
+    DASH: 13.2,
+    DASH_END: 15.1,
+    FINAL: 15.9,
+    LIGHT: 16.2,
+    FRAME: 16.7,
+    END: 17.8
+  };
+  const RAIKOU_ARCS = 8;
+  /** Monólitos 2×2 (centro = canto compartilhado, em tiles a partir do centro). Livres o corredor do jogador (sul) e a pista da corrida. */
+  const RAIKOU_STONES = [[-9, -1], [-6, -7], [0, -9], [6, -7], [9, -1], [-7, 6], [7, 6]];
+  const RAIKOU_PILLARS = RAIKOU_STONES.map(([x, y]) => [x - 1, y - 1]);
+  const RAIKOU_ARC_ORDER = [2, 5, 0, 3, 6, 1, 4, 5];
+  /** Chegadas de arco em que a silhueta aparece no clarão: [índice do arco, duração]. */
+  const RAIKOU_SIL = [[2, 0.1], [3, 0.12], [4, 0.12], [5, 0.18], [6, 0.22], [7, 0.34]];
+  const RAIKOU_DASH_K = 2.1;
+  function raikouPillars() { return RAIKOU_PILLARS; }
+
+  function raikouPlan(arena) {
+    const ts = tile(), FX = G.RaikouFX, M = RAIKOU_T;
+    const stones = RAIKOU_STONES.map(([x, y]) => ({ x: (x - 0.5) * ts, y: (y - 0.5) * ts }));
+    const arcs = [];
+    for (let i = 0; i < RAIKOU_ARCS; i++) {
+      const k = RAIKOU_ARC_ORDER[i];
+      const s = stones[k];
+      const d = Math.hypot(s.x, s.y);
+      const rot = i === 7 ? 0.5 : 0;
+      const ox0 = s.x - (s.x / d) * ts * 1.5, oy0 = s.y - (s.y / d) * ts * 1.5 + ts * 0.5;
+      const ox = ox0 * Math.cos(rot) - oy0 * Math.sin(rot), oy = ox0 * Math.sin(rot) + oy0 * Math.cos(rot);
+      const arc = FX.makeArc(ox, oy, 40 + i * 13, ts);
+      arc.stone = k;
+      arc.t0 = M.ARC0 + i * M.ARC_STEP;
+      arcs.push(arc);
+    }
+    // percurso da corrida: sai do centro, abre para o oeste, sobe a trilha e volta ao centro
+    const R = ts * 7.2, th0 = 200 * Math.PI / 180, th1 = 380 * Math.PI / 180;
+    const bez = (p0, c, p1, u) => [
+      (1 - u) * (1 - u) * p0[0] + 2 * (1 - u) * u * c[0] + u * u * p1[0],
+      (1 - u) * (1 - u) * p0[1] + 2 * (1 - u) * u * c[1] + u * u * p1[1]
+    ];
+    const E0 = [Math.cos(th0) * R, Math.sin(th0) * R], T0 = [-Math.sin(th0), Math.cos(th0)];
+    const C0 = [E0[0] - T0[0] * ts * 4.2, E0[1] - T0[1] * ts * 4.2];
+    const E1 = [Math.cos(th1) * R, Math.sin(th1) * R], T1 = [-Math.sin(th1), Math.cos(th1)];
+    const C1 = [E1[0] + T1[0] * ts * 3.4, E1[1] + T1[1] * ts * 3.4];
+    const path = [];
+    for (let i = 0; i <= 40; i++) path.push(bez([0, 0], C0, E0, i / 40));
+    const ringStart = path.length - 1;
+    for (let i = 1; i <= 120; i++) { const th = lerp(th0, th1, i / 120); path.push([Math.cos(th) * R, Math.sin(th) * R]); }
+    for (let i = 1; i <= 40; i++) path.push(bez(E1, C1, [0, 0], i / 40));
+    const cum = [0];
+    for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+    const dash = { path, cum, L: cum[cum.length - 1], s0: cum[ringStart], R, th0, th1 };
+    // eventos de clarão: { t0, a, tau, c:[r,g,b] }
+    const blue = [120, 160, 255], violet = [170, 110, 255], white = [255, 255, 255], pale = [190, 190, 255];
+    const flashes = [
+      { t0: M.FAR, a: 0.1, tau: 0.5, c: pale }, { t0: M.FAR + 0.3, a: 0.07, tau: 0.4, c: pale }
+    ];
+    arcs.forEach((a, i) => {
+      flashes.push({ t0: a.t0, a: 0.05, tau: 0.12, c: i % 2 ? violet : blue });
+      flashes.push({ t0: a.t0 + M.ARC_TRAVEL, a: 0.2 + 0.03 * i, tau: 0.15, c: i % 2 ? blue : violet });
+    });
+    flashes.push(
+      { t0: M.STRIKE, a: 1, tau: 0.17, c: white }, { t0: M.STRIKE + 0.09, a: 0.5, tau: 0.1, c: white },
+      { t0: M.STRIKE + 0.27, a: 0.28, tau: 0.1, c: blue },
+      { t0: M.FINAL, a: 0.6, tau: 0.13, c: white }, { t0: M.FINAL + 0.09, a: 0.34, tau: 0.09, c: blue },
+      { t0: M.FINAL + 0.18, a: 0.5, tau: 0.1, c: white }, { t0: M.FINAL + 0.31, a: 0.34, tau: 0.12, c: violet }
+    );
+    for (let k = 0; k < 4; k++) flashes.push({ t0: M.ROAR + 0.12 + k * 0.46, a: 0.1, tau: 0.16, c: violet });
+    // ondas de choque no chão
+    const shocks = [
+      { t0: M.THUMP, v: 520, maxR: ts * 5.2, seed: 1, dust: 20 },
+      { t0: M.STRIKE, v: 900, maxR: ts * 9.6, seed: 2, dust: 56, tint: '#8fd8ff' },
+      { t0: M.DASH_END - 0.4, v: 320, maxR: ts * 2.4, seed: 8, dust: 12 },
+      { t0: M.FINAL + 0.05, v: 720, maxR: ts * 10, seed: 9, dust: 30, tint: '#8fd8ff' }
+    ];
+    for (let k = 0; k < 4; k++) shocks.push({ t0: M.ROAR + 0.12 + k * 0.46, v: 330, maxR: ts * 9.4, seed: 3 + k, dust: 34, tint: '#c9a8ff' });
+    const hops = shocks.map(s => ({ t0: s.t0, v: s.v, amp: s.seed === 2 ? 26 : s.seed === 1 ? 3 : s.seed === 9 ? 18 : s.seed === 8 ? 5 : 15 }));
+    const pebbles = FX.makePebbles(ts, 23, (x, y) => {
+      if (Math.hypot(x, y - ts * 6) < ts * 1.8) return true;
+      for (const s of stones) if (Math.hypot(x - s.x, y - s.y) < ts * 1.7) return true;
+      return false;
+    });
+    // vento: deslocamento acumulado (px), integrando a velocidade do vento
+    const wind = [0];
+    const step = 0.05;
+    for (let i = 0; i < Math.ceil((M.END + 1) / step); i++) {
+      const w = raikouWind(i * step);
+      wind.push(wind[i] + w.I * w.s * 400 * step);
+    }
+    const final = [[-5, -3], [5.5, -2.2], [-3, -6.2], [3.2, 3.2], [-6, 2.4], [0.6, -4.2]].map(([x, y]) => [x * ts, y * ts]);
+    return { stones, arcs, dash, flashes, shocks, hops, pebbles, wind, final, step };
+  }
+
+  function raikouWind(t) {
+    const M = RAIKOU_T;
+    const sm = u => mewSmooth(G.U.clamp(u, 0, 1));
+    let I = 0, s = 1;
+    if (t < M.FAR) I = sm(t / 1.7);
+    else if (t < M.HUSH) I = lerp(1, 0.06, sm((t - M.FAR - 0.1) / (M.HUSH - M.FAR)));
+    else if (t < M.CHARGE) I = 0.05;
+    else if (t < M.STRIKE) { I = sm((t - M.CHARGE) / 0.8) * 0.75; s = -1; }
+    else if (t < M.LOOK) I = Math.max(0, 1 - (t - M.STRIKE) / 0.9) * 0.9;
+    else if (t < M.ROAR) I = 0.03;
+    else if (t < M.ROAR_END) I = Math.max(0, 1 - Math.abs((t - M.ROAR - 0.5) / 1.2)) * 0.85;
+    else if (t < M.DASH_END) I = sm((t - M.DASH) / 0.3) * 0.7 * (1 - sm((t - M.DASH - 0.8) / 1.1));
+    else if (t >= M.FINAL) I = Math.max(0, 1 - (t - M.FINAL) / 1.0) * 0.8;
+    return { I, s };
+  }
+  function raikouWindD(plan, t) {
+    const k = t / plan.step, i = Math.min(plan.wind.length - 2, Math.max(0, Math.floor(k)));
+    return lerp(plan.wind[i], plan.wind[i + 1], k - i);
+  }
+
+  function raikouDark(t) {
+    const M = RAIKOU_T;
+    if (t < M.DARK) return mewSmooth(t / M.DARK) * 0.5;
+    if (t < M.LIGHT) return 0.5;
+    return 0.5 * (1 - mewSmooth((t - M.LIGHT) / (M.END - 0.4 - M.LIGHT)));
+  }
+
+  function raikouFlash(plan, t) {
+    let a = 0, r = 0, g = 0, b = 0;
+    for (const f of plan.flashes) {
+      const dt = t - f.t0;
+      if (dt < 0 || dt > f.tau * 6) continue;
+      const v = f.a * Math.exp(-dt / f.tau);
+      a += v; r += f.c[0] * v; g += f.c[1] * v; b += f.c[2] * v;
+    }
+    if (a <= 0.002) return null;
+    return { a: Math.min(1, a), rgb: `${Math.round(r / a)},${Math.round(g / a)},${Math.round(b / a)}` };
+  }
+
+  /** Posição do Raikou na corrida (relativa ao centro). */
+  function raikouDashAt(dash, t) {
+    const M = RAIKOU_T;
+    const u = G.U.clamp((t - M.DASH) / (M.DASH_END - M.DASH), 0, 1);
+    const f = 1 - Math.pow(1 - u, RAIKOU_DASH_K);
+    const s = f * dash.L;
+    const cum = dash.cum;
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (cum[mid] < s) lo = mid; else hi = mid; }
+    const a = dash.path[lo], b = dash.path[hi];
+    const k = (s - cum[lo]) / Math.max(0.001, cum[hi] - cum[lo]);
+    const speed = RAIKOU_DASH_K * Math.pow(1 - u, RAIKOU_DASH_K - 1) * dash.L / (M.DASH_END - M.DASH);
+    return {
+      x: lerp(a[0], b[0], k), y: lerp(a[1], b[1], k),
+      ang: Math.atan2(b[1] - a[1], b[0] - a[0]), u, speed, peak: RAIKOU_DASH_K * dash.L / (M.DASH_END - M.DASH)
+    };
+  }
+  /** Instante em que o Raikou passa pelo ângulo th da trilha. */
+  function raikouPass(dash, th) {
+    const M = RAIKOU_T;
+    let a = th;
+    while (a < dash.th0) a += Math.PI * 2;
+    if (a > dash.th1) return null;
+    const s = dash.s0 + dash.R * (a - dash.th0);
+    const f = G.U.clamp(s / dash.L, 0, 1);
+    return M.DASH + (1 - Math.pow(1 - f, 1 / RAIKOU_DASH_K)) * (M.DASH_END - M.DASH);
+  }
+
+  function raikouRoarPulse(t) {
+    const M = RAIKOU_T;
+    if (t < M.ROAR + 0.12 || t > M.ROAR_END) return 0;
+    const q = ((t - M.ROAR - 0.12) / 0.46) % 1;
+    return Math.pow(1 - q, 2.2);
+  }
+
+  function raikouAura(t) {
+    const M = RAIKOU_T;
+    if (t < M.STRIKE) return 0;
+    if (t < M.LOOK) return lerp(1, 0.8, (t - M.STRIKE) / (M.LOOK - M.STRIKE));
+    if (t < M.ROAR) return 0.85;
+    if (t < M.ROAR_END) return 0.95;
+    if (t < M.DASH_END) return 0.7;
+    if (t < M.FINAL) return 0.8;
+    return lerp(1, 0.5, G.U.clamp((t - M.FINAL) / 1.6, 0, 1));
+  }
+
+  function raikouCharge(plan, k, t) {
+    const M = RAIKOU_T;
+    if (t < M.STRIKE) {
+      let n = 0;
+      for (const a of plan.arcs) if (a.stone === k && t >= a.t0) n++;
+      return Math.min(1, n * 0.36 + (t > M.CHARGE ? (t - M.CHARGE) / 0.8 * 0.5 : 0));
+    }
+    const base = t < M.FINAL ? 0.55 : 0.4;
+    const hit = Math.max(0, 1 - (t - M.STRIKE) / 1.2) + (t >= M.FINAL ? Math.max(0, 1 - (t - M.FINAL) / 0.9) : 0);
+    return Math.min(1, base + hit * 0.6 + raikouRoarPulse(t) * 0.4);
+  }
+
+  function raikouSealLevel(plan, t) {
+    const M = RAIKOU_T;
+    let v = 0;
+    for (const a of plan.arcs) if (t >= a.t0 + M.ARC_TRAVEL) v += 0.1;
+    if (t >= M.CHARGE) v += mewSmooth((t - M.CHARGE) / 0.8) * 0.3;
+    if (t >= M.STRIKE) v = 1 - mewSmooth((t - M.STRIKE) / 1.4) * 0.55;
+    v += raikouRoarPulse(t) * 0.5;
+    if (t >= M.FINAL) v = Math.max(v, 1 - mewSmooth((t - M.FINAL) / 1.2) * 0.65);
+    return Math.min(1, v);
+  }
+
+  function raikouOnce(key, fn) {
+    if (intro.fired[key]) return;
+    intro.fired[key] = 1;
+    fn();
+  }
+
+  function raikouCam(t, arena, pl, pos) {
+    const ts = tile(), M = RAIKOU_T;
+    const px = pl ? pl.x : arena.x;
+    const py = pl ? pl.y : arena.y + ts * 6;
+    if (t < M.THUMP) return { x: arena.x, y: arena.y + ts * 1.2, z: 0.9, k: 1.4 };
+    if (t < M.CHARGE) return { x: arena.x, y: arena.y + ts * 0.9, z: 0.92, k: 1.4 };
+    if (t < M.STRIKE) return { x: arena.x, y: arena.y + ts * 0.6, z: 1.0, k: 1.8 };
+    if (t < M.LOOK) return { x: arena.x, y: arena.y + ts * 0.3, z: 1.12, k: 2.4 };
+    if (t < M.ROAR) return { x: arena.x, y: arena.y + ts * 0.5, z: 1.22, k: 1.2 };
+    if (t < M.ROAR_END) return { x: arena.x, y: arena.y + ts * 0.7, z: lerp(1.22, 0.94, mewSmooth((t - M.ROAR) / 1.3)), k: 2.2 };
+    if (t < M.DASH_END) return { x: arena.x + pos.x * 0.14, y: arena.y + ts * 0.7 + pos.y * 0.14, z: 0.8, k: 2.4 };
+    if (t < M.FRAME) return { x: arena.x, y: arena.y + ts * 1.1, z: 0.86, k: 1.8 };
+    const u = mewSmooth((t - M.FRAME) / Math.max(0.2, M.END - M.FRAME));
+    return { x: lerp(arena.x, (arena.x + px) / 2, u), y: lerp(arena.y + ts * 1.1, (arena.y + py) / 2, u), z: lerp(0.86, 1, u), k: 2.1 };
+  }
+
+  function updateRaikouIntro(dt, arena) {
+    const M = RAIKOU_T;
+    if (!intro.plan) intro.plan = raikouPlan(arena);
+    const plan = intro.plan;
+    intro.mark = M;
+    const t = intro.t;
+    const ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    // som de fundo
+    if (G.Audio && G.Audio.raikouAir) {
+      if (t >= M.FRAME) G.Audio.raikouAir(-1, -1, 0);
+      else {
+        const w = raikouWind(t);
+        const sub = t < M.CHARGE ? (t >= M.THUMP ? 0.006 : 0.004) : t < M.STRIKE ? lerp(0.008, 0.034, (t - M.CHARGE) / (M.STRIKE - M.CHARGE)) : 0.012 + raikouRoarPulse(t) * 0.012;
+        G.Audio.raikouAir(0.004 + 0.05 * w.I, sub, 380 + 1100 * w.I);
+      }
+    }
+    // marcos sonoros e de câmera
+    const A = G.Audio;
+    if (A && !intro.seeked) {
+      if (t >= M.FAR) raikouOnce('far', () => A.raikouThunder('far'));
+      if (t >= M.THUMP) raikouOnce('thump', () => { A.raikouThump(); if (G.Camera) G.Camera.kick(0.8); });
+      plan.arcs.forEach((a, i) => {
+        if (t >= a.t0) raikouOnce('az' + i, () => A.raikouZap(0.3 + 0.05 * i));
+        if (t >= a.t0 + M.ARC_TRAVEL) raikouOnce('ar' + i, () => { A.raikouZap(0.75); if (G.Camera) G.Camera.kick(0.1 + 0.03 * i); });
+      });
+      if (t >= M.STRIKE) raikouOnce('strike', () => { A.raikouThunder('crack'); if (G.Camera) G.Camera.kick(1.7); });
+      if (t >= M.STRIKE + 0.5 && t < M.LOOK) {
+        const n = Math.floor((t - M.STRIKE) / 0.37);
+        if (n !== intro.zapN) { intro.zapN = n; A.raikouZap(0.35 + 0.3 * G.U.hash(n, 5, 5)); }
+      }
+      if (t >= M.ROAR + 0.12) raikouOnce('roar', () => A.raikouRoar());
+      for (let k = 0; k < 4; k++) {
+        if (t >= M.ROAR + 0.12 + k * 0.46) raikouOnce('rp' + k, () => { if (G.Camera) G.Camera.kick(0.55); A.raikouZap(0.9); });
+      }
+      if (t >= M.DASH) raikouOnce('dash', () => { A.raikouDash(); if (G.Camera) G.Camera.kick(0.55); });
+      if (t >= M.DASH_END - 0.55) raikouOnce('skid', () => { A.raikouSkid(); if (G.Camera) G.Camera.kick(0.4); });
+      if (t >= M.FINAL) raikouOnce('final', () => { A.raikouThunder('final'); if (G.Camera) G.Camera.kick(1.4); });
+    }
+    if (t >= M.ROAR + 0.12 && t < M.ROAR_END && G.Camera) G.Camera.kick(dt * 1.4);
+    if (t >= M.FRAME) raikouOnce('say', () => { if (G.Spawner) G.Spawner.say('¡Raikou ruge!', 2.2, true); });
+
+    // o Raikou
+    const e = bossEnt();
+    let pos = { x: 0, y: 0, ang: Math.PI / 2, u: 0, speed: 0, peak: 1 };
+    const dashing = t >= M.DASH && t < M.DASH_END;
+    if (t >= M.DASH) pos = raikouDashAt(plan.dash, t);
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + pos.x;
+      e.y = arena.y + pos.y;
+      e.cineHide = t < M.STRIKE;
+      if (t >= M.STRIKE && t < M.STRIKE + 0.14) e.flash = 0.1;
+      if (t < M.LOOK) { e.anim.dir = 0; e.anim.loop('Idle', 0.35); }
+      else if (t < M.ROAR) { e.anim.dir = 0; e.anim.loop('Charge', 0.3); }
+      else if (t < M.DASH - 0.0) {
+        e.anim.dir = 0;
+        if (t >= M.ROAR + 0.05) raikouOnce('roarAnim', () => { e.anim.loop('Idle', 0.3); e.anim.play('Attack', { speed: 0.5 }); });
+        if (t >= M.ROAR + 0.95) raikouOnce('roarAnim2', () => e.anim.play('Attack', { speed: 0.6 }));
+        if (t < M.ROAR + 0.05) e.anim.loop('Charge', 0.3);
+      } else if (dashing) {
+        e.anim.once = false;
+        e.anim.loop('Charge', 1.5);
+        e.anim.dir = pos.u > 0.84 ? 0 : G.Sprites.dirFromAngle(pos.ang);
+      } else {
+        e.anim.once = false;
+        e.anim.loop('Idle', 0.3);
+        e.anim.dir = 0;
+      }
+      e.anim.update(dt);
+      e.cineXform = { rot: 0, alpha: 1, ground: e.y, shade: 0, core: 1, rim: 0 };
+    }
+    if (G.Camera) {
+      const goal = raikouCam(t, arena, pl, pos);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.x = arena.x;
+      e.y = arena.y;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (G.Audio && G.Audio.raikouAir) G.Audio.raikouAir(-1, -1, 0);
+  }
+
+  function raikouFloorOf(arena, plan) {
+    if (plan.floor) return plan.floor;
+    plan.floor = G.RaikouFX.makeFloor(tile(), plan.stones, 11);
+    return plan.floor;
+  }
+
+  function drawRaikouFloor(ctx) {
+    if (!intro || intro.dex !== RAIKOU || !intro.plan) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const plan = intro.plan, FX = G.RaikouFX, M = RAIKOU_T;
+    const done = intro.done;
+    const t = done ? M.END + 5 : intro.t;
+    const now = performance.now() / 1000;
+    const ts = tile();
+    const F = raikouFloorOf(arena, plan);
+    const ax = arena.x, ay = arena.y;
+    ctx.save();
+    FX.drawFloorBase(ctx, F, ax, ay);
+    // cicatriz do raio
+    if (!plan.scorch) plan.scorch = FX.makeScorch(ts, 5);
+    if (t >= M.STRIKE) {
+      const grow = mewSmooth((t - M.STRIKE) / 0.45);
+      const hot = t < M.LIGHT ? Math.max(0.35, 1 - (t - M.STRIKE) / 4) : done ? 0.2 : lerp(0.35, 0.2, G.U.clamp((t - M.LIGHT) / 1.5, 0, 1));
+      FX.drawScorch(ctx, plan.scorch, ax, ay, grow, hot, now);
+    }
+    // brilho da trilha, do selo e dos condutores
+    const dash = plan.dash;
+    const ringB = th => {
+      let b = 0;
+      if (t >= M.DASH && !done) {
+        const tp = raikouPass(dash, th);
+        if (tp != null && t >= tp) b = Math.exp(-(t - tp) * 2.6);
+      }
+      if (t >= M.STRIKE && t < M.LIGHT) b = Math.max(b, Math.max(0, 1 - (t - M.STRIKE) / 1.1) * 0.9);
+      if (t >= M.FINAL && t < M.LIGHT + 1) b = Math.max(b, Math.max(0, 1 - (t - M.FINAL) / 0.9) * 0.9);
+      b = Math.max(b, raikouRoarPulse(t) * 0.55);
+      if (done) b = Math.max(b, 0.09 + 0.05 * Math.sin(now * 1.3 + th * 3));
+      return b;
+    };
+    const sealB = done ? 0.16 + 0.08 * Math.sin(now * 1.7) : raikouSealLevel(plan, t) * (0.85 + 0.15 * Math.sin(now * 13));
+    const condB = F.conds.map((_, k) => {
+      if (k < 8) return sealB * 0.85;
+      let b = 0;
+      plan.arcs.forEach(a => {
+        if (a.stone !== k - 8 || done) return;
+        const d = t - a.t0;
+        if (d >= 0 && d < 1.4) b = Math.max(b, 1 - d / 1.4);
+      });
+      return Math.max(b, raikouCharge(plan, k - 8, done ? 999 : t) * 0.5 * (t >= M.STRIKE ? 1 : 0.25));
+    });
+    FX.drawFloorGlow(ctx, F, ax, ay, ringB, sealB, condB);
+    // arcos pelo chão
+    if (!done && t >= M.ARC0 && t < M.CHARGE + 0.6) {
+      const frame = Math.floor(now * 22);
+      plan.arcs.forEach((a, i) => {
+        const u = (t - a.t0) / M.ARC_TRAVEL;
+        if (u < 0 || u > 1.5) return;
+        const head = Math.pow(G.U.clamp(u, 0, 1), 1.5);
+        const tail = Math.pow(G.U.clamp(u - 0.38, 0, 1), 1.5);
+        const al = 0.85 + 0.15 * G.U.hash(frame, i, 3);
+        FX.drawArc(ctx, ax, ay, a, head, tail, frame, al, i % 2 ? FX.PAL_VIOLET : FX.PAL_BLUE);
+        if (u > -0.05 && u < 0.5) {
+          FX.glow(ctx, ax + a.ox, ay + a.oy, 40, 18, (0.5 - u) * 1.2, 'rgba(200,225,255,0.9)', 'rgba(100,120,255,0.3)');
+          FX.sparks(ctx, ax + a.ox, ay + a.oy, t - a.t0, 9, a.seed, 90, 0.5);
+        }
+        const tA = a.t0 + M.ARC_TRAVEL;
+        if (t >= tA && t < tA + 0.5) {
+          FX.sparks(ctx, ax, ay, t - tA, 10, a.seed + 3, 110, 0.5);
+          FX.glow(ctx, ax, ay, 52, 26, (1 - (t - tA) / 0.5) * 0.6, 'rgba(210,230,255,0.9)', 'rgba(110,100,255,0.3)');
+        }
+      });
+    }
+    // ondas de choque e pedrinhas
+    if (!done) {
+      for (const s of plan.shocks) FX.shock(ctx, ax, ay, t, s);
+    }
+    FX.drawPebbles(ctx, ax, ay, done ? 99 : t, plan.pebbles, plan.hops);
+    // brasas do rastro
+    if (!done && t >= M.DASH) {
+      FX.drawDashEmbers(ctx, ax, ay, tt => raikouDashAt(dash, tt), t, M.DASH, M.DASH_END);
+    }
+    ctx.restore();
+  }
+
+  function drawRaikouAir(ctx) {
+    if (!intro || intro.done || intro.dex !== RAIKOU || !intro.plan) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const plan = intro.plan, FX = G.RaikouFX, M = RAIKOU_T, t = intro.t;
+    const ax = arena.x, ay = arena.y, ts = tile();
+    const e = bossEnt();
+    const frame = Math.floor(performance.now() / 1000 * 20);
+    ctx.save();
+    // vento
+    const w = raikouWind(t);
+    FX.drawWind(ctx, ax, ay, raikouWindD(plan, t), w.I, ts);
+    // eletricidade estática subindo do chão enquanto o centro se carrega
+    if (t >= M.CHARGE - 0.2 && t < M.STRIKE) {
+      const cu = G.U.clamp((t - M.CHARGE) / (M.STRIKE - M.CHARGE), 0, 1);
+      FX.glow(ctx, ax, ay - 6, lerp(24, 110, cu), lerp(14, 60, cu), 0.15 + cu * 0.85, 'rgba(230,240,255,0.95)', 'rgba(110,110,255,0.34)');
+      for (let i = 0; i < 18; i++) {
+        const hs = G.U.hash(i, frame, 31);
+        if (hs < 0.35) continue;
+        const a = G.U.hash(i, 3, 31) * Math.PI * 2, d = (0.5 + G.U.hash(i, 4, 31) * 3.2) * ts;
+        const x = ax + Math.cos(a) * d, y = ay + Math.sin(a) * d * 0.62;
+        const h = (8 + 30 * G.U.hash(i, frame, 32)) * (0.3 + cu);
+        FX.line(ctx, x, y, x + (hs - 0.65) * 8, y - h, hs > 0.7 ? '#fff6b0' : '#8fd8ff', 0.5 + 0.4 * cu, 1);
+      }
+      if (t >= M.STRIKE - 0.3) {
+        // líder escalonado: um fio fraco desce do céu um instante antes do raio
+        const lu = G.U.clamp((t - (M.STRIKE - 0.3)) / 0.3, 0, 1);
+        const pts = FX.jag(ax, ay - 780, ax + (G.U.hash(frame, 1, 41) - 0.5) * 24, ay - 780 + 780 * lu, 22, 14, 41 + frame);
+        FX.bolt(ctx, pts, 0.55, FX.PAL_VIOLET, false);
+      }
+    }
+    // o raio
+    if (t >= M.STRIKE && t < M.STRIKE + 0.5 && G.VFX) {
+      const k = (t - M.STRIKE) / 0.5;
+      const al = k < 0.3 ? 1 : k < 0.6 ? 0.7 : 0.3;
+      G.VFX.drawSkyBolt(ctx, ax + 40, ay - 780, ax, ay - 4, 777, Math.floor(t * 24), al);
+      if (k < 0.5) G.VFX.drawSkyBolt(ctx, ax - 60, ay - 700, ax - 4, ay - 4, 913, Math.floor(t * 24) + 3, al * 0.75, { amp: 22 });
+      FX.glow(ctx, ax, ay - 10, 150 * (1 - k * 0.4), 80 * (1 - k * 0.4), (1 - k) * 0.9, 'rgba(255,255,255,0.95)', 'rgba(120,140,255,0.4)');
+      FX.sparks(ctx, ax, ay - 6, t - M.STRIKE, 64, 17, 330, 0.9);
+      FX.sparks(ctx, ax, ay - 6, t - M.STRIKE, 20, 19, 150, 1.1, 120);
+    }
+    // descarga final sobre a arena
+    if (t >= M.FINAL && t < M.FINAL + 0.9 && G.VFX) {
+      plan.final.forEach((p, i) => {
+        const t0 = M.FINAL + [0, 0.07, 0.14, 0.22, 0.3, 0.37][i];
+        const age = t - t0;
+        if (age < 0 || age > 0.8) return;
+        const x = ax + p[0], y = ay + p[1];
+        if (age < 0.26) {
+          const k = age / 0.26;
+          G.VFX.drawSkyBolt(ctx, x + (i % 2 ? 36 : -36), y - 720, x, y, 200 + i * 31, Math.floor(t * 24) + i, k < 0.5 ? 1 : 0.55);
+          FX.glow(ctx, x, y - 6, 80, 36, (1 - k) * 0.8, 'rgba(255,255,255,0.95)', 'rgba(120,140,255,0.35)');
+        }
+        FX.sparks(ctx, x, y - 4, age, 24, 60 + i, 210, 0.7);
+        if (age < 0.5) FX.isoRing(ctx, x, y, age * 220, '#bfeaff', (1 - age / 0.5) * 0.8, 1);
+      });
+    }
+    if (e) {
+      const ex = e.x, ey = e.y;
+      const bh = e.bodyH || 50;
+      // silhueta nos clarões das chegadas dos arcos
+      if (t < M.STRIKE) {
+        for (const [i, dur] of RAIKOU_SIL) {
+          const tA = M.ARC0 + i * M.ARC_STEP + M.ARC_TRAVEL;
+          if (t < tA || t > tA + dur) continue;
+          const k = (t - tA) / dur;
+          const on = G.U.hash(Math.floor((t - tA) * 40), i, 3) > 0.18 ? 1 : 0.35;
+          const al = (1 - k * 0.6) * on;
+          ctx.save();
+          for (const [ox, oy] of [[PXo(), 0], [-PXo(), 0], [0, PXo()], [0, -PXo()]]) {
+            ctx.globalAlpha = al * 0.55;
+            e.anim.draw(ctx, ex + ox, ey + oy, { flash: true, alpha: 1 });
+          }
+          ctx.globalAlpha = al * 0.96;
+          ctx.filter = 'brightness(0.04) saturate(0)';
+          e.anim.draw(ctx, ex, ey, { alpha: 1 });
+          ctx.restore();
+        }
+      }
+      // surge branco no raio
+      if (t >= M.STRIKE && t < M.STRIKE + 0.34) {
+        ctx.save();
+        ctx.globalAlpha = (1 - (t - M.STRIKE) / 0.34) * 0.95;
+        e.anim.draw(ctx, ex, ey, { flash: true, alpha: 1 });
+        ctx.restore();
+      }
+      if (t >= M.STRIKE) {
+        FX.drawAura(ctx, ex, ey, bh, raikouAura(t), raikouRoarPulse(t), t, 71);
+        if (t >= M.ROAR + 0.12 && t < M.ROAR_END) {
+          const rp = raikouRoarPulse(t);
+          FX.glow(ctx, ex, ey - bh * 0.5, bh * (1.2 + rp), bh * (0.9 + rp * 0.6), rp * 0.5, 'rgba(210,190,255,0.8)', 'rgba(130,90,255,0.3)');
+        }
+      }
+      if (t >= M.DASH && t < M.DASH_END + 0.5) {
+        const dsh = plan.dash;
+        const posf = tt => raikouDashAt(dsh, tt);
+        FX.drawDashTrail(ctx, ax, ay, posf, Math.min(t, M.DASH_END), M.DASH, 1);
+        FX.puffs(ctx, ax, ay, posf, t, M.DASH, M.DASH_END, 0.045, 5);
+        const cur = posf(Math.min(t, M.DASH_END));
+        if (cur.speed > 20) FX.sparks(ctx, ex, ey - 6, (t * 7) % 0.4, 7, Math.floor(t * 7), 90, 0.4);
+      }
+    }
+    ctx.restore();
+  }
+  const PXo = () => G.Sprites.PX;
+
+  /** Monólitos: ordenados por y junto com os personagens. */
+  function raikouDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'raikou' || !G.RaikouFX) return [];
+    if (a._raikouDraw) return a._raikouDraw;
+    const ts = tile();
+    a._raikouDraw = RAIKOU_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts;
+      const cy = a.y + (p[1] + 0.5) * ts;
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          const now = performance.now() / 1000;
+          let charge;
+          if (intro && intro.dex === RAIKOU && intro.plan && !intro.done) charge = raikouCharge(intro.plan, i, intro.t);
+          else charge = 0.3 + 0.1 * Math.sin(now * 1.4 + i * 1.7);
+          G.RaikouFX.drawMonolith(ctx, cx, cy, ts, i, now, charge);
+        }
+      };
+    });
+    return a._raikouDraw;
+  }
+
+  function drawRaikouOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== RAIKOU || !intro.plan) return;
+    const plan = intro.plan, t = intro.t, FX = G.RaikouFX;
+    const dark = raikouDark(t);
+    ctx.save();
+    if (dark > 0.01) {
+      const g = ctx.createRadialGradient(w / 2, h * 0.5, Math.min(w, h) * 0.16, w / 2, h * 0.5, Math.max(w, h) * 0.72);
+      g.addColorStop(0, `rgba(10,14,40,${(dark * 0.6).toFixed(3)})`);
+      g.addColorStop(0.6, `rgba(6,9,28,${(dark * 0.86).toFixed(3)})`);
+      g.addColorStop(1, `rgba(2,3,12,${Math.min(0.96, dark * 1.25).toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      // sombras de nuvem passando
+      for (let i = 0; i < 5; i++) {
+        const sp = 18 + i * 7;
+        const x = ((t * sp + i * 311) % (w + 800)) - 400;
+        const y = h * (0.12 + 0.19 * i) + Math.sin(t * 0.2 + i) * 30;
+        const rg = ctx.createRadialGradient(x, y, 20, x, y, 340 + i * 40);
+        rg.addColorStop(0, `rgba(2,4,16,${(dark * 0.34).toFixed(3)})`);
+        rg.addColorStop(1, 'rgba(2,4,16,0)');
+        ctx.fillStyle = rg;
+        ctx.fillRect(x - 420, y - 420, 840, 840);
+      }
+    }
+    const wi = raikouWind(t);
+    FX.drawWindScreen(ctx, w, h, t, wi.I, wi.s);
+    const f = raikouFlash(plan, t);
+    if (f) {
+      ctx.globalAlpha = f.a;
+      ctx.fillStyle = `rgb(${f.rgb})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
+  }
+
   return {
     spec, pillarTiles, dryPatches, isZapdosDry, moltresPillars, moltresCell, moltresSector,
     articunoPillars, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, debugEnteiPools, celebiDrawables, celebiPush, celebiShotBlock,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, debugEnteiPools, celebiDrawables, celebiPush, celebiShotBlock,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay,
     ZAPDOS_PILLARS, ZAPDOS_DRY
   };

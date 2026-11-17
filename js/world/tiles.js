@@ -151,7 +151,10 @@ G.Tiles = (() => {
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     entei:    { name: 'Volcán Ígneo', layout: 'entei', floor: '#5b3a2e', wall: '#241a19', liquid: 'lava', liq: '#e45a1f', foam: '#ffd46a', prop: 'dead',
                 leaf: '#5e4a3c', trunk: '#3a2e27', flowers: ['#ff8d3d', '#ffc45e', '#e06a4a'], grass: '#94693a', rock: '#6a605b',
-                pools: 0, pillars: 0, props: {}, weather: 'sun', clear: 0 }
+                pools: 0, pillars: 0, props: {}, weather: 'sun', clear: 0 },
+    raikou:   { name: 'Meseta de la Tormenta', layout: 'raikou', floor: '#2b3047', wall: '#12152a', liquid: 'water', liq: '#2a3a6a', prop: 'rock',
+                leaf: '#3a4468', trunk: '#222844', flowers: ['#3c4468', '#566087', '#2a3050'], grass: '#3a4260', rock: '#4a5478',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
 
@@ -210,6 +213,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('mew')].name = ARENA_THEMES.mew.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('celebi')].name = ARENA_THEMES.celebi.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('entei')].name = ARENA_THEMES.entei.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('raikou')].name = ARENA_THEMES.raikou.name;
 
   // ---------------- utilidades de color / píxel ----------------
 
