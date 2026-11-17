@@ -859,7 +859,7 @@ G.VFX = (() => {
     'toxic-spikes':  { proj: 'star' },
     'hail':          { proj: 'cube' },
     'meteor-mash':   { proj: 'comet', trail: 'spark' },
-    'will-o-wisp':   { proj: 'wisp', trail: 'ember' },
+    'will-o-wisp':   { proj: 'wisp', shot: 'fire', trail: 'ember' },   // proj = corpo da torreta; shot = o que ela dispara
     'substitute':    { proj: 'star' },
     'aerial-ace':    { proj: 'wind' },
     'flame-wheel':   { proj: 'groundfire', aura: 'groundfire' },

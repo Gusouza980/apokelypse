@@ -12,6 +12,8 @@ G.CHANGELOG = [
     ['La Mismagiusita cae al vencer la línea Misdreavus (0,2 %; más con Suerte de megapiedra). Misdreavus y Mismagius equipan la piedra en la ficha.',
      'Mismagiusite drops when you beat the Misdreavus line (0.2%; higher with Mega stone luck). Misdreavus and Mismagius can equip the stone on the profile screen.']
   ], chg: [
+    ['El Fuego Fatuo sigue siendo una llama flotante con carita, pero ahora dispara bolas de fuego (como Ascuas) en vez de otra llama con cara.',
+     'Will-O-Wisp is still a floating flame with a little face, but it now shoots fireballs (like Ember) instead of another face flame.'],
     ['Los ataques de Fuego se ven mucho mejor: bola de fuego con núcleo brillante, chorro del Lanzallamas con llamas que corren y chispas, arcos de Giro Fuego con estela, charcos de llamas más vivos, llama flotante con carita para Fuego Fatuo y sol con rayos más detallados.',
      'Fire moves look much better: fireball with a bright core, Flamethrower stream with flowing flames and sparks, Fire Spin arcs with trails, livelier flame patches, a floating flame with a little face for Will-O-Wisp, and a more detailed sun.'],
     ['La ficha del Pokémon en la colección usa dos columnas: identidad y estadísticas a la izquierda; megaevolución, naturaleza, habilidad y movimientos a la derecha.',

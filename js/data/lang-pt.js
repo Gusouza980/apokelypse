@@ -2761,6 +2761,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Sprites em listas e vitrines pequenas (coleção, Mimikyu etc.) são reduzidos para aparecer inteiros, sem corte.',
   'La sección Megaevolución en la ficha de la colección tiene mejor jerarquía: título, vínculo con barra y bloques separados para la megapiedra.':
     'A seção Megaevolução na ficha da coleção ficou mais clara: título, barra de vínculo e blocos separados para a megapedra.',
+  'El Fuego Fatuo sigue siendo una llama flotante con carita, pero ahora dispara bolas de fuego (como Ascuas) en vez de otra llama con cara.':
+    'O Fuego Fatuo continua uma chama flutuante com carinha, mas agora dispara bolas de fogo (como Ascuas) em vez de outra chama com cara.',
   'Los ataques de Fuego se ven mucho mejor: bola de fuego con núcleo brillante, chorro del Lanzallamas con llamas que corren y chispas, arcos de Giro Fuego con estela, charcos de llamas más vivos, llama flotante con carita para Fuego Fatuo y sol con rayos más detallados.':
     'Os ataques de Fogo ficaram muito mais bonitos: bola de fogo com núcleo brilhante, jato do Lanzallamas com chamas que correm e faíscas, arcos do Giro Fuego com rastro, poças de chamas mais vivas, uma chama flutuante com carinha para o Fuego Fatuo e um sol com raios mais detalhados.',
   'La entrada de Entei en la grieta es más espectacular: polvo y rocas al saltar entre piedras, grieta que se abre bajo sus pies y se extiende por toda la arena, rugido con temblor de cámara más fuerte y llamas que saltan por las grietas y dejan charcos de fuego que queman si pisas encima durante el combate.':

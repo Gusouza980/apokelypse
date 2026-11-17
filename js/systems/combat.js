@@ -1277,7 +1277,7 @@ G.Combat = (() => {
             G.Projectiles.spawn(Object.assign({
               x: f.x, y: f.y, vx: Math.cos(a) * shotSpd(f.owner, m.speed || 300), vy: Math.sin(a) * shotSpd(f.owner, m.speed || 300),
               dmg: f.dmg, r: sz(f.owner, m) || 6, life: 1.4, pierce: pierceOf(m), color: f.col,
-              hits: new Set(), vis: f.vis, ghost: f.ghost, owner: f.owner
+              hits: new Set(), vis: f.vis.shot ? Object.assign({}, f.vis, { proj: f.vis.shot }) : f.vis, ghost: f.ghost, owner: f.owner
             }, payload(m)));
             f.kick = 0.12;
           }
