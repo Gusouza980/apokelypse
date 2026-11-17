@@ -241,56 +241,84 @@ G.FX = (() => {
   }
 
   // Lanzallamas: no escala el bitmap; píxeles fijos, cono según len y grosor visual.
+  // La textura (lenguas de ruido) fluye hacia afuera con el tiempo: se ve fuego corriendo, no una forma estática.
   function drawFlameCone(ctx, b, P, now) {
     const pad = b.startPad || 0;
     const len = b.len;
     if (len <= pad) return;
     const halfMax = flameVisHalf(b.width);
-    const frame = (now * 12) | 0;
     const stride = q() === 0 ? PX * 2 : PX;
     const seed = b.seed | 0;
+    const flow = now * PX * 30;                                     // velocidad con que corre la textura
+    const tm = (now * 14) | 0;
+    const span = len - pad;
+
+    if (q() > 0) {                                                   // halo de calor
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha *= 0.55;
+      ctx.translate(pad + span * 0.5, 0);
+      ctx.scale(span * 0.62, halfMax * 1.25);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, 'rgba(255,170,70,0.38)');
+      g.addColorStop(0.6, 'rgba(255,80,20,0.14)');
+      g.addColorStop(1, 'rgba(120,20,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
 
     for (let x = pad; x <= len; x += stride) {
-      const t = (x - pad) / (len - pad);
-      let half;
-      if (t < 0.82) {
-        const u = t / 0.82;
-        half = halfMax * (0.22 + u * 0.78);
-      } else {
-        const u = (t - 0.82) / 0.18;
-        half = halfMax * (1 + u * (0.28 - 1));
-      }
-      const wave = Math.sin(x * 0.08 - frame * 2.1) * (PX + t * halfMax * 0.12);
-      const edgeJit = (G.U.hash((x / PX) | 0, frame, seed + 3) - 0.5) * (PX + t * 6);
-      const edge = Math.max(PX, half + edgeJit);
-      const y0 = snap(-edge - PX);
-      const y1 = snap(edge + PX);
-      for (let y = y0; y <= y1; y += stride) {
-        const d = Math.abs(y - snap(wave));
-        const core = d / Math.max(0.8, edge);
-        if (d > edge + PX) continue;
-        if (d > edge) {
-          ctx.fillStyle = P[0];
-          ctx.fillRect(snap(x), snap(y), stride, stride);
+      const t = (x - pad) / span;
+      const half = t < 0.84
+        ? halfMax * (0.16 + 0.84 * Math.pow(t / 0.84, 0.72))
+        : halfMax * (1 - ((t - 0.84) / 0.16) * 0.62);
+      const wave = Math.sin(x * 0.07 - now * 13) * (PX + t * halfMax * 0.14)
+                 + Math.sin(x * 0.031 + now * 5.2) * t * halfMax * 0.12;
+      const gx = Math.floor((x - flow) / (PX * 2));
+      const yLim = half * 1.45 + PX * 2;
+      for (let y = -yLim; y <= yLim; y += stride) {
+        const gy = Math.floor(y / (PX * 2));
+        const n1 = G.U.hash(gx, gy, seed + 1);                        // lenguas grandes
+        const n2 = G.U.hash(Math.floor((x - flow * 1.6) / PX), Math.floor(y / PX), seed + 5);   // grano fino
+        const edge = Math.max(PX, half * (0.78 + (n1 - 0.25) * (0.35 + t * 0.9)));
+        const d = Math.abs(y - wave);
+        const core = d / edge;
+        if (core > 1.14) continue;
+        const sx = snap(x), sy = snap(y);
+        if (core > 1) {                                               // contorno oscuro intermitente
+          if (n2 < 0.55) { ctx.fillStyle = P[0]; ctx.fillRect(sx, sy, stride, stride); }
           continue;
         }
-        if (t > 0.78 && core > 0.65 && G.U.hash((x / PX) | 0, (y / PX) | 0, seed + 7) < 0.45) continue;
-        if (t < 0.55 && core < 0.38) ctx.fillStyle = P[4];
-        else if (core < 0.58 && t < 0.88) ctx.fillStyle = P[3];
-        else if (core < 0.84) ctx.fillStyle = P[2];
+        if (t > 0.74 && core > 0.55 && n2 < 0.12 + (t - 0.74) * 1.6) continue;   // punta deshilachada
+        const ct = core + (n2 - 0.5) * 0.2 + t * 0.22 - (1 - t) * 0.08;
+        if (ct < 0.3 && t < 0.62) ctx.fillStyle = P[4];
+        else if (ct < 0.52) ctx.fillStyle = P[3];
+        else if (ct < 0.82) ctx.fillStyle = P[2];
         else ctx.fillStyle = P[1];
-        ctx.fillRect(snap(x), snap(y), stride, stride);
+        ctx.fillRect(sx, sy, stride, stride);
       }
     }
 
-    const tipX = snap(len - stride);
-    const tTip = 1;
-    const waveTip = Math.sin(tipX * 0.08 - frame * 2.1) * (PX + tTip * halfMax * 0.12);
-    let halfTip = halfMax * 0.28;
-    ctx.fillStyle = P[3];
-    ctx.fillRect(tipX + (frame % 2) * PX, snap(waveTip - halfTip * 0.5 + frame), PX, PX);
-    ctx.fillStyle = P[2];
-    ctx.fillRect(tipX + PX - (frame % 2) * PX, snap(waveTip + halfTip * 0.45 - frame), PX, PX);
+    // Brasas y chispas que escapan del chorro
+    const nSp = q() === 0 ? 5 : 11;
+    for (let i = 0; i < nSp; i++) {
+      const k = (G.U.hash(i, seed, 9) + now * (0.7 + G.U.hash(i, seed, 2) * 0.6)) % 1;
+      const x = pad + span * (0.25 + k * 0.85);
+      const side = (G.U.hash(i, seed, 4) - 0.5) * 2;
+      const y = side * halfMax * (0.25 + k * 0.9) - k * k * PX * 7;
+      ctx.fillStyle = k < 0.45 ? P[4] : k < 0.75 ? P[3] : P[2];
+      ctx.globalAlpha *= 1;
+      ctx.fillRect(snap(x), snap(y), PX, PX);
+      if (i % 3 === 0 && k < 0.6) ctx.fillRect(snap(x) - PX, snap(y), PX, PX);
+    }
+    // Lenguas sueltas más allá de la punta
+    for (let j = 0; j < 3; j++) {
+      const lx = snap(len - stride * (j + 1) + ((tm + j) % 3) * PX);
+      const ly = snap(Math.sin(lx * 0.07 - now * 13) * halfMax * 0.12 + (j - 1) * halfMax * 0.28);
+      ctx.fillStyle = j === 1 ? P[3] : P[2];
+      ctx.fillRect(lx, ly, PX * 2, PX);
+    }
   }
 
   function drawBeam(ctx, b) {

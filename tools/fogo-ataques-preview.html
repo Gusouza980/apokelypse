@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de fogo — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#180a06; --card:#24120c; --line:#5a3020; --txt:#fff0e4; --dim:#d4a890;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#ffb86a}
+code{background:#3a1a10;padding:1px 5px;border-radius:4px;color:#ffe0c8}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#3a1a10;color:#ffb86a;text-transform:uppercase}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#301810;color:#ffe4cc;border:1px solid #6a4030}
+canvas{width:100%;height:auto;background:#120806;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de fogo</h1>
+<p class="lead">
+  Charmander usa os nove golpes de fogo equipáveis no jogo, um cartão por movimento.
+  Os que dão dano aplicam <strong>queimadura</strong> (brasa laranja no pé do alvo).
+  O <strong>Lanzallamas</strong> usa o mesmo cone de chamas do motor (<code>G.FX.beam</code>).
+  Formas soltas em <a href="tools/vfx-preview.html">tools/vfx-preview.html</a>;
+  outras páginas de tipo:
+  <a href="tools/raio-ataques-preview.html">raio</a>,
+  <a href="tools/inseto-ataques-preview.html">inseto</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Charmander…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+const DEX = 4;
+const GROUND = 236;
+const MON = { x: 148, y: GROUND };
+const LIFT = 18;
+const AIM = 0;
+const COL = () => G.U.TYPE_COLOR.fire;
+const PAL = () => G.VFX.PAL.fire;
+const px = () => G.Sprites.PX;
+const snap = v => Math.round(v / px()) * px();
+const stepA = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+const vis = id => G.VFX.forMove(G.Moves.BY_ID[id]);
+
+const JET_FLAME_SCALE = 3.41;
+const JET_PAD = 10;
+
+function jetMetrics() {
+  const S = G.VFX.SHAPES.flamejet;
+  const PX = G.Sprites.PX;
+  const scale = JET_FLAME_SCALE;
+  const len = JET_PAD + S.w * PX * scale * 0.92;
+  const width = S.h * PX * scale * 0.52;
+  return { len, width, scale };
+}
+
+function jetMouth(x, y, aim) {
+  const ca = Math.cos(aim), sa = Math.sin(aim);
+  const lead = 26;
+  return {
+    bx: x + ca * lead,
+    by: y - LIFT + sa * lead
+  };
+}
+
+function pulseGrow(u) {
+  const ease = 1 - Math.pow(1 - u, 2.35);
+  return ease * (0.3 + 0.7 * ease);
+}
+
+function glow(ctx, x, y, r, a, hot) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+  g.addColorStop(0, hot ? 'rgba(255,236,170,' + a + ')' : 'rgba(255,150,60,' + a + ')');
+  g.addColorStop(0.5, 'rgba(255,80,20,' + a * 0.4 + ')');
+  g.addColorStop(1, 'rgba(120,20,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+function smoke(parts, x, y, n) {
+  for (let i = 0; i < n; i++) {
+    parts.push({
+      x: x + (Math.random() - 0.5) * 10, y, vx: (Math.random() - 0.5) * 14, vy: -18 - Math.random() * 22,
+      t: 0, life: 0.5 + Math.random() * 0.4, color: Math.random() < 0.5 ? '#3a2a24' : '#5a423a', big: true
+    });
+  }
+}
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#1a0e08';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#2e1810';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+function burnGlow(ctx, x, y) {
+  ctx.save();
+  ctx.globalAlpha = 0.45;
+  ctx.fillStyle = '#ff8a3d';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 19, 6, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.restore();
+}
+
+function foe(ctx, x, y, hot, burn) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = hot ? '#ffd8a8' : '#1a100c';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#ffb070' : '#6a4030';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#100804';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+  ctx.fillStyle = hot ? '#ffffff' : '#e8c8b0';
+  ctx.fillRect(x - 6, y - 22, 2, 2);
+  ctx.fillRect(x + 4, y - 22, 2, 2);
+  if (burn) {
+    burnGlow(ctx, x, y);
+    const t = performance.now() / 1000;
+    G.VFX.drawFireTongue(ctx, x - 6, y - 18, x - 8, y - 30, x * 2 | 0, t, 0.75);
+    G.VFX.drawFireTongue(ctx, x + 6, y - 16, x + 10, y - 28, x * 3 | 0, t + 0.4, 0.65);
+  }
+}
+
+function burst(parts, x, y, n) {
+  const cols = PAL();
+  smoke(parts, x, y - 6, 4);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, s = 40 + Math.random() * 90;
+    parts.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30,
+      t: 0, life: 0.28 + Math.random() * 0.2,
+      color: [cols[4], cols[3], cols[2]][i % 3]
+    });
+  }
+}
+
+function stepParts(parts, dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.t += dt;
+    if (p.t >= p.life) { parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (!p.big) p.vy += 120 * dt;
+  }
+}
+
+function drawParts(ctx, parts) {
+  for (const p of parts) {
+    if (p.t >= p.life) continue;
+    const k = 1 - p.t / p.life;
+    ctx.globalAlpha = stepA(k);
+    ctx.fillStyle = p.color;
+    const sz = p.big ? px() * (1 + Math.floor((1 - k) * 2)) : px();
+    ctx.fillRect(snap(p.x), snap(p.y), sz, sz);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawRing(ctx, x, y, r0, r1, k, width) {
+  const rad = r0 + (r1 - r0) * k;
+  const n = Math.max(10, Math.ceil(rad * 6.2832 / (px() * 2)));
+  const size = width >= 4 ? px() * 2 : px();
+  ctx.globalAlpha = stepA(1 - k);
+  ctx.fillStyle = COL();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.2832;
+    ctx.fillRect(snap(x + Math.cos(a) * rad), snap(y + Math.sin(a) * rad * 0.9), size, size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+const TAG_PT = {
+  'Duración': 'Duração', 'Proyectil': 'Projétil', 'Multi-golpe': 'Multi-golpe', 'Área': 'Área',
+  'Contagio': 'Contágio', 'Órbita': 'Órbita', 'Mina': 'Mina', 'Meteoro': 'Meteoro',
+  'Torreta': 'Torreta', 'Cadena': 'Corrente', 'Embestida': 'Investida', 'Aura': 'Aura', 'Rastro': 'Rastro'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID[id];
+  if (!m) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return chips ? `<span class="mech-tags">${chips}</span>` : '';
+}
+
+function stage(id, title, meta) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${id}</code></div></div>
+      <span class="badge">jogo</span>
+    </div>
+    ${tagHtml(id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${id}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id, cv, ctx, anim, parts: [], t: 0, seed: 1, last: -1 };
+}
+
+const scenes = [];
+
+scenes.push(Object.assign(stage(
+  'ember', 'Ascuas',
+  'Bola de fogo no inimigo mais perto. Deixa um rastro de brasas no voo.'
+), {
+  period: 1.2,
+  draw(s, dt, u) {
+    const foeX = 640;
+    const fly = u < 0.78 ? (u / 0.78) : 1;
+    const x = MON.x + 32 + (foeX - MON.x - 48) * fly;
+    const y = MON.y - LIFT - 8 + Math.sin(fly * Math.PI) * -18;
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    const hit = fly > 0.92;
+    foe(s.ctx, foeX, GROUND, hit && u < 0.96, hit);
+    if (u < 0.82) {
+      const ang = Math.atan2(-18 * Math.PI * Math.cos(fly * Math.PI) / 0.78, foeX - MON.x - 48);
+      glow(s.ctx, x, y, 38, 0.55, true);
+      G.VFX.draw(s.ctx, 'fire', 'fire', x, y, { angle: ang, scale: 1.6, frame: Math.floor(s.t * 14) });
+      if (Math.random() < 0.55) G.FX.trail('ember', 'fire', x, y, -Math.cos(ang) * 40, -Math.sin(ang) * 40, true);
+    }
+    if (hit && u < 0.99 && !s.boomed) { burst(s.parts, foeX - 6, GROUND - 18, 16); G.FX.ring(foeX - 6, GROUND - 18, 6, 26, COL(), 0.22, 2); s.boomed = true; }
+    if (hit && u < 0.9) glow(s.ctx, foeX - 6, GROUND - 18, 38 * (1 - (u - 0.92) * 4 > 0 ? 1 : 0.5), 0.5, true);
+    if (u < 0.05) s.boomed = false;
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'flamethrower', 'Lanzallamas',
+  'Segura um lança-chamas largo na mira por um instante. O cone é o mesmo do jogo (sem projétil).'
+), {
+  period: 1.35,
+  dur: 0.46,
+  draw(s, dt, u) {
+    const jm = jetMetrics();
+    const mouth = jetMouth(MON.x, MON.y, AIM);
+    const on = u > 0.08 && u < 0.08 + s.dur / s.period;
+    if (on) {
+      if (!s.firing) {
+        s.firing = true;
+        s.anim.play('Shoot');
+        G.FX.beam(mouth.bx, mouth.by, AIM, jm.len, jm.width, COL(), {
+          pal: 'fire', beam: 'flamejet', life: s.dur, shapeScale: jm.scale,
+          sustain: true, startPad: JET_PAD, shapeSingle: true, beamBody: false, noImpact: true
+        });
+      }
+    } else if (s.firing) s.firing = false;
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    const foeX = 380;
+    foe(s.ctx, foeX, GROUND, on, on && u > 0.2);
+    if (on) glow(s.ctx, mouth.bx + 16, mouth.by, 30, 0.6, true);
+    if (on && Math.random() < dt * 28) {
+      const d = 40 + Math.random() * (jm.len - 60);
+      G.FX.trail('ember', 'fire', mouth.bx + Math.cos(AIM) * d, mouth.by, Math.cos(AIM) * 30, -20, true);
+    }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'fire-spin', 'Giro Fuego',
+  'Três arcos de chama giram ao redor do Pokémon (forma firearc).'
+), {
+  period: 2.2,
+  draw(s, dt, u) {
+    const R = 62;
+    const cy = MON.y - LIFT * 0.35;
+    const n = 3;
+    const spd = 2.4;
+    const ang0 = s.t * spd;
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    for (let i = 0; i < n; i++) {
+      for (let k = 3; k >= 1; k--) {                                   // rastro: cópias atrás do arco
+        const ak = ang0 + (i / n) * 6.2832 - k * 0.17;
+        G.VFX.draw(s.ctx, 'firearc', 'fire', MON.x + Math.cos(ak) * R, cy + Math.sin(ak) * R * 0.85, {
+          angle: ak + Math.PI / 2, scale: 1.15 - k * 0.1, frame: Math.floor(s.t * 10 + k) % 3, alpha: 0.5 - k * 0.12
+        });
+      }
+      const a = ang0 + (i / n) * 6.2832;
+      const x = MON.x + Math.cos(a) * R;
+      const y = cy + Math.sin(a) * R * 0.85;
+      glow(s.ctx, x, y, 22, 0.35);
+      G.VFX.draw(s.ctx, 'firearc', 'fire', x, y, {
+        angle: a + Math.PI / 2, scale: 1.15, frame: Math.floor(s.t * 10) % 3
+      });
+    }
+    const hit = Math.sin(s.t * spd * 2.1) > 0.15;
+    foe(s.ctx, 360, GROUND, hit, hit);
+    foe(s.ctx, 520, GROUND - 12, Math.sin(s.t * spd * 1.7 + 1) > 0.2, false);
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'heat-wave', 'Onda Ígnea',
+  'Pulso de fogo 360° que nasce no Charmander e abre até o alcance. Sem projétil.'
+), {
+  period: 1.45,
+  draw(s, dt, u) {
+    const maxR = 110;
+    const life = 0.62;
+    const uwave = (u * s.period) % life / life;
+    if (uwave < 0.04 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.05 }); s.last = s.seed; }
+    const grow = pulseGrow(uwave);
+    const fade = uwave > 0.84 ? 1 - (uwave - 0.84) / 0.16 : 1;
+    const R = grow * maxR;
+    foe(s.ctx, MON.x + R * 0.7, GROUND, R > 90 && uwave < 0.75, R > 95 && uwave > 0.15);
+    foe(s.ctx, MON.x - R * 0.55, GROUND - 8, R > 70 && uwave < 0.8, false);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    if (uwave < 0.98 && fade > 0.02) {
+      s.ctx.save();
+      G.VFX.drawPulse(s.ctx, 'fire', MON.x, MON.y - LIFT * 0.5, grow, maxR, {
+        directGrow: true, fade, animT: uwave
+      });
+      s.ctx.restore();
+    }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'will-o-wisp', 'Fuego Fatuo',
+  'Deixa uma chama flutuante que dispara sozinha bolas de fogo enquanto dura.'
+), {
+  period: 3.0,
+  wispX: 340,
+  draw(s, dt, u) {
+    const wx = s.wispX;
+    const wy = GROUND - 18 + Math.sin(s.t * 4 + wx) * 4;
+    if (u < 0.06 && s.last !== s.seed) { s.anim.play('Attack'); s.last = s.seed; }
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    const bob = Math.sin(s.t * 5) * 3;
+    G.FX.ring(wx, wy, 8, 22, COL(), 0.25, 2);
+    glow(s.ctx, wx, wy - 14 + bob, 34, 0.5, true);
+    G.VFX.draw(s.ctx, 'wisp', 'fire', wx, wy - 14 + bob, {
+      scale: 1.5, frame: Math.floor(s.t * 8) % 3, alpha: 0.95
+    });
+    const foeX = 640;
+    const shots = Math.floor(u * 5);
+    for (let i = 0; i < shots; i++) {
+      const local = (u * 5 - i);
+      if (local < 0 || local > 0.85) continue;
+      const x = wx + (foeX - wx) * local;
+      const y = wy - 14 + (GROUND - 28 - wy) * local - Math.sin(local * Math.PI) * 22;
+      const ang = Math.atan2(GROUND - 28 - wy, foeX - wx);
+      glow(s.ctx, x, y, 22, 0.4);
+      G.VFX.draw(s.ctx, 'fire', 'fire', x, y, { scale: 1, angle: ang, frame: Math.floor(s.t * 14) });
+    }
+    const hot = u > 0.35 && Math.floor(u * 5) % 1 > 0.7;
+    foe(s.ctx, foeX, GROUND, hot, u > 0.25);
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'flame-wheel', 'Rueda Fuego',
+  'Corre envolto em fogo e deixa charcos de chama no chão (groundfire).'
+), {
+  period: 2.5,
+  draw(s, dt, u) {
+    const x0 = MON.x;
+    const x1 = 700;
+    const go = u < 0.08 ? 0 : Math.min(1, (u - 0.08) / 0.62);
+    const x = x0 + (x1 - x0) * go;
+    if (u < 0.05) s.patches = [];
+    if (!s.patches) s.patches = [];
+    const step = 44;
+    const n = Math.floor((x - x0) / step);
+    while (s.patches.length <= n && s.patches.length < 16) {
+      s.patches.push({ x: x0 + s.patches.length * step, age: 0 });
+    }
+    for (const p of s.patches) {
+      p.age += dt;
+      const a = Math.min(1, p.age * 3, Math.max(0, 2.4 - p.age));
+      s.ctx.globalAlpha = 0.2 * a;
+      s.ctx.fillStyle = COL();
+      s.ctx.beginPath();
+      s.ctx.ellipse(p.x, GROUND, 26, 8, 0, 0, 6.2832);
+      s.ctx.fill();
+      s.ctx.globalAlpha = 1;
+      G.VFX.draw(s.ctx, 'groundfire', 'fire', p.x, GROUND - 4, {
+        scale: 1.05, frame: Math.floor(s.t * 8 + p.x) % 3, alpha: 0.85 * a
+      });
+    }
+    if (u < 0.08 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.15 }); s.last = s.seed; }
+    foe(s.ctx, 420, GROUND, go > 0.35 && go < 0.55, go > 0.35);
+    G.VFX.draw(s.ctx, 'groundfire', 'fire', x, MON.y - LIFT * 0.4, {
+      scale: 0.9, frame: Math.floor(s.t * 12) % 3, alpha: 0.55 + go * 0.35
+    });
+    mon(s.anim, s.ctx, x, MON.y);
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'flame-charge', 'Nitrocarga',
+  'Investida envolta em chamas: estela de fogo e corte no fim do traçado.'
+), {
+  period: 1.6,
+  draw(s, dt, u) {
+    const x0 = MON.x;
+    const x1 = 620;
+    const go = u < 0.1 ? 0 : Math.min(1, (u - 0.1) / 0.5);
+    const x = x0 + (x1 - x0) * go;
+    const ca = Math.cos(AIM), sa = Math.sin(AIM);
+    if (u < 0.06 && s.last !== s.seed) {
+      s.anim.play('Attack', { speed: 1.2 });
+      s.last = s.seed;
+      s.dashMarks = [];
+    }
+    if (!s.dashMarks) s.dashMarks = [];
+    const marks = Math.floor(go * 12);
+    while (s.dashMarks.length < marks) {
+      const d = s.dashMarks.length * 22;
+      const mx = x0 + ca * d;
+      const my = MON.y - LIFT * 0.5 + sa * d * 0.4;
+      s.dashMarks.push({ x: mx, y: my });
+      G.FX.sp('fire', 'fire', mx, my, { life: 0.35, angle: AIM, scale: 1 });
+    }
+    for (const m of s.dashMarks) {
+      G.VFX.draw(s.ctx, 'fire', 'fire', m.x, m.y, { scale: 0.85, frame: 0, alpha: 0.7 });
+    }
+    foe(s.ctx, 380, GROUND, go > 0.4 && go < 0.65, go > 0.42);
+    mon(s.anim, s.ctx, x, MON.y);
+    if (go >= 0.98 && u < 0.75) {
+      G.FX.slash(x, MON.y - LIFT * 0.5, AIM, 34, 2.2, COL(), vis('flame-charge'));
+    }
+  }
+}));
+
+function drawSunBuff(s, dt, u, regen) {
+  const R = 104;
+  glow(s.ctx, MON.x, MON.y - 20, 70, 0.28, true);
+  if (u < 0.04 && s.last !== s.seed) {
+    s.anim.play('Charge');
+    s.last = s.seed;
+  }
+  if (u < 0.5) drawRing(s.ctx, MON.x, MON.y, 18, R, u / 0.5, 2.2);
+  for (let i = 0; i < 3; i++) {
+    const ph = (u + i * 0.22) % 1;
+    const sy = MON.y - 24 - ph * 70;
+    G.VFX.draw(s.ctx, 'sun', 'fire', MON.x + (i - 1) * 22, sy, {
+      scale: 1.25, frame: Math.floor(s.t * 6 + i) % 3, alpha: 0.55 + (1 - ph) * 0.45
+    });
+  }
+  if (regen && u > 0.35) {
+    G.VFX.draw(s.ctx, 'heart', 'fire', MON.x, MON.y - LIFT - 8 - Math.sin(u * 8) * 6, {
+      scale: 1, frame: 0, alpha: 0.85
+    });
+  }
+  mon(s.anim, s.ctx, MON.x, MON.y + Math.sin(u * Math.PI * 2) * 2);
+}
+
+scenes.push(Object.assign(stage(
+  'sunny-day', 'Día Soleado',
+  'Buff de equipe: anel laranja e sóis subindo. Potencia golpes de Fogo.'
+), {
+  period: 1.8,
+  draw(s, dt, u) { drawSunBuff(s, dt, u, false); }
+}));
+
+scenes.push(Object.assign(stage(
+  'morning-sun', 'Sol Matinal',
+  'Buff de regeneração. Mesmo anel e sóis do Día Soleado, com um coração de cura.'
+), {
+  period: 1.8,
+  draw(s, dt, u) { drawSunBuff(s, dt, u, true); }
+}));
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#120806';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Charmander · dex 4 · nove golpes de Fogo'
+      : 'Carregando o Charmander…';
+    for (const s of scenes) {
+      s.t += dt;
+      s.anim.update(dt);
+      const u = (s.t % s.period) / s.period;
+      const lap = Math.floor(s.t / s.period);
+      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
+      frame(s);
+      G.FX.clear();
+      s.draw(s, dt, u);
+      G.FX.update(dt);
+      G.FX.draw(s.ctx);
+      stepParts(s.parts, dt);
+      drawParts(s.ctx, s.parts);
+    }
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

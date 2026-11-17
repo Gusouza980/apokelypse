@@ -77,22 +77,34 @@ G.VFX = (() => {
   // Todas miran hacia la DERECHA (se rotan al dibujar si son direccionales).
 
   const SHAPES = {
+    // Bola de fogo: cabeça densa com núcleo branco, 3 línguas de cauda tremulando e brasas soltas.
     fire: { w: 15, h: 11, frames: 3, dir: true, gen(P, f) {
-      const cx = 10.5, cy = 5;
-      for (let x = 1; x <= 9; x++) {                               // cola que parpadea
-        const t = (x - 1) / 8;
-        const th = 0.5 + t * 2.6 + (H(x, f, 3) - 0.5) * 1.3;
-        const yc = cy + Math.sin(x * 1.4 + f * 2.1) * 0.8 * (1 - t);
-        for (let y = 0; y < P.h; y++) {
-          const d = Math.abs(y - yc);
-          if (d > th || (t < 0.3 && H(x, y + f * 7, 5) < 0.4)) continue;
-          P.set(x, y, d < th * 0.4 && t > 0.3 ? 'l' : 'm');
+      const cx = 10.2, cy = 5;
+      const tongue = (yOff, len, ph) => {
+        for (let x = 0; x <= len; x++) {
+          const t = x / len;                                          // 0 = ponta, 1 = junto da cabeça
+          const th = 0.35 + t * (2.4 - Math.abs(yOff) * 0.35) + (H(x, f, 3 + ph) - 0.5) * 0.6;
+          const yc = cy + yOff * t + Math.sin(x * 1.1 + f * 2.1 + ph) * 0.9 * (1 - t);
+          for (let y = 0; y < P.h; y++) {
+            const d = Math.abs(y - yc);
+            if (d > th) continue;
+            if (t < 0.3 && H(x + f * 3, y, 5 + ph) < 0.35) continue;
+            const r = d / Math.max(th, 0.6);
+            P.set(x + 1 + (ph ? 1 : 0), y, r < 0.35 && t > 0.45 ? 'l' : r < 0.72 ? 'm' : 'd');
+          }
         }
+      };
+      tongue(-2.2, 6, 1); tongue(2.2, 6, 2); tongue(0, 9, 0);
+      for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) {   // cabeça
+        const dx = x - cx, dy = (y - cy) * 1.05;
+        const d = Math.hypot(dx, dy) + (H(x, y + f * 5, 9) - 0.5) * 0.45;
+        if (d > 3.7) continue;
+        const lit = Math.hypot(dx + 0.9, dy + 0.5);
+        P.set(x, y, lit < 1.2 ? 'w' : lit < 2.2 ? 'l' : d < 2.8 ? 'm' : 'd');
       }
-      P.fill((x, y) => {                                           // cabeza
-        const d = Math.hypot(x - cx, (y - cy) * 1.1);
-        return d < 1.3 ? 'w' : d < 2.4 ? 'l' : d < 3.5 ? 'm' : null;
-      });
+      P.set(Math.round(cx + 3.4), Math.round(cy - 1), 'l');           // lambida na frente
+      P.set(1 + f, 1 + (f % 2) * 8, 'l');                           // brasas
+      P.set(0, 7 - f * 2, 'm');
       P.outline();
     } },
     drop: { w: 13, h: 9, dir: true, gen(P) {
@@ -373,18 +385,22 @@ G.VFX = (() => {
     } },
 
     sun: { w: 15, h: 15, frames: 3, proto: { name: 'Sol', pal: 'fire', uses: 'Día Soleado, Rayo Solar, Sol Matinal' }, gen(P, f) {
+      // 8 raios longos alternados com 8 curtos, girando devagar; disco com brilho deslocado.
+      const rot = f * 0.13;
+      for (let k = 0; k < 16; k++) {
+        const a = k * Math.PI / 8 + rot;
+        const long = k % 2 === 0;
+        const r0 = 3.9, r1 = long ? (f === 1 ? 7.1 : 6.5) : 4.9 + (f === 2 ? 0.4 : 0);
+        P.line(7 + Math.cos(a) * r0, 7 + Math.sin(a) * r0, 7 + Math.cos(a) * r1, 7 + Math.sin(a) * r1, long ? 'l' : 'm');
+        if (long) P.set(7 + Math.cos(a) * (r1 - 0.2), 7 + Math.sin(a) * (r1 - 0.2), 'w');
+      }
       P.fill((x, y) => {
         const d = Math.hypot(x - 7, y - 7);
-        return d < 1.3 ? 'w' : d < 2.4 ? 'l' : d < 3.5 ? 'm' : null;
+        if (d >= 3.7) return null;
+        const lit = Math.hypot(x - 6.2, y - 6.2);
+        return lit < 1.2 ? 'w' : d < 2.2 ? 'l' : d < 3.2 ? 'm' : 'd';
       });
       P.outline();
-      const ray = f === 1 ? 6.9 : f === 2 ? 5.5 : 6.3;
-      for (let k = 0; k < 8; k++) {
-        const a = k * Math.PI / 4 + (f ? 0.1 : 0);
-        P.line(7 + Math.cos(a) * 4.2, 7 + Math.sin(a) * 4.2,
-               7 + Math.cos(a) * ray, 7 + Math.sin(a) * ray,
-               k % 2 ? 'l' : 'w');
-      }
     } },
 
     gem: { w: 11, h: 13, frames: 2, proto: { name: 'Gema', pal: 'rock', uses: 'Joya de Luz, Poder Pasado, Foco Resplandor' }, gen(P, f) {
@@ -446,89 +462,100 @@ G.VFX = (() => {
 
     // ---------------- prototipos novos (2026-10-27) ----------------
 
-    // Chama que engrossa até a ponta, igual a Fire. Vários em órbita fecham o anel.
+    // Arco de chama em cometa: cabeça brilhante, corpo curvo que afina para trás com fagulhas. Vários em órbita fecham o anel.
     firearc: { w: 15, h: 11, frames: 3, dir: true, proto: { name: 'Anel de Fogo', pal: 'fire', uses: 'Giro Fuego (Fire Spin)' }, gen(P, f) {
-      const cx = 10.5, cy = 5;
-      for (let x = 1; x <= 12; x++) {
-        const t = (x - 1) / 11;
-        const th = 0.4 + t * 2.15 + (H(x, f, 3) - 0.5) * 0.7;
-        const yc = cy + Math.sin(x * 1.15 + f * 2.1) * 0.45 * (1 - t * 0.65);
+      const cx = 11, cy = 5;
+      for (let x = 0; x <= 12; x++) {
+        const t = x / 12;                                             // 0 = ponta, 1 = cabeça
+        const th = 0.3 + Math.pow(t, 0.8) * 2.5 + (H(x, f, 3) - 0.5) * 0.55;
+        const yc = cy + 1.6 * (1 - t) * (1 - t) + Math.sin(x * 0.95 + f * 2.1) * 0.55 * (1 - t);   // curva leve
         for (let y = 0; y < P.h; y++) {
           const d = Math.abs(y - yc);
-          if (d > th || (t < 0.22 && H(x, y + f * 7, 5) < 0.42)) continue;
-          if (d < th * 0.34 && t > 0.55) P.set(x, y, 'l');
-          else if (d < th * 0.72) P.set(x, y, 'm');
-          else P.set(x, y, 'd');
+          if (d > th) continue;
+          if (t < 0.25 && H(x + f * 2, y, 5) < 0.45) continue;
+          const r = d / Math.max(th, 0.5);
+          P.set(x + 1, y, r < 0.3 && t > 0.5 ? 'w' : r < 0.6 && t > 0.2 ? 'l' : r < 0.82 ? 'm' : 'd');
         }
       }
       P.fill((x, y) => {
-        const d = Math.hypot(x - cx, (y - cy) * 1.2);
-        if (d < 0.9) return 'w';
-        if (d < 1.55 && x >= cx - 0.4) return 'l';
-        return null;
+        const d = Math.hypot(x - cx, (y - cy) * 1.1);
+        return d < 1.1 ? 'w' : d < 2.1 ? 'l' : d < 3.2 && x >= cx - 1 ? 'm' : null;
       });
+      P.set(2 + f, 1 + f, 'l'); P.set(4 - f, 9, 'm'); P.set(13, 2 + f, 'l');
       P.outline();
     } },
 
-    // Jato frontal de lança-chamas: bico concentrado que abre em cone turbulento.
+    // Jato de lança-chamas: bico branco-quente, miolo amarelo, bordas laranjas rasgadas, línguas e faíscas na ponta.
     flamejet: { w: 17, h: 13, frames: 3, dir: true, proto: { name: 'Lança-chamas', pal: 'fire', uses: 'Lanzallamas (Flamethrower)' }, gen(P, f) {
       const cy = 6;
       for (let x = 1; x <= 15; x++) {
-        const t = (x - 1) / 14; // 0 = bico, 1 = ponta larga
+        const t = (x - 1) / 14;                                       // 0 = bico, 1 = ponta larga
         const env = t < 0.82 ? (0.9 + t * 3.8) : (4.0 - (t - 0.82) * 11);
         const wave = Math.sin(x * 0.85 - f * 2.1) * (0.35 + t * 0.75);
         for (let y = 0; y < P.h; y++) {
           const dy = y - (cy + wave);
           const d = Math.abs(dy);
-          const edge = env + (H(x, y + f * 3, 7) - 0.5) * (0.6 + t * 1.1);
+          const lick = Math.max(0, Math.sin(y * 2.3 + x * 0.6 - f * 2.4)) * t * 1.1;   // línguas nas bordas
+          const edge = env + lick + (H(x, y + f * 3, 7) - 0.5) * (0.6 + t * 1.1);
           if (d > edge) continue;
-          if (t > 0.78 && d > edge * 0.65 && H(x + f, y, 13) < 0.45) continue;
+          if (t > 0.7 && d > edge * 0.62 && H(x + f, y, 13) < 0.5) continue;
           const core = d / Math.max(0.8, edge);
-          if (t < 0.55 && core < 0.38) P.set(x, y, 'w');
-          else if (core < 0.58 && t < 0.88) P.set(x, y, 'l');
+          if (t < 0.5 && core < 0.4) P.set(x, y, 'w');
+          else if (core < 0.3 && t < 0.8) P.set(x, y, 'w');
+          else if (core < 0.58 && t < 0.9) P.set(x, y, 'l');
           else if (core < 0.84) P.set(x, y, 'm');
           else P.set(x, y, 'd');
         }
       }
-      // Brasas soltas na frente do jato
-      P.set(14 + (f % 2), 2 + f, 'l');
-      P.set(15 - (f % 2), 10 - f, 'm');
+      P.set(14 + (f % 2), 2 + f, 'l'); P.set(15 - (f % 2), 10 - f, 'm');
+      P.set(16, 4 + f, 'w'); P.set(13 - f, 11, 'l'); P.set(12 + f, 1, 'm');
       P.outline();
     } },
 
-    // Fogo brotando do chão: rachadura incandescente na base e língua de fogo subindo.
+    // Fogo brotando do chão: fissura incandescente, língua central alta e duas laterais, fagulhas subindo.
     groundfire: { w: 13, h: 15, frames: 3, proto: { name: 'Chama do Chão', pal: 'fire', uses: 'Rueda Fuego (Flame Wheel)' }, gen(P, f) {
-      // Base / fissura no solo (y = 11..13)
-      for (let y = 11; y <= 13; y++) {
-        const hw = y === 12 ? 5.2 : 4.2;
+      for (let y = 11; y <= 13; y++) {                                // fissura
+        const hw = y === 12 ? 5.4 : 4.3;
         for (let x = 0; x < P.w; x++) {
           const dx = Math.abs(x - 6);
           if (dx > hw) continue;
-          P.set(x, y, y === 12 && dx < 2.6 ? 'w' : dx < hw - 1.1 ? 'l' : 'd');
+          P.set(x, y, y === 12 && dx < 2.8 ? 'w' : y === 12 && dx < hw - 0.8 ? 'l' : dx < hw - 1.1 ? 'm' : 'd');
         }
       }
-      // Coluna/línguas de fogo subindo da fissura (y = 1..11)
-      for (let y = 1; y <= 11; y++) {
-        const u = (11 - y) / 10; // 0 na base, 1 no topo
-        const sway = Math.sin(u * 4.2 - f * 2.1) * (0.4 + u * 0.8);
-        const cx = 6 + sway;
-        const half = (1 - u * 0.72) * 4.3 + Math.sin(u * 7 + f * 2) * 0.45;
+      const lick = (cx0, top, wid, ph) => {                           // uma língua de fogo
+        for (let y = top; y <= 12; y++) {
+          const u = (12 - y) / Math.max(1, 12 - top);                 // 0 base, 1 ponta
+          const sway = Math.sin(u * 3.6 - f * 2.1 + ph) * (0.3 + u * 1.0);
+          const half = Math.max(0.35, (1 - u * u * 0.95) * wid + Math.sin(u * 7 + f * 2 + ph) * 0.3);
+          for (let x = 0; x < P.w; x++) {
+            const d = Math.abs(x - (cx0 + sway));
+            if (d > half) continue;
+            if (u > 0.82 && H(x, y + f * 5, 19 + ph) < 0.4) continue;
+            const r = d / half;
+            P.set(x, y, r < 0.28 && u < 0.6 ? 'w' : r < 0.55 ? 'l' : r < 0.82 ? 'm' : 'd');
+          }
+        }
+      };
+      lick(3, 6 + (f % 2), 2.0, 1.7); lick(9.2, 5 + ((f + 1) % 2), 2.1, 3.1); lick(6, 1, 3.4, 0);
+      P.set(3 + (f % 2), 1 + f, 'w'); P.set(9 - (f % 2), 2 + ((f + 1) % 2), 'l'); P.set(6 + f - 1, 0, 'm');
+      P.outline();
+    } },
+
+    // Chama fatua: gota de fogo flutuante com cauda ondulante para cima, olhos escuros e miolo claro.
+    wisp: { w: 11, h: 13, frames: 3, proto: { name: 'Chama Fatua', pal: 'fire', uses: 'Fuego Fatuo (Will-O-Wisp)' }, gen(P, f) {
+      for (let y = 0; y < P.h; y++) {
+        const u = (12 - y) / 12;                                      // 0 base, 1 ponta
+        const sway = Math.sin(u * 5 - f * 2.1) * u * 1.5;
+        const half = y >= 6 ? Math.sqrt(Math.max(0, 1 - Math.pow((y - 8.2) / 4.6, 2))) * 4.4 : (1 - (6 - y) / 6.4) * 3.6;
         for (let x = 0; x < P.w; x++) {
-          const d = Math.abs(x - cx);
-          // Duas línguas laterais menores na metade inferior
-          const sideL = u < 0.65 ? Math.max(0, 1.5 - Math.abs(x - (3.2 - sway * 0.4)) - u * 1.4) : 0;
-          const sideR = u < 0.65 ? Math.max(0, 1.5 - Math.abs(x - (8.8 - sway * 0.4)) - u * 1.4) : 0;
-          if (d > half && sideL <= 0 && sideR <= 0) continue;
-          if (u > 0.75 && H(x, y + f * 5, 19) < 0.35) continue;
-          if (d < half * 0.34 && u < 0.58) P.set(x, y, 'w');
-          else if (d < half * 0.65 || sideL > 0.6 || sideR > 0.6) P.set(x, y, 'l');
-          else if (d < half * 0.88 || sideL > 0 || sideR > 0) P.set(x, y, 'm');
-          else P.set(x, y, 'd');
+          const d = Math.abs(x - 5 - sway);
+          if (d > half + (H(x, y + f * 4, 7) - 0.5) * 0.5) continue;
+          const lit = Math.hypot(x - 4.6 - sway * 0.5, y - 8.4);
+          P.set(x, y, lit < 1.5 ? 'w' : lit < 2.8 ? 'l' : d < half * 0.75 ? 'm' : 'd');
         }
       }
-      // Fagulhas subindo
-      P.set(3 + (f % 2), 2 + f, 'w');
-      P.set(9 - (f % 2), 3 + ((f + 1) % 2), 'l');
+      P.set(4, 8, 'o'); P.set(6, 8, 'o'); P.set(5, 10, 'd');         // rostinho
+      P.set(1 + f, 3 + f, 'l'); P.set(9 - f, 2, 'm');
       P.outline();
     } },
 
@@ -832,7 +859,7 @@ G.VFX = (() => {
     'toxic-spikes':  { proj: 'star' },
     'hail':          { proj: 'cube' },
     'meteor-mash':   { proj: 'comet', trail: 'spark' },
-    'will-o-wisp':   { proj: 'ball', trail: 'ember' },
+    'will-o-wisp':   { proj: 'wisp', trail: 'ember' },
     'substitute':    { proj: 'star' },
     'aerial-ace':    { proj: 'wind' },
     'flame-wheel':   { proj: 'groundfire', aura: 'groundfire' },
