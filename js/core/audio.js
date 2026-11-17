@@ -707,13 +707,66 @@ G.Audio = (() => {
     if (!ctx || settings.muted || settings.sfx <= 0) return;
     hiss(0.07, 0.03, 'bandpass', 900, 420, 0, 0.8);
   }
-  function enteiRoar() {
+  /** Rugido do Entei. big = 1 é o rugido final, mais longo, grave e com cauda de cristal. */
+  function enteiRoar(big) {
     if (!ctx || settings.muted || settings.sfx <= 0) return;
-    tone('sawtooth', 96, 44, 0.82, 0.06);
-    tone('sawtooth', 142, 58, 0.7, 0.035, 0.03);
-    tone('square', 68, 38, 0.5, 0.025, 0.02);
-    hiss(0.55, 0.05, 'bandpass', 380, 160, 0, 0.6);
+    const k = big ? 1.5 : 1;
+    tone('sawtooth', 96, 44, 0.82 * k, 0.06);
+    tone('sawtooth', 142, 58, 0.7 * k, 0.035, 0.03);
+    tone('square', 68, 38, 0.5 * k, 0.025, 0.02);
+    tone('sawtooth', 58, 30, 1.1 * k, 0.045, 0.05);
+    hiss(0.55 * k, 0.05, 'bandpass', 380, 160, 0, 0.6);
+    hiss(0.9 * k, 0.03, 'lowpass', 900, 120, 0.04, 0.7);
     INST.kick(ctx.currentTime, 0.75, sfxBus);
+    if (big) {
+      INST.kick(ctx.currentTime + 0.22, 0.6, sfxBus);
+      hiss(1.6, 0.03, 'highpass', 2600, 6800, 0.1, 0.8);
+    }
+  }
+  /** Batida surda sob o chão: o coração da arena. */
+  function enteiBeat(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.3, Math.min(1.4, p == null ? 0.6 : p));
+    tone('sine', 62, 30, 0.42, 0.07 * k);
+    tone('sine', 41, 26, 0.6, 0.05 * k, 0.02);
+    hiss(0.3, 0.03 * k, 'lowpass', 260, 70, 0, 0.7);
+    tone('sine', 62, 30, 0.3, 0.04 * k, 0.24);
+  }
+  /** Cristal que acende por dentro: sino vítreo (p = 0..1 muda a nota). */
+  function enteiChime(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const sc = [392, 440, 523.3, 587.3, 659.3, 784, 880];
+    const f = sc[Math.floor(Math.max(0, Math.min(0.999, p == null ? 0.5 : p)) * sc.length)];
+    tone('sine', f, f, 1.5, 0.026);
+    tone('triangle', f * 2.005, f * 2.005, 0.8, 0.01, 0.01);
+    tone('sine', f * 3.98, f * 3.98, 0.4, 0.006, 0.02);
+    tone('sine', f * 0.5, f * 0.5, 1.8, 0.012, 0.03);
+  }
+  /** Passo pesado com onda de calor: estalo de rocha + sopro. */
+  function enteiStep() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 84, 34, 0.34, 0.09);
+    hiss(0.22, 0.06, 'lowpass', 300, 80, 0, 0.7);
+    INST.kick(ctx.currentTime, 0.55, sfxBus);
+    hiss(0.6, 0.035, 'bandpass', 1400, 600, 0.03, 1.4);
+    for (let i = 0; i < 4; i++) tone('square', 900 + i * 310, 300, 0.04, 0.012, 0.04 + i * 0.07);
+  }
+  /** Cristais que se apagam e se desfazem em luz: cascata de vidro. */
+  function enteiShatter() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    for (let i = 0; i < 14; i++) {
+      const f = 1400 + ((i * 337) % 2600);
+      tone('sine', f, f * 0.8, 0.3 + (i % 4) * 0.1, 0.012, i * 0.09);
+    }
+    hiss(2.4, 0.04, 'highpass', 2400, 7200, 0, 0.8);
+    tone('sine', 196, 392, 2.2, 0.018, 0.2);
+  }
+  /** Bufada curta e quente. */
+  function enteiSnort() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.22, 0.07, 'bandpass', 700, 260, 0, 0.9);
+    hiss(0.18, 0.035, 'highpass', 2200, 4200, 0.02, 0.8);
+    tone('sine', 110, 70, 0.18, 0.04);
   }
 
   // Cama da entrada do Raikou: vento (ruído em banda) + zumbido grave. wind/sub < 0 corta.
@@ -826,6 +879,121 @@ G.Audio = (() => {
     tone('sine', 78, 34, 0.25, 0.12);
   }
 
+  // Cama da entrada do Suicune: vento frio (ruído em banda) + água corrente ao longe
+  // (ruído agudo com gorgolejo de três LFOs). wind/water < 0 corta.
+  let suicuneAirNodes = null;
+  function suicuneAirStop() {
+    if (!suicuneAirNodes || !ctx) { suicuneAirNodes = null; return; }
+    const n = suicuneAirNodes;
+    suicuneAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.g.gain.setTargetAtTime(0.0001, t, 0.15);
+      n.wg.gain.setTargetAtTime(0.0001, t, 0.15);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.src.stop(); n.src2.stop(); n.l1.stop(); n.l2.stop(); n.l3.stop(); } catch (e2) { /* já parado */ }
+      try { n.g.disconnect(); n.wg.disconnect(); n.b.disconnect(); n.b2.disconnect(); n.mod.disconnect(); } catch (e3) { /* já solto */ }
+    }, 700);
+  }
+  function suicuneAir(wind, water, freq) {
+    if (!ctx) return;
+    if (wind < 0 || water < 0) { suicuneAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { suicuneAirStop(); return; }
+    if (!suicuneAirNodes) {
+      if (wind <= 0.0004 && water <= 0.0004) return;
+      const g = ctx.createGain(); g.gain.value = 0.0001;
+      const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 600; b.Q.value = 0.7;
+      b.connect(g); g.connect(sfxBus);
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.connect(b); src.start();
+      // água: ruído em banda alta cujo ganho gorgoleja
+      const wg = ctx.createGain(); wg.gain.value = 0.0001;
+      const mod = ctx.createGain(); mod.gain.value = 0.5;
+      const b2 = ctx.createBiquadFilter(); b2.type = 'bandpass'; b2.frequency.value = 2100; b2.Q.value = 1.3;
+      const src2 = ctx.createBufferSource(); src2.buffer = noiseBuf; src2.loop = true; src2.playbackRate.value = 0.83;
+      src2.connect(b2); b2.connect(mod); mod.connect(wg); wg.connect(sfxBus); src2.start();
+      const mkL = (f, d) => {
+        const l = ctx.createOscillator(); l.type = 'sine'; l.frequency.value = f;
+        const lg = ctx.createGain(); lg.gain.value = d; l.connect(lg); lg.connect(mod.gain); l.start();
+        return l;
+      };
+      const l1 = mkL(5.3, 0.22), l2 = mkL(8.1, 0.16), l3 = mkL(12.7, 0.1);
+      suicuneAirNodes = { g, wg, b, b2, mod, src, src2, l1, l2, l3 };
+    }
+    const t = ctx.currentTime;
+    suicuneAirNodes.g.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.35);
+    suicuneAirNodes.wg.gain.setTargetAtTime(Math.max(0.0001, water), t, 0.4);
+    if (freq > 0) suicuneAirNodes.b.frequency.setTargetAtTime(freq, t, 0.3);
+  }
+  /** Ponto de luz que acende: sininho de cristal (p = 0..1 varia a nota). */
+  function suicuneChime(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const sc = [1318.5, 1480, 1760, 1975.5, 2217.5, 2637];
+    const f = sc[Math.floor(Math.max(0, Math.min(0.999, p == null ? 0.5 : p)) * sc.length)];
+    tone('sine', f, f, 0.9, 0.024);
+    tone('sine', f * 2.01, f * 2.01, 0.5, 0.008, 0.01);
+    tone('sine', f * 0.5, f * 0.5, 1.1, 0.01, 0.02);
+  }
+  /** Passo na água rasa: plip suave + sopro. */
+  function suicuneStep(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.2, Math.min(1, p == null ? 0.6 : p));
+    hiss(0.16, 0.05 * k, 'bandpass', 900, 2600, 0, 1.4);
+    tone('sine', 520 + 140 * k, 210, 0.12, 0.035 * k);
+    hiss(0.35, 0.02 * k, 'highpass', 4200, 6200, 0.03, 0.8);
+  }
+  /** Água que se espalha pelas pedras: chiado fino que sobe. */
+  function suicuneSpread() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.4, 0.045, 'bandpass', 700, 3400, 0, 0.9);
+    hiss(2.0, 0.02, 'highpass', 4500, 7000, 0.2, 0.8);
+  }
+  /** Purificação: acorde de cristal subindo + brilho. */
+  function suicunePurify() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => tone('sine', f, f * 1.003, 1.8, 0.03, i * 0.11));
+    tone('triangle', 261.6, 262, 2.2, 0.03);
+    hiss(1.3, 0.04, 'highpass', 3000, 7000, 0.1, 0.8);
+  }
+  /** Pouso silencioso: sopro de água se abrindo. */
+  function suicuneLand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.7, 0.07, 'bandpass', 500, 1800, 0, 0.8);
+    tone('sine', 120, 52, 0.5, 0.06);
+    hiss(0.9, 0.025, 'highpass', 3600, 6400, 0.05, 0.8);
+  }
+  /** Gotas que ficam suspensas: tilintar leve. */
+  function suicuneDrip(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = 1800 + 1400 * (p == null ? 0.5 : p);
+    tone('sine', f, f * 0.7, 0.18, 0.012);
+  }
+  /** Chamado longo e claro: voz de sino/flauta com vibrato e harmônico. */
+  function suicuneCall() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t0 = ctx.currentTime;
+    const mkV = (type, f0, f1, f2, vol, dur) => {
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t0 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.5);
+      g.gain.setValueAtTime(vol, t0 + dur - 0.8);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+      const o = osc(type, f0, t0, t0 + dur + 0.05, g);
+      o.frequency.exponentialRampToValueAtTime(f1, t0 + 0.7);
+      o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+      const l = ctx.createOscillator(); l.frequency.value = 5.2;
+      const lg = ctx.createGain(); lg.gain.value = f1 * 0.012;
+      l.connect(lg); lg.connect(o.frequency); l.start(t0 + 0.6); l.stop(t0 + dur + 0.1);
+      bye(lg, t0 + dur + 0.3);
+    };
+    mkV('sine', 392, 880, 784, 0.07, 3.2);
+    mkV('triangle', 784, 1760, 1568, 0.022, 3.2);
+    mkV('sine', 587, 1318, 1174, 0.03, 3.2);
+    hiss(2.4, 0.03, 'bandpass', 1800, 3600, 0.2, 1.8);
+    tone('sine', 98, 70, 2.6, 0.05, 0.05);
+  }
+
   function celebiChirp() {
     if (!ctx || settings.muted || settings.sfx <= 0) return;
     const o = ctx.createOscillator();
@@ -844,8 +1012,9 @@ G.Audio = (() => {
 
   return {
     music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir, celebiAir, celebiChirp,
-    enteiAir, enteiThud, enteiPop, enteiRoar,
+    enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
+    suicuneAir, suicuneChime, suicuneStep, suicuneSpread, suicunePurify, suicuneLand, suicuneDrip, suicuneCall,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },
     get settings() { return settings; },

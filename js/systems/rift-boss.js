@@ -11,9 +11,7 @@ G.RiftBoss = (() => {
   const CELEBI = 251;
   const ENTEI = 244;
   const RAIKOU = 243;
-  /** Entrada do Entei. Os tempos depois da queda saem do número de pedras. */
-  const ENTEI_HOP = 1.08;
-  const ENTEI_T = { PAD: 0.22, END: 14 };
+  const SUICUNE = 245;
   /** Entrada do Celebi. O desenho sai de intro.t para o seek funcionar. */
   const CELEBI_T = {
     LEAF: 0,
@@ -296,15 +294,17 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.celebiAir) G.Audio.celebiAir(-1, -1, 0);
     if (G.Audio && G.Audio.enteiAir) G.Audio.enteiAir(-1, -1, 0);
     if (G.Audio && G.Audio.raikouAir) G.Audio.raikouAir(-1, -1, 0);
+    if (G.Audio && G.Audio.suicuneAir) G.Audio.suicuneAir(-1, -1, 0);
     celebiKept = false;
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE)) return;
     const sp = spec(arena.dex);
     let dur;
-    if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
+    if (arena.dex === SUICUNE) dur = SUICUNE_T.END;
+    else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
     else if (arena.dex === ENTEI) dur = ENTEI_T.END;
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
     else if (arena.dex === MEW) dur = MEW_T.END;
@@ -320,6 +320,13 @@ G.RiftBoss = (() => {
     introFlash = 0;
     freezeVeil = 0;
     arena.cineT = 0;
+    if (arena.dex === SUICUNE) {
+      arena.cine = 'suicune';
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([SUICUNE], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === RAIKOU) {
       arena.cine = 'raikou';
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([RAIKOU], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
@@ -329,7 +336,7 @@ G.RiftBoss = (() => {
     }
     if (arena.dex === ENTEI) {
       arena.cine = 'entei';
-      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([ENTEI], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([ENTEI], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
       const pl = G.Game && G.Game.player;
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
@@ -367,6 +374,7 @@ G.RiftBoss = (() => {
     if (intro.dex === MEW) { updateMewIntro(dt, arena); return; }
     if (intro.dex === ENTEI) { updateEnteiIntro(dt, arena); return; }
     if (intro.dex === RAIKOU) { updateRaikouIntro(dt, arena); return; }
+    if (intro.dex === SUICUNE) { updateSuicuneIntro(dt, arena); return; }
     for (let i = strikes.length - 1; i >= 0; i--) {
       strikes[i].t += dt;
       if (strikes[i].t >= strikes[i].life) strikes.splice(i, 1);
@@ -529,7 +537,6 @@ G.RiftBoss = (() => {
     if (freezeVeil < 0.012) freezeVeil = 0;
     introFlash = Math.max(0, introFlash - dt * 4.5);
     mewRiftAtmosphere();
-    if (intro && intro.dex === ENTEI && intro.pools) tickEnteiPools(dt);
   }
 
   function power(e, base) {
@@ -693,8 +700,8 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
-    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU) {
-      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU)) {
+    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE) {
+      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE)) {
         e.riftCine = true;
         e.touchCd = 0.6;
         e.cineOwnAnim = true;
@@ -976,6 +983,7 @@ G.RiftBoss = (() => {
   function drawAir(ctx) {
     if (intro && !intro.done && intro.dex === ENTEI) drawEnteiAir(ctx);
     if (intro && !intro.done && intro.dex === RAIKOU) drawRaikouAir(ctx);
+    if (intro && !intro.done && intro.dex === SUICUNE) drawSuicuneAir(ctx);
     if ((intro && !intro.done && intro.dex === CELEBI) || celebiKept) drawCelebiAir(ctx);
     if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
     if (!G.VFX) return;
@@ -1112,6 +1120,7 @@ G.RiftBoss = (() => {
   function drawOverlay(ctx, w, h) {
     if (intro && !intro.done && intro.dex === ENTEI) { drawEnteiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === RAIKOU) { drawRaikouOverlay(ctx, w, h); return; }
+    if (intro && !intro.done && intro.dex === SUICUNE) { drawSuicuneOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === CELEBI) { drawCelebiOverlay(ctx, w, h); return; }
     const celebiArena = arenaOf();
     if (celebiArena && celebiArena.dex === CELEBI && !celebiArena.pvp && celebiKept) {
@@ -3651,11 +3660,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU));
+    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE));
   }
 
   function musicOverride() {
@@ -3663,6 +3672,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === CELEBI && intro.t < CELEBI_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ENTEI && intro.t < ((intro.mark && intro.mark.FRAME) || 99)) return null;
     if (intro && !intro.done && intro.dex === RAIKOU && intro.t < RAIKOU_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === SUICUNE && intro.t < SUICUNE_T.FRAME) return null;
   }
 
   function mewSmooth(u) {
@@ -4049,6 +4059,7 @@ G.RiftBoss = (() => {
   function drawFloor(ctx) {
     drawEnteiFloor(ctx);
     drawRaikouFloor(ctx);
+    drawSuicuneFloor(ctx);
     drawCelebiFloor(ctx);
     const ring = intro && !intro.done && intro.ring;
     if (!ring || ring.a <= 0.02) return;
@@ -4345,6 +4356,12 @@ G.RiftBoss = (() => {
 
   function debugSeek(t) {
     if (!intro || intro.done) return;
+    if (intro.dex === SUICUNE) {
+      intro.t = G.U.clamp(+t || 0, 0, SUICUNE_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
     if (intro.dex === RAIKOU) {
       intro.t = G.U.clamp(+t || 0, 0, RAIKOU_T.END);
       intro.fired = {};
@@ -4353,10 +4370,8 @@ G.RiftBoss = (() => {
       return;
     }
     if (intro.dex === ENTEI) {
-      const end = (intro.mark && intro.mark.END) || ENTEI_T.END;
-      intro.t = G.U.clamp(+t || 0, 0, end);
+      intro.t = G.U.clamp(+t || 0, 0, ENTEI_T.END);
       intro.fired = {};
-      intro.hopN = 0;
       intro.seeked = true;
       return;
     }
@@ -5090,212 +5105,164 @@ G.RiftBoss = (() => {
     drawCelebiWave(ctx, a, live ? intro.t : -1);
   }
 
-  /** Pedras 2×2 (centro = canto compartilhado, em tiles a partir do centro da arena).
-   *  As quatro primeiras formam a rota do Entei; as outras ficam de cobertura. */
-  const ENTEI_ROUTE_STONES = [[-8, -2], [-5, -6], [0, -7], [3, -3]];
-  const ENTEI_EXTRA_STONES = [[7, -4], [8, 2], [5, 6], [-6, 5], [-9, 1], [4, -8]];
-  const ENTEI_PILLARS = ENTEI_ROUTE_STONES.concat(ENTEI_EXTRA_STONES).map(([x, y]) => [x - 1, y - 1]);
-  /** Altura (px) do topo da pedra acima do centro da base: onde o Entei pisa. */
-  const ENTEI_TOP = 14;
+  /* ====================== ENTEI ======================
+   * "O Imperador da Torre de Cristal". A arena escurece e as cores se drenam; um som grave e
+   * brasas pulsam nas rachaduras; os cristais acendem por dentro, mostram uma silhueta e a
+   * miragem de um palácio que se desfaz; Entei dá dois passos (calor, rachaduras acesas),
+   * encara o jogador, ruge duas vezes (os cristais respondem, se apagam e se desfazem em
+   * brasas), a arena reaparece sob a luz das rachaduras e ele se agacha e bufa.
+   * Tudo sai de intro.t (debugSeek funciona). */
+  const ENTEI_T = {
+    BEAT1: 1.5, BEAT2: 2.9, BEAT3: 4.1, DARK: 3.6,
+    LIGHT: 4.6, LIGHT_STEP: 0.4, RISE: 1.7, OUTER: 6.4,
+    REFL: 7.4, PALACE: 7.6, SIL: 8.2, PAL_DIS: 9.6, PAL_END: 11.2,
+    STEP1: 10.6, STEP2: 12.4, SETTLE: 13.7,
+    ROAR: 15.6, ROAR_END: 17.8, FINAL: 18.3, OUT: 19.3,
+    SHATTER: 19.9, SHATTER_END: 22.4, STANCE: 22.8,
+    FRAME: 24.8, SNORT: 25.3, END: 27.0
+  };
+  /** Pedras 2×2 (canto compartilhado, em tiles a partir do centro). Livres o corredor sul do jogador e o centro. */
+  const ENTEI_STONES = [[-9, 0], [9, 0], [-6, -6], [6, -6], [-3, -8], [3, -8], [-7, 5], [7, 5]];
+  const ENTEI_PILLARS = ENTEI_STONES.map(([x, y]) => [x - 1, y - 1]);
+  /** Cristais soltos do centro (somem no fim): posição em tiles, escala e semente. */
+  const ENTEI_CRYSTALS = [
+    { x: -4.3, y: -0.7, S: 0.95, seed: 3 }, { x: 4.5, y: -1.0, S: 1.0, seed: 8 },
+    { x: -2.5, y: -3.9, S: 1.12, seed: 5 }, { x: 2.9, y: -3.8, S: 1.05, seed: 12 },
+    { x: -3.9, y: 2.6, S: 0.72, seed: 14 }, { x: 4.1, y: 2.5, S: 0.76, seed: 21 }
+  ].map(c => ({ ...c, d: Math.hypot(c.x, c.y) }));
+  ENTEI_CRYSTALS.slice().sort((a, b) => a.d - b.d).forEach((c, k) => { c.k = k; });
   function enteiPillars() { return ENTEI_PILLARS; }
 
-  function enteiMarks(jumps) {
-    const land = ENTEI_T.PAD + jumps * ENTEI_HOP;
-    const roar = land + 1.85;
-    return {
-      LAND: land,
-      ROAR: roar,
-      FADE: roar + 1.65,
-      FRAME: roar + 2.35,
-      STANCE: roar + 2.65,
-      END: roar + 3.65
-    };
-  }
+  function enteiPlan() { return { sil: null, floor: null, pal: null }; }
 
-  function enteiStonePos(arena, c) {
-    const ts = tile();
-    return { x: arena.x + (c[0] - 0.5) * ts, y: arena.y + (c[1] - 0.5) * ts };
+  /** Envelope 0..1: sobe rápido em t0 e desce depois de t1. */
+  function enteiEnv(t, t0, t1, up, down) {
+    return mewSmooth((t - t0) / (up || 0.3)) * (1 - mewSmooth((t - t1) / (down || 0.8)));
   }
-
-  /** Entra de fora da arena, salta de pedra em pedra e fecha no centro. */
-  function enteiRoute(arena) {
-    const ts = tile();
-    const route = ENTEI_ROUTE_STONES.map(c => {
-      const p = enteiStonePos(arena, c);
-      return { x: p.x, y: p.y - ENTEI_TOP, stone: true };
-    });
-    const first = route[0];
-    route.unshift({ x: first.x - ts * 3.6, y: first.y - ts * 1.4, stone: false });
-    route.push({ x: arena.x, y: arena.y });
-    return route;
-  }
-
-  function enteiPlan(arena) {
-    const route = enteiRoute(arena);
-    const jumps = Math.max(1, route.length - 1);
-    const mark = enteiMarks(jumps);
-    const ts = tile();
-    const reach = ts * ((arena.r || 11) - 1.7);
-    const H = G.EnteiFX.hash;
-    const cracks = [];
-    const mains = [];
-    const n = 16;
-    for (let i = 0; i < n; i++) {
-      const base = (i / n) * Math.PI * 2 + 0.08;
-      const pts = [[0, 0]];
-      for (let s = 1; s <= 7; s++) {
-        const a = base + Math.sin(i * 2.17 + s * 1.63) * 0.26 * (s / 3);
-        const d = reach * (s / 7);
-        pts.push([Math.cos(a) * d, Math.sin(a) * d]);
-      }
-      mains.push(pts);
-      cracks.push({ pts, start: 0, seed: i * 3 + 1 });
-      if (i % 2 === 0) {
-        const k = 3 + (i % 3);
-        const from = pts[k];
-        const ba = Math.atan2(from[1], from[0]) + (i % 4 === 0 ? 0.85 : -0.85);
-        const bp = [from.slice()];
-        for (let s = 1; s <= 3; s++) {
-          const a = ba + Math.sin(i + s * 1.9) * 0.3;
-          bp.push([from[0] + Math.cos(a) * ts * 0.95 * s, from[1] + Math.sin(a) * ts * 0.95 * s]);
-        }
-        cracks.push({ pts: bp, start: k / 7, seed: i * 3 + 2 });
-      }
+  /** Quanto o cristal (que começa a acender em `start`) está aceso. { fill, lit } */
+  function enteiLit(t, start, id) {
+    const M = ENTEI_T;
+    let fill = mewSmooth((t - start) / M.RISE);
+    let lit = mewSmooth((t - start - 0.8) / 1.8) * 0.85;
+    const f1 = enteiEnv(t, M.ROAR, M.ROAR + 1.6, 0.4, 0.9);
+    const f2 = mewSmooth((t - M.FINAL) / 0.35);
+    lit += Math.max(f1 * 0.55, f2 * 0.8);
+    if (t > M.OUT - 0.55) {
+      let ext = 0;
+      if (t < M.OUT + 0.3) ext = (G.EnteiFX.hash(Math.floor(t * 16), id, 3) > 0.4 ? 1 : 0.2) * (1 - mewSmooth((t - M.OUT) / 0.3));
+      lit *= ext;
+      fill *= ext;
     }
-    const at = (pts, f) => {
-      const k = f * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(k)), u = k - i;
-      return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)];
-    };
-    const pools = [];
-    const free = (x, y, rad) => {
-      if (Math.hypot(x, y - ts * 6) < ts * 2.6 + rad) return false;
-      for (const s of ENTEI_PILLARS) {
-        if (Math.hypot(x - (s[0] + 1) * ts + ts * 0.5, y - (s[1] + 1) * ts + ts * 0.5) < ts * 1.9 + rad * 0.4) return false;
-      }
-      for (const p of pools) if (Math.hypot(x - p.x, y - p.y) < (p.r + rad) * 1.02) return false;
-      return true;
-    };
-    const add = (x, y, rpx, delay, seed) => {
-      if (!free(x, y, rpx)) return;
-      pools.push({
-        x, y, r: rpx * 0.88, delay, seed, tick: 0,
-        spr: G.EnteiFX.makePool(rpx, seed),
-        fl: [[0, 0, 1], [(H(seed, 1, 1) - 0.5) * rpx * 1.1, (H(seed, 2, 1) - 0.5) * rpx * 0.7, 0], [(H(seed, 3, 1) - 0.5) * rpx * 1.1, (H(seed, 4, 1) - 0.5) * rpx * 0.7, 0]]
-      });
-    };
-    for (let i = 0; i < n; i++) {
-      const f = 0.3 + (i % 4) * 0.15;
-      const q = at(mains[i], f);
-      add(q[0], q[1], ts * (1.0 + H(i, 7, 3) * 0.45), f * 0.5 + (i % 5) * 0.04, i + 3);
-      const t2 = at(mains[i], i % 2 ? 0.86 : 0.7);
-      add(t2[0], t2[1], ts * (0.78 + H(i, 9, 3) * 0.2), 0.45 + (i % 4) * 0.05, i + 41);
+    return { fill, lit };
+  }
+  /** Tremor (px) das estruturas: batidas, rugidos. */
+  function enteiTrem(t) {
+    const M = ENTEI_T;
+    let a = 0;
+    for (const b of [M.BEAT1, M.BEAT2, M.BEAT3]) if (t >= b && t < b + 0.45) a = Math.max(a, 0.5 * (1 - (t - b) / 0.45));
+    a = Math.max(a, 1.4 * enteiEnv(t, M.ROAR, M.ROAR_END - 0.6, 0.3, 0.6));
+    a = Math.max(a, 2.0 * enteiEnv(t, M.FINAL, M.OUT + 0.2, 0.3, 0.4));
+    return a;
+  }
+  function enteiDark(t) {
+    const M = ENTEI_T;
+    let d = 0.62 * mewSmooth(t / M.DARK);
+    d *= 1 - 0.3 * mewSmooth((t - M.LIGHT - 1) / 3);
+    if (t > M.SHATTER) d *= 1 - 0.8 * mewSmooth((t - M.SHATTER) / (M.STANCE - M.SHATTER));
+    if (t > M.FRAME) d *= 1 - mewSmooth((t - M.FRAME) / (M.END - 0.4 - M.FRAME));
+    return d;
+  }
+  function enteiDesat(t) {
+    const M = ENTEI_T;
+    let d = 0.88 * mewSmooth(t / 3.4);
+    d *= 1 - 0.85 * mewSmooth((t - M.LIGHT) / 3.4);
+    if (t > M.STEP1) d *= 1 - mewSmooth((t - M.STEP1) / 1.5);
+    return d;
+  }
+  /** Eventos de onda de calor/choque: [t0, alfa, velocidade (tiles/s), largura (tiles)]. */
+  function enteiWaves() {
+    const M = ENTEI_T;
+    return [
+      [M.BEAT1, 0.45, 5.5, 1.1], [M.BEAT2, 0.6, 6, 1.2], [M.BEAT3, 0.85, 6.5, 1.3],
+      [M.STEP1 + 0.5, 1, 10, 1.4], [M.STEP2 + 0.55, 1.1, 10, 1.4],
+      [M.ROAR, 1.1, 8, 1.3], [M.ROAR + 0.6, 0.8, 8, 1.2],
+      [M.FINAL, 1.3, 9, 1.4], [M.FINAL + 0.5, 0.9, 9, 1.3],
+      [M.SNORT, 0.4, 6, 1.0]
+    ];
+  }
+  function enteiFloorState(t, now) {
+    const M = ENTEI_T, ts = tile(), Rmax = ts * 11.4;
+    const bump = (t0, amp, tau) => (t >= t0 ? amp * Math.exp(-(t - t0) / tau) : 0);
+    let crackR = ts * lerp(0, 6.5, mewSmooth((t - M.BEAT1) / (M.STEP1 + 0.4 - M.BEAT1)));
+    if (t > M.STEP1 + 0.5) crackR = Math.max(crackR, ts * (6.5 + 5.5 * mewSmooth((t - M.STEP1 - 0.5) / 0.9)));
+    let level;
+    if (t < M.BEAT1) level = 0;
+    else if (t < M.STEP1 + 0.5) level = 0.12 + 0.18 * mewSmooth((t - M.BEAT1) / (M.STEP1 - M.BEAT1));
+    else if (t < M.SHATTER) level = 0.36;
+    else level = lerp(0.36, 0.74, mewSmooth((t - M.SHATTER) / (M.STANCE - M.SHATTER + 0.5)));
+    let a = level + bump(M.BEAT1, 0.18, 0.5) + bump(M.BEAT2, 0.28, 0.6) + bump(M.BEAT3, 0.4, 0.7) +
+      bump(M.STEP1 + 0.5, 0.75, 1.3) + bump(M.STEP2 + 0.55, 0.8, 1.5) + bump(M.ROAR, 0.9, 1.1) + bump(M.FINAL, 1.0, 1.0);
+    if (t > M.STEP1) a += 0.04 * Math.sin(now * 2.1) + (t > M.STANCE ? 0.05 * Math.sin(now * 1.3 + 1) : 0);
+    let sigilR = Rmax * mewSmooth((t - M.LIGHT) / (M.OUTER + 3 - M.LIGHT));
+    let sA = 0.5 * mewSmooth((t - M.LIGHT) / 2.0) + 0.5 * Math.max(enteiEnv(t, M.ROAR, M.ROAR + 1.6, 0.4, 0.9) * 0.9, mewSmooth((t - M.FINAL) / 0.35));
+    if (t > M.OUT) sA *= 1 - 0.65 * mewSmooth((t - M.OUT) / 0.4);
+    if (t > M.SHATTER) sA = Math.max(sA, 0.52 * mewSmooth((t - M.SHATTER) / 1.8));
+    const pulses = [];
+    for (const [t0, amp, sp, w] of enteiWaves()) {
+      if (t < t0) continue;
+      const r = (t - t0) * sp * ts;
+      if (r > Rmax) continue;
+      pulses.push({ r, w: w * ts, a: amp * Math.pow(1 - r / Rmax, 0.6) });
     }
-    const jets = pools.map(p => ({ x: p.x, y: p.y, delay: p.delay, big: p.r > ts * 0.9 }));
-    for (let i = 2; i < n; i += 3) {
-      const q = at(mains[i], 0.58);
-      if (free(q[0], q[1], 8)) jets.push({ x: q[0], y: q[1], delay: 0.1 + (i % 4) * 0.07, big: false });
+    return { crackR, crackA: Math.max(0, a), sigilR, sigilA: sA, pulses, soft: ts * 1.3 };
+  }
+
+  /** Posição do Entei: parado ao fundo (silhueta), dois passos, centro. */
+  function enteiPose(t) {
+    const M = ENTEI_T, ts = tile();
+    const y0 = -2.6 * ts, y1 = -1.35 * ts;
+    if (t < M.STEP1) return { y: y0, mode: 0 };
+    if (t < M.STEP1 + 1.1) return { y: lerp(y0, y1, mewSmooth((t - M.STEP1) / 1.1)), mode: 1 };
+    if (t < M.STEP2) return { y: y1, mode: 0 };
+    if (t < M.STEP2 + 1.2) return { y: lerp(y1, 0, mewSmooth((t - M.STEP2) / 1.2)), mode: 1 };
+    return { y: 0, mode: 0 };
+  }
+
+  function enteiSound(t) {
+    const A = G.Audio, M = ENTEI_T;
+    if (!A || !A.enteiAir) return;
+    if (t >= M.FRAME) { A.enteiAir(-1, -1, 0); return; }
+    const k = mewSmooth(t / M.DARK);
+    let rum = 0.003 + 0.014 * k, sub = 0.002 + 0.016 * k, f = 38 + 14 * k;
+    if (t >= M.SETTLE && t < M.ROAR) { rum = 0.0018; sub = 0.003; f = 44; }
+    else if ((t >= M.ROAR && t < M.ROAR_END) || (t >= M.FINAL && t < M.OUT)) { rum = 0.022; sub = 0.026; f = 42; }
+    else if (t >= M.OUT) { rum = 0.006; sub = 0.004; f = 46; }
+    A.enteiAir(rum, sub, f);
+  }
+
+  function enteiCam(t, arena, pl, pos) {
+    const ts = tile(), M = ENTEI_T;
+    const px = pl ? pl.x : arena.x, py = pl ? pl.y : arena.y + ts * 6;
+    if (t < M.LIGHT) return { x: arena.x, y: arena.y - ts * 0.9, z: lerp(0.84, 0.88, mewSmooth(t / M.LIGHT)), k: 1.4 };
+    if (t < M.STEP1) {
+      const u = mewSmooth((t - M.REFL) / (M.STEP1 - M.REFL));
+      return { x: arena.x, y: arena.y - ts * lerp(1.0, 2.4, mewSmooth((t - M.LIGHT) / (M.PAL_DIS - M.LIGHT)) * (1 - u * 0.6)), z: lerp(0.88, 0.94, u), k: 1.3 };
     }
-    return { route, cracks, pools, jets, mark };
-  }
-
-  /** Para testar no console: posição absoluta e escala atual das poças. */
-  function debugEnteiPools() {
-    const a = arenaOf();
-    if (!a || !intro || !intro.plan) return [];
-    return intro.plan.pools.map(p => ({ x: a.x + p.x, y: a.y + p.y, r: p.r, sc: enteiPoolScale(p, intro.t, intro.plan.mark) }));
-  }
-
-  function enteiPoolScale(p, t, mark) {
-    return mewSmooth(G.U.clamp((t - mark.ROAR - p.delay) / 1.1, 0, 1));
-  }
-
-  /** Poças de lava que ficam depois do rugido: queimam quem pisar. */
-  function tickEnteiPools(dt) {
-    if (!intro || !intro.pools || !intro.plan || intro.done === false) return;
-    const pools = intro.pools;
-    const arena = arenaOf();
-    if (!arena) return;
-    const pl = G.Game && G.Game.player;
-    if (!pl || pl.dead || (G.Watch && G.Watch.viewing)) return;
-    if (pl.abil && (pl.abil.levitate || pl.abil.lavaProof)) return;
-    const resist = !!(pl.mon && pl.mon.types && pl.mon.types.includes('fire'));
-    const mark = intro.plan.mark;
-    for (const p of pools) {
-      if (enteiPoolScale(p, intro.t, mark) < 0.8) { continue; }
-      const cx = arena.x + p.x, cy = arena.y + p.y;
-      if (Math.hypot(pl.x - cx, pl.y - cy) > p.r + (pl.r || 10) * 0.5) continue;
-      p.tick -= dt;
-      if (p.tick > 0) continue;
-      p.tick = 0.5;
-      pl.invuln = 0;
-      pl.hurt(Math.max(5, pl.maxHp * 0.03) * (resist ? 0.5 : 1), 'fire');
-      if (G.FX) G.FX.burst(pl.x, pl.y - 4, '#ff8a3d', 5, 70);
+    if (t < M.SETTLE) {
+      const u = mewSmooth((t - M.STEP1) / (M.SETTLE - M.STEP1));
+      return { x: arena.x, y: arena.y - ts * 0.9 + pos.y * 0.55, z: lerp(0.95, 1.04, u), k: 1.6 };
     }
-  }
-
-  function enteiAt(t, route) {
-    const jumps = route.length - 1;
-    const travel = Math.max(0, t - ENTEI_T.PAD);
-    const i = Math.min(jumps - 1, Math.floor(travel / ENTEI_HOP));
-    const u = (travel / ENTEI_HOP) - Math.floor(travel / ENTEI_HOP);
-    if (travel >= jumps * ENTEI_HOP) {
-      const p = route[jumps];
-      return { x: p.x, y: p.y, ground: p.y, dir: 0, air: false };
+    if (t < M.FINAL) {
+      const u = mewSmooth((t - M.SETTLE) / (M.ROAR - M.SETTLE));
+      return { x: arena.x, y: arena.y - ts * 0.75, z: lerp(1.04, 1.24, u), k: 1.3 };
     }
-    const a = route[Math.max(0, i)], b = route[i + 1];
-    const k = Math.min(1, u / 0.84);
-    const air = u < 0.84;
-    const arc = air ? Math.sin(k * Math.PI) * (i === jumps - 1 ? 96 : 58) : 0;
-    const x = lerp(a.x, b.x, k);
-    const gy = lerp(a.y, b.y, k);
-    return {
-      x, y: gy - arc, ground: gy, air,
-      dir: G.Sprites.dirFromAngle(Math.atan2(b.y - a.y, b.x - a.x))
-    };
-  }
-
-  function enteiRect(ctx, x, y, w, h, color, a) {
-    const p = G.Sprites.PX;
-    ctx.globalAlpha = a;
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x / p) * p, Math.round(y / p) * p, w, h);
-  }
-
-  function enteiCrackState(t, mark) {
-    if (!mark || t < mark.LAND) return null;
-    const grow = mewSmooth(G.U.clamp((t - mark.LAND) / 1.35, 0, 1));
-    const hot = t < mark.ROAR ? 0.35 : Math.max(0.22, 1 - (t - mark.ROAR) / 2.2);
-    const alpha = t < mark.FADE ? 1 : lerp(1, 0.6, mewSmooth(G.U.clamp((t - mark.FADE) / (mark.FRAME - mark.FADE), 0, 1)));
-    if (grow <= 0.01) return null;
-    return { grow, alpha, hot };
-  }
-
-  function enteiSound(t, mark) {
-    if (!G.Audio || !G.Audio.enteiAir || !mark) return;
-    if (t < mark.LAND || t >= mark.FRAME) {
-      G.Audio.enteiAir(t >= mark.FRAME ? -1 : 0, t >= mark.FRAME ? -1 : 0, 48);
-      return;
+    if (t < M.SHATTER) return { x: arena.x, y: arena.y - ts * 0.8, z: 1.26, k: 1.8 };
+    if (t < M.FRAME) {
+      const u = mewSmooth((t - M.SHATTER) / 2.6);
+      return { x: arena.x, y: arena.y - ts * lerp(0.8, 1.1, u), z: lerp(1.26, 0.92, u), k: 1.4 };
     }
-    const rum = t >= mark.ROAR ? 0.016 : 0.01;
-    G.Audio.enteiAir(rum, t >= mark.ROAR ? 0.01 : 0.005, t >= mark.ROAR ? 42 : 52);
-  }
-
-  function enteiCam(t, arena, pl, pose, mark) {
-    const px = pl ? pl.x : arena.x;
-    const py = pl ? pl.y : arena.y + tile() * 6;
-    if (!mark || t < mark.LAND) {
-      const x = pose ? pose.x : arena.x;
-      const y = pose ? pose.ground : arena.y;
-      return { x, y, z: 1.16, k: 3.4 };
-    }
-    if (t < mark.FRAME) return { x: arena.x, y: arena.y + 8, z: 0.88, k: 1.5 };
-    const u = mewSmooth((t - mark.FRAME) / Math.max(0.2, mark.END - mark.FRAME));
-    return {
-      x: lerp(arena.x, (arena.x + px) / 2, u),
-      y: lerp(arena.y + 8, (arena.y + py) / 2, u),
-      z: lerp(0.88, 1, u),
-      k: 2.1
-    };
+    const u = mewSmooth((t - M.FRAME) / Math.max(0.2, M.END - M.FRAME));
+    return { x: lerp(arena.x, (arena.x + px) / 2, u), y: lerp(arena.y - ts * 1.1, (arena.y + py) / 2, u), z: lerp(0.92, 1, u), k: 2.0 };
   }
 
   function enteiOnce(key, fn) {
@@ -5305,83 +5272,86 @@ G.RiftBoss = (() => {
   }
 
   function updateEnteiIntro(dt, arena) {
-    if (!intro.plan) intro.plan = enteiPlan(arena);
-    const plan = intro.plan;
-    const mark = plan.mark;
-    intro.mark = mark;
-    const t = intro.t;
-    enteiSound(t, mark);
+    const M = ENTEI_T;
+    if (!intro.plan) intro.plan = enteiPlan();
+    intro.mark = M;
+    const t = intro.t, ts = tile();
     const pl = G.Game && G.Game.player;
     if (pl) {
       pl.cineDir = 4;
       pl.cineAnim = 'Idle';
       pl.x = arena.x;
-      pl.y = arena.y + tile() * 6;
+      pl.y = arena.y + ts * 6;
       pl.svx = 0;
       pl.svy = 0;
     }
-    const pose = enteiAt(t, plan.route);
-    const jumps = plan.route.length - 1;
-    const doneHops = Math.min(jumps, Math.floor(Math.max(0, t - ENTEI_T.PAD) / ENTEI_HOP));
-    if (intro.seeked) intro.hopN = doneHops;
-    else if (doneHops > (intro.hopN || 0) && G.Audio) {
-      intro.hopN = doneHops;
-      const last = doneHops >= jumps;
-      G.Audio.enteiThud();
-      if (G.Camera) G.Camera.kick(last ? 1.15 : 0.48);
-      const land = plan.route[doneHops];
-      if (land && G.FX) {
-        G.FX.burst(land.x, land.y - 4, '#8a6a52', last ? 18 : 9, last ? 160 : 95);
-        G.FX.burst(land.x, land.y - 2, '#4a362a', last ? 12 : 6, last ? 120 : 70);
-        G.FX.ring(land.x, land.y, 0, last ? 50 : 26, '#caa877', 0.32, 3);
-      }
-    }
-    if (mark && t >= mark.ROAR && t < mark.ROAR + 0.85 && G.Camera) G.Camera.kick(dt * 2.6);
-    if (G.Audio && t >= mark.ROAR) enteiOnce('roar', () => {
-      G.Audio.enteiRoar();
-      if (G.Camera) G.Camera.kick(1.15);
-      G.Audio.enteiPop();
-      if (G.FX) {
-        const mx = pose.x, my = pose.ground - 24;
-        G.FX.ring(mx, my, 0, 150, '#ffb347', 0.55, 4);
-        G.FX.ring(mx, my, 0, 92, '#fff3c8', 0.4, 3);
-        G.FX.burst(mx, my, '#ffd27a', 16, 150);
-        G.FX.burst(mx, my + 10, '#ff9a32', 10, 90);
-      }
-    });
-    if (t >= mark.FRAME) enteiOnce('say', () => { if (G.Spawner) G.Spawner.say('¡Entei ruge!', 2.2, true); });
-    if (t >= mark.ROAR && !intro.pools) intro.pools = plan.pools;
-
-    let y = pose.y;
-    if (t >= mark.LAND && t < mark.LAND + 0.26) y += Math.sin((t - mark.LAND) / 0.26 * Math.PI) * 8;
+    enteiSound(t);
+    const A = G.Audio;
     const e = bossEnt();
+    const pose = enteiPose(t);
+    const ex = arena.x, ey = arena.y + pose.y;
+    const live = !intro.seeked;
+    if (A && live) {
+      [M.BEAT1, M.BEAT2, M.BEAT3].forEach((b, i) => {
+        if (t >= b) enteiOnce('beat' + i, () => { A.enteiBeat(0.55 + i * 0.3); if (G.Camera) G.Camera.kick(0.12 + i * 0.1); });
+      });
+      for (const c of ENTEI_CRYSTALS) if (t >= M.LIGHT + c.k * M.LIGHT_STEP) enteiOnce('ch' + c.k, () => A.enteiChime(c.k / 5));
+      ENTEI_PILLARS.forEach((p, i) => { if (t >= M.OUTER + i * 0.3) enteiOnce('pc' + i, () => A.enteiChime((i % 7) / 6)); });
+      const shock = (key, t0, big) => {
+        if (t < t0) return;
+        enteiOnce(key, () => {
+          A.enteiStep();
+          if (G.Camera) G.Camera.kick(big ? 0.8 : 0.5);
+          if (G.FX) {
+            G.FX.burst(ex, ey - 3, '#ffb347', big ? 16 : 10, big ? 130 : 90);
+            G.FX.burst(ex, ey - 2, '#ff6a20', 8, 70);
+            G.FX.ring(ex, ey, 0, big ? 70 : 46, '#ffc060', 0.4, 3);
+          }
+        });
+      };
+      shock('st1', M.STEP1 + 0.5, false);
+      shock('st2', M.STEP2 + 0.55, true);
+      if (t >= M.ROAR) enteiOnce('roar', () => { A.enteiRoar(0); if (G.Camera) G.Camera.kick(1.1); });
+      if (t >= M.FINAL) enteiOnce('final', () => { A.enteiRoar(1); if (G.Camera) G.Camera.kick(1.4); });
+      if (t >= M.SHATTER - 0.3) enteiOnce('shatter', () => A.enteiShatter());
+      if (t >= M.SNORT) enteiOnce('snort', () => A.enteiSnort());
+    }
+    if (G.Camera) {
+      if (t >= M.ROAR && t < M.ROAR_END - 0.4) G.Camera.kick(dt * 1.6);
+      if (t >= M.FINAL && t < M.OUT + 0.3) G.Camera.kick(dt * 2.4);
+    }
+    if (t >= M.FRAME) enteiOnce('say', () => { if (G.Spawner) G.Spawner.say('¡Entei, el Emperador de la Torre de Cristal, te desafía!', 2.6, true); });
+
     if (e) {
       e.cineOwnAnim = true;
       e.riftCine = true;
       e.flying = false;
       e.touchCd = 0.6;
-      e.x = pose.x;
-      e.y = y;
-      e.anim.dir = t >= mark.LAND ? 0 : pose.dir;
-      if (t >= mark.ROAR && t < mark.STANCE && !intro.fired.roarAnim) {
-        intro.fired.roarAnim = 1;
-        e.anim.loop('Idle', 0.2);
-        e.anim.play('Attack', { speed: 0.48 });
-      } else if (t < mark.LAND) e.anim.loop('Idle', pose.air ? 0.45 : 0.2);
-      else if (t >= mark.STANCE || !e.anim.busy()) {
-        e.anim.once = false;
-        e.anim.loop('Idle', 0.2);
-      }
+      e.x = ex;
+      e.y = ey;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      if (t >= M.ROAR && t < M.ROAR_END) enteiOnce('roarAnim', () => { e.anim.loop('Idle', 0.2); e.anim.play('Attack', { speed: 0.45 }); });
+      else if (t >= M.FINAL && t < M.SHATTER_END) enteiOnce('finalAnim', () => { e.anim.loop('Idle', 0.2); e.anim.play('Attack', { speed: 0.38 }); });
+      else if (pose.mode === 1) { e.anim.once = false; e.anim.loop('Walk', 0.55); }
+      else if (t >= M.STANCE) { e.anim.once = false; e.anim.loop('Charge', 0.3); }
+      else if (!e.anim.busy()) { e.anim.once = false; e.anim.loop('Idle', 0.22); }
       e.anim.update(dt);
-      e.cineHide = false;
-      e.cineXform = { rot: 0, alpha: 1, ground: pose.ground, shade: 0, core: 1, rim: 0 };
+      // silhueta que se revela: escura com borda de brasa, depois cor cheia
+      const sa = mewSmooth((t - M.SIL) / 1.8) * 0.92;
+      const core = mewSmooth((t - M.STEP1 - 0.2) / (M.STEP2 + 0.8 - M.STEP1));
+      e.cineHide = t < M.SIL;
+      e.cineXform = {
+        rot: 0,
+        alpha: core >= 0.995 ? 1 : lerp(sa, 1, core),
+        ground: e.y, shade: core >= 0.995 ? 0 : 1, core,
+        rim: sa * (1 - core * 0.85) * (0.4 + 0.12 * Math.sin(t * 3))
+      };
     }
     if (G.Camera) {
-      const goal = enteiCam(t, arena, pl, pose, mark);
+      const goal = enteiCam(t, arena, pl, { y: pose.y });
       if (intro.cx == null || intro.seeked) {
-        intro.cx = goal.x;
-        intro.cy = goal.y;
-        intro.cz = goal.z;
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
         intro.seeked = false;
       } else {
         intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
@@ -5392,8 +5362,9 @@ G.RiftBoss = (() => {
       G.Camera.y = intro.cy;
       if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
     }
-    if (t < mark.END) return;
+    if (t < M.END) return;
     intro.done = true;
+    intro.doneAt = performance.now() / 1000;
     arena.cine = null;
     if (e) {
       e.cineHide = false;
@@ -5403,75 +5374,69 @@ G.RiftBoss = (() => {
       e.flying = false;
       e.x = arena.x;
       e.y = arena.y;
+      e.anim.once = false;
       e.anim.loop('Idle', 1);
       e.anim.dir = 0;
     }
     if (pl) { pl.cineAnim = null; pl.cineDir = null; }
     if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
-    if (G.Audio && G.Audio.enteiAir) G.Audio.enteiAir(-1, -1, 0);
-    if (G.Weather) G.Weather.force('sun', 165, { quiet: true, full: true });
+    if (A && A.enteiAir) A.enteiAir(-1, -1, 0);
   }
 
-  function drawEnteiCracks(ctx, arena, plan, grow, hot, alpha) {
-    const FX = G.EnteiFX;
-    for (const c of plan.cracks) {
-      const g = c.start > 0 ? G.U.clamp((grow - c.start) / (1 - c.start), 0, 1) : grow;
-      if (g <= 0.01) continue;
-      if (!c.built) c.built = FX.buildCrack(c.pts, c.seed);
-      FX.drawCrack(ctx, c.built, arena.x, arena.y, g, hot, alpha);
-    }
+  /** Tempo da cena: o da intro; depois dela segue correndo (rachaduras vivas, pilares apagados). */
+  function enteiT() {
+    if (!intro || intro.dex !== ENTEI) return 999;
+    if (!intro.done) return intro.t;
+    return ENTEI_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
   }
 
-  /** Depois da cinemática as rachaduras viram cicatrizes frias: desenha-se uma vez só. */
-  function enteiScar(arena, plan) {
-    if (plan.scar) return plan.scar;
-    const S = 720, c = document.createElement('canvas');
-    c.width = S; c.height = S;
-    const g = c.getContext('2d');
-    drawEnteiCracks(g, { x: S / 2, y: S / 2 }, plan, 1, 0.22, 0.6);
-    return (plan.scar = c);
+  function enteiFloorOf(plan) {
+    if (plan.floor) return plan.floor;
+    const ts = tile();
+    const pc = ENTEI_STONES.map(([x, y]) => [(x - 0.5) * ts, (y - 0.5) * ts]);
+    const cc = ENTEI_CRYSTALS.map(c => [c.x * ts, c.y * ts]);
+    plan.floor = G.EnteiFX.makeFloor(ts, (px, py) =>
+      pc.some(q => Math.hypot(px - q[0], py - q[1]) < ts * 2.3) ||
+      cc.some(q => Math.hypot(px - q[0], py - q[1]) < ts * 1.7) ||
+      (Math.abs(px) < ts * 2.4 && py > ts * 3.2));
+    return plan.floor;
   }
 
   function drawEnteiFloor(ctx) {
     if (!intro || intro.dex !== ENTEI || !intro.plan) return;
     const arena = arenaOf();
     if (!arena) return;
-    const plan = intro.plan, mark = plan.mark, t = intro.t;
-    const FX = G.EnteiFX;
-    const now = performance.now() / 1000;
+    const plan = intro.plan, FX = G.EnteiFX, M = ENTEI_T;
+    const t = enteiT(), now = performance.now() / 1000, ts = tile();
+    const ax = arena.x, ay = arena.y;
+    const F = enteiFloorOf(plan);
     ctx.save();
-    if (intro.done) {
-      const sc = enteiScar(arena, plan);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sc, arena.x - sc.width / 2, arena.y - sc.height / 2);
-    } else {
-      const st = enteiCrackState(t, mark);
-      if (st) {
-        drawEnteiCracks(ctx, arena, plan, st.grow, st.hot, st.alpha);
-        if (t >= mark.LAND && t < mark.LAND + 0.5) {
-          FX.drawGlow(ctx, arena.x, arena.y, 90, 0.5 * (1 - (t - mark.LAND) / 0.5), null);
-        }
-      }
+    FX.drawFloorBase(ctx, F, ax, ay);
+    FX.drawFloorGlow(ctx, F, ax, ay, enteiFloorState(t, now));
+    // miragem do palácio de cristal, atrás de tudo
+    if (!intro.done && t > M.PALACE - 0.1 && t < M.PAL_END + 0.5) {
+      if (!plan.pal) plan.pal = FX.makePalace();
+      const k = mewSmooth((t - M.PALACE) / 1.6);
+      const glitch = 0.35 + 0.65 * mewSmooth((t - M.PAL_DIS + 0.4) / 1.5);
+      FX.drawPalace(ctx, plan.pal, ax, ay - ts * 3.0, k, now, glitch, mewSmooth((t - M.PAL_DIS) / (M.PAL_END - M.PAL_DIS)));
     }
-    if (intro.pools) {
-      for (const p of plan.pools) {
-        const sc = enteiPoolScale(p, t, mark);
-        if (sc <= 0.02) continue;
-        const px = arena.x + p.x, py = arena.y + p.y;
-        FX.drawPool(ctx, p.spr, px, py, sc, now);
-        if (sc >= 0.95) {
-          for (let k = 0; k < p.fl.length; k++) {
-            FX.drawFlame(ctx, px + p.fl[k][0], py + p.fl[k][1] + 2, p.fl[k][2], now, 0.95, p.fl[k][2] ? 0.75 : 0.9, p.seed + k * 2);
-          }
-          for (let e = 0; e < 3; e++) {
-            const ph = (now * 0.7 + p.seed * 0.37 + e * 0.34) % 1;
-            const ex = px + Math.sin(ph * 7 + p.seed + e) * p.r * 0.5;
-            const ey = py - 6 - ph * 44;
-            enteiRect(ctx, ex, ey, 2, 2, ph < 0.5 ? '#ffd27a' : '#ff8a2a', (1 - ph) * 0.9);
-          }
-        }
-      }
+    // anéis de calor
+    for (const [t0, amp, sp] of enteiWaves()) {
+      if (t < t0 || t > t0 + 1.4) continue;
+      const age = t - t0;
+      const src = t0 >= M.SNORT ? { x: ax, y: ay - ts * 0.3 } : { x: ax, y: ay + (t0 < M.STEP2 ? -1.35 * ts : 0) };
+      if (t0 < M.STEP1) continue;
+      FX.drawHeatRing(ctx, src.x, src.y, age * sp * ts * 0.8, amp * (1 - age / 1.4) * 0.75, 2);
     }
+    // luz das rachaduras sob as patas
+    const e = bossEnt();
+    if (e && !intro.done && t > M.SHATTER) FX.glow(ctx, e.x, e.y, ts * 2.4, ts * 1.0, 0.55 * mewSmooth((t - M.SHATTER) / 2.2), 'rgba(255,170,70,0.85)', 'rgba(235,70,20,0.26)');
+    else if (e && !intro.done && t > M.STEP2 && t <= M.SHATTER) FX.glow(ctx, e.x, e.y, ts * 1.8, ts * 0.75, 0.3, 'rgba(255,150,60,0.8)', 'rgba(230,60,16,0.22)');
+    // silhueta preta do sprite atual (para o reflexo nos cristais)
+    if (e && !intro.done && t >= M.REFL - 0.2 && t < M.STEP2 + 1.5) plan.sil = FX.buildSil(e); else plan.sil = null;
+    // brasas
+    const emb = t < M.BEAT3 ? 0 : t < M.STEP1 ? 0.25 : t < M.SHATTER ? 0.55 : 0.8;
+    FX.drawEmbers(ctx, ax, ay, F, emb, now);
     ctx.restore();
   }
 
@@ -5479,62 +5444,90 @@ G.RiftBoss = (() => {
     if (!intro || intro.done || intro.dex !== ENTEI || !intro.plan) return;
     const arena = arenaOf();
     if (!arena) return;
-    const t = intro.t;
-    const mark = intro.plan.mark;
-    if (t < mark.ROAR || t >= mark.FADE + 0.4) return;
-    const FX = G.EnteiFX;
+    const FX = G.EnteiFX, M = ENTEI_T, t = intro.t, ts = tile(), now = performance.now() / 1000;
+    const ax = arena.x, ay = arena.y;
     ctx.save();
-    for (let i = 0; i < intro.plan.jets.length; i++) {
-      const f = intro.plan.jets[i];
-      const k = (t - (mark.ROAR + f.delay)) / 1.25;
-      if (k <= 0 || k >= 1) continue;
-      const a = k < 0.12 ? k / 0.12 : k > 0.55 ? (1 - k) / 0.45 : 1;
-      const sc = (f.big ? 1.25 : 0.95) * (0.55 + 0.45 * Math.min(1, k * 4));
-      FX.drawGlow(ctx, arena.x + f.x, arena.y + f.y - 24, 58 * sc, 0.26 * a, null);
-      FX.drawFlame(ctx, arena.x + f.x, arena.y + f.y + 3, f.big ? 2 : 1, t * 1.4, a, sc, i);
+    // luzes que se soltam dos cristais que se desfazem
+    if (t >= M.SHATTER) {
+      const dur = M.SHATTER_END - M.SHATTER - 1.0;
+      for (const c of ENTEI_CRYSTALS) {
+        FX.drawCrystalMotes(ctx, FX.makeCrystal(c.seed, c.S), ax + c.x * ts, ay + c.y * ts, t, M.SHATTER + c.k * 0.07, dur);
+      }
+      ENTEI_STONES.forEach(([x, y], i) => {
+        FX.drawCrystalMotes(ctx, FX.makeCrystal(100 + i, 1.0), ax + (x - 0.5) * ts, ay + (y - 0.5) * ts + ts * 0.4, t, M.SHATTER + i * 0.07, dur);
+      });
+    }
+    const e = bossEnt();
+    if (e && t >= M.STEP1) {
+      const bh = e.bodyH || 52;
+      const boost = Math.max(enteiEnv(t, M.ROAR, M.ROAR_END - 0.5, 0.3, 0.7), enteiEnv(t, M.FINAL, M.OUT + 0.4, 0.3, 0.8) * 1.2);
+      const mane = mewSmooth((t - M.STEP2 - 0.3) / 1.6) * (1 - mewSmooth((t - (M.END - 0.5)) / 0.5));
+      FX.drawMane(ctx, e.x, e.y, bh, now, mane, boost);
+      FX.drawFaceLight(ctx, e.x, e.y, bh, mewSmooth((t - M.STEP2) / 1.2) * (0.5 + boost * 0.5), now);
+      FX.drawHeatWaves(ctx, e.x, e.y, bh, now, mewSmooth((t - M.SETTLE) / 1.5) * 0.75);
+      if (t >= M.SNORT) FX.drawSnort(ctx, e.x, e.y, bh, (t - M.SNORT) / 0.9, now);
     }
     ctx.restore();
   }
 
-  /** Pedras de basalto: objetos ordenados por y junto com os personagens. */
+  /** Pilares (pedra de obsidiana com coroa de cristal) e cristais soltos: ordenados por y com os personagens. */
   function enteiDrawables() {
     const a = arenaOf();
     if (!a || (a.arenaKey || a.type) !== 'entei' || !G.EnteiFX) return [];
     if (a._enteiDraw) return a._enteiDraw;
-    const ts = tile();
-    a._enteiDraw = ENTEI_PILLARS.map((p, i) => {
-      const cx = a.x + (p[0] + 0.5) * ts + ts * 0.0;
-      const cy = a.y + (p[1] + 0.5) * ts + ts * 0.0;
-      return {
-        y: cy - 36,
-        draw(ctx) { G.EnteiFX.drawRock(ctx, cx + ts * 0.0, cy, ts, i, performance.now() / 1000); }
-      };
+    const ts = tile(), FX = G.EnteiFX, M = ENTEI_T;
+    const list = [];
+    ENTEI_PILLARS.forEach((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+      const stump = FX.makeStump(i + 1), crown = FX.makeCrystal(100 + i, 1.0);
+      list.push({
+        y: cy + ts * 0.95,
+        draw(ctx) {
+          const t = enteiT(), now = performance.now() / 1000;
+          const L = enteiLit(t, M.OUTER + i * 0.3, 50 + i);
+          const dis = mewSmooth((t - M.SHATTER - i * 0.07) / (M.SHATTER_END - M.SHATTER - 1.0));
+          const ember = 0.3 + 0.7 * Math.min(1, L.lit * 1.2) + (t > M.SHATTER_END ? 0.15 : 0);
+          FX.drawStump(ctx, stump, cx, cy + ts * 0.95, ember, now);
+          if (L.lit > 0.05) FX.drawStumpGlow(ctx, cx, cy + ts * 0.95, Math.min(0.7, L.lit * 0.45));
+          if (dis < 0.999) FX.drawCrystal(ctx, crown, cx, cy + ts * 0.4, { now, lit: L.lit, fill: L.fill, trem: enteiTrem(t), dis, vein: 0 });
+        }
+      });
     });
-    return a._enteiDraw;
+    ENTEI_CRYSTALS.forEach(c => {
+      const cx = a.x + c.x * ts, cy = a.y + c.y * ts;
+      const C = FX.makeCrystal(c.seed, c.S);
+      list.push({
+        y: cy,
+        draw(ctx) {
+          const t = enteiT(), now = performance.now() / 1000;
+          if (t < M.BEAT1 - 0.5 || t > M.SHATTER_END) { if (t > M.SHATTER_END) return; }
+          const L = enteiLit(t, M.LIGHT + c.k * M.LIGHT_STEP, c.k);
+          const dis = mewSmooth((t - M.SHATTER - c.k * 0.07) / (M.SHATTER_END - M.SHATTER - 1.0));
+          const plan = intro && intro.plan;
+          const refl = mewSmooth((t - M.REFL) / 1.2) * (1 - mewSmooth((t - M.STEP1) / 1.6));
+          const e = bossEnt();
+          FX.drawCrystal(ctx, C, cx, cy, {
+            now, lit: L.lit, fill: L.fill, trem: enteiTrem(t), dis, vein: 0,
+            refl: plan && plan.sil ? refl : 0, sil: plan && plan.sil, silDx: e ? (e.x - cx) / 2 * 0.5 : 0
+          });
+        }
+      });
+    });
+    a._enteiDraw = list;
+    return list;
   }
 
   function drawEnteiOverlay(ctx, w, h) {
     if (!intro || intro.dex !== ENTEI || !intro.plan) return;
-    const t = intro.t;
-    const mark = intro.plan.mark;
-    let grade = 0;
-    if (t >= mark.LAND && t < mark.FRAME) grade = 0.22;
-    else if (t >= mark.FRAME && t < mark.END) grade = 0.22 * (1 - mewSmooth((t - mark.FRAME) / (mark.END - mark.FRAME)));
-    ctx.save();
-    if (grade > 0.02) {
-      const g = ctx.createRadialGradient(w / 2, h * 0.46, Math.min(w, h) * 0.2, w / 2, h * 0.5, Math.max(w, h) * 0.72);
-      g.addColorStop(0, 'rgba(255,140,40,0)');
-      g.addColorStop(0.6, `rgba(90,28,8,${(grade * 0.4).toFixed(3)})`);
-      g.addColorStop(1, `rgba(28,8,4,${grade.toFixed(3)})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-    }
-    if (t >= mark.ROAR && t < mark.ROAR + 0.22) {
-      ctx.globalAlpha = (1 - (t - mark.ROAR) / 0.22) * 0.16;
-      ctx.fillStyle = '#ffb04a';
-      ctx.fillRect(0, 0, w, h);
-    }
-    ctx.restore();
+    const t = intro.t, M = ENTEI_T;
+    let flash = 0;
+    const f = (t0, a, tau) => { if (t >= t0) flash += a * Math.exp(-(t - t0) / tau); };
+    f(M.STEP1 + 0.5, 0.09, 0.3); f(M.STEP2 + 0.55, 0.12, 0.35); f(M.ROAR, 0.2, 0.45); f(M.FINAL, 0.28, 0.5); f(M.OUT + 0.3, 0.16, 0.4);
+    G.EnteiFX.drawGrade(ctx, w, h, {
+      dark: enteiDark(t), desat: enteiDesat(t),
+      warm: t > M.SHATTER ? 0.8 * mewSmooth((t - M.SHATTER) / 2.5) * (1 - mewSmooth((t - M.FRAME) / 1.8)) : 0,
+      flash
+    });
   }
 
   /* ====================== RAIKOU ======================
@@ -6142,13 +6135,397 @@ G.RiftBoss = (() => {
     ctx.restore();
   }
 
+  /* ====================== SUICUNE ======================
+   * Entrada: silêncio, vento frio e névoa; pontos de luz desenham uma trilha curva até o
+   * centro e a água rasa a segue; Suicune surge na névoa, atravessa a arena purificando uma
+   * mancha escura, salta ao centro, ergue a cabeça, forma um círculo de água, chama, e a
+   * película evapora. Tudo sai de intro.t (debugSeek funciona). */
+  const SUICUNE_T = {
+    WIND: 0.8, MIST: 1.2, DARK: 2.6, WATER: 2.4,
+    LIGHTS: 4.4, LIGHT_STEP: 0.2,
+    FILM: 6.2, FILM_PATH: 4.4, FILM_SPREAD: 0.55,
+    SIL: 9.0, WALK: 10.2, HOP: 17.0, LAND: 17.9,
+    LOOK: 19.7, RING: 20.8, CALL: 22.3, FRAME: 25.0, END: 27.0
+  };
+  /** Colunas 2×2 (canto compartilhado, em tiles a partir do centro). Livres a trilha (norte) e o corredor do jogador (sul). */
+  const SUICUNE_STONES = [[-7, -4], [7, -5], [8, 2], [5, 7], [-5, 7], [-8, 2]];
+  const SUICUNE_PILLARS = SUICUNE_STONES.map(([x, y]) => [x - 1, y - 1]);
+  function suicunePillars() { return SUICUNE_PILLARS; }
+
+  function suicunePlan(arena) {
+    const ts = tile(), FX = G.SuicuneFX, M = SUICUNE_T;
+    const plan = FX.makePlan(ts, M);
+    // instante em que Suicune passa por cada ponto de luz
+    for (const l of plan.lights) {
+      l.tp = null;
+      for (let t = M.WALK; t <= M.HOP + 0.01; t += 0.02) {
+        if (plan.walk(t).u * plan.L >= l.s) { l.tp = t; break; }
+      }
+      if (l.tp == null) l.tp = M.HOP;
+    }
+    // quando a água chega a cada coluna
+    plan.pil = SUICUNE_STONES.map(([x, y]) => {
+      const px = (x - 0.5) * ts, py = (y - 0.5) * ts, pn = plan.pathNear(px, py);
+      return M.FILM + pn.u * M.FILM_PATH + (pn.d / ts) * M.FILM_SPREAD;
+    });
+    return plan;
+  }
+
+  function suicuneMist(t) {
+    const M = SUICUNE_T;
+    let k = mewSmooth((t - M.MIST) / 3.2);
+    if (t > M.CALL + 0.5) k *= lerp(1, 0.22, mewSmooth((t - M.CALL - 0.5) / 2.8));
+    return k;
+  }
+  function suicuneDark(plan, t) {
+    const M = SUICUNE_T;
+    let d = t < M.DARK ? mewSmooth(t / M.DARK) * 0.55 : 0.55;
+    d *= 1 - 0.22 * G.SuicuneFX.wetFrac(plan, t);
+    if (t > M.CALL) d *= 1 - 0.55 * mewSmooth((t - M.CALL) / 2.4);
+    if (t > M.FRAME) d *= 1 - mewSmooth((t - M.FRAME) / (M.END - 0.4 - M.FRAME));
+    return d;
+  }
+  function suicuneReveal(t) { return mewSmooth((t - SUICUNE_T.SIL) / 5.0); }
+  function suicuneOpen(plan, t) {
+    const M = SUICUNE_T;
+    if (t < M.WALK) return 0;
+    let pulse = 0;
+    for (const s of plan.steps) {
+      const a = t - s.t0;
+      if (a >= 0 && a < 2) pulse = Math.max(pulse, Math.exp(-a / 0.55));
+    }
+    return t >= M.HOP ? 0.9 : 0.3 + 0.7 * pulse;
+  }
+  /** 0..1 — quanto uma coroa de brilho (onda) já passou num raio R (px) lançada em t0 com velocidade v. */
+  function suicuneWaveGlow(t, t0, R, v, decay) {
+    const tp = t0 + R / v;
+    if (t < tp) return 0;
+    return Math.exp(-(t - tp) * decay);
+  }
+
+  function updateSuicuneIntro(dt, arena) {
+    const M = SUICUNE_T;
+    if (!intro.plan) intro.plan = suicunePlan(arena);
+    const plan = intro.plan, FX = G.SuicuneFX;
+    intro.mark = M;
+    const t = intro.t;
+    const ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio;
+    // som de fundo: vento frio + água ao longe
+    if (A && A.suicuneAir) {
+      if (t >= M.FRAME) A.suicuneAir(-1, -1, 0);
+      else {
+        const I = FX.windI(M, t);
+        const water = t < M.WATER ? 0 : 0.012 * mewSmooth((t - M.WATER) / 2.5) * (t > M.CALL + 1 ? Math.max(0.2, 1 - (t - M.CALL - 1) / 3) : 1);
+        A.suicuneAir(0.003 + 0.042 * I, water, 360 + 900 * I);
+      }
+    }
+    // marcos sonoros e de câmera
+    if (A && !intro.seeked) {
+      for (const l of plan.lights) if (t >= l.t0) suicuneOnce('li' + l.i, () => A.suicuneChime(l.i / 21));
+      if (t >= M.FILM) suicuneOnce('spread', () => A.suicuneSpread());
+      plan.steps.forEach((s, k) => {
+        if (t >= s.t0) suicuneOnce('st' + k, () => A.suicuneStep(s.big));
+      });
+      if (t >= plan.tPurge) suicuneOnce('purify', () => { A.suicunePurify(); if (G.Camera) G.Camera.kick(0.35); });
+      if (t >= M.HOP) suicuneOnce('hop', () => A.suicuneStep(0.3));
+      if (t >= M.LAND) suicuneOnce('land', () => { A.suicuneLand(); if (G.Camera) G.Camera.kick(0.5); });
+      plan.drops.forEach((d, i) => { if (i % 5 === 0 && t >= d.t0 + d.tr + d.th) suicuneOnce('dp' + i, () => A.suicuneDrip(G.U.hash(i, 3, 3))); });
+      if (t >= M.RING) suicuneOnce('ring', () => A.suicuneSpread());
+      if (t >= M.CALL) suicuneOnce('call', () => { A.suicuneCall(); if (G.Camera) G.Camera.kick(0.8); });
+      if (t >= M.CALL + 0.3) suicuneOnce('spread2', () => A.suicuneSpread());
+    }
+    if (t >= M.CALL && t < M.CALL + 2.4 && G.Camera) G.Camera.kick(dt * 0.7);
+    if (t >= M.FRAME) suicuneOnce('say', () => { if (G.Spawner) G.Spawner.say('¡Suicune ha purificado la arena!', 2.4, true); });
+
+    // Suicune
+    const e = bossEnt();
+    const pos = plan.walk(t);
+    const rv = suicuneReveal(t);
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + pos.x;
+      e.y = arena.y + pos.y;
+      e.jumpLift = pos.lift;
+      e.cineHide = t < M.SIL || rv < 0.999;
+      const dirW = G.Sprites.dirFromAngle(pos.ang);
+      if (pos.mode === 0) { e.anim.once = false; e.anim.loop('Idle', 0.3); e.anim.dir = dirW; }
+      else if (pos.mode === 1) {
+        e.anim.once = false;
+        e.anim.loop('Walk', G.U.clamp(pos.spd / 58, 0.35, 1.3));
+        e.anim.dir = dirW;
+      } else if (pos.mode === 2) {
+        e.anim.once = false;
+        e.anim.loop('Charge', 0.5);
+        e.anim.dir = dirW;
+      } else if (t < M.LOOK) { e.anim.once = false; e.anim.loop('Idle', 0.3); e.anim.dir = 0; }
+      else if (t < M.CALL) { e.anim.once = false; e.anim.loop('Charge', 0.25); e.anim.dir = 0; }
+      else if (t < M.FRAME) {
+        e.anim.dir = 0;
+        if (t >= M.CALL) suicuneOnce('callAnim', () => { e.anim.loop('Idle', 0.3); e.anim.play('Attack', { speed: 0.42 }); });
+      } else { e.anim.once = false; e.anim.loop('Charge', 0.3); e.anim.dir = 0; }
+      e.anim.update(dt);
+      e.cineXform = { rot: 0, alpha: 1, ground: e.y, shade: 0, core: 1, rim: 0 };
+    }
+    if (G.Camera) {
+      const goal = suicuneCam(plan, t, arena, pl, pos);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (A && A.suicuneAir) A.suicuneAir(-1, -1, 0);
+  }
+
+  function suicuneOnce(key, fn) {
+    if (intro.fired[key]) return;
+    intro.fired[key] = 1;
+    fn();
+  }
+
+  function suicuneCam(plan, t, arena, pl, pos) {
+    const ts = tile(), M = SUICUNE_T;
+    const px = pl ? pl.x : arena.x;
+    const py = pl ? pl.y : arena.y + ts * 6;
+    if (t < M.WALK) return { x: arena.x, y: arena.y - ts * 1.6, z: 0.8, k: 1.2 };
+    if (t < M.HOP) {
+      const u = mewSmooth((t - M.WALK) / (M.HOP - M.WALK));
+      return { x: arena.x + pos.x * 0.45, y: arena.y + lerp(-ts * 1.6, -ts * 0.4, u) + pos.y * 0.5, z: lerp(0.8, 0.95, u), k: 1.5 };
+    }
+    if (t < M.LAND) return { x: arena.x, y: arena.y - ts * 0.9, z: 1.05, k: 2.2 };
+    if (t < M.LOOK) return { x: arena.x, y: arena.y - ts * 0.9, z: 1.14, k: 1.4 };
+    if (t < M.CALL) return { x: arena.x, y: arena.y - ts * 1.0, z: lerp(1.14, 1.2, mewSmooth((t - M.LOOK) / (M.CALL - M.LOOK))), k: 1.2 };
+    if (t < M.FRAME) return { x: arena.x, y: arena.y - ts * 0.5, z: lerp(1.2, 0.84, mewSmooth((t - M.CALL) / 2.2)), k: 1.6 };
+    const u = mewSmooth((t - M.FRAME) / Math.max(0.2, M.END - M.FRAME));
+    return { x: lerp(arena.x, (arena.x + px) / 2, u), y: lerp(arena.y - ts * 0.5, (arena.y + py) / 2, u), z: lerp(0.84, 1, u), k: 2.0 };
+  }
+
+  function suicuneFloorOf(plan) {
+    if (!plan.floor) plan.floor = G.SuicuneFX.makeFloor(tile(), plan);
+    if (!plan.water) plan.water = G.SuicuneFX.makeWater(tile(), plan, SUICUNE_T);
+    return plan.floor;
+  }
+
+  function suicuneT() {
+    const M = SUICUNE_T;
+    if (!intro.done) return intro.t;
+    return M.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+
+  function drawSuicuneFloor(ctx) {
+    if (!intro || intro.dex !== SUICUNE || !intro.plan) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const plan = intro.plan, FX = G.SuicuneFX, M = SUICUNE_T;
+    const done = intro.done;
+    const t = suicuneT();
+    const now = performance.now() / 1000;
+    const ts = tile();
+    const F = suicuneFloorOf(plan);
+    const ax = arena.x, ay = arena.y;
+    ctx.save();
+    FX.drawFloorBase(ctx, F, ax, ay);
+    // brilho dinâmico do brasão, dos glifos e dos soquetes
+    const crest = t < M.LAND ? 0 : t < M.RING ? 0.3 * mewSmooth((t - M.LAND) / 1.2)
+      : t < M.CALL ? lerp(0.3, 0.8, mewSmooth((t - M.RING) / (M.CALL - M.RING)))
+      : Math.max(0.2 + 0.06 * Math.sin(now * 1.6), 1 - mewSmooth((t - M.CALL) / 3.2) * 0.78);
+    const vB = ts * 5.2, vP = ts * 4.8;
+    const bandAt = (th, R, tt0, v, dec) => suicuneWaveGlow(t, tt0, R, v, dec);
+    FX.drawFloorGlow(ctx, F, ax, ay, {
+      crestB: crest,
+      bandB: th => {
+        const b = Math.max(bandAt(th, ts * 5.45, M.CALL + 0.15, vB, 0.9), bandAt(th, ts * 8.7, plan.tPurge, vP, 1.1) * 0.8);
+        return Math.min(1, b + (t > M.LAND ? 0.14 + 0.06 * Math.sin(now * 1.3 + th * 6) : 0));
+      },
+      runeB: th => {
+        const b = Math.max(bandAt(th, ts * 6.65, M.CALL + 0.15, vB, 0.9), bandAt(th, ts * 9.9, plan.tPurge, vP, 1.1) * 0.7);
+        return Math.min(1, b + (t > M.LAND ? 0.12 + 0.05 * Math.sin(now * 1.1 + th * 4) : 0));
+      },
+      sockB: i => {
+        const l = plan.lights[i], age = t - l.t0;
+        if (age < 0) return 0;
+        let b = mewSmooth(age / 0.7);
+        if (t > l.tp) b *= 0.3 + 0.7 * Math.exp(-(t - l.tp) * 1.2);
+        return b * (1 - mewSmooth((t - M.RING) / 2.5)) + (t > M.LAND ? 0.08 : 0);
+      }
+    });
+    // luz da lua sobre a água
+    const wf = FX.wetFrac(plan, t);
+    FX.drawMoonPool(ctx, ax, ay, ts, wf * 0.2);
+    // mancha, película, ondas
+    if (!done || t < M.CALL + 15) FX.drawWater(ctx, plan.water, plan, ax, ay, t);
+    // reflexo e névoa atrás do corpo
+    const e = bossEnt();
+    if (e && !done) {
+      const rv = suicuneReveal(t);
+      const bh = e.bodyH || 52;
+      const pos = plan.walk(t);
+      if (rv > 0.12 && t >= M.WALK - 0.5 && FX.wetAt(plan, pos.x, pos.y, t)) FX.drawReflection(ctx, e, bh, t, rv);
+      const k = mewSmooth((t - M.LAND - 0.4) / 2.4) * (1 - mewSmooth((t - M.CALL - 0.6) / 1.8));
+      FX.drawBodyMist(ctx, plan, e.x, e.y, bh, t, k, false);
+    }
+    // ondulações dos passos e do pouso
+    if (!done) {
+      FX.drawStepRipples(ctx, ax, ay, plan, t);
+      FX.drawLandRipples(ctx, ax, ay, plan, t);
+    } else {
+      FX.drawMist(ctx, plan, ax, ay, now, 0.2, null);
+    }
+    ctx.restore();
+  }
+
+  function drawSuicuneAir(ctx) {
+    if (!intro || intro.done || intro.dex !== SUICUNE || !intro.plan) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const plan = intro.plan, FX = G.SuicuneFX, M = SUICUNE_T, t = intro.t;
+    const ax = arena.x, ay = arena.y, ts = tile();
+    const e = bossEnt();
+    ctx.save();
+    // névoa rasteira com abertura onde Suicune pisa
+    const pos = plan.walk(t);
+    const open = suicuneOpen(plan, t);
+    const openFn = open > 0.01 ? (x, y) => open * Math.exp(-Math.pow(Math.hypot(x - pos.x, (y - pos.y) / 0.86) / (ts * 2.7), 2)) : null;
+    FX.drawMist(ctx, plan, ax, ay, t, suicuneMist(t), openFn);
+    // vento
+    FX.drawWind(ctx, ax, ay, plan, FX.windD(plan, t), FX.windI(M, t), ts);
+    // pontos de luz
+    FX.drawLights(ctx, ax, ay, plan, t, l => l.tp, mewSmooth((t - M.RING) / 2.5));
+    // brilhos da purificação
+    FX.drawMotes(ctx, ax, ay, plan, t);
+    if (t >= plan.tPurge && t < plan.tPurge + 1.2) {
+      const st = plan.stain;
+      FX.glow(ctx, ax + st.x, ay + st.y, ts * 3.2, ts * 2.2, Math.exp(-(t - plan.tPurge) * 2.2) * 0.8, 'rgba(230,255,255,0.9)', 'rgba(90,190,240,0.3)');
+    }
+    if (e) {
+      const bh = e.bodyH || 52;
+      const rv = suicuneReveal(t);
+      const lift = e.jumpLift || 0;
+      // criatura emergindo da névoa
+      if (t >= M.SIL && rv < 0.999) {
+        G.Sprites.drawShadow(ctx, e.dex, e.x, e.y, e.scale);
+        FX.drawCreature(ctx, e, rv, bh, 1);
+      }
+      // fitas de aurora na crina
+      if (t >= M.SIL) {
+        const al = mewSmooth((t - M.SIL) / 1.8) * 0.75;
+        const spread = mewSmooth((t - M.CALL) / 0.7) * (1 - mewSmooth((t - M.CALL - 2.6) / 1.2));
+        FX.drawRibbons(ctx, e.x + 3, e.y - lift - bh * 0.78, t, FX.windI(M, t), spread, al * (1 - mewSmooth((t - M.FRAME) / 1.2)));
+      }
+      // halo sereno
+      if (t >= M.LOOK) {
+        const k = mewSmooth((t - M.LOOK) / 1.6) * (1 - mewSmooth((t - M.CALL - 2.5) / 1.5));
+        FX.glow(ctx, e.x, e.y - bh * 0.55, bh * 1.2, bh * 0.95, k * 0.32, 'rgba(190,240,255,0.8)', 'rgba(80,170,240,0.22)');
+      }
+      if (t >= M.LAND && t < M.LAND + 0.6) FX.glow(ctx, e.x, e.y, ts * 2.2, ts * 1.2, (1 - (t - M.LAND) / 0.6) * 0.7, 'rgba(230,255,255,0.9)', 'rgba(90,190,240,0.3)');
+      // névoa à frente do corpo, coroa de água e gotas
+      const mk = mewSmooth((t - M.LAND - 0.4) / 2.4) * (1 - mewSmooth((t - M.CALL - 0.6) / 1.8));
+      FX.drawBodyMist(ctx, plan, e.x, e.y, bh, t, mk, true);
+      FX.drawSplash(ctx, ax, ay, plan, t);
+      if (t >= M.RING) {
+        const a = mewSmooth((t - M.CALL) / 0.8) * (1 - mewSmooth((t - M.CALL - 3.0) / 1.6));
+        FX.drawAurora(ctx, ax, ay, ts, t, a);
+      }
+    }
+    FX.drawSteam(ctx, plan, ax, ay, t);
+    ctx.restore();
+  }
+
+  /** Colunas: ordenadas por y junto com os personagens. */
+  function suicuneDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'suicune' || !G.SuicuneFX) return [];
+    if (a._suicuneDraw) return a._suicuneDraw;
+    const ts = tile();
+    a._suicuneDraw = SUICUNE_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts;
+      const cy = a.y + (p[1] + 0.5) * ts;
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          const now = performance.now() / 1000;
+          const M = SUICUNE_T;
+          let lit, wet = 0;
+          if (intro && intro.dex === SUICUNE && intro.plan && !intro.done) {
+            const t = intro.t, plan = intro.plan;
+            const tw = plan.pil[i];
+            wet = G.SuicuneFX.wetFrac(plan, t) * (t >= tw ? 1 : 0);
+            lit = mewSmooth((t - tw) / 1.8) * 0.5;
+            if (t > M.RING) lit += 0.5 * mewSmooth((t - M.RING) / (M.CALL - M.RING));
+            if (t > M.CALL + 2) lit = lerp(lit, 0.3, mewSmooth((t - M.CALL - 2) / 2));
+            lit = Math.min(1, lit);
+          } else lit = 0.3 + 0.08 * Math.sin(now * 1.3 + i * 1.7);
+          G.SuicuneFX.drawPillar(ctx, cx, cy, ts, i, now, lit, wet);
+        }
+      };
+    });
+    return a._suicuneDraw;
+  }
+
+  function drawSuicuneOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== SUICUNE || !intro.plan) return;
+    const plan = intro.plan, t = intro.t, FX = G.SuicuneFX, M = SUICUNE_T;
+    FX.drawNight(ctx, w, h, suicuneDark(plan, t), t);
+    FX.drawWindScreen(ctx, w, h, t, FX.windI(M, t));
+    // clarões suaves: purificação, pouso e chamado
+    let a = 0;
+    if (t >= plan.tPurge) a += 0.2 * Math.exp(-(t - plan.tPurge) / 0.35);
+    if (t >= M.LAND) a += 0.12 * Math.exp(-(t - M.LAND) / 0.25);
+    if (t >= M.CALL) a += 0.32 * Math.exp(-(t - M.CALL) / 0.45);
+    if (a > 0.004) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.6, a);
+      ctx.fillStyle = '#d6f4ff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+  }
+
   return {
     spec, pillarTiles, dryPatches, isZapdosDry, moltresPillars, moltresCell, moltresSector,
     articunoPillars, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, debugEnteiPools, celebiDrawables, celebiPush, celebiShotBlock,
-    tickVis, drawGround, drawFloor, drawAir, drawOverlay,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, celebiDrawables, celebiPush, celebiShotBlock,
+    tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
     ZAPDOS_PILLARS, ZAPDOS_DRY
   };
 })();

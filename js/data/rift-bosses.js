@@ -77,13 +77,13 @@ G.RiftBosses = (() => {
       ],
       intro: { dur: 22.55 }
     },
-    // Vulcão Ígneo. A entrada é própria; a luta segue a IA genérica.
+    // Torre de cristal sobre obsidiana. A entrada é própria; a luta segue a IA genérica.
     244: {
       dex: 244,
       arenaKey: 'entei',
       music: 'rift',
       attacks: [],
-      intro: { dur: 13.4 }
+      intro: { dur: 27 }
     },
     // Platô de monólitos. A entrada é própria; a luta segue a IA genérica.
     243: {
@@ -92,6 +92,14 @@ G.RiftBosses = (() => {
       music: 'rift',
       attacks: [],
       intro: { dur: 17.8 }
+    },
+    // Praça lunar de águas puras. A entrada é própria; a luta segue a IA genérica.
+    245: {
+      dex: 245,
+      arenaKey: 'suicune',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 26.4 }
     },
     // Clareira de pedra. A entrada é própria; a luta segue a IA genérica.
     251: {

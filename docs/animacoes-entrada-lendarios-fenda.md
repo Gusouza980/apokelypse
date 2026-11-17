@@ -1,0 +1,131 @@
+# Animações de entrada — lendários de fenda (grieta)
+
+Guia para implementar ou alterar a **cinemática antes da luta** quando o jogador entra numa fenda contra um lendário com arena própria.
+
+**Escopo:** só lendários cadastrados em `js/data/rift-bosses.js`. Os demais lendários de fenda **não** têm entrada customizada (spawn genérico). Chefe regional / Sentença de Arceus usam **`js/systems/region-boss.js`** — outro sistema.
+
+---
+
+## Fluxo (partida real)
+
+```mermaid
+sequenceDiagram
+  participant R as rift.js
+  participant RB as rift-boss.js
+  participant G as game.js
+  participant E as enemy.js
+
+  R->>R: begin(cfg) — monta arena
+  R->>RB: startIntro(arena) se G.RiftBosses.byDex(dex)
+  R->>E: spawnLegend() — boss com riftCine se intro ativa
+  loop cada frame enquanto intro
+    R->>RB: updateIntro(dt)
+    Note over R: arena.t NÃO avança (timer 150s congela)
+    G->>RB: drawFloor / drawAir / drawOverlay
+  end
+  RB->>RB: intro.done → coloca boss no chão, phase fight
+```
+
+Ponto de entrada: `G.Rift.begin()` chama `G.RiftBoss.startIntro(arena)` quando existe ficha em `G.RiftBosses.byDex(cfg.dex)` (`js/systems/rift.js`, por volta da linha do `begin`).
+
+---
+
+## Arquivos principais
+
+| Papel | Arquivo | O que fazer aqui |
+|-------|---------|------------------|
+| **Registro** | `js/data/rift-bosses.js` | `BY_DEX[dex]`: `arenaKey`, `intro: { dur ou parâmetros }`, ataques (luta, não a entrada). Sem linha aqui = **sem** cinemática. |
+| **Lógica da entrada** | `js/systems/rift-boss.js` | Quase tudo: timelines (`MEW_T`, `CELEBI_T`, `ENTEI_T`, …), `startIntro`, `updateIntro`, `resetIntro`, posição do boss, FX, câmera, som ambiente, `holdsPlayer` / `quietEnter` / `musicOverride`. |
+| **Orquestração da fenda** | `js/systems/rift.js` | `begin`, `spawnLegend`, `arenaTick` (pára o relógio durante `introActive()`), `debugArenaDex(dex)` para testar. |
+| **Desenho na run** | `js/game.js` | Chama `G.RiftBoss.drawFloor`, `drawAir`, `drawOverlay` no pipeline do canvas. |
+| **Terreno / props** | `js/world/tiles.js` | `ARENA_THEMES[arenaKey]` (paleta, `layout`, clima). |
+| | `js/world/world.js` | Ramificações `th.layout === 'zapdos' \| 'articuno' \| 'mew' \| 'celebi' \| …` (água, pilares, cristais). Helpers expostos por `G.RiftBoss` (`pillarTiles`, `mewCrystals`, etc.). |
+| **Entidade do boss** | `js/entities/enemy.js` | `riftBossDex` + `G.RiftBoss.drive` na luta; durante intro, `riftCine` e IA pausada se `introActive()`. |
+| **VFX reutilizáveis** | módulo `G.VFX` | Raios, nevasca, meteoros, etc. — usados dentro de `drawAir` / `drawOverlay` em `rift-boss.js`. |
+| **Áudio (entradas longas)** | `js/core/audio.js` | `mewAir`, `celebiAir`, `enteiAir` — camadas procedural; `rift-boss.js` ajusta volumes ao longo de `intro.t`. Zapdos/Moltres/Articuno usam sobretudo `G.Audio.sfx('thunder')` e clima. |
+| **Scripts no dev** | `dev.html` | `rift-bosses.js` antes de `rift-boss.js` (após `rift.js`). |
+| **Preview isolado (só 3)** | `tools/zapdos-rift-preview.html`, `tools/moltres-rift-preview.html`, `tools/articuno-rift-preview.html` | Canvas + aba **Entrada** com seek; útil para iterar sem partida. Mew/Celebi/Entei ainda **sem** preview HTML dedicado — testar com `debugArenaDex`. |
+| **Plano de referência** | `docs/plans/2026-11-14-zapdos-fenda-unica.md` | Arquitetura original do primeiro boss (Zapdos); padrão repetido nos outros. |
+
+---
+
+## Lendários com entrada hoje
+
+| Dex | Nome | Timeline / constantes em `rift-boss.js` | `arenaKey` | Notas |
+|-----|------|-------------------------------------------|------------|--------|
+| 144 | Articuno | `ARTIC_DIVE0/1`, intro em `rift-bosses.intro` | `articuno` | Nevasca, `G.Weather.force('snow')`, `drawArticOverlay` |
+| 145 | Zapdos | `INTRO_MARKS`, `darkSec` / `descendSec` no registro | `zapdos` | Chuva, raios (`strikes`), trio pássaro Kanto |
+| 146 | Moltres | `MOLTRES_INTRO_MARKS`, meteoros `G.VFX.drawMeteor` | `moltres` | |
+| 151 | Mew | `MEW_T`, `MEW_MOTES`, `updateMewIntro`, `drawMewOverlay` | `mew` | Prende jogador (`holdsPlayer`), som `mewAir` |
+| 244 | Entei | `ENTEI_T`, `enteiPlan`, `updateEnteiIntro`, `drawEnteiFloor/Air/Overlay`, `enteiDrawables`; pixel art em `js/systems/entei-fx.js` | `entei` | "Imperador da Torre de Cristal": cores drenadas, batidas e brasas nas rachaduras, cristais acendem por dentro e mostram a silhueta, miragem de palácio, dois passos, dois rugidos, cristais se desfazem em brasas, agacha e bufa. `debugSeek(t)` funciona (t 0–27) |
+| 243 | Raikou | `RAIKOU_T`, `raikouPlan`, `updateRaikouIntro`, `drawRaikouFloor/Air/Overlay`; pixel art em `js/systems/raikou-fx.js` | `raikou` | Escurece, vento, arcos pelos monólitos, raio, rugido com ondas de choque, corrida parcial com rastro. `debugSeek(t)` funciona (t 0–17,8) |
+| 245 | Suicune | `SUICUNE_T`, `suicunePlan`, `updateSuicuneIntro`, `drawSuicuneFloor/Air/Overlay`; pixel art em `js/systems/suicune-fx.js` | `suicune` | Silêncio, vento frio e névoa; pontos de luz desenham trilha curva e a película de água a segue; Suicune surge na névoa, purifica uma mancha escura, salta ao centro, forma círculo de água, chama e a água evapora. Película/mancha/ondas são um passe por célula (`drawWater`); `debugSeek(t)` funciona (t 0–27) |
+| 251 | Celebi | `CELEBI_T`, muitos marcos de flora/portal | `celebi` | `debugSeek(t)` no console; árvores em `celebiPillars` / `world.js` |
+
+`startIntro` só aceita esses dex (guard clause no topo da função). Para um novo lendário, **além** do registro em `rift-bosses.js`, é obrigatório acrescentar o dex nessa condição e implementar o ramo em `updateIntro` + desenho.
+
+---
+
+## Modelo interno da cinemática
+
+- Estado global em `rift-boss.js`: variável `intro` = `{ dex, t, dur, done, fired, … }`.
+- `intro.t` avança em `updateIntro(dt)`; espelhado em `arena.cineT`.
+- `arena.cine` string opcional (`'zapdos'`, `'mew'`, `'entei'`, …) para outros subsistemas.
+- Ao terminar (`intro.t >= intro.dur`): `intro.done = true`, boss teleportado (`placeIntroBoss` / variantes), mensagem via `G.Spawner.say`, combate segue com `G.RiftBoss.drive`.
+- `resetIntro()` limpa estado ao sair da fenda — não vazar `intro` entre arenas.
+
+Comportamentos transversais:
+
+- **`holdsPlayer()`** — Mew, Celebi, Entei: jogador fica ancorado (`pl.cineAnim`) durante boa parte da entrada.
+- **`quietEnter()`** — Celebi/Entei: sem flash/SFX de portal no `begin`.
+- **`musicOverride()`** — silencia ou atrasa música até certo frame (`CELEBI_T.FRAME`, marca do Entei, etc.).
+- Cooperativo: comentário no topo do arquivo — host dirige luta; intro roda em **todos** os clientes (`startIntro` não é só host).
+
+---
+
+## Onde criar cada “pedaço” da animação
+
+1. **Timeline** — objeto `*_T` com tempos em segundos (ex.: `CELEBI_T.STARE`, `MEW_T.BUBBLE`). Dispare efeitos quando `intro.t` cruza cada marca; use `intro.fired[chave]` para one-shots.
+2. **Movimento do Pokémon** — funções `place*Intro`, `birdAt`, offsets em `update*Intro`; sprites via `e.anim.loop('Idle'|'Charge'|…)` e `G.Sprites.preload` em `startIntro`.
+3. **Partículas / céu** — `drawAir(ctx)` (meteoros, raios, motes) e `drawOverlay(ctx,w,h)` (vinheta, escurecimento, névoa).
+4. **Chão / props temporários** — `drawFloor`, `tickAtmosphere` (gelo, lava, flores Celebi).
+5. **Câmera** — `G.Camera.setZoom`, `kick`, offsets calculados a partir de `intro.t` (ver previews Articuno).
+6. **Clima** — `G.Weather.force` em `startIntro` (Zapdos/Articuno) ou progressivo em `tickAtmosphere`.
+7. **Texto pós pouso** — strings em **espanhol** no código (`'¡Zapdos ha descendido!'`) + tradução de frase inteira em `js/data/lang-pt.js` se for nova.
+
+FX pesados devem preferir **`G.VFX.*`** já usados no mesmo arquivo (evitar duplicar desenho de raio/neve).
+
+---
+
+## Testar
+
+1. Servidor: `bash tools/dev_server.sh` → `http://127.0.0.1:5599/dev.html?dev`
+2. No console: `G.Rift.debugArenaDex(145)` (trocar dex).
+3. Durante intro Celebi/Entei/Raikou/Suicune: `G.RiftBoss.debugSeek(segundos)` (seek parcial). `G.RiftBoss.debugIntro()` devolve o estado da intro (plano, `t`).
+4. Previews Kanto: abrir os HTML em `tools/*-rift-preview.html` (não vão para produção no build).
+
+Timer da fenda: enquanto `G.RiftBoss.introActive()`, `arenaTick` retorna cedo — a cinemática **não** consome os 150 s.
+
+---
+
+## Checklist — novo lendário com entrada
+
+1. `js/data/rift-bosses.js` — nova entrada `BY_DEX` com `arenaKey` e `intro`.
+2. `js/world/tiles.js` — tema `ARENA_THEMES[arenaKey]` com `layout` único se precisar geometria fixa.
+3. `js/world/world.js` — ramo `layout` (pilares, poças, etc.) + exports em `G.RiftBoss` se o layout for compartilhado.
+4. `js/systems/rift-boss.js` — constantes de tempo, `startIntro` (dex na guard), `update*Intro`, `draw*`, e fim da intro (`placeIntroBoss` ou equivalente).
+5. `js/systems/rift.js` — nada extra se já houver ficha em `RiftBosses` (spawn e `startIntro` são automáticos).
+6. `js/data/changelog.js` + `js/data/lang-pt.js` se mudança visível ao jogador.
+7. (Opcional) `tools/<nome>-rift-preview.html` com aba Entrada + seek, espelhando as constantes do JS.
+
+**Não** editar `index.html`; alterações em `dev.html` e scripts fonte, depois `node tools/build.js` só no deploy.
+
+---
+
+## API pública (`G.RiftBoss`)
+
+Export relevante para entrada (ver `return { … }` no fim de `rift-boss.js`):
+
+`resetIntro`, `startIntro`, `introActive`, `updateIntro`, `tickAtmosphere`, `holdsPlayer`, `quietEnter`, `musicOverride`, `debugSeek`, `drawFloor`, `drawAir`, `drawOverlay`.
+
+Luta pós-intro: `drive`, `tickVis`, `drawGround` — mesmo arquivo, outra seção.
