@@ -32,7 +32,7 @@ G.CHANGELOG = [
      'On the profile, nature, ability, TMs and moves use the same block style with titles and highlighted values.'],
     ['En la ficha, la naturaleza muestra el stat que sube en una insignia verde y el que baja en roja; si es neutra, una insignia gris.',
      'On the profile, nature shows the raised stat in a green badge and the lowered stat in red; neutral natures get a gray badge.'],
-    ['La línea evolutiva en la ficha es una cronología horizontal: sprite, nombre y nivel de cada forma (sin la base).',
+    ['En la ficha, la línea evolutiva es una cronología horizontal: sprite, nombre y nivel de cada forma (sin la base).',
      'The evolution line on the profile is a horizontal timeline: sprite, name and level for each form (excluding the base).'],
     ['En el menú y en la ficha, elegir Trait abre un popup con la lista completa, efecto visible y Confirmar (como las skins).',
      'On the menu and profile, choosing a Trait opens a popup with the full list, visible effects and Confirm (like skins).']
