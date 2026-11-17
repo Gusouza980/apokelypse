@@ -3,6 +3,15 @@ G.DexExtras = (() => {
   let extraOpen = '';
   const STAT_NAME = { pa: 'Ataque', sa: 'At. Esp.', df: 'Defensa', sd: 'Def. Esp.', spd: 'Velocidad' };
   const natLine = n => (n.up ? `+${G.T(STAT_NAME[n.up])} −${G.T(STAT_NAME[n.down])}` : G.T('neutra'));
+  const natBadges = n => {
+    if (!n.up) {
+      return `<div class="mx-nat-badges"><span class="mx-nat-badge neu">${G.T('neutra')}</span></div>`;
+    }
+    return `<div class="mx-nat-badges">
+      <span class="mx-nat-badge up">+ ${G.T(STAT_NAME[n.up])}</span>
+      <span class="mx-nat-badge down">− ${G.T(STAT_NAME[n.down])}</span>
+    </div>`;
+  };
 
   function monExtras(dex) {
     const p = G.DEX_BY[dex], n = G.Mons.natureOf(dex), ab = G.Mons.abilityOf(dex);
@@ -12,16 +21,31 @@ G.DexExtras = (() => {
       ? `<button class="btn small" data-extra="${key}">${G.Icons.html(icon, 14)} <span>${label}</span> <small>×${count}</small></button>` : '';
     const capN = G.Mons.abilityChoices(dex, false).length ? G.Shop.count('cap') : 0;
     const caphN = G.Mons.abilityChoices(dex, true).length ? G.Shop.count('caph') : 0;
-    return `<div class="mon-extra">
-      <div class="mx-row"><span>${G.T('Naturaleza')}</span><b translate="no">${G.Mons.natureName(n)}</b><small>${natLine(n)}</small>
-        ${btn('nat', 'mint', G.T('Menta'), G.Shop.count('mint'))}</div>
-      <div class="mx-row"><span>${G.T('Habilidad')}</span><b translate="no">${G.Mons.abilityName(ab.id)}</b>${ab.slot === 2 ? `<small class="gold">${G.T('oculta')}</small>` : ''}
-        ${btn('cap', 'capsule', G.T('Cápsula Habilidad'), capN)}${btn('caph', 'capsuleh', G.T('Cápsula Habilidad Oculta'), caphN)}</div>
-      <p class="sub mx-desc"><span>${G.AbilityFX.desc(fx.d)}</span>${fx.d2 ? ` <span>${G.AbilityFX.desc(fx.d2)}</span>` : ''}</p>
-      <div class="mx-row"><span>MT</span>${taught.length
-        ? `<span class="move-icons">${taught.map(id => `<span title="${G.Moves.BY_ID[id].name}">${G.Icons.html('move:' + id, 16)}</span>`).join('')}</span>`
-        : `<small>${G.T('Aún no ha aprendido ninguna')}</small>`}
-        ${btn('tm', 'tm', G.T('Enseñar MT'), tmsHere.length)}</div>
+    const hidden = ab.slot === 2 ? `<span class="mx-tag gold">${G.T('oculta')}</span>` : '';
+    const abDesc = `<p class="mx-ability-desc"><span>${G.AbilityFX.desc(fx.d)}</span>${fx.d2 ? ` <span>${G.AbilityFX.desc(fx.d2)}</span>` : ''}</p>`;
+    const tmBody = taught.length
+      ? `<div class="move-icons mx-tm-icons">${taught.map(id => `<span title="${G.Moves.BY_ID[id].name}">${G.Icons.html('move:' + id, 16)}</span>`).join('')}</div>`
+      : `<p class="mx-tm-empty">${G.T('Aún no ha aprendido ninguna')}</p>`;
+    const actNat = btn('nat', 'mint', G.T('Menta'), G.Shop.count('mint'));
+    const actCap = btn('cap', 'capsule', G.T('Cápsula Habilidad'), capN) + btn('caph', 'capsuleh', G.T('Cápsula Habilidad Oculta'), caphN);
+    const actTm = btn('tm', 'tm', G.T('Enseñar MT'), tmsHere.length);
+    return `<div class="mon-extra" id="dex-extras">
+      <div class="mx-block mx-nature">
+        <div class="mx-block-label">${G.T('Naturaleza')}</div>
+        <div class="mx-stat-line mx-nature-line"><b class="mx-highlight" translate="no">${G.Mons.natureName(n)}</b>${natBadges(n)}</div>
+        ${actNat ? `<div class="mx-actions">${actNat}</div>` : ''}
+      </div>
+      <div class="mx-block mx-ability">
+        <div class="mx-block-label">${G.T('Habilidad')}</div>
+        <div class="mx-stat-line"><b class="mx-highlight" translate="no">${G.Mons.abilityName(ab.id)}</b>${hidden}</div>
+        ${abDesc}
+        ${actCap ? `<div class="mx-actions">${actCap}</div>` : ''}
+      </div>
+      <div class="mx-block mx-tm">
+        <div class="mx-block-label">MT</div>
+        ${tmBody}
+        ${actTm ? `<div class="mx-actions">${actTm}</div>` : ''}
+      </div>
       <div id="mx-picker"></div>
     </div>`;
   }

@@ -2741,6 +2741,44 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Mismagius pode mega evoluir com a megapedra Mismagiusita. Sprite e animações próprias na partida.',
   'La Mismagiusita cae al vencer la línea Misdreavus (0,2 %; más con Suerte de megapiedra). Misdreavus y Mismagius equipan la piedra en la ficha.':
     'A Mismagiusita cai ao vencer a linha Misdreavus (0,2%; mais com Sorte de megapedra). Misdreavus e Mismagius equipam a pedra na ficha.',
+  'La ficha del Pokémon en la colección usa dos columnas: identidad y estadísticas a la izquierda; megaevolución, naturaleza, habilidad y movimientos a la derecha.':
+    'A ficha do Pokémon na coleção usa duas colunas: identidade e atributos à esquerda; megaevolução, natureza, habilidade e movimentos à direita.',
+  'Predeterminado': 'Padrão',
+  'Confirmar': 'Confirmar',
+  'Skin': 'Skin',
+  'La skin equipada se elige en un popup (vista previa del sprite y Confirmar); en la ficha solo ves la skin actual y el botón Cambiar.':
+    'A skin equipada é escolhida num popup (prévia do sprite e Confirmar); na ficha você só vê a skin atual e o botão Trocar.',
+  'En la ficha de la colección, el sprite queda a la izquierda y los IVs a la derecha en barras de 0 a 31.':
+    'Na ficha da coleção, o sprite fica à esquerda e os IVs à direita em barras de 0 a 31.',
+  'Las barras de IV en la ficha cambian de color según el valor: rojo menor que 10, amarillo 10–19, azul 20–30 y verde con brillo en 31.':
+    'As barras de IV na ficha mudam de cor conforme o valor: vermelho abaixo de 10, amarelo 10–19, azul 20–30 e verde com brilho em 31.',
+  'En la colección ya no se usa la rareza del gacha: ni en la ficha, ni en la lista ni en los filtros.':
+    'Na coleção a raridade do gacha não aparece mais: nem na ficha, nem na lista nem nos filtros.',
+  'No mostrar formas evolucionadas': 'Não exibir formas evoluídas',
+  'Filtro «No mostrar formas evolucionadas» en la colección (activo por defecto): solo salen especies elegibles como compañero al empezar una run.':
+    'Filtro «Não exibir formas evoluídas» na coleção (ativo por padrão): só aparecem espécies que podem ser companheiro ao iniciar uma run.',
+  'Los sprites en listas y vitrinas pequeñas (colección, Mimikyu, etc.) se reducen para verse enteros, sin recortar.':
+    'Sprites em listas e vitrines pequenas (coleção, Mimikyu etc.) são reduzidos para aparecer inteiros, sem corte.',
+  'La sección Megaevolución en la ficha de la colección tiene mejor jerarquía: título, vínculo con barra y bloques separados para la megapiedra.':
+    'A seção Megaevolução na ficha da coleção ficou mais clara: título, barra de vínculo e blocos separados para a megapedra.',
+  'En la ficha, naturaleza, habilidad, MT y movimientos usan el mismo estilo de bloques con títulos y datos destacados.':
+    'Na ficha, natureza, habilidade, MT e movimentos usam o mesmo estilo de blocos com títulos e dados em destaque.',
+  'En la ficha, la naturaleza muestra el stat que sube en una insignia verde y el que baja en roja; si es neutra, una insignia gris.':
+    'Na ficha, a natureza mostra o stat que sobe num distintivo verde e o que desce em vermelho; se for neutra, um distintivo cinza.',
+  'En la ficha, la línea evolutiva es una cronología horizontal: sprite, nombre y nivel de cada forma (sin la base).':
+    'Na ficha, a linha evolutiva é uma linha do tempo horizontal: sprite, nome e nível de cada forma (sem a base).',
+  'En el menú y en la ficha, elegir Trait abre un popup con la lista completa, efecto visible y Confirmar (como las skins).':
+    'No menu e na ficha, escolher Trait abre um popup com a lista completa, efeito visível e Confirmar (como as skins).',
+  'Línea evolutiva': 'Linha evolutiva',
+  'Nv. {x}': 'Nv. {x}',
+  'Movimiento inicial': 'Movimento inicial',
+  'Puede aprender': 'Pode aprender',
+  Vid: 'Vid',
+  Atk: 'Atk',
+  'At Esp': 'At Esp',
+  Def: 'Def',
+  'Def Esp': 'Def Esp',
+  Vel: 'Vel',
   'Dusknoir puede megaevolucionar con la megapiedra Dusknoirita. Sprite y animaciones propias en partida.':
     'Dusknoir pode mega evoluir com a megapedra Dusknoirita. Sprite e animações próprias na partida.',
   'La Dusknoirita cae al vencer la línea Duskull (0,2 %; más con Suerte de megapiedra). Duskull y Dusclops equipan la piedra en la ficha.':

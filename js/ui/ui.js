@@ -254,11 +254,20 @@ G.UI = (() => {
       const m = G.Sprites.animMeta(s.dex, 'Idle', false, skin);
       const ay = m ? m.ay : 24;
       const vs = G.Sprites.packDrawScale(s.dex, skin);
-      let k = s.opts.scale || 2;
-      if (s.opts.hero) k = Math.max(1, Math.min(k, Math.floor(cv.height * 0.8 / (ay * vs))));
+      const maxK = s.opts.scale || 2;
+      let k = maxK;
+      if (m && s.opts.hero) {
+        const kH = Math.floor(cv.height * 0.9 / (m.h * vs));
+        k = Math.max(1, Math.min(maxK, kH));
+        if (m.w * k > cv.width * 0.94) k = Math.max(1, Math.min(k, Math.floor(cv.width * 0.94 / (m.w * vs))));
+      } else if (m && s.opts.fit) {
+        const kH = Math.floor(cv.height * 0.88 / (m.h * vs));
+        const kW = Math.floor(cv.width * 0.9 / (m.w * vs));
+        k = Math.max(1, Math.min(maxK, kH, kW));
+      }
       s.a.scale = (k / G.Sprites.PX) * vs;
       // Si no cabe de pie, se centra el cuerpo en el recuadro.
-      const big = ay * k > cv.height * 0.8;
+      const big = m ? m.h * k > cv.height * (s.opts.hero ? 0.9 : 0.88) : ay * k > cv.height * 0.8;
       const fx = cv.width / 2, fy = big ? cv.height / 2 + ay * k * 0.45 : cv.height * 0.88;
 
       if (s.opts.shadow !== false && !s.opts.silhouette) {
@@ -279,10 +288,10 @@ G.UI = (() => {
   }
 
   /** Crea un <canvas> con un sprite animado (para rejillas). */
-  function spriteCanvas(dex, w, h, opts) {
+  function spriteCanvas(dex, w, h, opts = {}) {
     const cv = document.createElement('canvas');
     cv.width = w; cv.height = h;
-    sprite(cv, dex, opts);
+    sprite(cv, dex, { fit: true, ...opts });
     return cv;
   }
 

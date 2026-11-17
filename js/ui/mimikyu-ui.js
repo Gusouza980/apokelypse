@@ -456,8 +456,8 @@ G.MimikyuUI = (() => {
       const dex = +cv.dataset.dex;
       const has = cv.dataset.owned === '1';
       G.UI.sprite(cv, dex, has
-        ? { skin: 'halloween', scale: 2, shadow: true }
-        : { scale: 2, silhouette: true, shadow: false });
+        ? { skin: 'halloween', scale: 2, shadow: true, fit: true }
+        : { scale: 2, silhouette: true, shadow: false, fit: true });
     });
     box.querySelectorAll('[data-buy]').forEach(b => {
       b.onclick = () => {

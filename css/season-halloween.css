@@ -292,12 +292,12 @@ html.season-halloween .mim-page .shell-page-head { flex-wrap: wrap; gap: 8px; }
 html.season-halloween .mim-page .shell-page-head > div:first-child { min-width: 0; flex: 1; }
 html.season-halloween .mim-card {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 52px minmax(0, 1fr) auto;
   min-width: 0;
-  gap: 10px;
+  gap: 10px 12px;
   align-items: center;
   margin-bottom: 8px;
-  padding: 10px;
+  padding: 10px 12px;
   background: linear-gradient(180deg, rgba(48, 20, 28, 0.95), rgba(18, 8, 14, 0.95));
   border: 2px solid rgba(255, 140, 40, 0.38);
   border-radius: 10px;
@@ -312,7 +312,12 @@ html.season-halloween .mim-card b {
   color: #fff1e0;
   font-size: 15px;
 }
-html.season-halloween .mim-card > div { min-width: 0; }
+html.season-halloween .mim-card > div:not(.mim-ic) { min-width: 0; }
+html.season-halloween .mim-card > .mim-ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 html.season-halloween .mim-card .sub {
   margin-top: 2px;
   color: #d7b59a;
@@ -322,9 +327,11 @@ html.season-halloween .mim-card .sub {
 }
 html.season-halloween .mim-card .btn,
 html.season-halloween .mim-card .mim-buy {
-  grid-column: 2;
-  justify-self: start;
-  margin-top: 6px;
+  grid-column: 3;
+  justify-self: end;
+  align-self: center;
+  margin: 0;
+  flex-shrink: 0;
 }
 html.season-halloween .mim-buy {
   display: inline-flex;

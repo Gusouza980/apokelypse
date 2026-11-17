@@ -3,7 +3,7 @@ G.MenuUI = (() => {
   const $ = G.UI.$;
   const GEN_NAMES = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Teselia', 'Kalos', 'Alola', 'Galar', 'Paldea'];
   let dexGen = 1, dexSel = null;
-  const DEX0 = () => ({ status: 'all', rar: new Set(), shiny: false, fav: false, mastery: 'all', type: '', q: '', sort: 'num' });
+  const DEX0 = () => ({ status: 'all', shiny: false, fav: false, mastery: 'all', rootsOnly: true, type: '', q: '', sort: 'num' });
   let dexF = DEX0();
   const SORTS = [['num', 'Nº'], ['name', 'Nombre'], ['rar', 'Rareza'], ['new', 'Recién conseguidos'], ['used', 'Más usados']];
 
@@ -149,20 +149,102 @@ G.MenuUI = (() => {
     });
   }
 
-  /** Aviso de skin en la ficha. Sin poseerla se ve el nombre y un candado, no el dibujo. */
-  function skinBox(dex, monOwned) {
-    if (!G.Skins) return '';
-    const list = G.Skins.of(dex);
-    if (!list.length) return '';
-    const rows = list.map(sk => {
-      if (!monOwned || !G.Skins.owns(dex, sk.id)) {
-        return `<div class="mx-row skin-locked"><span>${G.T('Skin')}</span><b>${G.Icons.html('lock', 14)} ${G.T(sk.name)}</b></div>`;
-      }
-      const on = G.Skins.selected(dex) === sk.id;
-      return `<div class="mx-row"><span>${G.T('Skin')}</span><b>${G.T(sk.name)}</b>` +
-        `<button type="button" class="btn small ${on ? 'ghost' : 'gold'}" data-skin="${sk.id}">${G.T(on ? 'Quitar' : 'Usar')}</button></div>`;
+  function skinEquippedName(dex) {
+    if (!G.Skins) return G.T('Predeterminado');
+    const id = G.Skins.selected(dex);
+    if (!id) return G.T('Predeterminado');
+    const sk = G.Skins.of(dex).find(s => s.id === id);
+    return sk ? G.T(sk.name) : G.T('Predeterminado');
+  }
+
+  function skinRow(dex, monOwned) {
+    if (!G.Skins || !monOwned) return '';
+    if (!G.Skins.of(dex).length) return '';
+    return `<div class="mon-extra dex-skin-row" id="dex-skin-row">
+      <div class="mx-row"><span>${G.T('Skin')}</span><b translate="no">${skinEquippedName(dex)}</b>
+        <button type="button" class="btn small gold" id="dex-skin-open">${G.T('Cambiar')}</button></div></div>`;
+  }
+
+  let skinOverlay = null, skinPickDex = 0, skinPickDraft = '', skinPickShiny = false;
+
+  function ensureSkinOverlay() {
+    if (skinOverlay) return skinOverlay;
+    skinOverlay = document.createElement('div');
+    skinOverlay.id = 'dex-skin-overlay';
+    skinOverlay.className = 'dex-skin-overlay hidden';
+    skinOverlay.innerHTML = `
+      <div class="box dex-skin-modal" role="dialog" aria-modal="true">
+        <header class="row between dex-skin-modal-head">
+          <h3>${G.T('Skin')}</h3>
+          <button type="button" class="btn small ghost" id="dex-skin-close">${G.T('Cerrar')}</button>
+        </header>
+        <div class="dex-skin-modal-body">
+          <canvas id="dex-skin-preview" class="stage" width="220" height="190"></canvas>
+          <div class="dex-skin-list" id="dex-skin-list"></div>
+          <button type="button" class="btn gold dex-skin-confirm" id="dex-skin-confirm">${G.T('Confirmar')}</button>
+        </div>
+      </div>`;
+    skinOverlay.addEventListener('click', e => { if (e.target === skinOverlay) closeSkinPicker(); });
+    skinOverlay.querySelector('#dex-skin-close').onclick = () => { G.Audio.sfx('select'); closeSkinPicker(); };
+    document.body.appendChild(skinOverlay);
+    return skinOverlay;
+  }
+
+  function paintSkinPreview(dex) {
+    const cv = $('dex-skin-preview');
+    if (!cv) return;
+    const p = G.DEX_BY[dex];
+    cv.style.setProperty('--stage-c', skinPickShiny ? '#9ae6ff' : G.U.TYPE_COLOR[p.types[0]]);
+    cv.classList.toggle('shiny', skinPickShiny);
+    const ivHero = G.IVs && G.IVs.isPerfect(G.IVs.of(dex));
+    G.UI.sprite(cv, dex, { lively: true, spin: true, scale: 3, hero: true, shiny: skinPickShiny, skin: skinPickDraft, ivPerfect: ivHero });
+  }
+
+  function openSkinPicker(dex, shiny) {
+    if (!G.Skins) return;
+    ensureSkinOverlay();
+    skinPickDex = dex;
+    skinPickDraft = G.Skins.selected(dex) || '';
+    skinPickShiny = !!shiny;
+    const list = $('dex-skin-list');
+    const opts = [{ id: '', name: G.T('Predeterminado'), owned: true }];
+    for (const sk of G.Skins.of(dex)) {
+      opts.push({ id: sk.id, name: G.T(sk.name), owned: G.Skins.owns(dex, sk.id) });
+    }
+    list.innerHTML = opts.map(o => {
+      const on = skinPickDraft === o.id;
+      const lock = !o.owned;
+      return `<button type="button" class="dex-skin-opt${on ? ' on' : ''}${lock ? ' locked' : ''}" data-pick="${o.id}"${lock ? ' disabled' : ''}>
+        ${lock ? G.Icons.html('lock', 14) + ' ' : ''}<span translate="no">${o.name}</span></button>`;
     }).join('');
-    return `<div class="mon-extra">${rows}</div>`;
+    list.querySelectorAll('.dex-skin-opt:not(.locked)').forEach(b => {
+      b.onclick = () => {
+        skinPickDraft = b.getAttribute('data-pick') ?? '';
+        list.querySelectorAll('.dex-skin-opt').forEach(x => {
+          const v = x.getAttribute('data-pick') ?? '';
+          x.classList.toggle('on', v === skinPickDraft);
+        });
+        G.Audio.sfx('select');
+        paintSkinPreview(dex);
+      };
+    });
+    $('dex-skin-confirm').onclick = () => {
+      const d = skinPickDex;
+      const pick = skinPickDraft;
+      G.Skins.select(d, pick);
+      G.DB.commit();
+      G.Audio.sfx('confirm');
+      closeSkinPicker();
+      renderGrid(true);
+      showDetail(d);
+    };
+    paintSkinPreview(dex);
+    skinOverlay.classList.remove('hidden');
+  }
+
+  function closeSkinPicker() {
+    if (skinOverlay) skinOverlay.classList.add('hidden');
+    skinPickDex = 0;
   }
 
   /** Texto bajo "Amigos" y "Jugar": quién está en línea, solicitudes, sala. */
@@ -215,9 +297,7 @@ G.MenuUI = (() => {
     chip(G.Icons.html('star', 12) + ' Favoritos', dexF.fav, () => { dexF.fav = !dexF.fav; });
     chip(G.Icons.html('medal3', 12) + ' Maestría', dexF.mastery === 'got', () => { dexF.mastery = dexF.mastery === 'got' ? 'all' : 'got'; });
     chip('Sin maestría', dexF.mastery === 'miss', () => { dexF.mastery = dexF.mastery === 'miss' ? 'all' : 'miss'; });
-    for (const r of [5, 4, 3, 2, 1]) {
-      chip(G.Icons.rarity(r, 12) + ' ' + G.Gacha.RARITY_NAME[r], dexF.rar.has(r), () => { dexF.rar.has(r) ? dexF.rar.delete(r) : dexF.rar.add(r); });
-    }
+    chip(G.T('No mostrar formas evolucionadas'), dexF.rootsOnly !== false, () => { dexF.rootsOnly = dexF.rootsOnly === false; });
 
     const sb = $('dex-sort');
     if (sb) {
@@ -251,6 +331,8 @@ G.MenuUI = (() => {
       q.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); q.blur(); } };
     }
     if ($('dex-clear')) $('dex-clear').onclick = () => { dexF = DEX0(); openDex(); };
+    const visible = dexList();
+    if (!visible.some(p => p.dex === dexSel)) dexSel = visible.find(p => p.dex === s.partner)?.dex ?? visible[0]?.dex ?? s.partner;
     renderGrid();
     showDetail(dexSel);
   }
@@ -271,8 +353,8 @@ G.MenuUI = (() => {
       if (f.fav && !G.DB.isFav(p.dex)) return false;
       if (f.mastery === 'got' && !(own && G.Mastery && G.Mastery.of(p.dex).done)) return false;
       if (f.mastery === 'miss' && !(own && G.Mastery && !G.Mastery.of(p.dex).done)) return false;
-      if (f.rar.size && !f.rar.has(G.Evo ? G.Evo.gachaRarity(p) : p.rarity)) return false;
       if (f.type && !(own && p.types.includes(f.type))) return false;
+      if (f.rootsOnly !== false && G.Evo && !G.Evo.isRoot(p.dex)) return false;
       return true;
     });
     const at = p => (s.owned[p.dex] && s.owned[p.dex].at) || 0, used = p => +(s.pused || {})[p.dex] || 0;
@@ -293,7 +375,7 @@ G.MenuUI = (() => {
     grid.innerHTML = '';
     gridList = dexList();
     gridShown = 0;
-    const f = dexF, busy = f.q || f.status !== 'all' || f.shiny || f.fav || f.mastery !== 'all' || f.rar.size || f.type || f.sort !== 'num';
+    const f = dexF, busy = f.q || f.status !== 'all' || f.shiny || f.fav || f.mastery !== 'all' || f.rootsOnly === false || f.type || f.sort !== 'num';
     if ($('dex-count')) $('dex-count').textContent = gridList.length === 1 ? '1 Pokémon' : gridList.length + ' Pokémon';
     if ($('dex-clear')) $('dex-clear').classList.toggle('hidden', !busy);
     if (!gridList.length) { grid.innerHTML = '<p class="sub" style="padding:12px">Ninguno con estos filtros.</p>'; return; }
@@ -326,6 +408,43 @@ G.MenuUI = (() => {
     const need = G.Mastery.medalNeed(p.dex);
     const pct = Math.min(100, Math.round(n / need * 100));
     return `<p class="mastery-line sub">Maestría ${n.toLocaleString('es')} / ${need.toLocaleString('es')}<span class="ms-mini"><i style="width:${pct}%"></i></span></p>`;
+  }
+
+  function ivBarTier(n) {
+    const v = n | 0;
+    if (v >= 31) return 'iv-g';
+    if (v >= 20) return 'iv-b';
+    if (v >= 10) return 'iv-y';
+    return 'iv-r';
+  }
+
+  function ivSparksHtml(n) {
+    if ((n | 0) < 31) return '';
+    const sparks = [];
+    for (let i = 0; i < 9; i++) {
+      const left = (6 + Math.random() * 88).toFixed(1);
+      const delay = (Math.random() * 2.8).toFixed(2);
+      const dur = (0.65 + Math.random() * 1.1).toFixed(2);
+      const big = Math.random() < 0.35 ? ' big' : '';
+      sparks.push(`<i class="iv-spark${big}" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s"></i>`);
+    }
+    return `<span class="iv-sparks" aria-hidden="true">${sparks.join('')}</span>`;
+  }
+
+  function dexIvBarsHtml(iv) {
+    if (!iv || !G.IVs) return '';
+    const max = G.IVs.MAX;
+    const v = G.IVs.parse(iv) || iv;
+    const row = (label, n) => {
+      const pct = Math.min(100, n / max * 100);
+      return `<div class="stat dex-iv-stat ${ivBarTier(n)}"><span>${G.T(label)}</span><div class="bar">` +
+        `${ivSparksHtml(n)}<i style="width:${pct}%"></i></div><span>${n}</span></div>`;
+    };
+    const perfect = G.IVs.isPerfect(v);
+    return `<div class="dex-detail-ivs" title="${G.IVs.tip(iv)}">
+      <div class="dex-iv-pct">IVs <b class="${perfect ? 'gold' : ''}">${G.IVs.pct(iv)}%</b></div>
+      ${row('Vid', v.hp)}${row('Atk', v.atk)}${row('At Esp', v.spa)}${row('Def', v.def)}${row('Def Esp', v.sdf)}${row('Vel', v.spd)}
+    </div>`;
   }
 
   function dexRowSub(p, own, s) {
@@ -369,7 +488,7 @@ G.MenuUI = (() => {
       if (G.Mega.speciesForRoot(root).length) bondIco = G.Icons.heartBond(G.Mega.bond01(root), 14);
     }
     cell.insertAdjacentHTML('beforeend', `<div class="dex-row-txt"><b>${own ? p.name : '???'}</b><small>${dexRowSub(p, own, s)}</small></div>
-      <div class="dex-row-badges">${badges.join('')}${bondIco}${G.UI.stars(G.Evo ? G.Evo.gachaRarity(p) : p.rarity, 9)}</div>`);
+      <div class="dex-row-badges">${badges.join('')}${bondIco}</div>`);
     cell.onclick = () => {
       dexSel = p.dex;
       $('dex-grid').querySelectorAll('.dex-row').forEach(c => c.classList.remove('on'));
@@ -397,20 +516,17 @@ G.MenuUI = (() => {
     const cap = G.U.mmss(G.Mega.BOND_FULL);
     const eq = G.Mega.equipped(root);
     const bondOk = b01 >= 0.5;
-    let body = `<p class="sub mx-desc">${G.T('En la ficha equipas la megapiedra de la línea. En partida hace falta Mega Bracelete, ≥50% de vínculo y 100 derrotas en la forma final.')}</p>
-      <div class="mx-row"><span>${G.T('Vínculo')}</span><b>${pct}%</b><small>${seg} / ${cap}</small></div>`;
-    if (!bondOk) {
-      body += `<p class="mega-warn">${G.T('Vínculo insuficiente: necesitas al menos 50% para megaevolucionar en partida.')}</p>`;
-    }
+    let stone = '';
     if (eq) {
       const bonusNow = Math.round(G.Mega.bonus(b01, eq.tier) * 100);
       const bonusCap = Math.round(G.Mega.TIER_MAX[eq.tier] * 100);
-      body += `<div class="mx-row mx-row-stone"><span>${G.T('Megapiedra')}</span>${G.Icons.html('megastone:' + eq.dex, 28)}
-        <b translate="no">${G.Mega.formName(eq.dex)}</b>${megaTierBadge(eq.tier)}
-        <button type="button" class="btn small" data-mega-uneq="${root}">${G.T('Desequipar')}</button></div>`;
-      if (bondOk) {
-        body += `<p class="sub mx-desc">${G.I18n.f('Bonificación actual: +{x}% a los stats', bonusNow)} · ${G.I18n.f('A vínculo 100%: hasta +{x}%', bonusCap)}</p>`;
-      }
+      const bonus = bondOk
+        ? `<p class="mx-stone-bonus">${G.I18n.f('Bonificación actual: +{x}% a los stats', bonusNow)} · ${G.I18n.f('A vínculo 100%: hasta +{x}%', bonusCap)}</p>` : '';
+      stone = `<div class="mx-block mx-stone">
+        <div class="mx-block-label">${G.T('Megapiedra')}</div>
+        <div class="mx-stone-row">${G.Icons.html('megastone:' + eq.dex, 28)}
+          <b translate="no">${G.Mega.formName(eq.dex)}</b>${megaTierBadge(eq.tier)}
+          <button type="button" class="btn small" data-mega-uneq="${root}">${G.T('Desequipar')}</button></div>${bonus}</div>`;
     } else {
       const opts = [];
       for (const d of megas) {
@@ -420,14 +536,93 @@ G.MenuUI = (() => {
         }
       }
       if (opts.length) {
-        body += `<div class="mx-row mega-eq-pick"><span>${G.T('Megapiedra')}</span>
-          <select id="dex-mega-sel">${opts.join('')}</select>
-          <button type="button" class="btn small gold" data-mega-eq="${root}">${G.T('Equipar')}</button></div>`;
+        stone = `<div class="mx-block mx-stone">
+          <div class="mx-block-label">${G.T('Megapiedra')}</div>
+          <div class="mx-row mega-eq-pick">
+            <select id="dex-mega-sel">${opts.join('')}</select>
+            <button type="button" class="btn small gold" data-mega-eq="${root}">${G.T('Equipar')}</button></div></div>`;
       } else {
-        body += `<p class="sub mx-desc">${G.T('No tienes megapiedras de esta línea en la Mochila.')}</p>`;
+        stone = `<p class="mx-note">${G.T('No tienes megapiedras de esta línea en la Mochila.')}</p>`;
       }
     }
-    return `<div class="mon-extra" id="dex-mega"><div class="mx-row"><span>${G.T('Megaevolución')}</span></div>${body}</div>`;
+  const bondWarn = !bondOk
+      ? `<p class="mega-warn">${G.T('Vínculo insuficiente: necesitas al menos 50% para megaevolucionar en partida.')}</p>` : '';
+    return `<div class="mon-extra" id="dex-mega">
+      <h4 class="mx-head">${G.T('Megaevolución')}</h4>
+      <p class="mx-lead">${G.T('En la ficha equipas la megapiedra de la línea. En partida hace falta Mega Bracelete, ≥50% de vínculo y 100 derrotas en la forma final.')}</p>
+      <div class="mx-block mx-bond${bondOk ? '' : ' low'}">
+        <div class="mx-block-label">${G.T('Vínculo')}</div>
+        <div class="mx-bond-main">
+          <b class="mx-bond-pct">${pct}%</b>
+          <div class="mx-bond-bar"><i style="width:${Math.min(100, pct)}%"></i></div>
+        </div>
+        <small class="mx-bond-time">${seg} / ${cap}</small>
+      </div>
+      ${bondWarn}${stone}
+    </div>`;
+  }
+
+  function evoTimelineSegments(root) {
+    const segs = [];
+    let cur = root;
+    for (;;) {
+      const next = G.Evo.nextOf(cur);
+      if (!next.length) break;
+      const at = G.Evo.of(cur).at || 0;
+      if (next.length === 1) {
+        segs.push({ kind: 'step', dex: next[0], at });
+        cur = next[0];
+      } else {
+        segs.push({ kind: 'branch', at, dexes: next.slice() });
+        break;
+      }
+    }
+    return segs;
+  }
+
+  function evoStepNode(dex, at, viewDex) {
+    const mon = G.DEX_BY[dex];
+    const own = !!G.DB.save.owned[dex];
+    const lvl = at
+      ? (G.I18n && G.I18n.f ? G.I18n.f('Nv. {x}', at) : 'Nv. ' + at)
+      : '';
+    return `<div class="dex-evo-node${+viewDex === +dex ? ' is-here' : ''}${own ? '' : ' locked'}" role="listitem">
+      <div class="dex-evo-spr" data-evo-dex="${dex}"></div>
+      <span class="dex-evo-name" translate="no">${own ? mon.name : '???'}</span>
+      ${lvl ? `<span class="dex-evo-lvl">${lvl}</span>` : ''}
+    </div>`;
+  }
+
+  function evoTimelineHtml(viewDex) {
+    if (!G.Evo) return '';
+    const root = G.Evo.rootOf(viewDex);
+    if (G.Evo.of(root).len <= 1) return '';
+    const segs = evoTimelineSegments(root);
+    if (!segs.length) return '';
+    const connector = '<span class="dex-evo-connector" aria-hidden="true"></span>';
+    const body = [];
+    segs.forEach((seg, i) => {
+      if (i) body.push(connector);
+      if (seg.kind === 'step') body.push(evoStepNode(seg.dex, seg.at, viewDex));
+      else {
+        const nodes = seg.dexes.map(d => evoStepNode(d, seg.at, viewDex)).join('');
+        body.push(`<div class="dex-evo-branch" role="group">${nodes}</div>`);
+      }
+    });
+    return `<div class="mx-block dex-evo-block">
+      <div class="mx-block-label">${G.T('Línea evolutiva')}</div>
+      <div class="dex-evo-timeline" role="list">${body.join('')}</div>
+    </div>`;
+  }
+
+  function mountEvoTimeline(box) {
+    box.querySelectorAll('[data-evo-dex]').forEach(host => {
+      const d = +host.dataset.evoDex;
+      const own = !!G.DB.save.owned[d];
+      const iv = own && G.IVs && G.IVs.isPerfect(G.IVs.of(d));
+      const skin = own && G.Skins ? G.Skins.selected(d) : '';
+      host.replaceChildren(G.UI.spriteCanvas(d, 56, 52, { scale: 2, silhouette: !own, shadow: own, skin, ivPerfect: iv, fit: true }));
+    });
   }
 
   function showDetail(dex) {
@@ -440,6 +635,7 @@ G.MenuUI = (() => {
     else if (isPartner && dex !== showDetail.last) viewShiny = !!s.partnerShiny;
     if (dex !== showDetail.last) {
       dexStatCmp = false;
+      closeSkinPicker();
       if (G.DexExtras) G.DexExtras.resetScroll();
     }
     showDetail.last = dex;
@@ -449,10 +645,9 @@ G.MenuUI = (() => {
     const st = G.U.playStats(qMon, viewShiny);
     const natCls = own && G.DexExtras ? G.DexExtras.natCls(dex) : () => '';
     const iv = G.IVs.of(dex);
-    const rare = G.Evo ? G.Evo.gachaRarity(p) : p.rarity;
     const root = G.Evo ? G.Evo.isRoot(dex) : true;
     const hint = G.Evo ? G.Evo.playHint(dex) : '';
-    const line = G.Evo && G.Evo.of(dex).len > 1 ? G.Evo.lineLabel(dex) : '';
+    const evoTimeline = own && G.Evo ? evoTimelineHtml(dex) : '';
     const bar = (label, v, m, txt, k) =>
       `<div class="stat${viewShiny ? ' boost' : ''}${k ? natCls(k) : ''}"><span>${label}</span><div class="bar"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><span>${txt}</span></div>`;
     const usingThis = isPartner && (!hasSh || !!s.partnerShiny === viewShiny);
@@ -473,52 +668,88 @@ G.MenuUI = (() => {
       statsHtml = G.UI.statCompareHtml(partnerSt, st, { headLeft: partnerMon.name, headRight: p.name });
     }
     const cmpBtn = canCmp
-      ? `<button type="button" id="dex-cmp-toggle" class="btn small" style="width:100%;margin:6px 0 4px">${G.T(dexStatCmp ? 'Ver barras' : 'Comparar con el actual')}</button>`
+      ? `<button type="button" id="dex-cmp-toggle" class="btn small dex-cmp-btn">${G.T(dexStatCmp ? 'Ver barras' : 'Comparar con el actual')}</button>`
       : '';
-
-    const box = $('dex-detail');
-    box.innerHTML = `
-      <canvas id="dex-big" class="stage" width="220" height="190"></canvas>
-      ${hasSh ? `<div class="seg" id="dex-shiny">
-          <button type="button" class="${viewShiny ? '' : 'on'}" data-v="0">Normal</button>
-          <button type="button" class="${viewShiny ? 'on' : ''}" data-v="1">${G.Icons.html('shiny', 12)} Shiny</button></div>` : ''}
-      ${skinBox(dex, own)}
-      <div class="center">
-        <div style="color:var(--muted);font-size:13px">Nº ${String(p.dex).padStart(3, '0')} · ${GEN_NAMES[p.gen - 1]}</div>
+    const shinySeg = hasSh ? `<div class="seg" id="dex-shiny">
+        <button type="button" class="${viewShiny ? '' : 'on'}" data-v="0">Normal</button>
+        <button type="button" class="${viewShiny ? 'on' : ''}" data-v="1">${G.Icons.html('shiny', 12)} Shiny</button></div>` : '';
+    const identityHead = `
+      <div class="dex-detail-meta">
+        <div class="dex-detail-no">Nº ${String(p.dex).padStart(3, '0')} · ${GEN_NAMES[p.gen - 1]}</div>
         <h3>${own ? p.name : '???'}</h3>
         ${own ? `<button id="dex-fav" class="chip${G.DB.isFav(dex) ? ' on' : ''}" type="button">${G.Icons.html(G.DB.isFav(dex) ? 'star' : 'starDim', 12)} ${G.DB.isFav(dex) ? 'Favorito' : 'Marcar como favorito'}</button>` : ''}
-        <div style="color:${G.Gacha.RARITY_COLOR[rare]}">${G.UI.stars(rare, 24)} ${G.Gacha.RARITY_NAME[rare]}</div>
-        <div style="margin:6px 0">${own ? G.UI.typeChips(p.types) : ''}</div>
+        <div class="dex-detail-types">${own ? G.UI.typeChips(p.types) : ''}</div>
         ${own ? '<div id="dex-traits" class="trait-slots"></div>' : ''}
+      </div>`;
+    const sideHint = G.Stats.sideOf(p) === 'special' ? 'especiales' : 'físicos';
+    const monoHint = p.types.length === 1 ? ` · Monotipo: +20 % de daño con sus ataques de tipo ${G.U.TYPE_NAME[p.types[0]]}` : '';
+    const movesBlock = own ? `<div class="mon-extra" id="dex-moves">
+        <h4 class="mx-head">${G.T('Movimientos')}</h4>
+        <p class="mx-lead">Pega mejor con ataques <b class="gold">${sideHint}</b>${monoHint}</p>
+        <div class="mx-block mx-move-start-block">
+          <div class="mx-block-label">${G.T('Movimiento inicial')}</div>
+          <p class="mx-highlight move-name" translate="no">${G.Moves.BY_ID[G.startMoveOf(dex)].name}</p>
+        </div>
+        <div class="mx-block mx-move-pool">
+          <div class="mx-block-label">${G.T('Puede aprender')}</div>
+          <p class="move-icons mx-move-pool-icons" title="Movimientos que puede aprender">
+            ${G.Moves.poolFor(p).map(id => `<span title="${G.Moves.BY_ID[id].name}">${G.Icons.html('move:' + id, 16)}</span>`).join('')}</p>
+        </div>
+        ${evoTimeline}
+      </div>` : '';
+    const pickFoot = !own ? '' : usingThis
+      ? '<button class="btn grow" disabled style="width:100%">Es tu compañero</button>'
+      : !root
+        ? `<p class="sub dex-pick-hint">${hint}</p>`
+        : `<button id="dex-pick" class="btn gold" data-sfx="confirm" style="width:100%">Elegir de compañero${viewShiny ? ' (shiny)' : ''}</button>`;
+    const lockedMsg = !own ? `<p class="dex-locked-msg">${!root && hint
+        ? hint + '<br>Evoluciona en la partida, o derrótalo cuando salga shiny.'
+        : 'Aún no lo tienes.<br>Consíguelo en el banner de <b class="gold">' + GEN_NAMES[p.gen - 1] + '</b> o derrotándolo cuando salga shiny.'}</p>` : '';
+
+    const box = $('dex-detail');
+    box.innerHTML = own ? `
+      <div class="dex-detail-layout">
+        <div class="dex-detail-col dex-detail-col-id">
+          <div class="dex-detail-hero${iv ? '' : ' dex-detail-hero--solo-spr'}">
+            <div class="dex-detail-hero-top">
+              <canvas id="dex-big" class="stage" width="220" height="190"></canvas>
+              ${iv ? dexIvBarsHtml(iv) : ''}
+            </div>
+            ${shinySeg}
+          </div>
+          ${identityHead}
+          ${viewShiny ? `<p class="shiny-bonus">${G.Icons.html('shiny', 14)} +15% a los atributos</p>` : ''}
+          ${G.Mastery ? masteryLine(p) : ''}
+          <div id="dex-stats-area">${statsHtml}</div>
+          ${cmpBtn}
+        </div>
+        <div class="dex-detail-col dex-detail-col-build">
+          ${skinRow(dex, own)}
+          ${megaPanel(dex)}
+          ${G.DexExtras ? G.DexExtras.monExtras(dex) : ''}
+          ${movesBlock}
+        </div>
       </div>
-      ${own ? `
-        ${viewShiny ? `<p class="shiny-bonus">${G.Icons.html('shiny', 14)} +15% a los atributos</p>` : ''}
-        ${iv ? `<p class="iv-line" title="${G.IVs.tip(iv)}">IVs ${G.IVs.pct(iv)}% · PS ${iv.hp} · AT ${iv.atk} · AE ${iv.spa} · DF ${iv.def} · DE ${iv.sdf} · VE ${iv.spd}</p>` : ''}
-        ${G.Mastery ? masteryLine(p) : ''}
-        ${megaPanel(dex)}
-        <div id="dex-stats-area">${statsHtml}</div>
-        ${cmpBtn}
-        ${G.DexExtras ? G.DexExtras.monExtras(dex) : ''}
-        <p class="sub center" style="margin:6px 0 0">Pega mejor con ataques <b class="gold">${G.Stats.sideOf(p) === 'special' ? 'especiales' : 'físicos'}</b></p>
-        ${p.types.length === 1 ? `<p class="sub center" style="margin:2px 0 0">Monotipo: +20 % de daño con sus ataques de tipo ${G.U.TYPE_NAME[p.types[0]]}</p>` : ''}
-        <p style="font-size:14px;margin:10px 0 4px">Empieza con <b class="gold">${G.Moves.BY_ID[G.startMoveOf(dex)].name}</b></p>
-        <p class="move-icons" title="Movimientos que puede aprender">
-          ${G.Moves.poolFor(p).map(id => `<span title="${G.Moves.BY_ID[id].name}">${G.Icons.html('move:' + id, 16)}</span>`).join('')}</p>
-        ${line ? `<p class="sub" style="margin:8px 0 0">${line}</p>` : ''}
-        ${usingThis
-          ? '<button class="btn grow" disabled style="width:100%">Es tu compañero</button>'
-          : !root
-            ? `<p class="sub" style="margin:10px 0 0">${hint}</p>`
-          : `<button id="dex-pick" class="btn gold" data-sfx="confirm" style="width:100%">Elegir de compañero${viewShiny ? ' (shiny)' : ''}</button>`}
-      ` : `<p class="center" style="color:var(--muted)">${!root && hint
-            ? hint + '<br>Evoluciona en la partida, o derrótalo cuando salga shiny.'
-            : 'Aún no lo tienes.<br>Consíguelo en el banner de <b class="gold">' + GEN_NAMES[p.gen - 1] + '</b> o derrotándolo cuando salga shiny.'}</p>`}
+      ${pickFoot ? `<div class="dex-detail-foot">${pickFoot}</div>` : ''}
+    ` : `
+      <div class="dex-detail-layout dex-detail-layout--solo">
+        <div class="dex-detail-col dex-detail-col-id">
+          <div class="dex-detail-hero dex-detail-hero--solo-spr">
+            <div class="dex-detail-hero-top">
+              <canvas id="dex-big" class="stage" width="220" height="190"></canvas>
+            </div>
+          </div>
+          ${identityHead}
+          ${lockedMsg}
+        </div>
+      </div>
     `;
     $('dex-big').style.setProperty('--stage-c', !own ? '#5b83d6' : viewShiny ? '#9ae6ff' : G.U.TYPE_COLOR[p.types[0]]);
     $('dex-big').classList.toggle('shiny', own && viewShiny);
     const skinOn = own && G.Skins ? G.Skins.selected(dex) : '';
     const ivHero = own && G.IVs && G.IVs.isPerfect(G.IVs.of(dex));
     G.UI.sprite($('dex-big'), dex, { lively: own, spin: own, silhouette: !own, scale: 3, hero: true, shiny: own && viewShiny, skin: skinOn, ivPerfect: ivHero });
+    if (own) mountEvoTimeline(box);
     if (own && G.Traits) G.Traits.mountSlot($('dex-traits'), dex);
     box.querySelectorAll('#dex-shiny button').forEach(b => {
       b.onclick = () => {
@@ -535,16 +766,8 @@ G.MenuUI = (() => {
         showDetail(dex);
       };
     });
-    box.querySelectorAll('[data-skin]').forEach(b => {
-      b.onclick = () => {
-        const id = b.dataset.skin;
-        G.Skins.select(dex, G.Skins.selected(dex) === id ? '' : id);
-        G.DB.commit();
-        G.Audio.sfx('confirm');
-        renderGrid(true);
-        showDetail(dex);
-      };
-    });
+    const skinOpen = $('dex-skin-open');
+    if (skinOpen) skinOpen.onclick = () => { G.Audio.sfx('select'); openSkinPicker(dex, viewShiny); };
     const fav = $('dex-fav');
     if (fav) fav.onclick = () => { G.DB.setFav(dex, !G.DB.isFav(dex)); renderGrid(true); showDetail(dex); };
     const pick = $('dex-pick');

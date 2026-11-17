@@ -102,7 +102,7 @@ G.MasteryUI = (() => {
       <div class="ms-roster">${prim.length ? prim.map(cell).join('') : '<p class="sub">Aún no tienes ninguno de este tipo como principal.</p>'}</div>
       ${sec.length ? `<h4 class="sub">Híbridos (tipo secundario)</h4><div class="ms-roster dim">${sec.map(cell).join('')}</div>` : ''}`;
     box.querySelectorAll('.ms-mon').forEach(el => {
-      G.UI.sprite(el.querySelector('canvas'), +el.dataset.dex, { scale: 1.4, shadow: true, lively: true });
+      G.UI.sprite(el.querySelector('canvas'), +el.dataset.dex, { scale: 1.4, shadow: true, lively: true, fit: true });
     });
   }
 

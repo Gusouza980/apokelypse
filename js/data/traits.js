@@ -207,33 +207,115 @@ G.Traits = (() => {
     });
   }
 
-  let docBound = false;
-  function closePicks(except) {
-    document.querySelectorAll('.trait-pick.open').forEach(p => {
-      if (p !== except) p.classList.remove('open');
+  let traitOverlay = null;
+  let traitPickDex = 0;
+  let traitPickSlot = 0;
+  let traitPickDraft = '';
+  let traitPickMount = null;
+
+  function ensureTraitOverlay() {
+    if (traitOverlay) return traitOverlay;
+    const T = s => G.I18n.t(s);
+    traitOverlay = document.createElement('div');
+    traitOverlay.id = 'trait-modal-overlay';
+    traitOverlay.className = 'trait-modal-overlay hidden';
+    traitOverlay.innerHTML = `
+      <div class="box trait-modal" role="dialog" aria-modal="true">
+        <header class="row between trait-modal-head">
+          <h3 id="trait-modal-title">Trait</h3>
+          <button type="button" class="btn small ghost" id="trait-modal-close">${T('Cerrar')}</button>
+        </header>
+        <div class="trait-modal-body">
+          <div class="trait-modal-list" id="trait-modal-list"></div>
+          <button type="button" class="btn gold trait-modal-confirm" id="trait-modal-confirm">${T('Confirmar')}</button>
+        </div>
+      </div>`;
+    traitOverlay.addEventListener('click', e => { if (e.target === traitOverlay) closeTraitPicker(); });
+    traitOverlay.querySelector('#trait-modal-close').onclick = () => {
+      if (G.Audio) G.Audio.sfx('select');
+      closeTraitPicker();
+    };
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && traitOverlay && !traitOverlay.classList.contains('hidden')) closeTraitPicker();
     });
-  }
-  function bindDoc() {
-    if (docBound) return;
-    docBound = true;
-    document.addEventListener('click', e => {
-      if (e.target.closest && e.target.closest('.trait-pick')) return;
-      closePicks();
-    });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePicks(); });
+    document.body.appendChild(traitOverlay);
+    return traitOverlay;
   }
 
-  function mountSlot(el, dex) {
-    if (!el || !G.DB || !G.DB.save) return;
-    bindDoc();
-    el.innerHTML = '';
-    const n = slotsOf(dex);
+  function closeTraitPicker() {
+    if (traitOverlay) traitOverlay.classList.add('hidden');
+    traitPickDex = 0;
+    traitPickMount = null;
+  }
+
+  function traitOptsForSlot(dex, slot) {
     const own = G.DB.traitsOwn(dex);
     const sel = G.DB.traitsSel(dex);
     const ids = Object.keys(own).filter(parse).sort((a, b) => {
       const pa = parse(a), pb = parse(b);
       return pa.r - pb.r || name(a).localeCompare(name(b));
     });
+    const used = new Set(sel.filter((id, j) => id && j !== slot));
+    return [{ id: '', label: G.I18n.t('Ninguna'), text: '', r: -1 }].concat(
+      ids.filter(id => !used.has(id) || id === (sel[slot] || '')).map(id => {
+        const t = parse(id);
+        return { id, label: name(id), text: desc(id), r: t ? t.r : 0 };
+      })
+    );
+  }
+
+  function paintTraitModalList() {
+    const list = traitOverlay && traitOverlay.querySelector('#trait-modal-list');
+    if (!list) return;
+    const opts = traitOptsForSlot(traitPickDex, traitPickSlot);
+    list.innerHTML = opts.map(o => {
+      const on = traitPickDraft === o.id;
+      const rc = o.r >= 0 ? ' r' + (o.r + 1) : '';
+      const ds = o.text ? `<span class="ds">${o.text}</span>` : '';
+      return `<button type="button" class="trait-modal-opt${rc}${on ? ' on' : ''}" data-pick="${o.id}">
+        <b translate="no">${o.label}</b>${ds}</button>`;
+    }).join('');
+    list.querySelectorAll('.trait-modal-opt').forEach(b => {
+      b.onclick = () => {
+        traitPickDraft = b.getAttribute('data-pick') ?? '';
+        list.querySelectorAll('.trait-modal-opt').forEach(x => {
+          const v = x.getAttribute('data-pick') ?? '';
+          x.classList.toggle('on', v === traitPickDraft);
+        });
+        if (G.Audio) G.Audio.sfx('select');
+      };
+    });
+  }
+
+  function openTraitPicker(dex, slot, mountEl) {
+    ensureTraitOverlay();
+    traitPickDex = dex;
+    traitPickSlot = slot;
+    traitPickMount = mountEl;
+    const sel = G.DB.traitsSel(dex);
+    traitPickDraft = sel[slot] || '';
+    const n = slotsOf(dex);
+    const title = traitOverlay.querySelector('#trait-modal-title');
+    title.textContent = n > 1 ? 'Trait ' + (slot + 1) : 'Trait';
+    paintTraitModalList();
+    traitOverlay.querySelector('#trait-modal-confirm').onclick = () => {
+      const mount = traitPickMount;
+      const d = traitPickDex;
+      const sl = traitPickSlot;
+      G.DB.setTraitSlot(d, sl, traitPickDraft || null);
+      G.DB.commit();
+      if (G.Audio) G.Audio.sfx('confirm');
+      closeTraitPicker();
+      if (mount) mountSlot(mount, d);
+    };
+    traitOverlay.classList.remove('hidden');
+  }
+
+  function mountSlot(el, dex) {
+    if (!el || !G.DB || !G.DB.save) return;
+    el.innerHTML = '';
+    const n = slotsOf(dex);
+    const sel = G.DB.traitsSel(dex);
     const fx = document.createElement('div');
     fx.className = 'trait-fx';
     function paintFx() {
@@ -246,52 +328,30 @@ G.Traits = (() => {
       }
       fx.classList.toggle('hidden', !lines.length);
     }
+    const T = s => G.I18n.t(s);
     for (let i = 0; i < n; i++) {
       const cur = sel[i] || '';
       const wrap = document.createElement('div');
       wrap.className = 'trait-slot';
-      wrap.innerHTML = '<span>Trait</span>';
-      const pick = document.createElement('div');
-      pick.className = 'trait-pick';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'field trait-pick-btn';
+      const row = document.createElement('div');
+      row.className = 'trait-slot-row';
       const lab = document.createElement('span');
-      lab.textContent = cur ? name(cur) : G.I18n.t('Ninguna');
-      btn.appendChild(lab);
-      btn.onclick = e => {
-        e.stopPropagation();
-        const was = pick.classList.contains('open');
-        closePicks();
-        if (!was) pick.classList.add('open');
+      lab.className = 'trait-slot-label';
+      lab.textContent = n > 1 ? 'Trait ' + (i + 1) : 'Trait';
+      const val = document.createElement('b');
+      val.className = 'trait-slot-val';
+      val.setAttribute('translate', 'no');
+      val.textContent = cur ? name(cur) : T('Ninguna');
+      const chg = document.createElement('button');
+      chg.type = 'button';
+      chg.className = 'btn small gold trait-slot-open';
+      chg.textContent = T('Cambiar');
+      chg.onclick = () => {
+        if (G.Audio) G.Audio.sfx('select');
+        openTraitPicker(dex, i, el);
       };
-      const menu = document.createElement('div');
-      menu.className = 'trait-menu';
-      const used = new Set(sel.filter((id, j) => id && j !== i));
-      const opts = [{ id: '', label: G.I18n.t('Ninguna'), text: '', r: -1 }].concat(ids.filter(id => !used.has(id) || id === cur).map(id => {
-        const t = parse(id);
-        return { id, label: name(id), text: desc(id), r: t ? t.r : 0 };
-      }));
-      opts.forEach(o => {
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.className = 'trait-opt' + (o.r >= 0 ? ' r' + (o.r + 1) : '') + (o.id === cur ? ' on' : '');
-        row.innerHTML = '<b></b>' + (o.text ? '<span class="ds"></span>' : '');
-        row.querySelector('b').textContent = o.label;
-        if (o.text) row.querySelector('.ds').textContent = o.text;
-        row.onclick = e => {
-          e.stopPropagation();
-          G.DB.setTraitSlot(dex, i, o.id || null);
-          G.DB.commit();
-          if (G.Audio) G.Audio.sfx('select');
-          closePicks();
-          mountSlot(el, dex);
-        };
-        menu.appendChild(row);
-      });
-      pick.appendChild(btn);
-      pick.appendChild(menu);
-      wrap.appendChild(pick);
+      row.append(lab, val, chg);
+      wrap.appendChild(row);
       el.appendChild(wrap);
     }
     el.appendChild(fx);
