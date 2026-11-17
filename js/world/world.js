@@ -173,6 +173,14 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Ho-Oh: altar liso e sete estelas-prisma 2×2 de cobertura.
+      if (th.layout === 'hooh' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.hoohPillars) ? G.RiftBoss.hoohPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
       if (arenaSafe(tx, ty)) return FLOOR;
       // Columnas de 2×2 (cobertura) y charcos según el tipo de la arena.
       if (th.pillars && ad < arena.r - 2 && H(tx >> 1, ty >> 1, seed + 31 + arena.tx) < th.pillars) return WALL;
@@ -579,6 +587,13 @@ G.World = (() => {
           arenaDist(tx, ty) < arena.r - 0.5) {
         const lx = tx - arena.tx, ly = ty - arena.ty;
         for (const [px, py] of G.RiftBoss.suicunePillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'hooh' && G.RiftBoss && G.RiftBoss.hoohPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.hoohPillars()) {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
         }
       }

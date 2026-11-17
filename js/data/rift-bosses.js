@@ -101,6 +101,14 @@ G.RiftBosses = (() => {
       attacks: [],
       intro: { dur: 26.4 }
     },
+    // Altar do arco-íris. A entrada é própria; a luta segue a IA genérica.
+    250: {
+      dex: 250,
+      arenaKey: 'hooh',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 30.4 }
+    },
     // Clareira de pedra. A entrada é própria; a luta segue a IA genérica.
     251: {
       dex: 251,

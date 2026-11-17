@@ -12,6 +12,7 @@ G.RiftBoss = (() => {
   const ENTEI = 244;
   const RAIKOU = 243;
   const SUICUNE = 245;
+  const HOOH = 250;
   /** Relógio da entrada do Mew. A arena não muda: só luz, câmera e o corpo. */
   const MEW_T = {
     MOTES: 1.15,
@@ -253,15 +254,18 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.enteiAir) G.Audio.enteiAir(-1, -1, 0);
     if (G.Audio && G.Audio.raikouAir) G.Audio.raikouAir(-1, -1, 0);
     if (G.Audio && G.Audio.suicuneAir) G.Audio.suicuneAir(-1, -1, 0);
+    if (G.Audio && G.Audio.hoohAir) G.Audio.hoohAir(-1, -1, 0);
+    if (intro && intro.dex === HOOH && intro.baseScale != null) { const e0 = bossEnt(); if (e0 && e0.anim) e0.anim.scale = intro.baseScale; }
     celebiKept = null;
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH)) return;
     const sp = spec(arena.dex);
     let dur;
-    if (arena.dex === SUICUNE) dur = SUICUNE_T.END;
+    if (arena.dex === HOOH) dur = HOOH_T.END;
+    else if (arena.dex === SUICUNE) dur = SUICUNE_T.END;
     else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
     else if (arena.dex === ENTEI) dur = ENTEI_T.END;
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
@@ -278,6 +282,13 @@ G.RiftBoss = (() => {
     introFlash = 0;
     freezeVeil = 0;
     arena.cineT = 0;
+    if (arena.dex === HOOH) {
+      arena.cine = 'hooh';
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([HOOH], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === SUICUNE) {
       arena.cine = 'suicune';
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([SUICUNE], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
@@ -334,6 +345,7 @@ G.RiftBoss = (() => {
     if (intro.dex === ENTEI) { updateEnteiIntro(dt, arena); return; }
     if (intro.dex === RAIKOU) { updateRaikouIntro(dt, arena); return; }
     if (intro.dex === SUICUNE) { updateSuicuneIntro(dt, arena); return; }
+    if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
     for (let i = strikes.length - 1; i >= 0; i--) {
       strikes[i].t += dt;
       if (strikes[i].t >= strikes[i].life) strikes.splice(i, 1);
@@ -659,8 +671,8 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
-    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE) {
-      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE)) {
+    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH) {
+      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH)) {
         e.riftCine = true;
         e.touchCd = 0.6;
         e.cineOwnAnim = true;
@@ -943,6 +955,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === ENTEI) drawEnteiAir(ctx);
     if (intro && !intro.done && intro.dex === RAIKOU) drawRaikouAir(ctx);
     if (intro && !intro.done && intro.dex === SUICUNE) drawSuicuneAir(ctx);
+    if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
     if (intro && !intro.done && intro.dex === CELEBI) drawCelebiAir(ctx);
     if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
     if (!G.VFX) return;
@@ -1080,6 +1093,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === ENTEI) { drawEnteiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === RAIKOU) { drawRaikouOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === SUICUNE) { drawSuicuneOverlay(ctx, w, h); return; }
+    if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === CELEBI) { drawCelebiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MEW) { drawMewOverlay(ctx, w, h); return; }
     const a = arenaOf();
@@ -3614,11 +3628,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE));
+    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH));
   }
 
   function musicOverride() {
@@ -3627,6 +3641,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === ENTEI && intro.t < ((intro.mark && intro.mark.FRAME) || 99)) return null;
     if (intro && !intro.done && intro.dex === RAIKOU && intro.t < RAIKOU_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === SUICUNE && intro.t < SUICUNE_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
   }
 
   function mewSmooth(u) {
@@ -4014,6 +4029,7 @@ G.RiftBoss = (() => {
     drawEnteiFloor(ctx);
     drawRaikouFloor(ctx);
     drawSuicuneFloor(ctx);
+    drawHoohFloor(ctx);
     drawCelebiFloor(ctx);
     const ring = intro && !intro.done && intro.ring;
     if (!ring || ring.a <= 0.02) return;
@@ -4124,6 +4140,12 @@ G.RiftBoss = (() => {
 
   function debugSeek(t) {
     if (!intro || intro.done) return;
+    if (intro.dex === HOOH) {
+      intro.t = G.U.clamp(+t || 0, 0, HOOH_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
     if (intro.dex === SUICUNE) {
       intro.t = G.U.clamp(+t || 0, 0, SUICUNE_T.END);
       intro.fired = {};
@@ -5563,6 +5585,495 @@ G.RiftBoss = (() => {
     }
   }
 
+  /* ====================== HO-OH ======================
+   * "O Guardião do Arco-Íris". Céu fechado e vento forte com poeira e folhas, trovão distante;
+   * o vento para de repente; uma pena iridescente desce girando, toca o chão e uma onda dourada
+   * revela as cores escondidas (anéis do altar, prismas das estelas, jogador); as nuvens se abrem,
+   * um feixe de luz ilumina a pena e nasce um arco-íris; uma sombra enorme cruza o arco e Ho-Oh
+   * aparece ao longe entre as nuvens, dá uma volta ampla (plumas e rastro de sete cores) e desce;
+   * a rajada das asas varre a névoa, pousa sobre a pena (marolas douradas), ergue a cabeça e
+   * chama; o arco-íris se intensifica, as nuvens se afastam, a pena sobe em partículas e a câmera
+   * abre para a luta. Tudo sai de intro.t (debugSeek funciona). */
+  const HOOH_T = {
+    TH0: 0.7, TH1: 1.8, TH2: 3.5, CALM: 4.6, MIST: 4.8,
+    FEATHER: 5.2, TOUCH: 10.6, WAVE_END: 13.2,
+    OPEN: 12.0, SHAFT: 12.8, RAIN: 14.0, RAIN_END: 16.4,
+    PASS: 16.0, PASS_END: 18.4, LAP_END: 22.6,
+    GUST: 23.7, LAND: 24.6, LOOK: 25.6, CALL: 26.4, CALL_END: 29.0,
+    DISS: 28.4, CLEAR: 28.6, FRAME: 29.2, END: 31.0
+  };
+  const HOOH_FLAP = 0.62;
+  /** Estelas 2×2 (canto compartilhado, em tiles a partir do centro). Livres o centro, a trilha de voo e o corredor sul do jogador. */
+  const HOOH_STONES = [[0, -8], [8, -4], [9, 2], [5, 7], [-5, 7], [-9, 2], [-8, -4]];
+  const HOOH_PILLARS = HOOH_STONES.map(([x, y]) => [x - 1, y - 1]);
+  function hoohPillars() { return HOOH_PILLARS; }
+  const HOOH_WAVE_V = 4.4;           // tiles/s da onda dourada
+  let hoohFloorCache = null, hoohSky = null;
+
+  const hoohCl = (v, a, b) => (v < a ? a : v > b ? b : v);
+  function hoohT() {
+    const M = HOOH_T;
+    if (!intro || intro.dex !== HOOH) return M.END + 5;
+    if (!intro.done) return intro.t;
+    return M.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+
+  /** Intensidade do vento e distância acumulada (para as partículas poderem pular no tempo). */
+  function hoohWindI(t) {
+    const M = HOOH_T;
+    if (t >= M.CALM) return 0;
+    return mewSmooth(t / 1.3) * (0.86 + 0.1 * Math.sin(t * 2.3) + 0.06 * Math.sin(t * 5.1));
+  }
+  function hoohWindS(t) {
+    const M = HOOH_T;
+    t = Math.min(t, M.CALM);
+    return t < 1.3 ? t * t / 2.6 : 0.65 + (t - 1.3) * 0.88;
+  }
+  function hoohFlash(t) {
+    const M = HOOH_T;
+    let f = 0;
+    for (const [th, k] of [[M.TH0, 0.4], [M.TH1, 0.9], [M.TH2, 1]]) {
+      const a = t - th;
+      if (a >= 0 && a < 0.9) f = Math.max(f, k * Math.exp(-a * 5.5) * (0.62 + 0.38 * Math.sin(a * 46)));
+    }
+    return f;
+  }
+  function hoohCallGlow(t) {
+    const M = HOOH_T;
+    if (t < M.CALL) return 0;
+    return mewSmooth((t - M.CALL) / 0.6) * (1 - mewSmooth((t - M.CALL_END) / 1.4));
+  }
+  /** Brilho residual das cores (anéis, prismas): cresce com o arco-íris, pulsa no chamado, acalma no fim. */
+  function hoohRes(t) {
+    const M = HOOH_T;
+    let r = t < M.RAIN ? 0 : 0.5 * mewSmooth((t - M.RAIN) / 2.2);
+    r += 0.42 * hoohCallGlow(t);
+    if (t > M.CLEAR) r = lerp(Math.min(1, r), 0.3, mewSmooth((t - M.CLEAR) / (M.END - M.CLEAR)));
+    return hoohCl(r, 0, 1);
+  }
+  function hoohLandFlash(t) {
+    const M = HOOH_T;
+    return t < M.LAND ? 0 : Math.exp(-(t - M.LAND) * 2.4);
+  }
+
+  /** Posição do Ho-Oh no voo (coordenadas relativas ao centro da arena): sx,sy na tela, z altitude, sc escala, vis 0..1. */
+  function hoohPose(t) {
+    const M = HOOH_T, ts = tile();
+    const out = { sx: 0, sy: 0, z: 0, sc: 1, vis: 0, flying: false };
+    if (t < M.PASS - 0.3) return out;
+    if (t >= M.LAND) { out.vis = 0; return out; }
+    out.vis = mewSmooth((t - (M.PASS - 0.3)) / 1.0) * (t > M.LAND - 0.35 ? 1 - mewSmooth((t - (M.LAND - 0.35)) / 0.35) * 0 : 1);
+    out.flying = true;
+    const Rx = ts * 10.2 * 0.93, Ry = ts * 9.0 * 0.93, baseY = ts * 0.6;
+    if (t < M.PASS_END) {
+      const u = (t - M.PASS) / (M.PASS_END - M.PASS);
+      const ph = lerp(TAU - 0.2, Math.PI + 0.14, hoohCl(u, -0.15, 1));
+      out.sx = Rx * Math.cos(ph);
+      out.sy = baseY + Ry * Math.sin(ph);
+      out.z = lerp(300, 262, hoohCl(u, 0, 1));
+      out.sc = lerp(0.46, 0.72, hoohCl(u, 0, 1));
+    } else if (t < M.LAP_END) {
+      const u = (t - M.PASS_END) / (M.LAP_END - M.PASS_END);
+      const e = u * u * (3 - 2 * u) * 0.3 + u * 0.7;
+      const b = Math.PI - 1.5 * Math.PI * e;
+      out.sx = ts * 10.2 * Math.cos(b);
+      out.sy = -ts * 0.3 + ts * 5.8 * Math.sin(b);
+      out.z = lerp(262, 205, u) + 14 * Math.sin(u * 9);
+      out.sc = 0.72 + 0.3 * Math.sin(b);
+    } else {
+      const u = (t - M.LAP_END) / (M.LAND - M.LAP_END);
+      const e = mewSmooth(u);
+      const z = 205 * Math.pow(1 - e, 1.25);
+      const gy = lerp(10, 0, u);
+      out.sx = 14 * Math.sin(u * 6) * (1 - u);
+      out.z = z;
+      out.sy = gy - z;
+      out.sc = lerp(0.42, 1, e);
+    }
+    return out;
+  }
+  function hoohPoseWorld(tt) {
+    const a = arenaOf();
+    if (!a) return null;
+    const p = hoohPose(tt);
+    // o rastro só nasce enquanto ele voa
+    const vis = tt > HOOH_T.LAND - 0.25 ? 0 : p.vis;
+    return { x: a.x + p.sx, y: a.y + p.sy, sc: p.sc, vis, z: p.z };
+  }
+  /** Pena: posição relativa ao centro, rotação, giro, escala. */
+  function hoohFeatherState(t) {
+    const M = HOOH_T;
+    const u = hoohCl((t - M.FEATHER) / (M.TOUCH - M.FEATHER), 0, 1);
+    const z = 470 * Math.pow(1 - u, 1.15);
+    const sx = 66 * Math.sin(u * 10) * Math.pow(1 - u, 0.7);
+    const rot = Math.PI / 2 + 0.55 * Math.cos(u * 10);
+    const spin = 8 * Math.PI * u;
+    return { sx, z, rot, spin, u, ground: t >= M.TOUCH };
+  }
+
+  function hoohOnce(key, mark, fn) {
+    if (intro.t < mark || intro.fired[key]) return;
+    intro.fired[key] = 1;
+    if (!intro.seeked) fn();
+  }
+
+  function updateHoohIntro(dt, arena) {
+    const M = HOOH_T;
+    const t = intro.t;
+    const ts = tile();
+    intro.mark = M;
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio;
+    if (A && A.hoohAir) {
+      if (t >= M.CLEAR + 0.5) A.hoohAir(-1, -1, 0);
+      else if (t < M.CALM) {
+        const I = hoohWindI(t);
+        A.hoohAir(0.004 + 0.05 * I, 0.004 + 0.02 * I, 380 + 700 * I);
+      } else if (t < M.CALM + 0.2) A.hoohAir(0.0001, 0.0001, 300);
+      else A.hoohAir(-1, -1, 0);
+    }
+    if (A) {
+      hoohOnce('th0', M.TH0 + 0.2, () => A.hoohThunder(0.45));
+      hoohOnce('th1', M.TH1 + 0.25, () => A.hoohThunder(0.8));
+      hoohOnce('th2', M.TH2 + 0.3, () => A.hoohThunder(1));
+      hoohOnce('calm', M.CALM, () => A.hoohCalm());
+      hoohOnce('feather', M.FEATHER, () => A.hoohFeather());
+      [6.6, 7.9, 9.0, 10.0].forEach((tm, i) => hoohOnce('fc' + i, tm, () => A.hoohChime(0.2 + i * 0.22)));
+      hoohOnce('gold', M.TOUCH, () => { A.hoohGold(); if (G.Camera) G.Camera.kick(0.3); });
+      hoohOnce('shaft', M.OPEN + 0.2, () => A.hoohShaft());
+      hoohOnce('rain', M.RAIN, () => A.hoohRainbow());
+      for (let k = 0; M.PASS + 0.2 + k * HOOH_FLAP < M.GUST; k++) {
+        const tm = M.PASS + 0.2 + k * HOOH_FLAP;
+        hoohOnce('fl' + k, tm, () => A.hoohFlap(hoohCl(0.3 + (tm - M.PASS) / 8, 0.3, 1)));
+      }
+      hoohOnce('gust', M.GUST, () => { A.hoohGust(); if (G.Camera) G.Camera.kick(0.25); });
+      hoohOnce('land', M.LAND, () => { A.hoohLand(); if (G.Camera) G.Camera.kick(0.6); });
+      hoohOnce('call', M.CALL, () => { A.hoohCall(); if (G.Camera) G.Camera.kick(0.7); });
+      hoohOnce('diss', M.DISS, () => A.hoohDissolve());
+    }
+    if (t >= M.CALL && t < M.CALL + 2.2 && G.Camera) G.Camera.kick(dt * 0.6);
+    hoohOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Ho-Oh, el Guardián del Arcoíris, te desafía!', 2.4, true); });
+
+    // Ho-Oh
+    const e = bossEnt();
+    const fp = hoohPose(t);
+    if (e) {
+      if (intro.baseScale == null && e.anim) intro.baseScale = e.anim.scale;
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      const airborne = t < M.LAND;
+      e.cineHide = airborne || t >= M.END;
+      e.x = arena.x + (airborne ? fp.sx : 0);
+      e.y = arena.y + (airborne ? fp.sy + fp.z : 0);
+      e.jumpLift = 0;
+      if (airborne) {
+        // direção pelo deslocamento na tela
+        const p1 = hoohPose(Math.min(t + 0.06, M.LAND - 0.001)), p0 = hoohPose(Math.max(t - 0.06, 0));
+        let ang = Math.atan2(p1.sy - p0.sy, p1.sx - p0.sx);
+        if (t >= M.LAP_END) ang = Math.PI / 2;
+        intro.ang = ang;
+        e.anim.once = false;
+        const sp = t < M.PASS_END ? 0.9 : t < M.LAP_END ? 1.0 : lerp(1.1, 1.9, hoohCl((t - M.LAP_END) / (M.LAND - M.LAP_END), 0, 1));
+        e.anim.loop('Idle', sp);
+        e.anim.dir = G.Sprites.dirFromAngle(ang);
+      } else if (t < M.LOOK) { e.anim.once = false; e.anim.loop('Idle', 1.1); e.anim.dir = 0; }
+      else if (t < M.CALL) { e.anim.once = false; e.anim.loop('Charge', 0.28); e.anim.dir = 0; }
+      else if (t < M.FRAME) {
+        e.anim.dir = 0;
+        hoohOnce('callAnim', M.CALL, () => { e.anim.loop('Idle', 0.5); e.anim.play('Attack', { speed: 0.3 }); });
+      } else { e.anim.once = false; e.anim.loop('Charge', 0.25); e.anim.dir = 0; }
+      e.anim.update(dt);
+      const cg = hoohCallGlow(t);
+      e.cineXform = { rot: 0, alpha: 1, ground: e.y, shade: 0, core: 1, rim: t >= M.CALL ? 0.45 * cg : 0 };
+    }
+    if (G.Camera) {
+      const goal = hoohCam(t, arena, pl, fp);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (A && A.hoohAir) A.hoohAir(-1, -1, 0);
+  }
+
+  function hoohCam(t, arena, pl, fp) {
+    const ts = tile(), M = HOOH_T;
+    const px = pl ? pl.x : arena.x;
+    const py = pl ? pl.y : arena.y + ts * 6;
+    if (t < M.RAIN) return { x: arena.x, y: arena.y - ts * 1.8, z: lerp(0.8, 0.84, mewSmooth((t - M.TOUCH) / 4)), k: 1.2 };
+    if (t < M.PASS) return { x: arena.x, y: arena.y - ts * 1.9, z: 0.82, k: 1.2 };
+    if (t < M.LAP_END) return { x: arena.x + fp.sx * 0.14, y: arena.y - ts * 1.9 + fp.sy * 0.1, z: 0.78, k: 1.4 };
+    if (t < M.LAND) {
+      const u = mewSmooth((t - M.LAP_END) / (M.LAND - M.LAP_END));
+      return { x: arena.x, y: arena.y + lerp(-ts * 1.9, -ts * 0.8, u), z: lerp(0.78, 1.0, u), k: 1.7 };
+    }
+    if (t < M.LOOK) return { x: arena.x, y: arena.y - ts * 0.9, z: 1.05, k: 2.2 };
+    if (t < M.CALL) return { x: arena.x, y: arena.y - ts * 1.5, z: lerp(1.08, 1.18, mewSmooth((t - M.LOOK) / (M.CALL - M.LOOK))), k: 1.3 };
+    if (t < M.FRAME) return { x: arena.x, y: arena.y - ts * 0.9, z: lerp(1.18, 0.84, mewSmooth((t - M.CALL_END + 1.2) / 2.2)), k: 1.6 };
+    const u = mewSmooth((t - M.FRAME) / Math.max(0.2, M.END - M.FRAME));
+    return { x: lerp(arena.x, (arena.x + px) / 2, u), y: lerp(arena.y - ts * 0.9, (arena.y + py) / 2, u), z: lerp(0.84, 1, u), k: 2.0 };
+  }
+
+  function hoohFloorOf() {
+    if (!hoohFloorCache) hoohFloorCache = G.HoohFX.makeFloor(tile());
+    return hoohFloorCache;
+  }
+
+  function drawHoohFloor(ctx) {
+    if (!intro || intro.dex !== HOOH) return;
+    const arena = arenaOf();
+    if (!arena || !G.HoohFX) return;
+    const FX = G.HoohFX, M = HOOH_T, ts = tile();
+    const t = hoohT(), now = performance.now() / 1000;
+    const F = hoohFloorOf();
+    const ax = arena.x, ay = arena.y;
+    const vW = ts * HOOH_WAVE_V;
+    const res = hoohRes(t) + (t > M.END ? 0.03 * Math.sin(now * 1.4) : 0);
+    const lf = hoohLandFlash(t);
+    const wv = (R, d) => (t < M.TOUCH ? 0 : mewSmooth((t - M.TOUCH - R / vW) / 0.25) * Math.exp(-Math.max(0, t - M.TOUCH - R / vW) * d));
+    ctx.save();
+    FX.drawFloorBase(ctx, F, ax, ay);
+    FX.drawFloorGlow(ctx, F, ax, ay, {
+      ring: i => Math.min(1, Math.max(wv((FX_RING0 + i * 0.22 + 0.11) * ts, 0.75), res * 0.9) + lf * 0.45),
+      sun: Math.min(1, Math.max(wv(0, 0.4) * 0.95, res * 0.7 + (t >= M.TOUCH && t < M.LAND ? 0.28 * mewSmooth((t - M.TOUCH) / 1.2) : 0)) + lf * 0.6),
+      studs: Math.min(1, Math.max(wv(ts * 7.4, 0.8), res * 0.8) + lf * 0.35)
+    });
+    // sombra enorme do voo, no chão
+    if (!intro.done) {
+      const p = hoohPose(t);
+      if (p.vis > 0.02) {
+        const gx = ax + p.sx, gy = ay + p.sy + p.z;
+        const rs = 62 * p.sc * (1 + p.z / 520);
+        ctx.globalAlpha = 0.3 * p.vis * (t < M.LAND - 0.3 ? 1 : 1);
+        ctx.fillStyle = '#0c0a14';
+        ctx.beginPath(); ctx.ellipse(gx, gy, rs * 1.4, rs * 0.52, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.22 * p.vis;
+        ctx.beginPath(); ctx.ellipse(gx, gy, rs * 2.2, rs * 0.85, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    // pena no chão (sob o Ho-Oh)
+    if (t >= M.TOUCH && t < M.DISS + 1.4) {
+      const fs = hoohFeatherState(t);
+      const age = t - M.TOUCH;
+      const k = 1 - mewSmooth((t - M.DISS) / 1.2);
+      const len = lerp(14, 19, mewSmooth(age / 0.6));
+      const gl = (0.35 + 0.15 * Math.sin(now * 2.2)) * mewSmooth(age / 0.4)
+        + 0.6 * Math.exp(-age * 1.6) + 0.55 * lf + 0.5 * hoohCallGlow(t);
+      FX.drawFeather(ctx, ax + 4, ay + 2, { len, rot: fs.rot, spin: 0, t: now, alpha: k, hue: 0.02 + 0.08 * Math.sin(now * 0.6), glow: Math.min(0.9, gl) * k });
+    }
+    // onda dourada do toque e marolas do pouso
+    if (t >= M.TOUCH && t < M.WAVE_END + 1) {
+      const R = (t - M.TOUCH) * vW;
+      const a = (1 - mewSmooth((R - ts * 8.4) / (ts * 2.4))) * mewSmooth((t - M.TOUCH) / 0.12);
+      FX.drawWaveRing(ctx, ax, ay, R, a * 0.95, 1, G.Settings && G.Settings.fx === 0);
+    }
+    if (t >= M.LAND && t < M.LAND + 3.2) {
+      for (let k = 0; k < 3; k++) {
+        const a = t - M.LAND - k * 0.32;
+        if (a < 0) continue;
+        FX.drawRipple(ctx, ax, ay, ts * 1.2 + a * ts * 3.6, Math.max(0, 0.85 - a * 0.3), k === 1 ? '#fff0b8' : '#ffd868');
+      }
+    }
+    ctx.restore();
+  }
+  const FX_RING0 = 3.5;
+
+  function drawHoohAir(ctx) {
+    if (!intro || intro.done || intro.dex !== HOOH) return;
+    const arena = arenaOf();
+    if (!arena || !G.HoohFX) return;
+    const FX = G.HoohFX, M = HOOH_T, t = intro.t, ts = tile();
+    const ax = arena.x, ay = arena.y;
+    const e = bossEnt();
+    const lowFx = !!(G.Settings && G.Settings.fx === 0);
+    const cam = G.Camera;
+    const topY = cam ? cam.top() - 30 : ay - 460;
+    ctx.save();
+    // névoa rasteira (gruda no chão; a rajada a empurra para fora)
+    let mk = mewSmooth((t - M.MIST) / 4.0) * 0.95;
+    mk *= 1 - mewSmooth((t - M.CALL_END) / 2) * 0.5;
+    const warm = Math.max(mewSmooth((t - M.TOUCH) / 0.8) * (1 - mewSmooth((t - M.TOUCH - 3.4) / 2.6)), 0.3 * mewSmooth((t - M.SHAFT) / 1.5)) * (1 - mewSmooth((t - M.CLEAR) / 1.5));
+    const gustR = t >= M.GUST ? (t - M.GUST) * ts * 7 : -1;
+    FX.drawMist(ctx, ax, ay, ts, t, mk, warm, gustR);
+    // clarão no chão sob o feixe
+    const shK = mewSmooth((t - M.SHAFT) / 1.4) * (1 - mewSmooth((t - M.CLEAR) / 1.6));
+    if (shK > 0.02) FX.glow(ctx, ax, ay + 4, ts * 3.4, ts * 2.1, shK * 0.4, 'rgba(255,244,200,0.9)', 'rgba(255,200,100,0.26)');
+    // arco-íris
+    const rbA = 0.88 * (1 - mewSmooth((t - M.CLEAR) / 1.9));
+    FX.drawRainbow(ctx, ax, ay + ts * 0.6, ts * 10.2, ts * 9.0, mewSmooth((t - M.RAIN) / (M.RAIN_END - M.RAIN)), rbA, hoohCallGlow(t) * 0.9 + 0.12 * mewSmooth((t - M.RAIN_END) / 2), t);
+    // feixe de luz
+    FX.drawShaft(ctx, ax - 96, topY, ax + 3, ay - 6, shK, t);
+    // rastro e plumas
+    const posAt = tt => hoohPoseWorld(tt);
+    if (t > M.PASS) {
+      FX.drawTrail(ctx, posAt, t, 3.4, 1, lowFx);
+      FX.drawPlumes(ctx, posAt, t, M.PASS + 0.2, HOOH_FLAP, 2.6, lowFx ? 0.6 : 1);
+    }
+    // Ho-Oh em voo (desenhado aqui para ficar na frente do arco-íris)
+    if (e && t >= M.PASS - 0.3 && t < M.LAND) {
+      const p = hoohPose(t);
+      if (p.vis > 0.02 && e.anim) {
+        const rv = mewSmooth((t - 17.4) / 2.6);
+        const sc0 = intro.baseScale == null ? e.anim.scale : intro.baseScale;
+        const x = ax + p.sx, y = ay + p.sy;
+        e.anim.scale = sc0 * p.sc;
+        ctx.save();
+        ctx.globalAlpha = p.vis;
+        ctx.filter = 'brightness(0.16) saturate(0.35)';
+        e.anim.draw(ctx, x, y, { alpha: 1 });
+        ctx.filter = 'none';
+        if (rv > 0.02) {
+          ctx.globalAlpha = p.vis * rv;
+          e.anim.draw(ctx, x, y, { alpha: 1 });
+        }
+        ctx.restore();
+        e.anim.scale = sc0;
+        // brilho dourado sobre o corpo quando revela
+        FX.glow(ctx, x, y - 28 * p.sc * 2, 90 * p.sc, 70 * p.sc, rv * 0.18 * p.vis, 'rgba(255,230,150,0.8)', 'rgba(255,170,70,0.2)');
+      }
+    }
+    // pena caindo
+    if (t >= M.FEATHER && t < M.TOUCH) {
+      const fs = hoohFeatherState(t);
+      const x = ax + fs.sx, y = ay - fs.z;
+      const fpos = tt => {
+        const s = hoohFeatherState(tt);
+        return { x: ax + s.sx, y: ay - s.z, vis: tt >= M.FEATHER ? 1 : 0 };
+      };
+      FX.drawSparkTrail(ctx, fpos, t, 2.0, mewSmooth((t - M.FEATHER) / 0.6));
+      const ap = mewSmooth((t - M.FEATHER) / 0.5);
+      FX.drawFeather(ctx, x, y, { len: 14, rot: fs.rot, spin: fs.spin, t, alpha: ap, hue: 0.0, glow: 0.4 * ap });
+      // luz do feixe sobre a pena
+      if (shK > 0) FX.glow(ctx, x, y, 16, 16, shK * 0.3);
+    }
+    // vento: folhas e poeira
+    const after = t >= M.CALM ? t - M.CALM : -1;
+    FX.drawWind(ctx, ax, ay, ts, hoohWindS(t), hoohWindI(t), after);
+    // luz dourada sobre o jogador quando a onda passa
+    const pl = G.Game && G.Game.player;
+    if (pl && t >= M.TOUCH) {
+      const tp = M.TOUCH + Math.hypot(pl.x - ax, pl.y - ay) / (ts * HOOH_WAVE_V);
+      if (t >= tp) FX.glow(ctx, pl.x, pl.y - 18, 62, 74, Math.exp(-(t - tp) * 1.4) * mewSmooth((t - tp) / 0.2) * 0.7, 'rgba(255,240,190,0.85)', 'rgba(255,190,90,0.25)');
+    }
+    // pouso: rajada de poeira
+    if (t >= M.LAND) FX.drawBurst(ctx, ax, ay + 6, ts, t - M.LAND);
+    if (t >= M.LAND && t < M.LAND + 0.7) FX.glow(ctx, ax, ay, ts * 2.8, ts * 1.4, (1 - (t - M.LAND) / 0.7) * 0.75, 'rgba(255,244,200,0.9)', 'rgba(255,190,80,0.3)');
+    // halo do chamado
+    if (e && t >= M.LOOK) {
+      const bh = e.bodyH || 52;
+      const k = mewSmooth((t - M.LOOK) / 1.4) * (1 - mewSmooth((t - M.CALL_END) / 1.8));
+      FX.glow(ctx, e.x, e.y - bh * 0.6, bh * 1.5, bh * 1.1, k * 0.32 + hoohCallGlow(t) * 0.18, 'rgba(255,236,170,0.8)', 'rgba(255,150,60,0.2)');
+    }
+    // pena se desfaz e sobe
+    if (t >= M.DISS) FX.drawRiseMotes(ctx, ax + 4, ay + 2, t - M.DISS);
+    ctx.restore();
+  }
+
+  /** Estelas: ordenadas por y junto com os personagens. */
+  function hoohDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'hooh' || !G.HoohFX) return [];
+    if (a._hoohDraw) return a._hoohDraw;
+    const ts = tile();
+    a._hoohDraw = HOOH_STONES.map(([sx, sy], i) => {
+      const cx = a.x + (sx - 0.5) * ts, cy = a.y + (sy - 0.5) * ts;
+      const d = Math.hypot(cx - a.x, cy - a.y);
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          const now = performance.now() / 1000, M = HOOH_T;
+          let lit;
+          if (intro && intro.dex === HOOH && !intro.done) {
+            const t = intro.t;
+            const tp = M.TOUCH + d / (ts * HOOH_WAVE_V);
+            const fl = t < tp ? 0 : mewSmooth((t - tp) / 0.35) * Math.exp(-(t - tp) * 0.55);
+            lit = Math.min(1, Math.max(fl, hoohRes(t)));
+          } else lit = 0.3 + 0.07 * Math.sin(now * 1.3 + i * 1.7);
+          G.HoohFX.drawPillar(ctx, cx, cy, ts, i, now, lit, 1);
+        }
+      };
+    });
+    return a._hoohDraw;
+  }
+
+  function drawHoohOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== HOOH || !G.HoohFX) return;
+    const FX = G.HoohFX, M = HOOH_T, t = intro.t;
+    if (!hoohSky) hoohSky = FX.makeSky();
+    // abertura das nuvens: nasce acima do centro e cresce
+    const open = mewSmooth((t - M.OPEN) / 3.4);
+    let cover = t < M.RAIN ? 0.92 : lerp(0.92, 0.6, mewSmooth((t - M.RAIN) / 2.6));
+    if (t > M.PASS_END) cover = lerp(0.6, 0.42, mewSmooth((t - M.PASS_END) / 4));
+    if (t > M.CALL) cover = lerp(cover, 0.3, mewSmooth((t - M.CALL) / 2.4));
+    if (t > M.CLEAR) cover = lerp(0.3, 0, mewSmooth((t - M.CLEAR) / (M.END - 0.5 - M.CLEAR)));
+    let dark = 1 - 0.25 * mewSmooth((t - M.PASS_END) / 4);
+    if (t > M.CLEAR) dark *= 1 - mewSmooth((t - M.CLEAR) / (M.END - 0.5 - M.CLEAR));
+    const orad = t < M.OPEN ? 0 : lerp(0.05, 0.6, open) + (t > M.CALL ? 0.5 * mewSmooth((t - M.CALL) / 2.8) : 0);
+    FX.drawSky(ctx, hoohSky, w, h, {
+      t, cover, dark, ox: 0.5, oy: 0.42, or: orad, flash: hoohFlash(t),
+      warm: mewSmooth((t - M.OPEN) / 2.5) * (1 - mewSmooth((t - M.CLEAR) / 1.5)),
+      spd: t < M.CALM ? 1.4 : 0.55,
+      vig: 0.55 * dark * (1 - 0.6 * open)
+    });
+    FX.drawWindScreen(ctx, w, h, t, hoohWindI(t));
+    // clarões: trovão (azulado), toque da pena, pouso, chamado (dourados)
+    const fl = hoohFlash(t);
+    let ga = 0;
+    if (t >= M.TOUCH) ga += 0.2 * Math.exp(-(t - M.TOUCH) / 0.4);
+    if (t >= M.LAND) ga += 0.16 * Math.exp(-(t - M.LAND) / 0.3);
+    if (t >= M.CALL) ga += 0.26 * Math.exp(-(t - M.CALL) / 0.5);
+    if (t >= M.CLEAR) ga += 0.07 * Math.sin(Math.PI * hoohCl((t - M.CLEAR) / (M.END - M.CLEAR), 0, 1));
+    ctx.save();
+    if (fl > 0.01) {
+      ctx.globalAlpha = Math.min(0.3, fl * 0.2);
+      ctx.fillStyle = '#cfdcff';
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (ga > 0.004) {
+      ctx.globalAlpha = Math.min(0.5, ga);
+      ctx.fillStyle = '#fff1c4';
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
+  }
+
   /* ====================== CELEBI ======================
    * "A Voz da Floresta". Clareira de pedra antiga e seca; uma folha cai, toca o chão e sobe
    * ao contrário; vaga-lumes e sons de floresta; o ar se distorce e abre um portal oval com
@@ -5993,7 +6504,7 @@ G.RiftBoss = (() => {
     articunoPillars, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, celebiDrawables,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, celebiDrawables,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
     ZAPDOS_PILLARS, ZAPDOS_DRY
   };

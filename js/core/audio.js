@@ -994,6 +994,173 @@ G.Audio = (() => {
     tone('sine', 98, 70, 2.6, 0.05, 0.05);
   }
 
+  // Cama da entrada do Ho-Oh: vento de tempestade (ruído em banda, gosta de rajadas) + ronco
+  // grave de nuvem. wind/rumble < 0 corta.
+  let hoohAirNodes = null;
+  function hoohAirStop() {
+    if (!hoohAirNodes || !ctx) { hoohAirNodes = null; return; }
+    const n = hoohAirNodes;
+    hoohAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.g.gain.setTargetAtTime(0.0001, t, 0.05);
+      n.rg.gain.setTargetAtTime(0.0001, t, 0.4);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.src.stop(); n.src2.stop(); n.l1.stop(); n.l2.stop(); } catch (e2) { /* já parado */ }
+      try { n.g.disconnect(); n.rg.disconnect(); n.b.disconnect(); n.b2.disconnect(); n.mod.disconnect(); } catch (e3) { /* já solto */ }
+    }, 900);
+  }
+  function hoohAir(wind, rumble, freq) {
+    if (!ctx) return;
+    if (wind < 0 || rumble < 0) { hoohAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { hoohAirStop(); return; }
+    if (!hoohAirNodes) {
+      if (wind <= 0.0004 && rumble <= 0.0004) return;
+      const mod = ctx.createGain(); mod.gain.value = 0.7;
+      const g = ctx.createGain(); g.gain.value = 0.0001;
+      const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 520; b.Q.value = 0.55;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      src.connect(b); b.connect(mod); mod.connect(g); g.connect(sfxBus); src.start();
+      const rg = ctx.createGain(); rg.gain.value = 0.0001;
+      const b2 = ctx.createBiquadFilter(); b2.type = 'lowpass'; b2.frequency.value = 150; b2.Q.value = 0.8;
+      const src2 = ctx.createBufferSource(); src2.buffer = noiseBuf; src2.loop = true; src2.playbackRate.value = 0.5;
+      src2.connect(b2); b2.connect(rg); rg.connect(sfxBus); src2.start();
+      const mkL = (f, d) => {
+        const l = ctx.createOscillator(); l.type = 'sine'; l.frequency.value = f;
+        const lg = ctx.createGain(); lg.gain.value = d; l.connect(lg); lg.connect(mod.gain); l.start();
+        return l;
+      };
+      const l1 = mkL(0.31, 0.28), l2 = mkL(0.83, 0.16);
+      hoohAirNodes = { g, rg, b, b2, mod, src, src2, l1, l2 };
+    }
+    const t = ctx.currentTime;
+    hoohAirNodes.g.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.25);
+    hoohAirNodes.rg.gain.setTargetAtTime(Math.max(0.0001, rumble), t, 0.4);
+    if (freq > 0) hoohAirNodes.b.frequency.setTargetAtTime(freq, t, 0.25);
+  }
+  /** Trovão distante: ronco que rola e se afasta. */
+  function hoohThunder(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.4, Math.min(1, p == null ? 0.7 : p));
+    hiss(2.6, 0.1 * k, 'lowpass', 420, 70, 0, 0.7);
+    hiss(1.6, 0.05 * k, 'bandpass', 160, 60, 0.15, 0.9);
+    tone('sine', 58, 30, 2.2, 0.08 * k);
+    tone('sine', 92, 44, 1.4, 0.03 * k, 0.1);
+  }
+  /** O vento para: um fôlego grave e o silêncio. */
+  function hoohCalm() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 110, 48, 1.4, 0.05);
+    hiss(0.7, 0.03, 'bandpass', 900, 260, 0, 0.8);
+  }
+  /** Brilho agudo de cristal (p = 0..1 escolhe a nota da escala pentatônica). */
+  function hoohChime(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const sc = [880, 987.8, 1108.7, 1318.5, 1480, 1760, 1975.5, 2217.5];
+    const f = sc[Math.floor(Math.max(0, Math.min(0.999, p == null ? 0.5 : p)) * sc.length)];
+    tone('sine', f, f, 1.1, 0.02);
+    tone('sine', f * 2.005, f * 2.005, 0.6, 0.007, 0.012);
+    tone('triangle', f * 0.5, f * 0.5, 1.4, 0.006, 0.02);
+  }
+  /** A pena aparece: cintilar sutil descendo. */
+  function hoohFeather() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [2637, 2217.5, 1975.5, 1568, 1318.5].forEach((f, i) => tone('sine', f, f * 0.998, 1.3, 0.014, i * 0.16));
+    hiss(1.8, 0.012, 'highpass', 5200, 7800, 0.05, 0.7);
+  }
+  /** A pena toca o chão: sino dourado + onda de luz que se abre. */
+  function hoohGold() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [392, 587.3, 784, 987.8, 1174.7, 1568].forEach((f, i) => tone('sine', f, f * 1.002, 2.6, 0.03, i * 0.07));
+    tone('triangle', 196, 197, 2.8, 0.04);
+    tone('sine', 65.4, 62, 1.8, 0.06);
+    hiss(2.2, 0.035, 'bandpass', 800, 4200, 0, 0.9);
+    hiss(1.8, 0.015, 'highpass', 5000, 8000, 0.15, 0.8);
+  }
+  /** Nuvens se abrindo: coro aéreo (quintas empilhadas) que cresce devagar. */
+  function hoohShaft() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t0 = ctx.currentTime;
+    [261.6, 392, 523.3, 784].forEach((f, i) => {
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t0 + 4.2);
+      g.gain.setValueAtTime(0.0001, t0 + i * 0.12);
+      g.gain.linearRampToValueAtTime(0.018 - i * 0.002, t0 + 1.6);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + 4);
+      osc(i % 2 ? 'triangle' : 'sine', f, t0 + i * 0.12, t0 + 4.1, g);
+    });
+  }
+  /** Arco-íris se estendendo: harpa em escala subindo. */
+  function hoohRainbow() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5].forEach((f, i) => {
+      tone('sine', f, f, 1.5, 0.026, i * 0.19);
+      tone('sine', f * 2, f * 2, 0.8, 0.007, i * 0.19 + 0.01);
+    });
+    hiss(2.2, 0.012, 'highpass', 4500, 7500, 0.1, 0.8);
+  }
+  /** Batida de asa distante: sopro e pancada grave. */
+  function hoohFlap(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.25, Math.min(1, p == null ? 0.6 : p));
+    hiss(0.55, 0.085 * k, 'bandpass', 220, 700, 0, 0.7);
+    hiss(0.4, 0.03 * k, 'highpass', 2600, 4800, 0.05, 0.8);
+    tone('sine', 82, 44, 0.3, 0.05 * k);
+  }
+  /** Rajada das asas abertas: o vento varre a névoa para fora. */
+  function hoohGust() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.0, 0.13, 'bandpass', 260, 1500, 0, 0.6);
+    hiss(1.6, 0.05, 'highpass', 2200, 6000, 0.1, 0.7);
+    tone('sine', 70, 36, 1.2, 0.08);
+  }
+  /** Pouso firme: pancada grave com um sino dourado em cima. */
+  function hoohLand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 90, 34, 0.9, 0.17);
+    tone('sine', 46, 28, 1.1, 0.13);
+    hiss(0.6, 0.1, 'lowpass', 900, 120, 0, 0.9);
+    [523.3, 784, 1046.5, 1568].forEach((f, i) => tone('sine', f, f, 2.0, 0.024, 0.06 + i * 0.05));
+    hiss(1.4, 0.02, 'highpass', 4000, 7000, 0.1, 0.8);
+  }
+  /** Chamado majestoso: voz clara e longa de flauta/sino, com vibrato, oitava e eco. */
+  function hoohCall() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t0 = ctx.currentTime;
+    const mkV = (type, f0, f1, f2, vol, dur, delay) => {
+      const t1 = t0 + (delay || 0);
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t1 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t1);
+      g.gain.linearRampToValueAtTime(vol, t1 + 0.35);
+      g.gain.setValueAtTime(vol, t1 + dur - 1.0);
+      g.gain.exponentialRampToValueAtTime(0.0005, t1 + dur);
+      const o = osc(type, f0, t1, t1 + dur + 0.05, g);
+      o.frequency.exponentialRampToValueAtTime(f1, t1 + 0.55);
+      o.frequency.exponentialRampToValueAtTime(f2, t1 + dur);
+      const l = ctx.createOscillator(); l.frequency.value = 5.6;
+      const lg = ctx.createGain(); lg.gain.value = f1 * 0.014;
+      l.connect(lg); lg.connect(o.frequency); l.start(t1 + 0.5); l.stop(t1 + dur + 0.1);
+      bye(lg, t1 + dur + 0.3);
+    };
+    mkV('sine', 330, 988, 880, 0.075, 3.6);
+    mkV('triangle', 660, 1976, 1760, 0.02, 3.6);
+    mkV('sine', 494, 1480, 1319, 0.032, 3.6, 0.04);
+    mkV('sine', 988, 2960, 2637, 0.01, 3.4, 0.08);
+    // eco distante
+    mkV('sine', 330, 988, 880, 0.022, 3.0, 0.55);
+    hiss(2.6, 0.03, 'bandpass', 1500, 4200, 0.15, 1.6);
+    tone('sine', 82, 62, 2.8, 0.06, 0.05);
+    tone('triangle', 164, 140, 2.4, 0.02, 0.1);
+  }
+  /** A pena se desfaz e sobe: cintilar ascendente. */
+  function hoohDissolve() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [1046.5, 1318.5, 1568, 1975.5, 2349, 2637].forEach((f, i) => tone('sine', f, f * 1.004, 1.4, 0.013, i * 0.1));
+    hiss(1.6, 0.014, 'highpass', 4800, 8000, 0.05, 0.8);
+  }
+
   function celebiChirp() {
     if (!ctx || settings.muted || settings.sfx <= 0) return;
     const o = ctx.createOscillator();
@@ -1101,6 +1268,7 @@ G.Audio = (() => {
     enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
     suicuneAir, suicuneChime, suicuneStep, suicuneSpread, suicunePurify, suicuneLand, suicuneDrip, suicuneCall,
+    hoohAir, hoohThunder, hoohCalm, hoohChime, hoohFeather, hoohGold, hoohShaft, hoohRainbow, hoohFlap, hoohGust, hoohLand, hoohCall, hoohDissolve,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },
     get settings() { return settings; },

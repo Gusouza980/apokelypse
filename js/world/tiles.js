@@ -157,6 +157,9 @@ G.Tiles = (() => {
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     suicune:  { name: 'Plaza de la Luna', layout: 'suicune', floor: '#3f5671', wall: '#1c2a42', liquid: 'water', liq: '#4a8ac8', prop: 'rock',
                 leaf: '#4a6a8a', trunk: '#2a3a52', flowers: ['#9ad8f0', '#d8f4ff', '#6aa8d8'], grass: '#4a6a82', rock: '#5a7490',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    hooh:     { name: 'Altar del Arcoíris', layout: 'hooh', floor: '#6f655e', wall: '#2a2530', liquid: 'water', liq: '#4a6a8a', prop: 'rock',
+                leaf: '#7a7552', trunk: '#3a3029', flowers: ['#e8c25a', '#f0e0a0', '#c88a4a'], grass: '#6a6a58', rock: '#7e746b',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
@@ -218,6 +221,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('entei')].name = ARENA_THEMES.entei.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('raikou')].name = ARENA_THEMES.raikou.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('suicune')].name = ARENA_THEMES.suicune.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('hooh')].name = ARENA_THEMES.hooh.name;
 
   // ---------------- utilidades de color / píxel ----------------
 

@@ -1305,6 +1305,9 @@ G.Game = (() => {
     if (G.RiftBoss && G.RiftBoss.suicuneDrawables) {
       for (const d of G.RiftBoss.suicuneDrawables()) items.push({ y: d.y, ent: d });
     }
+    if (G.RiftBoss && G.RiftBoss.hoohDrawables) {
+      for (const d of G.RiftBoss.hoohDrawables()) items.push({ y: d.y, ent: d });
+    }
     if (G.RiftBoss && G.RiftBoss.raikouDrawables) {
       for (const d of G.RiftBoss.raikouDrawables()) items.push({ y: d.y, ent: d });
     }
