@@ -6,6 +6,14 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-16', title: ['Celebi en la grieta', 'Celebi in the rift'], new: [
+    ['Celebi aparece en el Claro Ancestral: el tiempo retrocede, se abre un portal y la piedra recuerda el bosque antes del combate.',
+     'Celebi appears in the Ancient Clearing: time runs backward, a portal opens and the stone remembers the forest before the battle.'],
+    ['El portal de Celebi es grande y muestra un bosque antiguo; la arena queda en niebla y el brote crece hasta un árbol enorme.',
+     'Celebi’s portal is large and shows an ancient forest; the arena sits in mist and the sprout grows into a huge tree.'],
+    ['Después del brote, el Claro Ancestral se llena de hierba, flores y árboles. La raíz del tronco grande no se cruza y, al crecer, tapa el sol.',
+     'After the sprout, the Ancient Clearing fills with grass, flowers and trees. The big trunk’s roots cannot be crossed and, once grown, they block the sun.']
+  ]},
   { d: '2026-11-16', title: ['Giratina Halloween', 'Halloween Giratina'], new: [
     ['Giratina tiene skin de Halloween en la tienda de Mimikyu (1000 calabazas), con sprite de forma Origen.',
      'Giratina has a Halloween skin in the Mimikyu shop (1000 pumpkins), with an Origin Forme sprite.'],

@@ -8,6 +8,50 @@ G.RiftBoss = (() => {
   const ZAPDOS = 145;
   const MOLTRES = 146;
   const MEW = 151;
+  const CELEBI = 251;
+  /** Entrada do Celebi. O desenho sai de intro.t para o seek funcionar. */
+  const CELEBI_T = {
+    LEAF: 0,
+    MOTES: 2.4,
+    PORTAL: 4.8,
+    SEE: 5.6,
+    SEE_END: 6.8,
+    OUT: 7.4,
+    LAP: 9.0,
+    SEED: 11.2,
+    HIT: 11.7,
+    GROW: 12.0,
+    ERAS: 13.8,
+    ERAS_END: 14.9,
+    STARE: 14.9,
+    WAVE: 15.9,
+    RING: 16.9,
+    RING_BREAK: 17.5,
+    FRAME: 18.1,
+    END: 19.3
+  };
+  const CELEBI_FLOWERS = [[0, -6], [-3, -5], [3, -5], [-6, -1], [6, -1], [-7, 2], [7, 2], [-3, 5], [3, 5]];
+  /** Árvores menores: longe do tronco central, dos pilares e do corredor sul. */
+  const CELEBI_SAPLINGS = [
+    [-4.2, -4.6, 1.45, 11], [3.5, -5.1, 1.25, 12], [-7.3, 0.3, 1.35, 13],
+    [7.5, 1.1, 1.2, 14], [-3.4, 4.7, 1.15, 15], [3.6, 4.3, 1.15, 16],
+    [-1.4, -4.9, 1.05, 17], [1.3, -3.7, 1.3, 18], [-8.1, 3.4, 1.0, 19],
+    [8.1, -4.4, 1.05, 20], [0.4, 6.4, 1.05, 21], [5.4, 6.5, 0.95, 22]
+  ];
+  const CELEBI_MOTES = [
+    { t: 2.45, x: -3.1, y: -1.2, vx: 18, vy: -6, life: 0.12, blink: 1 },
+    { t: 2.7, x: 2.4, y: -2.0, vx: -16, vy: 8, life: 0.65, blink: 0 },
+    { t: 2.95, x: -1.2, y: 1.6, vx: 10, vy: -14, life: 0.12, blink: 1 },
+    { t: 3.2, x: 3.4, y: 0.4, vx: -22, vy: 6, life: 0.62, blink: 0 },
+    { t: 3.45, x: -2.6, y: 0.8, vx: 14, vy: -8, life: 0.12, blink: 1 },
+    { t: 3.7, x: 0.6, y: -2.4, vx: -8, vy: 12, life: 0.68, blink: 0 },
+    { t: 3.95, x: -3.6, y: -0.4, vx: 20, vy: 4, life: 0.12, blink: 1 },
+    { t: 4.15, x: 1.8, y: 1.8, vx: -12, vy: -10, life: 0.6, blink: 0 },
+    { t: 4.35, x: -0.4, y: -1.5, vx: 8, vy: 10, life: 0.12, blink: 1 },
+    { t: 2.55, x: 0.2, y: 2.2, vx: -6, vy: -12, life: 0.64, blink: 0 },
+    { t: 3.55, x: -1.8, y: -2.2, vx: 16, vy: 6, life: 0.12, blink: 1 },
+    { t: 4.5, x: 2.8, y: -0.6, vx: -14, vy: 8, life: 0.58, blink: 0 }
+  ];
   /** Relógio da entrada do Mew. A arena não muda: só luz, câmera e o corpo. */
   const MEW_T = {
     MOTES: 1.15,
@@ -116,6 +160,8 @@ G.RiftBoss = (() => {
     [4.1, 5.5, 3.6], [4.7, 0.9, 4.8], [5.3, 2.6, 1.6], [5.9, 4.0, 5.8]
   ];
   const ARTICUNO_PILLARS = [[-6, -3], [6, -3], [-5, 5], [5, 5]];
+  /** Pilares 2×2 da clareira do Celebi (canto noroeste, tiles locais). */
+  const CELEBI_PILLARS = [[-6, -3], [6, -3], [-5, 5], [5, 5]];
   const ARTIC_STORM = 1.25;
   const ARTIC_FREEZE = 1.85;
   const ARTIC_DIVE0 = 3.55;
@@ -133,6 +179,7 @@ G.RiftBoss = (() => {
   const ARTIC_STAKE_TICK = 0.06;
 
   let intro = null; // { dex, t, dur, done, fired }
+  let celebiKept = false;
   let strikes = [];
   let veil = 0;
   let freezeVeil = 0;
@@ -153,6 +200,7 @@ G.RiftBoss = (() => {
   function articunoPillars() { return ARTICUNO_PILLARS; }
   function mewPillars() { return MEW_PILLARS; }
   function mewCrystals() { return MEW_CRYSTALS; }
+  function celebiPillars() { return CELEBI_PILLARS; }
 
   function spokeDist(x, y) {
     let best = 99;
@@ -240,14 +288,17 @@ G.RiftBoss = (() => {
     if (G.Camera && G.Camera.zoom !== 1 && G.Camera.setZoom) G.Camera.setZoom(1);
     riftHum = false;
     if (G.Audio && G.Audio.mewAir) G.Audio.mewAir(-1, -1, 0);
+    if (G.Audio && G.Audio.celebiAir) G.Audio.celebiAir(-1, -1, 0);
+    celebiKept = false;
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI)) return;
     const sp = spec(arena.dex);
     let dur;
-    if (arena.dex === MEW) dur = MEW_T.END;
+    if (arena.dex === CELEBI) dur = CELEBI_T.END;
+    else if (arena.dex === MEW) dur = MEW_T.END;
     else if (arena.dex === ARTICUNO) {
       dur = ARTIC_DIVE1 + 1.2;
     } else {
@@ -260,6 +311,14 @@ G.RiftBoss = (() => {
     introFlash = 0;
     freezeVeil = 0;
     arena.cineT = 0;
+    if (arena.dex === CELEBI) {
+      celebiKept = false;
+      arena.cine = 'celebi';
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([CELEBI], 8000, !!arena.shiny, ['Idle']);
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === MEW) {
       intro.motes = [];
       intro.near = [];
@@ -281,6 +340,7 @@ G.RiftBoss = (() => {
     if (!intro || intro.done || !arena) return;
     intro.t += dt;
     arena.cineT = intro.t;
+    if (intro.dex === CELEBI) { updateCelebiIntro(dt, arena); return; }
     if (intro.dex === MEW) { updateMewIntro(dt, arena); return; }
     for (let i = strikes.length - 1; i >= 0; i--) {
       strikes[i].t += dt;
@@ -607,6 +667,20 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
+    if (e.riftBossDex === CELEBI) {
+      if (introActive() && intro.dex === CELEBI) {
+        e.riftCine = true;
+        e.touchCd = 0.6;
+        e.cineOwnAnim = true;
+        return;
+      }
+      e.flying = false;
+      e.riftCine = false;
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      return false;
+    }
     if (e.riftBossDex === MEW) {
       if (introActive() && intro.dex === MEW) {
         e.riftCine = true;
@@ -859,6 +933,7 @@ G.RiftBoss = (() => {
   }
 
   function drawAir(ctx) {
+    if ((intro && !intro.done && intro.dex === CELEBI) || celebiKept) drawCelebiAir(ctx);
     if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
     if (!G.VFX) return;
     const frame = boltFrame();
@@ -992,6 +1067,12 @@ G.RiftBoss = (() => {
   }
 
   function drawOverlay(ctx, w, h) {
+    if (intro && !intro.done && intro.dex === CELEBI) { drawCelebiOverlay(ctx, w, h); return; }
+    const celebiArena = arenaOf();
+    if (celebiArena && celebiArena.dex === CELEBI && !celebiArena.pvp && celebiKept) {
+      drawCelebiMistOverlay(ctx, w, h, performance.now() / 1000, 0.4);
+      drawCelebiShade(ctx, w, h, CELEBI_T.END);
+    }
     if (intro && !intro.done && intro.dex === MEW) { drawMewOverlay(ctx, w, h); return; }
     const a = arenaOf();
     if (a && a.dex === MEW && !a.pvp) { drawMewRiftOverlay(ctx, w, h); return; }
@@ -3524,9 +3605,18 @@ G.RiftBoss = (() => {
     if (e.mewCd <= 0) beginMewCast(e, pl);
   }
 
-  function holdsPlayer() { return !!(intro && !intro.done && intro.dex === MEW); }
+  function holdsPlayer() {
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI));
+  }
 
-  function musicOverride() { if (holdsPlayer()) return null; }
+  function quietEnter() {
+    return !!(intro && !intro.done && intro.dex === CELEBI);
+  }
+
+  function musicOverride() {
+    if (intro && !intro.done && intro.dex === MEW) return null;
+    if (intro && !intro.done && intro.dex === CELEBI && intro.t < CELEBI_T.FRAME) return null;
+  }
 
   function mewSmooth(u) {
     u = G.U.clamp(u, 0, 1);
@@ -3910,6 +4000,7 @@ G.RiftBoss = (() => {
   }
 
   function drawFloor(ctx) {
+    drawCelebiFloor(ctx);
     const ring = intro && !intro.done && intro.ring;
     if (!ring || ring.a <= 0.02) return;
     ctx.save();
@@ -4017,11 +4108,929 @@ G.RiftBoss = (() => {
     ctx.restore();
   }
 
+  function celebiLeafPix(ctx, x, y, color) {
+    ctx.fillStyle = color || '#6ea84a';
+    ctx.fillRect(x - 1, y, 3, 1);
+    ctx.fillRect(x, y - 1, 1, 3);
+    ctx.fillStyle = '#d7e38a';
+    ctx.fillRect(x, y, 1, 1);
+  }
+
+  function celebiPose(t, arena) {
+    const T = CELEBI_T;
+    const ts = tile();
+    const bob = Math.sin(t * 2.2) * 4;
+    const northY = arena.y - ts * 2.2;
+    const pose = {
+      show: false, x: arena.x, y: arena.y - 28, ground: arena.y - 6,
+      rot: 0, alpha: 0, dir: 0, spd: 1.7
+    };
+    if (t < T.OUT) return pose;
+    if (t < T.LAP) {
+      const u = mewSmooth((t - T.OUT) / (T.LAP - T.OUT));
+      pose.show = true;
+      pose.alpha = mewSmooth(G.U.clamp((t - T.OUT) / 0.45, 0, 1));
+      pose.x = arena.x + Math.sin(t * 1.1) * 4;
+      pose.y = lerp(arena.y - 6, arena.y - 28, u) + bob * 0.35;
+      pose.ground = pose.y + 22;
+      pose.rot = Math.sin(t * 1.3) * 0.06;
+      pose.spd = 1.7;
+      pose.dir = 0;
+      return pose;
+    }
+    if (t < T.SEED) {
+      const u = G.U.clamp((t - T.LAP) / (T.SEED - T.LAP), 0, 1);
+      const sweep = 200 * Math.PI / 180;
+      const ang = (-Math.PI / 2 - sweep) + u * sweep;
+      const ax = arena.x + Math.cos(ang) * 72;
+      const ay = arena.y + Math.sin(ang) * 72 * 0.72 - 18;
+      const blend = u < 0.12 ? mewSmooth(u / 0.12) : 1;
+      pose.show = true;
+      pose.alpha = 1;
+      pose.x = lerp(arena.x, ax, blend);
+      pose.y = lerp(arena.y - 28, ay, blend) + bob;
+      pose.ground = pose.y + 22;
+      pose.spd = 0.7;
+      pose.rot = Math.sin(t * 1.2) * 0.08;
+      pose.dir = G.Sprites.dirFromAngle(ang + Math.PI / 2);
+      return pose;
+    }
+    const settle = t < T.STARE ? mewSmooth((t - T.SEED) / (T.STARE - T.SEED)) : 1;
+    const endAng = -Math.PI / 2;
+    const lapX = arena.x + Math.cos(endAng) * 72;
+    const lapY = arena.y + Math.sin(endAng) * 72 * 0.72 - 18;
+    pose.show = true;
+    pose.alpha = 1;
+    pose.x = lerp(lapX, arena.x, settle);
+    pose.y = lerp(lapY, northY, settle) + bob * 0.25;
+    pose.ground = pose.y + 22;
+    pose.dir = 0;
+    if (t < T.STARE) {
+      pose.spd = 0.7;
+      pose.rot = Math.sin(t * 1.2) * 0.08;
+    } else if (t < T.STARE + 0.5) {
+      pose.spd = 0.85;
+      pose.rot = 0;
+    } else if (t < T.FRAME) {
+      pose.spd = 1.5;
+      pose.rot = 0;
+    } else {
+      pose.spd = 1.5;
+      pose.rot = 0.18 * mewSmooth((t - T.FRAME) / (T.END - T.FRAME));
+    }
+    return pose;
+  }
+
+  function celebiCam(t, arena, pose, pl) {
+    const T = CELEBI_T;
+    const px = pose && pose.show ? pose.x : arena.x;
+    const py = pose && pose.show ? pose.y : arena.y;
+    const mx = pl ? (px + pl.x) / 2 : px;
+    const my = pl ? (py + pl.y) / 2 : py;
+    if (t < T.PORTAL) return { x: arena.x, y: arena.y - 8, z: 1.04, k: 1.4 };
+    if (t < T.OUT) return { x: arena.x, y: arena.y - 36, z: 1.2, k: 1.7 };
+    if (t < T.SEED) return { x: px, y: py, z: 1.22, k: 2.6 };
+    if (t < T.STARE) return { x: arena.x, y: arena.y + 10, z: 1.12, k: 1.8 };
+    if (t < T.FRAME) return { x: mx, y: my, z: 1.16, k: 2 };
+    const u = mewSmooth(G.U.clamp((t - T.FRAME) / (T.END - T.FRAME), 0, 1));
+    return { x: mx, y: my, z: lerp(1.16, 1, u), k: 2 };
+  }
+
+  function celebiSound(t) {
+    if (!G.Audio || !G.Audio.celebiAir) return;
+    const T = CELEBI_T;
+    if (t < T.MOTES || t >= T.RING) {
+      G.Audio.celebiAir(t >= T.RING ? -1 : 0, t >= T.RING ? -1 : 0, 520);
+      return;
+    }
+    if (t >= T.WAVE) {
+      const u = (t - T.WAVE) / (T.RING - T.WAVE);
+      G.Audio.celebiAir(lerp(0.02, 0.0001, u), lerp(0.016, 0.0001, u), 523);
+      return;
+    }
+    const rust = t < T.PORTAL
+      ? lerp(0.004, 0.012, (t - T.MOTES) / (T.PORTAL - T.MOTES))
+      : 0.01;
+    const freq = 494 + (Math.sin(t * 0.35) * 0.5 + 0.5) * (587 - 494);
+    G.Audio.celebiAir(rust, 0.006, freq);
+  }
+
+  function updateCelebiIntro(dt, arena) {
+    const T = CELEBI_T;
+    const t = intro.t;
+    celebiSound(t);
+    if (t >= T.MOTES && t < T.WAVE && G.Audio && G.Audio.celebiChirp) {
+      if (intro.chirpAt == null || t - intro.chirpAt >= 0.7) {
+        intro.chirpAt = t;
+        G.Audio.celebiChirp();
+      }
+    }
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      if (!intro.anchor) intro.anchor = { x: pl.x, y: pl.y };
+      pl.x = intro.anchor.x;
+      pl.y = intro.anchor.y;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const pose = celebiPose(t, arena);
+    intro.pose = pose;
+    const e = bossEnt();
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.touchCd = 0.6;
+      e.flying = false;
+      e.x = pose.x;
+      e.y = pose.y;
+      e.anim.dir = pose.dir;
+      e.anim.loop('Idle', pose.spd);
+      e.anim.update(dt);
+      e.cineHide = !pose.show;
+      e.cineXform = pose.show ? {
+        rot: pose.rot, flip: false, alpha: pose.alpha, ground: pose.ground
+      } : null;
+    }
+    if (G.Camera) {
+      const goal = celebiCam(t, arena, pose, pl);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x;
+        intro.cy = goal.y;
+        intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < T.END) return;
+    intro.done = true;
+    celebiKept = true;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (G.Audio && G.Audio.celebiAir) G.Audio.celebiAir(-1, -1, 0);
+    if (!intro.fired.announce) {
+      intro.fired.announce = 1;
+      if (G.Audio) G.Audio.sfx('boss');
+      const nm = e && e.name ? e.name : 'Celebi';
+      const shiny = e && e.shiny ? ' shiny' : '';
+      if (G.Spawner) G.Spawner.say('¡' + nm + shiny + ' te esperaba en la grieta!', 3.2);
+    }
+  }
+
+  function debugSeek(t) {
+    if (!intro || intro.done || intro.dex !== CELEBI) return;
+    intro.t = G.U.clamp(+t || 0, 0, CELEBI_T.END);
+    intro.chirpAt = intro.t;
+    intro.seeked = true;
+  }
+
+  function drawCelebiOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== CELEBI) return;
+    const t = intro.t;
+    const T = CELEBI_T;
+    ctx.save();
+    const mist = t < T.PORTAL ? 0.85 : t < T.OUT ? 0.4 : 0.9;
+    drawCelebiMistOverlay(ctx, w, h, t, mist);
+    if (t >= T.PORTAL && t <= T.SEE_END) {
+      const u = t < T.SEE ? (t - T.PORTAL) / (T.SEE - T.PORTAL) : (T.SEE_END - t) / (T.SEE_END - T.SEE);
+      ctx.globalAlpha = Math.max(0, Math.min(0.1, u * 0.1));
+      ctx.fillStyle = '#3d6a32';
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (t >= 0 && t < T.MOTES) {
+      let fx, fy, a = 1;
+      if (t < 1) {
+        const e = (t / 1) * (t / 1);
+        fx = lerp(1.12, 0.5, e);
+        fy = lerp(0.16, 0.56, e);
+      } else if (t < 1.25) {
+        fx = 0.5;
+        fy = 0.56;
+      } else {
+        const k = mewSmooth((t - 1.25) / (T.MOTES - 1.25));
+        fx = lerp(0.5, 0.46, k);
+        fy = lerp(0.56, 0.06, k);
+        a = 1 - k;
+      }
+      ctx.globalAlpha = a;
+      celebiLeafPix(ctx, fx * w, fy * h, '#6ea84a');
+    }
+    drawCelebiShade(ctx, w, h, t);
+    ctx.restore();
+  }
+
+  function drawCelebiMotes(ctx, arena, t) {
+    const ts = tile();
+    for (const src of CELEBI_MOTES) {
+      const u = t - src.t;
+      if (u < 0 || u > src.life) continue;
+      const a = src.blink ? (u < 0.08 ? 1 : 0) : Math.sin((u / src.life) * Math.PI);
+      if (a <= 0) continue;
+      if (!src.blink) {
+        for (let s = 1; s <= 3; s++) {
+          const pu = u - s * 0.05;
+          if (pu <= 0) continue;
+          ctx.globalAlpha = a * (1 - s / 4) * 0.55;
+          ctx.fillStyle = '#b6f27a';
+          ctx.fillRect(arena.x + src.x * ts + src.vx * pu - 1, arena.y + src.y * ts + src.vy * pu - 1, 2, 2);
+        }
+      }
+      const x = arena.x + src.x * ts + src.vx * u;
+      const y = arena.y + src.y * ts + src.vy * u;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#fff7c2';
+      ctx.fillRect(x - 1, y - 1, 2, 2);
+      ctx.fillStyle = '#b6f27a';
+      ctx.fillRect(x, y, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function celebiHash(n) {
+    const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  /** Elipse do portal já aberta. A floresta é desenhada neste recorte. */
+  function celebiPortalGeom(arena, t) {
+    const T = CELEBI_T;
+    if (t < T.PORTAL || t > T.OUT + 0.45) return null;
+    const open = mewSmooth(G.U.clamp((t - T.PORTAL) / 1.05, 0, 1));
+    const shut = t > T.SEE_END ? mewSmooth((t - T.SEE_END) / (T.OUT + 0.45 - T.SEE_END)) : 0;
+    const k = open * (1 - shut * 0.94);
+    const rx = 168 * k;
+    const ry = 210 * k;
+    if (rx < 8) return null;
+    return { x: arena.x, y: arena.y - 28, rx, ry, open };
+  }
+
+  function celebiLeafBlob(ctx, cx, cy, rx, ry, colors, seed) {
+    rx = Math.max(2, rx);
+    ry = Math.max(2, ry);
+    const step = 2;
+    for (let y = -ry; y <= ry; y += step) {
+      const ny = y / ry;
+      let hx = rx * Math.sqrt(Math.max(0, 1 - ny * ny));
+      hx += (celebiHash(seed + y * 0.17) - 0.5) * Math.min(8, rx * 0.22);
+      if (hx < 1) continue;
+      for (let x = -hx; x <= hx; x += step) {
+        const edge = (x * x) / (hx * hx) + ny * ny;
+        const n = celebiHash(seed + x * 0.13 + y * 0.29);
+        if (edge > 0.9 && n > 0.4) continue;
+        let ci = n < 0.16 ? 0 : n < 0.58 ? 1 : n < 0.86 ? 2 : 3;
+        if (y < -ry * 0.22 && ci < 3) ci++;
+        if (x < -hx * 0.35 && ci > 0 && n < 0.5) ci--;
+        ctx.fillStyle = colors[Math.min(3, ci)];
+        ctx.fillRect(cx + x, cy + y, step, step);
+      }
+    }
+  }
+
+  /** Carvalho em pixel. `ground` é o pé do tronco. `dim` afasta a árvore na memória. */
+  function drawCelebiOak(ctx, x, ground, scale, seed, dim, part) {
+    const s = Math.max(0.2, scale);
+    const trunkW = Math.max(3, Math.round(8 * s));
+    const trunkH = Math.round(32 * s);
+    const cut = ground - trunkH * 0.36;
+    const showBase = part !== 'crown';
+    const showCrown = part !== 'base';
+    const bark = dim ? '#2c2418' : '#4e3824';
+    const barkMid = dim ? '#3a3024' : '#7a5a38';
+    const barkHi = dim ? '#4a4034' : '#c4a06a';
+    const leaves = dim
+      ? ['#14281a', '#1d3a24', '#2a5230', '#3e6840']
+      : ['#16381c', '#2a6b32', '#5aa246', '#d5e68a'];
+    const left = x - trunkW / 2;
+    for (let col = 0; col < trunkW; col++) {
+      const stripe = celebiHash(seed + col * 1.7);
+      ctx.fillStyle = stripe < 0.22 ? bark : stripe < 0.62 ? barkMid : barkHi;
+      const lean = s > 2 ? Math.round((col / trunkW - 0.5) * s * 0.4) : 0;
+      const top = ground - trunkH;
+      if (showCrown) ctx.fillRect(left + col + lean, top, 1, Math.max(1, cut - top));
+      if (showBase) ctx.fillRect(left + col + lean, cut, 1, Math.max(1, ground - cut));
+    }
+    if (showBase) {
+      ctx.fillStyle = bark;
+      const root = (dx, n) => {
+        for (let i = 0; i < n; i++) {
+          ctx.fillRect(x + dx * i, ground - 2 - (i % 2), Math.max(2, Math.round(s)), 2);
+        }
+      };
+      root(-1, Math.round(7 * s));
+      root(1, Math.round(7 * s));
+      ctx.fillRect(x - trunkW * 0.2, ground - 3, trunkW * 0.5, 4);
+    }
+    ctx.fillStyle = dim ? '#1a140e' : '#2a1c12';
+    for (let i = 0; i < 5; i++) {
+      const ky = ground - trunkH * (0.18 + i * 0.15);
+      const low = ky > cut - 4;
+      if (low && !showBase) continue;
+      if (!low && !showCrown) continue;
+      ctx.fillRect(x - trunkW * 0.15, ky, Math.max(2, trunkW * 0.28), 2);
+    }
+    if (!showCrown) return;
+    ctx.fillStyle = barkMid;
+    const arm = (dx, dy, n) => {
+      const w = Math.max(2, Math.round(s * 1.4));
+      for (let i = 0; i < n; i++) ctx.fillRect(x + dx * i, ground - trunkH * 0.78 + dy * i, w, Math.max(2, Math.round(s * 0.8)));
+    };
+    arm(-1, -0.62, Math.round(11 * s));
+    arm(1, -0.48, Math.round(12 * s));
+    arm(-1, -0.2, Math.round(6 * s));
+    const lobes = [
+      [0, -trunkH - 4 * s, 18 * s, 13 * s],
+      [-16 * s, -trunkH + 4 * s, 13 * s, 11 * s],
+      [16 * s, -trunkH + 2 * s, 14 * s, 11 * s],
+      [-7 * s, -trunkH - 18 * s, 11 * s, 9 * s],
+      [9 * s, -trunkH - 16 * s, 10 * s, 8 * s],
+      [0, -trunkH + 10 * s, 16 * s, 10 * s],
+      [-24 * s, -trunkH - 2 * s, 8 * s, 7 * s],
+      [24 * s, -trunkH - 4 * s, 8 * s, 7 * s]
+    ];
+    for (let i = 0; i < lobes.length; i++) {
+      celebiLeafBlob(ctx, x + lobes[i][0], ground + lobes[i][1], lobes[i][2], lobes[i][3], leaves, seed + i * 19);
+    }
+    if (s > 2.2) {
+      ctx.fillStyle = dim ? '#243828' : '#3f6a32';
+      for (let i = 0; i < 5; i++) {
+        const hx = x + (i - 2) * 10 * s * 0.35;
+        const hy = ground - trunkH * 0.45 - i * 3;
+        ctx.fillRect(hx, hy, 1, 8 * s * 0.35);
+      }
+    }
+  }
+
+  function drawCelebiPortal(ctx, arena, t) {
+    const g = celebiPortalGeom(arena, t);
+    if (!g) return;
+    const gold = Math.floor(t / 0.35) % 2 === 0;
+    ctx.save();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = gold ? '#f4d65c' : '#8fd46a';
+    ctx.globalAlpha = 0.95;
+    ctx.beginPath();
+    ctx.ellipse(g.x, g.y, g.rx, g.ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.7;
+    ctx.strokeStyle = gold ? '#fff4b0' : '#d7e38a';
+    ctx.beginPath();
+    ctx.ellipse(g.x, g.y, Math.max(4, g.rx - 7), Math.max(4, g.ry - 8), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 0.4;
+    ctx.strokeStyle = '#f4d65c';
+    ctx.beginPath();
+    ctx.ellipse(g.x, g.y, g.rx * 0.86, g.ry * 0.86, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 18; i++) {
+      const dir = i < 9 ? 1 : -1;
+      const ang = t * 0.9 * dir + i * (Math.PI / 9);
+      const wob = 1 + Math.sin(t * 2 + i) * 0.04;
+      celebiLeafPix(ctx, g.x + Math.cos(ang) * g.rx * wob, g.y + Math.sin(ang) * g.ry * wob, i % 3 ? '#6ea84a' : '#f3e7a2');
+    }
+    ctx.restore();
+  }
+
+  function drawCelebiArcs(ctx, pose, t) {
+    const T = CELEBI_T;
+    if (!pose || !pose.show || t < T.LAP || t > T.SEED) return;
+    const n0 = Math.floor((t - T.LAP) / 0.22);
+    ctx.strokeStyle = '#8fd46a';
+    ctx.lineWidth = 1;
+    for (let n = n0 - 1; n <= n0; n++) {
+      if (n < 0) continue;
+      const u = t - (T.LAP + n * 0.22);
+      if (u < 0 || u > 0.28) continue;
+      const ang = n * 0.9;
+      const x0 = pose.x + Math.cos(ang) * 10;
+      const y0 = pose.y - 14 + Math.sin(ang) * 6;
+      ctx.globalAlpha = 1 - u / 0.28;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x0 + 16, y0 - 10, x0 + 28, y0 + 4);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCelebiSeed(ctx, pose, arena, t) {
+    const T = CELEBI_T;
+    if (!pose || t < T.SEED || t > T.HIT) return;
+    const e = (t - T.SEED) / (T.HIT - T.SEED);
+    const k = e * e;
+    const x = lerp(pose.x + 12, arena.x, k);
+    const y = lerp(pose.y - 20, arena.y, k);
+    ctx.fillStyle = '#f3e7a2';
+    ctx.fillRect(x, y, 2, 2);
+    ctx.fillStyle = '#6ea84a';
+    ctx.fillRect(x, y, 1, 1);
+  }
+
+  function drawCelebiRing(ctx, pose, t) {
+    const T = CELEBI_T;
+    if (!pose || !pose.show || t < T.RING || t > T.FRAME) return;
+    const cx = pose.x;
+    const cy = pose.y - 16;
+    for (let i = 0; i < 12; i++) {
+      const base = i * (Math.PI * 2 / 12);
+      if (t < T.RING_BREAK) {
+        const u = (t - T.RING) / (T.RING_BREAK - T.RING);
+        const rad = lerp(28, 40, u);
+        const ang = t * 2.2 + base;
+        celebiLeafPix(ctx, cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad * 0.7, '#6ea84a');
+      } else {
+        const u = (t - T.RING_BREAK) / 0.4;
+        if (u > 1) continue;
+        const ang = T.RING_BREAK * 2.2 + base;
+        ctx.globalAlpha = 1 - u;
+        celebiLeafPix(ctx, cx + Math.cos(ang) * 40, cy + Math.sin(ang) * 40 * 0.7 - u * 30, '#d7e38a');
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCelebiAir(ctx) {
+    const a = arenaOf();
+    if (!a || a.dex !== CELEBI || a.pvp) return;
+    const live = intro && !intro.done && intro.dex === CELEBI;
+    if (!live && !celebiKept) return;
+    const t = live ? intro.t : CELEBI_T.END;
+    const pose = live ? (intro.pose || celebiPose(t, a)) : null;
+    ctx.save();
+    drawCelebiMist(ctx, a, live ? t : performance.now() / 1000, 'air');
+    if (live && t < CELEBI_T.OUT) drawCelebiForest(ctx, a, t);
+    if (live) drawCelebiMotes(ctx, a, t);
+    if (live) drawCelebiPortal(ctx, a, t);
+    drawCelebiArcs(ctx, pose, t);
+    drawCelebiSeed(ctx, pose, a, t);
+    if (pose && pose.show && t >= CELEBI_T.OUT && t < CELEBI_T.LAP) {
+      for (let i = 0; i < 6; i++) {
+        const ang = t * 3 + i;
+        const rad = 16 + (i % 3) * 4;
+        ctx.fillStyle = i % 2 ? '#f4d65c' : '#7dce4a';
+        ctx.fillRect(pose.x + Math.cos(ang) * rad, pose.y - 16 + Math.sin(ang) * rad * 0.6, 2, 2);
+      }
+    }
+    if (t >= CELEBI_T.ERAS && t <= CELEBI_T.ERAS_END) {
+      const u = (t - CELEBI_T.ERAS) / (CELEBI_T.ERAS_END - CELEBI_T.ERAS);
+      celebiLeafPix(ctx, a.x + 14, a.y - u * 48, '#6ea84a');
+    }
+    if (t >= CELEBI_T.WAVE && t <= CELEBI_T.RING) {
+      const u = (t - CELEBI_T.WAVE) / (CELEBI_T.RING - CELEBI_T.WAVE);
+      for (let i = 0; i < 6; i++) {
+        const ang = u * Math.PI * 2 + i * (Math.PI / 3);
+        const rad = 20 + u * 50;
+        ctx.globalAlpha = 1 - u;
+        celebiLeafPix(ctx, a.x + Math.cos(ang) * rad, a.y - u * 36 + Math.sin(ang) * 8, i % 2 ? '#6ea84a' : '#d7e38a');
+      }
+      ctx.globalAlpha = 1;
+    }
+    drawCelebiRing(ctx, pose, t);
+    ctx.restore();
+  }
+
+  function celebiMossA(t) {
+    const T = CELEBI_T;
+    if (t < T.ERAS || t > T.ERAS_END) return 0;
+    if (t < T.ERAS + 0.25) return ((t - T.ERAS) / 0.25) * 0.85;
+    if (t < T.ERAS + 0.65) return 0.85;
+    return 0.85 * (1 - (t - (T.ERAS + 0.65)) / 0.45);
+  }
+
+  function drawCelebiForest(ctx, arena, t) {
+    const g = celebiPortalGeom(arena, t);
+    if (!g) return;
+    const T = CELEBI_T;
+    let fade = 1;
+    if (t < T.PORTAL + 0.4) fade = G.U.clamp((t - T.PORTAL) / 0.4, 0, 1);
+    if (t > T.SEE_END) fade *= 1 - mewSmooth(G.U.clamp((t - T.SEE_END) / (T.OUT + 0.2 - T.SEE_END), 0, 1));
+    if (fade <= 0.02) return;
+    const cx = g.x;
+    const cy = g.y;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, g.rx - 2, g.ry - 2, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = '#102818';
+    ctx.fillRect(cx - g.rx, cy - g.ry, g.rx * 2, g.ry * 2);
+    ctx.fillStyle = '#1d4a30';
+    ctx.fillRect(cx - g.rx, cy - g.ry, g.rx * 2, g.ry * 0.72);
+    ctx.fillStyle = '#f6efb0';
+    for (let i = 0; i < 5; i++) {
+      const x = cx - 36 + i * 18;
+      ctx.globalAlpha = fade * 0.16;
+      for (let k = 0; k < 5; k++) {
+        const gap = 10 + (k % 3) * 8;
+        ctx.fillRect(x + (k % 2), cy - g.ry * 0.62 + k * gap, 3, 8 + (k % 2) * 6);
+      }
+    }
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = '#143222';
+    ctx.fillRect(cx - g.rx, cy + 8, g.rx * 2, g.ry);
+    const far = [[-110, -20, 0.9], [-55, -78, 1.15], [6, -96, 1.25], [68, -64, 1], [118, -18, 0.85], [-18, -8, 0.75]];
+    for (let i = 0; i < far.length; i++) drawCelebiOak(ctx, cx + far[i][0], cy + far[i][1], far[i][2], 40 + i * 7, true);
+    const near = [[-116, 78, 1.85], [-48, 108, 2.15], [8, 62, 1.55], [72, 100, 2], [128, 70, 1.45], [-78, 28, 1.25]];
+    for (let i = 0; i < near.length; i++) drawCelebiOak(ctx, cx + near[i][0], cy + near[i][1], near[i][2], 90 + i * 11, false);
+    for (let i = 0; i < 16; i++) {
+      const fx = cx - 130 + (i * 23) % 250;
+      const fy = cy + 70 + (i % 5) * 14;
+      const h = 6 + (i % 4) * 4;
+      ctx.fillStyle = '#24562c';
+      ctx.fillRect(fx, fy, 2, h);
+      ctx.fillStyle = i % 3 === 0 ? '#d7e38a' : '#6ea84a';
+      ctx.fillRect(fx - 3, fy + 1, 4, 2);
+      ctx.fillRect(fx + 1, fy + 3, 4, 2);
+      if (i % 4 === 0) {
+        ctx.fillStyle = '#f3e7a2';
+        ctx.fillRect(fx - 1, fy - 2, 3, 2);
+      }
+    }
+    ctx.fillStyle = '#e7f6c0';
+    for (let i = 0; i < 14; i++) {
+      const u = (t * 0.35 + i * 0.17) % 1;
+      ctx.globalAlpha = fade * (0.35 + 0.65 * Math.sin(u * Math.PI));
+      ctx.fillRect(cx - 90 + (i * 37) % 180, cy - 80 + u * 120, 2, 2);
+    }
+    ctx.restore();
+  }
+
+  function drawCelebiMistOverlay(ctx, w, h, time, k) {
+    ctx.save();
+    ctx.fillStyle = '#d5e4c4';
+    ctx.globalAlpha = 0.12 * k;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 7; i++) {
+      const span = h + 160;
+      const dir = i % 2 ? 1 : -1;
+      const y = ((celebiHash(i + 4) * span + time * (14 + i * 5) * dir) % span + span) % span - 80;
+      ctx.globalAlpha = (0.07 + celebiHash(i + 1) * 0.07) * k;
+      ctx.fillStyle = i % 2 ? '#f4f8ea' : '#9aaf92';
+      ctx.fillRect(0, y, w, 22 + celebiHash(i + 9) * 48);
+    }
+    ctx.restore();
+  }
+
+  function drawCelebiMist(ctx, arena, time, layer) {
+    const ts = tile();
+    const limit = (arena.r || 11) * ts;
+    const n = layer === 'air' ? 11 : 18;
+    const air = layer === 'air';
+    ctx.save();
+    for (let i = 0; i < n; i++) {
+      const h = celebiHash(i * 3.1 + (air ? 20 : 0));
+      const ang = h * Math.PI * 2 + time * (0.05 + h * 0.04);
+      const rad = limit * (0.05 + celebiHash(i + 6) * 0.95);
+      if (air && rad < limit * 0.22) continue;
+      const x = arena.x + Math.cos(ang) * rad * 0.92;
+      const y = arena.y + Math.sin(ang) * rad * 0.55 + Math.sin(time * 0.7 + i) * 10;
+      const rw = (air ? 80 : 56) + celebiHash(i + 2) * (air ? 130 : 100);
+      const rh = 12 + celebiHash(i + 5) * (air ? 18 : 26);
+      const alpha = (air ? 0.11 : 0.34) + celebiHash(i + 8) * 0.1;
+      const step = 4;
+      for (let iy = -rh; iy <= rh; iy += step) {
+        const ny = iy / rh;
+        const hx = rw * Math.sqrt(Math.max(0, 1 - ny * ny));
+        ctx.globalAlpha = alpha * (1 - ny * ny);
+        ctx.fillStyle = i % 3 === 0 ? '#e6f0d4' : i % 3 === 1 ? '#b7cba8' : '#87a484';
+        ctx.fillRect(x - hx, y + iy, hx * 2, step);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawCelebiMoss(ctx, arena, t) {
+    const a = celebiMossA(t);
+    if (a <= 0.02 || !G.Camera || !G.World || !G.World.isWall) return;
+    const ts = tile();
+    const tx0 = Math.floor(G.Camera.left() / ts);
+    const ty0 = Math.floor(G.Camera.top() / ts);
+    const tx1 = Math.floor((G.Camera.left() + G.Camera.w) / ts);
+    const ty1 = Math.floor((G.Camera.top() + G.Camera.h) / ts);
+    const limit = (arena.r || 11) * ts;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#3f6a32';
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const wx = tx * ts + ts / 2;
+      const wy = ty * ts + ts / 2;
+      if (Math.hypot(wx - arena.x, wy - arena.y) > limit) continue;
+      if (G.World.isWall(wx, wy)) continue;
+      const h = Math.abs((tx * 13 + ty * 7) % 5);
+      ctx.fillRect(tx * ts + 4 + h, ty * ts + 6, 2, 2);
+      ctx.fillRect(tx * ts + 10, ty * ts + 11 + (h % 3), 2, 2);
+    }
+    ctx.restore();
+  }
+
+  function celebiTreeScale(t) {
+    const u = mewSmooth(G.U.clamp((t - CELEBI_T.HIT) / 2.8, 0, 1));
+    if (u < 0.16) return lerp(0.28, 0.85, u / 0.16);
+    if (u < 0.4) return lerp(0.85, 1.8, (u - 0.16) / 0.24);
+    return lerp(1.8, 5.6, (u - 0.4) / 0.6);
+  }
+
+  function drawCelebiFlower(ctx, x, y, open, lean) {
+    const ox = x + (lean || 0);
+    ctx.fillStyle = '#3f6a32';
+    ctx.fillRect(ox, y - 4, 1, 4);
+    ctx.fillStyle = '#6ea84a';
+    ctx.fillRect(ox - 2, y - 3, 2, 2);
+    ctx.fillRect(ox + 1, y - 3, 2, 2);
+    const s = Math.max(0, open);
+    ctx.fillStyle = '#f3e7a2';
+    ctx.fillRect(ox - s, y - 6, 2, 2);
+    ctx.fillRect(ox + s - 1, y - 6, 2, 2);
+    ctx.fillRect(ox, y - 6 - s, 2, 2);
+    ctx.fillRect(ox, y - 5, 2, 2);
+    ctx.fillStyle = '#fff7c2';
+    ctx.fillRect(ox, y - 6, 1, 1);
+  }
+
+  function drawCelebiVine(ctx, arena, u) {
+    const ts = tile();
+    const pts = [
+      { x: arena.x, y: arena.y },
+      { x: arena.x + 4 * ts, y: arena.y - ts },
+      { x: arena.x + 6 * ts, y: arena.y - ts }
+    ];
+    let total = 0;
+    const seg = [];
+    for (let i = 1; i < pts.length; i++) {
+      const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      seg.push(d);
+      total += d;
+    }
+    let left = total * G.U.clamp(u, 0, 1);
+    ctx.fillStyle = '#4f8a38';
+    for (let i = 1; i < pts.length && left > 0; i++) {
+      const d = seg[i - 1] || 1;
+      const take = Math.min(d, left);
+      const steps = Math.max(1, Math.floor(take / 4));
+      for (let s = 0; s <= steps; s++) {
+        const k = (s / steps) * (take / d);
+        ctx.fillRect(lerp(pts[i - 1].x, pts[i].x, k) - 1, lerp(pts[i - 1].y, pts[i].y, k) - 1, 2, 2);
+      }
+      left -= take;
+    }
+  }
+
+  function celebiVerdant(t) {
+    return mewSmooth(G.U.clamp((t - CELEBI_T.HIT) / 3.1, 0, 1));
+  }
+
+  function celebiShadeU(t) {
+    return mewSmooth(G.U.clamp((t - (CELEBI_T.HIT + 1.7)) / 1.5, 0, 1));
+  }
+
+  function celebiPlantScale(base, dist, t) {
+    const u = celebiVerdant(t);
+    const delay = Math.min(0.7, dist / 14);
+    const k = mewSmooth(G.U.clamp((u - delay) / Math.max(0.2, 1 - delay), 0, 1));
+    return base * k;
+  }
+
+  /** Elipse da raiz e do começo do caule. O resto do tronco e a copa não bloqueiam. */
+  function celebiFoot(scale, big) {
+    if (scale < (big ? 0.7 : 0.5)) return null;
+    return big
+      ? { rx: 10 + scale * 6.2, ry: 9 + scale * 1.5 }
+      : { rx: 7 + scale * 4.2, ry: 7 + scale * 1.3 };
+  }
+
+  function celebiArenaNow() {
+    const a = arenaOf();
+    if (!a || a.dex !== CELEBI || a.pvp) return null;
+    const live = intro && !intro.done && intro.dex === CELEBI;
+    if (!live && !celebiKept) return null;
+    return { a, t: live ? intro.t : CELEBI_T.END };
+  }
+
+  function celebiSolids() {
+    const now = celebiArenaNow();
+    if (!now || now.t < CELEBI_T.HIT) return [];
+    const ts = tile();
+    const out = [];
+    const giant = celebiFoot(celebiTreeScale(now.t), true);
+    if (giant) out.push({ x: now.a.x, y: now.a.y, rx: giant.rx, ry: giant.ry });
+    for (let i = 0; i < CELEBI_SAPLINGS.length; i++) {
+      const [lx, ly, base] = CELEBI_SAPLINGS[i];
+      const dist = Math.hypot(lx, ly);
+      const sc = celebiPlantScale(base, dist, now.t);
+      const foot = celebiFoot(sc, false);
+      if (!foot) continue;
+      out.push({ x: now.a.x + lx * ts, y: now.a.y + ly * ts, rx: foot.rx, ry: foot.ry });
+    }
+    return out;
+  }
+
+  function celebiHitsFoot(x, y, r, s) {
+    const rx = s.rx + r, ry = s.ry + r;
+    const nx = (x - s.x) / rx, ny = (y - s.y) / ry;
+    return nx * nx + ny * ny < 1;
+  }
+
+  function celebiPush(e) {
+    if (!e) return false;
+    const solids = celebiSolids();
+    let hit = false;
+    for (let i = 0; i < solids.length; i++) {
+      const s = solids[i];
+      const rx = s.rx + e.r, ry = s.ry + e.r;
+      let dx = e.x - s.x, dy = e.y - s.y;
+      let nx = dx / rx, ny = dy / ry;
+      const len = Math.hypot(nx, ny);
+      if (len >= 1) continue;
+      hit = true;
+      if (len < 1e-4) { nx = 0; ny = 1; }
+      else { nx /= len; ny /= len; }
+      e.x = s.x + nx * rx;
+      e.y = s.y + ny * ry;
+    }
+    return hit;
+  }
+
+  function celebiShotBlock(x, y, r) {
+    const solids = celebiSolids();
+    for (let i = 0; i < solids.length; i++) if (celebiHitsFoot(x, y, r || 0, solids[i])) return true;
+    return false;
+  }
+
+  function drawCelebiVerdant(ctx, arena, t) {
+    const u = celebiVerdant(t);
+    if (u < 0.02 || !G.Camera || !G.World || !G.World.isWall) return;
+    const ts = tile();
+    const tx0 = Math.floor(G.Camera.left() / ts);
+    const ty0 = Math.floor(G.Camera.top() / ts);
+    const tx1 = Math.floor((G.Camera.left() + G.Camera.w) / ts);
+    const ty1 = Math.floor((G.Camera.top() + G.Camera.h) / ts);
+    const limit = (arena.r || 11) * ts;
+    ctx.save();
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const wx = tx * ts + ts / 2;
+      const wy = ty * ts + ts / 2;
+      const d = Math.hypot(wx - arena.x, wy - arena.y);
+      if (d > limit) continue;
+      if (G.World.isWall(wx, wy)) continue;
+      const reach = mewSmooth(G.U.clamp((u - (d / limit) * 0.55) / 0.45, 0, 1));
+      if (reach < 0.04) continue;
+      ctx.globalAlpha = reach * 0.62;
+      ctx.fillStyle = '#2c6a34';
+      ctx.fillRect(tx * ts, ty * ts, ts, ts);
+      ctx.globalAlpha = reach;
+      ctx.fillStyle = '#3f8a40';
+      const h = Math.abs((tx * 13 + ty * 7) % 5);
+      ctx.fillRect(tx * ts + 3 + h, ty * ts + 4, 4, 3);
+      ctx.fillRect(tx * ts + 10, ty * ts + 11, 3, 4);
+      ctx.fillStyle = '#1d4a24';
+      ctx.fillRect(tx * ts + 8, ty * ts + 6, 2, 5);
+      if ((tx * 3 + ty) % 4 === 0) {
+        ctx.fillStyle = (tx + ty) % 3 === 0 ? '#f3e7a2' : '#ffffff';
+        ctx.fillRect(tx * ts + 12, ty * ts + 5, 2, 2);
+      }
+    }
+    ctx.restore();
+    const bushes = 18;
+    for (let i = 0; i < bushes; i++) {
+      const ang = celebiHash(i * 1.7) * Math.PI * 2;
+      const rad = (1.6 + celebiHash(i + 4) * 7.4) * ts;
+      const x = arena.x + Math.cos(ang) * rad;
+      const y = arena.y + Math.sin(ang) * rad * 0.9;
+      if (G.World.isWall(x, y)) continue;
+      const reach = mewSmooth(G.U.clamp((u - (rad / limit) * 0.5) / 0.5, 0, 1));
+      if (reach < 0.15) continue;
+      ctx.save();
+      ctx.globalAlpha = reach;
+      celebiLeafBlob(ctx, x, y - 4, 10 + celebiHash(i) * 8, 7 + celebiHash(i + 2) * 5,
+        ['#1d4e28', '#3d8a3a', '#7ec85a', '#e7f0a8'], 80 + i);
+      ctx.restore();
+    }
+  }
+
+  function drawCelebiShade(ctx, w, h, t) {
+    const u = celebiShadeU(t);
+    if (u < 0.02) return;
+    ctx.save();
+    const g = ctx.createRadialGradient(w / 2, h * 0.42, Math.min(w, h) * 0.08, w / 2, h * 0.48, Math.max(w, h) * 0.72);
+    g.addColorStop(0, `rgba(4,12,6,${(0.5 * u).toFixed(3)})`);
+    g.addColorStop(0.45, `rgba(3,8,5,${(0.62 * u).toFixed(3)})`);
+    g.addColorStop(1, `rgba(1,4,2,${(0.78 * u).toFixed(3)})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  function celebiDrawables() {
+    const now = celebiArenaNow();
+    if (!now || now.t < CELEBI_T.HIT) return [];
+    const ts = tile();
+    const out = [];
+    const pushTree = (x, y, scale, seed) => {
+      if (scale < 0.2) return;
+      out.push({
+        y: y - 6,
+        draw(ctx) { drawCelebiOak(ctx, x, y, scale, seed, false, 'crown'); }
+      });
+      out.push({
+        y,
+        draw(ctx) { drawCelebiOak(ctx, x, y, scale, seed, false, 'base'); }
+      });
+    };
+    pushTree(now.a.x, now.a.y, celebiTreeScale(now.t), 3);
+    for (let i = 0; i < CELEBI_SAPLINGS.length; i++) {
+      const [lx, ly, base, seed] = CELEBI_SAPLINGS[i];
+      const sc = celebiPlantScale(base, Math.hypot(lx, ly), now.t);
+      pushTree(now.a.x + lx * ts, now.a.y + ly * ts, sc, seed);
+    }
+    return out;
+  }
+
+  function drawCelebiGarden(ctx, arena, t) {
+    const T = CELEBI_T;
+    if (t < T.HIT) return;
+    const ts = tile();
+    const scale = celebiTreeScale(t);
+    ctx.fillStyle = '#2a241c';
+    const crack = Math.min(46, 8 + scale * 10);
+    ctx.fillRect(arena.x - crack, arena.y - 1, crack * 2, 2);
+    ctx.fillRect(arena.x - 2, arena.y - 4, 4, 6);
+    ctx.fillRect(arena.x - crack * 0.6, arena.y - 2, 3, 3);
+    ctx.fillRect(arena.x + crack * 0.45, arena.y - 2, 3, 3);
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = '#1a2218';
+    ctx.beginPath();
+    ctx.ellipse(arena.x, arena.y + 4, 18 * scale, 7 * Math.min(scale, 2.2), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    if (t >= T.GROW) {
+      const vineU = t >= 13.2 ? 1 : (t - T.GROW) / 1.2;
+      drawCelebiVine(ctx, arena, vineU);
+      for (let i = 0; i < CELEBI_FLOWERS.length; i++) {
+        if (t < T.GROW + i * 0.08) continue;
+        const [lx, ly] = CELEBI_FLOWERS[i];
+        let lean = 0;
+        if (t >= T.WAVE && t <= T.RING) {
+          const u = (t - T.WAVE) / (T.RING - T.WAVE);
+          lean = Math.sin(u * Math.PI) * 4 * (i % 2 ? 1 : -1);
+        }
+        drawCelebiFlower(ctx, arena.x + lx * ts, arena.y + ly * ts, 1, lean);
+      }
+    }
+  }
+
+  function drawCelebiWave(ctx, arena, t) {
+    const T = CELEBI_T;
+    if (t < T.WAVE || t > T.RING) return;
+    const u = (t - T.WAVE) / (T.RING - T.WAVE);
+    const rad = lerp(10, tile() * 7, u);
+    ctx.save();
+    ctx.globalAlpha = 1 - u * 0.35;
+    ctx.strokeStyle = '#8fd46a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(arena.x, arena.y, rad, rad * 0.62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCelebiFloor(ctx) {
+    const a = arenaOf();
+    if (!a || a.dex !== CELEBI || a.pvp) return;
+    const live = intro && intro.dex === CELEBI && !intro.done;
+    if (!live && !celebiKept) return;
+    const t = live ? intro.t : CELEBI_T.END;
+    drawCelebiMist(ctx, a, live ? intro.t : performance.now() / 1000, 'ground');
+    drawCelebiVerdant(ctx, a, t);
+    if (live && intro.t >= CELEBI_T.OUT) drawCelebiForest(ctx, a, intro.t);
+    drawCelebiMoss(ctx, a, live ? intro.t : -1);
+    drawCelebiGarden(ctx, a, t);
+    drawCelebiWave(ctx, a, live ? intro.t : -1);
+  }
+
   return {
     spec, pillarTiles, dryPatches, isZapdosDry, moltresPillars, moltresCell, moltresSector,
-    articunoPillars, hitsArticRock, mewPillars, mewCrystals,
+    articunoPillars, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
-    holdsPlayer, musicOverride, drawMewMarks,
+    holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
+    celebiDrawables, celebiPush, celebiShotBlock,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay,
     ZAPDOS_PILLARS, ZAPDOS_DRY
   };

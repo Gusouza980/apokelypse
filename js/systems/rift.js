@@ -411,8 +411,11 @@ G.Rift = (() => {
     ps.forEach((p, i) => { p.x = arena.x + (i - (ps.length - 1) / 2) * 34; p.y = arena.y + ts * 3; });
     if (G.RunAllies) G.RunAllies.placeWith(pl);
     G.Camera.x = pl.x; G.Camera.y = pl.y;
-    G.Game.flash('#c9a6ff', 0.9);
-    G.Audio.sfx('rift');
+    const quietIn = G.RiftBoss && G.RiftBoss.quietEnter && G.RiftBoss.quietEnter();
+    if (!quietIn) {
+      G.Game.flash('#c9a6ff', 0.9);
+      G.Audio.sfx('rift');
+    }
     if (!(G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer())) {
       G.Spawner.say('Has entrado en la grieta…', 2.4, true);
     }
@@ -517,7 +520,7 @@ G.Rift = (() => {
     const bossDef = G.RiftBosses && G.RiftBosses.byDex(arena.dex);
     if (bossDef) {
       e.riftBossDex = arena.dex;
-      e.flying = true;
+      e.flying = arena.dex !== 251;
       if (G.RiftBoss && G.RiftBoss.introActive && G.RiftBoss.introActive()) {
         e.y = arena.y - ts * 18;
         e.riftCine = true;

@@ -1296,6 +1296,9 @@ G.Game = (() => {
     if (G.RegionBoss && G.RegionBoss.drawables) {
       for (const d of G.RegionBoss.drawables()) items.push({ y: d.y, ent: d });
     }
+    if (G.RiftBoss && G.RiftBoss.celebiDrawables) {
+      for (const d of G.RiftBoss.celebiDrawables()) items.push({ y: d.y, ent: d });
+    }
     if (pl && state !== 'ui') for (const d of G.Events.drawables()) items.push({ y: d.y, ent: d });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) {

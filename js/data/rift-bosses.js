@@ -76,6 +76,14 @@ G.RiftBosses = (() => {
           desc: 'Sube al centro y se queda quieto. La luz baja, los cristales laten y el suelo se levanta. Al abrir los brazos, una onda cruza la arena: un bloque o un cristal grande la corta y, después de protegerte, se rompe.' }
       ],
       intro: { dur: 22.55 }
+    },
+    // Clareira de pedra. A entrada é própria; a luta segue a IA genérica.
+    251: {
+      dex: 251,
+      arenaKey: 'celebi',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 19.3 }
     }
   };
 

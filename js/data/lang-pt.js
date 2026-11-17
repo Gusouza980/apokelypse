@@ -496,6 +496,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Desierto Rojo': 'Deserto Vermelho',
   'Pico Celeste': 'Pico Celeste',
   'Templo Mental': 'Templo Mental',
+  'Claro Ancestral': 'Clareira Ancestral',
   'Bosque Colmena': 'Floresta Colmeia',
   'Cantera Antigua': 'Pedreira Antiga',
   'Cementerio Sombrío': 'Cemitério Sombrio',
@@ -2910,5 +2911,11 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Sube al centro y se queda quieto. La luz baja, los cristales laten y el suelo se levanta. Al abrir los brazos, una onda cruza la arena: un bloque o un cristal grande la corta y, después de protegerte, se rompe.':
     'Sobe até o centro e fica parado. A luz baixa, os cristais pulsam e o chão se ergue. Ao abrir os braços, uma onda atravessa a arena: um bloco ou um cristal grande a corta e, depois de te proteger, se quebra.',
   'Mew en la grieta pega más fuerte: el Abanico Psíquico aprieta la pausa y dispara los rayos más seguidos; la Onda de Anéis deja menos hueco; las Fintas encadenan tres embestidas rápidas.':
-    'O Mew na fenda pega mais forte: o Leque Psíquico encurta a pausa e dispara os feixes mais juntos; a Onda de Anéis deixa menos vão; as Fintas encadeiam três investidas rápidas.'
+    'O Mew na fenda pega mais forte: o Leque Psíquico encurta a pausa e dispara os feixes mais juntos; a Onda de Anéis deixa menos vão; as Fintas encadeiam três investidas rápidas.',
+  'Celebi aparece en el Claro Ancestral: el tiempo retrocede, se abre un portal y la piedra recuerda el bosque antes del combate.':
+    'Celebi aparece na Clareira Ancestral: o tempo anda para trás, um portal se abre e a pedra lembra a floresta antes do combate.',
+  'El portal de Celebi es grande y muestra un bosque antiguo; la arena queda en niebla y el brote crece hasta un árbol enorme.':
+    'O portal do Celebi é grande e mostra uma floresta antiga; a arena fica em névoa e o broto cresce até uma árvore enorme.',
+  'Después del brote, el Claro Ancestral se llena de hierba, flores y árboles. La raíz del tronco grande no se cruza y, al crecer, tapa el sol.':
+    'Depois do broto, a Clareira Ancestral se enche de grama, flores e árvores. A raiz do tronco grande não dá para atravessar e, ao crescer, ela tampa o sol.'
 });

@@ -145,6 +145,9 @@ G.Tiles = (() => {
                 pools: 0, pillars: 0.03, props: { rock: 0.02 }, weather: null, clear: 4.5 },
     mew:      { name: 'Templo Mental', layout: 'mew', floor: '#5e4470', wall: '#3e2a55', liquid: 'water', liq: '#8a5ad0', prop: 'crystal',
                 leaf: '#ff8ad8', trunk: '#5a3a7a', flowers: ['#ff8ad8', '#c9a6ff', '#ffffff'], grass: '#8a5a9a', rock: '#7a6a8a',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    celebi:   { name: 'Claro Ancestral', layout: 'celebi', floor: '#6e675c', wall: '#3e3a34', liquid: 'water', liq: '#4a5648', prop: 'rock',
+                leaf: '#6ea84a', trunk: '#5b4632', flowers: ['#d7e38a', '#f3e7a2', '#ffffff'], grass: '#5a6350', rock: '#8a8174',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
@@ -202,6 +205,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('moltres')].name = ARENA_THEMES.moltres.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('articuno')].name = ARENA_THEMES.articuno.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('mew')].name = ARENA_THEMES.mew.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('celebi')].name = ARENA_THEMES.celebi.name;
 
   // ---------------- utilidades de color / píxel ----------------
 

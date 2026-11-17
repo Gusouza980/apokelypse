@@ -598,8 +598,74 @@ G.Audio = (() => {
     if (freq > 0) mewAirNodes.o.frequency.setTargetAtTime(freq, t, 0.45);
   }
 
+  // Cama da entrada do Celebi: folha + pulso. rustle/pulse < 0 corta.
+  let celebiAirNodes = null;
+  function celebiAirStop() {
+    if (!celebiAirNodes || !ctx) { celebiAirNodes = null; return; }
+    const n = celebiAirNodes;
+    celebiAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.g.gain.setTargetAtTime(0.0001, t, 0.12);
+      n.og.gain.setTargetAtTime(0.0001, t, 0.12);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.src.stop(); n.o.stop(); } catch (e2) { /* já parado */ }
+      try { n.g.disconnect(); n.og.disconnect(); n.b.disconnect(); } catch (e3) { /* já solto */ }
+    }, 600);
+  }
+  function celebiAir(rustle, pulse, freq) {
+    if (!ctx) return;
+    if (rustle < 0 || pulse < 0) { celebiAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { celebiAirStop(); return; }
+    if (!celebiAirNodes) {
+      if (rustle <= 0.0004 && pulse <= 0.0004) return;
+      const g = ctx.createGain();
+      g.gain.value = 0.0001;
+      const b = ctx.createBiquadFilter();
+      b.type = 'bandpass';
+      b.frequency.value = 480;
+      b.Q.value = 0.7;
+      b.connect(g);
+      g.connect(sfxBus);
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      src.loop = true;
+      src.connect(b);
+      src.start();
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = freq || 523;
+      const og = ctx.createGain();
+      og.gain.value = 0.0001;
+      o.connect(og);
+      og.connect(sfxBus);
+      o.start();
+      celebiAirNodes = { g, og, o, src, b };
+    }
+    const t = ctx.currentTime;
+    celebiAirNodes.g.gain.setTargetAtTime(Math.max(0.0001, rustle), t, 0.35);
+    celebiAirNodes.og.gain.setTargetAtTime(Math.max(0.0001, pulse), t, 0.4);
+    if (freq > 0) celebiAirNodes.o.frequency.setTargetAtTime(freq, t, 0.45);
+  }
+  function celebiChirp() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = 1800;
+    const now = ctx.currentTime;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.02, now + 0.02);
+    g.gain.linearRampToValueAtTime(0.0001, now + 0.08);
+    o.connect(g);
+    g.connect(sfxBus);
+    o.start(now);
+    o.stop(now + 0.09);
+  }
+
   return {
-    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir,
+    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir, celebiAir, celebiChirp,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },
     get settings() { return settings; },
