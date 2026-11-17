@@ -107,7 +107,7 @@ G.RiftBosses = (() => {
       arenaKey: 'celebi',
       music: 'rift',
       attacks: [],
-      intro: { dur: 19.3 }
+      intro: { dur: 20 }
     }
   };
 

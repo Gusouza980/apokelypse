@@ -1010,8 +1010,94 @@ G.Audio = (() => {
     o.stop(now + 0.09);
   }
 
+  /** Canto de pássaro ao longe (p 0..2 escolhe a frase): dois ou três trinados curtos. */
+  function celebiBird(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const ph = [[2600, 3300, 2900, 3600], [3100, 2500, 3400], [2300, 2900, 2500, 3200, 2700]][(p | 0) % 3];
+    ph.forEach((f, i) => {
+      tone('sine', f, f * 1.12, 0.09, 0.011, i * 0.12);
+      tone('sine', f * 2, f * 2.1, 0.05, 0.003, i * 0.12);
+    });
+  }
+  /** Folha que toca a pedra: tique seco e curto. */
+  function celebiTick() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.05, 0.05, 'bandpass', 3200, 1800, 0, 2.2);
+    tone('sine', 880, 440, 0.07, 0.02);
+  }
+  /** O tempo ao contrário: varredura que sobe, com sopro. */
+  function celebiRewind() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.6, 0.03, 'bandpass', 300, 3600, 0, 1.2);
+    [392, 523.3, 659.3, 784].forEach((f, i) => tone('sine', f, f * 1.01, 1.0, 0.012, 0.15 + i * 0.14));
+  }
+  /** Ar se distorcendo: zumbido fino que vibra. */
+  function celebiShimmer() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 523, 1046, 1.3, 0.014);
+    tone('triangle', 784, 1568, 1.3, 0.008, 0.1);
+    hiss(1.2, 0.02, 'highpass', 3000, 7000, 0.1, 0.8);
+  }
+  /** Portal se abrindo: acorde de sinos verdes e dourados com um sopro. */
+  function celebiPortal() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [392, 523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => {
+      tone('sine', f, f * 1.002, 1.9, 0.03, i * 0.09);
+      tone('sine', f * 2.01, f * 2.01, 0.9, 0.008, i * 0.09 + 0.02);
+    });
+    tone('triangle', 196, 262, 1.8, 0.035);
+    hiss(1.1, 0.045, 'bandpass', 500, 2600, 0, 0.9);
+    hiss(1.4, 0.02, 'highpass', 4200, 7000, 0.2, 0.8);
+  }
+  /** Celebi saindo da luz: arpejo leve subindo. */
+  function celebiOut() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [659.3, 784, 988, 1175, 1568].forEach((f, i) => tone('sine', f, f * 1.004, 0.7, 0.026, i * 0.07));
+    hiss(0.8, 0.035, 'bandpass', 900, 3800, 0, 1.1);
+  }
+  /** Semente rachando a pedra e a vegetação brotando: estalo e marimba em cascata. */
+  function celebiBloom() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.12, 0.08, 'bandpass', 1400, 600, 0, 1.8);
+    tone('sine', 140, 70, 0.4, 0.06);
+    [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5].forEach((f, i) => {
+      tone('triangle', f, f, 0.5, 0.022, 0.15 + i * 0.16);
+      tone('sine', f * 2, f * 2, 0.3, 0.006, 0.15 + i * 0.16);
+    });
+    hiss(2.6, 0.03, 'bandpass', 600, 2400, 0.2, 0.7);
+  }
+  /** Outra época: relógio ao contrário, pulso grave e brilho. */
+  function celebiEra() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.0, 0.05, 'bandpass', 4200, 400, 0, 1.4);
+    tone('sine', 110, 82, 1.1, 0.05, 0.1);
+    for (let i = 0; i < 4; i++) tone('square', 1700 - i * 130, 1400 - i * 130, 0.03, 0.012, 0.1 + i * 0.16);
+    hiss(0.8, 0.03, 'highpass', 3600, 6800, 0.5, 0.8);
+  }
+  /** Onda de luz: a floresta toda respira. */
+  function celebiWave() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.9, 0.07, 'bandpass', 380, 2600, 0, 0.7);
+    [329.6, 392, 493.9, 659.3].forEach((f, i) => tone('sine', f, f * 1.003, 2.2, 0.03, i * 0.05));
+    tone('sine', 82, 70, 1.9, 0.05);
+    hiss(2.0, 0.025, 'highpass', 3500, 6600, 0.1, 0.8);
+  }
+  /** Asas abertas e anel de folhas: brilho subindo. */
+  function celebiRing() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [784, 988, 1175, 1480, 1760, 2093].forEach((f, i) => tone('sine', f, f * 1.005, 0.9, 0.02, i * 0.1));
+    tone('triangle', 392, 523.3, 1.4, 0.03);
+    hiss(1.2, 0.03, 'bandpass', 1200, 5200, 0, 1.0);
+  }
+  /** Anel que se desfaz em partículas: tilintar que some. */
+  function celebiDust() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    for (let i = 0; i < 7; i++) tone('sine', 2200 + i * 310, 1900 + i * 200, 0.3, 0.008, i * 0.07);
+    hiss(1.0, 0.02, 'highpass', 4800, 7600, 0, 0.8);
+  }
+
   return {
-    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir, celebiAir, celebiChirp,
+    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
     enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
     suicuneAir, suicuneChime, suicuneStep, suicuneSpread, suicunePurify, suicuneLand, suicuneDrip, suicuneCall,

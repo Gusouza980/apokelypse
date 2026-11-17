@@ -141,7 +141,7 @@ G.World = (() => {
         }
         return FLOOR;
       }
-      // Celebi: pedra seca e quatro pilares. A mata da entrada bloqueia pelo tronco, não por tile.
+      // Celebi: clareira de pedra antiga e quatro pilares; a vegetação da entrada é só visual.
       if (th.layout === 'celebi' && ad < arena.r - 0.5) {
         const pillars = (G.RiftBoss && G.RiftBoss.celebiPillars) ? G.RiftBoss.celebiPillars() : [];
         for (const [px, py] of pillars) {
@@ -453,13 +453,11 @@ G.World = (() => {
         }
       }
     }
-    if (G.RiftBoss && G.RiftBoss.celebiPush) hit = G.RiftBoss.celebiPush(e) || hit;
     return hit;
   }
 
   /** ¿Choca un proyectil aquí? Devuelve 'wall', el prop sólido, o null. */
   function projectileBlock(x, y, r) {
-    if (G.RiftBoss && G.RiftBoss.celebiShotBlock && G.RiftBoss.celebiShotBlock(x, y, r)) return 'wall';
     const tx = tileOf(x), ty = tileOf(y);
     if (terrainAt(tx, ty) === WALL) return 'wall';
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
@@ -567,6 +565,13 @@ G.World = (() => {
           arenaDist(tx, ty) < arena.r - 0.5) {
         const lx = tx - arena.tx, ly = ty - arena.ty;
         for (const [px, py] of G.RiftBoss.raikouPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'celebi' && G.RiftBoss && G.RiftBoss.celebiPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.celebiPillars()) {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
         }
       }

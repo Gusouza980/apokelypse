@@ -146,7 +146,7 @@ G.Tiles = (() => {
     mew:      { name: 'Templo Mental', layout: 'mew', floor: '#5e4470', wall: '#3e2a55', liquid: 'water', liq: '#8a5ad0', prop: 'crystal',
                 leaf: '#ff8ad8', trunk: '#5a3a7a', flowers: ['#ff8ad8', '#c9a6ff', '#ffffff'], grass: '#8a5a9a', rock: '#7a6a8a',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
-    celebi:   { name: 'Claro Ancestral', layout: 'celebi', floor: '#6e675c', wall: '#3e3a34', liquid: 'water', liq: '#4a5648', prop: 'rock',
+    celebi:   { name: 'Claro Ancestral', layout: 'celebi', floor: '#6a5e4a', wall: '#3e3a34', liquid: 'water', liq: '#4a5648', prop: 'rock',
                 leaf: '#6ea84a', trunk: '#5b4632', flowers: ['#d7e38a', '#f3e7a2', '#ffffff'], grass: '#5a6350', rock: '#8a8174',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     entei:    { name: 'Volcán Ígneo', layout: 'entei', floor: '#5b3a2e', wall: '#241a19', liquid: 'lava', liq: '#e45a1f', foam: '#ffd46a', prop: 'dead',

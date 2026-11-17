@@ -42,9 +42,9 @@ Ponto de entrada: `G.Rift.begin()` chama `G.RiftBoss.startIntro(arena)` quando e
 | | `js/world/world.js` | Ramificações `th.layout === 'zapdos' \| 'articuno' \| 'mew' \| 'celebi' \| …` (água, pilares, cristais). Helpers expostos por `G.RiftBoss` (`pillarTiles`, `mewCrystals`, etc.). |
 | **Entidade do boss** | `js/entities/enemy.js` | `riftBossDex` + `G.RiftBoss.drive` na luta; durante intro, `riftCine` e IA pausada se `introActive()`. |
 | **VFX reutilizáveis** | módulo `G.VFX` | Raios, nevasca, meteoros, etc. — usados dentro de `drawAir` / `drawOverlay` em `rift-boss.js`. |
-| **Áudio (entradas longas)** | `js/core/audio.js` | `mewAir`, `celebiAir`, `enteiAir` — camadas procedural; `rift-boss.js` ajusta volumes ao longo de `intro.t`. Zapdos/Moltres/Articuno usam sobretudo `G.Audio.sfx('thunder')` e clima. |
+| **Áudio (entradas longas)** | `js/core/audio.js` | `mewAir`, `celebiAir` (+ `celebiBird/Tick/Rewind/Shimmer/Portal/Out/Bloom/Era/Wave/Ring/Dust`), `enteiAir` — camadas procedural; `rift-boss.js` ajusta volumes ao longo de `intro.t`. Zapdos/Moltres/Articuno usam sobretudo `G.Audio.sfx('thunder')` e clima. |
 | **Scripts no dev** | `dev.html` | `rift-bosses.js` antes de `rift-boss.js` (após `rift.js`). |
-| **Preview isolado (só 3)** | `tools/zapdos-rift-preview.html`, `tools/moltres-rift-preview.html`, `tools/articuno-rift-preview.html` | Canvas + aba **Entrada** com seek; útil para iterar sem partida. Mew/Celebi/Entei ainda **sem** preview HTML dedicado — testar com `debugArenaDex`. |
+| **Preview isolado (só 3)** | `tools/zapdos-rift-preview.html`, `tools/moltres-rift-preview.html`, `tools/articuno-rift-preview.html` | Canvas + aba **Entrada** com seek; útil para iterar sem partida. Mew/Celebi/Entei/Raikou/Suicune ainda **sem** preview HTML dedicado — testar com `debugArenaDex`. |
 | **Plano de referência** | `docs/plans/2026-11-14-zapdos-fenda-unica.md` | Arquitetura original do primeiro boss (Zapdos); padrão repetido nos outros. |
 
 ---
@@ -60,7 +60,7 @@ Ponto de entrada: `G.Rift.begin()` chama `G.RiftBoss.startIntro(arena)` quando e
 | 244 | Entei | `ENTEI_T`, `enteiPlan`, `updateEnteiIntro`, `drawEnteiFloor/Air/Overlay`, `enteiDrawables`; pixel art em `js/systems/entei-fx.js` | `entei` | "Imperador da Torre de Cristal": cores drenadas, batidas e brasas nas rachaduras, cristais acendem por dentro e mostram a silhueta, miragem de palácio, dois passos, dois rugidos, cristais se desfazem em brasas, agacha e bufa. `debugSeek(t)` funciona (t 0–27) |
 | 243 | Raikou | `RAIKOU_T`, `raikouPlan`, `updateRaikouIntro`, `drawRaikouFloor/Air/Overlay`; pixel art em `js/systems/raikou-fx.js` | `raikou` | Escurece, vento, arcos pelos monólitos, raio, rugido com ondas de choque, corrida parcial com rastro. `debugSeek(t)` funciona (t 0–17,8) |
 | 245 | Suicune | `SUICUNE_T`, `suicunePlan`, `updateSuicuneIntro`, `drawSuicuneFloor/Air/Overlay`; pixel art em `js/systems/suicune-fx.js` | `suicune` | Silêncio, vento frio e névoa; pontos de luz desenham trilha curva e a película de água a segue; Suicune surge na névoa, purifica uma mancha escura, salta ao centro, forma círculo de água, chama e a água evapora. Película/mancha/ondas são um passe por célula (`drawWater`); `debugSeek(t)` funciona (t 0–27) |
-| 251 | Celebi | `CELEBI_T`, muitos marcos de flora/portal | `celebi` | `debugSeek(t)` no console; árvores em `celebiPillars` / `world.js` |
+| 251 | Celebi | `CELEBI_T`, `celebiPose`, `updateCelebiIntro`, `drawCelebiFloor/Air/Overlay`, `celebiDrawables`; pixel art em `js/systems/celebi-fx.js` | `celebi` | "A Voz da Floresta": clareira de pedra antiga e seca, folha que cai e sobe ao contrário, vaga-lumes, distorção do ar e portal oval com floresta em parallax e folhas em órbita contrária; Celebi sai da luz, dá uma volta, solta uma semente que racha a pedra e dela nascem capim, flores, samambaias, trepadeiras e um broto dourado; a pedra aparece coberta de musgo por um instante (outra época); olhar, onda de luz, anel de folhas que se desfaz. Piso, musgo, floresta, pilares e sprites são feitos uma vez; resto é função de `intro.t`. Ao final ficam só flores/trepadeiras/musgo **visuais** (sem sólidos): os quatro pilares são a única cobertura. `debugSeek(t)` funciona (t 0–20) |
 
 `startIntro` só aceita esses dex (guard clause no topo da função). Para um novo lendário, **além** do registro em `rift-bosses.js`, é obrigatório acrescentar o dex nessa condição e implementar o ramo em `updateIntro` + desenho.
 
@@ -101,7 +101,7 @@ FX pesados devem preferir **`G.VFX.*`** já usados no mesmo arquivo (evitar dupl
 
 1. Servidor: `bash tools/dev_server.sh` → `http://127.0.0.1:5599/dev.html?dev`
 2. No console: `G.Rift.debugArenaDex(145)` (trocar dex).
-3. Durante intro Celebi/Entei/Raikou/Suicune: `G.RiftBoss.debugSeek(segundos)` (seek parcial). `G.RiftBoss.debugIntro()` devolve o estado da intro (plano, `t`).
+3. Durante intro Celebi/Entei/Raikou/Suicune: `G.RiftBoss.debugSeek(segundos)` (Celebi: 0–20 s) (seek parcial). `G.RiftBoss.debugIntro()` devolve o estado da intro (plano, `t`).
 4. Previews Kanto: abrir os HTML em `tools/*-rift-preview.html` (não vão para produção no build).
 
 Timer da fenda: enquanto `G.RiftBoss.introActive()`, `arenaTick` retorna cedo — a cinemática **não** consome os 150 s.
