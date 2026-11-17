@@ -2743,6 +2743,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Mismagius pode mega evoluir com a megapedra Mismagiusita. Sprite e animações próprias na partida.',
   'La Mismagiusita cae al vencer la línea Misdreavus (0,2 %; más con Suerte de megapiedra). Misdreavus y Mismagius equipan la piedra en la ficha.':
     'A Mismagiusita cai ao vencer a linha Misdreavus (0,2%; mais com Sorte de megapedra). Misdreavus e Mismagius equipam a pedra na ficha.',
+  'La cinemática de megaevolución es mucho más elaborada, como en los juegos: oscuridad, chispas que convergen, rayos de luz con el símbolo Mega, esfera con anillos que se agrieta y estalla, y el símbolo que sube al aparecer la Mega.':
+    'A cinemática de megaevolução ficou muito mais elaborada, como nos jogos: escuridão, faíscas convergindo, raios de luz com o símbolo Mega, esfera com anéis que racha e explode, e o símbolo subindo quando a Mega aparece.',
   'La ficha del Pokémon en la colección usa dos columnas: identidad y estadísticas a la izquierda; megaevolución, naturaleza, habilidad y movimientos a la derecha.':
     'A ficha do Pokémon na coleção usa duas colunas: identidade e atributos à esquerda; megaevolução, natureza, habilidade e movimentos à direita.',
   'Predeterminado': 'Padrão',

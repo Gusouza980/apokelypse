@@ -12,6 +12,8 @@ G.CHANGELOG = [
     ['La Mismagiusita cae al vencer la línea Misdreavus (0,2 %; más con Suerte de megapiedra). Misdreavus y Mismagius equipan la piedra en la ficha.',
      'Mismagiusite drops when you beat the Misdreavus line (0.2%; higher with Mega stone luck). Misdreavus and Mismagius can equip the stone on the profile screen.']
   ], chg: [
+    ['La cinemática de megaevolución es mucho más elaborada, como en los juegos: oscuridad, chispas que convergen, rayos de luz con el símbolo Mega, esfera con anillos que se agrieta y estalla, y el símbolo que sube al aparecer la Mega.',
+     'The Mega Evolution cinematic is much more elaborate, like in the games: darkness, converging sparks, light rays with the Mega symbol, a ringed sphere that cracks and bursts, and the symbol rising as the Mega appears.'],
     ['El Fuego Fatuo sigue siendo una llama flotante con carita, pero ahora dispara bolas de fuego (como Ascuas) en vez de otra llama con cara.',
      'Will-O-Wisp is still a floating flame with a little face, but it now shoots fireballs (like Ember) instead of another face flame.'],
     ['Lengüetazo ahora es una lengua que azota en arco, con pixel art detallado. Infortunio ya no salta como cadena: una llama fantasmal brota bajo el enemigo y se propaga por el suelo a los cercanos. Sombra Vil es una sombra que se arrastra por el suelo y sube bajo el enemigo en garras de oscuridad.',
