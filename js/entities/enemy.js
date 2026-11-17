@@ -1120,7 +1120,29 @@
         if (xf.rot) ctx.rotate(xf.rot);
         if (xf.flip) ctx.scale(1, -1);
         ctx.translate(-this.x, -py);
-        this.anim.draw(ctx, this.x, feetY, { flash: this.flash > 0, alpha: 1 });
+        const lowFx = G.Settings && G.Settings.fx === 0;
+        if (!lowFx && xf.rim > 0.03) {
+          ctx.save();
+          ctx.globalAlpha *= xf.rim;
+          ctx.filter = 'sepia(1) saturate(6) brightness(1.8)';
+          this.anim.draw(ctx, this.x - G.Sprites.PX, feetY - G.Sprites.PX, { alpha: 1 });
+          ctx.restore();
+        }
+        if (xf.shade > 0.04) {
+          ctx.save();
+          const b = (0.16 + (1 - xf.shade) * 0.55).toFixed(2);
+          ctx.filter = `brightness(${b}) sepia(1) saturate(3)`;
+          this.anim.draw(ctx, this.x, feetY, { alpha: 1 });
+          ctx.restore();
+          if (xf.core > 0.04) {
+            ctx.save();
+            ctx.globalAlpha *= xf.core;
+            this.anim.draw(ctx, this.x, feetY, { alpha: 1 });
+            ctx.restore();
+          }
+        } else {
+          this.anim.draw(ctx, this.x, feetY, { flash: this.flash > 0, alpha: 1 });
+        }
         if (G.RiftBoss && G.RiftBoss.drawMewMarks) G.RiftBoss.drawMewMarks(ctx, this.x, feetY, this.scale || 1, xf, this.anim.frame);
       } else {
         this.anim.draw(ctx, this.x, feetY, { flash: this.flash > 0, alpha });

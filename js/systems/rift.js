@@ -388,10 +388,11 @@ G.Rift = (() => {
     G.Hazards.clear();
     G.World.setBiome(G.Tiles.arenaBiome(aKey), true);
     const th = G.Tiles.ARENA_THEMES[aKey];
-    if (th && th.weather) G.Weather.force(th.weather, ARENA_TIME + 15);
     if (G.RiftBoss && G.RiftBosses && G.RiftBosses.byDex(cfg.dex) && !cfg.pvp && !exclusive) {
       G.RiftBoss.startIntro(arena);
     }
+    const quietW = G.RiftBoss && G.RiftBoss.quietEnter && G.RiftBoss.quietEnter();
+    if (th && th.weather && !quietW) G.Weather.force(th.weather, ARENA_TIME + 15);
     if (cfg.pvp) {
       const alive = G.Game.everyone().filter(p => !p.dead && !p.eliminated);
       alive.forEach((p, i) => {
@@ -520,7 +521,7 @@ G.Rift = (() => {
     const bossDef = G.RiftBosses && G.RiftBosses.byDex(arena.dex);
     if (bossDef) {
       e.riftBossDex = arena.dex;
-      e.flying = arena.dex !== 251;
+      e.flying = arena.dex !== 251 && arena.dex !== 244;
       if (G.RiftBoss && G.RiftBoss.introActive && G.RiftBoss.introActive()) {
         e.y = arena.y - ts * 18;
         e.riftCine = true;

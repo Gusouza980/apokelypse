@@ -2737,6 +2737,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'A Feraligita cai ao vencer a linha Totodile (0,2%; mais com Sorte de megapedra). Totodile e Croconaw equipam a pedra na ficha.',
   'El Mega Dragapult shiny usa la paleta Dourado: acentos ámbar y dardos dorados, escamas turquesa y cuerpo sombrío.':
     'O Mega Dragapult shiny usa a paleta Dourado: detalhes âmbar e dardos dourados, escamas turquesa e corpo sombrio.',
+  'Mismagius puede megaevolucionar con la megapiedra Mismagiusita. Sprite y animaciones propias en partida.':
+    'Mismagius pode mega evoluir com a megapedra Mismagiusita. Sprite e animações próprias na partida.',
+  'La Mismagiusita cae al vencer la línea Misdreavus (0,2 %; más con Suerte de megapiedra). Misdreavus y Mismagius equipan la piedra en la ficha.':
+    'A Mismagiusita cai ao vencer a linha Misdreavus (0,2%; mais com Sorte de megapedra). Misdreavus e Mismagius equipam a pedra na ficha.',
   'Dusknoir puede megaevolucionar con la megapiedra Dusknoirita. Sprite y animaciones propias en partida.':
     'Dusknoir pode mega evoluir com a megapedra Dusknoirita. Sprite e animações próprias na partida.',
   'La Dusknoirita cae al vencer la línea Duskull (0,2 %; más con Suerte de megapiedra). Duskull y Dusclops equipan la piedra en la ficha.':
@@ -2916,6 +2920,9 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Sobe até o centro e fica parado. A luz baixa, os cristais pulsam e o chão se ergue. Ao abrir os braços, uma onda atravessa a arena: um bloco ou um cristal grande a corta e, depois de te proteger, se quebra.',
   'Mew en la grieta pega más fuerte: el Abanico Psíquico aprieta la pausa y dispara los rayos más seguidos; la Onda de Anéis deja menos hueco; las Fintas encadenan tres embestidas rápidas.':
     'O Mew na fenda pega mais forte: o Leque Psíquico encurta a pausa e dispara os feixes mais juntos; a Onda de Anéis deixa menos vão; as Fintas encadeiam três investidas rápidas.',
+  'Entei salta de piedra en piedra por el volcán de la grieta. Al caer en el centro, las grietas cruzan la arena y el rugido hace brotar llamas de ellas.':
+    'Entei salta de pedra em pedra pelo vulcão da fenda. Ao cair no centro, as rachaduras cruzam a arena e o rugido faz chamas brotarem delas.',
+  '¡Entei ruge!': 'Entei ruge!',
   'Celebi aparece en el Claro Ancestral: el tiempo retrocede, se abre un portal y la piedra recuerda el bosque antes del combate.':
     'Celebi aparece na Clareira Ancestral: o tempo anda para trás, um portal se abre e a pedra lembra a floresta antes do combate.',
   'El portal de Celebi es grande y muestra un bosque antiguo; la arena queda en niebla y el brote crece hasta un árbol enorme.':

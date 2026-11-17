@@ -25,6 +25,7 @@ G.MEGA_STONE_ITEM = {
   "384": "meteorite",
   "389": "torterrite",
   "428": "lopunnite",
+  "429": "mismagiusite",
   "448": "lucarionite",
   "475": "galladite",
   "477": "dusknoirite",
@@ -32,7 +33,7 @@ G.MEGA_STONE_ITEM = {
   "6": "charizardite-x",
   "65": "alakazite",
   "719": "diancite",
-  "887": "dragapultite",
   "80": "slowbronite",
+  "887": "dragapultite",
   "94": "gengarite"
 };

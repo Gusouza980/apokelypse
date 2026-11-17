@@ -6,6 +6,16 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-17', title: ['Mega Mismagius', 'Mega Mismagius'], new: [
+    ['Mismagius puede megaevolucionar con la megapiedra Mismagiusita. Sprite y animaciones propias en partida.',
+     'Mismagius can mega evolve with the Mismagiusite mega stone. Custom sprite and animations in runs.'],
+    ['La Mismagiusita cae al vencer la línea Misdreavus (0,2 %; más con Suerte de megapiedra). Misdreavus y Mismagius equipan la piedra en la ficha.',
+     'Mismagiusite drops when you beat the Misdreavus line (0.2%; higher with Mega stone luck). Misdreavus and Mismagius can equip the stone on the profile screen.']
+  ]},
+  { d: '2026-11-16', title: ['Entei en la grieta', 'Entei in the rift'], new: [
+    ['Entei salta de piedra en piedra por el volcán de la grieta. Al caer en el centro, las grietas cruzan la arena y el rugido hace brotar llamas de ellas.',
+     'Entei leaps from rock to rock across the rift volcano. When he lands in the center, cracks cross the arena and his roar sends flames up from them.']
+  ]},
   { d: '2026-11-16', title: ['Dificultad en pantallas pequeñas', 'Difficulty on small screens'], fix: [
     ['En pantallas pequeñas la columna Región y Modo hace scroll entera; antes sólo Modo tenía barra y a veces no se veía.',
      'On small screens the Region and Mode column scrolls as a whole; before only Mode scrolled and could stay off-screen.'],

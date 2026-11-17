@@ -9,6 +9,10 @@ G.RiftBoss = (() => {
   const MOLTRES = 146;
   const MEW = 151;
   const CELEBI = 251;
+  const ENTEI = 244;
+  /** Entrada do Entei. Os tempos depois da queda saem do número de pedras. */
+  const ENTEI_HOP = 1.08;
+  const ENTEI_T = { PAD: 0.22, END: 14 };
   /** Entrada do Celebi. O desenho sai de intro.t para o seek funcionar. */
   const CELEBI_T = {
     LEAF: 0,
@@ -289,15 +293,17 @@ G.RiftBoss = (() => {
     riftHum = false;
     if (G.Audio && G.Audio.mewAir) G.Audio.mewAir(-1, -1, 0);
     if (G.Audio && G.Audio.celebiAir) G.Audio.celebiAir(-1, -1, 0);
+    if (G.Audio && G.Audio.enteiAir) G.Audio.enteiAir(-1, -1, 0);
     celebiKept = false;
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI)) return;
     const sp = spec(arena.dex);
     let dur;
-    if (arena.dex === CELEBI) dur = CELEBI_T.END;
+    if (arena.dex === ENTEI) dur = ENTEI_T.END;
+    else if (arena.dex === CELEBI) dur = CELEBI_T.END;
     else if (arena.dex === MEW) dur = MEW_T.END;
     else if (arena.dex === ARTICUNO) {
       dur = ARTIC_DIVE1 + 1.2;
@@ -311,6 +317,13 @@ G.RiftBoss = (() => {
     introFlash = 0;
     freezeVeil = 0;
     arena.cineT = 0;
+    if (arena.dex === ENTEI) {
+      arena.cine = 'entei';
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([ENTEI], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === CELEBI) {
       celebiKept = false;
       arena.cine = 'celebi';
@@ -342,6 +355,7 @@ G.RiftBoss = (() => {
     arena.cineT = intro.t;
     if (intro.dex === CELEBI) { updateCelebiIntro(dt, arena); return; }
     if (intro.dex === MEW) { updateMewIntro(dt, arena); return; }
+    if (intro.dex === ENTEI) { updateEnteiIntro(dt, arena); return; }
     for (let i = strikes.length - 1; i >= 0; i--) {
       strikes[i].t += dt;
       if (strikes[i].t >= strikes[i].life) strikes.splice(i, 1);
@@ -667,6 +681,21 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
+    if (e.riftBossDex === ENTEI) {
+      if (introActive() && intro.dex === ENTEI) {
+        e.riftCine = true;
+        e.touchCd = 0.6;
+        e.cineOwnAnim = true;
+        e.flying = false;
+        return;
+      }
+      e.flying = false;
+      e.riftCine = false;
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      return false;
+    }
     if (e.riftBossDex === CELEBI) {
       if (introActive() && intro.dex === CELEBI) {
         e.riftCine = true;
@@ -933,6 +962,7 @@ G.RiftBoss = (() => {
   }
 
   function drawAir(ctx) {
+    if (intro && !intro.done && intro.dex === ENTEI) drawEnteiAir(ctx);
     if ((intro && !intro.done && intro.dex === CELEBI) || celebiKept) drawCelebiAir(ctx);
     if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
     if (!G.VFX) return;
@@ -1067,6 +1097,7 @@ G.RiftBoss = (() => {
   }
 
   function drawOverlay(ctx, w, h) {
+    if (intro && !intro.done && intro.dex === ENTEI) { drawEnteiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === CELEBI) { drawCelebiOverlay(ctx, w, h); return; }
     const celebiArena = arenaOf();
     if (celebiArena && celebiArena.dex === CELEBI && !celebiArena.pvp && celebiKept) {
@@ -3606,16 +3637,17 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && intro.dex === CELEBI);
+    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI));
   }
 
   function musicOverride() {
     if (intro && !intro.done && intro.dex === MEW) return null;
     if (intro && !intro.done && intro.dex === CELEBI && intro.t < CELEBI_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === ENTEI && intro.t < ((intro.mark && intro.mark.FRAME) || 99)) return null;
   }
 
   function mewSmooth(u) {
@@ -4000,6 +4032,7 @@ G.RiftBoss = (() => {
   }
 
   function drawFloor(ctx) {
+    drawEnteiFloor(ctx);
     drawCelebiFloor(ctx);
     const ring = intro && !intro.done && intro.ring;
     if (!ring || ring.a <= 0.02) return;
@@ -4295,7 +4328,16 @@ G.RiftBoss = (() => {
   }
 
   function debugSeek(t) {
-    if (!intro || intro.done || intro.dex !== CELEBI) return;
+    if (!intro || intro.done) return;
+    if (intro.dex === ENTEI) {
+      const end = (intro.mark && intro.mark.END) || ENTEI_T.END;
+      intro.t = G.U.clamp(+t || 0, 0, end);
+      intro.fired = {};
+      intro.hopN = 0;
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex !== CELEBI) return;
     intro.t = G.U.clamp(+t || 0, 0, CELEBI_T.END);
     intro.chirpAt = intro.t;
     intro.seeked = true;
@@ -5023,6 +5065,427 @@ G.RiftBoss = (() => {
     drawCelebiMoss(ctx, a, live ? intro.t : -1);
     drawCelebiGarden(ctx, a, t);
     drawCelebiWave(ctx, a, live ? intro.t : -1);
+  }
+
+  const ENTEI_FLAME_COL = { y: '#fff0b0', o: '#ff9a32', r: '#e23a10', d: '#6a1408' };
+  const ENTEI_FLAME_L = [
+    [
+      '  y  ',
+      ' yoy ',
+      'yoooy',
+      'dorrd',
+      'drrrd',
+      'd d d'
+    ],
+    [
+      ' y y ',
+      ' yoy ',
+      'doood',
+      'drrrd',
+      'drrrd',
+      ' d d '
+    ]
+  ];
+  const ENTEI_FLAME_C = [
+    [
+      ' y ',
+      'yoy',
+      'oro',
+      'drd'
+    ],
+    [
+      ' y ',
+      'oyo',
+      'ror',
+      'drd'
+    ]
+  ];
+
+  function enteiMarks(jumps) {
+    const land = ENTEI_T.PAD + jumps * ENTEI_HOP;
+    const roar = land + 1.85;
+    return {
+      LAND: land,
+      ROAR: roar,
+      FADE: roar + 1.65,
+      FRAME: roar + 2.35,
+      STANCE: roar + 2.65,
+      END: roar + 3.65
+    };
+  }
+
+  /** Colunas 2×2 de pedra da arena, mais a borda se forem poucas. */
+  function enteiStones(arena) {
+    const ts = tile();
+    const r = (arena.r || 11) - 3;
+    const seen = new Set();
+    const out = [];
+    for (let ly = -r; ly <= r; ly++) {
+      for (let lx = -r; lx <= r; lx++) {
+        if (lx * lx + ly * ly < 8) continue;
+        const tx = arena.tx + lx, ty = arena.ty + ly;
+        const key = (tx >> 1) + ',' + (ty >> 1);
+        if (seen.has(key)) continue;
+        const x0 = (tx >> 1) * 2, y0 = (ty >> 1) * 2;
+        let walls = 0;
+        for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+          if (G.World.isWall((x0 + dx) * ts + ts * 0.5, (y0 + dy) * ts + ts * 0.5)) walls++;
+        }
+        if (walls < 3) continue;
+        seen.add(key);
+        out.push({ x: (x0 + 1) * ts, y: (y0 + 1) * ts });
+      }
+    }
+    return out;
+  }
+
+  function enteiRoute(arena) {
+    const ts = tile();
+    const cx = arena.x, cy = arena.y;
+    const maxR = ts * ((arena.r || 11) - 1.3);
+    let pool = enteiStones(arena).map(s => ({
+      x: s.x, y: s.y, d: Math.hypot(s.x - cx, s.y - cy)
+    })).filter(s => s.d > ts * 2.4 && s.d < maxR);
+    if (pool.length < 3) {
+      for (let i = 0; i < 8; i++) {
+        const a = -2.4 + i * 0.62;
+        const rad = ts * (8.2 - (i % 3) * 1.5);
+        const x = cx + Math.cos(a) * rad;
+        const y = cy + Math.sin(a) * rad;
+        if (G.World.isWall(x, y) || G.World.isLiquid(x, y)) continue;
+        pool.push({ x, y, d: rad });
+      }
+    }
+    pool.sort((a, b) => b.d - a.d);
+    const route = [];
+    const used = new Set();
+    let cur = pool[0] || { x: cx, y: cy - ts * 7, d: ts * 7 };
+    while (route.length < 4 && cur && !used.has(cur)) {
+      route.push(cur);
+      used.add(cur);
+      let best = null, score = 1e9;
+      for (const s of pool) {
+        if (used.has(s) || s.d > cur.d - ts * 0.7) continue;
+        const step = Math.hypot(s.x - cur.x, s.y - cur.y);
+        if (step < ts * 1.5) continue;
+        const sc = Math.abs(step - ts * 4.4);
+        if (sc < score) { score = sc; best = s; }
+      }
+      cur = best;
+    }
+    while (route.length < 3) {
+      const prev = route[route.length - 1];
+      route.push({
+        x: lerp(prev.x, cx, 0.45) + (route.length % 2 ? ts * 1.6 : -ts * 1.6),
+        y: lerp(prev.y, cy, 0.45)
+      });
+    }
+    route.push({ x: cx, y: cy });
+    return route;
+  }
+
+  function enteiPlan(arena) {
+    const route = enteiRoute(arena);
+    const jumps = Math.max(1, route.length - 1);
+    const mark = enteiMarks(jumps);
+    const reach = tile() * ((arena.r || 11) - 1.25);
+    const cracks = [];
+    const flames = [];
+    const n = 18;
+    for (let i = 0; i < n; i++) {
+      const base = (i / n) * Math.PI * 2 + 0.08;
+      const pts = [[0, 0]];
+      for (let s = 1; s <= 6; s++) {
+        const jag = Math.sin(i * 2.17 + s * 1.63) * 0.2;
+        const a = base + jag;
+        const d = reach * (s / 6);
+        pts.push([Math.cos(a) * d, Math.sin(a) * d]);
+      }
+      cracks.push(pts);
+      const u = 0.38 + (i % 3) * 0.18;
+      const tip = pts[pts.length - 1];
+      if (Math.hypot(tip[0] * u, tip[1] * u) > 56) {
+        flames.push({
+          x: tip[0] * u, y: tip[1] * u,
+          delay: (i % 6) * 0.05 + (i % 2) * 0.38
+        });
+      }
+    }
+    return { route, cracks, flames, mark };
+  }
+
+  function enteiAt(t, route) {
+    const jumps = route.length - 1;
+    const travel = Math.max(0, t - ENTEI_T.PAD);
+    const i = Math.min(jumps - 1, Math.floor(travel / ENTEI_HOP));
+    const u = (travel / ENTEI_HOP) - Math.floor(travel / ENTEI_HOP);
+    if (travel >= jumps * ENTEI_HOP) {
+      const p = route[jumps];
+      return { x: p.x, y: p.y, ground: p.y, dir: 0, air: false };
+    }
+    const a = route[Math.max(0, i)], b = route[i + 1];
+    const k = Math.min(1, u / 0.84);
+    const air = u < 0.84;
+    const arc = air ? Math.sin(k * Math.PI) * (i === jumps - 1 ? 96 : 58) : 0;
+    const x = lerp(a.x, b.x, k);
+    const gy = lerp(a.y, b.y, k);
+    return {
+      x, y: gy - arc, ground: gy, air,
+      dir: G.Sprites.dirFromAngle(Math.atan2(b.y - a.y, b.x - a.x))
+    };
+  }
+
+  function enteiRect(ctx, x, y, w, h, color, a) {
+    const p = G.Sprites.PX;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x / p) * p, Math.round(y / p) * p, w, h);
+  }
+
+  function enteiCrackState(t, mark) {
+    if (!mark || t < mark.LAND) return null;
+    const grow = mewSmooth(G.U.clamp((t - mark.LAND) / 1.35, 0, 1));
+    const hot = t >= mark.ROAR && t < mark.ROAR + 1.45;
+    let alpha = 1;
+    if (t >= mark.FADE) alpha = 1 - mewSmooth(G.U.clamp((t - mark.FADE) / (mark.FRAME - mark.FADE), 0, 1));
+    if (alpha <= 0.02 || grow <= 0.01) return null;
+    return { grow, alpha, hot };
+  }
+
+  function enteiSound(t, mark) {
+    if (!G.Audio || !G.Audio.enteiAir || !mark) return;
+    if (t < mark.LAND || t >= mark.FRAME) {
+      G.Audio.enteiAir(t >= mark.FRAME ? -1 : 0, t >= mark.FRAME ? -1 : 0, 48);
+      return;
+    }
+    const rum = t >= mark.ROAR ? 0.016 : 0.01;
+    G.Audio.enteiAir(rum, t >= mark.ROAR ? 0.01 : 0.005, t >= mark.ROAR ? 42 : 52);
+  }
+
+  function enteiCam(t, arena, pl, pose, mark) {
+    const px = pl ? pl.x : arena.x;
+    const py = pl ? pl.y : arena.y + tile() * 6;
+    if (!mark || t < mark.LAND) {
+      const x = pose ? pose.x : arena.x;
+      const y = pose ? pose.ground : arena.y;
+      return { x, y, z: 1.16, k: 3.4 };
+    }
+    if (t < mark.FRAME) return { x: arena.x, y: arena.y + 8, z: 0.88, k: 1.5 };
+    const u = mewSmooth((t - mark.FRAME) / Math.max(0.2, mark.END - mark.FRAME));
+    return {
+      x: lerp(arena.x, (arena.x + px) / 2, u),
+      y: lerp(arena.y + 8, (arena.y + py) / 2, u),
+      z: lerp(0.88, 1, u),
+      k: 2.1
+    };
+  }
+
+  function enteiOnce(key, fn) {
+    if (intro.fired[key]) return;
+    intro.fired[key] = 1;
+    fn();
+  }
+
+  function updateEnteiIntro(dt, arena) {
+    if (!intro.plan) intro.plan = enteiPlan(arena);
+    const plan = intro.plan;
+    const mark = plan.mark;
+    intro.mark = mark;
+    const t = intro.t;
+    enteiSound(t, mark);
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + tile() * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const pose = enteiAt(t, plan.route);
+    const jumps = plan.route.length - 1;
+    const doneHops = Math.min(jumps, Math.floor(Math.max(0, t - ENTEI_T.PAD) / ENTEI_HOP));
+    if (intro.seeked) intro.hopN = doneHops;
+    else if (doneHops > (intro.hopN || 0) && G.Audio) {
+      intro.hopN = doneHops;
+      const last = doneHops >= jumps;
+      G.Audio.enteiThud();
+      if (G.Camera) G.Camera.kick(last ? 1.15 : 0.48);
+    }
+    if (G.Audio && t >= mark.ROAR) enteiOnce('roar', () => {
+      G.Audio.enteiRoar();
+      if (G.Camera) G.Camera.kick(1.05);
+      G.Audio.enteiPop();
+    });
+    if (t >= mark.FRAME) enteiOnce('say', () => { if (G.Spawner) G.Spawner.say('¡Entei ruge!', 2.2, true); });
+
+    let y = pose.y;
+    if (t >= mark.LAND && t < mark.LAND + 0.26) y += Math.sin((t - mark.LAND) / 0.26 * Math.PI) * 8;
+    const e = bossEnt();
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = pose.x;
+      e.y = y;
+      e.anim.dir = t >= mark.LAND ? 0 : pose.dir;
+      if (t >= mark.ROAR && t < mark.STANCE && !intro.fired.roarAnim) {
+        intro.fired.roarAnim = 1;
+        e.anim.loop('Idle', 0.2);
+        e.anim.play('Attack', { speed: 0.48 });
+      } else if (t < mark.LAND) e.anim.loop('Idle', pose.air ? 0.45 : 0.2);
+      else if (t >= mark.STANCE || !e.anim.busy()) {
+        e.anim.once = false;
+        e.anim.loop('Idle', 0.2);
+      }
+      e.anim.update(dt);
+      e.cineHide = false;
+      e.cineXform = { rot: 0, alpha: 1, ground: pose.ground, shade: 0, core: 1, rim: 0 };
+    }
+    if (G.Camera) {
+      const goal = enteiCam(t, arena, pl, pose, mark);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x;
+        intro.cy = goal.y;
+        intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < mark.END) return;
+    intro.done = true;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.x = arena.x;
+      e.y = arena.y;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (G.Audio && G.Audio.enteiAir) G.Audio.enteiAir(-1, -1, 0);
+    if (G.Weather) G.Weather.force('sun', 165, { quiet: true, full: true });
+  }
+
+  function drawEnteiPoly(ctx, pts, x0, y0, grow, color, alpha, thick) {
+    const p = G.Sprites.PX;
+    let total = 0;
+    const lens = [];
+    for (let i = 1; i < pts.length; i++) {
+      const len = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) || 1;
+      lens.push(len);
+      total += len;
+    }
+    let left = total * grow;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    const w = thick || p * 2;
+    for (let i = 1; i < pts.length && left > 0; i++) {
+      const len = lens[i - 1];
+      const take = Math.min(len, left);
+      const steps = Math.max(1, Math.round(take / p));
+      for (let s = 0; s <= steps; s++) {
+        const u = (s / steps) * (take / len);
+        const x = x0 + lerp(pts[i - 1][0], pts[i][0], u);
+        const y = y0 + lerp(pts[i - 1][1], pts[i][1], u);
+        ctx.fillRect(Math.round(x / p) * p, Math.round(y / p) * p, w, p * 2);
+      }
+      left -= take;
+    }
+  }
+
+  function drawEnteiMap(ctx, x, y, rows, cell, a) {
+    const p = G.Sprites.PX;
+    const h = rows.length * cell;
+    const w = rows[0].length * cell;
+    const x0 = x - w / 2;
+    const y0 = y - h;
+    ctx.globalAlpha = a;
+    for (let r = 0; r < rows.length; r++) {
+      for (let c = 0; c < rows[r].length; c++) {
+        const col = ENTEI_FLAME_COL[rows[r][c]];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round((x0 + c * cell) / p) * p, Math.round((y0 + r * cell) / p) * p, cell, cell);
+      }
+    }
+  }
+
+  function drawEnteiFlame(ctx, x, y, k) {
+    if (k < 0) return;
+    const u = k < 0.18 ? k / 0.18 : k > 0.62 ? (1 - k) / 0.38 : 1;
+    if (u <= 0.04) return;
+    const rows = ENTEI_FLAME_L[(k * 12) % 2 < 1 ? 0 : 1];
+    drawEnteiMap(ctx, x, y, rows, G.Sprites.PX * 3, u);
+    const p = G.Sprites.PX;
+    enteiRect(ctx, x, y - 46 * u - k * 18, p, p, '#fff0b0', u * 0.9);
+  }
+
+  function drawEnteiFloor(ctx) {
+    if (!intro || intro.done || intro.dex !== ENTEI || !intro.plan) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const st = enteiCrackState(intro.t, intro.plan.mark);
+    if (!st) return;
+    ctx.save();
+    for (const pts of intro.plan.cracks) {
+      drawEnteiPoly(ctx, pts, arena.x, arena.y, st.grow, '#4a140c', st.alpha, G.Sprites.PX * 3);
+      drawEnteiPoly(ctx, pts, arena.x, arena.y, st.grow, st.hot ? '#ffd27a' : '#e23a12', st.alpha, G.Sprites.PX * 2);
+    }
+    ctx.restore();
+  }
+
+  function drawEnteiAir(ctx) {
+    if (!intro || intro.done || intro.dex !== ENTEI || !intro.plan) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const t = intro.t;
+    const mark = intro.plan.mark;
+    ctx.save();
+    if (t >= mark.ROAR && t < mark.FADE) {
+      for (const f of intro.plan.flames) {
+        const k = (t - (mark.ROAR + f.delay)) / 0.82;
+        if (k <= 0 || k >= 1) continue;
+        drawEnteiFlame(ctx, arena.x + f.x, arena.y + f.y, k);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawEnteiOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== ENTEI || !intro.plan) return;
+    const t = intro.t;
+    const mark = intro.plan.mark;
+    let grade = 0;
+    if (t >= mark.LAND && t < mark.FRAME) grade = 0.22;
+    else if (t >= mark.FRAME && t < mark.END) grade = 0.22 * (1 - mewSmooth((t - mark.FRAME) / (mark.END - mark.FRAME)));
+    ctx.save();
+    if (grade > 0.02) {
+      const g = ctx.createRadialGradient(w / 2, h * 0.46, Math.min(w, h) * 0.2, w / 2, h * 0.5, Math.max(w, h) * 0.72);
+      g.addColorStop(0, 'rgba(255,140,40,0)');
+      g.addColorStop(0.6, `rgba(90,28,8,${(grade * 0.4).toFixed(3)})`);
+      g.addColorStop(1, `rgba(28,8,4,${grade.toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (t >= mark.ROAR && t < mark.ROAR + 0.22) {
+      ctx.globalAlpha = (1 - (t - mark.ROAR) / 0.22) * 0.16;
+      ctx.fillStyle = '#ffb04a';
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
   }
 
   return {

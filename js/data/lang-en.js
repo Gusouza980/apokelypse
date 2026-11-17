@@ -1369,6 +1369,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
     'New Permanents tab in the Bag. When you complete a region’s Pokédex (Collection), you get that region’s Shiny Charm: it doubles the shiny chance on its gacha banner and in runs on that map.',
   'En la Mochila, la pestaña Permanentes guarda objetos que no se gastan. Al completar la Pokédex de una región (todas las especies de esa generación en la Colección), recibes el Amuleto shiny de esa región.':
     'In the Bag, the Permanents tab holds items that are not consumed. When you complete a region’s Pokédex (every species of that generation in the Collection), you receive that region’s Shiny Charm.',
+  '¡Entei ruge!': 'Entei roars!',
   'Con el amuleto, el shiny de esa región sale el doble: en su banner del gacha (1 % pasa a 2 %; Halloween no cambia) y en las partidas de ese mapa (la probabilidad base más la Suerte shiny, por dos). No afecta a Endless ni al legendario de la grieta.':
     'With the charm, shinies from that region are twice as likely: on its gacha banner (1% becomes 2%; Halloween is unchanged) and in runs on that map (the base chance plus Shiny luck, times two). It does not affect Endless or the rift legendary.'
 });
