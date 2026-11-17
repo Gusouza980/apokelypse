@@ -2741,6 +2741,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'O Mega Dragapult shiny usa a paleta Dourado: detalhes âmbar e dardos dourados, escamas turquesa e corpo sombrio.',
   'Mismagius puede megaevolucionar con la megapiedra Mismagiusita. Sprite y animaciones propias en partida.':
     'Mismagius pode mega evoluir com a megapedra Mismagiusita. Sprite e animações próprias na partida.',
+  'Mega Mismagius es de tipo Fantasma y Siniestro: STAB y cartas de nivel de ambos tipos.':
+    'Mega Mismagius é dos tipos Fantasma e Sombrio: STAB e cartas de nível dos dois tipos.',
   'La Mismagiusita cae al vencer la línea Misdreavus (0,2 %; más con Suerte de megapiedra). Misdreavus y Mismagius equipan la piedra en la ficha.':
     'A Mismagiusita cai ao vencer a linha Misdreavus (0,2%; mais com Sorte de megapedra). Misdreavus e Mismagius equipam a pedra na ficha.',
   'La cinemática de megaevolución es mucho más elaborada, como en los juegos: oscuridad, chispas que convergen, rayos de luz con el símbolo Mega, esfera con anillos que se agrieta y estalla, y el símbolo que sube al aparecer la Mega.':

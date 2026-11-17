@@ -56,10 +56,11 @@ G.Mega = (() => {
   const DROP_LEG_BOSS = 0.30;
   const KILLS_NEED = 100;
 
-  /** Tipos da forma mega quando diferem do dex base (ex.: Altaria, Lopunny). Charizard X/Y pela pedra. */
+  /** Tipos da forma mega quando diferem do dex base (ex.: Altaria, Lopunny, Mismagius). Charizard X/Y pela pedra. */
   const MEGA_TYPES = {
     334: ['dragon', 'fairy'],
-    428: ['normal', 'fighting']
+    428: ['normal', 'fighting'],
+    429: ['ghost', 'dark']
   };
 
   function isMegaSpecies(dex) { return !!BY[+dex]; }

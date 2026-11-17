@@ -15,6 +15,8 @@ G.CHANGELOG = [
      'Raikou has its own rift entrance: the arena darkens, wind drags dust, distant thunder and a thud in the ground. Electric arcs run along the monoliths to the center, his silhouette shows in each flash, lightning strikes and he roars with shockwaves; then he sprints half a lap leaving an electric trail and skids to face you. The arena is a plateau of monoliths with a runic track and seal.'],
     ['Mismagius puede megaevolucionar con la megapiedra Mismagiusita. Sprite y animaciones propias en partida.',
      'Mismagius can mega evolve with the Mismagiusite mega stone. Custom sprite and animations in runs.'],
+    ['Mega Mismagius es de tipo Fantasma y Siniestro: STAB y cartas de nivel de ambos tipos.',
+     'Mega Mismagius is Ghost and Dark type: STAB and level-up cards of both types.'],
     ['La Mismagiusita cae al vencer la línea Misdreavus (0,2 %; más con Suerte de megapiedra). Misdreavus y Mismagius equipan la piedra en la ficha.',
      'Mismagiusite drops when you beat the Misdreavus line (0.2%; higher with Mega stone luck). Misdreavus and Mismagius can equip the stone on the profile screen.']
   ], chg: [
