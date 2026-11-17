@@ -11,7 +11,7 @@ G.FX = (() => {
   // Topes según la calidad (Ajustes → Gráficos): bajo, medio, alto.
   const CAP_PARTS = [350, 800, 1400], CAP_SPRITES = [110, 210, 320], CAP_TEXTS = [25, 45, 70], DENS = [0.35, 0.65, 1];
   const q = () => G.Settings.fx;
-  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], arcBolts = [], pulses = [], horns = [], gusts = [], stings = [];
+  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], arcBolts = [], pulses = [], horns = [], gusts = [], stings = [], ghostFx = [];
   let teamFxDepth = 0;
 
   function teamFxActive() { return teamFxDepth > 0; }
@@ -19,7 +19,7 @@ G.FX = (() => {
   function popTeamFx() { if (teamFxDepth > 0) teamFxDepth--; }
   function fa(base, team) { return team ? G.Settings.skillAlpha(base) : base; }
 
-  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; arcBolts = []; pulses = []; horns = []; gusts = []; stings = []; teamFxDepth = 0; }
+  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; arcBolts = []; pulses = []; horns = []; gusts = []; stings = []; ghostFx = []; teamFxDepth = 0; }
 
   const snap = v => Math.round(v / PX) * PX;
 
@@ -101,6 +101,7 @@ G.FX = (() => {
   /** Golpe cuerpo a cuerpo. fx: { pal, melee } (ver G.VFX.forMove). */
   function slash(x, y, angle, radius, arc, color, fx = {}) {
     const pal = fx.pal || 'normal';
+    if (fx.melee === 'tongue') { lick(x, y, angle, radius, arc); return; }
     slashes.push({ x, y, angle, radius, arc, pal, t: 0, life: 0.22, team: teamFxActive() });
     const mx = x + Math.cos(angle) * radius * 0.7, my = y + Math.sin(angle) * radius * 0.7;
     switch (fx.melee) {
@@ -123,6 +124,22 @@ G.FX = (() => {
         }
     }
   }
+
+  // ---- Fantasma: efeitos com desenho próprio (G.VFX.drawLick etc.) ----
+  function pushGhost(o) {
+    if (ghostFx.length >= 40) ghostFx.shift();
+    o.t = 0; o.delay = o.delay || 0; o.team = teamFxActive(); o.seed = o.seed || ((Math.random() * 999) | 0);
+    o.life += o.delay;
+    ghostFx.push(o);
+  }
+  /** Língua que chicoteia em arco (Lengüetazo). */
+  function lick(x, y, angle, reach, arc) { pushGhost({ k: 'lick', x, y, angle, reach, arc: Math.min(arc || 2.2, 3), life: 0.34 }); }
+  /** Chama fantasma sob um alvo (Infortunio); delay = quando acende. */
+  function hexFlame(x, y, r, delay) { pushGhost({ k: 'hex', x, y, r: r || 12, delay: delay || 0, life: 0.95 }); }
+  /** Fogo rasteiro que corre de um ponto ao outro no chão. */
+  function hexSpread(x0, y0, x1, y1, delay) { pushGhost({ k: 'spread', x0, y0, x1, y1, delay: delay || 0, life: 0.55 }); }
+  /** A sombra sobe sob o inimigo (Sombra Vil). */
+  function shadowRise(x, y, r) { pushGhost({ k: 'rise', x, y, r: r || 12, life: 0.62 }); }
 
   /** Cornada (Megacuerno). */
   function horn(x, y, angle, len) {
@@ -203,7 +220,7 @@ G.FX = (() => {
       if (t.t >= t.life) { texts.splice(i, 1); continue; }
       t.y += t.vy * dt; t.vy *= 0.94;
     }
-    for (const arr of [rings, slashes, beams, arcBolts, pulses, horns, gusts, stings]) {
+    for (const arr of [rings, slashes, beams, arcBolts, pulses, horns, gusts, stings, ghostFx]) {
       for (let i = arr.length - 1; i >= 0; i--) {
         const b = arr[i];
         if (b.track) {
@@ -454,6 +471,16 @@ G.FX = (() => {
       G.VFX.drawSting(ctx, s.x, s.y, s.angle);
       ctx.restore();
     }
+    for (const g of ghostFx) {
+      if (g.team && G.Settings.skillAlpha() <= 0) continue;
+      const u = (g.t - g.delay) / (g.life - g.delay);
+      if (u < 0) continue;
+      const al = fa(1, g.team);
+      if (g.k === 'lick') continue;                      // a língua se desenha por último, na frente de tudo
+      if (g.k === 'hex') G.VFX.drawHexFlame(ctx, g.x, g.y, g.r, u, g.seed, al);
+      else if (g.k === 'spread') G.VFX.drawHexSpread(ctx, g.x0, g.y0, g.x1, g.y1, u, al);
+      else if (g.k === 'rise') G.VFX.drawShadowRise(ctx, g.x, g.y, g.r, u, al);
+    }
     for (const r of rings) drawRing(ctx, r);
 
     for (const p of parts) {
@@ -475,6 +502,12 @@ G.FX = (() => {
       });
     }
 
+    for (const g of ghostFx) {
+      if (g.k !== 'lick' || (g.team && G.Settings.skillAlpha() <= 0)) continue;
+      const u = (g.t - g.delay) / (g.life - g.delay);
+      if (u >= 0) G.VFX.drawLick(ctx, g.x, g.y, g.angle, u, g.reach, fa(1, g.team), g.arc);
+    }
+
     // Números de daño.
     for (const t of texts) {
       const k = 1 - t.t / t.life;
@@ -491,7 +524,7 @@ G.FX = (() => {
     }
   }
 
-  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
+  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, hexFlame, hexSpread, shadowRise, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
            pushTeamFx, popTeamFx, teamFxActive,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();

@@ -364,6 +364,7 @@ G.Combat = (() => {
       try {
         if (item.kind === 'pin') spawnPin(item);
         else if (item.kind === 'sting') stingStrike(item);
+        else if (item.kind === 'hex') hexStrike(item);
       } finally { ghost = prev; }
     }
   }
@@ -541,6 +542,7 @@ G.Combat = (() => {
     const jumpR = rad(pl, m);
     const foeLift = e => e.y - (e.bodyH || 0) * 0.5;
     let linkFrom = pl;
+    if (m.id === 'hex') { hexSpread(pl, m, cur, n, jumpR, col); return; }
     for (let i = 0; i < n && cur; i++) {
       done.add(cur.id);
       const target = cur;
@@ -587,6 +589,37 @@ G.Combat = (() => {
       cur = best;
     }
     if (!ghost) G.Camera.kick(0.05);
+  }
+
+  /** Infortunio: chama fantasma que brota sob o alvo e vai passando aos vizinhos, um após outro. */
+  function hexSpread(pl, m, first, n, jumpR, col) {
+    const done = new Set();
+    let cur = first, prev = null, k = 1;
+    for (let i = 0; i < n && cur; i++) {
+      done.add(cur.id);
+      pending.push({ t: i * 0.24, ghost, owner: pl, m, kind: 'hex', target: cur, from: prev ? { x: prev.x, y: prev.y } : null,
+                     k, col, x: cur.x, y: cur.y });
+      prev = cur; k *= 0.85;
+      let best = null, bd = jumpR * jumpR;
+      for (const e of foes(pl, cur.x, cur.y, jumpR)) {
+        if (done.has(e.id)) continue;
+        const d = G.U.dist2(cur.x, cur.y, e.x, e.y);
+        if (d < bd) { bd = d; best = e; }
+      }
+      cur = best;
+    }
+    if (!ghost) G.Camera.kick(0.05);
+  }
+
+  function hexStrike(item) {
+    const pl = item.owner, m = item.m, e = item.target;
+    if (!pl || pl.dead || !m) return;
+    const x = e && !e.dead ? e.x : item.x, y = e && !e.dead ? e.y : item.y;
+    if (item.from) G.FX.hexSpread(item.from.x, item.from.y, x, y, 0);
+    G.FX.hexFlame(x, y, (e && e.r) || 12, item.from ? 0.12 : 0);
+    if (item.ghost || !e || e.dead) return;
+    const dotted = (G.TypeStatus && G.TypeStatus.hasDot(e)) || e.slow > 0 || e.burn > 0 || e.poison > 0;
+    hit(pl, e, m.dmg * pl.atkFor(m) * item.k * (m.hex && dotted ? m.hex : 1), item.col, 0, -1, 0, m);
   }
 
   /** Minas: se quedan en el suelo y estallan cuando un enemigo las pisa. */
@@ -1679,6 +1712,8 @@ G.Combat = (() => {
           if (p.hits.has(e.id)) continue;
           p.hits.add(e.id);
         }
+
+        if (p.vis && p.vis.rise) G.FX.shadowRise(e.x, e.y, e.r || 12);   // Sombra Vil: sobe sob o inimigo
 
         // Disparo fantasma de un compañero: choca y se ve, pero no daña.
         if (p.ghost) {

@@ -512,7 +512,7 @@
       cd: 0.65, dmg: 6, count: 7, arc: 1.0, speed: 340, life: 0.45, size: 6, slow: 0.3 },
 
     { id: 'hex', name: 'Infortunio', type: 'ghost', kind: 'chain',
-      desc: 'Maldición que salta entre enemigos. Mucho más daño si están quemados, envenenados o frenados.',
+      desc: 'Una llama fantasmal brota bajo el enemigo y se propaga a los cercanos. Mucho más daño si están quemados, envenenados o frenados.',
       cd: 0.9, dmg: 17, count: 4, radius: 150, hex: 1.7 },
 
     // ================= NUEVOS (19-10-2026): todos los tipos con 5 o más =================
@@ -609,7 +609,7 @@
       cd: 1.7, dmg: 33, radius: 54, stun: 0.9 },
     // Fantasma
     { id: 'shadow-sneak', name: 'Sombra Vil', type: 'ghost', kind: 'homing',
-      desc: 'Una sombra que se escurre por el suelo hasta el enemigo.',
+      desc: 'Una sombra que se arrastra por el suelo y sube bajo el enemigo para dañarlo.',
       cd: 0.45, dmg: 14, speed: 300, life: 1.8, size: 7, homing: 6 },
     { id: 'ominous-wind', name: 'Viento Aciago', type: 'ghost', kind: 'vortex',
       desc: 'Un viento maldito que arremolina a los enemigos y los va dañando.',

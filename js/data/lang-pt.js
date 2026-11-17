@@ -1660,6 +1660,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Te lanzas en picado y cortas todo lo que cruzas.': 'Você mergulha e corta tudo o que atravessa.',
   'Corres envuelto en fuego y dejas un rastro de llamas.': 'Você corre envolto em fogo e deixa um rastro de chamas.',
   'Chorro de burbujas en abanico corto que frena.': 'Jato de bolhas em leque curto que atrasa.',
+  'Una llama fantasmal brota bajo el enemigo y se propaga a los cercanos. Mucho más daño si están quemados, envenenados o frenados.': 'Uma chama fantasmagórica surge debaixo do inimigo e se espalha para os próximos. Muito mais dano se estiverem queimados, envenenados ou atrasados.',
+  'Una sombra que se arrastra por el suelo y sube bajo el enemigo para dañarlo.': 'Uma sombra que se arrasta pelo chão e sobe debaixo do inimigo para feri-lo.',
   'Maldición que salta entre enemigos. Mucho más daño si están quemados, envenenados o frenados.': 'Maldição que pula entre inimigos. Muito mais dano se estiverem queimados, envenenados ou atrasados.',
   '+1 bumerán': '+1 bumerangue',
   '+30% alcance': '+30% de alcance',
@@ -2763,6 +2765,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'A seção Megaevolução na ficha da coleção ficou mais clara: título, barra de vínculo e blocos separados para a megapedra.',
   'El Fuego Fatuo sigue siendo una llama flotante con carita, pero ahora dispara bolas de fuego (como Ascuas) en vez de otra llama con cara.':
     'O Fuego Fatuo continua uma chama flutuante com carinha, mas agora dispara bolas de fogo (como Ascuas) em vez de outra chama com cara.',
+  'Lengüetazo ahora es una lengua que azota en arco, con pixel art detallado. Infortunio ya no salta como cadena: una llama fantasmal brota bajo el enemigo y se propaga por el suelo a los cercanos. Sombra Vil es una sombra que se arrastra por el suelo y sube bajo el enemigo en garras de oscuridad.':
+    'Lengüetazo agora é uma língua que chicoteia em arco, com pixel art detalhada. Infortunio deixou de pular como corrente: uma chama fantasmagórica surge debaixo do inimigo e se espalha pelo chão até os próximos. Sombra Vil é uma sombra que se arrasta pelo chão e sobe debaixo do inimigo em garras de escuridão.',
+  'Los ataques de Fantasma se ven mejor: Bola Sombra con remolino y brillo, Lengüetazo con una lengua espectral de verdad, Viento Aciago con anillos de píxeles y Maldición y Paso Fantasma con resplandor.':
+    'Os ataques de Fantasma ficaram mais bonitos: Bola Sombra com redemoinho e brilho, Lengüetazo com uma língua espectral de verdade, Viento Aciago com anéis de pixels e Maldición e Paso Fantasma com um resplendor.',
   'Los ataques de Fuego se ven mucho mejor: bola de fuego con núcleo brillante, chorro del Lanzallamas con llamas que corren y chispas, arcos de Giro Fuego con estela, charcos de llamas más vivos, llama flotante con carita para Fuego Fatuo y sol con rayos más detallados.':
     'Os ataques de Fogo ficaram muito mais bonitos: bola de fogo com núcleo brilhante, jato do Lanzallamas com chamas que correm e faíscas, arcos do Giro Fuego com rastro, poças de chamas mais vivas, uma chama flutuante com carinha para o Fuego Fatuo e um sol com raios mais detalhados.',
   'La entrada de Entei en la grieta es más espectacular: polvo y rocas al saltar entre piedras, grieta que se abre bajo sus pies y se extiende por toda la arena, rugido con temblor de cámara más fuerte y llamas que saltan por las grietas y dejan charcos de fuego que queman si pisas encima durante el combate.':

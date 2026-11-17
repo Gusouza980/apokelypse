@@ -14,6 +14,10 @@ G.CHANGELOG = [
   ], chg: [
     ['El Fuego Fatuo sigue siendo una llama flotante con carita, pero ahora dispara bolas de fuego (como Ascuas) en vez de otra llama con cara.',
      'Will-O-Wisp is still a floating flame with a little face, but it now shoots fireballs (like Ember) instead of another face flame.'],
+    ['Lengüetazo ahora es una lengua que azota en arco, con pixel art detallado. Infortunio ya no salta como cadena: una llama fantasmal brota bajo el enemigo y se propaga por el suelo a los cercanos. Sombra Vil es una sombra que se arrastra por el suelo y sube bajo el enemigo en garras de oscuridad.',
+     'Lick is now a tongue lashing in an arc, with detailed pixel art. Hex no longer jumps like a chain: a ghostly flame erupts under the enemy and spreads along the ground to nearby ones. Shadow Sneak is a shadow crawling along the ground and rising under the enemy in claws of darkness.'],
+    ['Los ataques de Fantasma se ven mejor: Bola Sombra con remolino y brillo, Lengüetazo con una lengua espectral de verdad, Viento Aciago con anillos de píxeles y Maldición y Paso Fantasma con resplandor.',
+     'Ghost moves look better: Shadow Ball with a swirl and shine, Lick with a real spectral tongue, Ominous Wind with pixel rings, and Curse and Phantom Force with a glow.'],
     ['Los ataques de Fuego se ven mucho mejor: bola de fuego con núcleo brillante, chorro del Lanzallamas con llamas que corren y chispas, arcos de Giro Fuego con estela, charcos de llamas más vivos, llama flotante con carita para Fuego Fatuo y sol con rayos más detallados.',
      'Fire moves look much better: fireball with a bright core, Flamethrower stream with flowing flames and sparks, Fire Spin arcs with trails, livelier flame patches, a floating flame with a little face for Will-O-Wisp, and a more detailed sun.'],
     ['La ficha del Pokémon en la colección usa dos columnas: identidad y estadísticas a la izquierda; megaevolución, naturaleza, habilidad y movimientos a la derecha.',

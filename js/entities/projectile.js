@@ -160,6 +160,10 @@ G.Projectiles = (() => {
       if (p.friendly && sk <= 0) continue;
       const v = p.vis || G.VFX.forType('normal');
       const shape = v.proj;
+      if (shape === 'creep') {                       // Sombra Vil: rasteja pelo chão, sem elevação
+        G.VFX.drawCreep(ctx, p.x, p.y, Math.atan2(p.vy || 0, p.vx || 1), p.t, (p.friendly ? sk : 1) * Math.min(1, (p.life - p.t) * 4));
+        continue;
+      }
       const ghostShot = p.ethereal || p.mtype === 'ghost';
       let a = p.orb ? 1 : Math.min(1, (p.life - p.t) * 4);
       if (ghostShot) a *= 0.85;

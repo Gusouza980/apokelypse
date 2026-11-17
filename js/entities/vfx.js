@@ -253,13 +253,59 @@ G.VFX = (() => {
       P.set(3, 3, 'w');
       P.outline();
     } },
+    // Esfera sombria: casca escura, redemoinho lilás girando, brilho no canto e 3 fiapos de névoa orbitando.
     shadow: { w: 13, h: 13, frames: 3, gen(P, f) {
-      P.fill((x, y) => { const d = Math.hypot(x - 6, y - 6); return d < 1.6 ? 'l' : d < 3 ? 'm' : d < 4.4 ? 'd' : null; });
-      for (let k = 0; k < 6; k++) {                                 // jirones de sombra
-        const a = k * 1.05 + f * 0.7, r = 4.8 + H(k, f, 4) * 1.4;
-        P.set(6 + Math.cos(a) * r, 6 + Math.sin(a) * r, 'm');
+      const c = 6;
+      const R = 4.4;
+      for (let k = 0; k < 3; k++) {                                   // fiapos de sombra soltos
+        const a0 = k * 2.094 + f * 0.9;
+        for (let i = 0; i < 4; i++) {
+          const r = R + 0.4 + i * 0.55, a = a0 + i * 0.5;
+          P.set(c + Math.cos(a) * r, c + Math.sin(a) * r, i < 2 ? 'm' : 'd');
+        }
       }
-      P.set(5, 5, 'w');
+      P.fill((x, y) => {
+        const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
+        if (d > R) return null;
+        const sw = Math.sin(Math.atan2(dy, dx) * 2 + d * 1.1 - f * 2.09);   // espiral
+        if (d > R - 0.9) return sw > 0.35 ? 'm' : 'd';
+        if (sw > 0.8 && d > 1.2) return 'l';
+        if (sw > 0.4 && d > 1.2) return 'm';
+        return 'd';
+      });
+      P.set(c - 2, c - 2, 'l'); P.set(c - 1, c - 3, 'l'); P.set(c - 3, c - 1, 'l');   // brilho
+      P.set(c - 2, c - 3, 'w');
+      P.set(c + 2, c + 2, 'm');
+      P.outline();
+    } },
+    // Sombra rastejante achatada (ícones e fallback; em jogo o desenho vivo é G.VFX.drawCreep).
+    creep: { w: 17, h: 9, frames: 2, dir: true, proto: { name: 'Sombra Rasteira', pal: 'ghost', uses: 'Sombra Vil (Shadow Sneak)' }, gen(P, f) {
+      for (let x = 0; x < 15; x++) {
+        const t = x / 14;
+        const hw = 0.8 + t * 2.3 + Math.sin(x * 0.9 + f * 2.1) * 0.4;
+        for (let y = 0; y < P.h; y++) {
+          const d = Math.abs(y - 4.5 - Math.sin(x * 0.7 - f * 2) * (1 - t));
+          if (d <= hw) P.set(x, y, d > hw - 0.9 ? 'm' : 'd');
+        }
+      }
+      P.set(12, 3, 'w'); P.set(14, 3, 'w');
+      P.outline();
+    } },
+    // Língua fantasma: viscosa, ondulada, estica e recolhe em 3 quadros. Base à esquerda.
+    tongue: { w: 17, h: 9, frames: 3, dir: true, proto: { name: 'Língua', pal: 'ghost', uses: 'Lengüetazo (Lick)' }, gen(P, f) {
+      const L = [8, 15, 11][f];
+      for (let x = 0; x <= L; x++) {
+        const t = x / L;
+        const yc = 4 + Math.sin(x * 0.75 + f * 1.3) * (0.6 + t * 1.3);
+        const th = x === L ? 0.4 : (1.9 - t * 0.4) + (t > 0.8 ? 0.7 : 0);        // ponta em bulbo
+        for (let y = 0; y < P.h; y++) {
+          const d = y - yc;
+          if (Math.abs(d) > th) continue;
+          P.set(x, y, Math.abs(d) < 0.4 && x > 2 && x < L - 2 && x % 2 ? 'd' : d < -0.6 ? 'l' : 'm');
+        }
+      }
+      P.set(Math.max(2, L - 2), 3, 'w'); P.set(Math.max(1, L - 4), 3, 'w');
+      P.set(4, 7 + (f % 2), 'l'); P.set(9, 7 + ((f + 1) % 2), 'm');        // gotas de ectoplasma
       P.outline();
     } },
     heart: { w: 9, h: 8, gen(P) {
@@ -831,7 +877,7 @@ G.VFX = (() => {
     'powder-snow':   { aura: 'star' },
     'karate-chop':   { melee: 'impact' },
     'aura-sphere':   { proj: 'ball', pal: 'aura', trail: 'spark' },
-    'lick':          { melee: 'impact' },
+    'lick':          { melee: 'tongue' },
     'shadow-ball':   { proj: 'shadow', trail: 'wisp' },
     'dragon-rage':   { beam: 'comet', proj: 'comet' },
     'dragon-dance':  { buff: 'arrow' },
@@ -894,7 +940,7 @@ G.VFX = (() => {
     'rolling-kick':  { melee: 'impact' },
     'vacuum-wave':   { proj: 'ring', pal: 'aura' },
     'dynamic-punch': { proj: 'impact' },
-    'shadow-sneak':  { proj: 'shadow', trail: 'wisp' },
+    'shadow-sneak':  { proj: 'creep', rise: true },
     'ominous-wind':  { proj: 'shadow', trail: 'wisp' },
     'dragon-breath': { proj: 'fire', trail: 'ember' },
     'dragon-claw':   { melee: 'cross' },
@@ -1367,6 +1413,263 @@ G.VFX = (() => {
       }
     }
     paintCells(ctx, cells, a, PAL.fire);
+  }
+
+  // ======================== Fantasma: língua, chama do Infortunio, sombra rastejante ========================
+  const easeIO = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+  const TONGUE_PAL = ['#3a0b24', '#8c1f4c', '#d94a7e', '#ff93b4', '#ffe6ee'];
+
+  /** Lengüetazo: língua que chicoteia em arco. u 0..1 = vida; reach = alcance; a ponta atrasa (efeito de chicote). */
+  function drawLick(ctx, x, y, angle, u, reach, alpha, arcW) {
+    const a = alpha == null ? 1 : alpha;
+    const arc = arcW || 2.2;
+    x += Math.cos(angle) * 15; y += Math.sin(angle) * 15;                 // nasce na boca, na frente do Pokémon
+    const L = reach * 1.25;
+    const sweep = v => easeIO((v - 0.03) / 0.72);
+    const ext = u < 0.2 ? 1 - Math.pow(1 - u / 0.2, 2) : u > 0.8 ? Math.max(0, 1 - (u - 0.8) / 0.2) : 1;
+    const len = L * ext;
+    if (len < PX * 4) return;
+    const spine = (uu, s, ln) => {
+      const th = angle - arc / 2 + arc * sweep(uu - s * 0.26) + Math.sin(s * 7 - uu * 22) * 0.07 * s;   // ponta atrasa = chicote
+      return { x: x + Math.cos(th) * s * ln, y: y + Math.sin(th) * s * ln, th };
+    };
+    // Rastro em crescente: por onde a ponta passou, do lilás ao rosa, esmaecendo.
+    const ghostCells = new Map();
+    const t0 = Math.max(0.03, u - 0.34);
+    for (let uu = t0; uu <= u; uu += 0.012) {
+      const lk = L * (uu < 0.2 ? 1 - Math.pow(1 - uu / 0.2, 2) : 1);
+      const rec = (uu - t0) / Math.max(0.01, u - t0);                    // 0 velho, 1 recente
+      for (const sN of [1, 0.9, 0.8]) {
+        const q = spine(uu, sN, lk);
+        if (rec > 0.15 || sN === 1) cellPut(ghostCells, q.x, q.y, rec > 0.7 ? 4 : rec > 0.4 ? 3 : 2);
+        if (sN === 1 && rec > 0.5) cellPut(ghostCells, q.x + Math.cos(q.th) * PX, q.y + Math.sin(q.th) * PX, 3);
+      }
+    }
+    paintCells(ctx, ghostCells, a * 0.7, PAL.ghost);
+
+    const cells = new Map();
+    const n = Math.max(16, Math.round(len / (PX * 0.6)));
+    for (let i = 0; i <= n; i++) {
+      const sN = i / n;
+      const c = spine(u, sN, len);
+      const nx = -Math.sin(c.th), ny = Math.cos(c.th);
+      const bulb = sN > 0.84 ? Math.sin((sN - 0.84) / 0.16 * Math.PI * 0.9) * 1.35 : 0;
+      const hw = 1.6 + 2.8 * Math.pow(1 - sN, 0.75) + bulb * 1.3;
+      for (let off = -hw; off <= hw + 0.01; off += 0.5) {
+        const side = off / hw;
+        let rank = 3;
+        if (Math.abs(side) > 0.78) rank = 2;
+        else if (side < -0.25) rank = 4;
+        if (Math.abs(off) < 0.3 && sN > 0.08 && sN < 0.82 && (i & 1)) rank = 2;                    // sulco central
+        if (side > 0.2 && side < 0.6 && (i % 4 === 0) && sN > 0.12 && sN < 0.8) rank = 4;          // papilas
+        if (side < -0.35 && side > -0.75 && sN < 0.8 && (i % 3 === 0)) rank = 5;                  // brilho molhado
+        cellPut(cells, c.x + nx * off * PX, c.y + ny * off * PX, rank);
+      }
+    }
+    // Ponta: brilho e gotas de saliva voando
+    const tip = spine(u, 1, len);
+    cellPut(cells, tip.x, tip.y, 5);
+    cellPut(cells, tip.x - Math.cos(tip.th) * PX, tip.y - Math.sin(tip.th) * PX, 5);
+    cellOutline(cells);
+    paintCells(ctx, cells, a, TONGUE_PAL);
+    const drops = new Map();
+    if (u > 0.12 && u < 0.88) {
+      for (let k = 0; k < 5; k++) {
+        const back = (k + 1) * PX * 2.6 + ((u * 40) % 3) * PX * 0.6;
+        const side = (G.U.hash(k, 7, (u * 20) | 0) - 0.5) * PX * 6;
+        const dx = tip.x + Math.cos(tip.th + 1.57) * (-back * 0.5 + side * 0.2) + Math.cos(tip.th) * back * 0.3 + Math.cos(tip.th + 1.57) * side;
+        const dy = tip.y + Math.sin(tip.th + 1.57) * (-back * 0.5 + side * 0.2) + Math.sin(tip.th) * back * 0.3 + Math.sin(tip.th + 1.57) * side;
+        cellPut(drops, dx, dy + k * PX * 0.5, k % 2 ? 4 : 5);
+      }
+    }
+    paintCells(ctx, drops, a * 0.9, TONGUE_PAL);
+  }
+
+  /** Chama fantasma do Infortunio, brotando do chão sob o alvo. u 0..1. */
+  function drawHexFlame(ctx, x, y, r, u, seed, alpha) {
+    const a = alpha == null ? 1 : alpha;
+    const fade = u > 0.7 ? Math.max(0, 1 - (u - 0.7) / 0.3) : 1;
+    if (fade <= 0.02) return;
+    const rise = easeIO(u / 0.3);
+    const H = (36 + r * 1.5) * rise * (u > 0.7 ? 0.55 + 0.45 * fade : 1);
+    const t = u * 0.9;
+    const cells = new Map();
+    const R0 = (r * 1.2 + 14) * easeIO(u / 0.18);
+
+    // Brilho no chão e runa hexagonal
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha *= a * fade * 0.6;
+    ctx.translate(x, y);
+    ctx.scale(R0 * 1.25, R0 * 0.6);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, 'rgba(190,160,255,0.55)');
+    g.addColorStop(0.6, 'rgba(110,70,220,0.22)');
+    g.addColorStop(1, 'rgba(30,10,90,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    const rune = new Map();
+    const spin = t * 1.4;
+    for (let ring = 0; ring < 2; ring++) {
+      const rr = R0 * (ring ? 0.62 : 1);
+      const rot = spin * (ring ? -1 : 1);
+      for (let k = 0; k < 6; k++) {
+        const a0 = rot + k * 1.0472, a1 = a0 + 1.0472;
+        const x0 = Math.cos(a0) * rr, y0 = Math.sin(a0) * rr * 0.5, x1 = Math.cos(a1) * rr, y1 = Math.sin(a1) * rr * 0.5;
+        const m = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / PX));
+        for (let i = 0; i <= m; i++) cellPut(rune, x + x0 + (x1 - x0) * i / m, y + y0 + (y1 - y0) * i / m, ring ? 3 : 4);
+        cellPut(rune, x + x0, y + y0, 5);
+      }
+    }
+    paintCells(ctx, rune, a * fade * 0.85, PAL.ghost);
+
+    // Línguas de chama: central alta e quatro laterais menores
+    const licks = [
+      { dx: 0, h: 1, w: 1 }, { dx: -0.62, h: 0.56, w: 0.55 }, { dx: 0.6, h: 0.5, w: 0.5 },
+      { dx: -0.28, h: 0.78, w: 0.7 }, { dx: 0.3, h: 0.72, w: 0.65 }
+    ];
+    const rowsMax = Math.floor(H / PX);
+    for (const L of licks) {
+      const rows = Math.floor(rowsMax * L.h);
+      for (let k = 0; k <= rows; k++) {
+        const v = k / Math.max(1, rows);
+        const wob = 0.82 + 0.3 * G.U.hash(k, seed + ((L.dx * 10) | 0), (u * 26) | 0);
+        const hw = ((r * 0.46 + 3) * L.w) * Math.pow(1 - v, 0.75) * wob;
+        const sway = Math.sin(v * 5.2 + t * 14 + L.dx * 4 + seed) * PX * 2.4 * v;
+        if (v > 0.82 && G.U.hash(k, seed, (u * 30) | 0) < 0.4) continue;
+        for (let off = -hw; off <= hw; off += PX) {
+          const ratio = Math.abs(off) / Math.max(PX, hw);
+          const rank = ratio > 0.78 ? 2 : ratio > 0.5 ? 3 : ratio > 0.22 ? 4 : (v < 0.62 ? 5 : 4);
+          cellPut(cells, x + L.dx * r * 1.1 + sway + off, y - k * PX, rank);
+        }
+      }
+    }
+    // Olhinhos sombrios na chama principal
+    if (u > 0.22 && u < 0.78) {
+      const ey = y - Math.floor(rowsMax * 0.42) * PX;
+      for (const sx of [-2, 2]) { cellPut(cells, x + sx * PX, ey, 1); cellPut(cells, x + sx * PX, ey + PX, 1); }
+      cellPut(cells, x, ey + PX * 3, 1);
+    }
+    // Almas subindo
+    for (let i = 0; i < 6; i++) {
+      const k = (u * 1.3 + i * 0.17) % 1;
+      const ex = x + Math.sin(i * 2.3 + k * 4) * (r * 0.7 + 6);
+      const ey = y - 6 - k * (H + 24);
+      cellPut(cells, ex, ey, k < 0.5 ? 5 : 4);
+      if (i % 2) cellPut(cells, ex, ey - PX, 4);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, a * fade, PAL.ghost);
+  }
+
+  /** Chama rasteira que corre pelo chão de um alvo ao próximo. */
+  function drawHexSpread(ctx, x0, y0, x1, y1, u, alpha) {
+    const a = alpha == null ? 1 : alpha;
+    const head = easeIO(u / 0.78);
+    const fade = u > 0.82 ? Math.max(0, 1 - (u - 0.82) / 0.18) : 1;
+    if (fade <= 0.02) return;
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    const n = Math.max(3, Math.round(dist / (PX * 3.2)));
+    const cells = new Map();
+    for (let i = 0; i <= n; i++) {
+      const s = i / n;
+      if (s > head) break;
+      const age = head - s;
+      const px = x0 + (x1 - x0) * s, py = y0 + (y1 - y0) * s + Math.sin(s * 9 + u * 12) * PX * 0.8;
+      const h = Math.round((5 + G.U.hash(i, 3, (u * 18) | 0) * 5) * Math.max(0.3, 1 - age * 1.3) + (head - s < 0.06 ? 4 : 0));
+      for (let k = 0; k < h; k++) {
+        const v = k / h;
+        const hw = Math.max(0, (1 - v) * 1.6 - 0.15);
+        for (let off = -hw; off <= hw; off += 1) {
+          cellPut(cells, px + off * PX, py - k * PX, v > 0.7 ? 5 : v > 0.35 ? 4 : (Math.abs(off) > hw * 0.6 ? 2 : 3));
+        }
+      }
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, a * fade, PAL.ghost);
+  }
+
+  /** Sombra rastejante rente ao chão (Sombra Vil): corpo achatado ondulando, tentáculos atrás e olhos. */
+  function drawCreep(ctx, x, y, ang, t, alpha) {
+    const a = alpha == null ? 1 : alpha;
+    const ux = Math.cos(ang), uy = Math.sin(ang) * 0.55;
+    const nx = -Math.sin(ang) * 0.5, ny = Math.cos(ang) * 0.55;
+    const cells = new Map();
+    const fr = (t * 14) | 0;
+    const len = 11;
+    for (let i = -len; i <= 3; i++) {
+      const s = (i + len) / (len + 3);                                    // 0 cauda, 1 cabeça
+      const hw = i > 0 ? Math.max(0, 2.2 - (i - 1) * 0.8) : 0.6 + s * 2.6 + Math.sin(i * 0.9 + t * 12) * 0.35;
+      const wob = Math.sin(i * 0.7 - t * 13) * (1 - s) * 1.6;
+      for (let off = -hw; off <= hw; off += 0.5) {
+        const rank = off < -hw * 0.3 && s > 0.2 ? 4 : Math.abs(off) > hw - 0.6 ? 3 : 2;
+        cellPut(cells, x + ux * i * PX + nx * (off + wob) * PX, y + uy * i * PX + ny * (off + wob) * PX, rank);
+      }
+    }
+    // Tentáculos de sombra para trás
+    for (let k = 0; k < 4; k++) {
+      const side = (k - 1.5) * 1.1;
+      for (let i = 0; i < 7; i++) {
+        const back = len + 0.5 + i * 0.9;
+        const wob = Math.sin(i * 0.9 - t * 11 + k * 1.7) * 1.2;
+        if (G.U.hash(i, k, fr) < 0.15 + i * 0.06) continue;
+        cellPut(cells, x - ux * back * PX + nx * (side + wob) * PX, y - uy * back * PX + ny * (side + wob) * PX, i < 3 ? 2 : 3);
+      }
+    }
+    // Olhos
+    const ex = x + ux * 1.5 * PX, ey = y + uy * 1.5 * PX;
+    for (const sd of [-1, 1]) {
+      cellPut(cells, ex + nx * sd * 1.3 * PX, ey + ny * sd * 1.3 * PX - PX, 5);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, a, PAL.ghost);
+  }
+
+  /** A sombra sobe sob o inimigo: poça + garras/tentáculos subindo, olhos e dissolução. u 0..1. */
+  function drawShadowRise(ctx, x, y, r, u, alpha) {
+    const a = alpha == null ? 1 : alpha;
+    const fade = u > 0.62 ? Math.max(0, 1 - (u - 0.62) / 0.38) : 1;
+    if (fade <= 0.02) return;
+    const pool = easeIO(u / 0.22);
+    const rise = easeIO((u - 0.08) / 0.34) * (u > 0.62 ? 0.7 + 0.3 * fade : 1);
+    const cells = new Map();
+    const R = (r * 1.25 + 6) * pool;
+    for (let py = -R * 0.5; py <= R * 0.5; py += PX) for (let qx = -R; qx <= R; qx += PX) {
+      const d = Math.hypot(qx / R, py / (R * 0.5));
+      if (d > 1) continue;
+      const nz = G.U.hash(((x + qx) / PX) | 0, ((y + py) / PX) | 0, 4);
+      if (d > 0.78 && nz < 0.35) continue;
+      cellPut(cells, x + qx, y + py, d > 0.82 ? 3 : 2);
+    }
+    const H = (30 + r * 1.1) * rise;
+    const claws = 6;
+    for (let k = 0; k < claws; k++) {
+      const off = (k - (claws - 1) / 2) * (r * 0.42 + 2);
+      const hh = H * (0.55 + 0.45 * G.U.hash(k, 5, 1)) * (k % 2 ? 0.8 : 1);
+      const lean = (k - (claws - 1) / 2) * 0.12;
+      const rows = Math.floor(hh / PX);
+      for (let i = 0; i <= rows; i++) {
+        const v = i / Math.max(1, rows);
+        const sway = Math.sin(v * 6 + u * 18 + k * 1.9) * PX * 1.6 * v + lean * i * PX;
+        const hw = Math.max(0, (1 - v) * 2.1 - 0.1);
+        for (let o = -hw; o <= hw; o += 1) {
+          cellPut(cells, x + off + sway + o * PX, y - i * PX, v > 0.82 ? 4 : Math.abs(o) > hw * 0.6 ? 3 : 2);
+        }
+      }
+    }
+    if (u > 0.2 && u < 0.7) {                                            // olhos acesos no meio da sombra
+      const ey = y - H * 0.5;
+      for (const sx of [-1, 1]) {
+        cellPut(cells, x + sx * 3 * PX, ey, 5); cellPut(cells, x + sx * 3 * PX, ey + PX, 4);
+      }
+    }
+    for (let i = 0; i < 7; i++) {                                         // fiapos dissolvendo para cima
+      const k = (u * 1.4 + i * 0.15) % 1;
+      cellPut(cells, x + Math.sin(i * 2.1 + k * 3) * R * 0.8, y - 4 - k * (H + 16), k < 0.5 ? 4 : 3);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, a * fade, PAL.ghost);
   }
 
   /** Meteoro: corpo caindo com cauda e explosão de brasas no chão. */
@@ -2520,7 +2823,7 @@ G.VFX = (() => {
     ctx.restore();
   }
 
-  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust,
+  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawLick, drawHexFlame, drawHexSpread, drawCreep, drawShadowRise, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust,
            drawBlizzard, drawIceShards, drawSnowcap, drawBlizzardCone, drawIceBarrage, drawIceTornado, drawIceStake,
            drawStatusSoak, drawStatusPara, drawStatusLeech, drawStatusCold, drawStatusVuln, drawStatusRoot, drawStatusBlind, drawStatusConf, drawStatusShatter, drawStatusHealCut, drawStatusBreak, drawStatusWeak,
            forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };
