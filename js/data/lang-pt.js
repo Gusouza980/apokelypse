@@ -2130,6 +2130,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'A lista duplicada de botões do menu some: a navegação fica só na barra lateral.',
   'La pantalla de dificultad usa el mismo diseño que el menú lateral (sin caja modal encima).':
     'A tela de dificuldade usa o mesmo visual do menu lateral (sem caixa modal por cima).',
+  'En pantallas pequeñas la columna Región y Modo hace scroll entera; antes sólo Modo tenía barra y a veces no se veía.':
+    'Em telas pequenas a coluna Região e Modo rola inteira; antes só o Modo tinha barra e às vezes sumia.',
+  'Al abrir la pantalla de dificultad queda preseleccionado Fácil en Kanto; antes se marcaba la última dificultad desbloqueada (a menudo Endless).':
+    'Ao abrir a tela de dificuldade fica pré-selecionado Fácil em Kanto; antes vinha marcada a última dificuldade desbloqueada (muitas vezes o Endless).',
   'Mejoras de Pokémon y entrenador integradas en el menú lateral, con el mismo estilo que Dificultad y la colección.':
     'Melhorias de Pokémon e treinador integradas ao menu lateral, no mesmo estilo de Dificuldade e da coleção.',
   'Maestría por tipo con el mismo diseño del menú lateral: tipos a la izquierda y detalle a la derecha.':

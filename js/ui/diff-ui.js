@@ -9,7 +9,8 @@ G.DiffUI = (() => {
   }
 
   function open() {
-    G.Tiers.pick(G.Tiers.unlocked());
+    G.Regions.pick(1);
+    G.Tiers.pick(0);
     G.UI.show('scr-diff');
     render();
   }

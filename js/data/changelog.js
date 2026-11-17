@@ -6,6 +6,12 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-16', title: ['Dificultad en pantallas pequeñas', 'Difficulty on small screens'], fix: [
+    ['En pantallas pequeñas la columna Región y Modo hace scroll entera; antes sólo Modo tenía barra y a veces no se veía.',
+     'On small screens the Region and Mode column scrolls as a whole; before only Mode scrolled and could stay off-screen.'],
+    ['Al abrir la pantalla de dificultad queda preseleccionado Fácil en Kanto; antes se marcaba la última dificultad desbloqueada (a menudo Endless).',
+     'Opening the difficulty screen now preselects Easy in Kanto; before it picked the last unlocked tier (often Endless).']
+  ]},
   { d: '2026-11-16', title: ['Celebi en la grieta', 'Celebi in the rift'], new: [
     ['Celebi aparece en el Claro Ancestral: el tiempo retrocede, se abre un portal y la piedra recuerda el bosque antes del combate.',
      'Celebi appears in the Ancient Clearing: time runs backward, a portal opens and the stone remembers the forest before the battle.'],
