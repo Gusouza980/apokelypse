@@ -110,10 +110,85 @@ G.Diag = (() => {
   }
 
   function dump() {
-    return JSON.stringify({ now: snapshot(), errors: rd(LOG) || [] }, null, 1);
+    return JSON.stringify({ now: snapshot(), errors: rd(LOG) || [], ua: navigator.userAgent }, null, 1);
+  }
+
+  /* ---- Cuelgues reales: un Worker vigila a la hebra principal ----
+   * Un bucle largo o infinito no puede capturarse desde la propia hebra. Cada segundo se le manda al worker la
+   * "fase" actual; si pasan >5 s sin noticias con la pestaña visible, guarda en IndexedDB (ps-diag) la última fase
+   * y el retrato. Al recuperarse (o en la siguiente apertura) se añade al registro como "cuelgue".
+   * Es lo que muestra DÓNDE se quedó el juego cuando aparece el aviso "página lenta" de Firefox. */
+  const WORKER_SRC = `
+    let last = Date.now(), snap = null, hid = false, hung = 0;
+    function save(rec) {
+      try {
+        const rq = indexedDB.open('ps-diag', 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('h');
+        rq.onsuccess = () => { try { const tx = rq.result.transaction('h', 'readwrite'); tx.objectStore('h').put(rec, 'hang'); } catch (e) {} };
+      } catch (e) {}
+    }
+    onmessage = e => {
+      const now = Date.now();
+      if (hung && !e.data.hid) save(Object.assign({}, hung, { ms: now - hung.at, ended: true }));
+      hung = 0; last = now; snap = e.data; hid = !!e.data.hid;
+    };
+    setInterval(() => {
+      if (hung || hid || !snap) return;
+      const gap = Date.now() - last;
+      if (gap > 5000) { hung = Object.assign({}, snap, { at: last }); save(Object.assign({}, hung, { ms: gap, ended: false })); }
+    }, 1000);`;
+  let worker = null;
+  function startWatchdog() {
+    try {
+      if (!window.Worker || !window.Blob || !window.URL || !URL.createObjectURL) return;
+      worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+      const ping = () => { try { worker.postMessage({ ph, st: gs(), hid: document.hidden, run: (() => { try { return Math.round(G.Game.st.time); } catch (e) { return 0; } })(), ene: (() => { try { return G.EnemyMgr.all().length; } catch (e) { return 0; } })(), v: ver() }); } catch (e) { /* nada */ } };
+      setInterval(ping, 1000);
+      document.addEventListener('visibilitychange', ping);
+      ping();
+    } catch (e) { /* sin worker: queda el resto del diagnóstico */ }
+  }
+  /** Recoge el último cuelgue guardado por el worker (de esta o de una sesión anterior). */
+  function collectHang() {
+    try {
+      const rq = indexedDB.open('ps-diag', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('h');
+      rq.onsuccess = () => {
+        try {
+          const db = rq.result, tx = db.transaction('h', 'readwrite'), st = tx.objectStore('h');
+          const g = st.get('hang');
+          g.onsuccess = () => {
+            const r = g.result;
+            if (!r) return;
+            st.delete('hang');
+            push(Object.assign({}, r, { m: 'cuelgue ' + Math.round((r.ms || 0) / 1000) + 's' + (r.ended ? '' : '(sin recuperar)'), w: 'ph=' + r.ph + ' st=' + r.st + ' run=' + r.run + 's ene=' + r.ene, n: 1, at: Date.now() }));
+          };
+        } catch (e) { /* nada */ }
+      };
+    } catch (e) { /* nada */ }
+  }
+
+  /** ?diag en la dirección: muestra el registro para copiarlo y mandarlo. */
+  function showDiag() {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#111;color:#eee;padding:12px;display:flex;flex-direction:column;gap:8px;font:12px monospace';
+    const ta = document.createElement('textarea');
+    ta.style.cssText = 'flex:1;width:100%;background:#000;color:#9f9;border:1px solid #555;font:11px monospace';
+    ta.readOnly = true; ta.value = dump();
+    const row = document.createElement('div');
+    const copy = document.createElement('button'); copy.textContent = 'Copiar';
+    copy.onclick = () => { ta.select(); try { document.execCommand('copy'); copy.textContent = '¡Copiado!'; } catch (e) { /* a mano */ } };
+    const close = document.createElement('button'); close.textContent = 'Cerrar'; close.style.marginLeft = '8px';
+    close.onclick = () => box.remove();
+    row.appendChild(copy); row.appendChild(close);
+    box.appendChild(ta); box.appendChild(row);
+    document.body.appendChild(box);
   }
 
   function init() {
+    startWatchdog();
+    collectHang();
+    if (/[?&]diag\b/.test(location.search)) setTimeout(showDiag, 1500);
     // Errores globales ya capturados por el script del <head> (antes de cargar el juego).
     try {
       const early = window.__psErr || [];

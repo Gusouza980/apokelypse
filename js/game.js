@@ -1066,8 +1066,10 @@ G.Game = (() => {
     if (fpsAcc >= 0.5) { fpsShown = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
     frameDt = state === 'playing' ? dt : 0;
 
+    G.Diag.ph = 'input';
     if (G.Pad && G.Pad.poll) G.Pad.poll(real);
     handleKeys();
+    G.Diag.ph = 'update';
 
     if (state === 'playing' || (G.Coop.pvp && pl && (state === 'levelup' || state === 'choice'))) update(dt);
     else if (state === 'capture' && pl) captureTick(dt);
@@ -1079,13 +1081,16 @@ G.Game = (() => {
       G.Camera.follow(pl.x, pl.y, dt);
     } else if (pl && state !== 'ui') { G.FX.update(dt * 0.25); pl.anim.update(dt * 0.25); }
     // La red se atiende siempre (también con las cartas de nivel abiertas).
+    G.Diag.ph = 'coop';
     if (G.Coop.active && pl && state !== 'ui' && state !== 'over') G.Coop.tick(dt);
     if (G.Watch && G.Watch.hosting && state !== 'ui' && state !== 'over') G.Watch.tickHost(dt);
 
     if (hurtEdgeT > 0 && pl && state !== 'ui' && state !== 'over') {
       hurtEdgeT = Math.max(0, hurtEdgeT - Math.min(1 / 30, real) * speedK);
     }
+    G.Diag.ph = 'render';
     if (pl && state !== 'ui') render(); else Backdrop.render(ctx, w, h, dpr, dt);
+    G.Diag.ph = 'ui';
     G.UI.tick(dt);
     recoverStuck(Math.min(1 / 30, real));
 
@@ -1210,6 +1215,7 @@ G.Game = (() => {
 
     pl.frozen = (coop && (G.UI.isOpen('scr-pause') || G.UI.isOpen('scr-item') || (G.Coop.pvp && state === 'levelup')))
       || !!(G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer());
+    G.Diag.ph = 'player';
     pl.update(dt);
     const cam = cameraTarget();
     if (G.Coop.pvp && pl.dead && !pl.eliminated && !G.Coop.pvpArena && !G.Rift.holds(pl)) {
@@ -1221,12 +1227,15 @@ G.Game = (() => {
       if (pl.dead && !G.Coop.pvp) reviveTick(dt);
     }
     G.Camera.follow(cam.x, cam.y, dt);
+    G.Diag.ph = 'world';
     G.World.update(dt, G.Camera);
 
     const all = everyone();
+    G.Diag.ph = 'spawn';
     if (!coop || G.Coop.isHost) { G.Path.update(dt, all); G.Spawner.update(tdt, all, time); }
     else G.Spawner.tickBanner(dt);
     let tProf = performance.now();
+    G.Diag.ph = 'enemies';
     G.EnemyMgr.update(dt, all);
     if (G.Invasion) G.Invasion.update(dt, pl, time);
     G.EnemyMgr.rebuildGrid();
@@ -1424,6 +1433,7 @@ G.Game = (() => {
       ctx.restore();
     }
 
+    G.Diag.ph = 'draw.weather';
     G.Weather.draw(ctx, w, h, frameDt);
     if (!vignetteGrad || vignetteW !== w || vignetteH !== h) {
       vignetteW = w; vignetteH = h;
@@ -1444,6 +1454,7 @@ G.Game = (() => {
     }
     if (G.RegionBoss && G.RegionBoss.drawLight) layer('region.light', () => G.RegionBoss.drawLight(ctx, w, h));
     if (G.RiftBoss && G.RiftBoss.drawOverlay) layer('rift.overlay', () => G.RiftBoss.drawOverlay(ctx, w, h));
+    G.Diag.ph = 'draw.hud';
     cv.classList.toggle('aim-manual', state === 'playing' && G.Settings.get('aim') === 'manual' && !(G.Touch && G.Touch.active));
     if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic) && !(G.MegaCine && G.MegaCine.cinematic) && !(G.Invasion && G.Invasion.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
     if (G.Invasion && G.Invasion.cinematic) G.Invasion.drawCine(ctx, w, h);
