@@ -7,6 +7,8 @@
  */
 G.CHANGELOG = [
   { d: '2026-11-18', title: ['Estabilidad y rendimiento', 'Stability and performance'], fix: [
+    ['Al salir de una grieta de legendario, los árboles, rocas y hierba ya no desaparecen del mapa dejando un obstáculo invisible.',
+     'After leaving a legendary rift, trees, rocks and grass no longer vanish from the map leaving an invisible obstacle behind.'],
     ['Si algo falla dentro de la partida (un ataque, un efecto o una pantalla), el juego sigue en vez de congelarse, y la pantalla de resumen siempre aparece al terminar.',
      'If something fails inside a run (an attack, an effect or a screen), the game keeps going instead of freezing, and the summary screen always shows up at the end.'],
     ['Si «Cargando…» tarda demasiado, aparece un botón para recargar; el arranque ya no se queda colgado esperando a la fuente o a la conexión.',

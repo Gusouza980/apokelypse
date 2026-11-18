@@ -706,6 +706,7 @@ G.Rift = (() => {
       }
       return;
     }
+    G.World.setArena(null);
     G.World.setBiome(a.biome, true);
     G.Weather.clear();
     // Invitado: no se borra nada. El anfitrión avisa de los de la arena que se
