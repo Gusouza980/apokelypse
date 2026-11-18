@@ -13,6 +13,7 @@ G.RiftBoss = (() => {
   const RAIKOU = 243;
   const SUICUNE = 245;
   const HOOH = 250;
+  const KYOGRE = 382;
   /** Relógio da entrada do Mew (ver o bloco MEW mais abaixo). */
   const MEW_T = {
     NOTE: 2.2, FREEZE: 3.0, FREEZE_END: 4.5, SPARK: 4.1, ORB: 5.5, SIL: 6.3, SHUT: 7.1, GONE: 7.8,
@@ -187,6 +188,7 @@ G.RiftBoss = (() => {
     if (pl) { pl.cineAnim = null; pl.cineDir = null; }
     const e = bossEnt();
     if (e) { e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; }
+    if (intro && intro.dex === KYOGRE && intro.baseScale != null) { const e1 = bossEnt(); if (e1 && e1.anim) e1.anim.scale = intro.baseScale; }
     intro = null;
     strikes = [];
     veil = 0;
@@ -200,6 +202,7 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.raikouAir) G.Audio.raikouAir(-1, -1, 0);
     if (G.Audio && G.Audio.suicuneAir) G.Audio.suicuneAir(-1, -1, 0);
     if (G.Audio && G.Audio.hoohAir) G.Audio.hoohAir(-1, -1, 0);
+    if (G.Audio && G.Audio.kyogreAir) G.Audio.kyogreAir(-1, -1, -1, 0);
     if (G.Audio && G.Audio.moltresAir) G.Audio.moltresAir(-1, -1, 0);
     if (G.Audio && G.Audio.zapdosAir) G.Audio.zapdosAir(-1, -1, 0);
     if (G.Audio && G.Audio.articunoAir) G.Audio.articunoAir(-1, -1, 0);
@@ -209,13 +212,14 @@ G.RiftBoss = (() => {
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE)) return;
     const sp = spec(arena.dex);
     let dur;
     if (arena.dex === ZAPDOS) dur = ZAPDOS_T.END;
     else if (arena.dex === HOOH) dur = HOOH_T.END;
     else if (arena.dex === MOLTRES) dur = MOLTRES_T.END;
     else if (arena.dex === SUICUNE) dur = SUICUNE_T.END;
+    else if (arena.dex === KYOGRE) dur = KYOGRE_T.END;
     else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
     else if (arena.dex === ENTEI) dur = ENTEI_T.END;
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
@@ -253,6 +257,15 @@ G.RiftBoss = (() => {
     if (arena.dex === HOOH) {
       arena.cine = 'hooh';
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([HOOH], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === KYOGRE) {
+      arena.cine = 'kyogre';
+      arena._kyogreDraw = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([KYOGRE], 8000, !!arena.shiny, ['Idle', 'Attack', 'Charge']);
+      if (G.KyogreFX) { kyPlanOf(); kyFloorOf(); }
       const pl = G.Game && G.Game.player;
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
@@ -318,6 +331,7 @@ G.RiftBoss = (() => {
     if (intro.dex === ENTEI) { updateEnteiIntro(dt, arena); return; }
     if (intro.dex === RAIKOU) { updateRaikouIntro(dt, arena); return; }
     if (intro.dex === SUICUNE) { updateSuicuneIntro(dt, arena); return; }
+    if (intro.dex === KYOGRE) { updateKyogreIntro(dt, arena); return; }
     if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
     if (intro.dex === MOLTRES) { updateMoltresIntro(dt, arena); return; }
     if (intro.dex === ZAPDOS) { updateZapdosIntro(dt, arena); return; }
@@ -513,8 +527,8 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
-    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH) {
-      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH)) {
+    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE) {
+      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE)) {
         e.riftCine = true;
         e.touchCd = 0.6;
         e.cineOwnAnim = true;
@@ -800,6 +814,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === ENTEI) drawEnteiAir(ctx);
     if (intro && !intro.done && intro.dex === RAIKOU) drawRaikouAir(ctx);
     if (intro && !intro.done && intro.dex === SUICUNE) drawSuicuneAir(ctx);
+    drawKyogreAir(ctx);
     if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
     if (intro && !intro.done && intro.dex === MOLTRES) drawMoltresAir(ctx);
     if (intro && !intro.done && intro.dex === ZAPDOS) drawZapdosAir(ctx);
@@ -945,6 +960,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === ENTEI) { drawEnteiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === RAIKOU) { drawRaikouOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === SUICUNE) { drawSuicuneOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === KYOGRE && arenaOf() && arenaOf().dex === KYOGRE) { drawKyogreOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MOLTRES) { drawMoltresOverlay(ctx, w, h); return; }
     if (intro && intro.dex === ARTICUNO && G.ArticunoFX && arenaOf() && arenaOf().dex === ARTICUNO) { drawArticunoOverlay(ctx, w, h); return; }
@@ -3453,11 +3469,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function musicOverride() {
@@ -3466,6 +3482,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === ENTEI && intro.t < ((intro.mark && intro.mark.FRAME) || 99)) return null;
     if (intro && !intro.done && intro.dex === RAIKOU && intro.t < RAIKOU_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === SUICUNE && intro.t < SUICUNE_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === KYOGRE && intro.t < KYOGRE_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === MOLTRES && intro.t < MOLTRES_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ZAPDOS && intro.t < ZAPDOS_T.FRAME) return null;
@@ -3514,6 +3531,7 @@ G.RiftBoss = (() => {
     drawEnteiFloor(ctx);
     drawRaikouFloor(ctx);
     drawSuicuneFloor(ctx);
+    drawKyogreFloor(ctx);
     drawHoohFloor(ctx);
     drawMoltresFloor(ctx);
     drawArticunoFloor(ctx);
@@ -3550,6 +3568,12 @@ G.RiftBoss = (() => {
     }
     if (intro.dex === HOOH) {
       intro.t = G.U.clamp(+t || 0, 0, HOOH_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === KYOGRE) {
+      intro.t = G.U.clamp(+t || 0, 0, KYOGRE_T.END);
       intro.fired = {};
       intro.seeked = true;
       return;
@@ -4994,6 +5018,536 @@ G.RiftBoss = (() => {
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
+  }
+
+  /* ====================== KYOGRE ======================
+   * "O Despertar do Oceano". O mar para de respirar, as nuvens giram e o chão tremule; uma coluna
+   * d'água sobe além da borda enquanto o oceano gira em volta da plataforma e uma sombra enorme passa
+   * por baixo; a coluna se abre e Kyogre emerge (a água escorre por ele) e a coluna desaba em cascata;
+   * ele encara o jogador sob relâmpagos distantes; abre as nadadeiras e um pulso faz uma onda circular
+   * chegar pelos quatro lados e a maré invadir o piso (sem cobrir o centro); as águas sobem e descem
+   * em sincronia com os sulcos azuis; o chamado faz os blocos vibrarem e a chuva inclinar para fora;
+   * um arco de onda se ergue atrás dele e desaba em névoa; ele avança sobre a água rasa até o centro,
+   * um último pulso azul, o chamado, e a luta começa. Tudo sai de intro.t (debugSeek funciona). */
+  const KYOGRE_T = {
+    HUSH: 2.6, CLOUDS: 3.0, TREMOR: 4.8, SWIRL: 6.0, COL0: 6.2, COL_FULL: 10.4,
+    SHADOW: 7.6, SHADOW_END: 11.2, SPLIT: 11.0, RISE0: 11.2, RISE1: 15.2,
+    CASC: 14.4, CASC_END: 16.8, IMPACT: 15.9, STARE: 16.2, RAIN0: 17.2,
+    PULSE: 18.9, WAVE: 20.3, RIM: 21.8, FILM_END: 25.0, SYNC0: 24.5,
+    CALL1: 27.0, ARCH0: 29.0, ARCH_TOP: 31.2, ARCH_FALL: 32.2, ARCH_END: 33.8,
+    ADV0: 33.6, ADV1: 36.4, PULSE2: 36.4, FRAME: 36.8, CALL2: 37.0, END: 40.0
+  };
+  /** Blocos 2×2 (canto noroeste, em tiles a partir do centro): um por ponto cardeal, longe do corredor do jogador. */
+  const KYOGRE_PILLARS = [[-1, -10], [-1, 8], [-10, -1], [8, -1]];
+  function kyogrePillars() { return KYOGRE_PILLARS; }
+  const KY_K0 = [0, -15];          // tiles: onde ele emerge
+  const KY_COL_H = 17, KY_COL_HW = 5.6;
+  const KY_SC = 2.0;               // escala do sprite na entrada (na luta volta ao normal)
+  const KY_LIFT_LO = -175, KY_LIFT_HI = 138;
+  const KY_TIDE_P = 2.6;           // período da maré sincronizada (s)
+  /** Relâmpagos distantes: [instante, força, x (tiles), y (tiles, no mar)]. */
+  const KY_STRIKES = [[10.0, 0.5, -15, -17], [18.0, 0.45, 14, -19], [20.6, 0.8, -12, -20], [24.0, 1.0, 16, -14],
+    [27.2, 0.8, -17, -12], [30.4, 0.9, 13, -21], [34.0, 1.0, -11, -18]];
+  let kyFloorCache = null;
+
+  function kyT() {
+    const M = KYOGRE_T;
+    if (!intro || intro.dex !== KYOGRE) return M.END + 6;
+    if (!intro.done) return intro.t;
+    return M.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  function kyBump(t, t0, w) { const d = (t - t0) / w; return Math.exp(-d * d); }
+  function kyFlash(t) {
+    let f = 0;
+    for (const [t0, k] of KY_STRIKES) {
+      const a = t - t0;
+      if (a >= 0 && a < 1) f = Math.max(f, k * Math.exp(-a * 6.5) * (0.65 + 0.35 * Math.sin(a * 52)));
+    }
+    return f;
+  }
+  /** Maré sincronizada 0..1 (lag = atraso por anel). */
+  function kyTide(t, lag) {
+    const M = KYOGRE_T;
+    const p = (t - M.SYNC0 - lag) / KY_TIDE_P;
+    if (p < 0) return 0;
+    const f = 0.5 - 0.5 * Math.cos(p * TAU);
+    const amp = t > M.FRAME ? lerp(1, 0.5, mewSmooth((t - M.FRAME) / 3)) : 1;
+    return f * mewSmooth(p * 1.4) * amp;
+  }
+  /** Brilho dos sulcos: anel 0 (dentro) a 2 (fora). */
+  function kyRing(t, i) {
+    const M = KYOGRE_T;
+    let g = 0.1 + 0.9 * Math.pow(kyTide(t, i * 0.2), 1.3);
+    if (t < M.SYNC0) g = 0.04;
+    g += 0.45 * kyBump(t, M.TREMOR + 0.2 + i * 0.05, 0.22);
+    g += 0.3 * kyBump(t, M.SHADOW + 1.6 + i * 0.35, 0.5) * (t < M.SHADOW_END ? 1 : 0);
+    g += 0.5 * kyBump(t, M.PULSE2 + 0.1 + i * 0.28, 0.3);
+    g += 0.55 * kyBump(t, M.CALL1 + 0.5, 0.5) + 0.7 * kyBump(t, M.CALL2 + 0.4, 0.55);
+    if (t > M.FRAME + 1) g = Math.max(g, 0.2 + 0.1 * Math.sin(performance.now() / 1000 * 1.2 - i * 0.8));
+    return Math.min(1, g);
+  }
+  function kyCenter(t) {
+    const M = KYOGRE_T;
+    let g = t < M.SYNC0 ? 0.04 : 0.15 + 0.85 * kyTide(t, 0);
+    g += 0.7 * kyBump(t, M.PULSE2, 0.3) + 0.6 * kyBump(t, M.CALL1 + 0.5, 0.5) + 0.7 * kyBump(t, M.CALL2 + 0.4, 0.55);
+    g += 0.4 * kyBump(t, M.TREMOR + 0.2, 0.22);
+    return Math.min(1, g);
+  }
+  /** Brilho vermelho do corpo: abertura das nadadeiras e chamados. */
+  function kyCallGlow(t) {
+    const M = KYOGRE_T;
+    return Math.min(1, 0.7 * kyBump(t, M.PULSE + 0.6, 0.5) + kyBump(t, M.CALL1 + 0.9, 0.8) + 1.1 * kyBump(t, M.CALL2 + 0.9, 0.8) + 0.5 * kyBump(t, M.PULSE2, 0.3));
+  }
+
+  function kyState(t) {
+    const M = KYOGRE_T, sm = mewSmooth, S = {};
+    let I;
+    if (t < M.HUSH) I = 0.8;
+    else if (t < M.HUSH + 0.5) I = lerp(0.8, 0.05, sm((t - M.HUSH) / 0.5));
+    else if (t < M.IMPACT) I = 0.05;
+    else if (t < M.CALL1) I = lerp(0.05, 1.15, sm((t - M.IMPACT) / 2.6));
+    else I = lerp(1.15, 1.5, sm((t - M.CALL1) / (M.ARCH0 - M.CALL1)));
+    S.I = I;
+    S.calm = G.U.clamp(1 - I / 0.8, 0, 1);
+    S.low = sm((t - M.HUSH) / 0.8) * (1 - sm((t - M.IMPACT) / 3));
+    S.flash = kyFlash(t);
+    S.swirlK = sm((t - M.SWIRL) / 3) * 0.85;
+    let post = t >= M.FRAME ? sm((t - M.FRAME) / 2.5) : 0;
+    S.dark = (0.2 + 0.2 * sm((t - M.CLOUDS) / 6) + 0.2 * sm((t - M.RIM) / 4)) * (1 - 0.4 * post);
+    S.cover = (0.72 * sm((t - M.CLOUDS) / 5) + 0.28 * sm((t - M.RIM) / 4) + 0.12 * sm((t - M.ARCH0) / 3)) * (1 - 0.5 * post);
+    let r = 0;
+    if (t >= M.RAIN0) r = 0.1 + 0.22 * sm((t - M.RAIN0) / (M.PULSE - M.RAIN0));
+    if (t >= M.RIM - 0.5) r = lerp(r, 1.0, sm((t - (M.RIM - 0.5)) / 3));
+    if (t >= M.ARCH0) r = lerp(r, 1.15, sm((t - M.ARCH0) / 3));
+    S.rain = r;
+    let lean = 0;
+    for (const c of [M.CALL1 + 0.4, M.CALL2 + 0.4]) {
+      const u = (t - c) / 2.3;
+      if (u > 0 && u < 1) lean = Math.max(lean, Math.sin(u * Math.PI));
+    }
+    S.lean = lean;
+    S.fog = (0.2 + 0.3 * sm((t - M.IMPACT) / 4) + 0.35 * sm((t - M.ARCH_FALL) / 2.2)) * (1 - 0.3 * post);
+    S.spin = 0.11 * Math.max(0, t - M.CLOUDS) + 0.012 * Math.pow(Math.max(0, t - M.CALL1), 2);
+    S.rim = -5 * S.low + 5 * kyTide(t, 0) + 4 * kyBump(t, M.RIM, 0.4);
+    return S;
+  }
+
+  /** Posição do Kyogre em px relativos ao centro da arena: gx,gy (pé na água), lift (altura da âncora),
+   *  mode 0 = fora/imerso, 1 = subindo, 2 = pairando, 3 = avançando. */
+  function kyPose(t) {
+    const M = KYOGRE_T, ts = tile(), sm = mewSmooth;
+    const out = { gx: KY_K0[0] * ts, gy: KY_K0[1] * ts, lift: KY_LIFT_LO, mode: 0 };
+    if (t < M.RISE0) return out;
+    if (t < M.RISE1) {
+      const u = (t - M.RISE0) / (M.RISE1 - M.RISE0);
+      out.lift = lerp(KY_LIFT_LO, KY_LIFT_HI, sm(u) * (0.6 + 0.4 * sm(u)));
+      out.mode = 1;
+      return out;
+    }
+    if (t < M.ADV0) {
+      out.lift = KY_LIFT_HI + 4 * Math.sin((t - M.RISE1) * 1.25);
+      out.gx += Math.sin((t - M.RISE1) * 0.7) * 3;
+      out.mode = 2;
+      return out;
+    }
+    const u = sm((t - M.ADV0) / (M.ADV1 - M.ADV0));
+    const P0 = KY_K0, P1 = [7, -8], P2 = [0, 0];
+    const a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u;
+    out.gx = (a * P0[0] + b * P1[0] + c * P2[0]) * ts;
+    out.gy = (a * P0[1] + b * P1[1] + c * P2[1]) * ts;
+    out.mode = 3;
+    if (t < M.ADV1) out.lift = lerp(KY_LIFT_HI, 18, u);
+    else out.lift = lerp(18, 0, sm((t - M.ADV1) / (M.END - 0.2 - M.ADV1))) + 2.2 * Math.sin((t - M.ADV1) * 2.2) * (1 - sm((t - M.ADV1) / (M.END - M.ADV1)));
+    return out;
+  }
+  function kyColH(t) {
+    const M = KYOGRE_T;
+    if (t < M.COL0) return 0;
+    const H = KY_COL_H * tile();
+    let h = H * Math.pow(mewSmooth((t - M.COL0) / (M.COL_FULL - M.COL0)), 0.85);
+    if (t >= M.CASC) h *= 1 - Math.pow(G.U.clamp((t - M.CASC) / (M.CASC_END - M.CASC), 0, 1), 2.2);
+    return h;
+  }
+
+  function kyPlanOf() {
+    if (!intro) return null;
+    if (!intro.plan) intro.plan = G.KyogreFX.makePlan(tile(), KYOGRE_T);
+    return intro.plan;
+  }
+  function kyFloorOf() {
+    if (!kyFloorCache || kyFloorCache.ts !== tile()) kyFloorCache = G.KyogreFX.makeFloor(tile());
+    return kyFloorCache;
+  }
+
+  function kyOnce(key, mark, fn) {
+    if (intro.t < mark || intro.fired[key]) return;
+    intro.fired[key] = 1;
+    if (!intro.seeked) fn();
+  }
+
+  function updateKyogreIntro(dt, arena) {
+    const M = KYOGRE_T, sm = mewSmooth;
+    const plan = kyPlanOf();
+    intro.mark = M;
+    const t = intro.t;
+    const ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const S = kyState(t);
+    const A = G.Audio;
+    // cama de som: ondas que param, chuva que cresce, ronco grave
+    if (A && A.kyogreAir) {
+      if (t >= M.FRAME + 0.4) A.kyogreAir(-1, -1, -1, 0);
+      else {
+        let surf, swing;
+        if (t < M.HUSH) { surf = 0.05; swing = 0.6; }
+        else if (t < M.HUSH + 0.5) { surf = lerp(0.05, 0.004, (t - M.HUSH) / 0.5); swing = 0; }
+        else if (t < M.IMPACT) { surf = 0.004; swing = 0; }
+        else { surf = lerp(0.004, 0.1, sm((t - M.IMPACT) / 3)); swing = 0.7 * sm((t - M.IMPACT) / 3); }
+        const rumble = 0.004 + 0.02 * sm((t - M.TREMOR) / 3) + 0.035 * sm((t - M.RISE0) / 3) + 0.03 * kyBump(t, M.CALL1 + 1, 1.2) + 0.03 * kyBump(t, M.CALL2 + 1, 1.2);
+        A.kyogreAir(surf, S.rain * 0.05, rumble, swing);
+      }
+    }
+    // marcos sonoros e de câmera
+    if (A) {
+      const cam = G.Camera;
+      kyOnce('hush', M.HUSH, () => A.kyogreHush());
+      kyOnce('tremor', M.TREMOR, () => { A.kyogreTremor(0.9); A.kyogreGlint(0.1); if (cam) cam.kick(0.3); });
+      kyOnce('col', M.COL0, () => A.kyogreColumn());
+      kyOnce('shadow', M.SHADOW, () => A.kyogreShadow());
+      kyOnce('shadow2', M.SHADOW + 1.7, () => { A.kyogreTremor(1.2); if (cam) cam.kick(0.4); });
+      kyOnce('split', M.SPLIT, () => A.kyogreSplash(0.6));
+      kyOnce('emerge', M.RISE0 + 0.2, () => A.kyogreEmerge());
+      kyOnce('casc', M.CASC, () => A.kyogreSplash(0.8));
+      kyOnce('impact', M.IMPACT, () => { A.kyogreSplash(1.1); if (cam) cam.kick(0.7); });
+      KY_STRIKES.forEach(([t0, k], i) => kyOnce('th' + i, t0 + 0.45 + (1 - k) * 0.5, () => A.kyogreThunder(k)));
+      kyOnce('pulse', M.PULSE + 0.5, () => { A.kyogrePulse(); if (cam) cam.kick(0.35); });
+      kyOnce('wave', M.WAVE, () => A.kyogreSurge());
+      kyOnce('rim', M.RIM, () => { A.kyogreSplash(0.55); if (cam) cam.kick(0.3); });
+      for (let n = 0; n < 4; n++) kyOnce('tide' + n, M.SYNC0 + KY_TIDE_P * (n + 0.5), () => A.kyogreGlint(0.2 + n * 0.25));
+      kyOnce('call1', M.CALL1, () => { A.kyogreCall(1); });
+      kyOnce('call1k', M.CALL1 + 0.9, () => { if (cam) cam.kick(0.55); });
+      kyOnce('arch', M.ARCH0, () => A.kyogreArch(false));
+      kyOnce('fall', M.ARCH_FALL, () => { A.kyogreArch(true); if (cam) cam.kick(0.8); });
+      kyOnce('adv', M.ADV0, () => A.kyogreSurge());
+      kyOnce('pulse2', M.PULSE2, () => { A.kyogrePulse(); A.kyogreGlint(0.9); if (cam) cam.kick(0.4); });
+      kyOnce('call2', M.CALL2, () => A.kyogreCall(1.15));
+      kyOnce('call2k', M.CALL2 + 0.9, () => { if (cam) cam.kick(0.7); });
+    }
+    if (t >= M.FRAME) kyOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Kyogre ha despertado el océano!', 2.4, true); });
+    // sacudidas contínuas durante os chamados
+    if (G.Camera) {
+      for (const c of [M.CALL1 + 0.9, M.CALL2 + 0.9]) if (t >= c && t < c + 2.2) G.Camera.kick(dt * 0.6);
+      if (t >= M.SHADOW + 1.2 && t < M.SHADOW + 3.2) G.Camera.kick(dt * 0.35);
+    }
+
+    // Kyogre
+    const e = bossEnt();
+    const pose = kyPose(t);
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + pose.gx;
+      e.y = arena.y + pose.gy;
+      e.jumpLift = Math.max(0, pose.lift);
+      e.cineHide = t < M.ADV0;
+      if (intro.baseScale == null) intro.baseScale = e.anim.scale;
+      const kS = Math.max(intro.baseScale, KY_SC);
+      e.anim.scale = t < M.ADV0 ? kS : lerp(kS, intro.baseScale, sm((t - M.ADV0) / (M.ADV1 - M.ADV0)));
+      e.anim.dir = 0;
+      e.anim.once = false;
+      if (!e.anim.cur || e.anim.cur === 'Idle' || intro.seeked) e.anim.loop('Idle', 0.5);
+      if (t >= M.PULSE) kyOnce('a1', M.PULSE + 0.15, () => { e.anim.loop('Idle', 0.5); e.anim.play('Attack', { speed: 0.5 }); });
+      if (t >= M.CALL1) kyOnce('a2', M.CALL1, () => { e.anim.loop('Idle', 0.5); e.anim.play('Attack', { speed: 0.4 }); });
+      if (t >= M.PULSE2) kyOnce('a3', M.PULSE2 - 0.1, () => { e.anim.loop('Idle', 0.5); e.anim.play('Attack', { speed: 0.55 }); });
+      if (t >= M.CALL2) kyOnce('a4', M.CALL2, () => { e.anim.loop('Idle', 0.5); e.anim.play('Attack', { speed: 0.38 }); });
+      e.anim.update(dt);
+      e.cineXform = { rot: 0, alpha: 1, ground: e.y, shade: 0, core: 1, rim: 0 };
+    }
+    if (G.Camera) {
+      const goal = kyCam(t, arena, pl, pose);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y;
+      if (intro.baseScale != null) e.anim.scale = intro.baseScale;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (A && A.kyogreAir) A.kyogreAir(-1, -1, -1, 0);
+    if (G.Weather) G.Weather.force('rain', 170);
+  }
+
+  const KY_CAM = (() => {
+    const M = KYOGRE_T;
+    return [
+      [0, 0, -1.5, 0.86], [M.TREMOR, 0, -1.5, 0.86], [M.COL0 + 1, 0, -3, 0.82], [M.COL_FULL, 0, -8.5, 0.72],
+      [M.RISE1, 0, -10.8, 0.7], [M.PULSE - 0.5, 0, -10.4, 0.72], [M.WAVE, 0, -9.2, 0.68], [M.CALL1 - 0.5, 0, -9.6, 0.68],
+      [M.ARCH0 + 1, 0, -12, 0.62], [M.ARCH_TOP, 0, -13, 0.58], [M.ARCH_END, 0, -11, 0.62],
+      [M.ADV1 - 0.4, 0, -3, 0.84], [M.FRAME, 0, -1, 0.92], [M.END, 0, 1.8, 1.0]
+    ];
+  })();
+  function kyCam(t, arena, pl, pose) {
+    const ts = tile();
+    let i = 0;
+    while (i < KY_CAM.length - 2 && t >= KY_CAM[i + 1][0]) i++;
+    const a = KY_CAM[i], b = KY_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.6 };
+  }
+
+  function drawKyogreFloor(ctx) {
+    if (!intro || intro.dex !== KYOGRE || !G.KyogreFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== KYOGRE) return;
+    const FX = G.KyogreFX, M = KYOGRE_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = kyPlanOf(), F = kyFloorOf();
+    const t = kyT(), now = performance.now() / 1000;
+    const S = kyState(t), ph = plan.phase(t);
+    const K0x = ax + KY_K0[0] * ts, K0y = ay + KY_K0[1] * ts;
+    ctx.save();
+    FX.drawSea(ctx, ax, ay, ts, { plan, ph, I: S.I, calm: S.calm, dark: S.dark, flash: S.flash, swirlAng: plan.swirl(t), swirlK: S.swirlK });
+    FX.drawRocks(ctx, plan, ax, ay, ts, { ph, low: S.low });
+    // sombra enorme sob o mar e sob a plataforma
+    let shadowOver = 0;
+    if (t >= M.SHADOW && t < M.SHADOW_END + 0.3) {
+      const u = G.U.clamp((t - M.SHADOW) / (M.SHADOW_END - M.SHADOW), 0, 1);
+      const P = [[-28, 6], [-8, 4], [6, -1], [0, -15]];
+      const pt = v => {
+        const a = (1 - v) ** 3, b = 3 * (1 - v) ** 2 * v, c = 3 * (1 - v) * v * v, d = v ** 3;
+        return [a * P[0][0] + b * P[1][0] + c * P[2][0] + d * P[3][0], a * P[0][1] + b * P[1][1] + c * P[2][1] + d * P[3][1]];
+      };
+      const p0 = pt(u), p1 = pt(Math.min(1, u + 0.02));
+      const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+      const a = 0.62 * sm(u / 0.14) * (1 - sm((u - 0.9) / 0.1));
+      FX.drawSeaShadow(ctx, ax + p0[0] * ts, ay + p0[1] * ts, ang * 0.7, a, 1.45);
+      shadowOver = 0.14 * Math.sin(Math.PI * G.U.clamp((u - 0.12) / 0.6, 0, 1));
+      intro.shPos = { x: ax + p0[0] * ts, y: ay + p0[1] * ts, ang: ang * 0.7, a: shadowOver };
+    }
+    // anéis de pulso no mar
+    if (t >= M.IMPACT && t < M.IMPACT + 2.6) {
+      const age = t - M.IMPACT;
+      FX.drawPulse(ctx, K0x, K0y, age * 300, (1 - age / 2.6) * 0.8, 0.7);
+      FX.drawPulse(ctx, K0x, K0y, Math.max(0, age - 0.35) * 260, (1 - age / 2.6) * 0.55, 0.7);
+    }
+    if (t >= M.PULSE && t < M.PULSE + 2.8) {
+      const age = t - M.PULSE;
+      FX.drawPulse(ctx, K0x + (kyPose(t).gx || 0), K0y, age * 330, Math.min(1, age * 3) * (1 - age / 2.8) * 0.9, 0.7);
+    }
+    // marolas sob o Kyogre pairando
+    if (t >= M.RISE1 && t < M.ADV0 + 0.8) {
+      const pe = kyPose(Math.min(t, M.ADV0 - 0.01));
+      for (let j = 0; j < 3; j++) {
+        const p = ((t - M.RISE1) / 2.4 + j / 3) % 1;
+        FX.drawPulse(ctx, ax + pe.gx, ay + pe.gy, p * 150, (1 - p) * 0.4 * sm((t - M.RISE1) / 1.2), 0.5);
+      }
+    }
+    // onda circular que chega pelos quatro lados
+    if (t >= M.WAVE && t < M.RIM + 0.5) {
+      const u = G.U.clamp((t - M.WAVE) / (M.RIM - M.WAVE), 0, 1);
+      const r = lerp(21, 11.7, u) * ts;
+      FX.drawRingWave(ctx, ax, ay, r, sm((t - M.WAVE) / 0.5) * (1 - sm((t - M.RIM) / 0.5)), -1);
+    }
+    // reflexo do Kyogre no mar
+    const eb = bossEnt();
+    if (eb && !intro.done && t >= M.RISE1 - 0.5 && t < M.ADV0 + 1.5) {
+      const pe = kyPose(t);
+      if (t < M.ADV0) FX.drawReflection(ctx, eb, ax + pe.gx, ay + pe.gy, pe.lift, now, 0.5 * sm((t - M.RISE1 + 0.5) / 1.5), eb.bodyH || 118);
+    }
+    // plataforma
+    FX.drawFloorBase(ctx, F, ax, ay);
+    FX.drawFoam(ctx, F, ax, ay, now, S.I, S.flash, S.rim);
+    FX.drawPuddles(ctx, F, ax, ay, now, S.I);
+    // maré invadindo o piso, deixando o centro seco
+    if (t >= M.RIM) {
+      const u = G.U.clamp((t - M.RIM) / (M.FILM_END - M.RIM), 0, 1);
+      let rf = lerp(11.9, 3.55, 1 - Math.pow(1 - u, 1.7));
+      let amp = 1.3 * Math.sin(Math.PI * u) + 0.22;
+      if (t > M.FILM_END) rf = 3.7 - 0.55 * kyTide(t, 0) - 0.12 * kyBump(t, M.PULSE2 + 0.3, 0.4);
+      FX.drawFilm(ctx, F, plan, ax, ay, rf * ts, amp, now, { front: 1 - 0.35 * sm((t - M.FILM_END) / 2), wave: true });
+    }
+    // sulcos que acendem com a maré
+    FX.drawGlow(ctx, F, ax, ay, [kyRing(t, 0), kyRing(t, 1), kyRing(t, 2)], kyCenter(t));
+    // pulso final: círculos na água do piso
+    if (t >= M.PULSE2 && t < M.PULSE2 + 2.6) {
+      for (let j = 0; j < 3; j++) {
+        const age = t - M.PULSE2 - j * 0.38;
+        if (age < 0) continue;
+        FX.drawRingWave(ctx, ax, ay, (1.6 + age * 4.2) * ts * 0.9, (1 - G.U.clamp(age / 2.0, 0, 1)) * 0.55, 1);
+      }
+    }
+    // tremor: pedrinhas e gotas
+    if (t >= M.SHADOW - 0.4 && t < M.SHADOW_END + 2) {
+      const u = G.U.clamp((t - M.SHADOW) / (M.SHADOW_END - M.SHADOW), 0, 1);
+      FX.drawTremor(ctx, plan, ax, ay, ts, t, M, Math.sin(Math.PI * u) * (t < M.SHADOW_END ? 1 : Math.max(0, 1 - (t - M.SHADOW_END) / 2)));
+    }
+    if (t >= M.TREMOR && t < M.TREMOR + 1) FX.drawTremor(ctx, plan, ax, ay, ts, t, M, 0.5 * (1 - (t - M.TREMOR)));
+    // sombra tênue passando sobre a pedra
+    if (shadowOver > 0.01 && intro.shPos) {
+      const s = intro.shPos;
+      FX.drawSeaShadow(ctx, s.x, s.y, s.ang, shadowOver, 1.45);
+    }
+    // chuva batendo na água
+    if (!intro.done || t < M.END + 2) {
+      FX.drawRainRings(ctx, ax, ay, ts, S.rain, now, false);
+      FX.drawRainRings(ctx, ax, ay, ts, t >= M.RIM ? S.rain : 0, now + 3, true);
+    }
+    ctx.restore();
+  }
+
+  function drawKyogreAir(ctx) {
+    if (!intro || intro.dex !== KYOGRE || !G.KyogreFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== KYOGRE) return;
+    const FX = G.KyogreFX, M = KYOGRE_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = kyPlanOf();
+    const t = kyT(), now = performance.now() / 1000, done = intro.done;
+    const S = kyState(t);
+    const K0y = ay + KY_K0[1] * ts;
+    ctx.save();
+    FX.drawMist(ctx, plan, ax, ay, ts, now, S.fog);
+    if (done) { ctx.restore(); return; }
+    // relâmpagos distantes
+    for (let k = 0; k < KY_STRIKES.length; k++) {
+      const [t0, str, sx, sy] = KY_STRIKES[k];
+      const age = t - t0;
+      if (age < 0 || age > 0.5) continue;
+      const fr = Math.floor(age * 16);
+      if (fr % 4 === 3) continue;
+      const x = ax + sx * ts, y = ay + sy * ts;
+      const a = (age < 0.22 ? 1 : Math.max(0, 1 - (age - 0.22) / 0.28)) * (0.5 + 0.5 * str);
+      FX.drawBolt(ctx, x + (FX.hash(k, fr, 910) - 0.5) * ts * 3, y - ts * 22, x, y, k * 53 + fr, a, str > 0.8 ? 1 : 0);
+      FX.glow(ctx, x, y, ts * 5, ts * 2.4, a * 0.8, 'rgba(235,245,255,0.95)', 'rgba(120,170,255,0.3)');
+    }
+    // arco de onda atrás dele
+    if (t >= M.ARCH0 && t < M.ARCH_END + 0.2) {
+      const Ro = 10.5 * ts, Ri = 7.5 * ts;
+      let h;
+      if (t < M.ARCH_FALL) h = Ro * (1 - Math.pow(1 - G.U.clamp((t - M.ARCH0) / (M.ARCH_TOP - M.ARCH0), 0, 1), 2.2));
+      else h = Ro * (1 - Math.pow(G.U.clamp((t - M.ARCH_FALL) / (M.ARCH_END - M.ARCH_FALL), 0, 1), 2));
+      const a = 1 - sm((t - (M.ARCH_END - 0.5)) / 0.7);
+      FX.drawArch(ctx, ax, K0y + 6, Ro, Ri, h, now, a);
+      if (t >= M.ARCH_FALL) {
+        const k = sm((t - M.ARCH_FALL) / 0.6) * (1 - sm((t - M.ARCH_FALL - 1.4) / 2.2));
+        FX.drawSpray(ctx, ax - (Ro + Ri) / 2, K0y + 6, ts * 1.8, t, k);
+        FX.drawSpray(ctx, ax + (Ro + Ri) / 2, K0y + 6, ts * 1.8, t, k);
+      }
+    }
+    // coluna d'água (camada de trás), corpo, camada da frente
+    const hCol = kyColH(t);
+    const pose = kyPose(t);
+    const e = bossEnt();
+    const gy = ay + pose.gy, bx = ax + pose.gx, by = gy - pose.lift;
+    if (hCol > 4) {
+      const hw = KY_COL_HW * ts;
+      const casc = sm((t - M.CASC) / (M.CASC_END - M.CASC));
+      const gapK = sm((t - M.SPLIT) / 2.2) * 0.8;
+      const aCol = 1 - sm((t - (M.CASC_END - 0.8)) / 0.8);
+      const o = { gapK, yc: by - 60, hy: 240, flare: sm((t - M.COL0) / 3), casc, a: aCol * 0.85, front: false };
+      FX.drawColumn(ctx, ax, K0y, hCol, hw, now, o);
+      if (e && t < M.ADV0 && pose.lift > KY_LIFT_LO + 3) {
+        const silBase = t < M.SPLIT + 1 ? 0.92 : lerp(0.92, 0.5, sm((t - M.SPLIT - 1) / 3));
+        FX.drawBody(ctx, e, { x: bx, y: by, wl: pose.lift < KY_LIFT_HI - 8 ? gy + 3 : null, wet: G.U.clamp(1 - (t - M.RISE0) / 9, 0.12, 1), sil: Math.max(0, silBase - S.flash * 1.1), a: t < M.SPLIT ? 0.6 : 1, t: now, bright: 1 + 0.18 * kyCallGlow(t), sat: 1 + 0.25 * kyCallGlow(t) });
+      }
+      FX.drawColumn(ctx, ax + 2 * PX_KY, K0y, hCol, hw * 0.98, now + 1.7, Object.assign({}, o, { front: true, a: aCol * 0.55 }));
+      FX.drawColumnTop(ctx, ax, K0y - hCol, hw, now, hCol > ts * 4 ? 1 - casc * 0.6 : 0);
+      const sprayK = t < M.COL0 ? 0 : t < M.CASC ? 0.25 + 0.3 * sm((t - M.COL0) / 4) : t < M.CASC_END ? 1 : Math.max(0, 1 - (t - M.CASC_END) / 2.5);
+      FX.drawSpray(ctx, ax, K0y, hw, t, sprayK);
+    } else if (e && t < M.ADV0 && pose.lift > KY_LIFT_LO + 3) {
+      const silBase = lerp(0.5, 0, sm((t - M.IMPACT) / 8));
+      FX.drawBody(ctx, e, { x: bx, y: by, wl: pose.lift < KY_LIFT_HI - 8 ? gy + 3 : null, wet: G.U.clamp(1 - (t - M.RISE0) / 9, 0.12, 1), sil: Math.max(0, silBase - S.flash * 1.1), a: 1, t: now, bright: 1 + 0.18 * kyCallGlow(t), sat: 1 + 0.25 * kyCallGlow(t) });
+      if (t >= M.CASC_END) FX.drawSpray(ctx, ax, K0y, KY_COL_HW * ts, t, Math.max(0, 1 - (t - M.CASC_END) / 2.5));
+    }
+    // brilho vermelho das marcas
+    const cg = kyCallGlow(t);
+    if (e && cg > 0.02 && pose.lift > -140) FX.glow(ctx, bx, by - 48, 230, 175, cg * 0.5, 'rgba(255,120,90,0.75)', 'rgba(220,60,50,0.2)');
+    // água escorrendo do corpo
+    if (e && t >= M.RISE1 - 1 && t < M.ADV1 && pose.lift > 40) {
+      const wet = G.U.clamp(1 - (t - M.RISE0) / 12, 0.15, 1);
+      for (let i = 0; i < 12; i++) {
+        const per = 0.7 + FX.hash(i, 1, 930) * 0.6, u = t / per + FX.hash(i, 2, 930) * 5, p = u - Math.floor(u), cyc = Math.floor(u);
+        const dx = (FX.hash(i, cyc, 931) - 0.5) * 170, y0 = by + 96 + FX.hash(i, cyc, 932) * 24;
+        const y = y0 + (gy - y0) * p * p;
+        if (y > gy) continue;
+        FX.cell(ctx, bx + dx, y, FX.SEA[7], wet * (1 - p * 0.5) * 0.85, 1);
+        FX.cell(ctx, bx + dx, y - 2 * PX_KY, FX.SEA[5], wet * 0.5, 1);
+      }
+    }
+    FX.drawDrops(ctx, plan, ax, ay, ts, t, 1);
+    FX.drawRain(ctx, S.rain, S.lean, now, ax, ay, 0.22);
+    ctx.restore();
+  }
+  const PX_KY = G.Sprites.PX;
+
+  function drawKyogreOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== KYOGRE || !G.KyogreFX) return;
+    const FX = G.KyogreFX, t = kyT(), S = kyState(t), now = performance.now() / 1000;
+    const spin = S.spin + (intro.done ? (now - (intro.doneAt || now)) * 0.12 : 0);
+    FX.drawSky(ctx, w, h, S.cover, spin, S.flash, now, intro.done ? 0.3 : 0.62);
+    // o instante em que o mar para: um aperto escuro rápido
+    const hush = kyBump(t, KYOGRE_T.HUSH + 0.1, 0.35) * 0.22;
+    FX.drawGrade(ctx, w, h, S.dark + hush, S.flash);
+  }
+
+  /** Blocos: ordenados por y junto com os personagens. */
+  function kyogreDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'kyogre' || !G.KyogreFX) return [];
+    if (a._kyogreDraw) return a._kyogreDraw;
+    const ts = tile();
+    a._kyogreDraw = KYOGRE_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          if (!intro || intro.dex !== KYOGRE) return;
+          const M = KYOGRE_T, t = kyT(), now = performance.now() / 1000;
+          const lit = Math.min(1, kyRing(t, 2) * 0.85 + 0.05);
+          const wet = mewSmooth((t - (M.RIM + 0.4 + i * 0.15)) / 1.6);
+          let shake = 0;
+          for (const c of [M.CALL1 + 0.9, M.CALL2 + 0.9]) if (t >= c && t < c + 2.2) shake = 1;
+          if (t >= M.SHADOW + 1.3 && t < M.SHADOW + 3 && !intro.done) shake = 1;
+          G.KyogreFX.drawPillar(ctx, cx, cy, ts, i, now, lit, wet, shake);
+        }
+      };
+    });
+    return a._kyogreDraw;
   }
 
   /* ====================== HO-OH ======================
@@ -8380,7 +8934,7 @@ G.RiftBoss = (() => {
     articunoPillars, articunoDrawables, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, canSkipIntro, skipIntro, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
     ZAPDOS_PILLARS
   };

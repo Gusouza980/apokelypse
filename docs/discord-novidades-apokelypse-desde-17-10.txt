@@ -1,0 +1,109 @@
+# 🎮 Novidades do **Apokelypse** (fork)
+*Desde 17/10 — o que mudou em relação ao PokéSurvivor original*
+
+> Foco em gameplay. Sem detalhes de servidor ou código.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 🏷️ Identidade e acesso
+• O jogo passa a se chamar **Apokelypse**, com logo oficial (Pokébola no “o”).
+• **Português do Brasil** em Ajustes → Idioma *(nomes dos movimentos continuam em inglês)*.
+• Novos idiomas: **francês**, **italiano**, **chinês simplificado** e **chinês tradicional**.
+• **Wiki** na barra superior: Pokémon, melhorias, modos, gacha, mecânicas e itens.
+• Botão **Salvar** no canto superior direito: sobe o progresso para a nuvem na hora *(útil antes de trocar de aparelho)*.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 🎯 Modos de jogo
+• **Quatro dificuldades** com rankings separados:
+  └ **Fácil** — 15 min
+  └ **Normal** — 30 min
+  └ **Difícil** — 15 min contra Arceus *(vitória ao aguentar)*
+  └ **Endless** — sem limite; você escolhe **affixes** que deixam a run mais dura e dão bônus de tickets/moedas
+• Desbloqueio em cadeia: **vence uma para liberar a próxima**.
+• **Hyper**: depois de vencer uma dificuldade, dá para repetir com relógio **2× mais rápido**, mais inimigos e teto maior — **não conta** para ranking *(no Endless, libera ao chegar na Sentença)*.
+• **PvP** *(2–4 jogadores, todos contra todos)*:
+  └ 15 min no mapa — XP e loot pessoais; grieta só para quem chegar primeiro
+  └ Depois **arena**: último de pé vence; morrer para outro jogador te elimina
+  └ Melhorias de treinador **não valem** no PvP
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## ⚔️ Como você joga uma run *(mudança grande)*
+• **Todos os ataques e potencializadores equipados disparam ao mesmo tempo** — não existe mais trocar movimento ativo nem empilhar ataques no mesmo slot.
+• **Slots**:
+  └ Ataques: **2 → até 6**
+  └ Potencializadores: **2 → até 4**
+  └ Melhorias: **3 → até 6**
+• Slot cheio = cartas daquele tipo aparecem bem menos; se escolher uma nova, **substitui** outra no nível 1.
+• No level-up: cartas marcadas **Nova** ou **Substituir**; barra inferior mostra objeto, ataques, potencializadores e melhorias *(incluindo vazios)*.
+• Dá para **pular** as cartas de level-up *(sem pegar upgrade)*.
+• **Veto**: você **descarta** uma carta da oferta no level-up; chefes/grietas podem dropar veto ou reroll extra.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 🐾 Seu Pokémon na partida
+• Você começa na **forma inicial** e **evolui durante a run** *(nv. 15 e 40 com três estágios, ou 20 com dois)*.
+• Gacha e parceiro focam nas **formas iniciais**; a Pokédex continua com todas as espécies.
+• **Mira automática ou manual** *(PC: tecla `F`; mobile: stick de mira)*.
+• **Suporte a controle** *(Xbox, PlayStation, Switch e a maioria USB/Bluetooth)*: menus, cartas, pausa e **vibração** ao tomar dano.
+• **Shiny**: **+15%** vida, ataque e velocidade *(visível na ficha)*.
+• **IVs** no gacha *(0–31)*: vida, ataque, velocidade, **defesa** e **def. especial** — impactam a run *(0 ≈ 70% do stat, 31 ≈ 135%)*. Repetido: compare e fique com o melhor.
+• **Traits** *(~30% no gacha)*: passiva da espécie *(Comum → Lendária)*; você escolhe uma antes da run *(ex.: Teleguiado lendário faz projéteis perseguirem)*.
+• **Maestria por tipo**: 30 níveis, buffs permanentes. Medalha ao derrotar **5.000** inimigos com cada forma inicial; níveis **10 / 20 / 30** abrem **slot extra de Trait**. Tela nova no menu + filtros na coleção.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 💥 Combate e builds
+• **Ataque físico vs especial** como nos jogos principais: stats separados, defesas dos inimigos contam; cartas mostram categoria e sinergia.
+• **38 movimentos novos** — todo tipo com pelo menos 5; padrões novos *(perseguidores, ricochete, carga, spin, ondas, vórtice, empurrão, stun…)*.
+• Dança Espada / Dança Dragão sobem só ataque físico; **Maquinación** sobe ataque especial *(qualquer Pokémon)*. Cartas do “lado forte” do seu Pokémon aparecem **2×** mais.
+• Pokémon de **tipo único**: **+20%** de dano nos movimentos do próprio tipo.
+• Potencializadores viram **aura**: aliados perto recebem; o mais forte prevalece se repetirem o mesmo.
+• Cada tipo tem **2 potencializadores próprios**; Avivar, Rizo Defesa e Desejo são universais.
+• Novas melhorias por Pokémon *(entre outras)*: **Toxinas**, **Contagio**, **Amplitude/Extensão**, **Ráfaga/Andanada**, **Movimento inicial**, **Golpe crítico**, **Reroll de cartas**…
+• **Melhorias de treinador** *(solo/co-op; não no PvP)*: sorte shiny, tickets, baús, radar, imã, moedas no início, 4 cartas / escolher duas, reroll extra, **treino de ajudantes**.
+• Até **60 níveis de melhoria** por Pokémon; **redistribuir** devolve **50%** das Pokémoedas *(sem taxa fixa)*.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 🎣 Captura de ajudantes *(solo)*
+• Ao derrotar um Pokémon: **1%** de ficar atordoado → aproxime e **C** *(ou toque no aviso no mobile)* para Pokébola — **40%** de captura.
+• Até **2 ajudantes** na run, XP compartilhado, evoluem contigo *(inclusive na grieta)*, ataques aleatórios da espécie.
+• Eficiência base **15%** em dano/buffs *(melhoria de treinador sobe até ~30%)*; se você lançar o mesmo buff, **o seu manda**.
+• Animação de captura; repetido permite comparar IVs no fim, como no gacha.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 🎰 Gacha, coleção e economia
+• Raridades de cada região de volta em **pirâmide** *(não só Ditto comum em Kanto)*.
+• Repetidos: metade das Pokémoedas; opção de **pular animação** do gacha.
+• **Slots extras** de melhoria por Pokémon *(caros, preço sobe rápido)*.
+• Coleção: **busca**, abas por geração, filtros combinados, ordenação e **favoritos na conta**.
+• Selector de Trait mais claro no menu; Normal/Shiny acima do parceiro.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 🤝 Co-op, amigos e QoL
+• Co-op: inimigos **escalam** *(+20% vida e +5% dano por jogador extra)*.
+• Amigos: vê se está jogando, com qual Pokémon e há quanto tempo.
+• Pausa: todos os status, **DPS** por movimento, defesas e % de redução; limites no teto em **amarelo**.
+• Ajustes → Gráficos: **opacidade** dos seus ataques e dos aliados *(0–100%; não afeta inimigos)*.
+• Feedback **borda vermelha** ao tomar dano.
+• Ao pular cartas de level-up: escolha entre **duas vitaminas** *(boost de stat só naquela run)*.
+• Níveis na barra em **números** *(ex.: `2/5`)* em vez de quadradinhos.
+• Cartas de buff mostram **setas** do que sobe/desce.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## ⚖️ Balanceamentos que você vai sentir
+• Início mais suave *(forma inicial, inimigos mais fracos, primeiro chefe ~min. 4, curadores só a partir do min. 5)*.
+• Inimigos: **1** projétil no começo → **2** a partir do min. 4 → padrão completo a partir do min. 8.
+• Menos tickets por run; sorte shiny repaginada.
+• Recarga: mínimo **0,1 s**; redução total limitada a **75%**.
+• **Fácil**: inimigos mais lentos, um projétil, menos reforços, **−45%** tickets; **+1 ticket** se durar mais de 1 minuto.
+• Legendários de grieta ficam mais tanky com o tempo; custo de vida de alguns buffs depende do **nível** do movimento.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+*Site oficial:* **pokesurvivor.com** — o jogo é e continua **grátis**.

@@ -101,6 +101,14 @@ G.RiftBosses = (() => {
       attacks: [],
       intro: { dur: 26.4 }
     },
+    // Plataforma de pedra no meio do oceano. A entrada é própria; a luta segue a IA genérica.
+    382: {
+      dex: 382,
+      arenaKey: 'kyogre',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 38 }
+    },
     // Altar do arco-íris. A entrada é própria; a luta segue a IA genérica.
     250: {
       dex: 250,

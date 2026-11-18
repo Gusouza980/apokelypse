@@ -222,6 +222,7 @@ Páginas standalone (sem build):
 | [`tools/fogo-ataques-preview.html`](../tools/fogo-ataques-preview.html) | Fogo |
 | [`tools/fantasma-ataques-preview.html`](../tools/fantasma-ataques-preview.html) | Fantasma |
 | [`tools/agua-ataques-preview.html`](../tools/agua-ataques-preview.html) | Água |
+| [`tools/vento-ataques-preview.html`](../tools/vento-ataques-preview.html) | Voador |
 | [`tools/vfx-preview.html`](../tools/vfx-preview.html) | Formas e pulso genérico |
 
 Padrão: `base href="/"`, scripts `util`, `sprites`, `vfx`, (`fx` + `settings` se usar feixe), `moves.js`; um canvas por `id`; loop com `G.Sprites.Animator` + `G.VFX.draw` / `G.FX`.

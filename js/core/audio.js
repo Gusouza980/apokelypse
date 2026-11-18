@@ -2114,7 +2114,213 @@ G.Audio = (() => {
     INST.kick(ctx.currentTime, 0.6, sfxBus);
   }
 
+  /* ============ Kyogre — "O Despertar do Oceano" ============
+   * Cama de som: ondas que quebram (ruído em banda com dois LFOs lentos, que param quando o mar
+   * "prende o fôlego"), chuva (ruído agudo) e um ronco grave que cresce. Os marcos são one-shots. */
+  let kyoAirNodes = null;
+  function kyogreAirStop() {
+    if (!kyoAirNodes || !ctx) { kyoAirNodes = null; return; }
+    const n = kyoAirNodes;
+    kyoAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.sg.gain.setTargetAtTime(0.0001, t, 0.2);
+      n.rg.gain.setTargetAtTime(0.0001, t, 0.2);
+      n.ug.gain.setTargetAtTime(0.0001, t, 0.2);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.s1.stop(); n.s2.stop(); n.s3.stop(); n.l1.stop(); n.l2.stop(); n.o1.stop(); n.o2.stop(); } catch (e2) { /* já parado */ }
+      try { [n.sg, n.sm, n.sb, n.rg, n.rb, n.ug, n.ub, n.lg1, n.lg2, n.og].forEach(x => x.disconnect()); } catch (e3) { /* já solto */ }
+    }, 800);
+  }
+  /** surf/rain/rumble: ganhos; swing 0..1: quanto as ondas "respiram" (0 = mar parado). Qualquer < 0 corta. */
+  function kyogreAir(surf, rain, rumble, swing) {
+    if (!ctx) return;
+    if (surf < 0 || rain < 0 || rumble < 0) { kyogreAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { kyogreAirStop(); return; }
+    if (!kyoAirNodes) {
+      if (surf <= 0.0004 && rain <= 0.0004 && rumble <= 0.0004) return;
+      const mkSrc = rate => {
+        const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; s.start();
+        return s;
+      };
+      const sg = ctx.createGain(); sg.gain.value = 0.0001; sg.connect(sfxBus);
+      const sm = ctx.createGain(); sm.gain.value = 1; sm.connect(sg);
+      const sb = ctx.createBiquadFilter(); sb.type = 'bandpass'; sb.frequency.value = 480; sb.Q.value = 0.55; sb.connect(sm);
+      const s1 = mkSrc(0.9); s1.connect(sb);
+      const rg = ctx.createGain(); rg.gain.value = 0.0001; rg.connect(sfxBus);
+      const rb = ctx.createBiquadFilter(); rb.type = 'highpass'; rb.frequency.value = 3400; rb.Q.value = 0.7; rb.connect(rg);
+      const s2 = mkSrc(1.07); s2.connect(rb);
+      const ug = ctx.createGain(); ug.gain.value = 0.0001; ug.connect(sfxBus);
+      const ub = ctx.createBiquadFilter(); ub.type = 'lowpass'; ub.frequency.value = 95; ub.Q.value = 0.8; ub.connect(ug);
+      const s3 = mkSrc(0.5); s3.connect(ub);
+      const og = ctx.createGain(); og.gain.value = 0.55; og.connect(ug);
+      const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 41; o1.connect(og); o1.start();
+      const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 55.5; o2.connect(og); o2.start();
+      const l1 = ctx.createOscillator(); l1.frequency.value = 0.17;
+      const lg1 = ctx.createGain(); lg1.gain.value = 0; l1.connect(lg1); lg1.connect(sm.gain); l1.start();
+      const l2 = ctx.createOscillator(); l2.frequency.value = 0.29;
+      const lg2 = ctx.createGain(); lg2.gain.value = 0; l2.connect(lg2); lg2.connect(sm.gain); l2.start();
+      kyoAirNodes = { sg, sm, sb, rg, rb, ug, ub, og, s1, s2, s3, o1, o2, l1, l2, lg1, lg2 };
+    }
+    const t = ctx.currentTime, n = kyoAirNodes;
+    n.sg.gain.setTargetAtTime(Math.max(0.0001, surf), t, 0.4);
+    n.rg.gain.setTargetAtTime(Math.max(0.0001, rain), t, 0.5);
+    n.ug.gain.setTargetAtTime(Math.max(0.0001, rumble), t, 0.5);
+    const sw = Math.max(0, Math.min(1, swing || 0));
+    n.sm.gain.setTargetAtTime(1 - 0.46 * sw, t, 0.5);
+    n.lg1.gain.setTargetAtTime(0.34 * sw, t, 0.5);
+    n.lg2.gain.setTargetAtTime(0.16 * sw, t, 0.5);
+    n.sb.frequency.setTargetAtTime(380 + 260 * (1 - sw * 0.5), t, 0.5);
+  }
+  /** O mar recua de uma vez: o sopro grave das ondas some e fica um vazio. */
+  function kyogreHush() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.6, 0.08, 'lowpass', 1400, 60, 0, 0.9);
+    tone('sine', 110, 34, 1.5, 0.09);
+    tone('sine', 220, 70, 1.0, 0.025, 0.02);
+  }
+  /** Tremor no chão: ronco grave com tremolo. */
+  function kyogreTremor(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.3, Math.min(1.4, k == null ? 1 : k));
+    tone('sine', 44, 30, 1.9, 0.1 * v);
+    tone('sine', 66, 41, 1.4, 0.05 * v, 0.1);
+    hiss(1.7, 0.07 * v, 'lowpass', 220, 50, 0, 1.2);
+    for (let i = 0; i < 5; i++) tone('triangle', 130 + i * 11, 70, 0.1, 0.02 * v, 0.1 + i * 0.22);
+  }
+  /** Brilho azul que passa pelas marcas: sino de vidro, grave e longo. */
+  function kyogreGlint(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = 392 * (1 + 0.25 * (p == null ? 0.5 : p));
+    tone('sine', f, f, 1.3, 0.022);
+    tone('sine', f * 1.5, f * 1.5, 1.0, 0.012, 0.03);
+    tone('sine', f * 0.5, f * 0.5, 1.6, 0.016, 0.01);
+  }
+  /** A coluna d'água sobe: ruído que sobe em frequência e um tom que se arrasta para cima. */
+  function kyogreColumn() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(4.6, 0.08, 'bandpass', 160, 1500, 0, 0.8);
+    hiss(4.0, 0.035, 'highpass', 1500, 5200, 0.6, 0.8);
+    tone('sine', 48, 92, 4.4, 0.08);
+    tone('triangle', 96, 150, 4.2, 0.025, 0.4);
+  }
+  /** Passa algo enorme embaixo da plataforma: pressão grave que vai e vem. */
+  function kyogreShadow() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 36, 52, 2.8, 0.1);
+    tone('sine', 52, 30, 2.6, 0.07, 0.4);
+    hiss(3.0, 0.05, 'lowpass', 160, 380, 0, 1.4);
+  }
+  /** Respingo grande: estrondo de água caindo (k 0.3–1). */
+  function kyogreSplash(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.3, Math.min(1.2, k == null ? 1 : k));
+    hiss(1.5 + v, 0.18 * v, 'lowpass', 2600, 160, 0, 0.8);
+    hiss(2.4, 0.07 * v, 'bandpass', 700, 220, 0.05, 0.7);
+    hiss(1.1, 0.05 * v, 'highpass', 5200, 2200, 0, 0.8);
+    tone('sine', 90, 30, 1.2, 0.16 * v);
+    INST.kick(ctx.currentTime, 0.5 * v, sfxBus);
+  }
+  /** Kyogre rompe a superfície: água escorrendo e um peso que sobe. */
+  function kyogreEmerge() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(4.2, 0.12, 'bandpass', 900, 380, 0, 0.7);
+    hiss(3.6, 0.06, 'highpass', 3800, 1800, 0.1, 0.8);
+    tone('sine', 52, 78, 3.4, 0.13);
+    tone('sine', 104, 156, 3.0, 0.04, 0.2);
+  }
+  /** Onda que chega: chiado longo que sobe e baixa. */
+  function kyogreSurge() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(3.8, 0.12, 'bandpass', 260, 1400, 0, 0.7);
+    hiss(3.6, 0.07, 'bandpass', 1800, 500, 0.5, 0.8);
+    hiss(2.6, 0.03, 'highpass', 5000, 7400, 0.7, 0.8);
+    tone('sine', 62, 38, 3.2, 0.08);
+  }
+  /** Trovão de tempestade no mar (k 0.4–1): estalo + ronco longo. */
+  function kyogreThunder(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.3, Math.min(1.2, k == null ? 1 : k));
+    hiss(0.12, 0.12 * v, 'highpass', 2600, 900, 0, 0.8);
+    hiss(2.8, 0.2 * v, 'lowpass', 520, 40, 0.06, 0.9);
+    hiss(1.8, 0.1 * v, 'lowpass', 280, 36, 0.8, 0.9);
+    tone('sine', 52, 26, 2.4, 0.16 * v, 0.05);
+  }
+  /** Pulso que atravessa o oceano: baque grave e um anel de brilho. */
+  function kyogrePulse() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 84, 28, 1.6, 0.2);
+    tone('sine', 168, 56, 0.9, 0.05, 0.02);
+    INST.kick(ctx.currentTime, 0.55, sfxBus);
+    hiss(1.8, 0.06, 'bandpass', 2400, 600, 0.05, 1.2);
+    [523.3, 659.3, 784].forEach((f, i) => tone('sine', f, f * 0.99, 1.4, 0.012, 0.08 + i * 0.07));
+  }
+  /** Arco de água subindo (ou desabando): chiado de massa grande. */
+  function kyogreArch(fall) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    if (!fall) {
+      hiss(3.2, 0.1, 'bandpass', 200, 1100, 0, 0.7);
+      tone('sine', 46, 74, 3.0, 0.1);
+    } else {
+      hiss(4.4, 0.2, 'lowpass', 3000, 140, 0, 0.8);
+      hiss(3.4, 0.07, 'highpass', 4200, 1800, 0.05, 0.8);
+      tone('sine', 78, 26, 2.2, 0.18);
+      INST.kick(ctx.currentTime, 0.7, sfxBus);
+    }
+  }
+  /** O chamado: voz de baleia colossal. Dois serras levemente desafinados, formante que abre e fecha,
+   *  vibrato, sopro e eco longo. k = força (0.6–1). */
+  function kyogreCall(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.5, Math.min(1.2, k == null ? 1 : k));
+    const t0 = ctx.currentTime, dur = 4.0;
+    const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
+    const dl = ctx.createDelay(1.0); dl.delayTime.value = 0.27;
+    const fb = ctx.createGain(); fb.gain.value = 0.42;
+    const wet = ctx.createGain(); wet.gain.value = 0.38;
+    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 900;
+    dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(sfxBus);
+    const body = ctx.createGain(); body.connect(out); body.connect(dl);
+    const fm = ctx.createBiquadFilter(); fm.type = 'bandpass'; fm.Q.value = 3.2; fm.connect(body);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.4; lp.connect(body);
+    fm.frequency.setValueAtTime(240, t0);
+    fm.frequency.exponentialRampToValueAtTime(760, t0 + 1.1);
+    fm.frequency.exponentialRampToValueAtTime(320, t0 + dur);
+    lp.frequency.setValueAtTime(300, t0);
+    lp.frequency.exponentialRampToValueAtTime(900, t0 + 1.0);
+    lp.frequency.exponentialRampToValueAtTime(260, t0 + dur);
+    body.gain.setValueAtTime(0.0001, t0);
+    body.gain.linearRampToValueAtTime(0.16 * v, t0 + 0.7);
+    body.gain.setValueAtTime(0.16 * v, t0 + dur - 1.4);
+    body.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+    const vib = ctx.createOscillator(); vib.frequency.value = 4.2;
+    const mkV = (type, mul, det, tail) => {
+      const o = ctx.createOscillator(); o.type = type;
+      o.frequency.setValueAtTime(58 * mul, t0);
+      o.frequency.exponentialRampToValueAtTime(118 * mul, t0 + 1.0);
+      o.frequency.exponentialRampToValueAtTime(tail * mul, t0 + dur);
+      o.detune.value = det;
+      const vg = ctx.createGain(); vg.gain.value = 0; vg.gain.setValueAtTime(0, t0 + 0.8); vg.gain.linearRampToValueAtTime(2.4 * mul, t0 + 1.8);
+      vib.connect(vg); vg.connect(o.frequency);
+      o.connect(fm); o.connect(lp);
+      o.start(t0); o.stop(t0 + dur + 0.1);
+      bye(vg, t0 + dur + 0.3);
+      return o;
+    };
+    mkV('sawtooth', 1, -7, 76);
+    mkV('sawtooth', 1, 8, 76);
+    mkV('sine', 0.5, 0, 38);
+    mkV('triangle', 1.5, 3, 114);
+    vib.start(t0); vib.stop(t0 + dur + 0.1);
+    hiss(dur - 0.6, 0.03 * v, 'bandpass', 360, 180, 0.2, 1.4);
+    hiss(1.6, 0.05 * v, 'lowpass', 1500, 120, 0, 0.8);
+    bye(out, t0 + dur + 3); bye(body, t0 + dur + 3); bye(fm, t0 + dur + 3); bye(lp, t0 + dur + 3);
+    bye(dl, t0 + dur + 3); bye(fb, t0 + dur + 3); bye(wet, t0 + dur + 3); bye(dlp, t0 + dur + 3);
+  }
+
   return {
+    kyogreAir, kyogreHush, kyogreTremor, kyogreGlint, kyogreColumn, kyogreShadow, kyogreSplash, kyogreEmerge, kyogreSurge, kyogreThunder, kyogrePulse, kyogreArch, kyogreCall,
     zapdosAir, zapdosThunder, zapdosCrackle, zapdosStrike, zapdosFlap, zapdosPass, zapdosDive, zapdosLand, zapdosScreech, zapdosCall,
     music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, labAir, seaAir, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
     enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,

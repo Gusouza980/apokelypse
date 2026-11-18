@@ -1,0 +1,32 @@
+---
+description: Idioma principal do projeto e do jogador é português brasileiro
+alwaysApply: true
+---
+
+# Idioma — português brasileiro
+
+A língua principal do projeto é **português do Brasil (PT-BR)**, não espanhol.
+
+- Texto visível ao jogador (UI, HUD, cartas, Novidades, erros, Discord) deve aparecer em PT-BR **por padrão**.
+- Outro idioma só aparece se o jogador escolheu esse idioma em **Ajustes → Idioma**.
+- Discord (patch notes, avisos, webhooks) é **100 % PT-BR**. Ver `.cursor/rules/discord-pt-br.mdc`.
+- Respostas do agente ao dono do projeto: PT-BR.
+
+## Como o i18n funciona hoje (não quebrar)
+
+O motor em `js/core/i18n.js` usa o **texto espanhol como chave**. Código e HTML continuam com a string ES; PT-BR entra no dicionário.
+
+1. String nova no jogo: escreva a chave em espanhol (como o resto do código) **e**, na mesma alteração, a tradução de **frase inteira** em `js/data/lang-pt.js` (ou `js/data/lang-updates.js`).
+2. Changelog: colunas ES + EN em `js/data/changelog.js` **e** a mesma frase ES → PT-BR em `lang-pt.js`. Sem isso o Discord e o popup Novidades vazam espanhol.
+3. **Proibido** colocar PT-BR como string-fonte no JS/HTML (`'Capturar lendário'`). A chave deixa de bater no dicionário e o espanhol/inglês quebram.
+4. Sempre passar texto de UI por `G.T(...)` / `G.I18n.pick(...)`. Não hardcodar só em um idioma.
+5. Não traduzir por pedaços: a chave tem que ser a frase completa, idêntica à do changelog/UI.
+
+```
+❌ changelog.js sem lang-pt.js  → jogador PT e Discord vêem espanhol
+❌ el.textContent = 'Capturar lendário'  → chave PT, i18n não traduz
+✅ el.textContent = G.T('Capturar legendario')
+✅ lang-pt.js: 'Capturar legendario': 'Capturar lendário'
+```
+
+Nomes de movimentos em inglês (Flamethrower, Harden…) são exceção já existente. Não reescrever comentários/código antigo só para mudar de idioma.

@@ -1,0 +1,12 @@
+---
+description: No modo Plan, planejar melhorias com a skill detalhada para um modelo mais fraco
+alwaysApply: true
+---
+
+# Planejar melhoria
+
+Se o usuário estiver no **modo Plan**, ou pedir para planejar uma melhoria, feature, spec ou tasks **antes** de implementar:
+
+1. Ler e seguir **imediatamente** `.cursor/skills/pokesurvivor-planejar-melhoria/SKILL.md`.
+2. Não implementar código nesse modo. Só explorar, decidir e escrever o plano.
+3. O plano precisa ficar executável por um modelo mais fraco, sem lacunas.
