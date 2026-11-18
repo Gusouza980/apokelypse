@@ -7,6 +7,8 @@
  */
 G.CHANGELOG = [
   { d: '2026-11-18', title: ['Estabilidad y rendimiento', 'Stability and performance'], fix: [
+    ['Corregido un cuelgue total de la pestaña al ganar una medalla de maestría (por ejemplo, al llegar a 1.500 victorias con un Pokémon): el juego se quedaba congelado y había que cerrar la pestaña.',
+     'Fixed a total tab freeze when earning a mastery medal (for example, when reaching 1,500 victories with a Pokémon): the game froze and the tab had to be closed.'],
     ['Al salir de una grieta de legendario, los árboles, rocas y hierba ya no desaparecen del mapa dejando un obstáculo invisible.',
      'After leaving a legendary rift, trees, rocks and grass no longer vanish from the map leaving an invisible obstacle behind.'],
     ['Si algo falla dentro de la partida (un ataque, un efecto o una pantalla), el juego sigue en vez de congelarse, y la pantalla de resumen siempre aparece al terminar.',

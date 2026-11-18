@@ -345,13 +345,17 @@ G.Mastery = (() => {
 
   function step(dex, prev, next) {
     if (next <= prev) return;
-    const rec = of(dex);
     const gained = [];
     let any = false;
     for (const sec of [false, true]) {
       if (sec && !secTypeOf(dex)) continue;
-      const arr = sec ? rec.sm : rec.pm;
-      while (arr.length < MAX_MEDALS) {
+      // OJO: of() (normRec) REEMPLAZA rec.pm/rec.sm por una copia cada vez que se llama, y awardMedal() lo
+      // llama. Antes se guardaba `arr` fuera del bucle: awardMedal empujaba la medalla a OTRO array, `arr.length`
+      // no crecía nunca y el bucle no acababa (la pestaña se colgaba al llegar a las 1.500 victorias).
+      // Ahora se relee el array en cada vuelta y hay un tope de vueltas.
+      for (let guard = 0; guard < MAX_MEDALS; guard++) {
+        const cur = of(dex), arr = sec ? cur.sm : cur.pm;
+        if (arr.length >= MAX_MEDALS) break;
         const need = needFor(save(), dex, sec, arr.length);
         if (!(need > 0 && next >= need)) break;
         awardMedal(dex, sec, need, gained);
