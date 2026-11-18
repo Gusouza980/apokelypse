@@ -620,6 +620,15 @@ G.SeaFX = (() => {
     if (!pillarSpr.length) for (let v = 0; v < 4; v++) pillarSpr.push(pillarBuild(v));
     buildGlyphs();
   }
+  /** prepare() en pasos pequeños (uno por fotograma desde region-boss). */
+  function prepareSteps(tsPx) {
+    ts = tsPx || G.Tiles.T * PX;
+    return [
+      () => { clocks(); if (!floorSet) floorSet = buildFloor(); },
+      ...[0, 1, 2, 3].map(v => () => { if (pillarSpr.length <= v) pillarSpr.push(pillarBuild(v)); }),
+      () => buildGlyphs()
+    ];
+  }
   function start(center, skin) {
     ts = G.Tiles.T * PX;
     prepare(ts);
@@ -1573,7 +1582,7 @@ G.SeaFX = (() => {
   }
 
   return {
-    M, marks, prepare, start, stop, setLocal, final, tick, camTarget, bars, pillarTiles,
+    M, marks, prepare, prepareSteps, start, stop, setLocal, final, tick, camTarget, bars, pillarTiles,
     drawFloor, drawables, drawLight,
     get active() { return !!C; },
     get center() { return C; }

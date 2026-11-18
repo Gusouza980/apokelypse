@@ -265,7 +265,7 @@ G.RiftBoss = (() => {
       arena.cine = 'kyogre';
       arena._kyogreDraw = null;
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([KYOGRE], 8000, !!arena.shiny, ['Idle', 'Attack', 'Charge']);
-      if (G.KyogreFX) { kyPlanOf(); kyFloorOf(); }
+      if (G.KyogreFX) warmSteps([kyPlanOf, kyFloorOf]);
       const pl = G.Game && G.Game.player;
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
@@ -314,7 +314,7 @@ G.RiftBoss = (() => {
       arena.cine = 'articuno';
       arena._articDraw = null;
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([ARTICUNO], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
-      articPrepare();
+      warmSteps(articSteps());
       const pl = G.Game && G.Game.player;
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
     }
@@ -1458,10 +1458,9 @@ G.RiftBoss = (() => {
   function iceHurt(pl, pct) { zapHurt(pl, pct); }
 
   function angDelta(a, b) {
-    let d = b - a;
-    while (d > Math.PI) d -= Math.PI * 2;
-    while (d < -Math.PI) d += Math.PI * 2;
-    return d;
+    const T = Math.PI * 2;
+    const d = (b - a) % T;                         // O(1): con Infinity el while no acababa
+    return d > Math.PI ? d - T : d < -Math.PI ? d + T : d;
   }
   function angStep(a, b, dt, rate) {
     const d = angDelta(a, b);
@@ -2202,9 +2201,9 @@ G.RiftBoss = (() => {
   }
 
   function angNorm(a) {
-    while (a > Math.PI) a -= Math.PI * 2;
-    while (a < -Math.PI) a += Math.PI * 2;
-    return a;
+    const T = Math.PI * 2;
+    a %= T;
+    return a > Math.PI ? a - T : a < -Math.PI ? a + T : a;
   }
 
   function clipCover(x, y, ang, self) {
@@ -4198,7 +4197,7 @@ G.RiftBoss = (() => {
   function raikouPass(dash, th) {
     const M = RAIKOU_T;
     let a = th;
-    while (a < dash.th0) a += Math.PI * 2;
+    if (a < dash.th0) a += Math.PI * 2 * Math.ceil((dash.th0 - a) / (Math.PI * 2));
     if (a > dash.th1) return null;
     const s = dash.s0 + dash.R * (a - dash.th0);
     const f = G.U.clamp(s / dash.L, 0, 1);
@@ -6964,13 +6963,25 @@ G.RiftBoss = (() => {
     if (!articBigC[i]) { const d = ARTIC_BIG_DIMS[i % 4]; articBigC[i] = G.ArticunoFX.makeCrystal(61 + (i % 4), d[0], d[1]); }
     return articBigC[i];
   }
-  function articPrepare() {
-    if (!G.ArticunoFX) return;
-    articFloorOf();
-    for (let i = 0; i < 4; i++) articRockOf(i);
-    for (let i = 0; i < 4; i++) articBigOf(i);
-    G.ArticunoFX.makeBackdrop(tile());
-    G.ArticunoFX.shardsOf(tile());
+  function articSteps() {
+    if (!G.ArticunoFX) return [];
+    return [
+      articFloorOf,
+      ...[0, 1, 2, 3].map(i => () => articRockOf(i)),
+      ...[0, 1, 2, 3].map(i => () => articBigOf(i)),
+      () => G.ArticunoFX.makeBackdrop(tile()),
+      () => G.ArticunoFX.shardsOf(tile())
+    ];
+  }
+  function articPrepare() { for (const f of articSteps()) f(); }
+  /** Pasos de preparo de texturas, uno por fotograma: cada uno cuesta 20–150 ms y juntos congelaban la entrada del jefe. Los draw los piden de forma perezosa si aún faltan. */
+  function warmSteps(steps) {
+    let i = 0;
+    (function next() {
+      if (i >= steps.length) return;
+      try { steps[i++](); } catch (e) { if (G.Diag) G.Diag.err('rift.warm', e); return; }
+      requestAnimationFrame(next);
+    })();
   }
 
   function drawArticunoFloor(ctx) {

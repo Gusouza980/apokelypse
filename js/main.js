@@ -44,7 +44,8 @@
     // Espera a la fuente pixel para que la UI no salte al cargarla.
     const fam = G.FONT_FAMILY || 'Silkscreen';
     const ready = document.fonts && document.fonts.load ? document.fonts.load('16px ' + fam) : Promise.resolve();
-    ready.catch(() => {}).then(() => G.Flow.boot());
+    // Con tope de 3 s: una fuente que no llega no debe dejar el juego en "Cargando…".
+    Promise.race([ready, new Promise(r => setTimeout(r, 3000))]).catch(() => {}).then(() => G.Flow.boot());
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot);
   else boot();

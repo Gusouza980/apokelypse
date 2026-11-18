@@ -1306,6 +1306,7 @@
       const out = [];
       const c0x = Math.floor((x - r) / CELL) - 1, c1x = Math.floor((x + r) / CELL) + 1;
       const c0y = Math.floor((y - r) / CELL) - 1, c1y = Math.floor((y + r) / CELL) + 1;
+      if (!(c1x - c0x < 200 && c1y - c0y < 200)) return out;       // radio absurdo/Infinity: sin bucle
       for (let cy = c0y; cy <= c1y; cy++) {
         for (let cx = c0x; cx <= c1x; cx++) {
           const b = grid.get(key(cx, cy));

@@ -504,8 +504,9 @@ G.Player = class Player {
   gainXp(amount) {
     const ev = (G.Events && G.Events.xpMul) ? G.Events.xpMul : 1;
     this.xp += amount * this.xpMul * ev;
+    if (!isFinite(this.xp)) this.xp = 0;           // Infinity/NaN daría un bucle sin fin
     let leveled = 0;
-    while (this.xp >= this.xpNext) {
+    while (this.xp >= this.xpNext && leveled < 500) {
       this.xp -= this.xpNext;
       this.level++;
       this.xpNext = Player.xpFor(this.level);

@@ -528,39 +528,45 @@ G.HoohFX = (() => {
     const hole = o.or > 0.001;
     const asp = w / h;
     const flash = o.flash || 0, warm = o.warm || 0;
-    for (let Y = 0; Y < H; Y++) {
-      const ny = Y / H;
-      for (let X = 0; X < W; X++) {
-        const nx = X / W;
-        const u = nx * 3.6 * (asp / 1.78) + t * 0.05 * spd, v = ny * 2.0 - t * 0.012;
-        const n1 = vnoise(u, v, 1);
-        const n = 0.6 * n1 + 0.28 * vnoise(u * 2.1 + 7, v * 2.1, 2) + 0.12 * vnoise(u * 4.3, v * 4.3, 3);
-        let d = smooth((n - (thr - 0.06)) / 0.24);
-        let a = d * 0.8 * dark;
-        let hl = 1;
-        if (hole) {
-          const dd = Math.hypot((nx - o.ox) * asp, ny - o.oy);
-          hl = smooth((dd - o.or * 0.85 + (n - 0.5) * 0.32) / (o.or * 0.3 + 0.001));
-          a *= hl;
+    // El céu se vuelve a sintetizar como mucho ~20 veces por segundo (a 60 fps eran 3 ms/fotograma de ruido
+    // por píxel); entre medias se vuelve a pintar la última imagen. Con calidad baja, ~8 veces.
+    const nowMs = performance.now(), gap = (G.Settings && G.Settings.fx === 0) ? 120 : (G.Settings && G.Settings.fx === 1) ? 70 : 45;
+    if (!sky.at || nowMs - sky.at >= gap || sky.asp !== asp) {
+      sky.at = nowMs; sky.asp = asp;
+      for (let Y = 0; Y < H; Y++) {
+        const ny = Y / H;
+        for (let X = 0; X < W; X++) {
+          const nx = X / W;
+          const u = nx * 3.6 * (asp / 1.78) + t * 0.05 * spd, v = ny * 2.0 - t * 0.012;
+          const n1 = vnoise(u, v, 1);
+          const n = 0.6 * n1 + 0.28 * vnoise(u * 2.1 + 7, v * 2.1, 2) + 0.12 * vnoise(u * 4.3, v * 4.3, 3);
+          let d = smooth((n - (thr - 0.06)) / 0.24);
+          let a = d * 0.8 * dark;
+          let hl = 1;
+          if (hole) {
+            const dd = Math.hypot((nx - o.ox) * asp, ny - o.oy);
+            hl = smooth((dd - o.or * 0.85 + (n - 0.5) * 0.32) / (o.or * 0.3 + 0.001));
+            a *= hl;
+          }
+          const bay = BAYER[((Y & 3) << 2) | (X & 3)];
+          const aq = Math.floor(a * 12 + bay * 0.7) / 12;
+          if (aq <= 0.01) { u32[Y * W + X] = 0; continue; }
+          const n2 = 0.6 * vnoise(u + 0.06, v + 0.05, 1);
+          const rim = clamp((n1 * 0.6 - n2) * 7 + 0.35, 0, 1);
+          let r = 18 + rim * 62, g = 22 + rim * 68, b = 38 + rim * 92;
+          if (flash > 0.01) {
+            const k = flash * (0.35 + 0.6 * rim + 0.25 * d);
+            r = lerp(r, 205, k); g = lerp(g, 214, k); b = lerp(b, 255, k);
+          }
+          if (warm > 0.01 && hole) {
+            const edge = clamp(1 - Math.abs(hl - 0.45) * 2.2, 0, 1) * warm * (0.4 + 0.6 * rim);
+            r = lerp(r, 255, edge); g = lerp(g, 212, edge); b = lerp(b, 138, edge);
+          }
+          u32[Y * W + X] = pack(r | 0, g | 0, b | 0, clamp(Math.round(aq * 255), 0, 255));
         }
-        const bay = BAYER[((Y & 3) << 2) | (X & 3)];
-        const aq = Math.floor(a * 12 + bay * 0.7) / 12;
-        if (aq <= 0.01) { u32[Y * W + X] = 0; continue; }
-        const n2 = 0.6 * vnoise(u + 0.06, v + 0.05, 1);
-        const rim = clamp((n1 * 0.6 - n2) * 7 + 0.35, 0, 1);
-        let r = 18 + rim * 62, g = 22 + rim * 68, b = 38 + rim * 92;
-        if (flash > 0.01) {
-          const k = flash * (0.35 + 0.6 * rim + 0.25 * d);
-          r = lerp(r, 205, k); g = lerp(g, 214, k); b = lerp(b, 255, k);
-        }
-        if (warm > 0.01 && hole) {
-          const edge = clamp(1 - Math.abs(hl - 0.45) * 2.2, 0, 1) * warm * (0.4 + 0.6 * rim);
-          r = lerp(r, 255, edge); g = lerp(g, 212, edge); b = lerp(b, 138, edge);
-        }
-        u32[Y * W + X] = pack(r | 0, g | 0, b | 0, clamp(Math.round(aq * 255), 0, 255));
       }
+      sky.g.putImageData(sky.im, 0, 0);
     }
-    sky.g.putImageData(sky.im, 0, 0);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(sky.c, 0, 0, w, h);

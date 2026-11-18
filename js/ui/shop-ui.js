@@ -120,7 +120,10 @@ G.ShopUI = (() => {
 
     // ---------------- arranque, salto de la entrada, parada ----------------
 
-    function start(withIntro) {
+    let retryRaf = 0;
+    // Con la pantalla aún sin tamaño se reintenta por fotograma, pero con tope y cancelable (antes: infinito y sin cancelar).
+    function start(withIntro, tries = 0) {
+      cancelAnimationFrame(retryRaf);
       cv = $('shop-scene'); ctx = cv.getContext('2d');
       if (!back) {
         back = document.createElement('canvas'); bg = back.getContext('2d');
@@ -130,7 +133,7 @@ G.ShopUI = (() => {
       W = 0;
       timers.forEach(clearTimeout); timers = [];
       parts = []; ks = [mk(false), mk(true)];
-      if (!resize()) { requestAnimationFrame(() => start(withIntro)); return; }
+      if (!resize()) { if (tries < 90) retryRaf = requestAnimationFrame(() => start(withIntro, tries + 1)); return; }
       for (const k of ks) { k.x = home(k); k.a.loop('Idle'); face(k); }
       intro = withIntro;
       if (!withIntro) { finish(); }
@@ -176,7 +179,7 @@ G.ShopUI = (() => {
     }
     function greet() { say(G.U.pick(['¡Bienvenido a la Tienda Kecleon!', '¡Hola! Echa un vistazo, ¿eh?'])); }
 
-    function stop() { cancelAnimationFrame(raf); raf = 0; timers.forEach(clearTimeout); timers = []; }
+    function stop() { cancelAnimationFrame(raf); cancelAnimationFrame(retryRaf); raf = 0; timers.forEach(clearTimeout); timers = []; }
 
     // ---------------- lo que hacen solos ----------------
 

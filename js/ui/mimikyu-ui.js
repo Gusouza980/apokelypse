@@ -126,7 +126,10 @@ G.MimikyuUI = (() => {
       for (let i = 0; i < 3; i++) bats.push({ x: Math.random() * LW, y: 6 + Math.random() * 16, v: 10 + Math.random() * 8, p: Math.random() * 6, flip: Math.random() < 0.5 });
     }
 
-    function start() {
+    let retryRaf = 0;
+    function start(tries) {
+      tries = (typeof tries === 'number') ? tries : 0;
+      cancelAnimationFrame(retryRaf);
       cv = $('mim-scene');
       if (!cv) return;
       ctx = cv.getContext('2d');
@@ -138,7 +141,7 @@ G.MimikyuUI = (() => {
       W = 0; H = 0;
       timers.forEach(clearTimeout); timers = [];
       parts = [];
-      if (!resize()) { requestAnimationFrame(start); return; }
+      if (!resize()) { if (tries < 90) retryRaf = requestAnimationFrame(() => start(tries + 1)); return; }
       bootCast();
       fog = calm() ? 0 : 1;
       if (fog) at(900, () => G.Audio && G.Audio.sfx('chest'));
@@ -149,7 +152,7 @@ G.MimikyuUI = (() => {
     }
 
     function stop() {
-      cancelAnimationFrame(raf); raf = 0;
+      cancelAnimationFrame(raf); cancelAnimationFrame(retryRaf); raf = 0;
       timers.forEach(clearTimeout); timers = [];
     }
 

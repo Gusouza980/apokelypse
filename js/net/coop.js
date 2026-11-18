@@ -242,8 +242,17 @@ G.Coop = (() => {
   function tick(dt) {
     if (!active) return;
     if (host) {
+      const now = performance.now();
       for (const m of mates.values()) {
         if (!m.connected) continue;
+        // Un invitado con la pestaña oculta deja de enviar: sin esto el nivel (o la fusión) de todos
+        // esperaba hasta que la conexión caía (30 s o más). Pasados 4 s sin noticias se sigue sin él;
+        // si vuelve, su próximo envío (reconcile) lo reincorpora.
+        if (!m.seenAt) m.seenAt = now;
+        if (now - m.seenAt > 4000) {
+          if (waiting.has(m.uid)) picked(m.uid);
+          if (holds.has(m.uid)) holdOff(m.uid);
+        }
         m.flushT -= dt;
         if (m.flushT > 0) continue;
         m.flushT = rateFor(m.uid);
@@ -292,6 +301,7 @@ G.Coop = (() => {
   function onClientFrame(from, msg) {
     const m = mates.get(from);
     if (!m || !m.connected) return;
+    m.seenAt = performance.now();
     if (msg.p) { m.state = msg.p; m.pl.net = readState(msg.p); m.xpMul = m.pl.net.xpMul || 1; reconcile(from, m.pl.net); }
     for (const ev of msg.ev || []) {
       switch (ev[0]) {

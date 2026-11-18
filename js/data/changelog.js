@@ -6,6 +6,20 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-18', title: ['Estabilidad y rendimiento', 'Stability and performance'], fix: [
+    ['Si algo falla dentro de la partida (un ataque, un efecto o una pantalla), el juego sigue en vez de congelarse, y la pantalla de resumen siempre aparece al terminar.',
+     'If something fails inside a run (an attack, an effect or a screen), the game keeps going instead of freezing, and the summary screen always shows up at the end.'],
+    ['Si «Cargando…» tarda demasiado, aparece un botón para recargar; el arranque ya no se queda colgado esperando a la fuente o a la conexión.',
+     'If "Loading…" takes too long, a reload button appears; startup no longer hangs waiting for the font or the connection.'],
+    ['Menos tirones y menos memoria: las hojas de sprites se limitan por peso (importante en móviles), los efectos de los jefes se preparan por partes y el cielo de Ho-Oh y Moltres se redibuja menos veces.',
+     'Fewer stutters and less memory: sprite sheets are capped by size (important on phones), boss effects are prepared in pieces and the Ho-Oh and Moltres skies are redrawn less often.'],
+    ['El juego pausa el sonido con la pestaña oculta, deja de crear sonidos con la música en silencio y corta el ambiente de los jefes al acabar la partida.',
+     'Sound now pauses when the tab is hidden, stops being generated while music is muted, and boss ambience is cut when a run ends.'],
+    ['Se guarda un respaldo si tu partida local se corrompe, se avisa cuando el navegador no deja guardar y el progreso de la partida también se guarda al cambiar de pestaña.',
+     'A backup is kept if your local save gets corrupted, you get a warning when the browser won\'t let the game save, and run progress is also saved when you switch tabs.'],
+    ['Cooperativo: si un compañero esconde la pestaña, la subida de nivel de los demás ya no se queda esperándolo.',
+     'Co-op: if a teammate hides their tab, everyone else\'s level-up no longer waits for them.']
+  ] },
   { d: '2026-11-18', title: ['Móvil en horizontal, rehecho', 'Landscape mobile, rebuilt'], new: [
     ['Interfaz nueva para móvil en horizontal: la barra de arriba queda en una sola línea fina, el menú lateral pasa a una cuadrícula de iconos con nombre y desaparecen los textos largos y el pie de créditos, para que todo quepa sin rodar la pantalla.',
      'New landscape mobile interface: the top bar is now a single thin line, the side menu becomes a grid of icons with names, and long texts and the credits footer are gone so everything fits without scrolling.'],

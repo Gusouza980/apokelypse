@@ -27,7 +27,7 @@ G.Input = (() => {
     const c = code(e);
     if (c) down.delete(c);
   });
-  addEventListener('blur', () => { down.clear(); });
+  addEventListener('blur', () => { down.clear(); mdown = false; });
   addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; movedAt = performance.now(); });
   addEventListener('mousedown', () => mdown = true);
   addEventListener('mouseup', () => mdown = false);

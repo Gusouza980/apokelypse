@@ -1215,6 +1215,12 @@ G.LabFX = (() => {
     if (!fragSprites) buildFrags();
   }
 
+  /** prepare() en pasos pequeños (uno por fotograma desde region-boss): el suelo y las capas cuestan 100+ ms juntos. */
+  function prepareSteps(tsPx) {
+    ts = tsPx || G.Tiles.T * PX;
+    return [() => floorOf(ts), ...[0, 1, 2, 3, 4].map(v => () => capGet(v)), () => { if (!fragSprites) buildFrags(); }];
+  }
+
   function start(center, skin) {
     ts = G.Tiles.T * PX;
     C = { x: center.x, y: center.y };
@@ -1519,7 +1525,7 @@ G.LabFX = (() => {
   }
 
   return {
-    M, marks, prepare, start, stop, setLocal, final, tick, camTarget, bars,
+    M, marks, prepare, prepareSteps, start, stop, setLocal, final, tick, camTarget, bars,
     drawFloor, drawables, drawLight, mewPose, drawCapsule, drawFrag, fragSpr: () => { if (!fragSprites) buildFrags(); return fragSprites; },
     get active() { return !!C; },
     get center() { return C; }

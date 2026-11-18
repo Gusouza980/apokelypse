@@ -35,8 +35,11 @@ G.Game = (() => {
     addEventListener('resize', resize);
     G.Touch.init(cv);
     // En móvil: al cambiar de app o girarlo en vertical, la partida se pausa.
-    document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
-    const hideCkpt = () => { if (state === 'playing' && pl) writeCkpt(); };
+    // Estados jugables (también en pausa o con las cartas abiertas): si el SO mata la pestaña en segundo plano
+    // (iOS/Android), el checkpoint de la última escritura (hasta 20 s antes) es lo que se recupera.
+    const LIVE = { playing: 1, paused: 1, levelup: 1, choice: 1, held: 1, evolve: 1, tide: 1, capture: 1 };
+    const hideCkpt = () => { if (LIVE[state] && pl && !pl.dead) writeCkpt(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { autoPause(); hideCkpt(); } });
     addEventListener('pagehide', hideCkpt);
     addEventListener('beforeunload', hideCkpt);
     G.RunUI.wirePause(() => { state = 'playing'; G.UI.hideAll(); }, quitRun);
@@ -561,28 +564,33 @@ G.Game = (() => {
     const save = G.DB.save;
     const ranked = snap ? snap.ranked : rankTime();
     const devTestRun = !!(snap && snap.devTest);
-    if (won && !(G.Tiers.sprint && G.Tiers.sprint()) && !devTestRun) winInfo = G.Tiers.onWin();
-    const pay = applyPayout(snap, { live: true });
+    // Cada paso va aislado: si uno falla, el resto (sobre todo guardar y MOSTRAR el resumen) sigue.
+    // Antes una excepción aquí dejaba la partida en 'over' sin pantalla y sin forma de salir.
+    const tr = (tag, fn, dflt) => { try { return fn(); } catch (e) { G.Diag.err('endRun.' + tag, e); return dflt; } };
+    if (won && !(G.Tiers.sprint && G.Tiers.sprint()) && !devTestRun) winInfo = tr('onWin', () => G.Tiers.onWin(), winInfo);
+    const pay = tr('payout', () => applyPayout(snap, { live: true }), { coins: 0, parts: {}, mul: 1, record: false, pumpkins: 0 });
     const coins = pay.coins, parts = pay.parts, mul = pay.mul, record = pay.record;
     const bankedPumpkins = pay.pumpkins | 0;
-    const judge = G.Judgment.summary();
-    const finale = G.RegionBoss && G.RegionBoss.summary ? G.RegionBoss.summary() : null;
-    if (judge) G.Progress.event('judgeEnd', judge);
-    G.Judgment.reset();
-    if (G.RegionBoss) G.RegionBoss.reset();
-    G.Progress.event('runEnd', { time, level: pl.level, coins: pl.coins, types: pl.mon.types, group: coop });
-    G.Progress.checkAch();
-    if (G.Mastery) G.Mastery.endRun(pl);
-    if (G.Evo && pl.mon && pl.mon.leg) {
-      const root = G.Evo.rootOf(pl.dex);
-      const re = save.owned && save.owned[root];
-      if (root !== pl.dex && re && (re.from === 'rift' || re.from === 'hard')) G.DB.grant(pl.dex, 'evo');
-    }
+    const judge = tr('judge', () => G.Judgment.summary(), null);
+    const finale = tr('finale', () => G.RegionBoss && G.RegionBoss.summary ? G.RegionBoss.summary() : null, null);
+    if (judge) tr('judgeEvt', () => G.Progress.event('judgeEnd', judge));
+    tr('judgeReset', () => G.Judgment.reset());
+    if (G.RegionBoss) tr('regionReset', () => G.RegionBoss.reset());
+    tr('runEnd', () => G.Progress.event('runEnd', { time, level: pl.level, coins: pl.coins, types: pl.mon.types, group: coop }));
+    tr('ach', () => G.Progress.checkAch());
+    if (G.Mastery) tr('mastery', () => G.Mastery.endRun(pl));
+    tr('evoGrant', () => {
+      if (G.Evo && pl.mon && pl.mon.leg) {
+        const root = G.Evo.rootOf(pl.dex);
+        const re = save.owned && save.owned[root];
+        if (root !== pl.dex && re && (re.from === 'rift' || re.from === 'hard')) G.DB.grant(pl.dex, 'evo');
+      }
+    });
     // A la nube al acabar la partida (como mucho cada 30 min); si la marca entra
     // en un top (hoy, semana o mes), enseguida (abajo, tras subirla al ranking).
-    const committed = !!(save && G.DB.commit('run'));
+    const committed = !!tr('commit', () => save && G.DB.commit('run'), false);
     if (committed) { try { localStorage.removeItem(CKPT_KEY); } catch (e) { /* nada */ } }
-    if (G.Social.me) G.Social.publishProfile();
+    tr('profile', () => { if (G.Social.me) G.Social.publishProfile(); });
 
     // Ranking: en solitario cada uno lo suyo; en grupo lo sube el anfitrión.
     const mark = { t: ranked, lv: pl.level, kills: pl.kills };
@@ -590,11 +598,11 @@ G.Game = (() => {
     const region = (G.Tiers.run && G.Tiers.run.region) | 0;
     const ok = clean() && !pvpOver && !devTestRun && !(G.Tiers.hyper && G.Tiers.hyper()) && !(G.Tiers.ultra && G.Tiers.ultra()) && !(G.Tiers.sprint && G.Tiers.sprint()) && (region === 0 || won);
     const tier = (G.Tiers.run && G.Tiers.run.id >= 0) ? G.Tiers.run.id : 0;
-    const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny, tier, region }))
-               : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team, tier, region })) : null;
+    const sent = tr('ranking', () => ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny, tier, region }))
+               : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team, tier, region })) : null, null);
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
 
-    G.RunUI.showOver({
+    try { G.RunUI.showOver({
       dead, won, winInfo, time: ranked, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, pumpkins: bankedPumpkins, record, t1: pl.t1, t10: pl.t10, judge, finale,
       pvp: pvpOver, diff: G.Tiers.name(),
       moves: pl.moves, caught,
@@ -604,17 +612,27 @@ G.Game = (() => {
       breakdown: Object.entries(parts).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ') +
                  (mul > 1 ? ` · ×${mul.toFixed(2)} Fortuna` : '')
     }, () => { pl = null; G.Flow.afterRun(); });
-    if (G.Invasion) G.Invasion.reset();
-    G.Tiers.end();
-    if (G.DevSpriteLab) G.DevSpriteLab.uninstall();
+    } catch (e) {
+      // Sin pantalla de resumen no hay botón para salir: se vuelve al menú directamente.
+      G.Diag.err('endRun.showOver', e);
+      try { G.UI.hideAll(); } catch (e2) { /* nada */ }
+      pl = null;
+      try { G.Flow.afterRun(); } catch (e2) { G.Diag.err('endRun.afterRun', e2); }
+    }
+    tr('beds', () => G.Audio.stopBeds());
+    tr('invasion', () => { if (G.Invasion) G.Invasion.reset(); });
+    tr('tiersEnd', () => G.Tiers.end());
+    tr('spriteLab', () => { if (G.DevSpriteLab) G.DevSpriteLab.uninstall(); });
     return committed;
   }
 
   function rankTime() {
-    const j = G.Judgment && G.Judgment.summary();
-    const at = (G.Judgment && G.Judgment.AT) || 0;
-    if (j && isFinite(at) && at !== Infinity)
-      return Math.floor(Math.max(time, at + j.time));
+    try {
+      const j = G.Judgment && G.Judgment.summary();
+      const at = (G.Judgment && G.Judgment.AT) || 0;
+      if (j && isFinite(at) && at !== Infinity)
+        return Math.floor(Math.max(time, at + j.time));
+    } catch (e) { G.Diag.err('rankTime', e); }      // el resumen de la Sentencia falla: sirve el tiempo normal
     return Math.floor(time);
   }
 
@@ -1001,10 +1019,23 @@ G.Game = (() => {
   // partida se da por terminada a los ~3 s y se guarda: tiempo, derrotados,
   // récords y ranking. Mejor eso que una pantalla negra y perderlo todo.
   let loopErrs = 0, errRun = 0, throwLeft = 0;
+  // Un subsistema que lanza excepción no debe parar a los demás ni dejar el fotograma a medias
+  // (antes: un fallo en un campo/hazard/FX cortaba todo el update y, a los ~3 s, echaba de la run).
+  // Si el MISMO subsistema falla 120 fotogramas seguidos, se relanza y manda el corte de siempre.
+  const sfFail = Object.create(null);
+  function sf(tag, fn) {
+    G.Diag.ph = tag;
+    try { fn(); sfFail[tag] = 0; }
+    catch (e) {
+      G.Diag.err(tag, e);
+      if ((sfFail[tag] = (sfFail[tag] | 0) + 1) >= 120) { sfFail[tag] = 0; throw e; }
+    }
+  }
   function loop(ts) {
     requestAnimationFrame(loop);
     try { frame(ts); errRun = 0; }
     catch (e) {
+      G.Diag.err('frame', e);
       if (loopErrs++ < 5) console.error('[Game] fallo en un fotograma:', e);
       try { G.Input.endFrame(); } catch (e2) { /* nada */ }
       errRun++;
@@ -1026,6 +1057,7 @@ G.Game = (() => {
     if (throwLeft > 0) { throwLeft--; throw new Error('debug'); }
     if (G.Sprites.beginFrame) G.Sprites.beginFrame();
     const real = (ts - last) / 1000 || 0;
+    if (state === 'playing') G.Diag.frame(real);
     if (G.World.noteFrame) G.World.noteFrame(real);
     const dt = Math.min(1 / 30, real) * speedK;
     last = ts;
@@ -1161,7 +1193,7 @@ G.Game = (() => {
       const root = G.Evo ? G.Evo.rootOf(pl.dex) : pl.dex;
       G.Mega.addBond(root, tdt);
       bondAcc += tdt;
-      if (bondAcc >= 60) { bondAcc = 0; G.DB.commit(); }
+      if (bondAcc >= 60) { bondAcc = 0; G.DB.commitIdle(); }
       if (pl.form === 'mega' && pl.refreshMega) pl.refreshMega();
       G.Mega.tryStart(pl);
     }
@@ -1200,33 +1232,34 @@ G.Game = (() => {
     G.EnemyMgr.rebuildGrid();
     profEne = performance.now() - tProf;
     tProf = performance.now();
-    G.Combat.tick(dt, pl, time);
+    sf('combat.tick', () => G.Combat.tick(dt, pl, time));
     const cmbTick = performance.now() - tProf;
     if (G.RunAllies) {
-      G.RunAllies.update(dt, pl);
-      G.RunAllies.combatTick(dt, time);
+      sf('allies.update', () => G.RunAllies.update(dt, pl));
+      sf('allies.combat', () => G.RunAllies.combatTick(dt, time));
     }
-    if (G.Buffs) for (const u of G.Buffs.living()) G.Buffs.recompute(u);
+    if (G.Buffs) sf('buffs', () => { for (const u of G.Buffs.living()) G.Buffs.recompute(u); });
     tProf = performance.now();
-    G.Projectiles.update(dt, pl, G.EnemyMgr.all());
+    sf('projectiles.update', () => G.Projectiles.update(dt, pl, G.EnemyMgr.all()));
     profPrj = performance.now() - tProf;
     tProf = performance.now();
-    G.Combat.resolve(dt, pl, time);
+    sf('combat.resolve', () => G.Combat.resolve(dt, pl, time));
     profCmb = cmbTick + (performance.now() - tProf);
-    G.Combat.updateFields(dt);
-    G.Pickups.update(dt, all, onCollect);
-    G.Hazards.update(dt);
-    G.Interact.update(dt, pl);
-    G.Rift.update(dt, pl, time);
-    G.Judgment.update(dt, pl, time);
-    if (G.RegionBoss) G.RegionBoss.update(dt, pl, time);
-    G.Events.update(dt, all, time);
-    G.Weather.update(dt, time, pl);
-    G.Grace.tick(dt);
+    sf('combat.fields', () => G.Combat.updateFields(dt));
+    sf('pickups', () => G.Pickups.update(dt, all, onCollect));
+    sf('hazards', () => G.Hazards.update(dt));
+    sf('interact', () => G.Interact.update(dt, pl));
+    sf('rift', () => G.Rift.update(dt, pl, time));
+    sf('judgment', () => G.Judgment.update(dt, pl, time));
+    if (G.RegionBoss) sf('regionboss', () => G.RegionBoss.update(dt, pl, time));
+    sf('events', () => G.Events.update(dt, all, time));
+    sf('weather', () => G.Weather.update(dt, time, pl));
+    sf('grace', () => G.Grace.tick(dt));
     tProf = performance.now();
-    G.FX.update(dt);
+    sf('fx.update', () => G.FX.update(dt));
     profFx = performance.now() - tProf;
 
+    G.Diag.ph = 'post';
     G.Audio.music(runMusic());
     if (!coop || G.Coop.isHost || G.Coop.pvp) maybeLevelUp();
     if (G.Coop.isHost) checkAllDown(dt);
@@ -1349,8 +1382,25 @@ G.Game = (() => {
     }
   }
 
+  // Capa de dibujo aislada: si falla, se devuelve la pila del canvas (save/restore) y el estado
+  // (alpha, filtro, sombra, composición) a como estaba, para que no se contagie al resto del fotograma.
+  let drawErrs = 0;
+  function layer(tag, fn) {
+    ctx.save();
+    try { fn(); drawErrs = 0; }
+    catch (e) {
+      G.Diag.err('draw.' + tag, e);
+      if (++drawErrs >= 180 && pl && state !== 'ui' && state !== 'over') throw e;   // 3 s fallando: el corte de siempre
+    } finally {
+      ctx.restore();
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.shadowBlur = 0;
+    }
+  }
   function render() {
+    // reset() (si existe) vacía además la pila de save/restore, el clip y todo el estado.
+    if (ctx.reset) ctx.reset();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.shadowBlur = 0;
     ctx.clearRect(0, 0, w, h);
     ctx.imageSmoothingEnabled = false;
 
@@ -1359,16 +1409,17 @@ G.Game = (() => {
       ctx.scale(G.Camera.scale, G.Camera.scale);
       G.Camera.apply(ctx);
       const d0 = performance.now();
+      G.Diag.ph = 'draw.scene';
       drawScene(G.Camera, G.Coop.active ? [pl, ...G.Coop.puppets()] : [pl]);
-      try { G.Projectiles.draw(ctx); } catch (e) { /* ataques siguen el fotograma */ }
-      try { G.Combat.drawAirFields(ctx); } catch (e) { /* nada */ }
-      try { G.FX.draw(ctx); } catch (e) { /* nada */ }
+      layer('projectiles', () => G.Projectiles.draw(ctx));
+      layer('airfields', () => G.Combat.drawAirFields(ctx));
+      layer('fx', () => G.FX.draw(ctx));
       profDrw = performance.now() - d0 - profMap;
-      if (G.MegaCine) G.MegaCine.draw(ctx);
-      G.Judgment.drawAir(ctx);
-      if (G.RegionBoss) G.RegionBoss.drawAir(ctx);
-      G.Grace.draw(ctx);
-      if (G.RiftBoss && G.RiftBoss.drawAir) G.RiftBoss.drawAir(ctx);
+      if (G.MegaCine) layer('megacine', () => G.MegaCine.draw(ctx));
+      layer('judgment.air', () => G.Judgment.drawAir(ctx));
+      if (G.RegionBoss) layer('region.air', () => G.RegionBoss.drawAir(ctx));
+      layer('grace', () => G.Grace.draw(ctx));
+      if (G.RiftBoss && G.RiftBoss.drawAir) layer('rift.air', () => G.RiftBoss.drawAir(ctx));
     } finally {
       ctx.restore();
     }
@@ -1391,15 +1442,15 @@ G.Game = (() => {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
-    if (G.RegionBoss && G.RegionBoss.drawLight) G.RegionBoss.drawLight(ctx, w, h);
-    if (G.RiftBoss && G.RiftBoss.drawOverlay) G.RiftBoss.drawOverlay(ctx, w, h);
+    if (G.RegionBoss && G.RegionBoss.drawLight) layer('region.light', () => G.RegionBoss.drawLight(ctx, w, h));
+    if (G.RiftBoss && G.RiftBoss.drawOverlay) layer('rift.overlay', () => G.RiftBoss.drawOverlay(ctx, w, h));
     cv.classList.toggle('aim-manual', state === 'playing' && G.Settings.get('aim') === 'manual' && !(G.Touch && G.Touch.active));
     if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic) && !(G.MegaCine && G.MegaCine.cinematic) && !(G.Invasion && G.Invasion.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
     if (G.Invasion && G.Invasion.cinematic) G.Invasion.drawCine(ctx, w, h);
-    G.Judgment.drawOverlay(ctx, w, h);
-    if (G.RegionBoss) G.RegionBoss.drawOverlay(ctx, w, h);
-    if (G.Evolve) G.Evolve.drawOverlay(ctx, w, h);
-    if (G.MegaCine) G.MegaCine.drawOverlay(ctx, w, h);
+    layer('judgment.overlay', () => G.Judgment.drawOverlay(ctx, w, h));
+    if (G.RegionBoss) layer('region.overlay', () => G.RegionBoss.drawOverlay(ctx, w, h));
+    if (G.Evolve) layer('evolve.overlay', () => G.Evolve.drawOverlay(ctx, w, h));
+    if (G.MegaCine) layer('megacine.overlay', () => G.MegaCine.drawOverlay(ctx, w, h));
     if (G.RunAllies && state !== 'ui') {
       ctx.save();
       ctx.scale(G.Camera.scale, G.Camera.scale);
@@ -1675,18 +1726,30 @@ G.Game = (() => {
 /* ============ Flow — transiciones entre pantallas ============ */
 G.Flow = {
   boot() {
-    G.UI.initChrome();
-    G.LoginUI.init(); G.TestUI.init(); G.Shell.init(); G.MenuUI.init(); G.DiffUI.init(); G.GachaUI.init(); G.MasteryUI.init(); G.ResearchUI.init();
-    G.SocialUI.init(); G.RankingUI.init(); G.ModUI.init(); G.GoalsUI.init(); G.ProfileUI.init(); G.SettingsUI.init(); G.SupportUI.init(); G.NewsUI.init(); G.WikiUI.init(); G.Updater.init();
+    G.Diag.init();
+    // Cada módulo arranca aislado: que uno falle no impide cargar el resto (antes: "Cargando…" eterno).
+    const safeInit = (tag, fn) => { try { fn(); } catch (e) { G.Diag.err('boot.' + tag, e); console.error('[Arranque]', tag, e); } };
+    safeInit('chrome', () => G.UI.initChrome());
+    for (const k of ['LoginUI', 'TestUI', 'Shell', 'MenuUI', 'DiffUI', 'GachaUI', 'MasteryUI', 'ResearchUI',
+                     'SocialUI', 'RankingUI', 'ModUI', 'GoalsUI', 'ProfileUI', 'SettingsUI', 'SupportUI', 'NewsUI', 'WikiUI', 'Updater']) {
+      safeInit(k, () => G[k].init());
+    }
     // Tu nombre arriba a la derecha abre tu perfil.
-    document.getElementById('user-pill').onclick = () => G.GoalsUI.open('profile');
-    G.Audio.music(this.shellMusic());     // suena tras el primer clic (lo exige el navegador)
-    G.Game.init();
-    // La base de datos (nube o local) recupera la sesión anterior.
-    G.DB.ready().then(restored => {
+    safeInit('pill', () => { document.getElementById('user-pill').onclick = () => G.GoalsUI.open('profile'); });
+    safeInit('music', () => G.Audio.music(this.shellMusic()));     // suena tras el primer clic (lo exige el navegador)
+    safeInit('game', () => G.Game.init());
+    // La base de datos (nube o local) recupera la sesión anterior. Con tope de tiempo: si la
+    // conexión se queda colgada, se entra igualmente (modo local) en vez de esperar para siempre.
+    const timeout = new Promise(res => setTimeout(() => res('timeout'), 20000));
+    Promise.race([G.DB.ready(), timeout]).then(restored => {
+      if (restored === 'timeout') { G.Diag.err('boot.db', 'DB.ready sin respuesta en 20 s'); restored = false; }
       document.getElementById('boot').classList.add('hidden');
       // En otra tarea: crear el sonido para comprobarlo cuesta ~60 ms y no debe bloquear la carga.
       setTimeout(() => this.tapToStart(() => { if (restored) this.afterLogin(); else this.toLogin(); }), 0);
+    }).catch(e => {
+      G.Diag.err('boot.dbReady', e);
+      document.getElementById('boot').classList.add('hidden');
+      setTimeout(() => this.tapToStart(() => this.toLogin()), 0);
     });
   },
   /**

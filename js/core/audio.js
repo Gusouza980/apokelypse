@@ -48,6 +48,12 @@ G.Audio = (() => {
     setTimeout(fill, 300);
     wet = ctx.createGain(); wet.gain.value = 0.3;
     reverb.connect(wet).connect(musicBus);
+    // Pausa el contexto con la pestaña oculta (el planificador y las camas no tienen por qué seguir) y lo reanuda al volver.
+    document.addEventListener('visibilitychange', () => {
+      if (!ctx) return;
+      if (document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
+      else if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    });
 
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const nd = noiseBuf.getChannelData(0);
@@ -366,6 +372,11 @@ G.Audio = (() => {
     if (!ctx || !current || ctx.state !== 'running') return;
     const c = current, sd = 60 / c.song.bpm / 4;
     if (!(sd > 0) || !isFinite(sd)) { stopCurrent(); return; }
+    // Si el planificador se quedó atrás (timer frenado en segundo plano, tirón de CPU), se salta
+    // en vez de programar de golpe decenas de pasos en el pasado (ráfaga de cientos de nodos).
+    if (c.next < ctx.currentTime - 0.3) c.next = ctx.currentTime + 0.05;
+    // Sin música audible no se sintetiza nada (el volumen sólo bajaba la ganancia, pero los nodos se creaban igual).
+    if (settings.muted || settings.music <= 0) { c.next = Math.max(c.next, ctx.currentTime + 0.05); return; }
     let steps = 0;
     while (c.next < ctx.currentTime + 0.15) {
       if (++steps > 64) break;
@@ -649,6 +660,7 @@ G.Audio = (() => {
     const key = name === 'shot' && opts ? 'shot' + opts.kind : name;
     if (now - (last[key] || 0) < (MIN_GAP[name] || 0)) return;
     if (voices > 24) return;                    // tope de voces simultáneas
+    if (trash.length > 2400) return;            // y de nodos vivos (~1200): un efecto pesado crea cientos
     last[key] = now;
     voices++; setTimeout(() => voices--, 150);
     try { fn(opts); } catch (e) { /* un efecto nunca debe romper el juego */ }
@@ -2319,8 +2331,16 @@ G.Audio = (() => {
     bye(dl, t0 + dur + 3); bye(fb, t0 + dur + 3); bye(wet, t0 + dur + 3); bye(dlp, t0 + dur + 3);
   }
 
+  /** Corta todas las camas de ambiente de jefes (al acabar la run no deben seguir sonando en el menú). */
+  function stopBeds() {
+    for (const f of [mewAirStop, labAirStop, seaAirStop, celebiAirStop, enteiAirStop, raikouAirStop, suicuneAirStop,
+                     hoohAirStop, moltresAirStop, articunoAirStop, zapdosAirStop, kyogreAirStop]) {
+      try { f(); } catch (e) { /* una cama rota no impide cortar las demás */ }
+    }
+  }
+
   return {
-    kyogreAir, kyogreHush, kyogreTremor, kyogreGlint, kyogreColumn, kyogreShadow, kyogreSplash, kyogreEmerge, kyogreSurge, kyogreThunder, kyogrePulse, kyogreArch, kyogreCall,
+    stopBeds, kyogreAir, kyogreHush, kyogreTremor, kyogreGlint, kyogreColumn, kyogreShadow, kyogreSplash, kyogreEmerge, kyogreSurge, kyogreThunder, kyogrePulse, kyogreArch, kyogreCall,
     zapdosAir, zapdosThunder, zapdosCrackle, zapdosStrike, zapdosFlap, zapdosPass, zapdosDive, zapdosLand, zapdosScreech, zapdosCall,
     music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, labAir, seaAir, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
     enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,

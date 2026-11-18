@@ -406,6 +406,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Abierto desde un archivo: la partida sólo se guarda en este navegador. Para guardar en la nube, juega en la versión publicada.': 'Opened from a file: your game is only saved in this browser. To save in the cloud, play the online version.',
   'No se pudo conectar con la nube: la partida sólo se guarda en este navegador.': 'Couldn\'t connect to the cloud: your game is only saved in this browser.',
   'Nube sin configurar: la partida sólo se guarda en este navegador.': 'Cloud not configured: your game is only saved in this browser.',
+  'Tu navegador no deja guardar la partida (almacenamiento lleno o bloqueado).': 'Your browser is not letting us save your game (storage full or blocked).',
   'Este navegador no deja guardar datos: juega como invitado.': 'This browser won\'t let us save data: play as a guest.',
   'Usuario o contraseña incorrectos.': 'Wrong username or password.', 'Ese nombre ya existe.': 'That name is already taken.',
   'La contraseña debe tener al menos 6 caracteres.': 'The password must be at least 6 characters long.',

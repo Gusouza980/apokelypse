@@ -43,7 +43,9 @@ G.Updater = (() => {
     if (!mine || pending) return;
     lastCheck = Date.now();
     try {
-      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      const ac = window.AbortController ? new AbortController() : null;
+      const to = ac ? setTimeout(() => ac.abort(), 10000) : 0;
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store', signal: ac ? ac.signal : undefined }).finally(() => clearTimeout(to));
       if (!r.ok) return;
       const j = await r.json();
       if (!j || !j.v) return;
@@ -78,6 +80,8 @@ G.Updater = (() => {
     // Que lo guardado suba a la nube antes de recargar (como mucho 6 s).
     const dirty = G.DB.syncState && G.DB.syncState !== 'ok' && G.DB.syncState !== 'local';
     if (dirty) { try { await Promise.race([G.DB.flush(), new Promise(r => setTimeout(r, 6000))]); } catch (e) { /* queda en este navegador */ } }
+    // Durante la espera (hasta 6 s) pudo empezar una partida o abrirse el gacha: no se recarga encima.
+    if (!forced && !safe()) { counting = false; return; }      // (la obligatoria sí recarga: ya cerró la partida)
     location.reload();
   }
 

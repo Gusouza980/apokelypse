@@ -666,6 +666,21 @@ G.RegionBoss = (() => {
     if (ct >= T.END) { cam = null; fight(); }
   }
 
+  // Calienta texturas procedurales de un efecto: un paso por fotograma en vez de 100–190 ms de golpe
+  // en mitad de la partida (en móvil llegaba a ~1 s). Cada paso es idempotente: si la escena arranca
+  // antes de acabar, su prepare() completa lo que falte.
+  function warm(fx) {
+    if (!fx || !fx.prepareSteps) { if (fx && fx.prepare) fx.prepare(); return; }
+    let steps;
+    try { steps = fx.prepareSteps(); } catch (e) { G.Diag.err('warm', e); return; }
+    let i = 0;
+    (function next() {
+      if (i >= steps.length) return;
+      try { steps[i++](); } catch (e) { G.Diag.err('warm.step', e); return; }
+      requestAnimationFrame(next);
+    })();
+  }
+
   function update(dt, pl, time) {
     if (G.Coop && G.Coop.pvp) return;
     const at = G.Tiers && G.Tiers.finaleAt ? G.Tiers.finaleAt() : 0;
@@ -673,8 +688,8 @@ G.RegionBoss = (() => {
       sampleDps(dt);
       if (!armyPreloaded && at && time >= at - 25) {
         armyPreloaded = true;
-        if (hasLab()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Charge']); G.LabFX.prepare(); }
-        if (hasLake()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); G.SeaFX.prepare(); }
+        if (hasLab()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Charge']); warm(G.LabFX); }
+        if (hasLake()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.SeaFX); }
         if (hasSky()) G.Sprites.preload([spec().dex, spec().clone, ...TRIO_DEX], 20000, false, ['Idle', 'Walk', 'Attack']);
         if (hasSummit()) G.Sprites.preload([spec().dex, spec().clone, ...SUMMIT_DEX], 20000, false, ['Idle', 'Walk']);
         if (hasTao()) G.Sprites.preload([643, 644, 646, 621], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);

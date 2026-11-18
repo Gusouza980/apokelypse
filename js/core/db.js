@@ -42,12 +42,40 @@ G.DB = (() => {
 
   // ---------------- almacenamiento local seguro ----------------
 
+  // Aviso (una vez por minuto) cuando el navegador no deja guardar: antes el fallo era mudo y el
+  // progreso de la partida sólo vivía en la memoria hasta recargar.
+  let warnAt = 0;
+  function warnStorage() {
+    const now = Date.now();
+    if (now - warnAt < 60000) return;
+    warnAt = now;
+    try { if (G.UI && G.UI.toast) G.UI.toast(G.T('Tu navegador no deja guardar la partida (almacenamiento lleno o bloqueado).'), 6000); } catch (e) { /* nada */ }
+    try { if (G.Diag) G.Diag.err('storage', 'localStorage no escribe'); } catch (e) { /* nada */ }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* nada */ }
+  }
   function read(k) {
-    try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }
-    catch (e) { storageOk = false; return null; }
+    let v = null;
+    try { v = localStorage.getItem(k); } catch (e) { storageOk = false; return null; }
+    if (!v) return null;
+    try { return JSON.parse(v); }
+    catch (e) {
+      // Registro ilegible: se guarda tal cual en <clave>.bad ANTES de que lo pise una partida nueva.
+      try { if (!localStorage.getItem(k + '.bad')) localStorage.setItem(k + '.bad', v); } catch (e2) { /* nada */ }
+      try { if (G.Diag) G.Diag.err('save.corrupto', k); } catch (e2) { /* nada */ }
+      return null;
+    }
+  }
+  // Copia de la última partida buena (<clave>.bak), como mucho cada 10 min: si el registro se corrompe, queda esta.
+  const bakAt = Object.create(null);
+  function backupOf(k) {
+    const now = Date.now();
+    if (now - (bakAt[k] || 0) < 600000) return;
+    bakAt[k] = now;
+    try { const prev = localStorage.getItem(k); if (prev) localStorage.setItem(k + '.bak', prev); } catch (e) { /* sin sitio: no es crítico */ }
   }
   function write(k, v) {
     const s = JSON.stringify(v);
+    if (k.indexOf('ps.save.') === 0 || k.indexOf('ps.cloud.') === 0) backupOf(k);
     try { localStorage.setItem(k, s); return true; }
     catch (e) {
       // Navegador lleno (sobre todo por lo que guarda el ranking): se libera lo
@@ -59,7 +87,7 @@ G.DB = (() => {
           if (key && /^ps\.rk\.c\./.test(key)) localStorage.removeItem(key);
         }
         localStorage.setItem(k, s); return true;
-      } catch (e2) { storageOk = false; return false; }
+      } catch (e2) { storageOk = false; warnStorage(); return false; }
     }
   }
   function remove(k) { try { localStorage.removeItem(k); } catch (e) { /* nada */ } }
@@ -1181,6 +1209,11 @@ G.DB = (() => {
       if (G.UI && G.UI.refreshCoins) G.UI.refreshCoins();
     }).catch(e => {
       console.warn('[DB] no se pudo sincronizar:', e.code || e.message);
+      // Errores que no se arreglan reintentando (documento demasiado grande, reglas): se registran con el tamaño.
+      if (e && /invalid-argument|resource-exhausted|permission-denied|failed-precondition/.test(String(e.code || ''))) {
+        let size = -1; try { size = JSON.stringify(save).length; } catch (e2) { /* nada */ }
+        try { if (G.Diag) G.Diag.err('sync.' + e.code, 'tam=' + size); } catch (e2) { /* nada */ }
+      }
       pending = true; failed = true;
       setSync(navigator.onLine === false || e.code === 'unavailable' ? 'offline' : 'pending');
       scheduleRetry();
@@ -1342,6 +1375,17 @@ G.DB = (() => {
     return wrote;
   }
 
+  /** Guardado "sin prisa" para mitad de partida: se hace cuando el navegador está ocioso (un commit
+   *  serializa el save entero y escribe en localStorage de forma síncrona: un tirón en móviles lentos). */
+  let idleCommit = false;
+  function commitIdle() {
+    if (idleCommit) return;
+    idleCommit = true;
+    const run = () => { idleCommit = false; try { commit(); } catch (e) { if (G.Diag) G.Diag.err('commitIdle', e); } };
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 5000 });
+    else setTimeout(run, 800);
+  }
+
   /** Funciones que se ejecutan al cerrar sesión o borrar la cuenta (amigos, salas...). */
   const leaveHooks = [];
 
@@ -1397,7 +1441,7 @@ G.DB = (() => {
       const accs = read(K_ACC) || {};
       delete accs[key];
       write(K_ACC, accs);
-      remove(K_SAVE + key); remove(K_SES);
+      remove(K_SAVE + key); remove(K_SAVE + key + '.bak'); remove(K_SAVE + key + '.bad'); remove(K_SES);
       user = key = save = null;
       return { ok: true };
     }
@@ -1538,7 +1582,7 @@ G.DB = (() => {
   }
 
   const pub = {
-    ready, register, login, loginWithGoogle, playAsGuest, logout, commit, deleteAccount, flush: pushNow, saveNow,
+    ready, register, login, loginWithGoogle, playAsGuest, logout, commit, commitIdle, deleteAccount, flush: pushNow, saveNow,
     owns, grant, ownsShiny, grantShiny, merge, setName, upgradesOf, trainerOf, isFav, setFav,
     traitsOwn, traitsSel, setTraitSlot, masteryOf,
     onSync(fn) { listeners.add(fn); },

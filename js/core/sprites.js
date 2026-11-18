@@ -56,6 +56,10 @@ G.Sprites = (() => {
   function beginFrame() {
     whitesThisFrame = 0;
     if (sheets.size >= MAX_SHEETS) evict(performance.now());
+    else if (totalBytes > BYTE_BUDGET) {
+      const now = performance.now();
+      if (now - lastByteEvict > 250) { lastByteEvict = now; evict(now); }   // sin ordenar todo en cada fotograma
+    }
   }
   /** Imagen lista para drawImage. Un <img> roto (Firefox) tiene complete y naturalWidth 0 y lanza. */
   function imgOk(img) {
@@ -66,11 +70,13 @@ G.Sprites = (() => {
   function sheetOk(s) {
     return !!(s && !s.dropped && !s.failed && s.ready && s.img && s.img.naturalWidth > 0);
   }
+  const MAX_TRIES = 5;      // tras 5 fallos se da por perdida (un 404 real no se reintenta eternamente)
   function markBroken(s) {
     if (!s) return;
     s.ready = false;
     s.failed = true;
     s.retryAt = performance.now() + 1000 * Math.min(8, 2 ** (s.tries || 0));
+    if (++s.tries >= MAX_TRIES) s.dead = true;
   }
   function white(img) {
     if (!imgOk(img)) return null;
@@ -88,6 +94,8 @@ G.Sprites = (() => {
     x.fillStyle = '#ffffff';
     x.fillRect(0, 0, c.width, c.height);
     whites.set(img, c);
+    img._wb = c.width * c.height * 4;      // la copia blanca pesa lo mismo que la hoja: cuenta para el presupuesto
+    totalBytes += img._wb;
     return c;
   }
 
@@ -122,9 +130,19 @@ G.Sprites = (() => {
   // at = último dibujo (0 = nunca). La precarga no toca at: si lo hacía, ninguna
   // hoja quedaba ociosa y el recorte acababa tirando los sprites de la pantalla.
   const MAX_SHEETS = 200, KEEP_MS = 1500, HARD_SHEETS = 240;
+  // Además del número de hojas se cuenta el PESO decodificado (ancho×alto×4): hay hojas de
+  // 5–10 MB (ataques de legendarios, megas) y, con la copia blanca del golpe, el doble. En móviles
+  // con poca memoria el límite es menor.
+  const LOW_MEM = (navigator.deviceMemory && navigator.deviceMemory <= 4) || /iPhone|iPad|Android/i.test(navigator.userAgent || '');
+  const BYTE_BUDGET = (LOW_MEM ? 110 : 220) * 1048576;
+  let totalBytes = 0, lastByteEvict = 0;
   function dropSheet(k, s) {
     sheets.delete(k);
     if (!s || !s.img) return;
+    totalBytes -= (s.bytes || 0) + (s.img._wb || 0);
+    if (totalBytes < 0) totalBytes = 0;
+    s.bytes = 0; s.img._wb = 0;
+    whites.delete(s.img);                  // la copia blanca también se suelta (antes quedaba hasta que el GC pasara)
     s.ready = false;
     s.dropped = true;
     s.img.onload = s.img.onerror = null;
@@ -153,8 +171,8 @@ G.Sprites = (() => {
     return true;
   }
   function evict(now) {
-    if (sheets.size < MAX_SHEETS) return;
-    const target = Math.floor(MAX_SHEETS * 0.75);
+    if (sheets.size < MAX_SHEETS && totalBytes <= BYTE_BUDGET) return;
+    const target = Math.floor(MAX_SHEETS * 0.75), byteTarget = BYTE_BUDGET * 0.75;
     const byAge = [];
     for (const [k, s] of sheets) {
       const at = s.at || 0;
@@ -164,12 +182,12 @@ G.Sprites = (() => {
     const idx = [];
     for (let i = 0; i < byAge.length; i += 2) idx.push(i);
     idx.sort((a, b) => byAge[b + 1] - byAge[a + 1]);
-    for (let n = 0; n < idx.length && sheets.size > target; n++) {
+    for (let n = 0; n < idx.length && (sheets.size > target || totalBytes > byteTarget); n++) {
       const k = byAge[idx[n]];
       const s = sheets.get(k);
       if (s) dropSheet(k, s);
     }
-    while (sheets.size > HARD_SHEETS && dropOldest()) { /* teto duro */ }
+    while ((sheets.size > HARD_SHEETS || totalBytes > BYTE_BUDGET * 1.35) && dropOldest()) { /* teto duro */ }
   }
 
   function sheet(dex, anim, shiny = false, form) {
@@ -186,7 +204,7 @@ G.Sprites = (() => {
     const now = performance.now();
     if (s) {
       // Si la descarga se cortó (red mala, servidor saturado), reintenta más tarde.
-      if (s.failed && now > s.retryAt) {
+      if (s.failed && !s.dead && now > s.retryAt) {
         s.failed = false;
         s.ready = false;
         s.img.src = s.src + (s.src.includes('?') ? '&' : '?') + 'r=' + s.tries;
@@ -196,11 +214,20 @@ G.Sprites = (() => {
     while (sheets.size >= HARD_SHEETS && dropOldest()) { /* abre hueco */ }
     s = { ready: false, failed: false, dropped: false, img: new Image(), tries: 0, retryAt: 0, at: 0, born: now,
           src: assetUrl(`assets/pokemon/${dex}/${sub}${shiny ? 's/' : ''}${name}.png`) };
-    s.img.onload = () => {
-      if (s.img.naturalWidth > 0) { s.ready = true; s.failed = false; }
-      else markBroken(s);
+    const done = () => {
+      if (s.dropped) return;
+      if (s.img.naturalWidth > 0) {
+        s.ready = true; s.failed = false;
+        if (!s.bytes) { s.bytes = s.img.naturalWidth * s.img.naturalHeight * 4; totalBytes += s.bytes; }
+      } else markBroken(s);
     };
-    s.img.onerror = () => { s.ready = false; s.failed = true; s.retryAt = performance.now() + 1000 * Math.min(8, 2 ** s.tries++); };
+    // decode() antes de marcar lista: así la decodificación pesada no cae dentro del primer drawImage
+    // (hoja grande = tirón visible). Si decode falla o no existe, se usa igual.
+    s.img.onload = () => {
+      if (s.dropped) return;
+      if (s.img.decode) s.img.decode().then(done, done); else done();
+    };
+    s.img.onerror = () => { markBroken(s); };
     s.img.src = s.src;
     sheets.set(k, s);
     return s;
@@ -570,6 +597,6 @@ G.Sprites = (() => {
     ctx.globalAlpha = base;
   }
 
-  return { PX, meta, metaForm, packDrawScale, hasShiny, hovers, white, imgOk, sheetOk, animMeta, sheet, preload, beginFrame, dirFromAngle, bodyRadius, bodyHeight,
+  return { PX, count: () => sheets.size, bytes: () => totalBytes, meta, metaForm, packDrawScale, hasShiny, hovers, white, imgOk, sheetOk, animMeta, sheet, preload, beginFrame, dirFromAngle, bodyRadius, bodyHeight,
            drawShadow, Animator, ANIMS, get sheetCount() { return sheets.size; } };
 })();

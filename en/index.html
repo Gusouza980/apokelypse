@@ -657,6 +657,28 @@
   </div>
 </div>
 <script>
+  /* Red de seguridad del arranque: recoge errores antes de que cargue el juego (G.Diag los
+     recibe después) y, si a los 15 s "Cargando…" sigue ahí, ofrece recargar o seguir esperando. */
+  (function () {
+    var q = window.__psErr = [];
+    function add(m, s) { if (q && q.length < 20) q.push({ m: String(m).slice(0, 200), s: String(s || '').slice(0, 300) }); }
+    addEventListener('error', function (e) { add(e.message, (e.filename || '') + ':' + e.lineno + ':' + e.colno); });
+    addEventListener('unhandledrejection', function (e) { var r = e.reason; add('promesa: ' + ((r && r.message) || r), r && r.stack); });
+    setTimeout(function () {
+      var b = document.getElementById('boot');
+      if (!b || b.classList.contains('hidden') || b.getAttribute('data-wd')) return;
+      b.setAttribute('data-wd', '1');
+      var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase();
+      var l = n.indexOf('pt') === 0 ? 'pt' : n.indexOf('es') === 0 ? 'es' : 'en';
+      var t = { es: ['Está tardando más de lo normal…', 'Recargar'], pt: ['Está demorando mais que o normal…', 'Recarregar'], en: ['This is taking longer than usual…', 'Reload'] }[l];
+      var p = document.createElement('p'); p.textContent = t[0];
+      var btn = document.createElement('button'); btn.className = 'btn gold'; btn.textContent = t[1];
+      btn.onclick = function () { location.reload(); };
+      var host = b.querySelector('.boot-in') || b; host.appendChild(p); host.appendChild(btn);
+    }, 15000);
+  })();
+</script>
+<script>
   (function () {
     var s = null; try { s = localStorage.getItem('ps.lang'); } catch (e) {}
     var n = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase();
@@ -892,6 +914,6 @@
 </section>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=fe50d94a21"></script>
+<script defer src="js/app.min.js?v=6c565a985b"></script>
 </body>
 </html>

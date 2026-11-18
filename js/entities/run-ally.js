@@ -263,8 +263,9 @@ G.RunAlly = class RunAlly {
 
   gainXp(amount) {
     this.xp += amount;
+    if (!isFinite(this.xp)) this.xp = 0;
     let leveled = 0;
-    while (this.xp >= this.xpNext) {
+    while (this.xp >= this.xpNext && leveled < 500) {
       this.xp -= this.xpNext;
       this.level++;
       this.xpNext = G.Player.xpFor(this.level);

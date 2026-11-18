@@ -77,26 +77,30 @@ G.RunChrome = (() => {
     return root && !root.classList.contains('hidden');
   }
 
+  // Escribir en el DOM cada fotograma fuerza estilo/layout aunque el valor no cambie: sólo se toca si cambió.
+  function setT(el, v) { if (el._t !== v) { el._t = v; el.textContent = v; } }
+  function setW(el, v) { if (el._w !== v) { el._w = v; el.style.width = v; } }
+  function setBg(el, v) { if (el._b !== v) { el._b = v; el.style.background = v; } }
   function update(pl, st) {
     if (!pl || !st) return;
     ensure();
     if (!root || root.classList.contains('hidden')) return;
 
     const xpF = G.U.clamp(pl.xp / pl.xpNext, 0, 1);
-    if (xpFill) xpFill.style.width = (xpF * 100).toFixed(1) + '%';
+    if (xpFill) setW(xpFill, (xpF * 100).toFixed(1) + '%');
 
     if (nameEl) {
-      nameEl.textContent = (pl.form === 'mega' && G.Mega)
-        ? G.Mega.formName(pl.megaStone ? pl.megaStone.dex : pl.dex) : pl.mon.name;
+      setT(nameEl, (pl.form === 'mega' && G.Mega)
+        ? G.Mega.formName(pl.megaStone ? pl.megaStone.dex : pl.dex) : pl.mon.name);
     }
-    if (lvlEl) lvlEl.textContent = 'Nv. ' + pl.level;
+    if (lvlEl) setT(lvlEl, 'Nv. ' + pl.level);
     const hpR = G.U.clamp(pl.hp / pl.maxHp, 0, 1);
-    if (hpFill) hpFill.style.width = (hpR * 100).toFixed(1) + '%';
-    if (hpTxt) hpTxt.textContent = Math.ceil(pl.hp) + ' / ' + Math.round(pl.maxHp);
+    if (hpFill) setW(hpFill, (hpR * 100).toFixed(1) + '%');
+    if (hpTxt) setT(hpTxt, Math.ceil(pl.hp) + ' / ' + Math.round(pl.maxHp));
 
-    if (clockEl) clockEl.textContent = clockText(st);
-    if (metaEl) metaEl.textContent = metaLine(pl);
-    if (pumpN) pumpN.textContent = String(G.Season && G.Season.pumpkins ? G.Season.pumpkins(pl) : (pl.pumpkins | 0));
+    if (clockEl) setT(clockEl, clockText(st));
+    if (metaEl) setT(metaEl, metaLine(pl));
+    if (pumpN) setT(pumpN, String(G.Season && G.Season.pumpkins ? G.Season.pumpkins(pl) : (pl.pumpkins | 0)));
     if (pumpEl && G.T) pumpEl.title = G.T('Calabazas de esta partida');
 
     if (hyperEl) {
@@ -105,11 +109,11 @@ G.RunChrome = (() => {
       const sprint = G.Tiers && G.Tiers.sprint && G.Tiers.sprint();
       hyperEl.classList.toggle('hidden', !hyper && !ultra && !sprint);
       hyperEl.classList.toggle('run-ultra', !!ultra);
-      if (ultra && sprint) hyperEl.textContent = 'ULTRA · SPRINT · ';
-      else if (ultra) hyperEl.textContent = 'ULTRA · ';
-      else if (hyper && sprint) hyperEl.textContent = 'HYPER · SPRINT · ';
-      else if (sprint) hyperEl.textContent = 'SPRINT · ';
-      else hyperEl.textContent = 'HYPER · ';
+      if (ultra && sprint) setT(hyperEl, 'ULTRA · SPRINT · ');
+      else if (ultra) setT(hyperEl, 'ULTRA · ');
+      else if (hyper && sprint) setT(hyperEl, 'HYPER · SPRINT · ');
+      else if (sprint) setT(hyperEl, 'SPRINT · ');
+      else setT(hyperEl, 'HYPER · ');
     }
 
     const wx = G.Weather && G.Weather.current;
@@ -119,13 +123,19 @@ G.RunChrome = (() => {
       } else {
         wxEl.classList.remove('hidden');
         const col = wx.color || '#8fa3c4';
-        wxEl.style.color = col;
-        wxEl.innerHTML = (G.Icons ? G.Icons.html(wx.icon, 18) : '') +
-          '<span>' + wx.name.toUpperCase() + ' · ' + Math.ceil(wx.left) + 's</span>';
+        if (wxEl._c !== col) { wxEl._c = col; wxEl.style.color = col; }
+        // innerHTML recreaba un <img> cada fotograma: sólo cuando cambia el segundo o el clima.
+        const wkey = wx.icon + '|' + wx.name + '|' + Math.ceil(wx.left);
+        if (wxEl._k !== wkey) {
+          wxEl._k = wkey;
+          wxEl.innerHTML = (G.Icons ? G.Icons.html(wx.icon, 18) : '') +
+            '<span>' + wx.name.toUpperCase() + ' · ' + Math.ceil(wx.left) + 's</span>';
+        }
       }
     }
 
-    const allBoss = G.EnemyMgr ? G.EnemyMgr.all().filter(e => e.boss && !e.dead && !e.cineHide && !e.cineXform) : [];
+    const allBoss = [];
+    if (G.EnemyMgr) for (const e of G.EnemyMgr.all()) if (e.boss && !e.dead && !e.cineHide && !e.cineXform) allBoss.push(e);
     const finales = allBoss.filter(e => e.finale);
     const shown = finales.length >= 2 ? finales : (allBoss[0] ? [allBoss[0]] : []);
     if (bossWrap) {
@@ -149,20 +159,25 @@ G.RunChrome = (() => {
           const fill = bar.querySelector('i');
           const name = bar.querySelector('.run-boss-name');
           if (fill) {
-            fill.style.width = (G.U.clamp(ent.hp / ent.maxHp, 0, 1) * 100).toFixed(1) + '%';
+            setW(fill, (G.U.clamp(ent.hp / ent.maxHp, 0, 1) * 100).toFixed(1) + '%');
             const bossGrad = G.Season && G.Season.paint && G.Season.paint('bossGrad', '');
-            fill.style.background = ent.tao === 'reshiram' ? '#ffb199' : ent.tao === 'zekrom' ? '#9ec4ff'
-              : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : (bossGrad || '#ffcb3d');
+            setBg(fill, ent.tao === 'reshiram' ? '#ffb199' : ent.tao === 'zekrom' ? '#9ec4ff'
+              : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : (bossGrad || '#ffcb3d'));
           }
-          if (name) name.textContent = (G.T ? G.T(ent.name) : ent.name).toUpperCase();
-          bar.querySelectorAll('.run-boss-mark').forEach(m => m.remove());
+          if (name) setT(name, (G.T ? G.T(ent.name) : ent.name).toUpperCase());
           const marks = !ent.finale ? [] : (ent.gates && ent.gates.length === 1)
             ? [Math.round(ent.gates[0] * 100)] : [70, 35];
-          for (const p of marks) {
-            const m = document.createElement('span');
-            m.className = 'run-boss-mark';
-            m.style.left = p + '%';
-            bar.appendChild(m);
+          // Las marcas sólo se rehacen si cambian (antes: borrar y crear nodos en cada fotograma).
+          const mkey = marks.join(',');
+          if (bar._m !== mkey) {
+            bar._m = mkey;
+            bar.querySelectorAll('.run-boss-mark').forEach(m => m.remove());
+            for (const p of marks) {
+              const m = document.createElement('span');
+              m.className = 'run-boss-mark';
+              m.style.left = p + '%';
+              bar.appendChild(m);
+            }
           }
         });
       }
