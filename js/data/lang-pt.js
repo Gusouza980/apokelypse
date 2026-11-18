@@ -3005,5 +3005,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'El portal de Celebi es grande y muestra un bosque antiguo; la arena queda en niebla y el brote crece hasta un árbol enorme.':
     'O portal do Celebi é grande e mostra uma floresta antiga; a arena fica em névoa e o broto cresce até uma árvore enorme.',
   'Después del brote, el Claro Ancestral se llena de hierba, flores y árboles. La raíz del tronco grande no se cruza y, al crecer, tapa el sol.':
-    'Depois do broto, a Clareira Ancestral se enche de grama, flores e árvores. A raiz do tronco grande não dá para atravessar e, ao crescer, ela tampa o sol.'
+    'Depois do broto, a Clareira Ancestral se enche de grama, flores e árvores. A raiz do tronco grande não dá para atravessar e, ao crescer, ela tampa o sol.',
+  'Algunos eventos de teclado (atajos del sistema o extensiones) llegaban sin code ni key y lanzaban error en consola varias veces por partida.':
+    'Alguns eventos de teclado (atalhos do sistema ou extensões do navegador) chegavam sem code nem key e geravam erro no console várias vezes por partida.'
 });

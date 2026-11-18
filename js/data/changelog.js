@@ -65,6 +65,10 @@ G.CHANGELOG = [
     ['En el menú y en la ficha, elegir Trait abre un popup con la lista completa, efecto visible y Confirmar (como las skins).',
      'On the menu and profile, choosing a Trait opens a popup with the full list, visible effects and Confirm (like skins).']
   ]},
+  { d: '2026-11-17', title: ['Teclado', 'Keyboard'], fix: [
+    ['Algunos eventos de teclado (atajos del sistema o extensiones) llegaban sin code ni key y lanzaban error en consola varias veces por partida.',
+     'Some keyboard events (system shortcuts or extensions) arrived without code or key and threw console errors many times per run.']
+  ]},
   { d: '2026-11-16', title: ['Entei en la grieta', 'Entei in the rift'], new: [
     ['Entei salta de piedra en piedra por el volcán de la grieta. Al caer en el centro, las grietas cruzan la arena y el rugido hace brotar llamas de ellas.',
      'Entei leaps from rock to rock across the rift volcano. When he lands in the center, cracks cross the arena and his roar sends flames up from them.']
