@@ -58,14 +58,6 @@ G.MasteryUI = (() => {
       nextBar = '<div class="ms-next max">Máximo alcanzado</div>';
     }
 
-    let over = '';
-    if (lv < M.MAX && M.canOverflow(t)) {
-      const bar = M.overProgress(t);
-      const pct = bar.need ? Math.min(100, Math.round(bar.cur / bar.need * 100)) : 0;
-      over = `<p class="sub">Barra extra: ${bar.cur.toLocaleString('es')} / ${bar.need.toLocaleString('es')} derrotados para +1 nivel
-        <span class="ms-mini"><i style="width:${pct}%"></i></span></p>`;
-    }
-
     const perks = [];
     for (let i = 1; i <= M.MAX; i++) {
       const got = i <= lv, cur = i === next;
@@ -75,14 +67,15 @@ G.MasteryUI = (() => {
     }
 
     const { prim, sec } = M.roster(t);
-    const cell = p => {
-      const rec = M.of(p.dex);
-      const done = !!rec.done;
+    const cell = (p, isSec) => {
+      const pm = M.progressMarks(p.dex, isSec);
       const n = M.killsOf(p.dex);
-      const need = M.medalNeed(p.dex);
-      const pct = done ? 100 : Math.min(100, Math.round(n / need * 100));
-      const mark = done ? G.Icons.html('medal3', 12) : `<span class="ms-mini"><i style="width:${pct}%"></i></span>`;
-      return `<div class="ms-mon${done ? ' done' : ''}" data-dex="${p.dex}" title="${p.name}">
+      const full = pm.count >= M.MAX_MEDALS;
+      const need = full ? 0 : pm.marks[pm.count];
+      const pct = full ? 100 : Math.min(100, Math.round(n / need * 100));
+      const mark = G.Icons.html(pm.count ? (isSec ? 'medalSec' : 'medal3') : 'medalOff', 12) + `<small>${pm.count}/${M.MAX_MEDALS}</small>` +
+        (full ? '' : `<span class="ms-mini"><i style="width:${pct}%"></i></span>`);
+      return `<div class="ms-mon${pm.count ? ' done' : ''}" data-dex="${p.dex}" title="${p.name}">
         <canvas width="56" height="48"></canvas>
         <b>${p.name}</b>${mark}</div>`;
     };
@@ -96,11 +89,10 @@ G.MasteryUI = (() => {
         </div>
       </div>
       ${nextBar}
-      ${over}
       <ul class="ms-perks">${perks.join('')}</ul>
       <h4>Tus Pokémon de tipo ${G.U.TYPE_NAME[t]}</h4>
-      <div class="ms-roster">${prim.length ? prim.map(cell).join('') : '<p class="sub">Aún no tienes ninguno de este tipo como principal.</p>'}</div>
-      ${sec.length ? `<h4 class="sub">Híbridos (tipo secundario)</h4><div class="ms-roster dim">${sec.map(cell).join('')}</div>` : ''}`;
+      <div class="ms-roster">${prim.length ? prim.map(p => cell(p, false)).join('') : '<p class="sub">Aún no tienes ninguno de este tipo como principal.</p>'}</div>
+      ${sec.length ? `<h4 class="sub">Híbridos (tipo secundario) ${G.T('(50 % de los puntos)')}</h4><div class="ms-roster dim">${sec.map(p => cell(p, true)).join('')}</div>` : ''}`;
     box.querySelectorAll('.ms-mon').forEach(el => {
       G.UI.sprite(el.querySelector('canvas'), +el.dataset.dex, { scale: 1.4, shadow: true, lively: true, fit: true });
     });

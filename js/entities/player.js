@@ -103,6 +103,7 @@ G.Player = class Player {
     this.traitAtkType = {};
     this.traitDefType = {};
     this.masteryType = (mon.types || [])[0] || null;
+    this.masteryBy = null;
     this.masteryDmg = 0;
     this.masterySe = 0;
     this.masteryCdr = 0;
@@ -374,9 +375,9 @@ G.Player = class Player {
       if (this.buffs && this.buffs.defType && this.buffs.defType[type]) {
         amount *= (1 - Math.min(0.7, this.buffs.defType[type]));
       }
-      if (this.masterySe && this.masteryOn !== false && G.Types.seAgainst) {
-        const prim = this.masteryType || (this.mon.types && this.mon.types[0]);
-        if (prim && G.Types.seAgainst(prim).indexOf(type) >= 0) amount *= (1 - this.masterySe);
+      if (G.Mastery) {
+        const se = G.Mastery.seAgainst(this, type);
+        if (se) amount *= (1 - se);
       }
     }
     // Con un ataque cuerpo a cuerpo activo se recibe un 25 % menos: hay que

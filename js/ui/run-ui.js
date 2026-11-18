@@ -1147,13 +1147,22 @@ G.RunUI = (() => {
       ['Pokémonedas', `<b>${signedPct((pl.coinMul || 1) - 1)}</b>`]
     ];
     if (G.Mastery && G.DB && G.DB.save) {
-      const rec = G.Mastery.of(G.DB.save.partner);
-      const type = (pl.masteryType || (pl.mon.types && pl.mon.types[0]));
-      const name = type && G.U.TYPE_NAME[type] ? G.U.TYPE_NAME[type] : 'Maestría';
-      const n = G.Mastery.killsOf(G.DB.save.partner);
-      cells.push(['Maestría ' + name, rec.done
-        ? `<b>${G.Icons.html('medal3', 14)} obtenida</b>`
-        : `<b>${n.toLocaleString('es')} / ${G.Mastery.medalNeed(G.DB.save.partner).toLocaleString('es')}</b>`]);
+      const dex = G.DB.save.partner, M = G.Mastery;
+      const n = M.killsOf(dex);
+      const row = (type, sec) => {
+        const pm = M.progressMarks(dex, sec);
+        if (!pm) return;
+        const nm = G.U.TYPE_NAME[type] || type;
+        const label = sec ? G.T('Maestría secundaria') + ' ' + nm : 'Maestría ' + nm;
+        const next = pm.count >= M.MAX_MEDALS ? 0 : pm.marks[pm.count];
+        cells.push([label, next
+          ? `<b>${pm.count}/${M.MAX_MEDALS} · ${n.toLocaleString('es')} / ${next.toLocaleString('es')}</b>`
+          : `<b>${G.Icons.html(sec ? 'medalSec' : 'medal3', 14)} ${pm.count}/${M.MAX_MEDALS}</b>`]);
+      };
+      const t0 = (pl.masteryType || (pl.mon.types && pl.mon.types[0]));
+      if (t0) row(t0, false);
+      const secT = M.secTypeOf(dex);
+      if (secT) row(secT, true);
     }
     const BUFF = { atk: 'ATK', patk: 'AT', satk: 'AE', spd: 'VEL', def: 'DEF', regen: 'REG' };
     const buffs = Object.keys(BUFF).filter(k => pl.buffs[k] && pl.buffs[k].n > 0)

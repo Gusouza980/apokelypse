@@ -80,6 +80,7 @@ G.RunAlly = class RunAlly {
     this.traitTokens = 0;
     this.masteryOn = false;
     this.masteryType = (mon.types || [])[0] || null;
+    this.masteryBy = null;
     this.masteryDmg = 0;
     this.masterySe = 0;
     this.masteryCdr = 0;

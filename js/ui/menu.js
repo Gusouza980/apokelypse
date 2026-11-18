@@ -399,15 +399,46 @@ G.MenuUI = (() => {
     gridIO.observe(more);
   }
 
+  function masteryRow(p, type, isSec) {
+    const M = G.Mastery;
+    const pm = M.progressMarks(p.dex, isSec);
+    const n = M.killsOf(p.dex);
+    const fmt = v => v.toLocaleString('es');
+    const last = pm.marks[pm.marks.length - 1];
+    const pct = Math.min(100, n / last * 100);
+    const tn = G.U.TYPE_NAME[type] || type;
+    const role = isSec ? G.T('Tipo secundario') : G.T('Tipo principal');
+    const earned = isSec ? 'medalSec' : 'medal3';
+    const medals = pm.marks.map((_, i) => G.Icons.html(i < pm.count ? earned : 'medalOff', 16)).join('');
+    const ticks = pm.marks.slice(0, -1).map((m, i) =>
+      `<s class="dm-tick${i === 0 ? ' medal' : ''}" style="left:${(m / last * 100).toFixed(2)}%"></s>`).join('');
+    const full = pm.count >= M.MAX_MEDALS;
+    const next = full ? 0 : pm.marks[pm.count];
+    const prog = full
+      ? `<b class="dm-done">${G.T('Maestría máxima')}</b>`
+      : `${G.T('Próxima medalla')}: <b>${fmt(n)}</b> / ${fmt(next)}`;
+    return `<div class="dm-row${isSec ? ' sec' : ''}${pm.done ? ' done' : ''}" style="--c:${G.U.TYPE_COLOR[type]}">
+      <div class="dm-top">
+        ${G.Icons.html('type:' + type, 22)}
+        <div class="dm-name"><b>${tn}</b><small>${role}${isSec ? ' <em class="dm-eff">50%</em>' : ''}</small><small>${G.T('Nv.')} ${pm.lv} / ${M.MAX}</small></div>
+      </div>
+      <div class="dm-bar"><i style="width:${pct}%"></i>${ticks}</div>
+      <div class="dm-foot"><span>${prog}</span><span class="dm-medal">${medals}</span></div>
+    </div>`;
+  }
+
   function masteryLine(p) {
-    const rec = G.Mastery.of(p.dex);
-    if (rec.done) {
-      return `<p class="mastery-line">${G.Icons.html('medal3', 14)} Maestría obtenida</p>`;
-    }
-    const n = G.Mastery.killsOf(p.dex);
-    const need = G.Mastery.medalNeed(p.dex);
-    const pct = Math.min(100, Math.round(n / need * 100));
-    return `<p class="mastery-line sub">Maestría ${n.toLocaleString('es')} / ${need.toLocaleString('es')}<span class="ms-mini"><i style="width:${pct}%"></i></span></p>`;
+    const types = p.types || [];
+    const rows = [masteryRow(p, types[0], false)];
+    const secT = G.Mastery.secTypeOf(p.dex);
+    if (secT) rows.push(masteryRow(p, secT, true));
+    const legend = [G.T('Cada divisoria es una medalla: +1 nivel de maestría'), G.T('Cada medalla pide el doble de victorias que la anterior (1×, 2×, 4×)')];
+    if (secT) legend.push(G.T('Eficiencia 50 %: sus medallas piden el doble (2×, 4× y 8×)'));
+    return `<section class="dex-mastery">
+      <h4>${G.Icons.html('medal3', 14)} ${G.T('Maestría')}</h4>
+      ${rows.join('')}
+      <p class="dm-legend">${legend.join('<br>')}</p>
+    </section>`;
   }
 
   function ivBarTier(n) {
@@ -481,7 +512,11 @@ G.MenuUI = (() => {
     if (p.dex === s.partner) badges.push(G.Icons.html('crown', 14));
     else if (sh) badges.push(G.Icons.html('shiny', 12));
     if (G.DB.isFav(p.dex)) badges.push(G.Icons.html('star', 10));
-    if (own && G.Mastery && G.Mastery.of(p.dex).done) badges.push(G.Icons.html('medal3', 14));
+    if (own && G.Mastery) {
+      const mr = G.Mastery.of(p.dex);
+      if (mr.done) badges.push(G.Icons.html('medal3', 14));
+      if (mr.doneSec) badges.push(G.Icons.html('medalSec', 14));
+    }
     let bondIco = '';
     if (own && G.Mega && G.Evo) {
       const root = G.Evo.rootOf(p.dex);

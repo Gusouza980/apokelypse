@@ -277,7 +277,8 @@ G.DB = (() => {
     fold(s.ptraitSel, (bag, r, d) => { if (!Array.isArray(bag[r]) || !bag[r][0]) bag[r] = bag[d]; });
     fold(s.pmastery, (bag, r, d) => {
       const a = bag[r] || { kills: 0, done: 0 }, b = bag[d] || { kills: 0, done: 0 };
-      bag[r] = { kills: Math.max(a.kills | 0, b.kills | 0), done: a.done || b.done || 0 };
+      const rec = G.Mastery ? G.Mastery.mergeRec(a, b) : { kills: Math.max(a.kills | 0, b.kills | 0), done: a.done || b.done || 0 };
+      bag[r] = rec;
     });
     fold(s.pdiff, (bag, r, d) => {
       const a = bag[r] == null || bag[r] === '' ? -1 : bag[r] | 0;

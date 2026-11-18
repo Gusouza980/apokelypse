@@ -226,8 +226,9 @@ G.Combat = (() => {
     if (pl && type && pl.buffs && pl.buffs.typeBoost && pl.buffs.typeBoost[type]) {
       k *= (1 + pl.buffs.typeBoost[type]);
     }
-    if (pl && type && pl.masteryDmg && pl.masteryOn !== false && type === (pl.masteryType || (pl.mon && pl.mon.types[0]))) {
-      k *= (1 + pl.masteryDmg);
+    if (pl && type && G.Mastery) {
+      const md = G.Mastery.typed(pl, type, 'dmg');
+      if (md) k *= (1 + md);
     }
     return k;
   }
@@ -1612,9 +1613,7 @@ G.Combat = (() => {
   const isCrit = (pl, m) => {
     if (ghost) return false;
     let p = (pl.critChance || 0) + ((m && m.crit) || 0);
-    if (m && pl.masteryCrit && pl.masteryOn !== false && m.type === (pl.masteryType || (pl.mon && pl.mon.types[0]))) {
-      p += pl.masteryCrit;
-    }
+    if (m && G.Mastery) p += G.Mastery.typed(pl, m.type, 'crit');
     return p > 0 && Math.random() < p;
   };
 
