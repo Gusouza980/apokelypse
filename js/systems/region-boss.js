@@ -96,6 +96,16 @@ G.RegionBoss = (() => {
   const GOLD_GEMS = ['#ff6b4d', '#4fa8ff', '#5fe08a', '#ffe14d', '#b37bff', '#c9d2de'];
   const LIFT0 = 720, PL_TO = 210;
   const GATES = [0.70, 0.35];
+  /* Mewtwo: fúrias al perder 1/3 y 2/3 de la vida. Cada fúria agranda el área de los ataques,
+   * acorta los avisos/cooldowns (speed) y acelera los proyectiles (shot). Se aplica al CREAR
+   * cada ataque, así Hazards y el broadcast de coop no necesitan saber nada de esto. */
+  const LAB_GATES = [2 / 3, 1 / 3];
+  const FURY = [
+    { area: 1,    speed: 1,    shot: 1 },
+    { area: 1.18, speed: 1.25, shot: 1.2 },
+    { area: 1.35, speed: 1.55, shot: 1.45 }
+  ];
+  let FU = FURY[0];
   const DIFF = [
     { hp: 0.75, ttk: 22, dmg: 0.80, size: 0.90, spd: 0.88, cd: 1.20, tp: 0.15, clone: 0 },
     { hp: 1,    ttk: 40, dmg: 1,    size: 1,    spd: 1,    cd: 1,    tp: 0,    clone: 8 },
@@ -689,7 +699,12 @@ G.RegionBoss = (() => {
 
   function pct(base) { return G.U.clamp(base * D.dmg, 0.12, 0.32); }
   function sz(v) { return v * D.size; }
-  function windMin(s) { return Math.max(0.45, s); }
+  function windMin(s) { return Math.max(FU.speed > 1 ? 0.32 : 0.45, s); }
+  /** Fúria: área (radio/ancho/largo), tiempo de aviso y velocidad de proyectil. */
+  function fa(v) { return sz(v) * FU.area; }
+  function fw(s) { return windMin(s / FU.speed); }
+  function fs(v) { return v * FU.shot; }
+  function furyOf(e) { return hasLab() && e ? G.U.clamp((e.finalePhase | 0) - 1, 0, 2) : 0; }
 
   function targetOf(e) {
     let best = null, bd = Infinity;
@@ -711,6 +726,7 @@ G.RegionBoss = (() => {
     e.finaleLock = next === 3 ? 1.4 : 1.0;
     e.finaleCast = null;
     e.tp = null;
+    e.q = [];
     e.finaleCd = 0.6;
     const sp = spec();
     const kitType = sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'water' : sp.kit === 'arceus' ? 'normal' : 'psychic';
@@ -735,15 +751,15 @@ G.RegionBoss = (() => {
   }
 
   function gatesOf(e) {
-    return (e && e.gates && e.gates.length) ? e.gates : GATES;
+    return (e && e.gates && e.gates.length) ? e.gates : hasLab() ? LAB_GATES : GATES;
   }
 
   /** Vida mínima de la fase actual: con lock no se baja de aquí ni se salta de fase. */
   function holdFloor(e) {
     const g = gatesOf(e);
     if (!(e.gates && e.gates.length)) {
-      if (e.finalePhase <= 2) return Math.floor(e.maxHp * GATES[0]) + 1;
-      return Math.floor(e.maxHp * GATES[1]) + 1;
+      if (e.finalePhase <= 2) return Math.floor(e.maxHp * gatesOf(e)[0]) + 1;
+      return Math.floor(e.maxHp * gatesOf(e)[1]) + 1;
     }
     if (e.finalePhase > g.length) return 1;
     const idx = Math.max(0, Math.min(e.finalePhase, g.length) - 1);
@@ -774,11 +790,13 @@ G.RegionBoss = (() => {
   function drive(e, dt, pl) {
     if (!authority() || e.dead) return;
     D = diffOf();
+    FU = FURY[furyOf(e)];
     boss = e;
     if (e.finaleLock > 0) e.finaleLock -= dt;
     if (e.barrierT > 0) e.barrierT -= dt;
     const tg = targetOf(e) || pl;
     if (!tg) { e.anim.loop('Idle'); return; }
+    if (hasLab()) { trackPath(e, tg, dt); tickQueue(e, dt, tg); }
 
     touch(e, tg, dt);
     if (e.tp) { tickTeleport(e, dt, tg); return; }
@@ -806,7 +824,7 @@ G.RegionBoss = (() => {
     e.finaleCd -= dt * (G.TypeStatus ? G.TypeStatus.atkRate(e) : 1) * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1);
     if (e.finalePhase === 3 && D.clone) {
       e.cloneT -= dt;
-      if (e.cloneT <= 0) { spawnClones(e, tg); e.cloneT = D.clone; }
+      if (e.cloneT <= 0) { spawnClones(e, tg); e.cloneT = D.clone / FU.speed; }
     }
 
     const taoDragon = e.tao === 'reshiram' || e.tao === 'zekrom';
@@ -836,9 +854,9 @@ G.RegionBoss = (() => {
     const a = kind === 'behind' ? ang + Math.PI : ang + (Math.random() < 0.5 ? 1.2 : -1.2);
     const d = kind === 'behind' ? 90 : 200;
     const tx = tg.x + Math.cos(a) * d, ty = tg.y + Math.sin(a) * d;
-    const wind = windMin((kind === 'behind' ? 0.4 : 0.6) + D.tp);
+    const wind = windMin(((kind === 'behind' ? 0.4 : 0.6) + D.tp) / FU.speed);
     e.tp = { x: tx, y: ty, t: 0, wind, after: kind === 'behind' };
-    e.finaleTp = kind === 'behind' ? 3.2 : 7;
+    e.finaleTp = (kind === 'behind' ? 3.2 : 7) / FU.speed;
     ringNet(tx, ty, 48, spec().main);
     e.anim.play('Charge', { speed: 1.1 });
   }
@@ -873,23 +891,203 @@ G.RegionBoss = (() => {
     if (spec().kit === 'rayquaza') { startRayquaza(e, tg, ph, n); return; }
     if (spec().kit === 'lugia') { startLugia(e, tg, ph, n); return; }
     if (spec().kit === 'arceus') { startArceus(e, tg, ph, n); return; }
-    if (ph === 1) {
-      if (n % 3 === 0) sphere(e, tg, 0.14, 'psychic', spec().main, 1.5, 90);
-      else psychoCut(e, tg);
-      e.finaleCd = 3.2 * D.cd;
-    } else if (ph === 2) {
-      const step = n % 4;
-      if (step === 1 || step === 3) psyPillars(e, tg);
-      else if (step === 2) { shadowBall(e, tg); shadowBall(e, tg, 0.35); }
-      else { startTeleport(e, tg, 'flank'); shadowBall(e, tg); }
-      e.finaleCd = 2.4 * D.cd;
-    } else {
-      const step = n % 3;
-      if (step === 1) crossBeams(e);
-      else if (step === 2) { /* corte tras teleporte, el teleporte lo lanza */ startTeleport(e, tg, 'behind'); }
-      else wave(e);
-      e.finaleCd = 2.0 * D.cd;
+    if (hasLab()) { startMewtwo(e, tg, ph, n); return; }
+  }
+
+  /* ============ Kit de Mewtwo ============
+   * Rotación por fúria (fase 1/2/3). Todo se crea con fa/fw/fs, así cada fúria
+   * agranda, acelera y endurece los ataques sin tocar Hazards ni la red. */
+  const MEW_ROT = [
+    ['fan', 'aura', 'future', 'sweep'],
+    ['spiral', 'grid', 'star', 'future', 'shadowRing', 'aura'],
+    ['chain', 'gravity', 'grid', 'spiral', 'star', 'future']
+  ];
+  const MEW_CD = [2.6, 2.3, 2.0];
+
+  /** Posiciones recientes del objetivo (cada 0,1 s, ~1,6 s) para Visión del Futuro y la puntería. */
+  function trackPath(e, tg, dt) {
+    e.histT = (e.histT || 0) - dt;
+    if (e.histT > 0) return;
+    e.histT = 0.1;
+    const h = e.hist || (e.hist = []);
+    h.push({ x: tg.x, y: tg.y });
+    if (h.length > 16) h.shift();
+  }
+
+  /** Cola de acciones con retardo (espirales, saltos): f(e, tg). Solo el anfitrión. */
+  function later(e, t, f) { (e.q || (e.q = [])).push({ t, f }); }
+  function tickQueue(e, dt, tg) {
+    if (!e.q || !e.q.length) return;
+    const pd = G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
+    for (let i = e.q.length - 1; i >= 0; i--) {
+      const a = e.q[i];
+      a.t -= pd;
+      if (a.t <= 0) { e.q.splice(i, 1); a.f(e, targetOf(e) || tg); }
     }
+  }
+
+  function mewShot(e, ang, spd, frac, slow) {
+    spd = fs(spd);
+    const shot = G.Projectiles.spawn({
+      x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      dmg: Math.round(boss_tgHp(e) * frac * D.dmg), r: 8 * FU.area * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.8,
+      friendly: false, color: spec().main, mtype: 'psychic', cat: 'special',
+      vis: G.VFX.forType('psychic'), owner: e, slowPl: slow || 1.2
+    });
+    if (G.Coop.isHost) G.Coop.enemyShot(shot, 'psychic');
+  }
+
+  function mewBeam(e, ang, len, w, delay, pctN, col) {
+    G.Hazards.add({
+      kind: 'beam', x: e.x, y: e.y, angle: ang, len: fa(len), w: fa(w),
+      delay, type: 'psychic', color: col || spec().flash, pct: pct(pctN), dmg: 1, boss: true
+    });
+  }
+
+  function mewZone(x, y, r, delay, pctN, vis) {
+    G.Hazards.add({
+      kind: 'zone', x, y, r: fa(r), delay, type: 'psychic', color: spec().main,
+      pct: pct(pctN), dmg: 1, vis, boss: true
+    });
+  }
+
+  function holdCast(e, secs) { e.finaleCast = { t: 0, wind: secs }; }
+  const aimOf = (e, tg) => Math.atan2(tg.y - e.y, tg.x - e.x);
+
+  /** Psicocorte en abanico: 3 / 5 / 7 rayos finos; los de los lados tardan más. */
+  function mewFan(e, tg) {
+    const fury = furyOf(e), n = 3 + fury * 2, step = 0.43 - fury * 0.06;
+    const a0 = aimOf(e, tg);
+    for (let k = -(n >> 1); k <= (n >> 1); k++) {
+      mewBeam(e, a0 + k * step, 320, 46, fw(0.85) + Math.abs(k) * 0.12 / FU.speed, 0.15, spec().main);
+    }
+    e.anim.play('Attack');
+  }
+
+  /** Barrido: rayos consecutivos, cada uno ~20° más allá del anterior (un reloj que gira). */
+  function mewSweep(e, tg) {
+    const fury = furyOf(e), n = 6 + fury, step = 0.36, dir = Math.random() < 0.5 ? 1 : -1;
+    const a0 = aimOf(e, tg) - dir * step * 2;
+    for (let i = 0; i < n; i++) {
+      mewBeam(e, a0 + dir * step * i, 400, 44, fw(0.8) + i * 0.2 / FU.speed, 0.17, spec().flash);
+    }
+    e.anim.play('Charge', { speed: 1.0 });
+    holdCast(e, 0.5);
+  }
+
+  /** Visión del Futuro: cae donde estuviste, en orden. Correr en línea recta no sirve. */
+  function mewFuture(e, tg) {
+    const h = e.hist || [];
+    const pts = [];
+    for (let i = h.length - 1; i >= 0 && pts.length < 5; i -= 3) pts.push(h[i]);
+    if (!pts.length) pts.push({ x: tg.x, y: tg.y });
+    pts.reverse();
+    pts.forEach((p, i) => mewZone(p.x, p.y, 62, fw(1.3) + i * 0.2 / FU.speed, 0.17, 'psy-pillar'));
+    mewZone(tg.x, tg.y, 62, fw(1.3) + pts.length * 0.2 / FU.speed, 0.17, 'psy-pillar');
+    e.anim.play('Shoot', { speed: 0.9 });
+  }
+
+  /** Aura Esférica: 3 disparos seguidos con predicción de la velocidad del jugador. */
+  function mewAura(e, tg) {
+    const spd = fs(230);
+    for (let i = 0; i < 3; i++) {
+      later(e, i * 0.18 / FU.speed, (b, t) => {
+        const d = G.U.dist(b.x, b.y, t.x, t.y);
+        const tl = G.U.clamp(d / spd, 0, 0.9);
+        const px = t.x + (t.svx || 0) * tl, py = t.y + (t.svy || 0) * tl;
+        mewShot(b, Math.atan2(py - b.y, px - b.x), 230, 0.13, 1.2);
+        b.anim.play('Shoot');
+      });
+    }
+    holdCast(e, 0.5);
+  }
+
+  /** Espiral: el jefe se queda quieto y suelta dos brazos de esferas lentas. */
+  function mewSpiral(e, tg) {
+    const fury = furyOf(e), ticks = 12 + fury * 2, dur = 1.7 / FU.speed;
+    const dir = Math.random() < 0.5 ? 1 : -1, a0 = Math.random() * 6.28;
+    for (let i = 0; i < ticks; i++) {
+      later(e, i * dur / ticks, b => {
+        const a = a0 + dir * i * 0.5;
+        mewShot(b, a, 125, 0.11, 0.9);
+        mewShot(b, a + Math.PI, 125, 0.11, 0.9);
+        if (i % 3 === 0) { G.FX.ring(b.x, b.y, 6, 34, spec().main, 0.25, 3); b.anim.play('Charge', { speed: 1.4 }); }
+      });
+    }
+    holdCast(e, dur + 0.2);
+  }
+
+  /** Campo Psíquico: tablero de zonas alternas; la segunda ola invierte las casillas seguras. */
+  function mewGrid(e, tg) {
+    const S = sz(120), half = 2;
+    const c0x = Math.round(tg.x / S) * S, c0y = Math.round(tg.y / S) * S;
+    const gap = 0.85 / FU.speed;
+    for (let j = -half; j <= half; j++) {
+      for (let i = -half; i <= half; i++) {
+        const wave2 = ((i + j) & 1) !== 0;
+        mewZone(c0x + i * S, c0y + j * S, 70, fw(1.15) + (wave2 ? gap : 0), 0.19);
+      }
+    }
+    e.anim.play('Charge', { speed: 1.0 });
+  }
+
+  /** Estrella: cruz de 4 rayos y, poco después, otra girada 45° (8 puntas); en fúria II, una tercera. */
+  function mewStar(e, tg) {
+    const a0 = aimOf(e, tg), fury = furyOf(e);
+    const rounds = fury >= 2 ? 3 : 2;
+    for (let r = 0; r < rounds; r++) {
+      const off = r === 2 ? Math.PI / 8 : r * Math.PI / 4;
+      for (let i = 0; i < 4; i++) {
+        mewBeam(e, a0 + off + i * Math.PI / 2, 430, 34, fw(0.8) + r * 0.5 / FU.speed, 0.22);
+      }
+    }
+    e.anim.play('Charge', { speed: 0.9 });
+  }
+
+  /** Anillo de Bolas Sombrías: salen en círculo y cada una estalla en una zona. */
+  function mewShadowRing(e) {
+    const n = 8 + furyOf(e) * 2, a0 = Math.random() * 6.28;
+    for (let i = 0; i < n; i++) shadowAt(e, a0 + i * 6.2832 / n, 150, 0.12);
+    G.FX.ring(e.x, e.y, 10, 90, spec().shadow, 0.4, 4);
+  }
+
+  /** Salto en Cadena: 3 teletransportes, dejando una explosión en cada origen; el último corta por detrás. */
+  function mewChain(e, tg) {
+    const gap = 0.55 / FU.speed;
+    holdCast(e, gap * 3 + 0.3);
+    for (let k = 0; k < 3; k++) {
+      later(e, k * gap, (b, t) => {
+        mewZone(b.x, b.y, 90, fw(0.7), 0.18);
+        ringNet(b.x, b.y, 44, spec().main);
+        const last = k === 2;
+        const a = last ? Math.atan2(b.y - t.y, b.x - t.x) : Math.random() * 6.28;
+        const d = last ? 90 : 170;
+        b.x = t.x + Math.cos(a) * d;
+        b.y = t.y + Math.sin(a) * d;
+        ringNet(b.x, b.y, 42, spec().flash);
+        if (last) { psychoCut(b, t); mewBeam(b, aimOf(b, t) + Math.PI / 2, 300, 36, fw(0.8), 0.18); }
+        else b.anim.play('Charge', { speed: 1.4 });
+      });
+    }
+  }
+
+  /** Gravedad: dos ondas seguidas desde el jefe, la segunda más grande. */
+  function mewGravity(e) {
+    mewZone(e.x, e.y, 150, fw(0.8), 0.2);
+    mewZone(e.x, e.y, 235, fw(0.8) + 0.6 / FU.speed, 0.22);
+    e.anim.play('Attack', { speed: 1.1 });
+  }
+
+  const MEW_ATK = {
+    fan: mewFan, sweep: mewSweep, future: mewFuture, aura: mewAura, spiral: mewSpiral,
+    grid: mewGrid, star: mewStar, shadowRing: mewShadowRing, chain: mewChain, gravity: mewGravity
+  };
+
+  function startMewtwo(e, tg, ph, n) {
+    const fury = G.U.clamp(ph - 1, 0, 2);
+    const rot = MEW_ROT[fury];
+    MEW_ATK[rot[(n - 1) % rot.length]](e, tg);
+    e.finaleCd = MEW_CD[fury] * D.cd / FU.speed;
   }
 
   function startLugia(e, tg, ph, n) {
@@ -964,12 +1162,12 @@ G.RegionBoss = (() => {
     const col = spec().main;
     const ang = Math.atan2(tg.y - e.y, tg.x - e.x);
     G.Hazards.add({
-      kind: 'beam', x: e.x, y: e.y, angle: ang, len: sz(220), w: sz(70),
-      delay: windMin(0.7), type: 'psychic', color: col, pct: pct(0.18), dmg: 1, boss: true
+      kind: 'beam', x: e.x, y: e.y, angle: ang, len: fa(240), w: fa(70),
+      delay: fw(0.7), type: 'psychic', color: col, pct: pct(0.18), dmg: 1, boss: true
     });
     e.anim.play('Attack');
-    if (G.FX.slash) G.FX.slash(e.x, e.y - G.LIFT, ang, sz(90), 1.1, col, { pal: 'psychic', melee: 'claw' });
-    else G.FX.beam(e.x, e.y - G.LIFT, ang, sz(180), sz(28), col, G.VFX.forType('psychic'));
+    if (G.FX.slash) G.FX.slash(e.x, e.y - G.LIFT, ang, fa(90), 1.1, col, { pal: 'psychic', melee: 'claw' });
+    else G.FX.beam(e.x, e.y - G.LIFT, ang, fa(180), fa(28), col, G.VFX.forType('psychic'));
   }
 
   function aeroCut(e, tg) {
@@ -1009,11 +1207,14 @@ G.RegionBoss = (() => {
   }
 
   function shadowBall(e, tg, spread) {
-    const ang = Math.atan2(tg.y - e.y, tg.x - e.x) + (spread || 0);
-    const spd = 160;
+    shadowAt(e, Math.atan2(tg.y - e.y, tg.x - e.x) + (spread || 0), 160, 0.16);
+  }
+
+  function shadowAt(e, ang, spd, frac) {
+    spd = fs(spd);
     const shot = G.Projectiles.spawn({
       x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-      dmg: Math.round(tg.maxHp * 0.16 * D.dmg), r: 9 * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.0,
+      dmg: Math.round(boss_tgHp(e) * frac * D.dmg), r: 9 * FU.area * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.0,
       friendly: false, color: spec().shadow, mtype: 'dark', cat: 'special',
       vis: G.VFX.forType('dark'), owner: e, slowPl: 2.2,
       onExpire(p) { explodeShadow(p.x, p.y); },
@@ -1023,9 +1224,15 @@ G.RegionBoss = (() => {
     e.anim.play('Shoot');
   }
 
+  /** Vida máxima del objetivo (el daño de los proyectiles es % de la vida del jugador). */
+  function boss_tgHp(e) {
+    const t = targetOf(e);
+    return (t && t.maxHp) || 100;
+  }
+
   function explodeShadow(x, y) {
     G.Hazards.add({
-      kind: 'zone', x, y, r: sz(60), delay: 0.25,
+      kind: 'zone', x, y, r: fa(60), delay: fw(0.25),
       type: 'dark', color: spec().shadow, pct: pct(0.12), dmg: 1, boss: true
     });
   }
@@ -1034,8 +1241,8 @@ G.RegionBoss = (() => {
     for (let i = 0; i < 3; i++) {
       const ox = i ? G.U.rand(-70, 70) : 0, oy = i ? G.U.rand(-55, 55) : 0;
       G.Hazards.add({
-        kind: 'zone', x: tg.x + ox, y: tg.y + oy, r: sz(90),
-        delay: windMin(0.85) + i * 0.35, type: 'psychic', color: spec().main,
+        kind: 'zone', x: tg.x + ox, y: tg.y + oy, r: fa(90),
+        delay: fw(0.85) + i * 0.35 / FU.speed, type: 'psychic', color: spec().main,
         pct: pct(0.22), dmg: 1, vis: 'psy-pillar', boss: true
       });
     }
@@ -1047,7 +1254,7 @@ G.RegionBoss = (() => {
     for (let i = 0; i < 2; i++) {
       G.Hazards.add({
         kind: 'beam', x: e.x, y: e.y, angle: a0 + i * Math.PI / 2,
-        len: sz(420), w: sz(36), delay: windMin(0.75),
+        len: fa(420), w: fa(36), delay: fw(0.75),
         type: 'psychic', color: spec().flash, pct: pct(0.24), dmg: 1, boss: true
       });
     }
@@ -1056,7 +1263,7 @@ G.RegionBoss = (() => {
 
   function wave(e) {
     G.Hazards.add({
-      kind: 'zone', x: e.x, y: e.y, r: sz(160), delay: windMin(0.8),
+      kind: 'zone', x: e.x, y: e.y, r: fa(160), delay: fw(0.8),
       type: 'psychic', color: spec().main, pct: pct(0.20), dmg: 1, boss: true
     });
     e.anim.play('Attack', { speed: 1.1 });
