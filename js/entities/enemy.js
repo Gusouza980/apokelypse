@@ -230,7 +230,8 @@
     shotEvery() { return this._shotCd || (this.def && this.def.shotCd) || 2; }
     atkDt(dt) {
       const r = G.TypeStatus ? G.TypeStatus.atkRate(this) : 1;
-      return dt * r;
+      const pace = G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1;
+      return dt * r * pace;
     }
 
     /**
@@ -638,7 +639,7 @@
       if (this.shieldT > 0 && (this.shieldT -= dt) <= 0) this.shield = 0;
       if (this.jump) { this.updateJump(dt); return; }
       if (this.behavior === 'bomber' && this.phase === 'fuse') {
-        this.pt -= dt;
+        this.pt -= G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
         this.flash = Math.floor(this.pt * 10) % 2 ? 0.05 : 0;
         if (this.pt <= 0) { this.hp = 0; this.die(); }
         this.anim.loop('Idle');
@@ -863,14 +864,14 @@
         case 'nova':       // anillo de disparos
           c.wind = (id === 'nova' ? 0.7 : 0.5) * f;
           this.anim.play('Charge', { speed: 1.4 });
-          G.FX.ring(this.x, this.y, this.r, this.r * 2.4, col, c.wind, 2);
+          G.FX.ring(this.x, this.y, this.r, this.r * 2.4, col, c.wind * (G.Tiers && G.Tiers.windMul ? G.Tiers.windMul() : 1), 2);
           break;
       }
     }
 
     bossCast(dt, pl) {
       const ai = this.ai, c = ai.cast;
-      c.t += dt;
+      c.t += G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
       if (c.id === 'dash' && c.t >= c.wind) {
         if (!c.go) { c.go = true; this.anim.play('Attack', { speed: 1.6 }); }
         if (c.t >= c.wind + c.dur) return this.bossEnd();
@@ -944,7 +945,7 @@
         }
         const shot = G.Projectiles.spawn({
           x: this.x, y: this.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          dmg: this.shotDmg() * k * weak, r: 7, life: 2.4, friendly: false, color: '#ff7a9e', mtype: type, cat: this.cat,
+          dmg: this.shotDmg() * k * weak, r: 7 * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.4, friendly: false, color: '#ff7a9e', mtype: type, cat: this.cat,
           vis: G.VFX.forType(type), owner: this
         });
         if (G.Coop.isHost) G.Coop.enemyShot(shot, type);
@@ -1053,7 +1054,7 @@
     /** Salto: se agacha, vuela en arco y cae donde estabas. */
     updateJump(dt) {
       const j = this.jump;
-      j.t += dt;
+      j.t += G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
       if (j.t < 0) { this.anim.loop('Idle'); return; }
       const k = Math.min(1, j.t / j.dur);
       this.x = j.sx + (j.tx - j.sx) * k;

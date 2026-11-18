@@ -239,7 +239,7 @@ G.Judgment = (() => {
     }
     if (phase !== 'fight') return;
     arenaT += dt;
-    A.touchCd -= dt; A.spin += dt;
+    A.touchCd -= dt * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1); A.spin += dt;
     const winAt = G.Tiers ? G.Tiers.winArena() : 0;
     if (winAt && arenaT >= winAt && authority() && G.Game.win) { G.Game.win(); return; }
     if (authority()) {
@@ -284,13 +284,13 @@ G.Judgment = (() => {
     const heat = 1 + 0.08 * (G.Tiers ? G.Tiers.heatLv('juicio') : 0);
     const ramp = Math.min(ARCEUS_K_RAMP_MAX, (arenaT / 60) * ARCEUS_K_PER_MIN);
     const k = (ARCEUS_K0 + ramp) * heat;
-    const spd = Math.max(70, (tg.spd || 100) * k);
+    const spd = Math.max(70, (tg.spd || 100) * k) * (G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1);
     const [dx, dy] = G.U.norm(tg.x - A.x, tg.y - A.y);
     A.x += dx * spd * dt; A.y += dy * spd * dt;
     A.anim.dir = G.Sprites.dirFromAngle(Math.atan2(dy, dx));
     A.anim.loop('Walk', Math.max(0.8, spd / 90));
     if (Math.random() < dt * 14) G.FX.px(A.x + G.U.rand(-20, 20), A.y - G.U.rand(0, A.bodyH), GOLD, { vy: -30, life: 0.6 });
-    A.cd -= dt;
+    A.cd -= dt * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1);
     if (A.cd <= 0) {
       const d = G.U.dist(A.x, A.y, tg.x, tg.y);
       const id = d < 210 && Math.random() < 0.6 ? 'nova' : (A.last === 'rain' ? 'cross' : 'rain');
@@ -327,12 +327,12 @@ G.Judgment = (() => {
       c.wind = 0.85;
       A.anim.play('Charge', { speed: 1.2 });
     }
-    G.FX.ring(A.x, A.y, A.r, A.r * 3, GOLD, c.wind, 3);
+    G.FX.ring(A.x, A.y, A.r, A.r * 3, GOLD, c.wind * (G.Tiers && G.Tiers.windMul ? G.Tiers.windMul() : 1), 3);
   }
 
   function castTick(dt, tg) {
     const c = A.cast;
-    c.t += dt;
+    c.t += G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
     if (tg) A.anim.dir = G.Sprites.dirFromAngle(Math.atan2(tg.y - A.y, tg.x - A.x));
     if (c.t >= c.wind && !c.done) {
       c.done = true;
@@ -363,7 +363,7 @@ G.Judgment = (() => {
   /** Tocar a Arceus (cada uno mira el suyo). */
   function touch(pl) {
     if (!pl || pl.dead || A.touchCd > 0 || (G.Watch && G.Watch.viewing)) return;
-    const rr = A.r + pl.r;
+    const rr = A.r * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1) + pl.r;
     if (G.U.dist2(A.x, A.y, pl.x, pl.y) > rr * rr) return;
     A.touchCd = 0.9;
     pl.invuln = 0;

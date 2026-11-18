@@ -259,7 +259,7 @@ G.Spawner = (() => {
             x: pl.x + Math.cos(a) * d,
             y: pl.y + Math.sin(a) * d * 0.8,
             r: 38, delay: 0.9, type: 'fire', color: '#ff8d3d',
-            dmg: 10 + Math.floor(t / 50)
+            dmg: 10 + Math.floor(t / 50), neutral: true
           });
         }
       }

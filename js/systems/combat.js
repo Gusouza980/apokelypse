@@ -1767,9 +1767,11 @@ G.Combat = (() => {
 
     // --- contacto enemigo <-> jugador ---
     if (pl.dead) return;
-    for (const e of G.EnemyMgr.queryCircle(pl.x, pl.y, pl.r + 40)) {
+    const touchArea = G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1;
+    for (const e of G.EnemyMgr.queryCircle(pl.x, pl.y, pl.r + 40 * touchArea)) {
       if (e.finale) continue;
-      if (G.U.dist2(e.x, e.y, pl.x, pl.y) > (e.r + pl.r) * (e.r + pl.r)) continue;
+      const reach = e.r * touchArea + pl.r;
+      if (G.U.dist2(e.x, e.y, pl.x, pl.y) > reach * reach) continue;
       if (e.touchCd > 0 || e.behavior === 'thief' || e.stunT > 0) continue;
       e.touchCd = 0.55;
       e.strike(pl);

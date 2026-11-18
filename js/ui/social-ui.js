@@ -316,6 +316,7 @@
         region: room.mode === 'pvp' || G.Tiers.picked === 3 ? 0 : G.Regions.picked,
         heat: room.mode === 'pvp' || G.Tiers.picked !== 3 ? {} : G.Tiers.heatOf(),
         hyper: room.mode !== 'pvp' && G.Tiers.wantHyper,
+        ultra: room.mode !== 'pvp' && G.Tiers.wantUltra,
         members: room.members.map(m => ({ uid: m.uid, name: m.name, dex: m.dex, shiny: !!m.shiny }))
       };
       G.Social.setOpen(false);

@@ -89,10 +89,13 @@ G.DiffUI = (() => {
         ? `<p>${G.T('Juegas con el prototipo del laboratorio en el mapa que elijas. Nivel 35 con cartas. No cuenta.')}</p>`
         : (d ? `<p>${d.blurb}</p><ul>${d.perks.map(perkLi).join('')}</ul>` : '');
     fillHyper($('diff-hyper'));
+    fillUltra($('diff-ultra'));
     fillSprint($('diff-sprint'));
     if (devModeOn) {
       const hyp = $('diff-hyper');
       if (hyp) hyp.classList.add('hidden');
+      const ult = $('diff-ultra');
+      if (ult) ult.classList.add('hidden');
       const sp = $('diff-sprint');
       if (sp) sp.classList.add('hidden');
     }
@@ -110,7 +113,28 @@ G.DiffUI = (() => {
     const on = G.Tiers.wantHyper;
     el.innerHTML = `<div class="set-row"><div class="grow"><b translate="no">Hyper</b><small>El reloj va al doble. Salen más Pokémon y el tope es mayor. No cuenta para el ranking.</small></div>
       <button type="button" class="btn small switch ${on ? 'gold' : ''}">${on ? 'Sí' : 'No'}</button></div>`;
-    el.querySelector('button').onclick = () => { G.Tiers.setHyper(!G.Tiers.wantHyper); fillHyper(el); };
+    el.querySelector('button').onclick = () => {
+      G.Tiers.setHyper(!G.Tiers.wantHyper);
+      fillHyper(el);
+      const ult = el.parentElement && el.parentElement.querySelector('#diff-ultra, .diff-ultra');
+      if (ult && ult !== el) fillUltra(ult);
+    };
+  }
+
+  function fillUltra(el) {
+    if (!el) return;
+    const ok = G.Tiers.canHyper(G.Tiers.picked);
+    el.classList.toggle('hidden', !ok);
+    if (!ok) { G.Tiers.setUltra(false); el.innerHTML = ''; return; }
+    const on = G.Tiers.wantUltra;
+    el.innerHTML = `<div class="set-row"><div class="grow"><b translate="no">Ultra</b><small>El reloj va al triple. Salen más Pokémon y el tope es mayor, como en Hyper. Salvajes y jefes se mueven un 70 % más rápido, atacan el doble de rápido y con el doble de área. Los avisos en el suelo salen el doble de rápido. No cuenta para el ranking.</small></div>
+      <button type="button" class="btn small switch ${on ? 'gold' : ''}">${on ? 'Sí' : 'No'}</button></div>`;
+    el.querySelector('button').onclick = () => {
+      G.Tiers.setUltra(!G.Tiers.wantUltra);
+      fillUltra(el);
+      const hyp = el.parentElement && el.parentElement.querySelector('#diff-hyper, .diff-hyper:not(.diff-ultra)');
+      if (hyp && hyp !== el) fillHyper(hyp);
+    };
   }
 
   function fillSprint(el) {
@@ -173,6 +197,9 @@ G.DiffUI = (() => {
     const hyperBox = document.createElement('div');
     hyperBox.className = 'diff-hyper hidden';
     wrap.appendChild(hyperBox);
+    const ultraBox = document.createElement('div');
+    ultraBox.className = 'diff-hyper diff-ultra hidden';
+    wrap.appendChild(ultraBox);
     const heatBox = document.createElement('div');
     heatBox.className = 'diff-heat' + (G.Tiers.picked === 3 ? '' : ' hidden');
     heatBox.innerHTML = '<div class="heat-list"></div><div class="heat-reward"></div>';
@@ -193,6 +220,7 @@ G.DiffUI = (() => {
         cards.appendChild(b);
       }
       fillHyper(hyperBox);
+      fillUltra(ultraBox);
       heatBox.classList.toggle('hidden', G.Tiers.picked !== 3);
       if (G.Tiers.picked === 3) fillHeat(heatBox.querySelector('.heat-list'), heatBox.querySelector('.heat-reward'));
     };

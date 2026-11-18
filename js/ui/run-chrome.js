@@ -101,9 +101,13 @@ G.RunChrome = (() => {
 
     if (hyperEl) {
       const hyper = G.Tiers && G.Tiers.hyper && G.Tiers.hyper();
+      const ultra = G.Tiers && G.Tiers.ultra && G.Tiers.ultra();
       const sprint = G.Tiers && G.Tiers.sprint && G.Tiers.sprint();
-      hyperEl.classList.toggle('hidden', !hyper && !sprint);
-      if (hyper && sprint) hyperEl.textContent = 'HYPER · SPRINT · ';
+      hyperEl.classList.toggle('hidden', !hyper && !ultra && !sprint);
+      hyperEl.classList.toggle('run-ultra', !!ultra);
+      if (ultra && sprint) hyperEl.textContent = 'ULTRA · SPRINT · ';
+      else if (ultra) hyperEl.textContent = 'ULTRA · ';
+      else if (hyper && sprint) hyperEl.textContent = 'HYPER · SPRINT · ';
       else if (sprint) hyperEl.textContent = 'SPRINT · ';
       else hyperEl.textContent = 'HYPER · ';
     }

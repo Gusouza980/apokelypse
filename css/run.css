@@ -148,6 +148,7 @@
   font-weight: 800;
   color: #ffd23f;
 }
+.run-topbar .run-hyper.run-ultra { color: #ff5a9a; }
 
 /* Contador do evento. Escondido até body.season-halloween (css/season-halloween.css). */
 .run-pump {

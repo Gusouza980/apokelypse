@@ -497,7 +497,7 @@ G.RiftBoss = (() => {
 
   function tickCast(e, dt, pl) {
     const z = e.zap;
-    z.t += dt;
+    z.t += G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
     if (z.id === 'drill-peck') {
       const wind = G.U.clamp(z.t / 0.55, 0, 1);
       const dash = G.U.clamp((z.t - 0.55) / 0.28, 0, 1);
@@ -620,7 +620,7 @@ G.RiftBoss = (() => {
       return;
     }
     if (e.zapCd == null) e.zapCd = 1.35;
-    e.zapCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.15);
+    e.zapCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.15) * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1);
     hover(e, dt, pl, e.legendPhase >= 3 ? 1.12 : 1);
     if (e.zapCd <= 0) beginCast(e, pl);
   }
@@ -996,7 +996,7 @@ G.RiftBoss = (() => {
       return;
     }
     if (e.moltCd == null) e.moltCd = 1.35;
-    e.moltCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.15);
+    e.moltCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.15) * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1);
     hover(e, dt, pl, e.legendPhase >= 3 ? 1.12 : 1);
     if (e.moltCd <= 0) beginMoltCast(e, pl);
   }
@@ -1078,7 +1078,7 @@ G.RiftBoss = (() => {
 
   function tickMoltCast(e, dt, pl) {
     const z = e.molt;
-    z.t += dt;
+    z.t += G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
     if (z.id === 'llamarada') holdFace(e, pl, z.t < 1.15 ? 'Charge' : 'Attack');
     else if (z.id === 'tornado') holdFace(e, pl, z.t < 1.05 ? 'Charge' : 'Attack');
     else if (z.id === 'fisura') holdFace(e, pl, z.t < 1.05 ? 'Charge' : 'Attack');
@@ -1602,7 +1602,7 @@ G.RiftBoss = (() => {
       return;
     }
     if (e.articCd == null) e.articCd = 1.35;
-    e.articCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.15);
+    e.articCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.15) * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1);
     hover(e, dt, pl, e.legendPhase >= 3 ? 1.12 : 1);
     if (e.articCd <= 0) beginArticCast(e, pl);
   }
@@ -1654,7 +1654,7 @@ G.RiftBoss = (() => {
 
   function tickArticCast(e, dt, pl) {
     const z = e.artic;
-    z.t += dt;
+    z.t += G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
     syncArticHazards(e);
     if (z.id === 'rajada') {
       const grow = Math.min(1, z.t / 0.45);
@@ -3393,8 +3393,9 @@ G.RiftBoss = (() => {
     const dist = G.U.dist(e.x, e.y, pl.x, pl.y);
     const ang = Math.atan2(pl.y - e.y, pl.x - e.x);
     let v = 0;
-    if (dist > 190) v = 46;
-    else if (dist < 120) v = -40;
+    const move = G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1;
+    if (dist > 190) v = 46 * move;
+    else if (dist < 120) v = -40 * move;
     if (!v) return;
     e.x += Math.cos(ang) * v * dt;
     e.y += Math.sin(ang) * v * dt;
@@ -3449,7 +3450,7 @@ G.RiftBoss = (() => {
       return;
     }
     if (e.mewCd == null) e.mewCd = 0.9;
-    e.mewCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.12);
+    e.mewCd -= dt * (1 + ((e.legendPhase || 1) - 1) * 0.12) * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1);
     hover(e, dt, pl, e.legendPhase >= 3 ? 1.02 : 0.78);
     if (e.mewCd <= 0) beginMewCast(e, pl);
   }

@@ -586,7 +586,11 @@ G.HUD = (() => {
       ctx.font = F(800, 26);
       ctx.fillStyle = 'rgba(255,255,255,.95)';
       ctx.fillText(clockText(st), w / 2, 42);
-      if (G.Tiers && G.Tiers.hyper && G.Tiers.hyper()) {
+      if (G.Tiers && G.Tiers.ultra && G.Tiers.ultra()) {
+        ctx.font = F(800, 11);
+        ctx.fillStyle = '#ff5a9a';
+        ctx.fillText(G.Tiers.sprint && G.Tiers.sprint() ? 'ULTRA · SPRINT' : 'ULTRA', w / 2, 20);
+      } else if (G.Tiers && G.Tiers.hyper && G.Tiers.hyper()) {
         ctx.font = F(800, 11);
         ctx.fillStyle = '#ffd23f';
         ctx.fillText(G.Tiers.sprint && G.Tiers.sprint() ? 'HYPER · SPRINT' : 'HYPER', w / 2, 20);

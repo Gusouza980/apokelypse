@@ -38,6 +38,8 @@ body.season-halloween .run-topbar .run-meta { color: #d7b59a; }
 
 html.season-halloween .run-topbar .run-hyper,
 body.season-halloween .run-topbar .run-hyper { color: #ffb020; }
+html.season-halloween .run-topbar .run-hyper.run-ultra,
+body.season-halloween .run-topbar .run-hyper.run-ultra { color: #ff5a9a; }
 
 html.season-halloween .run-topbar .run-clock,
 body.season-halloween .run-topbar .run-clock {

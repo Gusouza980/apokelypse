@@ -44,10 +44,11 @@ G.Tiers = (() => {
 
   let picked = 0;
   let wantHyper = false;     // interruptor de la pantalla de dificultad
+  let wantUltra = false;     // exclusivo con Hyper: reloj ×3 y enemigos más duros
   let wantSprint = false;    // ?dev: run de 1 min (solo local)
   let wantInvasion = false;  // ?dev: nivel 40 y la invasión a los 10 s
   let wantSpriteLab = false; // ?dev: mapa normal con prototipo dex 9999 (folhas locais)
-  let run = null;            // { id, cap, judge, winArena, spdMul, …, heat, hyper, pvp }
+  let run = null;            // { id, cap, judge, winArena, spdMul, …, heat, hyper, ultra, pvp }
 
   function isDev() { return /[?&]dev\b/.test(location.search); }
 
@@ -63,7 +64,13 @@ G.Tiers = (() => {
   }
   function setHyper(on) {
     wantHyper = !!on && canHyper(picked);
+    if (wantHyper) wantUltra = false;
     return wantHyper;
+  }
+  function setUltra(on) {
+    wantUltra = !!on && canHyper(picked);
+    if (wantUltra) wantHyper = false;
+    return wantUltra;
   }
   function setSprint(on) {
     wantSprint = !!on && isDev();
@@ -110,7 +117,7 @@ G.Tiers = (() => {
   function pick(id) {
     picked = G.U.clamp(id | 0, 0, 3);
     if (!isOpen(picked)) picked = unlocked();
-    if (!canHyper(picked)) wantHyper = false;
+    if (!canHyper(picked)) { wantHyper = false; wantUltra = false; }
     if (!isDev()) { wantSprint = false; wantInvasion = false; wantSpriteLab = false; }
     return picked;
   }
@@ -124,7 +131,7 @@ G.Tiers = (() => {
 
   function blank() {
     return { id: 0, key: 'easy', cap: 0, judge: false, winArena: 0, finaleAt: 0, region: 0,
-             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, hyper: false, sprint: false, invasion: false, spriteLab: false, pvp: false };
+             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, hyper: false, ultra: false, sprint: false, invasion: false, spriteLab: false, pvp: false };
   }
 
   function regionOf(id, region) {
@@ -137,28 +144,39 @@ G.Tiers = (() => {
     return (G.Regions && G.Regions.isOpen(g)) ? g : 1;
   }
 
-  /** Empieza la run: `id` −1 = PvP (sin cap ni Sentencia de dificultad). */
-  function begin(id, heat, hyper, region) {
+  /** Empieza la run: `id` −1 = PvP (sin cap ni Sentencia de dificultad).
+   *  `ultra` undefined = usar el interruptor local (solo). En coop llega boolean. */
+  function begin(id, heat, hyper, region, ultra) {
     if (id < 0) { run = Object.assign(blank(), { id: -1, pvp: true, region: 0 }); return run; }
     const d = LIST[G.U.clamp(id | 0, 0, 3)] || LIST[0];
     const spriteLabOn = isDev() && wantSpriteLab && hyper === undefined;
     const invasionOn = isDev() && wantInvasion && hyper === undefined && !spriteLabOn;
-    const on = (invasionOn || spriteLabOn) ? false : (hyper != null ? !!hyper : wantHyper);
-    // Sprint sólo en solitario con ?dev (en coop `hyper` llega definido).
-    const sprintOn = isDev() && wantSprint && hyper === undefined && !invasionOn && !spriteLabOn;
+    const ultraOn = (invasionOn || spriteLabOn) ? false : (ultra != null ? !!ultra : wantUltra);
+    let hyperOn = (invasionOn || spriteLabOn) ? false : (hyper != null ? !!hyper : wantHyper);
+    if (ultraOn) hyperOn = false;
+    // Sprint sólo en solitario con ?dev (en coop `hyper` y `ultra` llegan definidos).
+    const sprintOn = isDev() && wantSprint && hyper === undefined && ultra === undefined && !invasionOn && !spriteLabOn;
     const reg = regionOf(d.id, region);
     run = {
       id: d.id, key: d.key, cap: d.cap, judge: d.judge, winArena: d.winArena || 0,
       finaleAt: sprintOn && d.finaleAt ? SPRINT_AT : (d.finaleAt || 0), region: reg,
       spdMul: d.spdMul, atkMul: d.atkMul, xpMul: d.xpMul * (sprintOn ? 15 : 1), ticketMul: d.ticketMul,
-      heat: d.id === 3 ? heatOf(heat) : {}, hyper: !!on, sprint: sprintOn, invasion: invasionOn, spriteLab: spriteLabOn, pvp: false
+      heat: d.id === 3 ? heatOf(heat) : {}, hyper: hyperOn, ultra: ultraOn, sprint: sprintOn, invasion: invasionOn, spriteLab: spriteLabOn, pvp: false
     };
     return run;
   }
   function hyper() { return !!(run && run.hyper && !run.pvp); }
+  function ultra() { return !!(run && run.ultra && !run.pvp); }
   function sprint() { return !!(run && run.sprint && !run.pvp); }
-  function timeMul() { return hyper() ? 2 : 1; }
-  function enemyCapMul() { return hyper() ? 1.5 : 1; }
+  function timeMul() { return ultra() ? 3 : hyper() ? 2 : 1; }
+  function enemyCapMul() { return (ultra() || hyper()) ? 1.5 : 1; }
+  function ultraMoveMul() { return ultra() ? 1.7 : 1; }
+  function enemyAtkMul() { return ultra() ? 2 : 1; }
+  function attackAreaMul() { return ultra() ? 2 : 1; }
+  /** Reloj de avisos y de la animación de soltar (no la cadencia entre ataques). */
+  function paceDt(dt) { return dt * (ultra() ? 2 : 1); }
+  /** Duración visual de anillos que copian el windup. El aviso usa paceDt. */
+  function windMul() { return ultra() ? 0.5 : 1; }
   function end() { run = null; }
 
   function mul(base, id, step) { return base * (1 + step * heatLv(id)); }
@@ -231,10 +249,11 @@ G.Tiers = (() => {
 
   return {
     LIST, HEAT, MAX, TICKET_PCT, GOLD_PCT, SPRINT_AT,
-    unlocked, isOpen, canHyper, setHyper, setSprint, setInvasion, setSpriteLab, isDev, markEndless30, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
-    hyper, sprint, timeMul, enemyCapMul,
+    unlocked, isOpen, canHyper, setHyper, setUltra, setSprint, setInvasion, setSpriteLab, isDev, markEndless30, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
+    hyper, ultra, sprint, timeMul, enemyCapMul, ultraMoveMul, enemyAtkMul, attackAreaMul, paceDt, windMul,
     get picked() { return picked; },
     get wantHyper() { return wantHyper; },
+    get wantUltra() { return wantUltra; },
     get wantSprint() { return wantSprint; },
     get wantInvasion() { return wantInvasion; },
     get wantSpriteLab() { return wantSpriteLab; },
@@ -250,7 +269,7 @@ G.Tiers = (() => {
     xpMul() { return (run && run.xpMul) || 1; },
     ticketMul, goldMul, supportExtra, supportMul,
     spawnMul() { return mul(1, 'manada', 0.15); },
-    enemySpdMul() { return mul(run && run.id === 0 && !run.pvp ? 0.85 : 1, 'prisa', 0.10); },
+    enemySpdMul() { return mul(run && run.id === 0 && !run.pvp ? 0.85 : 1, 'prisa', 0.10) * ultraMoveMul(); },
     shotSpdMul() { return mul(1, 'proyectiles', 0.12); },
     zoneMul() { return mul(1, 'zonas', 0.10); },
     enemyHpMul() { return mul(1, 'vitalidad', 0.12); },

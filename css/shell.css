@@ -1257,6 +1257,13 @@
   background: rgba(255, 210, 63, 0.08);
   border: 2px solid rgba(255, 210, 63, 0.28);
 }
+#scr-diff .diff-ultra {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 80, 140, 0.08);
+  border: 2px solid rgba(255, 80, 140, 0.45);
+}
 #scr-diff .diff-heat h3 { margin: 0 0 4px; font-size: 18px; }
 #scr-diff .diff-heat .sub { margin: 0 0 8px; font-family: var(--shell-font-ui); font-size: var(--shell-fs-small); }
 #scr-diff .heat-list { max-height: none; flex: 1; min-height: 0; }

@@ -17,8 +17,9 @@ G.Hazards = (() => {
   /** h: { kind, x, y, r | angle, len, w, delay, dmg, type, color, pct?, pure?, vis? } */
   function add(h, fromNet = false) {
     const o = Object.assign({ t: 0, hit: false, end: 0.3 }, h);
-    if (!fromNet && o.boss && G.Tiers) {
-      const z = G.Tiers.zoneMul();
+    if (!fromNet && G.Tiers && !o.neutral) {
+      let z = o.boss && G.Tiers.zoneMul ? G.Tiers.zoneMul() : 1;
+      if (G.Tiers.attackAreaMul) z *= G.Tiers.attackAreaMul();
       if (z !== 1) {
         if (o.r) o.r *= z;
         if (o.w) o.w *= z;
@@ -27,7 +28,8 @@ G.Hazards = (() => {
     list.push(o);
     if (!fromNet && (G.Coop.isHost || (G.Watch && G.Watch.hosting))) {
       G.Coop.broadcast(['hz', { kind: o.kind, x: Math.round(o.x), y: Math.round(o.y), r: o.r, angle: o.angle, len: o.len, w: o.w,
-                                delay: o.delay, end: o.end, dmg: Math.round(o.dmg), type: o.type, color: o.color, pct: o.pct, pure: o.pure, vis: o.vis }]);
+                                delay: o.delay, end: o.end, dmg: Math.round(o.dmg), type: o.type, color: o.color, pct: o.pct, pure: o.pure, vis: o.vis,
+                                neutral: o.neutral ? 1 : undefined }]);
     }
     return o;
   }
@@ -47,7 +49,7 @@ G.Hazards = (() => {
     const pl = G.Game.player;
     for (let i = list.length - 1; i >= 0; i--) {
       const h = list[i];
-      h.t += dt;
+      h.t += (h.neutral || !G.Tiers || !G.Tiers.paceDt) ? dt : G.Tiers.paceDt(dt);
       if (G.RiftBoss && G.RiftBoss.tickVis && G.RiftBoss.tickVis(h, dt, pl)) {
         if (h.t >= h.delay + h.end) list.splice(i, 1);
         continue;

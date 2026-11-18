@@ -866,7 +866,7 @@ G.RegionBoss = (() => {
     else if (e.finalePhase === 2) { chaseK = 1.0; }
     else { chaseK = 1.12; }
 
-    const spd = Math.max(70, (tg.spd || 100) * chaseK * D.spd);
+    const spd = Math.max(70, (tg.spd || 100) * chaseK * D.spd) * (G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1);
     e.x += dx * spd * dt * (chaseK < 0 ? -1 : 1);
     e.y += dy * spd * dt * (chaseK < 0 ? -1 : 1);
     if (e.finalePhase === 1 && dist >= 180 && dist <= 260) {
@@ -876,7 +876,7 @@ G.RegionBoss = (() => {
     e.anim.loop('Walk', Math.max(0.8, spd / 90));
 
     e.finaleTp -= dt;
-    e.finaleCd -= dt * (G.TypeStatus ? G.TypeStatus.atkRate(e) : 1);
+    e.finaleCd -= dt * (G.TypeStatus ? G.TypeStatus.atkRate(e) : 1) * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1);
     if (e.finalePhase === 3 && D.clone) {
       e.cloneT -= dt;
       if (e.cloneT <= 0) { spawnClones(e, tg); e.cloneT = D.clone; }
@@ -893,9 +893,9 @@ G.RegionBoss = (() => {
   }
 
   function touch(e, tg, dt) {
-    e.touchCd = (e.touchCd || 0) - dt * (G.TypeStatus ? G.TypeStatus.atkRate(e) : 1);
+    e.touchCd = (e.touchCd || 0) - dt * (G.TypeStatus ? G.TypeStatus.atkRate(e) : 1) * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1);
     if (e.touchCd > 0 || tg.dead) return;
-    if (G.U.dist(e.x, e.y, tg.x, tg.y) > e.r + tg.r) return;
+    if (G.U.dist(e.x, e.y, tg.x, tg.y) > e.r * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1) + tg.r) return;
     e.touchCd = 0.6;
     const reflect = e.barrierT > 0;
     const pctD = reflect ? 0.06 : 0.08 * D.dmg;
@@ -918,7 +918,7 @@ G.RegionBoss = (() => {
 
   function tickTeleport(e, dt, tg) {
     const sp = spec();
-    e.tp.t += dt;
+    e.tp.t += G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
     if (e.tp.t < e.tp.wind) return;
     ringNet(e.x, e.y, 36, sp.main);
     for (let i = 0; i < 3; i++) G.FX.px(e.x + G.U.rand(-18, 18), e.y - G.U.rand(0, e.bodyH), sp.main, { vy: -40, life: 0.5 });
@@ -1029,7 +1029,7 @@ G.RegionBoss = (() => {
   }
 
   function tickCast(e, dt) {
-    e.finaleCast.t += dt;
+    e.finaleCast.t += G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
     if (e.finaleCast.t >= (e.finaleCast.wind || 0.3)) e.finaleCast = null;
   }
 
@@ -1073,7 +1073,7 @@ G.RegionBoss = (() => {
     const [dx, dy] = G.U.norm(tg.x - e.x, tg.y - e.y);
     const shot = G.Projectiles.spawn({
       x: e.x, y: e.y, vx: dx * spd, vy: dy * spd,
-      dmg: Math.round(tg.maxHp * frac * D.dmg), r: 8, life: 2.4,
+      dmg: Math.round(tg.maxHp * frac * D.dmg), r: 8 * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.4,
       friendly: false, color: col, mtype: type, cat: 'special',
       vis: G.VFX.forType(type), owner: e, slowPl: slow
     });
@@ -1086,7 +1086,7 @@ G.RegionBoss = (() => {
     const spd = 160;
     const shot = G.Projectiles.spawn({
       x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-      dmg: Math.round(tg.maxHp * 0.16 * D.dmg), r: 9, life: 2.0,
+      dmg: Math.round(tg.maxHp * 0.16 * D.dmg), r: 9 * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.0,
       friendly: false, color: spec().shadow, mtype: 'dark', cat: 'special',
       vis: G.VFX.forType('dark'), owner: e, slowPl: 2.2,
       onExpire(p) { explodeShadow(p.x, p.y); },
@@ -1154,7 +1154,7 @@ G.RegionBoss = (() => {
     const col = spec().main;
     const shot = G.Projectiles.spawn({
       x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-      dmg: Math.round(tg.maxHp * 0.16 * D.dmg), r: 9, life: 2.0,
+      dmg: Math.round(tg.maxHp * 0.16 * D.dmg), r: 9 * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.0,
       friendly: false, color: col, mtype: 'flying', cat: 'special',
       vis: G.VFX.forType('flying'), owner: e
     });

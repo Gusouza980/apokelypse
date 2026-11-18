@@ -121,7 +121,8 @@ G.Game = (() => {
     G.Tiers.begin(coop && coop.pvp ? -1 : (coop && coop.tier != null ? coop.tier : G.Tiers.picked),
                   coop && coop.heat,
                   coop && coop.pvp ? false : (coop ? !!coop.hyper : undefined),
-                  coop ? coop.region : undefined);
+                  coop ? coop.region : undefined,
+                  coop && coop.pvp ? false : (coop ? !!coop.ultra : undefined));
 
     G.UI.hideAll();
     G.UI.chrome(false);
@@ -586,7 +587,7 @@ G.Game = (() => {
     const mark = { t: ranked, lv: pl.level, kills: pl.kills };
     // Si la partida se ha tocado (ver clean()), no sube al ranking (sin avisar); lo demás, sí.
     const region = (G.Tiers.run && G.Tiers.run.region) | 0;
-    const ok = clean() && !pvpOver && !devTestRun && !(G.Tiers.hyper && G.Tiers.hyper()) && !(G.Tiers.sprint && G.Tiers.sprint()) && (region === 0 || won);
+    const ok = clean() && !pvpOver && !devTestRun && !(G.Tiers.hyper && G.Tiers.hyper()) && !(G.Tiers.ultra && G.Tiers.ultra()) && !(G.Tiers.sprint && G.Tiers.sprint()) && (region === 0 || won);
     const tier = (G.Tiers.run && G.Tiers.run.id >= 0) ? G.Tiers.run.id : 0;
     const sent = ok && !coop ? G.Ranking.submitSolo(Object.assign(mark, { dex: pl.dex, shiny: pl.shiny, tier, region }))
                : ok && wasHost ? G.Ranking.submitGroup(Object.assign(mark, { members: team, tier, region })) : null;
@@ -1295,6 +1296,9 @@ G.Game = (() => {
     if (arceus) items.push({ y: arceus.y, ent: arceus });
     if (G.RegionBoss && G.RegionBoss.drawables) {
       for (const d of G.RegionBoss.drawables()) items.push({ y: d.y, ent: d });
+    }
+    if (G.RiftBoss && G.RiftBoss.mewDrawables) {
+      for (const d of G.RiftBoss.mewDrawables()) items.push({ y: d.y, ent: d });
     }
     if (G.RiftBoss && G.RiftBoss.celebiDrawables) {
       for (const d of G.RiftBoss.celebiDrawables()) items.push({ y: d.y, ent: d });
