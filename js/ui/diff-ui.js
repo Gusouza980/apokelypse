@@ -127,7 +127,7 @@ G.DiffUI = (() => {
     el.classList.toggle('hidden', !ok);
     if (!ok) { G.Tiers.setUltra(false); el.innerHTML = ''; return; }
     const on = G.Tiers.wantUltra;
-    el.innerHTML = `<div class="set-row"><div class="grow"><b translate="no">Ultra</b><small>El reloj va al triple. Salen más Pokémon y el tope es mayor, como en Hyper. Salvajes y jefes se mueven un 70 % más rápido, atacan el doble de rápido y con el doble de área. Los avisos en el suelo salen el doble de rápido. No cuenta para el ranking.</small></div>
+    el.innerHTML = `<div class="set-row"><div class="grow"><b translate="no">Ultra</b><small>El reloj va al triple. Salen más Pokémon y el tope es mayor, como en Hyper. Salvajes y jefes se mueven un 70 % más rápido, atacan el doble de rápido y con un 50 % más de área. Los avisos en el suelo salen el doble de rápido. No cuenta para el ranking.</small></div>
       <button type="button" class="btn small switch ${on ? 'gold' : ''}">${on ? 'Sí' : 'No'}</button></div>`;
     el.querySelector('button').onclick = () => {
       G.Tiers.setUltra(!G.Tiers.wantUltra);

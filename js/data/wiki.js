@@ -122,8 +122,8 @@ G.WIKI = {
         ] },
       { h: ['Ultra', 'Ultra'],
         p: [
-          ['Si ya ganaste una dificultad, puedes jugarla en Ultra (en Endless, al llegar una vez a la Sentencia). El reloj va al triple, salen más Pokémon y el tope es el de Hyper. Salvajes y jefes se mueven un 70 % más rápido, atacan el doble de rápido y con el doble de área. Los avisos en el suelo salen el doble de rápido. No cuenta para el ranking.',
-           'If you already beat a difficulty, you can play it in Ultra (in Endless, after reaching Judgment once). The clock runs three times as fast, more Pokémon spawn and the cap is Hyper\'s. Wild Pokémon and bosses move 70% faster, attack twice as fast and cover twice the area. Ground warnings go off twice as fast. It does not count for the leaderboard.']
+          ['Si ya ganaste una dificultad, puedes jugarla en Ultra (en Endless, al llegar una vez a la Sentencia). El reloj va al triple, salen más Pokémon y el tope es el de Hyper. Salvajes y jefes se mueven un 70 % más rápido, atacan el doble de rápido y con un 50 % más de área. Los avisos en el suelo salen el doble de rápido. No cuenta para el ranking.',
+           'If you already beat a difficulty, you can play it in Ultra (in Endless, after reaching Judgment once). The clock runs three times as fast, more Pokémon spawn and the cap is Hyper\'s. Wild Pokémon and bosses move 70% faster, attack twice as fast and cover 50% more area. Ground warnings go off twice as fast. It does not count for the leaderboard.']
         ] },
       { h: ['Affixes de Endless', 'Endless affixes'], live: 'affixes' },
       { h: ['En grupo', 'In a group'],

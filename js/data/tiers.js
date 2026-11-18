@@ -172,7 +172,7 @@ G.Tiers = (() => {
   function enemyCapMul() { return (ultra() || hyper()) ? 1.5 : 1; }
   function ultraMoveMul() { return ultra() ? 1.7 : 1; }
   function enemyAtkMul() { return ultra() ? 2 : 1; }
-  function attackAreaMul() { return ultra() ? 2 : 1; }
+  function attackAreaMul() { return ultra() ? 1.5 : 1; }
   /** Reloj de avisos y de la animación de soltar (no la cadencia entre ataques). */
   function paceDt(dt) { return dt * (ultra() ? 2 : 1); }
   /** Duración visual de anillos que copian el windup. El aviso usa paceDt. */
