@@ -135,7 +135,7 @@ G.Tiles = (() => {
     articuno: { name: 'Montaña Helada', layout: 'articuno', floor: '#8a5a32', wall: '#5c6772', liquid: 'water',
                 liq: '#3a6a8a', foam: '#d5e8f4', prop: 'rock',
                 leaf: '#5a6a48', trunk: '#3a4a38', flowers: ['#d5e8f4', '#f4fbff', '#9ec8ff'], grass: '#5a6848', rock: '#6a5348',
-                pools: 0, pillars: 0, props: {}, weather: 'snow', clear: 0 },
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     unova:    { name: 'Torre Espiral', floor: '#3a2428', wall: '#1e1418', liquid: 'water',
                 liquidL: 'lava', liquidR: 'water', split: true,
                 liq: '#ff5a3c', foam: '#ffd0c0',

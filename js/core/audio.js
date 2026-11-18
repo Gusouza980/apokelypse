@@ -1344,6 +1344,176 @@ G.Audio = (() => {
     for (let i = 0; i < 10; i++) tone('square', 1400 + ((i * 541) % 2600), 500, 0.025, 0.007, 0.1 + i * 0.16);
   }
 
+  // Cama da entrada do Articuno: vento de montanha (ruído em banda, em rajadas) + uivo fino que sobe e desce. wind/howl < 0 corta.
+  let articunoAirNodes = null;
+  function articunoAirStop() {
+    if (!articunoAirNodes || !ctx) { articunoAirNodes = null; return; }
+    const n = articunoAirNodes;
+    articunoAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.g.gain.setTargetAtTime(0.0001, t, 0.15);
+      n.hg.gain.setTargetAtTime(0.0001, t, 0.15);
+      n.rg.gain.setTargetAtTime(0.0001, t, 0.15);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.src.stop(); n.src2.stop(); n.o.stop(); n.o2.stop(); n.l.stop(); n.l2.stop(); } catch (e2) { /* já parado */ }
+      try { n.g.disconnect(); n.hg.disconnect(); n.rg.disconnect(); n.b.disconnect(); n.b2.disconnect(); n.mod.disconnect(); } catch (e3) { /* já solto */ }
+    }, 700);
+  }
+  function articunoAir(wind, howl, freq) {
+    if (!ctx) return;
+    if (wind < 0 || howl < 0) { articunoAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { articunoAirStop(); return; }
+    if (!articunoAirNodes) {
+      if (wind <= 0.0004 && howl <= 0.0004) return;
+      const mod = ctx.createGain(); mod.gain.value = 0.7;
+      const g = ctx.createGain(); g.gain.value = 0.0001;
+      const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = freq || 500; b.Q.value = 0.55;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      src.connect(b); b.connect(mod); mod.connect(g); g.connect(sfxBus); src.start();
+      const l = ctx.createOscillator(); l.type = 'sine'; l.frequency.value = 0.23;
+      const lg = ctx.createGain(); lg.gain.value = 0.28; l.connect(lg); lg.connect(mod.gain); l.start();
+      // chiado agudo de neve ao vento
+      const rg = ctx.createGain(); rg.gain.value = 0.0001;
+      const b2 = ctx.createBiquadFilter(); b2.type = 'highpass'; b2.frequency.value = 3400; b2.Q.value = 0.6;
+      const src2 = ctx.createBufferSource(); src2.buffer = noiseBuf; src2.loop = true; src2.playbackRate.value = 1.3;
+      src2.connect(b2); b2.connect(rg); rg.connect(sfxBus); src2.start();
+      // uivo: seno fino cuja altura vai e vem
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = 640;
+      const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 0.31;
+      const og = ctx.createGain(); og.gain.value = 150; o2.connect(og); og.connect(o.frequency);
+      const l2 = ctx.createOscillator(); l2.type = 'sine'; l2.frequency.value = 0.17;
+      const lg2 = ctx.createGain(); lg2.gain.value = 0.0004; l2.connect(lg2);
+      const hg = ctx.createGain(); hg.gain.value = 0.0001; lg2.connect(hg.gain);
+      o.connect(hg); hg.connect(sfxBus); o.start(); o2.start(); l2.start();
+      articunoAirNodes = { g, hg, rg, b, b2, mod, src, src2, o, o2, l, l2 };
+    }
+    const t = ctx.currentTime;
+    articunoAirNodes.g.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.3);
+    articunoAirNodes.rg.gain.setTargetAtTime(Math.max(0.0001, wind * 0.32), t, 0.4);
+    articunoAirNodes.hg.gain.setTargetAtTime(Math.max(0.0001, howl), t, 0.5);
+    if (freq > 0) articunoAirNodes.b.frequency.setTargetAtTime(freq, t, 0.3);
+  }
+  /** Rajada forte (flash, batida grande): sopro cheio que varre o campo. */
+  function articunoGust(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.3, Math.min(1.3, p == null ? 0.8 : p));
+    hiss(1.9, 0.13 * k, 'bandpass', 260, 1800, 0, 0.6);
+    hiss(1.6, 0.06 * k, 'highpass', 2600, 7000, 0.08, 0.7);
+    tone('sine', 62, 34, 1.2, 0.08 * k);
+  }
+  /** Batida de asa de gelo: sopro de ar frio com um estalinho de cristal (p = 0..1 força). */
+  function articunoFlap(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.25, Math.min(1, p == null ? 0.6 : p));
+    hiss(0.6, 0.085 * k, 'bandpass', 300, 1100, 0, 0.7);
+    hiss(0.45, 0.04 * k, 'highpass', 3000, 6200, 0.04, 0.8);
+    tone('sine', 88, 44, 0.34, 0.05 * k);
+    tone('sine', 2600 + k * 500, 2200, 0.1, 0.006 * k, 0.05);
+  }
+  /** Clarão azul nas nuvens: trovão surdo e longo, com um brilho de cristal por cima. */
+  function articunoFlash() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.6, 0.1, 'lowpass', 460, 60, 0, 0.7);
+    tone('sine', 58, 28, 2.0, 0.09);
+    tone('sine', 1760, 3520, 0.9, 0.012, 0.05);
+    tone('sine', 2637, 4186, 0.9, 0.008, 0.1);
+    hiss(1.2, 0.025, 'highpass', 5200, 8000, 0.05, 0.8);
+  }
+  /** Grito longe: agudo, limpo e frio, que se afasta (far 0..1). */
+  function articunoScreech(far) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = 1 - 0.55 * (far == null ? 0 : far);
+    const t0 = ctx.currentTime;
+    const mkV = (type, f0, f1, f2, vol, dur, delay) => {
+      const t1 = t0 + (delay || 0);
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t1 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t1);
+      g.gain.linearRampToValueAtTime(vol * k, t1 + 0.16);
+      g.gain.setValueAtTime(vol * k, t1 + dur * 0.5);
+      g.gain.exponentialRampToValueAtTime(0.0005, t1 + dur);
+      const o = osc(type, f0, t1, t1 + dur + 0.05, g);
+      o.frequency.exponentialRampToValueAtTime(f1, t1 + dur * 0.35);
+      o.frequency.exponentialRampToValueAtTime(f2, t1 + dur);
+      const l = ctx.createOscillator(); l.frequency.value = 5.2;
+      const lg = ctx.createGain(); lg.gain.value = f1 * 0.02;
+      l.connect(lg); lg.connect(o.frequency); l.start(t1 + 0.1); l.stop(t1 + dur + 0.1);
+      bye(lg, t1 + dur + 0.3);
+    };
+    mkV('sine', 1500, 2500, 1900, 0.04, 2.1);
+    mkV('triangle', 750, 1250, 950, 0.02, 2.1, 0.02);
+    mkV('sine', 3000, 5000, 3800, 0.008, 2.1, 0.03);
+    hiss(1.5, 0.014 * k, 'bandpass', 3000, 5200, 0.05, 1.4);
+  }
+  /** A onda de frio: estalos de gelo que correm e sobem, rangido e brilho de vidro. */
+  function articunoFreeze() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(3.2, 0.06, 'highpass', 2400, 7600, 0, 0.8);
+    hiss(2.6, 0.05, 'bandpass', 500, 2800, 0.05, 0.9);
+    tone('sawtooth', 130, 70, 1.8, 0.02);
+    tone('sine', 52, 36, 2.4, 0.07);
+    for (let i = 0; i < 26; i++) tone('square', 2200 + ((i * 731) % 3200), 900, 0.018, 0.008, 0.04 + i * 0.085);
+    [1568, 2093, 2637, 3136, 3951].forEach((f, i) => tone('sine', f, f * 1.003, 1.2, 0.01, 0.15 + i * 0.22));
+  }
+  /** Cristal que brilha: sino de vidro (k escolhe a nota). */
+  function articunoChime(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = [1568, 1760, 2093, 2349, 2637, 3136][((k == null ? 0 : k) | 0) % 6];
+    tone('sine', f, f * 1.002, 1.1, 0.012);
+    tone('sine', f * 2.01, f * 2.01, 0.7, 0.004, 0.01);
+    tone('triangle', f * 0.5, f * 0.5, 0.5, 0.005, 0.01);
+  }
+  /** Chamado do Articuno: grito agudo e límpido, com batimento entre as vozes, eco e vento por baixo. */
+  function articunoCall() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t0 = ctx.currentTime;
+    const mkV = (type, f0, f1, f2, vol, dur, delay, vib) => {
+      const t1 = t0 + (delay || 0);
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t1 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t1);
+      g.gain.linearRampToValueAtTime(vol, t1 + 0.2);
+      g.gain.setValueAtTime(vol, t1 + dur - 1.0);
+      g.gain.exponentialRampToValueAtTime(0.0005, t1 + dur);
+      const o = osc(type, f0, t1, t1 + dur + 0.05, g);
+      o.frequency.exponentialRampToValueAtTime(f1, t1 + 0.5);
+      o.frequency.exponentialRampToValueAtTime(f2, t1 + dur);
+      const l = ctx.createOscillator(); l.frequency.value = vib || 5.4;
+      const lg = ctx.createGain(); lg.gain.value = f1 * 0.018;
+      l.connect(lg); lg.connect(o.frequency); l.start(t1 + 0.4); l.stop(t1 + dur + 0.1);
+      bye(lg, t1 + dur + 0.3);
+    };
+    mkV('sine', 1100, 2300, 1700, 0.07, 3.6);
+    mkV('sine', 1112, 2326, 1718, 0.05, 3.6, 0.02, 5.9);
+    mkV('triangle', 550, 1150, 850, 0.035, 3.6, 0.03);
+    mkV('sine', 2200, 4600, 3400, 0.018, 3.4, 0.05);
+    mkV('sine', 3300, 6900, 5100, 0.006, 3.2, 0.06);
+    mkV('sine', 1100, 2300, 1700, 0.022, 3.0, 0.55);
+    hiss(3.2, 0.06, 'bandpass', 400, 2400, 0.05, 0.9);
+    hiss(2.6, 0.025, 'highpass', 4200, 8000, 0.2, 0.8);
+    tone('sine', 54, 38, 3.0, 0.07, 0.05);
+  }
+  /** Pouso: pancada abafada na neve, o anel de ar e o gelo estalando em volta. */
+  function articunoLand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 78, 32, 0.9, 0.15);
+    tone('sine', 46, 26, 1.1, 0.1, 0.02);
+    INST.kick(ctx.currentTime, 0.5, sfxBus);
+    hiss(1.4, 0.1, 'bandpass', 500, 2200, 0, 0.7);
+    hiss(1.2, 0.04, 'highpass', 3600, 7400, 0.06, 0.8);
+    for (let i = 0; i < 10; i++) tone('square', 2400 + ((i * 677) % 2800), 900, 0.02, 0.008, 0.08 + i * 0.06);
+  }
+  /** Cristais que caem e se fincam no gelo: pancadas de vidro, uma depois da outra. */
+  function articunoDrop(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = 520 + (((k || 0) * 191) % 700);
+    tone('triangle', f, f * 0.6, 0.18, 0.04);
+    tone('sine', f * 3.1, f * 3.1, 0.4, 0.008, 0.01);
+    hiss(0.18, 0.04, 'bandpass', 2600, 1400, 0, 1.2);
+  }
+
   function celebiChirp() {
     if (!ctx || settings.muted || settings.sfx <= 0) return;
     const o = ctx.createOscillator();
@@ -1630,6 +1800,7 @@ G.Audio = (() => {
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
     suicuneAir, suicuneChime, suicuneStep, suicuneSpread, suicunePurify, suicuneLand, suicuneDrip, suicuneCall,
     hoohAir, hoohThunder, hoohCalm, hoohChime, hoohFeather, hoohGold, hoohShaft, hoohRainbow, hoohFlap, hoohGust, hoohLand, hoohCall, hoohDissolve,
+    articunoAir, articunoGust, articunoFlap, articunoFlash, articunoScreech, articunoFreeze, articunoChime, articunoCall, articunoLand, articunoDrop,
     moltresAir, moltresBeat, moltresCrack, moltresErupt, moltresScreech, moltresRoll, moltresPass, moltresFlap, moltresGust, moltresLand, moltresCall, moltresHalo,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },

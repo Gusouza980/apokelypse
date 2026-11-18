@@ -112,10 +112,6 @@ G.RiftBoss = (() => {
   const ARTICUNO_PILLARS = [[-6, -3], [6, -3], [-5, 5], [5, 5]];
   /** Pilares 2×2 da clareira do Celebi (canto noroeste, tiles locais). */
   const CELEBI_PILLARS = [[-6, -3], [6, -3], [-5, 5], [5, 5]];
-  const ARTIC_STORM = 1.25;
-  const ARTIC_FREEZE = 1.85;
-  const ARTIC_DIVE0 = 3.55;
-  const ARTIC_DIVE1 = 7.15;
   const ARTIC_GUST_SPREAD = 0.68;
   const ARTIC_GUST_TURN = 1.05;
   const ARTIC_TORNADO_HOME = [
@@ -242,6 +238,7 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.hoohAir) G.Audio.hoohAir(-1, -1, 0);
     if (G.Audio && G.Audio.moltresAir) G.Audio.moltresAir(-1, -1, 0);
     if (G.Audio && G.Audio.zapdosAir) G.Audio.zapdosAir(-1, -1, 0);
+    if (G.Audio && G.Audio.articunoAir) G.Audio.articunoAir(-1, -1, 0);
     if (intro && intro.dex === HOOH && intro.baseScale != null) { const e0 = bossEnt(); if (e0 && e0.anim) e0.anim.scale = intro.baseScale; }
     celebiKept = null;
   }
@@ -260,7 +257,7 @@ G.RiftBoss = (() => {
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
     else if (arena.dex === MEW) dur = MEW_T.END;
     else if (arena.dex === ARTICUNO) {
-      dur = ARTIC_DIVE1 + 1.2;
+      dur = ARTIC_T.END;
     } else {
       const dark = (sp && sp.intro && sp.intro.darkSec) || 2.4;
       const descend = (sp && sp.intro && sp.intro.descendSec) || 5.5;
@@ -336,8 +333,14 @@ G.RiftBoss = (() => {
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
     }
-    if (arena.dex === ARTICUNO && G.Weather) G.Weather.force('snow', 180);
-    arena.cine = 'articuno';
+    if (arena.dex === ARTICUNO) {
+      arena.cine = 'articuno';
+      arena._articDraw = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([ARTICUNO], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
+      articPrepare();
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+    }
   }
 
   function introActive() { return !!(intro && !intro.done); }
@@ -354,55 +357,7 @@ G.RiftBoss = (() => {
     if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
     if (intro.dex === MOLTRES) { updateMoltresIntro(dt, arena); return; }
     if (intro.dex === ZAPDOS) { updateZapdosIntro(dt, arena); return; }
-    // Articuno: nevasca visual, sem raios na intro. (Zapdos tem a própria cinemática acima.)
-    if (intro.t >= intro.dur) {
-      intro.done = true;
-      arena.cine = null;
-      const e = bossEnt();
-      if (e) {
-        e.riftCine = false;
-        if (authority()) e.articCd = 1.35;
-      }
-      G.Spawner.say('¡Articuno ha emergido!', 2.4, true);
-      return;
-    }
-    if (authority()) placeArticIntro(arena);
-  }
-
-  function articStormPower(t) {
-    if (t < ARTIC_STORM) return 0;
-    if (t < ARTIC_STORM + 1.15) return (t - ARTIC_STORM) / 1.15;
-    if (t < ARTIC_DIVE1 + 0.4) return 1;
-    return Math.max(0.42, 1 - (t - (ARTIC_DIVE1 + 0.4)) / 2.4);
-  }
-
-  function articFreezeU(t) {
-    if (t < ARTIC_FREEZE) return 0;
-    const u = G.U.clamp((t - ARTIC_FREEZE) / 3.1, 0, 1);
-    return u * u * (3 - 2 * u);
-  }
-
-  function placeArticIntro(arena) {
-    const e = bossEnt();
-    if (!e) return;
-    const ts = tile();
-    const landY = arena.y + ts * 0.85;
-    e.riftCine = true;
-    const startY = (G.Camera && G.Camera.top ? G.Camera.top() : arena.y) + 248;
-    if (intro.t < ARTIC_DIVE0) {
-      e.x = arena.x;
-      e.y = landY - 720;
-    } else {
-      const u = G.U.clamp((intro.t - ARTIC_DIVE0) / (ARTIC_DIVE1 - ARTIC_DIVE0), 0, 1);
-      const ease = u * u * (3 - 2 * u);
-      const sway = Math.sin(intro.t * 1.05) * (1 - ease) * 48;
-      const bob = Math.sin(intro.t * 2.4) * (1 - ease) * 8;
-      e.x = arena.x + sway;
-      e.y = lerp(startY, landY, ease) + bob;
-    }
-    e.anim.dir = 0;
-    e.anim.loop(intro.t > ARTIC_DIVE0 && intro.t < ARTIC_DIVE1 + 0.3 ? 'Charge' : 'Idle',
-      intro.t > ARTIC_DIVE0 ? 0.36 : 1);
+    if (intro.dex === ARTICUNO) { updateArticunoIntro(dt, arena); return; }
   }
 
   /** Oscurece la arena. Lo llama rift.js cada frame, también fuera de la cine. */
@@ -414,11 +369,6 @@ G.RiftBoss = (() => {
       target = 0; // o céu e a escuridão são desenhados por drawZapdosOverlay
     } else if (a && a.dex === MOLTRES && !a.pvp) {
       target = 0.22;
-    } else if (a && a.dex === ARTICUNO && !a.pvp) {
-      const t = intro && !intro.done ? intro.t : 999;
-      const storm = articStormPower(t);
-      freezeTarget = intro && !intro.done ? articFreezeU(t) : 0.35;
-      if (storm > 0.04) target = storm * 0.22;
     } else if (a && a.dex === MEW && !a.pvp && !(intro && !intro.done)) {
       const h = mewRiftHazard();
       if (h) {
@@ -889,6 +839,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
     if (intro && !intro.done && intro.dex === MOLTRES) drawMoltresAir(ctx);
     if (intro && !intro.done && intro.dex === ZAPDOS) drawZapdosAir(ctx);
+    drawArticunoAir(ctx);
     if (intro && !intro.done && intro.dex === CELEBI) drawCelebiAir(ctx);
     if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
     if (!G.VFX) return;
@@ -940,18 +891,6 @@ G.RiftBoss = (() => {
       else if (h.vis === 'mew-shard') drawMewShardAir(ctx, h);
       else if (h.vis === 'mew-feint') drawMewFeintAir(ctx, h);
       else if (h.vis === 'mew-rift') drawMewRiftAir(ctx, h);
-    }
-    const a = arenaOf();
-    if (a && a.dex === ARTICUNO && !a.pvp && G.VFX && G.Camera) {
-      const now = performance.now() / 1000;
-      const t = intro && !intro.done ? intro.t : now * 0.15;
-      const storm = intro && !intro.done ? articStormPower(intro.t) : 0.28;
-      const freeze = intro && !intro.done ? articFreezeU(intro.t) : freezeVeil;
-      if (storm > 0.03 || freeze > 0.03) {
-        const view = { x: G.Camera.left(), y: G.Camera.top(), w: G.Camera.w, h: G.Camera.h };
-        G.VFX.drawSnowcap(ctx, a.x, a.y, tile(), t, freeze);
-        G.VFX.drawBlizzard(ctx, view, t, storm * 0.35 + freeze * 0.12, 'far', 2);
-      }
     }
   }
 
@@ -1010,12 +949,12 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === SUICUNE) { drawSuicuneOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MOLTRES) { drawMoltresOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === ARTICUNO && G.ArticunoFX && arenaOf() && arenaOf().dex === ARTICUNO) { drawArticunoOverlay(ctx, w, h); return; }
     if (intro && intro.dex === ZAPDOS && G.ZapdosFX && arenaOf() && arenaOf().dex === ZAPDOS) { drawZapdosOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === CELEBI) { drawCelebiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MEW) { drawMewOverlay(ctx, w, h); return; }
     const a = arenaOf();
     if (a && a.dex === MEW && !a.pvp) { drawMewRiftOverlay(ctx, w, h); return; }
-    if (a && a.dex === ARTICUNO && !a.pvp) { drawArticOverlay(ctx, w, h); return; }
     if (a && a.dex === MOLTRES && !a.pvp) { drawMoltOverlay(ctx, w, h); return; }
     if (!a || a.dex !== ZAPDOS || a.pvp) return;
     if (veil <= 0.012 && introFlash <= 0) return;
@@ -1651,9 +1590,10 @@ G.RiftBoss = (() => {
     if (introActive()) {
       e.riftCine = true;
       e.touchCd = 0.6;
-      e.anim.loop(intro.t > ARTIC_DIVE0 && intro.t < ARTIC_DIVE1 + 0.3 ? 'Charge' : 'Idle');
+      e.cineOwnAnim = true;
       return;
     }
+    if (e.cineOwnAnim || e.cineHide || e.cineXform) { e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; }
     e.riftCine = false;
     if (e.artic) { tickArticCast(e, dt, pl); return; }
     if (e.legendLock > 0) {
@@ -1979,36 +1919,6 @@ G.RiftBoss = (() => {
     ctx.stroke();
     ctx.restore();
     return true;
-  }
-
-  function drawArticOverlay(ctx, w, h) {
-    const storm = intro && !intro.done ? articStormPower(intro.t) : veil;
-    const freeze = intro && !intro.done ? articFreezeU(intro.t) : freezeVeil;
-    if (storm <= 0.03 && freeze <= 0.03 && introFlash <= 0) return;
-    ctx.save();
-    if (freeze > 0.03) {
-      const warm = 1 - freeze;
-      if (warm > 0.03) {
-        ctx.globalCompositeOperation = 'color';
-        ctx.globalAlpha = 0.35 * warm;
-        ctx.fillStyle = '#8a5a32';
-        ctx.fillRect(0, 0, w, h);
-      }
-      ctx.globalCompositeOperation = 'color';
-      ctx.globalAlpha = Math.min(0.45, freeze * 0.5);
-      ctx.fillStyle = '#d5e6f2';
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    if (storm > 0.04 && G.VFX) {
-      const t = intro && !intro.done ? intro.t : performance.now() / 1000;
-      G.VFX.drawBlizzard(ctx, { x: 0, y: 0, w, h }, t + 10, storm * 0.85, 'near', 4);
-    }
-    if (introFlash > 0) {
-      ctx.fillStyle = `rgba(200,232,255,${Math.min(0.28, introFlash * 0.22).toFixed(3)})`;
-      ctx.fillRect(0, 0, w, h);
-    }
-    ctx.restore();
   }
 
   function drawMoltOverlay(ctx, w, h) {
@@ -3545,11 +3455,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS));
+    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function musicOverride() {
@@ -3561,6 +3471,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === MOLTRES && intro.t < MOLTRES_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ZAPDOS && intro.t < ZAPDOS_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === ARTICUNO && intro.t < ARTIC_T.FRAME) return null;
   }
 
   function mewSmooth(u) {
@@ -3950,6 +3861,7 @@ G.RiftBoss = (() => {
     drawSuicuneFloor(ctx);
     drawHoohFloor(ctx);
     drawMoltresFloor(ctx);
+    drawArticunoFloor(ctx);
     drawZapdosFloor(ctx);
     drawCelebiFloor(ctx);
     const ring = intro && !intro.done && intro.ring;
@@ -4063,6 +3975,12 @@ G.RiftBoss = (() => {
     if (!intro || intro.done) return;
     if (intro.dex === ZAPDOS) {
       intro.t = G.U.clamp(+t || 0, 0, ZAPDOS_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === ARTICUNO) {
+      intro.t = G.U.clamp(+t || 0, 0, ARTIC_T.END);
       intro.fired = {};
       intro.seeked = true;
       return;
@@ -6590,6 +6508,574 @@ G.RiftBoss = (() => {
     FX.drawGrade(ctx, w, h, { dark, heat: 0.4 * (1 - mewSmooth((t - M.FRAME) / 1.4)), flash: Math.min(0.5, fl * 0.34), fc: t >= M.FLASH && t < M.FLASH + 1.2 ? '255,64,30' : '255,176,96' });
   }
 
+  /* ====================== ARTICUNO ======================
+   * "A Chegada da Nevasca". Dia claro no cume: vento leve, nuvens atrás dos picos. O vento cresce e leva
+   * poeira e folhas secas sempre na mesma direção; o céu escurece e os picos somem. Primeiros flocos,
+   * depois a nevasca em faixas inclinadas (três profundidades) e redemoinhos rente ao chão. A neve se
+   * acumula pelas frestas e atrás das rochas, o marrom vira cinza-azul e surgem películas de gelo. Um
+   * clarão azul nas nuvens e uma silhueta distante, de asas abertas; Articuno desce em círculos, cada
+   * batida de asa varre o campo de neve. Abre as asas: a onda de frio corre do centro à borda e congela
+   * as rachaduras e as poças; cristais nascem, alguns voam girando. A nevasca chega ao auge e esconde
+   * a ave; ela grita, o vento afasta a neve do centro e os cristais ficam suspensos e brilhando.
+   * Última batida, pouso suave: rajada circular de neve, os cristais caem e se fincam no gelo em volta.
+   * Ele inclina a cabeça, recolhe as asas e encara o jogador; começa a música. Tudo sai de intro.t
+   * (debugSeek funciona). */
+  const ARTIC_T = {
+    WIND: 0.5, LEAF: 1.0, DARK: 5.0, COLD0: 6.0, FLAKE: 6.4, SNOW0: 7.4, WHIRL0: 10.0, STORM: 10.6, FILM0: 11.5,
+    FLASH: 15.6, SIL: 16.0, CIRC: 18.2, BEAT0: 21.9, HOVER: 24.0, OPEN: 26.4,
+    ICE0: 26.7, ICE1: 30.0, PEAK: 29.2, CRYS: 30.6, CALL: 32.0, CALL_END: 34.4,
+    DESC: 34.6, LAND: 36.0, LOOK: 37.2, FRAME: 38.0, FLAP2: 38.6, END: 40.0
+  };
+  const ARTIC_BEATS = [21.9, 23.0, 24.1, 25.2, 34.8];
+  /** Redemoinhos [tile x, tile y, t0, duração]. */
+  const ARTIC_WHIRLS = [
+    [-4.5, 3.5, 10.0, 3.4], [3.8, 1.2, 11.4, 3.6], [-1.5, -4.2, 12.8, 3.2], [6.0, 6.5, 13.4, 3.6], [-8.0, -1.0, 15.0, 3.4],
+    [2.0, 5.0, 17.2, 3.6], [-3.0, 0.5, 19.5, 3.6], [5.2, -4.5, 21.2, 3.4], [-6.5, 6.0, 23.5, 3.4], [0.8, -2.2, 25.5, 3.2],
+    [-9.0, 3.0, 28.0, 3.6], [7.5, 1.0, 29.8, 3.4], [-2.5, 6.8, 31.0, 3.4], [4.0, -6.5, 33.0, 3.4]
+  ];
+  const ARTIC_BIG = 12;
+  let articFloorCache = null, articSTab = null, articBackReady = false;
+  const articRockC = [], articBigC = [];
+  const aS = u => mewSmooth(u);
+
+  function articT() {
+    if (!intro || intro.dex !== ARTICUNO) return ARTIC_T.END + 5;
+    if (!intro.done) return intro.t;
+    return ARTIC_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  /** Força do vento 0..~1,35 (brisa, sobe, tempestade, auge, alivia). */
+  function articWindI(t) {
+    const A = ARTIC_T;
+    let I = 0.14 + 0.2 * aS((t - 0.5) / 4.5);
+    I = lerp(I, 0.62, aS((t - A.DARK) / 2.4));
+    I = lerp(I, 1.0, aS((t - A.STORM) / 2.5));
+    I = lerp(I, 1.35, aS((t - A.PEAK) / 1.4));
+    I = lerp(I, 0.8, aS((t - A.CALL) / 1.0));
+    I = lerp(I, 0.55, aS((t - A.LAND) / 2));
+    I = lerp(I, 0.42, aS((t - A.FRAME) / 1.6));
+    return I * (0.95 + 0.05 * Math.sin(t * 1.7));
+  }
+  const articSpeed = t => (90 + 420 * articWindI(t)) * (1 + 0.22 * Math.sin(t * 0.83) + 0.12 * Math.sin(t * 2.1 + 1.3));
+  /** Vento acumulado (px): posições de flocos, poeira e folhas saem daqui, para o debugSeek funcionar. */
+  function articS(t) {
+    if (!articSTab) {
+      articSTab = new Float32Array(1201);
+      for (let i = 1; i <= 1200; i++) articSTab[i] = articSTab[i - 1] + articSpeed((i - 0.5) * 0.05) * 0.05;
+    }
+    if (t >= 60) return articSTab[1200] + articSpeed(60) * (t - 60);
+    const f = Math.max(0, t) / 0.05, i = f | 0;
+    return lerp(articSTab[i], articSTab[Math.min(1200, i + 1)], f - i);
+  }
+  /** Densidade da neve que cai. */
+  function articFlakeI(t) {
+    const A = ARTIC_T;
+    let f = 0.22 * aS((t - A.FLAKE) / 1.2);
+    f = lerp(f, 0.7, aS((t - A.FLAKE - 1.6) / 3.0));
+    f = lerp(f, 1.05, aS((t - A.STORM) / 2.6));
+    f = lerp(f, 1.5, aS((t - A.PEAK) / 1.2));
+    f = lerp(f, 1.0, aS((t - A.CALL) / 1.2));
+    f = lerp(f, 0.78, aS((t - A.LAND) / 2));
+    f = lerp(f, 0.52, aS((t - A.FRAME) / 1.6));
+    if (t < A.FLAKE) f = 0;
+    return f;
+  }
+  function articSnow(t) {
+    const A = ARTIC_T;
+    let s = 0.5 * aS((t - A.SNOW0) / (21 - A.SNOW0));
+    for (const tb of ARTIC_BEATS) s += 0.034 * aS((t - tb) / 0.7);
+    s += 0.06 * aS((t - A.OPEN) / 3) + 0.08 * aS((t - A.LAND) / 1.6);
+    return hoohCl(s, 0, 0.93);
+  }
+  const articCold = t => aS((t - ARTIC_T.COLD0) / 9.5);
+  const articFilm = t => 0.72 * aS((t - ARTIC_T.FILM0) / 6);
+  const articIce = t => hoohCl((t - ARTIC_T.ICE0) / (ARTIC_T.ICE1 - ARTIC_T.ICE0), 0, 1);
+  function articParams(t) { return { cold: articCold(t), snow: articSnow(t), film: articFilm(t), ice: articIce(t) }; }
+  function articCover(t) {
+    const A = ARTIC_T;
+    let c = 0.97 * aS((t - 5.2) / 5);
+    c = lerp(c, 0.8, aS((t - A.CALL) / 2));
+    return lerp(c, 0.7, aS((t - A.FRAME) / 2));
+  }
+  const artBump = (t, t0, amp, tau) => (t >= t0 ? amp * Math.exp(-(t - t0) / tau) : 0);
+  function articFlashV(t) {
+    const A = ARTIC_T;
+    let f = artBump(t, A.FLASH, 0.9, 0.5) * (0.75 + 0.25 * Math.sin((t - A.FLASH) * 20));
+    f = Math.max(f, artBump(t, A.FLASH + 0.9, 0.35, 0.3), artBump(t, A.OPEN, 0.4, 0.35), artBump(t, A.CALL, 0.5, 0.45), artBump(t, A.LAND, 0.35, 0.3));
+    return f;
+  }
+  /** Quanto o vento do grito afasta a neve do centro. */
+  function articClearK(t) {
+    const A = ARTIC_T;
+    return aS((t - A.CALL) / 0.45) * (1 - aS((t - (A.CALL_END + 0.8)) / 1.6));
+  }
+  function articLeafK(t) {
+    const snow = articSnow(t);
+    return aS((t - ARTIC_T.LEAF) / 2.5) * (1 - aS(snow / 0.3)) * hoohCl(articWindI(t) * 1.6, 0, 1);
+  }
+  function articBeatBump(t) {
+    let b = 0;
+    for (const tb of ARTIC_BEATS) if (tb <= t && t < tb + 1.2) b += 9 * Math.exp(-(t - tb) * 4.5);
+    return b;
+  }
+
+  /** Pose do Articuno (px a partir do centro): sx/sy na tela, gx/gy no chão, z altitude, sc escala, vis 0..1. */
+  function articPose(t) {
+    const A = ARTIC_T, ts = tile();
+    const o = { sx: 0, sy: 0, gx: 0, gy: 0, z: 0, sc: 1, vis: 0, anim: 'Idle', spd: 1, flying: false, sil: false, face: false };
+    if (t < A.SIL || t >= A.LAND) return o;
+    o.flying = true;
+    if (t < A.CIRC) {
+      // silhueta distante, de asas abertas, cruzando o teto de nuvens
+      const u = hoohCl((t - A.SIL) / (A.CIRC - A.SIL), 0, 1);
+      o.sil = true; o.face = true; o.anim = 'Charge'; o.spd = 0.5;
+      o.gx = lerp(-16 * ts, 3 * ts, u); o.gy = -9.4 * ts + Math.sin(u * 2.2) * ts * 0.4;
+      o.z = 130 + 20 * Math.sin(u * 3);
+      o.sc = (0.5 + 0.1 * u) * 1.3;
+      o.vis = aS(u / 0.22) * (1 - aS((u - 0.8) / 0.2)) * 0.85;
+    } else if (t < A.HOVER) {
+      // círculos lentos, cada vez mais perto do centro e mais baixos
+      const u = (t - A.CIRC) / (A.HOVER - A.CIRC), e = Math.pow(u, 0.95);
+      const th = -2.7 + TAU * 1.6 * e, rho = lerp(14.5, 0, Math.pow(e, 1.1)) * ts;
+      o.gx = Math.cos(th) * rho; o.gy = Math.sin(th) * rho * 0.5 - 0.3 * ts * e;
+      o.z = lerp(260, 170, e);
+      o.sc = lerp(0.6, 1.3, aS(u)) * (1 + 0.1 * Math.sin(th)) * 1.4;
+      o.vis = aS((t - A.CIRC) / 0.9);
+      o.anim = 'Idle'; o.spd = 0.5;
+    } else if (t < A.DESC) {
+      o.gx = 0; o.gy = -0.3 * ts;
+      o.z = 170 + 5 * Math.sin(t * 1.6) + articBeatBump(t);
+      o.sc = 1.3 * 1.4; o.vis = 1; o.face = true;
+      if (t < A.OPEN) { o.anim = 'Idle'; o.spd = 0.55; }
+      else if (t < A.CALL_END) { o.anim = 'Charge'; o.spd = 0.3; }
+      else { o.anim = 'Idle'; o.spd = 0.55; }
+    } else {
+      const d = hoohCl((t - A.DESC) / (A.LAND - A.DESC), 0, 1), e = aS(d);
+      o.gx = 0; o.gy = -0.3 * ts * (1 - e);
+      o.z = lerp(170, 0, e) + (1 - e) * 5 * Math.sin(t * 2) + articBeatBump(t);
+      o.sc = lerp(1.3 * 1.4, 1.35, e); o.vis = 1; o.face = true;
+      o.anim = 'Idle'; o.spd = lerp(0.9, 1.5, e);
+    }
+    o.sx = o.gx; o.sy = o.gy - o.z;
+    return o;
+  }
+  function articDirAng(t) {
+    const A = ARTIC_T;
+    const a = articPose(Math.max(t - 0.06, A.CIRC)), b = articPose(t + 0.06);
+    return Math.atan2(b.sy - a.sy, b.sx - a.sx);
+  }
+  function articPoseWorld(tt) {
+    const a = arenaOf();
+    if (!a) return null;
+    const p = articPose(tt);
+    return { x: a.x + p.sx, y: a.y + p.sy, span: ((bossEnt() || {}).bodyH || 52) * 0.95 * p.sc, vis: p.flying ? p.vis : 0, z: p.z, gx: a.x + p.gx, gy: a.y + p.gy };
+  }
+
+  function articOnce(key, mark, fn) {
+    if (intro.t < mark || intro.fired[key]) return;
+    intro.fired[key] = 1;
+    if (!intro.seeked) fn();
+  }
+
+  function articSound(t) {
+    const A = G.Audio, T = ARTIC_T;
+    if (!A || !A.articunoAir) return;
+    if (t >= T.FRAME + 0.6) { A.articunoAir(-1, -1, 0); return; }
+    const I = articWindI(t);
+    const howl = 0.0004 + 0.0022 * aS((t - T.DARK) / 4) * (1 - 0.6 * aS((t - T.CALL) / 1));
+    A.articunoAir(0.003 + 0.034 * I, howl, 300 + 620 * I);
+  }
+
+  /** Posição e base de cada rocha 2×2 (centro do bloco, linha de base no chão). */
+  function articRockPos(i) {
+    const a = arenaOf(), ts = tile(), p = ARTICUNO_PILLARS[i];
+    const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+    return { cx, cy, baseY: cy + ts * 0.85 };
+  }
+  function articBigPos(i) {
+    const a = arenaOf(), ts = tile();
+    const an = i / ARTIC_BIG * TAU + 0.26 + (G.ArticunoFX.hash(i, 1, 400) - 0.5) * 0.18;
+    const r = (10.45 + (G.ArticunoFX.hash(i, 2, 400) - 0.5) * 0.4) * ts;
+    return { x: a.x + Math.cos(an) * r, y: a.y + Math.sin(an) * r, lift: 62 + 26 * G.ArticunoFX.hash(i, 3, 400), tf: ARTIC_T.LAND + 0.03 + (i % 6) * 0.07 };
+  }
+  /** Cristal grande i: sobe e fica suspenso (grito), cai e se finca no gelo (pouso). */
+  function articBigState(i, t) {
+    const A = ARTIC_T, P = articBigPos(i);
+    const t0 = A.CRYS + i * 0.07;
+    const u = aS((t - t0) / 1.4);
+    let lift = u * P.lift + Math.sin(t * 1.6 + i) * 4 * u;
+    let fall = -1;
+    if (t > P.tf) {
+      const d = hoohCl((t - P.tf) / 0.42, 0, 1);
+      lift = P.lift * (1 - d * d) * (u > 0 ? 1 : 0);
+      if (d >= 1) fall = t - P.tf - 0.42;
+    }
+    const pulse = 0.55 + 0.25 * Math.sin(t * 2.2 + i * 1.7);
+    let glowv = u * (pulse + 0.5 * aS((t - A.CALL) / 0.5) * (1 - aS((t - A.CALL - 1.6) / 1.2)));
+    if (fall >= 0) glowv = lerp(0.9, 0.22, aS(fall / 1.4)) + 0.08 * Math.sin(t * 2.4 + i);
+    return { grow: u, lift: Math.max(0, lift), glow: glowv, fall };
+  }
+
+  function updateArticunoIntro(dt, arena) {
+    const T = ARTIC_T, t = intro.t, ts = tile(), A = G.Audio;
+    intro.mark = T;
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4; pl.cineAnim = 'Idle';
+      pl.x = arena.x; pl.y = arena.y + ts * 6; pl.svx = 0; pl.svy = 0;
+    }
+    articSound(t);
+    if (A) {
+      ARTIC_BEATS.forEach((tb, k) => articOnce('b' + k, tb, () => {
+        const big = k === ARTIC_BEATS.length - 1;
+        A.articunoFlap(big ? 1 : 0.7 + 0.06 * k);
+        if (big || k > 1) A.articunoGust(big ? 1 : 0.5);
+        if (G.Camera) G.Camera.kick(big ? 0.4 : 0.1);
+      }));
+      articOnce('flash', T.FLASH, () => { A.articunoFlash(); if (G.Camera) G.Camera.kick(0.35); });
+      articOnce('cry0', T.SIL + 0.5, () => A.articunoScreech(0.85));
+      articOnce('cry1', T.CIRC + 1.4, () => A.articunoScreech(0.55));
+      articOnce('open', T.OPEN, () => { A.articunoFlap(1); A.articunoGust(0.8); if (G.Camera) G.Camera.kick(0.35); });
+      articOnce('freeze', T.ICE0, () => { A.articunoFreeze(); if (G.Camera) G.Camera.kick(0.3); });
+      articOnce('peak', T.PEAK, () => A.articunoGust(1.2));
+      for (let i = 0; i < ARTIC_BIG; i++) articOnce('chime' + i, T.CRYS + i * 0.07 + 0.5, () => A.articunoChime(i));
+      articOnce('call', T.CALL, () => { A.articunoCall(); if (G.Camera) G.Camera.kick(0.8); });
+      articOnce('land', T.LAND, () => {
+        A.articunoLand();
+        if (G.Camera) G.Camera.kick(0.7);
+        if (G.FX) {
+          G.FX.burst(arena.x, arena.y - 3, '#ffffff', 18, 140);
+          G.FX.burst(arena.x, arena.y - 2, '#bfe6ff', 12, 90);
+          G.FX.ring(arena.x, arena.y, 0, 78, '#cfeaff', 0.45, 3);
+        }
+      });
+      for (let i = 0; i < ARTIC_BIG; i += 2) articOnce('drop' + i, articBigPos(i).tf + 0.38, () => { A.articunoDrop(i); if (G.Camera) G.Camera.kick(0.06); });
+    }
+    if (G.Camera && t >= T.CALL && t < T.CALL + 2.4) G.Camera.kick(dt * 0.7);
+    articOnce('say', T.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Articuno, la Nevasca Eterna, te desafía!', 2.4, true); });
+    if (!G.Spawner) intro.fired.say = 1;
+
+    // Articuno: voa invisível (é desenhado em drawAir) até pousar; depois é o sprite normal
+    const e = bossEnt();
+    const pose = articPose(t);
+    if (e) {
+      if (intro.baseScale == null && e.anim) intro.baseScale = e.anim.scale;
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.touchCd = 0.6;
+      e.jumpLift = 0;
+      const landed = t >= T.LAND;
+      e.cineHide = !landed;
+      e.x = arena.x + (landed ? 0 : pose.gx);
+      e.y = arena.y + (landed ? 0 : pose.gy);
+      if (!landed) {
+        e.anim.once = false;
+        e.anim.loop(pose.anim, pose.spd);
+        e.anim.dir = pose.face ? 0 : G.Sprites.dirFromAngle(articDirAng(t));
+        articOnce('callAnim', T.CALL, () => { e.anim.play('Attack', { speed: 0.3 }); });
+      } else if (t < T.LOOK) { e.anim.once = false; e.anim.loop('Idle', 0.35); e.anim.dir = 0; }
+      else if (t < T.FLAP2) { e.anim.once = false; e.anim.loop('Idle', 0.25); e.anim.dir = 0; }
+      else { e.anim.once = false; e.anim.loop('Charge', 0.35); e.anim.dir = 0; }
+      if (intro.baseScale != null) e.anim.scale = intro.baseScale * (landed ? lerp(1.35, 1, aS((t - T.FRAME) / (T.END - T.FRAME))) : 1);
+      e.anim.update(dt);
+      // inclina a cabeça e olha o jogador
+      const lean = aS((t - T.LOOK) / 0.9) * (1 - aS((t - T.FLAP2) / 0.3)) * 0.06;
+      e.cineXform = { rot: lean, alpha: 1, ground: e.y, shade: 0, core: 1, rim: 0 };
+    }
+    if (G.Camera) {
+      const goal = articCam(t, arena, pl, pose);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < T.END) return;
+    intro.done = true;
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+      if (intro.baseScale != null) e.anim.scale = intro.baseScale;
+      if (authority()) e.articCd = 1.35;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (A && A.articunoAir) A.articunoAir(-1, -1, 0);
+  }
+
+  function articCam(t, arena, pl, p) {
+    const ts = tile(), T = ARTIC_T;
+    const px = pl ? pl.x : arena.x, py = pl ? pl.y : arena.y + ts * 6;
+    if (t < T.DARK) return { x: arena.x, y: arena.y - ts * 2.4, z: 0.86, k: 1.2 };
+    if (t < T.SIL - 0.4) return { x: arena.x, y: arena.y - ts * lerp(2.4, 2.8, aS((t - T.DARK) / (T.SIL - T.DARK))), z: lerp(0.86, 0.8, aS((t - T.DARK) / (T.SIL - T.DARK))), k: 1.3 };
+    if (t < T.CIRC) return { x: arena.x, y: arena.y - ts * 4.2, z: 0.74, k: 1.5 };
+    if (t < T.HOVER) { const u = aS((t - T.CIRC) / (T.HOVER - T.CIRC)); return { x: arena.x, y: arena.y - ts * lerp(3.4, 2.6, u), z: lerp(0.78, 0.82, u), k: 1.3 }; }
+    if (t < T.PEAK) return { x: arena.x, y: arena.y - ts * 2.6, z: lerp(0.82, 0.88, aS((t - T.OPEN) / 2.5)), k: 1.3 };
+    if (t < T.CALL) return { x: arena.x, y: arena.y - ts * 2.7, z: 0.88, k: 1.4 };
+    if (t < T.CALL_END) { const u = aS((t - T.CALL) / 1.2); return { x: arena.x, y: arena.y - ts * lerp(2.7, 3.0, u), z: lerp(0.88, 0.96, u), k: 1.3 }; }
+    if (t < T.LAND) { const u = aS((t - T.DESC) / (T.LAND - T.DESC)); return { x: arena.x, y: arena.y - ts * lerp(3.0, 1.7, u), z: lerp(0.96, 1.02, u), k: 1.7 }; }
+    if (t < T.FRAME) return { x: arena.x, y: arena.y - ts * 1.7, z: 1.04, k: 1.8 };
+    const u = aS((t - T.FRAME) / Math.max(0.2, T.END - T.FRAME));
+    return { x: lerp(arena.x, (arena.x + px) / 2, u), y: lerp(arena.y - ts * 1.7, (arena.y + py) / 2, u), z: lerp(1.04, 1, u), k: 2.0 };
+  }
+
+  function articFloorOf() {
+    if (!articFloorCache || articFloorCache.ts !== tile()) articFloorCache = G.ArticunoFX.makeFloor(tile(), ARTICUNO_PILLARS);
+    return articFloorCache;
+  }
+  function articRockOf(i) {
+    if (!articRockC[i]) articRockC[i] = G.ArticunoFX.makeRock(i + 1);
+    return articRockC[i];
+  }
+  const ARTIC_BIG_DIMS = [[46, 11], [54, 12.5], [40, 10], [60, 13.5]];
+  function articBigOf(i) {
+    if (!articBigC[i]) { const d = ARTIC_BIG_DIMS[i % 4]; articBigC[i] = G.ArticunoFX.makeCrystal(61 + (i % 4), d[0], d[1]); }
+    return articBigC[i];
+  }
+  function articPrepare() {
+    if (!G.ArticunoFX) return;
+    articFloorOf();
+    for (let i = 0; i < 4; i++) articRockOf(i);
+    for (let i = 0; i < 4; i++) articBigOf(i);
+    G.ArticunoFX.makeBackdrop(tile());
+    G.ArticunoFX.shardsOf(tile());
+  }
+
+  function drawArticunoFloor(ctx) {
+    if (!intro || intro.dex !== ARTICUNO || !G.ArticunoFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== ARTICUNO) return;
+    const FX = G.ArticunoFX, T = ARTIC_T, ts = tile();
+    const t = articT(), now = performance.now() / 1000;
+    const F = articFloorOf();
+    const ax = arena.x, ay = arena.y;
+    const P = articParams(t);
+    FX.paintFloor(F, P);
+    ctx.save();
+    FX.drawBackdrop(ctx, ax, ay, ts, { s: articS(t), storm: aS((t - 4.5) / 6.5), cover: articCover(t), cloud: 0.2 + 0.8 * aS(t / 9) });
+    FX.drawFloor(ctx, F, ax, ay);
+    FX.drawSparkle(ctx, F, ax, ay, now, { snow: P.snow, ice: P.ice, a: 0.9 });
+    // poeira e folhas secas cruzando a arena
+    FX.drawLeaves(ctx, { t, s: articS(t), k: articLeafK(t), ax, ay, ts });
+    // onda de gelo: faixa brilhante que corre do centro à borda
+    if (P.ice > 0.004 && P.ice < 0.985) FX.drawFrostFront(ctx, ax, ay, P.ice * 1.13 * F.Rd, ts * 1.7, 0.9 * (1 - aS((P.ice - 0.82) / 0.17)), now);
+    // sombra da ave
+    if (!intro.done && t >= T.SIL && t < T.LAND) {
+      const p = articPose(t);
+      if (p.vis > 0.02 && p.flying && !p.sil) {
+        const gx = ax + p.gx, gy = ay + p.gy;
+        const k = 1 / (1 + p.z / 160), rs = 32 * p.sc * (1 + p.z / 700);
+        ctx.globalAlpha = 0.3 * p.vis * k;
+        ctx.fillStyle = '#0a1226';
+        ctx.beginPath(); ctx.ellipse(gx, gy, rs * 1.7, rs * 0.6, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.16 * p.vis * k;
+        ctx.beginPath(); ctx.ellipse(gx, gy, rs * 2.5, rs * 0.9, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    // rajadas das batidas de asa e do pouso: anéis de neve que varrem o chão
+    ARTIC_BEATS.forEach((tb, k) => {
+      const age = t - tb;
+      if (age < 0 || age > 2.0) return;
+      const big = k === ARTIC_BEATS.length - 1;
+      const q = articPoseWorld(Math.min(tb, T.LAND - 0.01));
+      if (!q) return;
+      const r = age * ts * (big ? 8 : 6.6), a = Math.pow(1 - age / 2.0, 1.3) * (big ? 0.95 : 0.75) * aS(age / 0.08);
+      FX.drawSnowRing(ctx, q.gx, q.gy, r, ts * 1.3, a, k + 1, 0.82);
+      FX.drawSnowRing(ctx, q.gx, q.gy, Math.max(0, r - ts * 1.4), ts * 0.9, a * 0.55, k + 11, 0.82);
+    });
+    if (t >= T.LAND && t < T.LAND + 2.6) {
+      const age = t - T.LAND;
+      FX.drawSnowRing(ctx, ax, ay, age * ts * 9.5, ts * 1.6, Math.pow(1 - age / 2.6, 1.2) * aS(age / 0.05), 41, 0.85);
+      FX.drawSnowRing(ctx, ax, ay, Math.max(0, age - 0.25) * ts * 9.5, ts * 1.1, 0.6 * Math.pow(1 - age / 2.6, 1.2), 42, 0.85);
+      FX.glow(ctx, ax, ay, ts * 3.6, ts * 1.5, 0.45 * (1 - age / 2.6), 'rgba(210,236,255,0.9)', 'rgba(120,180,255,0.22)');
+    }
+    // luz fria em volta do Articuno pousado e das mãos do grito
+    const e = bossEnt();
+    if (e && !intro.done && t >= T.LAND) FX.glow(ctx, e.x, e.y, ts * 2.8, ts * 1.2, 0.34 * aS((t - T.LAND) / 1) * (1 - 0.5 * aS((t - T.FRAME) / 1.5)), 'rgba(190,230,255,0.85)', 'rgba(110,170,255,0.22)');
+    ctx.restore();
+  }
+
+  function drawArticunoAir(ctx) {
+    if (!intro || intro.dex !== ARTICUNO || !G.ArticunoFX || !G.Camera) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== ARTICUNO) return;
+    const FX = G.ArticunoFX, T = ARTIC_T, ts = tile(), cam = G.Camera;
+    const t = articT(), now = performance.now() / 1000;
+    const ax = arena.x, ay = arena.y;
+    const e = bossEnt();
+    const lowFx = !!(G.Settings && G.Settings.fx === 0);
+    const view = { x: cam.left(), y: cam.top(), w: cam.w, h: cam.h };
+    const S = articS(t), sp = articSpeed(t), I = articFlakeI(t), wI = articWindI(t);
+    const ck = articClearK(t);
+    const clr = ck > 0.01 ? { x: ax, y: ay - ts * 1.6, r: ts * 9, k: ck } : null;
+    const snow = articSnow(t);
+    ctx.save();
+    // neve distante
+    FX.drawSnow(ctx, view, { layer: 'far', t, s: S, sp, I: I * 0.95, clear: clr, low: lowFx });
+    // bandeiras de neve no topo das rochas
+    const pk = hoohCl((wI - 0.5) * 1.7, 0, 1) * aS(snow / 0.18);
+    if (pk > 0.02) for (let i = 0; i < 4; i++) { const q = articRockPos(i); FX.drawPlume(ctx, q.cx - 4, q.baseY - 88, { t: t + i * 0.37, k: pk }); }
+    // redemoinhos junto ao chão
+    const tw = t > T.END ? 10 + ((t - T.END) % 26) : t;
+    const wk = t > T.END ? 0.6 : 1;
+    ARTIC_WHIRLS.forEach((w, i) => {
+      const age = tw - w[2];
+      if (age < 0 || age > w[3]) return;
+      const k = Math.pow(Math.sin(Math.PI * age / w[3]), 0.8) * wk * hoohCl(wI * 1.3, 0, 1);
+      FX.drawWhirl(ctx, ax + w[0] * ts + FX.WX * age * 38, ay + w[1] * ts + FX.WY * age * 38, { k, h: 70 + 24 * (i % 3), r: 22 + 5 * (i % 4), t: now * 1.0 + i, seed: i, lean: 14 });
+    });
+    // estilhaços de gelo voando
+    for (let k = 0; k < FX.NSHARD; k++) FX.drawShard(ctx, ax, ay, ts, k, { t, i0: T.ICE0, i1: T.ICE1, now }, true);
+    // Articuno em voo (por cima de tudo)
+    if (!intro.done && e && e.anim && t >= T.SIL && t < T.LAND) {
+      const p = articPose(t);
+      if (p.vis > 0.02) {
+        const sc0 = intro.baseScale == null ? e.anim.scale : intro.baseScale;
+        const x = ax + p.sx, y = ay + p.sy;
+        e.anim.scale = sc0 * p.sc;
+        const bh = (e.bodyH || 52) * p.sc;
+        // rastro gelado nas pontas das asas
+        if (t >= T.CIRC && t < T.HOVER + 0.4) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let j = 1; j < 16; j++) {
+            const q = articPoseWorld(t - j * 0.09);
+            if (!q || q.vis < 0.05) continue;
+            const a = (1 - j / 16) * 0.5 * q.vis;
+            for (const sgn of [-1, 1]) FX.cell(ctx, q.x + sgn * q.span * 0.42, q.y - q.span * 0.38, hash8(j) ? '#d6f0ff' : '#8cc8ff', a, j < 6 ? 2 : 1);
+          }
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.globalAlpha = p.vis;
+        if (p.sil) ctx.filter = 'brightness(0.2) saturate(0.6)';
+        e.anim.draw(ctx, x, y, { alpha: 1 });
+        ctx.filter = 'none';
+        if (!p.sil) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = p.vis * (0.14 + 0.16 * aS((t - T.OPEN) / 1));
+          e.anim.draw(ctx, x, y, { alpha: 1 });
+        }
+        ctx.restore();
+        e.anim.scale = sc0;
+        FX.glow(ctx, x, y - bh * 0.5, bh * 1.7, bh * 0.9, (p.sil ? 0.45 * articFlashV(t) + 0.12 : 0.3 + 0.35 * aS((t - T.OPEN) / 1)) * p.vis, 'rgba(190,230,255,0.85)', 'rgba(100,170,255,0.22)');
+        // cortina de neve que quase esconde a ave no auge da nevasca
+        const cur = aS((t - T.PEAK) / 1.2) * (1 - aS((t - T.CALL + 0.15) / 0.5));
+        if (cur > 0.02) {
+          const g = ctx.createRadialGradient(x, y - bh * 0.5, 8, x, y - bh * 0.5, bh * 2.3);
+          g.addColorStop(0, 'rgba(226,238,252,0.95)');
+          g.addColorStop(0.55, 'rgba(214,230,248,0.55)');
+          g.addColorStop(1, 'rgba(206,224,246,0)');
+          ctx.save();
+          ctx.globalAlpha = cur * 0.78;
+          ctx.fillStyle = g;
+          ctx.fillRect(x - bh * 2.4, y - bh * 3, bh * 4.8, bh * 5);
+          ctx.restore();
+        }
+        // grito: ondas de choque a partir da cabeça
+        for (let k = 0; k < 3; k++) {
+          const age = t - T.CALL - k * 0.3;
+          if (age < 0 || age > 1.6) continue;
+          FX.drawSnowRing(ctx, x, y - bh * 0.78, age * ts * 8.5, 10, Math.pow(1 - age / 1.6, 1.2) * 0.8, 60 + k, 0.95);
+        }
+      }
+    }
+    // neve média, por cima da ave
+    FX.drawSnow(ctx, view, { layer: 'mid', t, s: S, sp, I, clear: clr, low: lowFx });
+    ctx.restore();
+  }
+  const hash8 = j => (j & 3) !== 0;
+
+  /** Rochas, cristais da moldura e cristais no chão: ordenados por y junto com os personagens. */
+  function articunoDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'articuno' || !G.ArticunoFX) return [];
+    if (a._articDraw) return a._articDraw;
+    const FX = G.ArticunoFX, ts = tile();
+    const out = [];
+    for (let i = 0; i < 4; i++) {
+      const q = articRockPos(i);
+      out.push({
+        y: q.cy + ts * 0.9,
+        draw(ctx) {
+          const t = articT(), now = performance.now() / 1000;
+          const R = articRockOf(i), sn0 = articSnow(t);
+          const rs = hoohCl(sn0 * 1.15 + 0.05, 0, 0.97);
+          FX.paintRock(R, { cold: articCold(t), snow: rs });
+          FX.drawRock(ctx, R, q.cx, q.baseY, { snow: rs });
+          void now;
+        }
+      });
+    }
+    for (let i = 0; i < ARTIC_BIG; i++) {
+      const P = articBigPos(i);
+      out.push({
+        y: P.y,
+        draw(ctx) {
+          const t = articT(), now = performance.now() / 1000;
+          const st = articBigState(i, t);
+          if (st.grow <= 0.01) return;
+          FX.drawCrystal(ctx, articBigOf(i), P.x, P.y, { grow: st.grow, lift: st.lift, glow: st.glow, now, shadow: 1 });
+          // impacto: neve levantada em volta da base
+          if (st.fall >= 0 && st.fall < 1.0) FX.drawSnowRing(ctx, P.x, P.y, st.fall * ts * 2.3, ts * 0.5, 0.8 * (1 - st.fall), 70 + i, 0.5);
+        }
+      });
+    }
+    for (let k = 0; k < FX.NSHARD; k++) {
+      out.push({
+        y: arenaOf().y + FX.shardGroundY(ts, k),
+        draw(ctx) {
+          const t = articT();
+          FX.drawShard(ctx, a.x, a.y, ts, k, { t, i0: ARTIC_T.ICE0, i1: ARTIC_T.ICE1, now: performance.now() / 1000 }, false);
+        }
+      });
+    }
+    a._articDraw = out;
+    return out;
+  }
+
+  function drawArticunoOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== ARTICUNO || !G.ArticunoFX || !G.Camera) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== ARTICUNO) return;
+    const FX = G.ArticunoFX, T = ARTIC_T, cam = G.Camera, ts = tile();
+    const t = articT();
+    let dark = 0.3 * aS((t - 4.0) / 6.5);
+    dark = lerp(dark, 0.42, aS((t - T.PEAK) / 1.5));
+    dark = lerp(dark, 0.4, aS((t - T.CALL) / 1.5));
+    dark = lerp(dark, 0.3, aS((t - T.FRAME) / (T.END - T.FRAME)));
+    let fog = 0.2 * aS((t - 3) / 5) + 0.55 * aS((t - T.STORM) / 3) + 0.2 * aS((t - T.PEAK) / 1.2);
+    fog = lerp(fog, 0.45, aS((t - T.CALL) / 1.5));
+    fog = lerp(fog, 0.35, aS((t - T.FRAME) / 2));
+    FX.drawGrade(ctx, w, h, { dark, cold: 0.9 * aS((t - 4.5) / 9), fog, flash: Math.min(0.5, articFlashV(t) * 0.4), vig: 0.45, sun: 1 - aS((t - 2) / 6) });
+    // neve de perto, por cima de tudo (faixas grandes e rápidas)
+    const ck = articClearK(t);
+    ctx.save();
+    ctx.scale(cam.scale, cam.scale);
+    FX.drawSnow(ctx, { x: 0, y: 0, w: cam.w, h: cam.h }, {
+      layer: 'near', t, s: articS(t), sp: articSpeed(t), I: articFlakeI(t) * 0.9,
+      clear: ck > 0.01 ? { x: arena.x - cam.left(), y: arena.y - cam.top() - ts * 1.6, r: ts * 9, k: ck } : null,
+      low: !!(G.Settings && G.Settings.fx === 0)
+    });
+    ctx.restore();
+  }
+
   /* ====================== ZAPDOS ======================
    * "A Fúria da Tempestade". Vento sobe e a névoa do mar passa pela plataforma e se desfaz entre as
    * pedras; um trovão longe, outro mais perto; o vento some e fica só um zumbido elétrico crescente.
@@ -7627,7 +8113,7 @@ G.RiftBoss = (() => {
 
   return {
     spec, pillarTiles, isZapdosDry, moltresPillars, moltresCell, moltresSector,
-    articunoPillars, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
+    articunoPillars, articunoDrawables, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
     enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables,
