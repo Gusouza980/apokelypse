@@ -180,7 +180,8 @@ G.Combat = (() => {
 
   function payload(m) {
     return { burn: m.burn || 0, poison: m.poison || 0, infest: m.infest || 0, slow: m.slow || 0, knock: m.knock || 0, mtype: m.type, mcat: m.cat, src: m,
-             bounce: m.bounce | 0, drain: m.drain || 0, ethereal: m.type === 'ghost' ? 1 : 0 };
+             bounce: m.bounce | 0, drain: m.drain || 0, leech: m.leech || 0, pop: m.id === 'bouncy-bubble',
+             ethereal: m.type === 'ghost' ? 1 : 0 };
   }
   const GHOST_PIERCE = new Set(['projectile', 'cone', 'jet', 'homing', 'bounce', 'boomerang', 'beam', 'charge', 'nova']);
   function pierceOf(m) {
@@ -327,13 +328,17 @@ G.Combat = (() => {
   function spawnPin(item) {
     const pl = item.owner, m = item.m, a = item.ang;
     if (!pl || !m) return;
-    G.Projectiles.spawn(Object.assign({
+    const sp = shotSpd(pl, m.speed);
+    const o = {
       x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
-      vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
       dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
       pierce: pierceOf(m), color: item.col, homing: shotHome(pl, m),
       hits: new Set(), vis: item.vis, ghost: item.ghost, owner: pl
-    }, payload(m)));
+    };
+    // Shuriken evolucionado: al llegar al alcance máximo (o al agotar la perforación) vuelve.
+    if (m.boomerang) { o.boom = m.life; o.bsp = sp * 1.1; o.pierce0 = o.pierce; o.life = m.life * 4 + 1.5; }
+    G.Projectiles.spawn(Object.assign(o, payload(m)));
   }
 
   function stingStrike(item) {
@@ -412,8 +417,29 @@ G.Combat = (() => {
     return best;
   }
 
+  /** Hidrocorte: una cuchilla de agua ante ti; evolucionado, otra a tu espalda. */
+  function aquaCutter(pl, m) {
+    const { col, vis } = castLook(pl, m);
+    const half = Math.min(m.arc, 6.2832) / 2;
+    const R = rad(pl, m);
+    const dirs = m.both ? [pl.aim, pl.aim + Math.PI] : [pl.aim];
+    for (const a of dirs) {
+      if (G.FX.waterBlade) G.FX.waterBlade(pl.x, pl.y - G.LIFT * 0.5, a, R, m.arc, vis.pal);
+      else G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, a, R, m.arc, col, vis);
+      if (ghost) continue;
+      for (const e of foes(pl, pl.x, pl.y, R)) {
+        if (!inArc(pl.x, pl.y, e.x, e.y, a, half)) continue;
+        hit(pl, e, m.dmg * pl.atkFor(m), col, e.x - pl.x, e.y - pl.y, m.knock || 0, m);
+      }
+      for (const p of G.World.propsInCircle(pl.x, pl.y, R)) {
+        if (inArc(pl.x, pl.y, p.x, p.y, a, half)) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
+      }
+    }
+  }
+
   function melee(pl, m) {
     if (m.id === 'megahorn') { megahornMelee(pl, m); return; }
+    if (m.id === 'aqua-cutter') { aquaCutter(pl, m); return; }
     const { col, vis } = castLook(pl, m);
     const half = Math.min(m.arc, 6.2832) / 2;
     const R = rad(pl, m);
@@ -507,6 +533,7 @@ G.Combat = (() => {
     const { col, vis } = castLook(pl, m);
     const R = G.Buffs ? G.Buffs.radius(pl) : pl.r * 2.4;
     G.FX.ring(pl.x, pl.y, Math.min(28, R * 0.12), R, col, 0.28, 2.2);
+    if (vis.rain && G.FX.rainShower) G.FX.rainShower(pl, Math.min(420, R * 2.2), Math.min(240, R * 1.3));
     for (let i = 0; i < 3; i++) {
       G.FX.sp(vis.buff || 'arrow', vis.pal, pl.x + G.U.rand(-pl.r * 1.4, pl.r * 1.4),
               pl.y - G.U.rand(0, pl.bodyH * 0.8), { vy: -70, life: 0.6 });
@@ -1121,6 +1148,11 @@ G.Combat = (() => {
     fields.push({ kind: 'stunzone', owner: pl, ghost, m, col, vis, x: tg.x, y: tg.y, t: 0, delay: 0.45, r: rad(pl, m), dmg: m.dmg * pl.atkFor(m) });
   }
 
+  /** Burbuja Saltarina: al acabarse revienta con su animación. */
+  function popBubble(p) {
+    if (p.pop && G.FX.bubblePop) G.FX.bubblePop(p.x, p.y - G.LIFT, p.vis ? p.vis.pal : 'water', p.r);
+  }
+
   function rebound(p, from) {
     if (!(p.bounce > 0)) return false;
     let best = null, bd = 220 * 220;
@@ -1237,6 +1269,15 @@ G.Combat = (() => {
       }
       f.tick -= dt;
       if (f.tick <= 0) { f.tick = 0.4; blast(f, f.r); }
+      if (f.vis && f.vis.whirl) {                       // Torbellino: sólo gotas, el remolino ya se dibuja solo
+        if (Math.random() < dt * 22 && G.Camera.sees(f.x, f.y, 40)) {
+          const a = Math.random() * 6.2832, rr = f.r * G.U.rand(0.55, 1);
+          const pal = G.VFX.colors(f.vis.pal);
+          G.FX.px(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr * 0.6 - 2, pal[Math.random() < 0.4 ? 4 : 3],
+                  { vx: -Math.sin(a) * 60 + G.U.rand(-14, 14), vy: -G.U.rand(60, 120), life: G.U.rand(0.3, 0.5), grav: 380, drag: 0.98, size: Math.random() < 0.3 ? 2 : 1 });
+        }
+        return false;
+      }
       if (Math.random() < dt * 16 && G.Camera.sees(f.x, f.y, 40)) {
         const a = Math.random() * 6.2832, rr = f.r * G.U.rand(0.5, 1);
         G.FX.sp(f.vis.proj, f.vis.pal, f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr * 0.6 - 4,
@@ -1363,7 +1404,10 @@ G.Combat = (() => {
       if (!G.Camera.sees(f.x, f.y, 60)) continue;
       if (sk <= 0) continue;
       ctx.save();
-      if (f.kind === 'vortex') {
+      if (f.kind === 'vortex' && f.vis && f.vis.whirl) {
+        const a = Math.min(1, (f.life - f.t) * 2.2, f.t * 5);
+        G.VFX.drawWhirlpool(ctx, f.x, f.y, f.r, now, a * sk, f.t, f.vis.pal);
+      } else if (f.kind === 'vortex') {
         const a = Math.min(1, (f.life - f.t) * 2, f.t * 6);
         ctx.globalAlpha = 0.22 * a * sk;
         ctx.fillStyle = f.col;
@@ -1567,7 +1611,7 @@ G.Combat = (() => {
   }
   const isCrit = (pl, m) => {
     if (ghost) return false;
-    let p = pl.critChance || 0;
+    let p = (pl.critChance || 0) + ((m && m.crit) || 0);
     if (m && pl.masteryCrit && pl.masteryOn !== false && m.type === (pl.masteryType || (pl.mon && pl.mon.types[0]))) {
       p += pl.masteryCrit;
     }
@@ -1665,6 +1709,7 @@ G.Combat = (() => {
       if (!p.orb) {
         const block = G.World.projectileBlock(p.x, p.y, p.r);
         if (block === 'wall' || (block && !block.destructible)) {
+          popBubble(p);
           G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
           projectiles.splice(i, 1);
           continue;
@@ -1691,6 +1736,7 @@ G.Combat = (() => {
         }
       }
       if (consumed) {
+        popBubble(p);
         G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
         projectiles.splice(i, 1);
         continue;
@@ -1722,6 +1768,7 @@ G.Combat = (() => {
           G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
           if (rebound(p, e)) break;
           if (p.pierce > 0) { p.pierce--; continue; }
+          popBubble(p);
           G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
           projectiles.splice(i, 1);
           break;
@@ -1752,12 +1799,18 @@ G.Combat = (() => {
         if (!p.ghost && sk && G.TypeStatus && p.src) G.TypeStatus.onHit(pl, e, p.src, sk);
         if (p.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, p.slow * sk));
         if (p.drain) pl.heal(p.drain);
+        if (p.leech) pl.heal(dressed.dmg * p.leech);
         afterHit(pl, e, p.src);
 
         if (!p.orb && rebound(p, e)) break;
         if (!p.orb) {
           if (p.pierce > 0) { p.pierce--; }
-          else {
+          else if (p.boom && !p.back) {            // perforación agotada: da la vuelta
+            p.back = true; p.hits = new Set(); p.pierce = p.pierce0 | 0;
+            G.FX.burst(p.x, p.y - G.LIFT, p.color, 4, 70);
+            break;
+          } else {
+            popBubble(p);
             G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
             projectiles.splice(i, 1);
             break;

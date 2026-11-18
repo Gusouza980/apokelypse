@@ -373,6 +373,64 @@ G.VFX = (() => {
       P.outline();
     } },
 
+    // Hitbox/escala do Rayo Burbuja (só as medidas; o desenho é G.VFX.BEAM_DRAW.bubblejet).
+    bubblejet: { w: 17, h: 13, frames: 1, dir: true, gen(P) {
+      P.fill((x, y) => { const d = Math.hypot(x - 8, y - 6); return d < 4 ? (d < 2.4 ? 'l' : 'm') : null; });
+      P.outline();
+    } },
+
+    // Bolha grande e brilhante (Burbuja Saltarina): película fina, reflexo e arco de luz.
+    bigbubble: { w: 13, h: 13, frames: 3, gen(P, f) {
+      const rx = 5.4 + (f === 1 ? 0.5 : 0), ry = 5.4 - (f === 1 ? 0.5 : 0);
+      P.fill((x, y) => {
+        const e = Math.hypot((x - 6) / rx, (y - 6) / ry);
+        if (e > 1) return null;
+        if (e > 0.82) return (x + y) % 2 === 0 || e > 0.92 ? 'l' : 'm';
+        return 'L';
+      });
+      // reflexo da janela e brilho menor
+      P.set(3, 3, 'w'); P.set(4, 3, 'w'); P.set(3, 4, 'w'); P.set(2, 5, 'l');
+      P.set(8 + (f % 2), 9, 'l'); P.set(9, 8, 'l');
+      if (f === 2) { P.set(5, 2, 'w'); P.set(9, 5, 'l'); }
+      P.outline();
+    } },
+
+    // Shuriken de água: quatro lâminas curvas translúcidas com miolo claro e furo no centro.
+    shuriken: { w: 15, h: 15, frames: 3, spin: true, gen(P, f) {
+      const c = 7;
+      const blade = (ang) => {
+        for (let r = 1.4; r <= 6.8; r += 0.5) {
+          const t = (r - 1.4) / 5.4;                                  // 0 = centro, 1 = ponta
+          const a = ang + t * 0.55;                                    // lâmina curva
+          const th = (1 - t) * 1.9 + 0.35;                              // grossa no centro, fina na ponta
+          for (let d = -th; d <= th; d += 0.5) {
+            const x = c + Math.cos(a) * r - Math.sin(a) * d;
+            const y = c + Math.sin(a) * r + Math.cos(a) * d;
+            const k = Math.abs(d) / th;
+            P.set(x, y, k < 0.35 && t < 0.85 ? 'w' : k < 0.7 ? 'l' : 'm');
+          }
+        }
+      };
+      for (let i = 0; i < 4; i++) blade(i * Math.PI / 2 + f * 0.12);
+      P.fill((x, y) => { const d = Math.hypot(x - c, y - c); return d < 1.3 ? 'o' : null; });
+      P.set(c, c, 'L');
+      P.set(2 + f, 2, 'w');
+      P.outline();
+    } },
+
+    // Lâmina de água (Hidrocorte): meia-lua de água com gume branco. Usada nos ícones e nas pré-visualizações.
+    blade: { w: 13, h: 13, frames: 1, dir: true, gen(P) {
+      for (let a = -1.2; a <= 1.2; a += 0.04) {
+        const t = Math.abs(a) / 1.2;
+        const th = (1 - t * t) * 3.2;
+        for (let r = 6 - th; r <= 6; r += 0.5) {
+          const x = 1 + Math.cos(a) * r, y = 6 + Math.sin(a) * r;
+          P.set(x, y, r > 5.4 ? 'w' : r > 4.2 ? 'l' : 'm');
+        }
+      }
+      P.outline();
+    } },
+
     pillar: { w: 9, h: 15, frames: 3, proto: { name: 'Pilar', pal: 'electric', uses: 'Raio Solar, meteoros, atordoar' }, gen(P, f) {
       const pulse = f === 1 ? 0.45 : 0;
       P.fill((x, y) => {
@@ -837,7 +895,7 @@ G.VFX = (() => {
     'flamethrower':  { proj: 'flamejet', beam: 'flamejet', trail: 'ember' },
     'water-gun':     { proj: 'drop', trail: 'drip' },
     'bubble':        { proj: 'bubble' },
-    'hydro-pump':    { beam: 'wave', proj: 'wave' },
+    'hydro-pump':    { beam: 'hydro', proj: 'wave', life: 0.36 },
     'aqua-ring':     { buff: 'bubble' },
     'wish':          { buff: 'heart' },
     'morning-sun':   { buff: 'sun' },
@@ -845,7 +903,7 @@ G.VFX = (() => {
     'shore-up':      { buff: 'rock' },
     'moonlight':     { buff: 'moon', pal: 'fairy' },
     'sunny-day':     { buff: 'sun' },
-    'rain-dance':    { buff: 'bubble' },
+    'rain-dance':    { buff: 'bubble', rain: true },
     'snowscape':     { buff: 'star', pal: 'ice' },
     'sandstorm':     { buff: 'rock' },
     'vine-whip':     { melee: 'vine' },
@@ -909,12 +967,15 @@ G.VFX = (() => {
     'substitute':    { proj: 'star' },
     'aerial-ace':    { proj: 'wind' },
     'flame-wheel':   { proj: 'groundfire', aura: 'groundfire' },
-    'bubble-beam':   { proj: 'bubble' },
+    'bubble-beam':   { proj: 'bubblejet', beam: 'bubblejet', trail: 'drip' },
+    'aqua-cutter':   { melee: 'blade' },
+    'bouncy-bubble': { proj: 'bigbubble', pop: true },
+    'water-shuriken': { proj: 'shuriken', trail: 'drip' },
     'hex':           { beam: 'shadow', proj: 'shadow' },
     'hyper-beam':    { beam: 'comet', proj: 'comet' },
     'rapid-spin':    { melee: 'impact' },
     'flame-charge':  { proj: 'fire', trail: 'ember' },
-    'whirlpool':     { proj: 'tornado', trail: 'drip' },
+    'whirlpool':     { proj: 'drop', whirl: true },
     'seed-bomb':     { proj: 'leaf' },
     'energy-ball':   { proj: 'ball', trail: 'spark' },
     'solar-beam':    { beam: 'sun', proj: 'sun' },
@@ -968,7 +1029,7 @@ G.VFX = (() => {
   /** Proyectiles pequeños: el golpe que se dibuja así no gana Área. */
   const NO_AREA_SHAPES = new Set([
     'bone', 'fire', 'drop', 'bubble', 'leaf', 'shard', 'bolt', 'rock',
-    'blob', 'needle', 'star', 'streak'
+    'blob', 'needle', 'star', 'streak', 'shuriken'
   ]);
 
   /** Forma del ataque en sí. Buffs no cuentan (son mejoras, no el golpe). */
@@ -3057,7 +3118,9 @@ G.VFX = (() => {
     ctx.restore();
   }
 
-  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawLick, drawHexFlame, drawHexSpread, drawCreep, drawShadowRise, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust, drawMandibles, drawBuzz,
+  const BEAM_DRAW = {};      // formas de rayo con desenho propio (vfx-water.js)
+
+  return { PAL, colors: colorsOf, SHAPES, BEAM_DRAW, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawLick, drawHexFlame, drawHexSpread, drawCreep, drawShadowRise, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust, drawMandibles, drawBuzz,
            drawBlizzard, drawIceShards, drawSnowcap, drawBlizzardCone, drawIceBarrage, drawIceTornado, drawIceStake,
            drawStatusSoak, drawStatusPara, drawStatusLeech, drawStatusCold, drawStatusVuln, drawStatusRoot, drawStatusBlind, drawStatusConf, drawStatusShatter, drawStatusHealCut, drawStatusBreak, drawStatusWeak,
            forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };

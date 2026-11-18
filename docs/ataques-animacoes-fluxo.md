@@ -1,0 +1,277 @@
+# Ataques — animações, VFX e fluxo para criar um golpe novo
+
+Este documento explica **onde** o jogo desenha e anima os ataques, e **qual ordem de passos** seguir para adicionar um movimento novo ao catálogo.
+
+Relacionado: [`docs/vfx-prototipos.md`](vfx-prototipos.md) (formas pixel novas), previews em `tools/*-ataques-preview.html`.
+
+---
+
+## Visão geral: três camadas
+
+| Camada | Papel | Arquivos principais |
+|--------|--------|---------------------|
+| **Dados** | Definição do golpe (`id`, `kind`, números, descrição, pool por tipo) | [`js/data/moves.js`](../js/data/moves.js) |
+| **Gameplay** | Quando dispara, quem atinge, dano, campos persistentes (jet, pulse, patch…) | [`js/systems/combat.js`](../js/systems/combat.js) |
+| **Visual** | Sprites pixel do golpe, partículas, raios, cortes | [`js/entities/vfx.js`](../js/entities/vfx.js), [`js/entities/fx.js`](../js/entities/fx.js), [`js/entities/projectile.js`](../js/entities/projectile.js) |
+
+Há ainda uma quarta peça **só do Pokémon**, não do VFX do ataque:
+
+| | |
+|--|--|
+| Animação do **companion** ao lançar | [`js/entities/player.js`](../js/entities/player.js) → `cast(m)` escolhe `Attack`, `Shoot`, `Charge` ou `Walk` no animator PMD ([`js/core/sprites.js`](../js/core/sprites.js)). |
+
+```mermaid
+flowchart LR
+  subgraph dados [Dados]
+    M[moves.js RAW]
+  end
+  subgraph loop [Cada frame]
+    T[Combat.tick]
+    R[Combat.run]
+    U[Combat.updateFields]
+    D[Draw ground + entidades]
+    P[Projectiles.draw]
+    A[Combat.drawAirFields]
+    F[FX.draw]
+  end
+  M --> T
+  T --> R
+  R --> U
+  U --> D
+  D --> P --> A --> F
+```
+
+---
+
+## O que é “animação” neste projeto
+
+Convém separar três coisas que jogadores misturam como “animação de ataque”:
+
+### 1. Sprite do Pokémon (PMD)
+
+- Folhas `Idle`, `Walk`, `Attack`, `Shoot`, `Charge` em `assets/sprites/…`
+- `player.cast(m)` mapeia `m.kind` → animação e ajusta velocidade à recarga (`cd`)
+- **`jet`** e **`homing`/`bounce`/`charge`/`spin`/`quake`/`vortex`/`shove`/`stun`** caem no fallback `Attack` se não estiverem no mapa — vale acrescentar entrada explícita ao criar um `kind` muito usado
+- Som: `G.Audio.sfx('shot', { kind, type })` no mesmo `cast`
+
+### 2. Formas do golpe (`G.VFX`)
+
+- **Sprites procedural pixel art**: chama, gota, `firearc`, `flamejet`, `groundfire`, etc. em `G.VFX.SHAPES`
+- Paleta por tipo em `G.VFX.PAL`; desenho com `G.VFX.draw(ctx, shape, pal, x, y, opts)`
+- Casos **não-sprite** (desenho procedural maior): `drawPulse`, `drawSignalBeam`, `drawFlameCone` (via `FX.beam`), `drawThunderShock`, `drawHorn`, `drawSting`, `drawGust`…
+
+### 3. Efeitos de combate (`G.FX`)
+
+- Partículas, anéis, listras, **feixes sustained** (`beam` com `flamejet`), cortes (`slash`), números de dano
+- Atualização: `G.FX.update(dt)`; desenho: `G.FX.draw(ctx)` — tipicamente **depois** dos projetiles
+
+---
+
+## Como o visual se liga ao movimento: `G.VFX.forMove`
+
+Mapa por `id` em `G.VFX.MOVE` dentro de [`vfx.js`](../js/entities/vfx.js):
+
+| Chave | Uso |
+|-------|-----|
+| `proj` | Forma em projéteis, novas, orbes, meteoros, torretas |
+| `beam` | Forma que viaja pelo raio (`lightning`, `flamejet`, `wave`…) |
+| `melee` | Extra no golpe corpo a corpo (`impact`, `vine`, `horn`, `cross`…) |
+| `aura` / `buff` | Partícula do buff (`sun`, `arrow`, `bubble`…) |
+| `trail` | Partícula da estela (`ember`, `spark`, `dirt`…) |
+| `pal` | Paleta se não for a do `type` |
+| `pulse: true` | HUD / ícone tratam como pulso 360° (ex.: `heat-wave`) |
+
+Se faltar entrada em `MOVE`, cai no **shape padrão do tipo** (`TYPE_SHAPE`, ex. fogo → `fire`).
+
+Documentação inline no topo de `vfx.js` e comentário **“cómo se ve cada movimiento”** antes de `const MOVE`.
+
+---
+
+## `kind`: comportamento em `combat.js`
+
+O campo **`kind`** no `RAW` de `moves.js` escolhe a função em `Combat.run` (comentário grande no topo de `moves.js` lista todos).
+
+Resumo do que **desenha** em cada família:
+
+| `kind` | Onde aparece o VFX |
+|--------|---------------------|
+| `projectile`, `homing`, `bounce`, `cone` | `G.Projectiles` usa `vis.proj`; `FX.trail` se houver |
+| `beam`, `charge` | `G.FX.beam` + forma em `vis.beam` |
+| `jet` | Campo `fields` + `G.FX.beam` sustain + `drawFlameCone` |
+| `pulse` | Campo `pulse` + `G.VFX.drawPulse` em `drawAirFields` |
+| `orbit` | Orbes em `G.Projectiles.spawnOrb` |
+| `melee`, `gust`, `sting` | `G.FX.slash` / `drawGust` / `drawSting` |
+| `nova` | Vários projéteis + `FX.ring` |
+| `aura` | Aura contínua em `aura()` |
+| `buff` | `G.Buffs.cast` + `FX.ring` + `FX.sp(vis.buff)` |
+| `trail` | Campos `patch` + `G.VFX.draw(groundfire…)` no chão |
+| `mine`, `turret`, `meteor`, `vortex`, `stunzone`, `sweep` | `fields` + trechos em `drawGroundFields` / `drawAirFields` |
+| `dash` | `FX.sp` ao longo do traço + `FX.slash` no fim |
+| `chain` | `FX.arcBolt` ou lógica específica do id |
+
+Se o comportamento **já existe** num `kind`, um golpe novo em geral **não precisa** de código em `combat.js` — só dados + `MOVE` em `vfx.js`.
+
+---
+
+## Escada e evolução próprias de um golpe (2026-11-18)
+
+- `RAW` aceita `ladder: 'nome'` para usar uma escada de `LADDERS` que não é a do `kind` (ex.: `cutter`, `bouncy`, `shuriken` nos golpes de Água novos).
+- A evolução de um golpe específico vai em `EVO_MODS_ID[id]` (manda sobre `EVO_MODS[kind]`). Chaves aditivas novas em `applyMods`: `crit`, `hitsMin`, `hitsMax`.
+- Campos de golpe lidos pelo combate: `crit` (soma à chance de crítico), `leech` (cura % do dano), `both` (Hidrocorte corta também para trás), `boomerang` (a shuriken volta ao esgotar alcance ou perfuração).
+- Desenhos de água com código próprio: [`js/entities/vfx-water.js`](../js/entities/vfx-water.js) (carregar depois de `vfx.js` e `fx.js`). Registra `G.VFX.BEAM_DRAW.<forma>` (Hidrobomba, Rayo Burbuja), `drawWhirlpool`, `drawRain`, `G.FX.waterBlade`, `G.FX.bubblePop` e `G.FX.rainShower`.
+- Na [página de preview de água](../tools/agua-ataques-preview.html), `#debug` na URL congela o loop e expõe `shot(id, tempo, x, y, w, h, zoom)` para ampliar um quadro.
+
+---
+
+## Ordem de desenho na partida
+
+Em [`js/game.js`](../js/game.js) (`render`):
+
+1. Chão, líquidos, hazards  
+2. `Combat.drawGroundFields` (minas, patches, avisos de stun…)  
+3. Entidades ordenadas por Y (inimigos, jogador…)  
+4. **`Projectiles.draw`** (disparos e orbes)  
+5. **`Combat.drawAirFields`** (jet/sweep air, pulse, torretas, meteoros no ar)  
+6. **`FX.draw`** (feixes, raios, partículas, slashes)
+
+Projetiles especiais (desenho custom, não só `G.VFX.draw`):
+
+- `thunder-shock` → `drawThunderShock`  
+- `electro-ball` → `drawElectroBall`  
+- `megahorn` → melee próprio + `drawHorn`
+
+Padrão para novo projétil “diferente”: ramo em `projectile.js` `draw` **ou** forma nova em `vfx.js`.
+
+---
+
+## Checklist: novo ataque com `kind` **existente**
+
+Ordem recomendada (a mais frequente no repo):
+
+### 1. Catálogo — `js/data/moves.js`
+
+- [ ] Objeto em `RAW`: `id` (slug inglês), `name` e `desc` **em espanhol** (chave i18n), `type`, `kind`, números (`dmg`, `cd`, `radius`, …)
+- [ ] Estados: `burn` / `poison` / `infest` / `slow` / `stun` se aplicável (fogo → `burn: 1`)
+- [ ] Pool automático: qualquer movimento com `type` entra em `POOL[type]` e aparece nas cartas para Pokémon daquele tipo
+- [ ] Se for físico, adicionar `id` em `PHYSICAL` (senão fica especial)
+- [ ] Escada de nível: vem de `LADDERS[kind]` — só criar ladder nova se o `kind` for novo
+- [ ] Evolução dourada (opcional): entrada em `EVO` + condição; `EVO_MODS[kind]` já cobre o salto de stats
+
+### 2. Aparência — `js/entities/vfx.js`
+
+- [ ] Entrada em `G.VFX.MOVE['seu-id']` apontando para shapes já aprovadas **ou** forma nova (passo 2b)
+- [ ] Se o HUD/Área precisar tratar o ícone: `pulse: true`, `melee: 'horn'`, etc., seguindo vizinhos do mesmo `kind`
+
+### 2b. Forma pixel **nova** (só se necessário)
+
+1. Protótipo em `G.VFX.SHAPES` com bloco `proto` (nome, paleta, usos)  
+2. Validar em [`tools/vfx-preview.html`](../tools/vfx-preview.html) e registrar em [`docs/vfx-prototipos.md`](vfx-prototipos.md)  
+3. Mapear no `MOVE` do golpe
+
+Desenhos grandes (onda 360°, feixe inseto, raio): funções dedicadas em `vfx.js` e chamadas a partir de `combat.js` ou `fx.js`.
+
+### 3. Gameplay — `js/systems/combat.js`
+
+- [ ] **Nada**, na maioría dos casos
+- [ ] Só se o golpe precisar de lógica única (ex.: `megahorn`, `thunder-wave`, métricas de `jet`/`fire-spin`): ramo por `m.id` ou ajuste fino na função do `kind`
+
+### 4. Animação e áudio do Pokémon — `js/entities/player.js`
+
+- [ ] Se o `kind` for novo ou o timing parecer errado: mapear em `cast(m)` → `anim` e `SND`
+- [ ] Para `trail`, animação é `Walk` e **não** há som a cada tick
+
+### 5. UI / cartas
+
+- Ícones compostos em `js/ui/icons.js` (emblema de tipo + família) — em geral **sem** trabalho extra por golpe
+- Tags de mecânica: `KIND_TAGS` / `TAG_LABEL` em `moves.js` (já cobrem `kind`)
+
+### 6. Tradução e novidades (obrigatório se mudança visível ao jogador)
+
+- [ ] `desc` nova ou alterada → par completo em [`js/data/lang-pt.js`](../js/data/lang-pt.js) (frase espanhola **inteira** como chave)
+- [ ] Entrada em [`js/data/changelog.js`](../js/data/changelog.js) (ES + EN na data) + mesma frase ES → PT em `lang-pt.js`
+
+### 7. Teste local
+
+- Servidor: `bash tools/dev_server.sh` → `http://127.0.0.1:5599/dev.html?dev`
+- Página de preview por tipo (ex.: [`tools/fogo-ataques-preview.html`](../tools/fogo-ataques-preview.html)): cartão + canvas que espelham `G.VFX` + `G.FX` sem partida completa
+
+---
+
+## Checklist: `kind` **novo** (raro)
+
+1. Comentar o `kind` no cabeçalho de `moves.js`  
+2. `case` em `Combat.run` + implementação (`function seuKind(pl, m)`)  
+3. Se persistir no mapa: tipo em `fields`, ramos em `updateFields`, `drawGroundFields` e/ou `drawAirFields`  
+4. `LADDERS.seuKind` em `moves.js`  
+5. `KIND_TAGS` e texto em `TAG_LABEL` / `kindLabel` se existir  
+6. `player.cast(m)`: anim + som  
+7. Documentar aqui e em changelog  
+
+Antes de inventar `kind`, procurar um existente próximo (ex.: `pulse` para onda 360°, `jet` para chama sustentada, `sweep` para laser que gira).
+
+---
+
+## Previews HTML por tipo
+
+Páginas standalone (sem build):
+
+| Página | Tipo |
+|--------|------|
+| [`tools/raio-ataques-preview.html`](../tools/raio-ataques-preview.html) | Elétrico |
+| [`tools/inseto-ataques-preview.html`](../tools/inseto-ataques-preview.html) | Inseto |
+| [`tools/fogo-ataques-preview.html`](../tools/fogo-ataques-preview.html) | Fogo |
+| [`tools/fantasma-ataques-preview.html`](../tools/fantasma-ataques-preview.html) | Fantasma |
+| [`tools/agua-ataques-preview.html`](../tools/agua-ataques-preview.html) | Água |
+| [`tools/vfx-preview.html`](../tools/vfx-preview.html) | Formas e pulso genérico |
+
+Padrão: `base href="/"`, scripts `util`, `sprites`, `vfx`, (`fx` + `settings` se usar feixe), `moves.js`; um canvas por `id`; loop com `G.Sprites.Animator` + `G.VFX.draw` / `G.FX`.
+
+Ao adicionar vários golpes de um tipo, estender a página de preview correspondente **antes** de fechar o visual em produção.
+
+---
+
+## Cooperativo e fantasmas
+
+- `ghostCast` repete o visual sem dano (`ghost = true`)
+- Projéteis/orbes amigos respeitam `G.Settings.skillAlpha()`
+- Recarga e execução: cada cliente roda `Combat.tick` só para o seu jogador; aliados veem cópias via rede
+
+---
+
+## Export e build
+
+- `moves.js` entra em `tools/export_data.js` → `tools/cache/gamedata.json` (wiki/ferramentas externas)
+- Jogável: editar **`dev.html`**; produção: `node tools/build.js` gera `index.html` e `app.min.js` (não editar `index.html` à mão)
+
+---
+
+## Exemplo mínimo mental
+
+**Novo golpe de fogo, projétil, mesma bola que Ascuas:**
+
+1. `RAW`: `{ id: 'blaze-kick', name: 'Patada Ígnea', type: 'fire', kind: 'projectile', …, burn: 1 }`  
+2. `MOVE`: `'blaze-kick': { proj: 'fire', trail: 'ember' }` (ou omitir se igual ao padrão do tipo)  
+3. `PHYSICAL.add('blaze-kick')` se for físico  
+4. `lang-pt.js` + changelog  
+5. Carta no gacha de level-up para tipos `fire` automaticamente  
+
+**Novo visual de area tipo Onda Ígnea:** reutilizar `kind: 'pulse'`, `MOVE: { pulse: true }`, `G.VFX.drawPulse` já integrado em `drawAirFields`.
+
+---
+
+## Referência rápida de arquivos
+
+| Arquivo | Conteúdo |
+|---------|-----------|
+| [`js/data/moves.js`](../js/data/moves.js) | Catálogo, pool, níveis, evolução |
+| [`js/systems/combat.js`](../js/systems/combat.js) | Lógica por `kind`, campos, colisão |
+| [`js/entities/vfx.js`](../js/entities/vfx.js) | Shapes, paletas, `forMove`, desenhos especiais |
+| [`js/entities/fx.js`](../js/entities/fx.js) | Partículas, feixes, flashes |
+| [`js/entities/projectile.js`](../js/entities/projectile.js) | Projéteis/orbes voando |
+| [`js/entities/player.js`](../js/entities/player.js) | Animação PMD ao disparar |
+| [`js/systems/levelup.js`](../js/systems/levelup.js) | Cartas que aplicam `Moves.instance` / `levelUp` |
+| [`js/data/type-status.js`](../js/data/type-status.js) | Estados por tipo (fogo usa `burn` no inimigo, não overlay de tipo) |
+
+---
+
+*Última revisão: 2026-11-18 — ataques de água novos (`ladder`, `EVO_MODS_ID`, `vfx-water.js`); antes: 2026-11-17 — inclui previews fogo/raio/inseto e famílias `jet`, `pulse`, `sweep`.*

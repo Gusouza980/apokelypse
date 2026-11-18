@@ -205,6 +205,25 @@
       { t: '-25% recarga',                  m: { cd: 0.75 } },
       { t: '+45% daño',                     m: { dmg: 1.45 } }
     ],
+    // escaleras propias de un golpe (campo `ladder` en RAW)
+    cutter: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% de área',                  m: { radius: 1.25 } },
+      { t: '+10% de probabilidad de crítico', m: { crit: 0.10 } },
+      { t: '+40% daño, +20% de área y +10% de crítico', m: { dmg: 1.40, radius: 1.20, crit: 0.10 } }
+    ],
+    bouncy: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+1 burbuja',                    m: { count: 1 } },
+      { t: '+1 rebote máximo',              m: { bounce: 1 } },
+      { t: '+1 burbuja, +1 rebote y +30% daño', m: { count: 1, bounce: 1, dmg: 1.30 } }
+    ],
+    shuriken: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+1 golpe mínimo y máximo',      m: { hitsMin: 1, hitsMax: 1 } },
+      { t: '+1 perforación y +30% daño',    m: { pierce: 1, dmg: 1.30 } }
+    ],
     buff: [
       { t: '+1 acumulación máxima',         m: { stacks: 1 } },
       { t: '+40% potencia',                 m: { amount: 1.40 } },
@@ -507,9 +526,21 @@
       desc: 'Corres envuelto en fuego y dejas un rastro de llamas.',
       cd: 0.28, dmg: 10, radius: 28, dur: 2.6, burn: 1 },
 
-    { id: 'bubble-beam', name: 'Rayo Burbuja', type: 'water', kind: 'cone',
-      desc: 'Chorro de burbujas en abanico corto que frena.',
-      cd: 0.65, dmg: 6, count: 7, arc: 1.0, speed: 340, life: 0.45, size: 6, slow: 0.3 },
+    { id: 'bubble-beam', name: 'Rayo Burbuja', type: 'water', kind: 'jet',
+      desc: 'Un chorro sostenido de burbujas en cono, como un lanzallamas de agua: moja y frena a todo lo que toca.',
+      cd: 1.0, dmg: 7, radius: 118, width: 24, dur: 0.5, rate: 0.09, slow: 0.3 },
+
+    { id: 'aqua-cutter', name: 'Hidrocorte', type: 'water', kind: 'melee', ladder: 'cutter',
+      desc: 'Una cuchilla de agua se forma ante ti y corta en arco. Tiene un 10% extra de probabilidad de crítico.',
+      cd: 0.78, dmg: 14, radius: 59, arc: 1.2, knock: 30, crit: 0.10 },   // el bono de cuerpo a cuerpo (abajo) lo deja en 17 de daño, 74 de alcance y 1,5 de arco
+
+    { id: 'bouncy-bubble', name: 'Burbuja Saltarina', type: 'water', kind: 'bounce', ladder: 'bouncy',
+      desc: 'Tres burbujas rápidas que rebotan de enemigo en enemigo y estallan tras el último rebote.',
+      cd: 1.1, dmg: 11, speed: 400, count: 3, spread: 0.34, pierce: 0, life: 1.7, size: 7, bounce: 3 },
+
+    { id: 'water-shuriken', name: 'Shuriken de Agua', type: 'water', kind: 'projectile', ladder: 'shuriken',
+      desc: 'Shurikens hechos de agua que atraviesan al primer enemigo. Cada tiro lanza de 2 a 3.',
+      cd: 1.0, dmg: 7, speed: 430, count: 1, spread: 0.22, pierce: 1, life: 0.75, size: 6, hitsMin: 2, hitsMax: 3 },
 
     { id: 'hex', name: 'Infortunio', type: 'ghost', kind: 'chain',
       desc: 'Una llama fantasmal brota bajo el enemigo y se propaga a los cercanos. Mucho más daño si están quemados, envenenados o frenados.',
@@ -791,13 +822,13 @@
     // nuevos del 19-10-2026
     'rapid-spin', 'flame-charge', 'seed-bomb', 'sand-tomb', 'magnitude', 'u-turn', 'rock-tomb', 'ice-shard',
     'rolling-kick', 'dynamic-punch', 'shadow-sneak', 'dragon-claw', 'outrage', 'play-rough', 'gyro-ball',
-    'sucker-punch', 'night-slash',
+    'sucker-punch', 'night-slash', 'aqua-cutter',
     'pin-missile', 'megahorn', 'twinneedle']);
 
   const BY_ID = {};
   for (const m of RAW) {
     m.cat = m.kind === 'buff' ? null : PHYSICAL.has(m.id) ? 'physical' : 'special';
-    m.ups = LADDERS[m.kind];
+    m.ups = LADDERS[m.ladder || m.kind];
     m.maxLvl = m.ups.length + 1;
     BY_ID[m.id] = m;
   }
@@ -858,7 +889,7 @@
 
   const MULT = ['dmg', 'cd', 'speed', 'radius', 'dur', 'amount', 'arc', 'width', 'spread', 'life', 'size', 'rate',
                 'pull', 'knock', 'stun', 'charge'];
-  const ADD = ['count', 'pierce', 'stacks', 'bounce'];
+  const ADD = ['count', 'pierce', 'stacks', 'bounce', 'crit', 'hitsMin', 'hitsMax'];
 
   function scaleMap(map, k) {
     if (!map) return;
@@ -917,7 +948,7 @@
    * carta dorada. Los potenciadores (buff) no evolucionan.
    */
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
-                      rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje' };
+                      rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada' };
   const EVO = {
     'tackle': ['Derribo', 'hp'],             'quick-attack': ['Velocidad Extrema', 'spd'],
     'body-slam': ['Gigaimpacto', 'atk'],     'hyper-voice': ['Alboroto', 'cd'],
@@ -949,6 +980,8 @@
     'will-o-wisp': ['Infierno', 'cd'],       'substitute': ['Doble Equipo', 'def'],
     'aerial-ace': ['Acróbata', 'spd'],       'flame-wheel': ['Envite Ígneo', 'spd'],
     'bubble-beam': ['Acua Cola', 'atk'],     'hex': ['Poltergeist', 'mag'],
+    'aqua-cutter': ['Tajo Marea', 'area'],   'bouncy-bubble': ['Burbuja Vital', 'shots'],
+    'water-shuriken': ['Shuriken Marea', 'shots'],
     // nuevos del 19-10-2026
     'hyper-beam': ['Rayo Prisma', 'atk'],    'rapid-spin': ['Triataque', 'spd'],
     'flame-charge': ['Golpe Calor', 'spd'],  'whirlpool': ['Salmuera', 'rgn'],
@@ -999,20 +1032,29 @@
     stun:       { t: '×1,8 daño, más radio y aturde más rato', m: { dmg: 1.8, radius: 1.3, stun: 1.4 } }
   };
 
+  // Evolución propia de un golpe (manda sobre la de su `kind`).
+  const EVO_MODS_ID = {
+    'aqua-cutter':    { t: '×1,7 daño, un 20% más de área y corta también hacia atrás', m: { dmg: 1.7, radius: 1.2, both: 1 } },
+    'bouncy-bubble':  { t: '+4 rebotes máximos y recupera el 3% del daño causado', m: { bounce: 4, leech: 0.03 } },
+    'water-shuriken': { t: '×1,6 daño y los shurikens vuelven como un bumerán al llegar al alcance máximo o al máximo de perforación', m: { dmg: 1.6, boomerang: 1 } },
+    'bubble-beam':    { t: '×1,7 daño, chorro más ancho y golpea más rápido', m: { dmg: 1.7, radius: 1.38, width: 1.38, dur: 1.25, rate: 0.68 } }
+  };
+  const evoMods = m => EVO_MODS_ID[m.id] || EVO_MODS[m.kind];
+
   /** ¿Puede evolucionar ya? → { name, needs, needName, text, ready } o null */
   function evoInfo(m, statsTaken) {
     const e = EVO[m.id];
-    if (!e || m.evolved || m.lvl < m.def.maxLvl || !EVO_MODS[m.kind]) return null;
+    if (!e || m.evolved || m.lvl < m.def.maxLvl || !evoMods(m)) return null;
     const [name, needs] = e;
-    return { name, needs, needName: NEED_NAME[needs], text: EVO_MODS[m.kind].t,
+    return { name, needs, needName: NEED_NAME[needs], text: evoMods(m).t,
              ready: !!(statsTaken && statsTaken[needs]) };
   }
 
   /** Evoluciona una instancia (cambia nombre y potencia; sigue siendo del mismo tipo). */
   function evolve(m) {
     const e = EVO[m.id];
-    if (!e || m.evolved || !EVO_MODS[m.kind]) return false;
-    applyMods(m, EVO_MODS[m.kind].m);
+    if (!e || m.evolved || !evoMods(m)) return false;
+    applyMods(m, evoMods(m).m);
     m.baseName = m.name;
     m.name = e[0];
     m.evolved = true;

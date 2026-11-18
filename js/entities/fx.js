@@ -184,7 +184,7 @@ G.FX = (() => {
     beams.push({
       x, y, angle, len, width,
       pal: fx.pal || 'normal', shape: fx.beam || null,
-      t: 0, life: fx.life != null ? fx.life : 0.2,
+      t: fx.age || 0, life: fx.life != null ? fx.life : 0.2,
       shapeScale: fx.shapeScale != null ? fx.shapeScale : 1.5,
       sustain: !!fx.sustain,
       startPad: fx.startPad || 0,
@@ -366,6 +366,8 @@ G.FX = (() => {
         ctx.fillStyle = P[4]; ctx.fillRect(d, lo - PX, seg, hi - lo + PX * 2);
         py = ny;
       }
+    } else if (b.shape && G.VFX.BEAM_DRAW && G.VFX.BEAM_DRAW[b.shape]) {
+      G.VFX.BEAM_DRAW[b.shape](ctx, b, P, now, k);        // formas con desenho próprio (Hidrobomba, Rayo Burbuja)
     } else {
       const pad = b.startPad || 0;
       if (b.beamBody !== false) {

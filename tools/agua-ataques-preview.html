@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de água — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#06141e; --card:#0c2434; --line:#1e4e6a; --txt:#e7f6ff; --dim:#8eb8d0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#7ec8ff}
+code{background:#123044;padding:1px 5px;border-radius:4px;color:#d4eeff}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#123044;color:#7ec8ff;text-transform:uppercase}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#0e2c40;color:#d4eeff;border:1px solid #2a6280}
+canvas{width:100%;height:auto;background:#071018;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de água</h1>
+<p class="lead">
+  Squirtle usa os dez golpes de água equipáveis no jogo, um cartão por movimento.
+  Os que dão dano <strong>encharcam</strong> (poça e pingos nos pés): o alvo ataca mais devagar
+  e o elétrico dói mais em cima disso.
+  A <strong>Hidrobomba</strong> é um jato de água com fluxo, espuma e ondas correndo até o fim do alcance;
+  o <strong>Rayo Burbuja</strong> é um jato em cone de pequenas bolhas (mesmo motor do Lanzallamas);
+  o <strong>Torbellino</strong> é um funil em espiral que puxa para o centro;
+  a <strong>Danza Lluvia</strong> faz chover com gotas de tamanho, vento e respingo variados.
+  Novos: <strong>Hidrocorte</strong> (lâmina de água, melee), <strong>Burbuja Saltarina</strong> (rebota entre inimigos e estoura)
+  e <strong>Shuriken de Agua</strong> (multi-golpe com perfuração). Os cartões “evoluído” mostram o golpe depois da evolução.
+  Formas soltas em <a href="tools/vfx-preview.html">tools/vfx-preview.html</a>;
+  outras páginas de tipo:
+  <a href="tools/raio-ataques-preview.html">raio</a>,
+  <a href="tools/inseto-ataques-preview.html">inseto</a>,
+  <a href="tools/fogo-ataques-preview.html">fogo</a>,
+  <a href="tools/fantasma-ataques-preview.html">fantasma</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Squirtle…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/entities/vfx-water.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+const DEX = 7;
+const GROUND = 236;
+const MON = { x: 148, y: GROUND };
+const LIFT = 18;
+const AIM = 0;
+const COL = () => G.U.TYPE_COLOR.water;
+const PAL = () => G.VFX.PAL.water;
+const px = () => G.Sprites.PX;
+const snap = v => Math.round(v / px()) * px();
+const stepA = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+const vis = id => G.VFX.forMove(G.Moves.BY_ID[id]);
+
+function glow(ctx, x, y, r, a) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+  g.addColorStop(0, 'rgba(234,247,255,' + a + ')');
+  g.addColorStop(0.45, 'rgba(61,139,255,' + (a * 0.45) + ')');
+  g.addColorStop(1, 'rgba(15,47,120,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#071820';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#123044';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+function foe(ctx, x, y, hot, soak) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = hot ? '#d4eeff' : '#102030';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#7ec8ff' : '#1a4060';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#061018';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+  ctx.fillStyle = hot ? '#ffffff' : '#c8e4f8';
+  ctx.fillRect(x - 6, y - 22, 2, 2);
+  ctx.fillRect(x + 4, y - 22, 2, 2);
+  if (soak) G.VFX.drawStatusSoak(ctx, x, y, performance.now() / 1000, { stacks: 4, r: 14 });
+}
+
+function splash(parts, x, y, n) {
+  const cols = PAL();
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI * 0.15 + Math.random() * Math.PI * 1.3;
+    const s = 40 + Math.random() * 110;
+    parts.push({
+      x, y, vx: Math.cos(a) * s, vy: -Math.abs(Math.sin(a)) * s - 20,
+      t: 0, life: 0.32 + Math.random() * 0.22,
+      color: [cols[4], cols[3], cols[2]][i % 3]
+    });
+  }
+}
+
+function stepParts(parts, dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.t += dt;
+    if (p.t >= p.life) { parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vy += 220 * dt;
+  }
+}
+
+function drawParts(ctx, parts) {
+  for (const p of parts) {
+    if (p.t >= p.life) continue;
+    const k = 1 - p.t / p.life;
+    ctx.globalAlpha = stepA(k);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(snap(p.x), snap(p.y), px(), px());
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawRing(ctx, x, y, r0, r1, k, width) {
+  const rad = r0 + (r1 - r0) * k;
+  const n = Math.max(10, Math.ceil(rad * 6.2832 / (px() * 2)));
+  const size = width >= 4 ? px() * 2 : px();
+  ctx.globalAlpha = stepA(1 - k * 0.35);
+  ctx.fillStyle = COL();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.2832;
+    ctx.fillRect(snap(x + Math.cos(a) * rad), snap(y + Math.sin(a) * rad * 0.9), size, size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drip(s, x, y) {
+  if (!s.drips) s.drips = [];
+  s.drips.push({ x, y, t: 0, life: 0.38 });
+  if (s.drips.length > 36) s.drips.shift();
+}
+
+function drawDrips(ctx, s, dt) {
+  if (!s.drips) return;
+  const col = PAL()[3];
+  for (let i = s.drips.length - 1; i >= 0; i--) {
+    const d = s.drips[i];
+    d.t += dt;
+    if (d.t >= d.life) { s.drips.splice(i, 1); continue; }
+    const k = 1 - d.t / d.life;
+    ctx.globalAlpha = stepA(k);
+    ctx.fillStyle = col;
+    ctx.fillRect(snap(d.x), snap(d.y + d.t * 70), px(), px());
+  }
+  ctx.globalAlpha = 1;
+}
+
+const TAG_PT = {
+  'Duración': 'Duração', 'Proyectil': 'Projétil', 'Multi-golpe': 'Multi-golpe', 'Área': 'Área',
+  'Contagio': 'Contágio', 'Órbita': 'Órbita', 'Mina': 'Mina', 'Meteoro': 'Meteoro',
+  'Torreta': 'Torreta', 'Cadena': 'Corrente', 'Embestida': 'Investida', 'Aura': 'Aura', 'Rastro': 'Rastro',
+  'Encharcado': 'Encharcado'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID[id];
+  if (!m) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return chips ? `<span class="mech-tags">${chips}</span>` : '';
+}
+
+function stage(id, title, meta, tagId, badge) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${tagId || id}</code></div></div>
+      <span class="badge">${badge || 'jogo'}</span>
+    </div>
+    ${tagHtml(tagId || id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${id}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id, cv, ctx, anim, parts: [], drips: [], t: 0, seed: 1, last: -1 };
+}
+
+const scenes = [];
+
+scenes.push(Object.assign(stage(
+  'water-gun', 'Pistola Agua',
+  'Jato perfurante: gota (drop) com rastro de pingos. Atravessa o primeiro inimigo e encharca os dois.'
+), {
+  period: 1.55,
+  draw(s, dt, u) {
+    const a = 400, b = 680;
+    const fly = u < 0.08 ? 0 : Math.min(1, (u - 0.08) / 0.72);
+    const x = MON.x + 28 + (b + 36 - MON.x) * fly;
+    const y = MON.y - LIFT;
+    if (u < 0.05) { s.splashed = 0; s.drips = []; }
+    if (u < 0.06 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+    const pastA = x > a - 8;
+    const pastB = x > b - 10;
+    foe(s.ctx, b, GROUND, pastB && fly < 0.98, pastB);
+    foe(s.ctx, a, GROUND, pastA, pastA);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    if (fly > 0 && fly < 0.98) {
+      glow(s.ctx, x, y, 22, 0.4);
+      G.VFX.draw(s.ctx, 'drop', 'water', x, y, { angle: AIM, scale: 1.35, frame: 0 });
+      G.FX.trail('drip', 'water', x, y, 350, 0, true);
+      if (Math.random() < 0.85) drip(s, x - 8 - Math.random() * 10, y + (Math.random() - 0.5) * 6);
+    }
+    if (pastA && s.splashed < 1) { splash(s.parts, a, GROUND - 16, 8); s.splashed = 1; }
+    if (pastB && s.splashed < 2) { splash(s.parts, b, GROUND - 16, 12); s.splashed = 2; }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'bubble', 'Burbuja',
+  'Oito bolhas saem em todas as direções. Quem é tocado fica mais lento e encharcado.'
+), {
+  period: 1.7,
+  draw(s, dt, u) {
+    const age = u * s.period;
+    const life = 1.3;
+    const n = 8;
+    const foes = [360, 40];
+    const hit = [false, false];
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Attack'); s.last = s.seed; }
+    if (age < life) {
+      const dist = 210 * age;
+      const fade = age > life * 0.72 ? 1 - (age - life * 0.72) / (life * 0.28) : 1;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832 + 0.2;
+        const x = MON.x + Math.cos(a) * dist;
+        const y = Math.min(GROUND - 10, MON.y - LIFT + Math.sin(a) * dist * 0.42);
+        for (let f = 0; f < foes.length; f++) {
+          if (Math.hypot(x - foes[f], y - (GROUND - 16)) < 26) hit[f] = true;
+        }
+        glow(s.ctx, x, y, 16, 0.28 * fade);
+        G.VFX.draw(s.ctx, 'bubble', 'water', x, y, {
+          scale: 1.25, frame: Math.floor(s.t * 8 + i) % 2, alpha: 0.95 * fade
+        });
+      }
+    }
+    foe(s.ctx, foes[0], GROUND, hit[0], hit[0]);
+    foe(s.ctx, foes[1], GROUND, hit[1], hit[1]);
+    if (u < 0.42) drawRing(s.ctx, MON.x, MON.y - 6, 14, 64, u / 0.42, 3);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+  }
+}));
+
+/** Partículas do preview: o motor real usa G.FX.px, aqui entram na lista própria da cena. */
+const emitTo = s => (x, y, color, o) => s.parts.push({
+  x, y, vx: o.vx || 0, vy: o.vy || 0, t: 0, life: o.life || 0.35, color
+});
+
+scenes.push(Object.assign(stage(
+  'hydro-pump', 'Hidrobomba',
+  'Jato grosso de água: boca estreita que abre, faixas de fluxo em velocidades diferentes, luz em cima e sombra embaixo, cristas de onda correndo, espuma e borrifo na ponta. Encharca quem está no jato.'
+), {
+  period: 1.7,
+  len: 250,
+  draw(s, dt, u) {
+    const len = s.len;
+    const t0 = 0.1, life = 0.36;
+    const age = (u - t0) * s.period;
+    const on = age >= 0 && age < life;
+    const tip = MON.x + len;
+    const foeX = MON.x + len * 0.62;
+    const safeX = tip + 90;
+    const hot = on && age < 0.28;
+    if (u < 0.06 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+    if (on && !s.boomed) { splash(s.parts, tip, MON.y - LIFT, 14); s.boomed = true; }
+    if (!on && u < 0.12) s.boomed = false;
+    foe(s.ctx, safeX, GROUND, false, false);
+    foe(s.ctx, foeX, GROUND, hot, hot);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    if (on) {
+      const mouthY = MON.y - LIFT;
+      G.FX.beam(MON.x, mouthY, AIM, len, 30, COL(), Object.assign({}, vis('hydro-pump'), { age, noImpact: true }));
+      if (Math.random() < 0.7) drip(s, tip - 6, mouthY + (Math.random() - 0.5) * 10);
+    }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'bubble-beam', 'Rayo Burbuja',
+  'Funciona como o Lanzallamas, mas de água: jato sustentado em cone, com muitas bolhas pequenas que crescem e estouram na ponta. O dano é do cone todo (por tick), não por bolha. Freia e encharca.'
+), {
+  period: 1.8,
+  draw(s, dt, u) {
+    const dur = 0.5;
+    const t0 = 0.1;
+    const age = (u - t0) * s.period;
+    const on = age >= 0 && age < dur;
+    const len = 118;
+    const foeX = MON.x + 88;
+    if (u < 0.06 && s.last !== s.seed) { s.anim.play('Attack'); s.last = s.seed; }
+    foe(s.ctx, MON.x + 210, GROUND, false, false);
+    foe(s.ctx, foeX, GROUND, on, on);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    if (on) {
+      const mouth = { x: MON.x + 26, y: MON.y - LIFT };
+      G.FX.beam(mouth.x, mouth.y, AIM, len, 24, COL(), Object.assign({}, vis('bubble-beam'), {
+        life: dur, age, shapeScale: 3.41, sustain: true, startPad: 10, shapeSingle: true, beamBody: false, noImpact: true
+      }));
+      if (Math.random() < 0.4) drip(s, mouth.x + len * Math.random(), mouth.y + 14 + Math.random() * 10);
+    }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'whirlpool', 'Torbellino',
+  'Funil em espiral no chão: três braços giram, as bandas correm para dentro até o olho escuro, com espuma na borda e gotas saltando. Sem tornados. Puxa o inimigo ao centro, solta pingos e encharca.'
+), {
+  period: 3.3,
+  draw(s, dt, u) {
+    const cx = 520;
+    const R = 72;
+    const life = 2.6;
+    const age = u < 0.08 ? -1 : (u - 0.08) * s.period;
+    const on = age >= 0 && age < life;
+    const fade = !on ? 0 : Math.min(1, age * 5, (life - age) * 2.2);
+    if (u < 0.05 && s.last !== s.seed) { s.anim.play('Attack'); s.last = s.seed; }
+    if (on) {
+      G.VFX.drawWhirlpool(s.ctx, cx, GROUND, R, s.t, fade, age, 'water');
+      if (Math.random() < dt * 22) {
+        const a = Math.random() * 6.2832, rr = R * (0.55 + Math.random() * 0.45);
+        const pal = PAL();
+        s.parts.push({
+          x: cx + Math.cos(a) * rr, y: GROUND + Math.sin(a) * rr * 0.6 - 2,
+          vx: -Math.sin(a) * 60 + (Math.random() - 0.5) * 28, vy: -60 - Math.random() * 60,
+          t: 0, life: 0.3 + Math.random() * 0.2, color: Math.random() < 0.4 ? pal[4] : pal[3]
+        });
+      }
+    }
+    const pull = on ? Math.min(1, age / 1.15) : 0;
+    const fx = 760 + (cx - 760) * pull;
+    foe(s.ctx, fx, GROUND, on && pull > 0.35, on && pull > 0.2);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+  }
+}));
+
+function drawBuff(s, dt, u, rain) {
+  const R = 96;
+  if (u < 0.04 && s.last !== s.seed) { s.anim.play('Charge'); s.last = s.seed; }
+  if (rain) {
+    s.ctx.save();
+    s.ctx.globalAlpha = 1;
+    G.VFX.drawRain(s.ctx, 0, s.cv.width, GROUND + 4, s.cv.height - 6, 210, s.t, 1, { count: 170, seed: 4 });
+    s.ctx.restore();
+  }
+  glow(s.ctx, MON.x, MON.y - 16, 56, 0.22);
+  if (u < 0.55) drawRing(s.ctx, MON.x, MON.y - 4, 16, R, u / 0.55, 2.2);
+  else drawRing(s.ctx, MON.x, MON.y - 4, R * 0.92, R, 0.15, 2);
+  for (let i = 0; i < 3; i++) {
+    const ph = (u + i * 0.28) % 1;
+    const sy = MON.y - 8 - ph * 78;
+    G.VFX.draw(s.ctx, 'bubble', 'water', MON.x + (i - 1) * 26, sy, {
+      scale: 1.15, frame: Math.floor(s.t * 6 + i) % 2, alpha: 0.45 + (1 - ph) * 0.55
+    });
+  }
+  mon(s.anim, s.ctx, MON.x, MON.y);
+}
+
+scenes.push(Object.assign(stage(
+  'aqua-ring', 'Acua Aro',
+  'Buff de equipe: anel azul e bolhas subindo. Acumula regeneração de vida. Não dá dano.'
+), {
+  period: 1.8,
+  draw(s, dt, u) { drawBuff(s, dt, u, false); }
+}));
+
+scenes.push(Object.assign(stage(
+  'rain-dance', 'Danza Lluvia',
+  'Buff de equipe: o mesmo anel e as bolhas do Acua Aro, com chuva por cima. Cada gota tem camada (longe/perto), tamanho, velocidade, inclinação e momento próprios, o vento muda em rajadas e cada gota respinga onde cai. Potencia golpes de Água. Não dá dano.'
+), {
+  period: 1.8,
+  draw(s, dt, u) { drawBuff(s, dt, u, true); }
+}));
+
+// ---------------- novos ----------------
+
+function bladeScene(id, title, meta, both, badge) {
+  scenes.push(Object.assign(stage(id + (both ? '-evo' : ''), title, meta, 'aqua-cutter', badge), {
+    period: 1.5,
+    draw(s, dt, u) {
+      const t0 = 0.12;
+      const life = 0.44;
+      const age = (u - t0) * s.period;
+      const on = age >= 0 && age < life;
+      const R = both ? 89 : 74;
+      const arc = 1.5;
+      const front = MON.x + 54, back = MON.x - 54;
+      const hitF = on && age > life * 0.42;
+      const hitB = both && hitF;
+      if (u < 0.08 && s.last !== s.seed) { s.anim.play('Attack'); s.last = s.seed; }
+      foe(s.ctx, back, GROUND, hitB, hitB);
+      foe(s.ctx, MON.x + 220, GROUND, false, false);
+      foe(s.ctx, front, GROUND, hitF, hitF);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+      if (on) {
+        const o = { x: MON.x, y: MON.y - LIFT * 0.5, R, arc, pal: 'water', seed: 7, shed: Math.floor(s.t * 60), emit: emitTo(s) };
+        o.t = age; o.life = life; o.angle = AIM;
+        G.VFX.drawWaterBlade(s.ctx, Object.assign({}, o));
+        if (both) G.VFX.drawWaterBlade(s.ctx, Object.assign({}, o, { angle: AIM + Math.PI, seed: 11 }));
+      }
+      if (hitF && !s.cutSplash) { splash(s.parts, front, GROUND - 16, 8); if (hitB) splash(s.parts, back, GROUND - 16, 8); s.cutSplash = true; }
+      if (!on) s.cutSplash = false;
+    }
+  }));
+}
+
+bladeScene('aqua-cutter', 'Hidrocorte',
+  'Ataque físico melee. A água se junta na frente do Squirtle (gotas convergem e a meia-lua cresce), corta em arco com o gume branco e rastro, e se desfaz em gotas. +10% de chance de crítico. Melhorias: dano, área e crítico.', false);
+bladeScene('aqua-cutter', 'Hidrocorte (evoluído: Tajo Marea)',
+  'Nível 5 + melhoria Extensão: ×1,7 de dano, mais área e uma segunda lâmina corta ao mesmo tempo para trás.', true, 'evoluído');
+
+scenes.push(Object.assign(stage(
+  'bouncy-bubble', 'Burbuja Saltarina',
+  'Ataque especial. Três bolhas rápidas rebotam de inimigo em inimigo (3 rebotes). Depois do último, a película estica, estoura em estrela de gotas e estilhaços e solta um anel de névoa. Melhorias: dano, bolhas e rebotes máximos. Evolução (Andanada): +4 rebotes e cura 3% do dano.'
+), {
+  period: 3.2,
+  draw(s, dt, u) {
+    const foes = [
+      { x: 300, y: GROUND - 6 }, { x: 430, y: GROUND - 34 },
+      { x: 560, y: GROUND - 8 }, { x: 690, y: GROUND - 28 }
+    ];
+    const age = (u - 0.08) * s.period;
+    const mouth = { x: MON.x + 30, y: MON.y - LIFT };
+    if (u < 0.06 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; s.pops = [null, null, null]; s.hitAt = [0, 0, 0, 0]; }
+    if (!s.pops) { s.pops = [null, null, null]; s.hitAt = [0, 0, 0, 0]; }
+    const hurt = foes.map(() => false);
+    for (let i = 0; i < 3; i++) {
+      const a0 = age - i * 0.1;
+      if (a0 < 0) continue;
+      // polilinha: boca -> inimigo 0 -> 1 -> 2 -> 3 (3 rebotes); cada bolha sobe um pouco diferente
+      const off = (i - 1) * 16;
+      const pts = [mouth].concat(foes.map(f => ({ x: f.x, y: f.y - 14 + off * 0.35 })));
+      let d = a0 * 400, k = 0, x = pts[0].x, y = pts[0].y, done = true, seg = 0;
+      for (; seg < pts.length - 1; seg++) {
+        const L = Math.hypot(pts[seg + 1].x - pts[seg].x, pts[seg + 1].y - pts[seg].y);
+        if (d <= L) { const f = d / L; x = pts[seg].x + (pts[seg + 1].x - pts[seg].x) * f; y = pts[seg].y + (pts[seg + 1].y - pts[seg].y) * f; done = false; break; }
+        d -= L;
+      }
+      if (seg > 0) hurt[seg - 1] = hurt[seg - 1] || (d < 0.1 * 400 && !done) || done;
+      if (!done) {
+        glow(s.ctx, x, y, 18, 0.22);
+        G.VFX.draw(s.ctx, 'bigbubble', 'water', x, y, { scale: 1.0, frame: Math.floor(s.t * 14 + i) % 3, alpha: 0.98 });
+        G.FX.trail('drip', 'water', x, y, 300, 0, true);
+      } else {
+        const last = pts[pts.length - 1];
+        if (!s.pops[i]) s.pops[i] = { t: 0 };
+        const pop = s.pops[i];
+        pop.t += dt;
+        if (pop.t < 0.55) {
+          if (!pop.o) pop.o = { x: last.x, y: last.y, r: 10.5, pal: 'water', seed: 9 + i * 5, life: 0.55, spawned: false, emit: emitTo(s) };
+          pop.o.t = pop.t;
+          G.VFX.drawBubblePop(s.ctx, pop.o);
+        }
+      }
+    }
+    foes.forEach((f, i) => foe(s.ctx, f.x, GROUND, hurt[i], hurt[i]));
+    mon(s.anim, s.ctx, MON.x, MON.y);
+  }
+}));
+
+function shurikenScene(evo) {
+  scenes.push(Object.assign(stage(
+    'water-shuriken' + (evo ? '-evo' : ''),
+    evo ? 'Shuriken de Agua (evoluído: Shuriken Marea)' : 'Shuriken de Agua',
+    evo
+      ? 'Nível 5 + melhoria Andanada: ×1,6 de dano e cada shuriken vira bumerã: ao chegar no alcance máximo ou ao esgotar a perfuração, volta pelo mesmo caminho acertando de novo.'
+      : 'Golpe especial multi-golpe: cada tiro lança de 2 a 3 shurikens feitas só de água (lâminas curvas translúcidas, miolo claro e furo no centro), girando. Perfuram 1 inimigo. Melhorias: dano, recarga, golpes mín./máx. e perfuração.',
+    'water-shuriken', evo ? 'evoluído' : 'jogo'
+  ), {
+    period: evo ? 2.6 : 1.6,
+    draw(s, dt, u) {
+      const foes = [{ x: 330 }, { x: 410 }, { x: 620 }];
+      const age = (u - 0.08) * s.period;
+      const hits = 3;
+      const speed = 430, maxOut = 322;
+      const y = MON.y - LIFT;
+      if (u < 0.06 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; s.shHit = {}; }
+      if (!s.shHit) s.shHit = {};
+      const hot = foes.map(() => false);
+      for (let i = 0; i < hits; i++) {
+        const a0 = age - i * 0.08;
+        if (a0 < 0) continue;
+        const sy = y + (i - 1) * 3;
+        const outT = evo ? Math.min(a0, 0.75) : a0;
+        let x = MON.x + 24 + speed * outT, back = false;
+        let pierced = 0, turnX = null;
+        // simulação de perfuração: acerta e atravessa o 1º; no 2º esgota
+        for (const f of foes) {
+          if (x >= f.x) { pierced++; if (pierced === 2 && !evo) turnX = f.x; if (pierced === 2 && evo) turnX = f.x; }
+        }
+        const stopAt = turnX != null ? turnX : (evo ? MON.x + 24 + maxOut : null);
+        if (stopAt != null && x >= stopAt) {
+          if (evo) {
+            const tOut = (stopAt - (MON.x + 24)) / speed;
+            const tb = a0 - tOut;
+            const bx = stopAt - tb * speed * 1.1;
+            x = bx; back = true;
+            if (bx <= MON.x + 20) continue;
+          } else { x = stopAt; if (a0 > (stopAt - MON.x - 24) / speed + 0.05) { continue; } }
+        }
+        foes.forEach((f, k) => { if (Math.abs(x - f.x) < 18) hot[k] = true; });
+        glow(s.ctx, x, sy, 14, 0.18);
+        G.VFX.draw(s.ctx, 'shuriken', 'water', x, sy, { angle: s.t * 10 * (back ? -1 : 1), scale: 1.15, frame: Math.floor(s.t * 14 + i) % 3 });
+        G.FX.trail('drip', 'water', x, sy, back ? -300 : 300, 0, true);
+        if (Math.random() < 0.5) drip(s, x - (back ? -6 : 6), sy + (Math.random() - 0.5) * 6);
+      }
+      foes.forEach((f, k) => {
+        foe(s.ctx, f.x, GROUND, hot[k], hot[k]);
+        if (hot[k] && Math.random() < 0.25) splash(s.parts, f.x, GROUND - 16, 3);
+      });
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  }));
+}
+shurikenScene(false);
+shurikenScene(true);
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#071018';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Squirtle · dex 7 · dez golpes de Água'
+      : 'Carregando o Squirtle…';
+    for (const s of scenes) {
+      s.t += dt;
+      s.anim.update(dt);
+      const u = (s.t % s.period) / s.period;
+      const lap = Math.floor(s.t / s.period);
+      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
+      frame(s);
+      G.FX.clear();
+      s.draw(s, dt, u);
+      G.FX.update(dt);
+      G.FX.draw(s.ctx);
+      stepParts(s.parts, dt);
+      drawParts(s.ctx, s.parts);
+      drawDrips(s.ctx, s, dt);
+    }
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+// Depuração (#debug): congela o loop e deixa renderizar um quadro de uma cena, com recorte ampliado.
+//   shot('hydro-pump', 0.27, x0, y0, w, h, zoom)
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  window.renderAt = (id, T) => {
+    const s = scenes.find(x => x.id === id), dt = 0.016;
+    s.t = T - dt * 2;
+    for (let i = 0; i < 3; i++) {
+      s.t += dt; s.anim.update(dt);
+      const u = (s.t % s.period) / s.period, lap = Math.floor(s.t / s.period);
+      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
+      frame(s); G.FX.clear(); s.draw(s, dt, u); G.FX.update(dt); G.FX.draw(s.ctx);
+      stepParts(s.parts, dt); drawParts(s.ctx, s.parts); drawDrips(s.ctx, s, dt);
+    }
+  };
+  window.shot = (id, T, x0, y0, w, h, k) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = scenes.find(x => x.id === id);
+    for (let t = Math.max(0, T - 0.5); t < T; t += 0.05) window.renderAt(id, t);
+    window.renderAt(id, T);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + w * k + 'px;height:' + h * k + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
+
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

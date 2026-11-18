@@ -59,6 +59,7 @@ G.Projectiles = (() => {
       }
 
       if (p.t >= p.life) {
+        if (p.pop && G.FX.bubblePop) G.FX.bubblePop(p.x, p.y - G.LIFT, p.vis ? p.vis.pal : 'water', p.r);
         if (p.onExpire) p.onExpire(p);
         list.splice(i, 1); continue;
       }
@@ -67,7 +68,7 @@ G.Projectiles = (() => {
       // golpear a los mismos) y vuelve a su dueño; al llegar, desaparece.
       if (p.boom) {
         const o = p.owner || player;
-        if (!p.back && p.t >= p.boom) { p.back = true; p.hits = new Set(); }
+        if (!p.back && p.t >= p.boom) { p.back = true; p.hits = new Set(); if (p.pierce0 != null) p.pierce = p.pierce0; }
         if (p.back) {
           const [dx, dy] = G.U.norm(o.x - p.x, o.y - p.y);
           p.vx = G.U.damp(p.vx, dx * p.bsp, 7, dt);

@@ -3077,3 +3077,33 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Las opciones al subir de nivel ahora vienen en cinco rarezas: Común, Poco común, Raro, Épico y Legendario. La rareza multiplica los números base de la habilidad y los de sus mejoras (×1,0 / ×1,1 / ×1,2 / ×1,3 / ×1,4) y se queda fija mientras dure la partida: si la consigues Legendaria, todas sus subidas serán Legendarias. Las cartas de mejora de estadísticas también tienen rareza. La rareza se ve en el color y el borde de cada carta (la Legendaria brilla) y la carta de detalles muestra cuánto aporta a cada número.': 'As opções ao subir de nível agora vêm em cinco raridades: Comum, Incomum, Raro, Épico e Lendário. A raridade multiplica os números base da habilidade e os das suas melhorias (×1,0 / ×1,1 / ×1,2 / ×1,3 / ×1,4) e fica fixa durante a partida: se você a conseguir Lendária, todas as suas subidas serão Lendárias. As cartas de melhoria de atributos também têm raridade. A raridade aparece na cor e na borda de cada carta (a Lendária brilha) e a carta de detalhes mostra quanto ela soma em cada número.',
   'Nueva mejora de entrenador «Suerte de rareza»: aumenta la probabilidad de que salgan rarezas altas en las cartas al subir de nivel.': 'Nova melhoria de treinador «Sorte de raridade»: aumenta a chance de sair raridades altas nas cartas ao subir de nível.'
 });
+
+if (G.I18n.lang === 'pt') G.I18n.add({
+  'Hidrocorte': 'Aqua Cutter',
+  'Burbuja Saltarina': 'Bouncy Bubble',
+  'Shuriken de Agua': 'Water Shuriken',
+  'Tajo Marea': 'Tidal Slash',
+  'Burbuja Vital': 'Vital Bubble',
+  'Shuriken Marea': 'Tidal Shuriken',
+  'Un chorro sostenido de burbujas en cono, como un lanzallamas de agua: moja y frena a todo lo que toca.': 'Um jato sustentado de bolhas em cone, como um lança-chamas de água: molha e freia tudo o que toca.',
+  'Una cuchilla de agua se forma ante ti y corta en arco. Tiene un 10% extra de probabilidad de crítico.': 'Uma lâmina de água se forma diante de você e corta em arco. Tem 10% extra de chance de crítico.',
+  'Tres burbujas rápidas que rebotan de enemigo en enemigo y estallan tras el último rebote.': 'Três bolhas rápidas que quicam de inimigo em inimigo e estouram depois do último quique.',
+  'Shurikens hechos de agua que atraviesan al primer enemigo. Cada tiro lanza de 2 a 3.': 'Shurikens feitas de água que atravessam o primeiro inimigo. Cada tiro lança de 2 a 3.',
+  '+25% de área': '+25% de área',
+  '+10% de probabilidad de crítico': '+10% de chance de crítico',
+  '+40% daño, +20% de área y +10% de crítico': '+40% dano, +20% de área e +10% de crítico',
+  '+1 burbuja': '+1 bolha',
+  '+1 rebote máximo': '+1 quique máximo',
+  '+1 burbuja, +1 rebote y +30% daño': '+1 bolha, +1 quique e +30% dano',
+  '-20% recarga': '-20% recarga',
+  '+1 golpe mínimo y máximo': '+1 golpe mínimo e máximo',
+  '+1 perforación y +30% daño': '+1 perfuração e +30% dano',
+  '×1,7 daño, un 20% más de área y corta también hacia atrás': '×1,7 dano, 20% mais de área e corta também para trás',
+  '+4 rebotes máximos y recupera el 3% del daño causado': '+4 quiques máximos e recupera 3% do dano causado',
+  '×1,6 daño y los shurikens vuelven como un bumerán al llegar al alcance máximo o al máximo de perforación': '×1,6 dano e as shurikens voltam como um bumerangue ao chegar ao alcance máximo ou ao máximo de perfuração',
+  '×1,7 daño, chorro más ancho y golpea más rápido': '×1,7 dano, jato mais largo e golpeia mais rápido',
+  'Tres ataques de Agua nuevos. Hidrocorte (físico, cuerpo a cuerpo): una cuchilla de agua se forma ante ti y corta en arco, con un 10% extra de probabilidad de crítico y mejoras de daño, área y crítico; al evolucionar (nivel 5 + Extensión) corta también hacia atrás. Burbuja Saltarina (especial): tres burbujas rápidas que rebotan de enemigo en enemigo y estallan tras el último rebote, con mejoras de daño, burbujas y rebotes máximos; al evolucionar (nivel 5 + Andanada) gana 4 rebotes y cura el 3% del daño causado. Shuriken de Agua (especial, multigolpe): shurikens hechas de agua que atraviesan al primer enemigo, con mejoras de daño, recarga, golpes mínimos y máximos y perforación; al evolucionar (nivel 5 + Andanada) vuelven como un bumerán.': 'Três ataques novos de Água. Aqua Cutter (físico, corpo a corpo): uma lâmina de água se forma diante de você e corta em arco, com 10% extra de chance de crítico e melhorias de dano, área e crítico; ao evoluir (nível 5 + Extensão) corta também para trás. Bouncy Bubble (especial): três bolhas rápidas que quicam de inimigo em inimigo e estouram depois do último quique, com melhorias de dano, bolhas e quiques máximos; ao evoluir (nível 5 + Salva) ganha 4 quiques e cura 3% do dano causado. Water Shuriken (especial, multigolpe): shurikens feitas de água que atravessam o primeiro inimigo, com melhorias de dano, recarga, golpes mínimos e máximos e perfuração; ao evoluir (nível 5 + Salva) voltam como um bumerangue.',
+  'Rayo Burbuja ahora funciona como el Lanzallamas: un chorro sostenido en cono de muchas burbujas pequeñas que daña por tick (en vez de por burbuja), moja y frena.': 'Bubble Beam agora funciona como o Lança-chamas: um jato sustentado em cone de muitas bolhas pequenas que causa dano por tick (em vez de por bolha), molha e freia.',
+  'Nuevas animaciones de Agua: Hidrobomba es un chorro de agua con flujo, espuma y ondas; Torbellino es un remolino en espiral sin tornados; Danza Lluvia hace llover con gotas de distinto tamaño, velocidad e inclinación, y cada gota salpica al caer.': 'Novas animações de Água: Hydro Pump é um jato de água com fluxo, espuma e ondas; Whirlpool é um redemoinho em espiral, sem tornados; Rain Dance faz chover com gotas de tamanho, velocidade e inclinação diferentes, e cada gota respinga ao cair.',
+  'Nuevos ataques de Agua': 'Novos ataques de Água'
+});
