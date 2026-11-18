@@ -3023,3 +3023,39 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Algunos eventos de teclado (atajos del sistema o extensiones) llegaban sin code ni key y lanzaban error en consola varias veces por partida.':
     'Alguns eventos de teclado (atalhos do sistema ou extensões do navegador) chegavam sem code nem key e geravam erro no console várias vezes por partida.'
 });
+
+// Card de detalhes da subida de nível (2026-11-18)
+if (G.I18n.lang === 'pt') G.I18n.add({
+  'Daño base': 'Dano base',
+  'Daño con tu ataque': 'Dano com seu ataque',
+  'Daño por uso': 'Dano por uso',
+  'DPS aprox.': 'DPS aprox.',
+  'Rebotes': 'Ricochetes',
+  'Carga': 'Carga',
+  'Acumulaciones': 'Acúmulos',
+  'Empuje': 'Empurrão',
+  'Aturde': 'Atordoa',
+  'Ralentiza': 'Reduz a velocidade',
+  'Absorbe vida': 'Absorve vida',
+  'por golpe': 'por golpe',
+  'Persigue al enemigo': 'Persegue o inimigo',
+  'Efectos al acertar': 'Efeitos ao acertar',
+  'Efectos del potenciador': 'Efeitos do potencializador',
+  'Esta mejora': 'Esta melhoria',
+  'Lo llevas': 'Você tem',
+  'Nivel de la mejora': 'Nível da melhoria',
+  'Evoluciona a {x}': 'Evolui para {x}',
+  'Evoluciona a {x} con {y}': 'Evolui para {x} com {y}',
+  'Listo para evolucionar a {x}': 'Pronto para evoluir para {x}',
+  'Tienes el cupo lleno: al elegirlo, decidirás qué ataque sustituir.': 'Seus espaços estão cheios: ao escolher, você decide qual ataque substituir.',
+  '+{x} acumulación (máx. 8) · {y} de daño cada {z} s durante 3 s': '+{x} acúmulo (máx. 8) · {y} de dano a cada {z} s por 3 s',
+  '+{x} acumulación (máx. 8) · {p} % de la vida máx. + {y} cada {z} s durante 4 s': '+{x} acúmulo (máx. 8) · {p} % da vida máx. + {y} a cada {z} s por 4 s',
+  '-{x} % de velocidad al enemigo durante 1,2 s': '-{x} % de velocidade do inimigo por 1,2 s',
+  '{x} s (35 % en jefes)': '{x} s (35 % em chefes)',
+  'Nivel {x}: el enemigo contagia a los de alrededor': 'Nível {x}: o inimigo contagia os que estão ao redor',
+  '+1 acumulación por golpe (máx. {x}) · dura {y} s': '+1 acúmulo por golpe (máx. {x}) · dura {y} s',
+  '{p} % de probabilidad · ×{m} de daño': '{p} % de chance · ×{m} de dano',
+  'La carta de detalles al subir de nivel ahora muestra los números reales: daño, recarga, DPS aproximado, área, proyectiles, perforación y los efectos que aplica (quemadura, veneno, ralentización, aturdimiento y el estado de cada tipo), comparando el nivel actual con el siguiente. En las evoluciones y en los ataques nuevos también aparece la ficha completa.':
+    'A carta de detalhes ao subir de nível agora mostra os números reais: dano, recarga, DPS aproximado, área, projéteis, perfuração e os efeitos que aplica (queimadura, veneno, lentidão, atordoamento e o estado de cada tipo), comparando o nível atual com o próximo. Nas evoluções e nos ataques novos também aparece a ficha completa.',
+  'Detalles al subir de nivel': 'Detalhes ao subir de nível'
+});

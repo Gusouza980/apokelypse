@@ -251,7 +251,7 @@ body.touch #run-chrome .run-topbar {
 @media (min-width: 761px) {
   .lvl-split {
     display: grid;
-    grid-template-columns: 1fr minmax(240px, 300px);
+    grid-template-columns: 1fr minmax(280px, 360px);
     gap: 16px;
     align-items: center;
   }
@@ -264,11 +264,30 @@ body.touch #run-chrome .run-topbar {
   #scr-levelup .cards-lvl-list .card .stat-hits {
     display: none;
   }
-  .lvl-detail { display: block !important; min-height: 280px; max-height: min(62vh, 520px); }
+  .lvl-detail { display: block !important; min-height: 280px; max-height: min(78vh, 640px); }
 }
 @media (max-width: 760px) {
   #scr-levelup .lvl-detail { display: none !important; }
 }
+
+/* Card de detalhes: atual → próximo nível */
+.lvl-detail .lvd-stats b { display: block; }
+.lvl-detail .lvd-cmp i { font-style: normal; color: var(--muted); margin: 0 2px; }
+.lvl-detail .lvd-cmp em { font-style: normal; }
+.lvl-detail .lvd-cmp em.up { color: #3dd68c; }
+.lvl-detail .lvd-cmp em.down { color: #ff6b78; }
+.lvl-detail .lvd-sec {
+  margin: 4px 0 4px; font-size: 9px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted);
+}
+.lvl-detail .lvd-fx { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
+.lvl-detail .lvd-fx li {
+  display: flex; flex-direction: column; gap: 1px; font-size: 10px;
+  background: rgba(255, 255, 255, .05); border-radius: 8px; padding: 5px 8px;
+}
+.lvl-detail .lvd-fx li b { font-size: 11px; }
+.lvl-detail .lvd-fx li span { color: var(--muted); }
+.lvl-detail .lvd-change { background: rgba(255, 210, 63, .1); border-radius: 8px; padding: 6px 8px; }
+.lvl-detail .lvd-warn { color: #ff9a4d; }
 
 #scr-levelup .cards-lvl-list .card {
   width: 100%;

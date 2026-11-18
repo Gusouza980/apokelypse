@@ -274,6 +274,148 @@ G.RunUI = (() => {
     return '';
   }
 
+  const tr = s => (G.T ? G.T(s) : s);
+  const fmt0 = v => String(Math.round(v));
+  const fmt1 = v => (+v).toFixed(1);
+  const fmt2 = v => (+v).toFixed(2);
+
+  /** Fila "etiqueta · actual → siguiente" con color según mejore o empeore. */
+  function ldRow(label, cur, next, o) {
+    o = o || {};
+    const f = o.f || fmt0, u = o.unit || '';
+    const show = v => f(v) + u;
+    let val;
+    if (cur == null || Math.abs(cur - next) < 1e-9) val = `<b>${show(next)}</b>`;
+    else {
+      const better = o.low ? next < cur : next > cur;
+      val = `<b class="lvd-cmp">${show(cur)} <i>→</i> <em class="${better ? 'up' : 'down'}">${show(next)}</em></b>`;
+    }
+    return `<div><span>${tr(label)}</span>${val}</div>`;
+  }
+  function ldText(label, cur, next) {
+    const val = (cur == null || cur === next)
+      ? `<b>${next}</b>`
+      : `<b class="lvd-cmp">${cur} <i>→</i> <em class="up">${next}</em></b>`;
+    return `<div><span>${tr(label)}</span>${val}</div>`;
+  }
+
+  // Lo que pega por uso se multiplica por el número de proyectiles/golpes; para estos tipos el DPS aprox. tiene sentido.
+  const DPS_KINDS = new Set(['projectile', 'nova', 'cone', 'homing', 'bounce', 'boomerang', 'meteor', 'mine', 'quake',
+    'melee', 'pulse', 'dash', 'shove', 'stun']);
+  const CD_FLOOR = () => (G.Mastery ? G.Mastery.CD_TIME_MIN : 0.1);
+  const cdUse = s => (s.cd > 0 ? Math.max(CD_FLOOR(), s.cd) : 0);
+  const perUse = s => s.dmgEff * Math.max(1, s.count || 1);
+
+  /** Efectos que el movimiento aplica al acertar (con los números reales). */
+  function moveEffectsHtml(s, pl) {
+    const out = [];
+    const lvl = (pl && pl.level) || 1;
+    const dotMul = (pl && pl.dotDmgMul) || 1, dotCd = (pl && pl.dotCdMul) || 1;
+    if (s.burn) {
+      const tick = Math.max(0.2, 0.5 * dotCd);
+      const dmg = 1.6 * s.burn * (1 + lvl * 0.06) * dotMul;
+      out.push(['🔥', tr('Quemadura'), tr('+{x} acumulación (máx. 8) · {y} de daño cada {z} s durante 3 s')
+        .replace('{x}', +s.burn.toFixed(1)).replace('{y}', fmt1(dmg)).replace('{z}', fmt2(tick))]);
+    }
+    if (s.poison) {
+      const tick = Math.max(0.2, 0.6 * dotCd);
+      const flat = 0.8 * s.poison * (1 + lvl * 0.04) * dotMul;
+      const pct = 0.4 * s.poison * dotMul;
+      out.push(['☠', tr('Veneno'), tr('+{x} acumulación (máx. 8) · {p} % de la vida máx. + {y} cada {z} s durante 4 s')
+        .replace('{x}', +s.poison.toFixed(1)).replace('{p}', pct.toFixed(1)).replace('{y}', fmt1(flat)).replace('{z}', fmt2(tick))]);
+    }
+    if (s.slow) {
+      out.push(['❄', tr('Ralentiza'), tr('-{x} % de velocidad al enemigo durante 1,2 s').replace('{x}', fmt0(Math.min(0.8, s.slow) * 100))]);
+    }
+    if (s.stun) {
+      out.push(['💫', tr('Aturde'), tr('{x} s (35 % en jefes)').replace('{x}', fmt1(s.stun))]);
+    }
+    if (s.infest) {
+      out.push(['🐛', tr('Infestación'), tr('Nivel {x}: el enemigo contagia a los de alrededor').replace('{x}', fmt0(s.infest))]);
+    }
+    if (s.knock) {
+      out.push(['↗', tr('Empuje'), fmt0(s.knock)]);
+    }
+    if (s.drain) {
+      out.push(['♥', tr('Absorbe vida'), '+' + fmt1(s.drain) + ' ' + tr('por golpe')]);
+    }
+    const key = G.TypeStatus && s.type && G.TypeStatus.BY_TYPE[s.type];
+    const spec = key && G.TypeStatus.FIELD && G.TypeStatus.FIELD[key];
+    if (spec && s.kind !== 'buff' && s.type !== 'fire' && s.type !== 'poison') {
+      const tag = G.Moves.tagLabel(key === 'healCut' ? 'healcut' : key);
+      out.push(['✦', tr(tag), tr('+1 acumulación por golpe (máx. {x}) · dura {y} s').replace('{x}', spec.cap).replace('{y}', spec.dur)]);
+    }
+    if (s.homing) out.push(['◎', tr('Teledirigido'), tr('Persigue al enemigo')]);
+    if (!out.length) return '';
+    return `<div class="lvd-sec">${tr('Efectos al acertar')}</div><ul class="lvd-fx">` +
+      out.map(([i, n, t]) => `<li><b>${i} ${n}</b><span>${t}</span></li>`).join('') + '</ul>';
+  }
+
+  function critLine(s, pl) {
+    if (!pl || s.kind === 'buff') return '';
+    let p = pl.critChance || 0;
+    if (pl.masteryCrit && pl.masteryOn !== false && s.type === (pl.masteryType || (pl.mon && pl.mon.types[0]))) p += pl.masteryCrit;
+    const mul = (pl.abil && pl.abil.critMul) || 1.5;
+    if (!(p > 0)) return '';
+    return `<li><b>⚡ ${tr('Crítico')}</b><span>${tr('{p} % de probabilidad · ×{m} de daño').replace('{p}', fmt0(p * 100)).replace('{m}', String(mul).replace('.', ','))}</span></li>`;
+  }
+
+  /** Carta de ataque nuevo / mejora / evolución con ficha completa y comparación nivel actual → siguiente. */
+  function moveDetailHtml(c, pv, pl, mech, buffFx) {
+    const { cur, next, kind } = pv;
+    const col = G.U.TYPE_COLOR[next.type];
+    const catTxt = next.cat ? G.Stats.NAME[next.cat] : '';
+    const lvlTxt = kind === 'new' ? `Nv.1/${next.maxLvl}`
+      : kind === 'evo' ? tr('Evolución') + ` · Nv.${next.lvl}/${next.maxLvl}`
+      : `Nv.${cur.lvl} → ${next.lvl}/${next.maxLvl}`;
+    const meta = [G.U.TYPE_NAME[next.type], catTxt, next.kindName].filter(Boolean).map(tr).join(' · ') + ' · ' + lvlTxt;
+    const cc = cur || null;
+    const rows = [];
+    if (next.kind === 'buff') {
+      rows.push(ldRow('Recarga', cc && cdUse(cc), cdUse(next), { f: fmt2, unit: ' s', low: true }));
+      if (next.buff.dur) rows.push(ldRow('Duración', cc && cc.buff.dur, next.buff.dur, { f: fmt1, unit: ' s' }));
+      if (next.buff.stacks) rows.push(ldRow('Acumulaciones', cc && cc.buff.stacks, next.buff.stacks));
+    } else {
+      if (next.dmg) rows.push(ldRow('Daño base', cc && cc.dmg, next.dmg));
+      if (next.dmgEff && Math.abs(next.dmgEff - next.dmg) > 0.5) rows.push(ldRow('Daño con tu ataque', cc && cc.dmgEff, next.dmgEff));
+      rows.push(ldRow('Recarga', cc && cdUse(cc), cdUse(next), { f: fmt2, unit: ' s', low: true }));
+      if (next.countLabel && next.count) rows.push(ldRow(next.countLabel, cc && cc.count, next.count));
+      if (next.dmgEff && DPS_KINDS.has(next.kind) && cdUse(next) > 0) {
+        if (next.count > 1) rows.push(ldRow('Daño por uso', cc && perUse(cc), perUse(next)));
+        rows.push(ldRow('DPS aprox.', cc && perUse(cc) / cdUse(cc), perUse(next) / cdUse(next), { unit: '/s' }));
+      }
+      if (next.radius) rows.push(ldRow('Área', cc && cc.radius, next.radius));
+      if (next.dur) rows.push(ldRow('Duración', cc && cc.dur, next.dur, { f: fmt1, unit: ' s' }));
+      if (next.width) rows.push(ldRow('Grosor', cc && cc.width, next.width));
+      if (next.hits) rows.push(ldText('Multi-golpe', cc && cc.hits, next.hits));
+      if (next.pierce) rows.push(ldRow('Perforación', cc && cc.pierce, next.pierce));
+      if (next.bounce) rows.push(ldRow('Rebotes', cc && cc.bounce, next.bounce));
+      if (next.speed) rows.push(ldRow('Velocidad', cc && cc.speed, next.speed));
+      if (next.charge) rows.push(ldRow('Carga', cc && cc.charge, next.charge, { f: fmt2, unit: ' s', low: true }));
+    }
+    const change = kind === 'up' ? `<p class="sh-next lvd-change">${tr('Esta mejora')}: ${tr(c.desc)}</p>`
+      : kind === 'evo' ? `<p class="sh-next lvd-change">${tr('Evoluciona a {x}').replace('{x}', '<b>' + next.name + '</b>')}: ${tr(c.desc)}</p>` : '';
+    const desc = kind === 'new' ? c.desc : (next.desc ? tr(next.desc) : '');
+    const repl = (kind === 'new' && c.replace)
+      ? `<p class="sh-next lvd-warn">${tr('Tienes el cupo lleno: al elegirlo, decidirás qué ataque sustituir.')}</p>` : '';
+    const evo = next.evo && kind !== 'evo'
+      ? `<p class="sh-next">${next.evo.ready ? tr('Listo para evolucionar a {x}').replace('{x}', next.evo.name) : tr('Evoluciona a {x} con {y}').replace('{x}', next.evo.name).replace('{y}', tr(next.evo.needName))}</p>` : '';
+    const crit = critLine(next, pl);
+    const fx = moveEffectsHtml(next, pl);
+    const fxBlock = (fx || crit)
+      ? (fx ? fx.replace('</ul>', crit + '</ul>') : `<div class="lvd-sec">${tr('Efectos al acertar')}</div><ul class="lvd-fx">${crit}</ul>`) : '';
+    return `<div class="sh-top">
+        <div class="sh-ico" style="background:${col}33">${lvlDetailIco(c)}</div>
+        <div><h3>${next.name}</h3><div class="sh-meta">${meta}</div></div>
+      </div>
+      ${mech}
+      <p class="sh-desc">${desc}</p>
+      ${change}${repl}
+      <div class="pause-stats lvd-stats">${rows.join('')}</div>
+      ${buffFx ? `<div class="lvd-sec">${tr('Efectos del potenciador')}</div>${buffFx}` : ''}
+      ${fxBlock}${evo}${statHitsHtml(c)}`;
+  }
+
   function paintLvlDetail(c, pl) {
     const el = $('lvl-detail');
     if (!el) return;
@@ -285,6 +427,27 @@ G.RunUI = (() => {
     const buffFx = buffEffectsHtml(c, p0);
     const hits = statHitsHtml(c);
     const mech = (c.mechTags && c.mechTags.length && G.Moves) ? G.Moves.tagChipsHtml(c.mechTags) : '';
+    let pv = null;
+    try { pv = G.Moves && G.Moves.preview ? G.Moves.preview(c, p0) : null; } catch (err) { pv = null; }
+    if (pv) {
+      el.innerHTML = moveDetailHtml(c, pv, p0, mech, buffFx);
+      return;
+    }
+    if (c.type === 'stat') {
+      const def = G.LevelUp && G.LevelUp.STATS && G.LevelUp.STATS.find(s => s.id === c.id);
+      const n = (p0 && p0.statsTaken && p0.statsTaken[c.id]) || 0;
+      if (def && c.id !== 'heal') {
+        const cnt = tr('Lo llevas') + ' ×' + n + (def.max ? '/' + def.max : '') + ' → ×' + (n + 1) + (def.max ? '/' + def.max : '');
+        el.innerHTML =
+          `<div class="sh-top"><div class="sh-ico" style="background:${c.color}33">${lvlDetailIco(c)}</div>
+            <div><h3>${c.title}</h3><div class="sh-meta">${c.tag || ''}</div></div></div>
+          ${mech}
+          <p class="sh-desc">${c.desc}</p>
+          <div class="pause-stats"><div><span>${tr('Nivel de la mejora')}</span><b>${cnt}</b></div></div>
+          ${hits}`;
+        return;
+      }
+    }
     el.innerHTML =
       `<div class="sh-top">
         <div class="sh-ico" style="background:${c.color}33">${lvlDetailIco(c)}</div>

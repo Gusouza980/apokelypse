@@ -1101,10 +1101,39 @@
       hits,
       next: nextUpText(m),
       evo,
-      tags: tagsOf(m)
+      tags: tagsOf(m),
+      // Extras para la carta de subida de nivel
+      dmgEff: m.dmg ? m.dmg * (pl && pl.atkFor && m.cat ? pl.atkFor(m) : 1) : 0,
+      speed: m.speed || 0, knock: m.knock || 0, stun: m.stun || 0, slow: m.slow || 0,
+      burn: m.burn || 0, poison: m.poison || 0, infest: m.infest || 0,
+      bounce: m.bounce | 0, life: m.life || 0, charge: m.charge || 0, pull: m.pull || 0,
+      homing: !!m.homing, drain: m.drain || 0,
+      buff: m.kind === 'buff' ? { dur: m.dur || 0, stacks: m.stacks || 0 } : null
     };
   }
 
-  G.Moves = { ALL: RAW, BY_ID, POOL, UNIVERSAL_BUFFS, poolFor, instance, levelUp, nextUpText, sheet, startFor,
+  function cloneMove(m) {
+    const c = Object.assign({}, m);
+    for (const k of ['stats', 'typeBoost', 'defType', 'wx']) if (m[k]) c[k] = Object.assign({}, m[k]);
+    return c;
+  }
+
+  /**
+   * Vista previa para la carta de subida de nivel: ficha actual y ficha tras elegirla.
+   * Trabaja sobre una copia: no toca el movimiento real de la run.
+   * → { cur: sheet|null, next: sheet, kind: 'new'|'up'|'evo' } o null
+   */
+  function preview(c, pl) {
+    if (!c || !c.id || !BY_ID[c.id]) return null;
+    if (c.type === 'new') return { kind: 'new', cur: null, next: sheet(instance(c.id, 1), pl) };
+    if (c.type !== 'up' && c.type !== 'evo') return null;
+    const owned = pl && pl.allMoves && pl.allMoves().find(m => m.id === c.id);
+    if (!owned) return null;
+    const clone = cloneMove(owned);
+    if (c.type === 'up') levelUp(clone); else evolve(clone);
+    return { kind: c.type, cur: sheet(owned, pl), next: sheet(clone, pl) };
+  }
+
+  G.Moves = { ALL: RAW, BY_ID, POOL, UNIVERSAL_BUFFS, poolFor, instance, levelUp, nextUpText, sheet, preview, startFor,
               EVO, NEED_NAME, evoInfo, evolve, tagsOf, hasTag, tagLabel, tagChipsHtml, TAG_ORDER };
 })();
