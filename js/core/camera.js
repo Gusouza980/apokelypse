@@ -27,7 +27,11 @@ G.Camera = {
   /** Recalcula scale/w/h. El zoom de cine no espera a un resize de ventana. */
   _applyScale() {
     const cssW = this._cssW || 1, cssH = this._cssH || 1;
-    this.scale = Math.min(cssW / this.VIEW_W, cssH / this.MIN_VIEW_H) * (this.zoom || 1);
+    // Pantalla baja (móvil en horizontal): se ve menos mundo, para que los
+    // sprites no queden diminutos (antes salía ~0,63×; ahora ~0,8×).
+    const low = cssH < 520;
+    const viewW = low ? 900 : this.VIEW_W, minH = low ? 480 : this.MIN_VIEW_H;
+    this.scale = Math.min(cssW / viewW, cssH / minH) * (this.zoom || 1);
     this.w = cssW / this.scale;
     this.h = cssH / this.scale;
   },

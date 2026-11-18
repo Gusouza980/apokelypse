@@ -54,6 +54,8 @@ G.RankingUI = (() => {
         box.appendChild(b);
       }
     };
+    const ft = $('rk-filter-toggle');
+    if (ft) ft.onclick = () => ft.setAttribute('aria-expanded', $('scr-rank').classList.toggle('filters-open'));
     mk($('rk-mode'), [['s', `<b>${G.Icons.html('user', 16)} Solo</b>`], ['g', `<b>${G.Icons.html('friends', 16)} Grupo</b>`]],
        mode, k => { mode = k; }, 'gen-tab');
     mk($('rk-diff'), G.Tiers.LIST.map(d => [String(d.id), d.name]), String(diff), k => { diff = +k; }, 'chip');

@@ -83,6 +83,7 @@
 <link rel="stylesheet" href="css/shell.css">
 <link rel="stylesheet" href="css/run.css">
 <link rel="stylesheet" href="css/season-halloween.css">
+<link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
 
@@ -121,13 +122,16 @@
 
 <!-- ====== Inicio: login / registro / invitado ====== -->
 <section id="scr-login" class="scr hidden">
-  <div class="box" style="width:min(420px,100%)">
+  <div class="box login-box" style="width:min(420px,100%)">
+    <div class="login-brand">
     <div class="logo">
       <img class="logo-img" src="assets/logo.png" alt="Apokelypse" width="1599" height="510" translate="no">
       <div class="t2">Mundo Misterioso</div>
     </div>
     <p class="login-tag">Sobrevive a las hordas con tu compañero Pokémon · gratis, en PC y móvil</p>
     <p class="login-official">Web oficial: pokesurvivor.com · si alguien te pide pagar, no somos nosotros</p>
+    </div>
+    <div class="login-panel">
     <div class="tabs">
       <div class="tab on" data-tab="login">Entrar</div>
       <div class="tab" data-tab="register">Crear cuenta</div>
@@ -153,6 +157,7 @@
     </div>
     <p class="note center" id="login-mode"></p>
     <p class="note center"><!-- seo:begin --><a href="guia/">Guía</a> · <a href="pokedex/">Pokédex</a> · <!-- seo:end --><a href="#" class="legal-link" data-legal>Aviso legal y privacidad</a></p>
+    </div>
   </div>
 </section>
 
@@ -257,6 +262,7 @@
             <select id="dex-type" title="Tipo"></select>
             <span id="dex-count" class="sub"></span>
             <button class="btn small ghost hidden" id="dex-clear" type="button">Limpiar</button>
+            <button class="btn small ghost" id="dex-filter-toggle" type="button" aria-expanded="false">Filtros</button>
           </div>
           <div class="filters" id="dex-filters"></div>
           <div class="filters dex-sort" id="dex-sort"></div>
@@ -512,6 +518,7 @@
           </header>
           <div class="rank-toolbar">
             <div class="gen-tabs" id="rk-mode"></div>
+            <button type="button" class="btn small ghost" id="rk-filter-toggle" aria-expanded="false">Filtros</button>
             <div class="filters" id="rk-diff"></div>
             <div class="filters" id="rk-region"></div>
             <div class="filters" id="rk-period"></div>

@@ -6,6 +6,18 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-18', title: ['Móvil en horizontal, rehecho', 'Landscape mobile, rebuilt'], new: [
+    ['Interfaz nueva para móvil en horizontal: la barra de arriba queda en una sola línea fina, el menú lateral pasa a una cuadrícula de iconos con nombre y desaparecen los textos largos y el pie de créditos, para que todo quepa sin rodar la pantalla.',
+     'New landscape mobile interface: the top bar is now a single thin line, the side menu becomes a grid of icons with names, and long texts and the credits footer are gone so everything fits without scrolling.'],
+    ['La pantalla de inicio se ve entera también en pantalla completa: la tarjeta del compañero, el rasgo y el botón de dificultad quedan a la vista.',
+     'The home screen is now fully visible in fullscreen too: the partner card, trait and difficulty button stay in view.'],
+    ['Pokédex en móvil: título, regiones y «Volver» comparten una línea, la búsqueda y el tipo van en otra y los filtros se esconden tras el botón «Filtros». La lista y la ficha ganan mucho más espacio.',
+     'Pokédex on mobile: title, regions and Back share one line, search and type go on another, and the filters hide behind a Filters button. The list and detail get much more room.'],
+    ['Dificultad, Mejoras, Maestría, Gacha, tiendas, login, elección de marea y subida de nivel se reorganizan en paneles lado a lado para pantallas bajas. En partida, la barra de arriba es más fina y el daño de la run queda en una etiqueta pequeña.',
+     'Difficulty, Upgrades, Mastery, Gacha, shops, login, tide choice and level-up are rearranged into side-by-side panels for short screens. In a run, the top bar is thinner and run damage becomes a small tag.']
+    ,['En partida con el móvil en horizontal: el botón de pausa y la etiqueta de daño ya no tapan la barra de arriba, los efectos activos suben pegados a ella, el mapa se ve más de cerca y los iconos de aliados son más pequeños. En la subida de nivel, el primer toque selecciona la carta y enseña su detalle, y el segundo la confirma. Tocar un Pokémon caído lo captura a la primera, sin que salga el joystick.',
+     'In a run on a landscape phone: the pause button and the damage tag no longer cover the top bar, active effects sit right under it, the map is shown closer and ally icons are smaller. On level-up, the first tap selects the card and shows its detail, and the second confirms it. Tapping a fainted Pokémon captures it on the first try, without the joystick appearing.']
+  ] },
   { d: '2026-11-18', title: ['Maestría de dos tipos', 'Dual-type mastery'], new: [
     ['Cada Pokémon puede ganar hasta 3 medallas de maestría por tipo, sin depender de nada más: la primera pide 1.500, 3.000 o 4.500 victorias (según el nivel del tipo), la segunda el doble y la tercera el cuádruple, y cada medalla da +1 nivel. La barra extra compartida ya no crece.',
      'Each Pokémon can now earn up to 3 mastery medals per type, with no other requirement: the first asks for 1,500, 3,000 or 4,500 victories (according to the type level), the second double and the third four times that, and each medal gives +1 level. The shared extra bar no longer grows.'],

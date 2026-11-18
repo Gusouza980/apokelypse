@@ -339,6 +339,11 @@ G.HUD = (() => {
     ctx.restore();
   }
 
+  /** Radio del radar. Pantalla baja: mucho más pequeño (antes ocupaba un tercio del alto). */
+  function radarRadius(h) {
+    return h < 520 ? Math.min(50, Math.max(38, Math.round(h * 0.12))) : Math.min(86, Math.max(64, Math.round(h * 0.18)));
+  }
+
   function drawAlliesPanel(ctx, w, h) {
     if (!G.RunAllies || !G.RunAllies.allies.length) return;
     const st = G.Game && G.Game.state;
@@ -346,9 +351,12 @@ G.HUD = (() => {
     const allies = G.RunAllies.allies;
     const compact = G.Touch && G.Touch.active;
     if (compact) {
-      const size = 44, gap = 6;
-      let y0 = Math.max(72, (h - (allies.length * size + (allies.length - 1) * gap)) / 2);
-      const x0 = 8 + (G.Touch.safeArea ? Math.min(12, G.Touch.safeArea().left) : 0);
+      const lowH = h < 520;
+      const size = lowH ? 34 : 44, gap = lowH ? 4 : 6;
+      let y0 = Math.max(lowH ? 64 : 72, (h - (allies.length * size + (allies.length - 1) * gap)) / 2);
+      let x0 = 8 + (G.Touch.safeArea ? Math.min(12, G.Touch.safeArea().left) : 0);
+      // Con radar activo, los aliados van a su derecha (antes se pisaban).
+      if (lowH && G.Trainer.run && G.Trainer.run.mapRange > 0) { x0 = 16 + radarRadius(h) * 2 + 8; y0 = Math.max(y0, 40); }
       for (const a of allies) {
         roundRect(ctx, x0, y0, size, size, 10);
         ctx.fillStyle = C('allyFill', 'rgba(8,14,32,.78)'); ctx.fill();
@@ -521,7 +529,8 @@ G.HUD = (() => {
     }
 
     // ---------- vida + nivel ----------
-    const px = 16, py = useChrome ? 58 : 20;
+    const low = h < 520;                      // celular deitado: HUD mais junto ao topo
+    const px = 16, py = useChrome ? (low ? 2 : 58) : 20;
     if (!useChrome) {
       ctx.font = F(800, 13);
       ctx.fillStyle = '#eaf2ff';
@@ -692,8 +701,8 @@ G.HUD = (() => {
     const mapR = (G.Trainer.run && G.Trainer.run.mapRange) || 0;
     let radarCy = 0, radarRad = 0;
     if (mapR > 0) {
-      const rad = Math.min(86, Math.max(64, Math.round(h * 0.18)));
-      const cx = px + rad, cy = py + 58 + rad;
+      const rad = radarRadius(h);
+      const cx = px + rad, cy = py + (low ? 54 : 58) + rad;
       radarCy = cy;
       radarRad = rad;
       const blot = (x, y, inset) => {
@@ -890,22 +899,26 @@ G.HUD = (() => {
     if (touch) {
       const sa = G.Touch.safeArea();
       const pp = G.Touch.spot('pause');
-      const bx = pp ? G.U.clamp(pp[0] * w - 20, 4, w - 44) : w - 52 - Math.min(44, sa.right);
-      const by = pp ? G.U.clamp(pp[1] * h - 20, 10, h - 44) : 12 + Math.min(20, sa.top), bs = 40;
+      const bs = low ? 36 : 40;
+      // Tela baja: abajo a la derecha, en la misma línea que la barra de ataques.
+      const bx = pp ? G.U.clamp(pp[0] * w - 20, 4, w - 44) : (low ? w - bs - 10 - Math.min(20, sa.right) : w - 52 - Math.min(44, sa.right));
+      const by = pp ? G.U.clamp(pp[1] * h - 20, 10, h - 44) : (low ? by0 + lay.height - bs : 12 + Math.min(20, sa.top));
       roundRect(ctx, bx, by, bs, bs, 10);
       ctx.fillStyle = C('pauseFill', 'rgba(10,16,28,.7)'); ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = C('pauseStroke', 'rgba(244,248,255,.8)'); ctx.stroke();
       ctx.fillStyle = C('pauseMark', '#f4f8ff');
-      ctx.fillRect(bx + 13, by + 11, 5, 18); ctx.fillRect(bx + 22, by + 11, 5, 18);
+      const pk = bs / 40;
+      ctx.fillRect(bx + 13 * pk, by + 11 * pk, 5 * pk, 18 * pk); ctx.fillRect(bx + 22 * pk, by + 11 * pk, 5 * pk, 18 * pk);
       G.Touch.addButton(bx, by, bs, bs, () => G.Game.togglePause(), 8);
       if (pl.allMoves && pl.allMoves().some(m => m.kind === 'dash')) {
-        const lx = G.U.clamp(bx - 8 - bs, 4, w - 44);
-        roundRect(ctx, lx, by, bs, bs, 10);
+        const lx = low ? bx : G.U.clamp(bx - 8 - bs, 4, w - 44);
+        const ly = low ? by - bs - 6 : by;
+        roundRect(ctx, lx, ly, bs, bs, 10);
         ctx.fillStyle = pl.dashLock ? 'rgba(24,20,12,.82)' : C('pauseFill', 'rgba(10,16,28,.7)'); ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = pl.dashLock ? 'rgba(232,200,106,.85)' : C('pauseStroke', 'rgba(244,248,255,.8)'); ctx.stroke();
-        G.Icons.draw(ctx, 'lock', lx + 8, by + 8, 24);
-        G.Touch.addButton(lx, by, bs, bs, () => G.Game.toggleDashLock && G.Game.toggleDashLock(), 8);
+        G.Icons.draw(ctx, 'lock', lx + 8, ly + 8, bs - 16);
+        G.Touch.addButton(lx, ly, bs, bs, () => G.Game.toggleDashLock && G.Game.toggleDashLock(), 8);
       }
     }
     if (G.RunAllies && st && G.Game.state === 'playing') G.RunAllies.registerTouchButtons(w, h);

@@ -103,6 +103,7 @@ G.RunUI = (() => {
 
   function renderVitaminCards(pair) {
     offers = pair;
+    tapSel = -1;
     const box = $('cards');
     box.classList.add('vitamin-pick');
     box.classList.remove('done', 'ban-pick', 'evo-pick');
@@ -125,7 +126,7 @@ G.RunUI = (() => {
       el.tabIndex = 0;
       el.onmouseenter = () => { lvlHover = i; markLvlPick(i); paintLvlDetail(detail); };
       el.onfocus = () => { lvlHover = i; markLvlPick(i); paintLvlDetail(detail); };
-      el.onclick = () => pick(i);
+      el.onclick = () => tapPick(i, pick, () => paintLvlDetail(detail));
       box.appendChild(el);
     });
     $('lvl-hint').innerHTML = (G.T ? G.T('Elige una vitamina') : 'Elige una vitamina') + ' · <kbd>1</kbd> <kbd>2</kbd>';
@@ -505,6 +506,14 @@ G.RunUI = (() => {
       <p class="sh-desc">${c.desc}${buffFx}${hits}</p>`;
   }
 
+  // Táctil: el primer toque SELECCIONA (enseña el detalle), el segundo confirma.
+  let tapSel = -1;
+  function tapPick(i, fn, paint) {
+    const touch = (G.Touch && G.Touch.active) || (window.matchMedia && matchMedia('(hover: none)').matches);
+    if (touch && tapSel !== i) { tapSel = i; lvlHover = i; markLvlPick(i); if (paint) paint(); if (G.Audio) G.Audio.sfx('select'); return; }
+    fn(i);
+  }
+
   function markLvlPick(i) {
     const box = $('cards');
     if (!box) return;
@@ -513,6 +522,7 @@ G.RunUI = (() => {
 
   function renderCards(list) {
     offers = list;
+    tapSel = -1;
     $('cards').classList.remove('evo-pick');
     refreshActions();
     const box = $('cards');
@@ -549,7 +559,7 @@ G.RunUI = (() => {
       el.tabIndex = 0;
       el.onmouseenter = () => { lvlHover = i; markLvlPick(i); paintLvlDetail(c, pl); };
       el.onfocus = () => { lvlHover = i; markLvlPick(i); paintLvlDetail(c, pl); };
-      el.onclick = () => pick(i);
+      el.onclick = () => tapPick(i, pick, () => paintLvlDetail(c, pl));
       box.appendChild(el);
     });
     if (list.length) {
@@ -737,7 +747,7 @@ G.RunUI = (() => {
       el.querySelector('.ico').appendChild(G.UI.spriteCanvas(c.dex, 46, 40, {
         scale: 1, lively: true, skin: (G.Skins && G.Skins.forRun(c.dex, G.Game.player && G.Game.player.skin)) || ''
       }));
-      el.onclick = () => pick(i);
+      el.onclick = () => tapPick(i, pick);
       box.appendChild(el);
     });
     G.UI.show('scr-levelup');

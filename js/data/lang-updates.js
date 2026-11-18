@@ -91,6 +91,7 @@
     ["desplazar las listas · apuntar (si activas Apuntar a mano en Accesibilidad)", "faire défiler · viser (avec Visée manuelle dans Accessibilité)", "scorrere le liste · mirare (con Mira manuale in Accessibilità)", "rolar listas · mirar (com Mira manual em Acessibilidade)", "滚动列表 · 瞄准（需在无障碍设置中启用手动瞄准）", "捲動清單 · 瞄準（需在無障礙設定中啟用手動瞄準）"],
     ["Buscar por nombre o número", "Chercher par nom ou numéro", "Cerca per nome o numero", "Buscar por nome ou número", "按名称或编号搜索", "依名稱或編號搜尋"],
     ["Limpiar", "Effacer", "Cancella", "Limpar", "清除", "清除"],
+    ["Filtros", "Filtres", "Filtri", "Filtros", "筛选", "篩選"],
     ["Todas", "Toutes", "Tutte", "Todas", "全部", "全部"],
     ["Favoritos", "Favoris", "Preferiti", "Favoritos", "收藏", "最愛"],
     ["Orden:", "Tri :", "Ordine:", "Ordem:", "排序：", "排序："],

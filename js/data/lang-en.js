@@ -8,7 +8,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Acero': 'Steel', 'Agua': 'Water', 'Bicho': 'Bug', 'Dragón': 'Dragon', 'Eléctrico': 'Electric', 'Fantasma': 'Ghost',
   'Fuego': 'Fire', 'Hada': 'Fairy', 'Hielo': 'Ice', 'Lucha': 'Fighting', 'Planta': 'Grass', 'Psíquico': 'Psychic',
   'Roca': 'Rock', 'Siniestro': 'Dark', 'Tierra': 'Ground', 'Veneno': 'Poison', 'Volador': 'Flying',
-  'Teselia': 'Unova',
+  'Teselia': 'Unova', 'Filtros': 'Filters',
 
   // ---------------- movimientos ----------------
   'Ascuas': 'Ember', 'Lanzallamas': 'Flamethrower', 'Giro Fuego': 'Fire Spin', 'Onda Ígnea': 'Heat Wave', 'Llamarada': 'Fire Blast',

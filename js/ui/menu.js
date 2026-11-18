@@ -331,6 +331,11 @@ G.MenuUI = (() => {
       q.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); q.blur(); } };
     }
     if ($('dex-clear')) $('dex-clear').onclick = () => { dexF = DEX0(); openDex(); };
+    // Celular deitado: los filtros se esconden tras un botón (mobile.css).
+    if ($('dex-filter-toggle')) $('dex-filter-toggle').onclick = () => {
+      const on = $('scr-dex').classList.toggle('filters-open');
+      $('dex-filter-toggle').setAttribute('aria-expanded', on);
+    };
     const visible = dexList();
     if (!visible.some(p => p.dex === dexSel)) dexSel = visible.find(p => p.dex === s.partner)?.dex ?? visible[0]?.dex ?? s.partner;
     renderGrid();
@@ -378,6 +383,7 @@ G.MenuUI = (() => {
     const f = dexF, busy = f.q || f.status !== 'all' || f.shiny || f.fav || f.mastery !== 'all' || f.rootsOnly === false || f.type || f.sort !== 'num';
     if ($('dex-count')) $('dex-count').textContent = gridList.length === 1 ? '1 Pokémon' : gridList.length + ' Pokémon';
     if ($('dex-clear')) $('dex-clear').classList.toggle('hidden', !busy);
+    if ($('dex-filter-toggle')) $('dex-filter-toggle').classList.toggle('gold', !!busy);
     if (!gridList.length) { grid.innerHTML = '<p class="sub" style="padding:12px">Ninguno con estos filtros.</p>'; return; }
     moreCells(want);
     if (keep) grid.scrollTop = top;

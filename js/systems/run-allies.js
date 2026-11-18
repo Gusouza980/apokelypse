@@ -111,6 +111,12 @@ G.RunAllies = (() => {
     const sy = (touchBtn.worldY - (cam.top() - cam._sy)) * cam.scale;
     const padX = 72, padY = 28;
     G.Touch.addButton(sx - padX, sy - padY, padX * 2, padY * 2, () => startCapture(touchBtn.enemy), 10);
+    // También el propio Pokémon caído: tocarlo lo captura (antes salía el joystick).
+    const e = touchBtn.enemy;
+    const bx = (e.x - (cam.left() - cam._sx)) * cam.scale;
+    const by = (e.y - e.bodyH * 0.5 - (cam.top() - cam._sy)) * cam.scale;
+    const rr = Math.max(34, e.bodyH * 0.6 * cam.scale + 12);
+    G.Touch.addButton(bx - rr, by - rr, rr * 2, rr * 2, () => startCapture(e), 10);
   }
 
   function drawWorldArrow(ctx, e) {

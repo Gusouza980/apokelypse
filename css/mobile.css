@@ -1,0 +1,369 @@
+/* ============ mobile.css — celular DEITADO (landscape compacto) ============
+ * Capa final: carrega depois de style/shell/run. Só atua quando a tela é baixa
+ * (celular deitado, com ou sem tela cheia, ou janela baixa de PC).
+ * Princípio: a ALTURA é o recurso escasso (320–430 px); a largura sobra.
+ *  - topo de 1 linha e 34 px (moedas à esquerda, ícones à direita)
+ *  - menu lateral vira grade 2×N de ícones com rótulo (sem rolagem)
+ *  - sem rodapé de créditos, sem logo repetido, sem textos longos
+ *  - toda tela de 2 painéis fica LADO A LADO (nunca empilhada)
+ */
+#dex-filter-toggle, #rk-filter-toggle { display: none; }
+
+/* Toque não tem "hover": sem isto a carta tocada fica deslocada 4 px (alinhamento torto). */
+@media (hover: none) { .card:hover { transform: none; } }
+
+@media (orientation: landscape) and (max-height: 560px) {
+
+:root {
+  --m-top: 34px;
+  --m-rail: 96px;
+  --m-safe-l: env(safe-area-inset-left, 0px);
+  --m-safe-r: env(safe-area-inset-right, 0px);
+  --m-safe-b: env(safe-area-inset-bottom, 0px);
+  --shell-fs-page-title: 16px;
+  --shell-fs-h3: 15px;
+  --shell-fs-body: 12px;
+  --shell-fs-ui: 12px;
+  --shell-fs-small: 11px;
+  --shell-fs-caption: 10px;
+}
+
+/* ---------- moldura ---------- */
+#app-shell {
+  grid-template-rows: var(--m-top) minmax(0, 1fr);
+  height: 100vh; height: 100dvh;
+}
+#app-shell #credits-line { display: none !important; }
+
+#app-shell .shell-topbar {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 5px;
+  height: var(--m-top);
+  padding: 0 calc(8px + var(--m-safe-r)) 0 calc(8px + var(--m-safe-l));
+  overflow: hidden;
+}
+#app-shell .shell-topbar .pill { padding: 2px 8px; font-size: 11px; gap: 5px; flex: 0 0 auto; height: 24px; box-sizing: border-box; }
+#app-shell .shell-topbar .pill img, #app-shell .shell-topbar .pill svg { width: 16px; height: 16px; }
+#app-shell .shell-topbar #user-pill { margin-right: auto; max-width: 150px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+#app-shell .shell-topbar .btn.small {
+  flex: 0 0 auto; width: 30px; height: 26px; padding: 0; font-size: 0;
+  display: inline-flex; align-items: center; justify-content: center; position: relative;
+}
+#app-shell .shell-topbar .btn.small span { display: none; }
+#app-shell .shell-topbar .btn.small svg, #app-shell .shell-topbar .btn.small img { width: 16px; height: 16px; }
+#app-shell .shell-topbar #btn-logout { width: auto; padding: 0 8px; font-size: 10px; }
+#app-shell .shell-topbar #btn-save { width: auto; padding: 0 8px; font-size: 10px; }
+#app-shell .shell-topbar .btn.small i.dot { position: absolute; top: 2px; right: 2px; }
+
+#app-shell .shell-body { grid-template-columns: calc(var(--m-rail) + var(--m-safe-l)) minmax(0, 1fr); }
+#app-shell .shell-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 46px;
+  align-content: start;
+  gap: 3px;
+  padding: 5px 4px 5px calc(4px + var(--m-safe-l));
+  border-right-width: 1px;
+}
+#app-shell .shell-brand { display: none; }
+#app-shell .shell-nav-item {
+  flex-direction: column; justify-content: center; align-items: center;
+  gap: 1px; padding: 3px 1px; min-width: 0; border-radius: 9px;
+  text-align: center;
+}
+#app-shell .shell-nav-item .mi-ico { width: auto; }
+#app-shell .shell-nav-item .mi-ico svg, #app-shell .shell-nav-item .mi-ico img { width: 20px; height: 20px; }
+#app-shell .shell-nav-item .shell-nav-text { display: flex !important; align-items: center; width: 100%; }
+#app-shell .shell-nav-item .shell-lbl {
+  display: block; max-width: 100%; font: 600 9px/1.1 var(--shell-font-ui); letter-spacing: 0; text-shadow: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none;
+}
+#app-shell .shell-nav-sub { display: none; }
+#app-shell .shell-nav-item.on {
+  background: rgba(255, 210, 63, 0.16);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+#app-shell .shell-nav-item.settings-item { margin-top: 0; }
+
+/* ---------- páginas: título pequeno, sem texto explicativo ---------- */
+#app-shell .shell-page, #app-shell .dex2-page {
+  padding: 6px calc(10px + var(--m-safe-r)) calc(6px + var(--m-safe-b)) 10px;
+}
+#app-shell .shell-page-head, #app-shell .dex2-head { margin-bottom: 5px; gap: 8px; align-items: center; flex-wrap: nowrap; }
+#app-shell .shell-page-head h2, #app-shell .dex2-head h2 { font-size: 15px; line-height: 1.1; white-space: nowrap; }
+#app-shell .shell-page-desc { display: none; }
+#app-shell .shell-page-head .btn.small, #app-shell .dex2-head .btn.small { padding: 3px 9px; font-size: 10px; flex: 0 0 auto; }
+#app-shell .shell-pane { border-width: 1px; border-radius: 10px; }
+#app-shell .shell-pane-label { padding: 4px 8px; font-size: 9px; }
+#app-shell .gen-tabs { margin-bottom: 4px; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#app-shell .gen-tabs::-webkit-scrollbar { display: none; }
+#app-shell .gen-tab { padding: 3px 9px; white-space: nowrap; flex: 0 0 auto; }
+#app-shell .gen-tab small { display: none; }
+#app-shell .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+#app-shell .filters::-webkit-scrollbar { display: none; }
+#app-shell .chip { padding: 3px 9px; font-size: 10px; white-space: nowrap; flex: 0 0 auto; }
+#app-shell .btn { padding: 6px 12px; }
+
+/* ---------- INÍCIO (menu) ---------- */
+#app-shell .menu-home {
+  flex-wrap: nowrap; align-items: stretch; justify-content: center;
+  gap: 12px; padding: 8px calc(12px + var(--m-safe-r)) calc(8px + var(--m-safe-b)) 12px;
+}
+#app-shell #scr-menu .menu-left {
+  flex: 1 1 0; min-width: 0; max-width: none;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+#app-shell #scr-menu .menu-left .logo { display: none; }
+#app-shell .partner-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 3px;
+  align-content: center; align-items: center; text-align: left; margin: 0; width: 100%;
+  padding: 10px; border-radius: 12px;
+  background: rgba(8, 14, 30, 0.62); border: 1px solid var(--shell-border-strong);
+}
+#app-shell .partner-card #menu-partner {
+  grid-column: 1; grid-row: 1 / span 6; align-self: center;
+  width: auto; height: min(36vh, 128px); max-width: 38vw;
+}
+#app-shell .partner-card > *:not(#menu-partner) { grid-column: 2; min-width: 0; }
+#app-shell .partner-card > .seg { margin: 0 0 2px; justify-self: start; }
+#app-shell .partner-card .nm { font-size: 16px; line-height: 1.15; }
+#app-shell .partner-card .lv { font-size: 10px; }
+#app-shell .partner-card .trait-slots { width: 100%; margin: 4px 0 0; }
+#app-shell .partner-card .trait-slot-row { padding: 4px 6px; gap: 4px 6px; flex-wrap: nowrap; }
+#app-shell .partner-card .trait-slot-val { flex: 1 1 0; font-size: 11px; }
+#app-shell .partner-card .trait-slot-open { padding: 4px 10px; font-size: 10px; }
+
+#app-shell .menu-home-aside {
+  flex: 0 0 min(300px, 38%); justify-content: center; gap: 8px; min-height: 0;
+}
+#app-shell .menu-play-cta { font-size: 18px; padding: 14px 12px; order: 2; }
+#app-shell .menu-stats-panel { order: 3; padding: 7px 10px; font-size: 11px; line-height: 1.35; border-radius: 10px; }
+#app-shell .menu-event { order: 1; }
+#app-shell .menu-event img { width: 28px; height: 28px; }
+#app-shell .menu-event p span { display: none; }
+
+/* ---------- DIFICULDADE ---------- */
+#app-shell .diff2-split { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px; }
+#app-shell .shell-diff-cards { flex-direction: column; flex-wrap: nowrap; padding: 6px 8px; gap: 5px; }
+#app-shell #scr-diff .diff-card { flex: 0 0 auto; min-width: 0; padding: 7px 10px; }
+#app-shell #scr-diff .diff-card b { font-size: 13px; }
+#app-shell #scr-diff .region-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 8px; gap: 5px; margin-bottom: 4px; }
+#app-shell #scr-diff .region-cards .diff-card { padding: 6px 8px; }
+#app-shell #scr-diff .region-cards .diff-card b { font-size: 12px; }
+#app-shell #scr-diff .diff-card small { font-size: 9px; margin-top: 2px; }
+#app-shell .diff-pane-detail { padding: 8px 10px; gap: 6px; }
+#app-shell .diff-start-row { position: sticky; bottom: -8px; margin-top: auto; padding: 6px 0 2px; background: linear-gradient(0deg, var(--shell-elev-2) 70%, transparent); z-index: 3; }
+#app-shell .diff-start-row .btn { padding: 11px; font-size: 15px; }
+
+/* ---------- POKÉDEX ---------- */
+/* Título + regiões + "Volver" na MESMA linha (o cabeçalho "dissolve" na grade). */
+#app-shell #scr-dex .dex2-page {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  column-gap: 8px; align-content: stretch;
+}
+#app-shell #scr-dex .dex2-head { display: contents; }
+#app-shell #scr-dex .dex2-head h2 { grid-column: 1; grid-row: 1; align-self: center; margin: 0 0 4px; }
+#app-shell #scr-dex .dex2-head h2 .sub { display: none; }
+#app-shell #scr-dex .dex2-head .btn { grid-column: 3; grid-row: 1; align-self: center; margin-bottom: 4px; }
+#app-shell #scr-dex .gen-tabs { grid-column: 2; grid-row: 1; margin: 0 0 4px; min-width: 0; }
+#app-shell #scr-dex .shell-toolbar.dex-tools,
+#app-shell #scr-dex .filters, #app-shell #scr-dex .dex2-split { grid-column: 1 / -1; }
+#app-shell #scr-dex .shell-toolbar.dex-tools { grid-row: 2; }
+#app-shell #scr-dex #dex-filters { grid-row: 3; }
+#app-shell #scr-dex #dex-sort { grid-row: 4; }
+#app-shell #scr-dex .dex2-split { grid-row: 5; }
+#app-shell #scr-dex .gen-tab { font-size: 10px; padding: 4px 10px; }
+#app-shell #scr-dex .shell-toolbar.dex-tools {
+  display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; padding: 4px 6px; margin-bottom: 4px; border-width: 1px;
+}
+#app-shell #scr-dex .dex-tools input { flex: 1 1 0; min-width: 0; padding: 5px 8px; height: 28px; box-sizing: border-box; }
+#app-shell #scr-dex .dex-tools select { flex: 0 1 130px; min-width: 0; padding: 4px 6px; height: 28px; box-sizing: border-box; }
+#app-shell #scr-dex .dex-tools .sub { display: none; }
+#app-shell #scr-dex .dex-tools .btn.small { height: 28px; padding: 0 9px; }
+#app-shell #scr-dex #dex-filter-toggle { display: inline-flex; align-items: center; gap: 4px; }
+#app-shell #scr-dex #dex-filters, #app-shell #scr-dex #dex-sort { display: none; }
+#app-shell #scr-dex.filters-open #dex-filters, #app-shell #scr-dex.filters-open #dex-sort {
+  display: flex; margin: 0 0 3px;
+}
+#app-shell #scr-dex.filters-open .dex-sort { margin-bottom: 4px; }
+#app-shell #scr-dex .dex2-split { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px; }
+#app-shell #scr-dex .shell-pane-list .dex-list { padding: 4px 5px; }
+#app-shell .dex-row { padding: 4px 7px; margin-bottom: 3px; gap: 8px; border-radius: 8px; }
+#app-shell .dex-row-spr { width: 38px; height: 34px; }
+#app-shell .dex-row-spr canvas { max-width: 38px; max-height: 34px; }
+#app-shell #scr-dex #dex-detail { padding: 8px 10px; }
+#app-shell #scr-dex #dex-detail h3 { font-size: 14px; }
+#app-shell #scr-dex #dex-detail .dex-detail-hero-top .stage { max-height: 110px; }
+#app-shell #scr-dex #dex-detail .dex-detail-layout:not(.dex-detail-layout--solo) { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+
+/* dificuldade: regiões em 3 colunas, modos em 2 → quase sem rolagem */
+#app-shell #scr-diff .region-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#app-shell #scr-diff .shell-diff-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#app-shell .diff-pane-pick .shell-pane-label { padding: 3px 8px; }
+
+/* abas (missões, mochila…) */
+#app-shell .tabs .tab, #app-shell .goals-tabs .tab { padding: 5px 10px; font-size: 11px; }
+#app-shell .tabs { margin-bottom: 5px; gap: 4px; }
+#app-shell .set-tabs-shell { gap: 4px; }
+
+/* maestria / pesquisa: tipos em 3 colunas */
+#app-shell .ms2-split { grid-template-columns: minmax(0, 38%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px; }
+#app-shell #scr-mastery .ms-grid, #app-shell #scr-research .ms-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: none; gap: 5px; padding: 5px 6px; }
+#app-shell .ms-medals-line { margin: 0 0 4px; font-size: 10px; }
+#app-shell #scr-mastery .ms-detail, #app-shell #scr-research .ms-detail { padding: 8px 10px; }
+
+/* melhorias */
+#app-shell #scr-upgrades .upg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+#app-shell #scr-upgrades .upg-head { flex-direction: row; align-items: center; gap: 8px; margin: 0 0 6px; }
+#app-shell #scr-upgrades .upg-head .stage { width: 64px; height: 52px; flex: 0 0 64px; margin: 0; }
+#app-shell .upg-pane { padding: 8px 10px; }
+
+/* gacha */
+#app-shell .gacha2-split { grid-template-columns: minmax(0, 1fr) min(260px, 36%); grid-template-rows: minmax(0, 1fr); gap: 8px; }
+#app-shell .gacha-pane-main, #app-shell .gacha-pane-rates { padding: 8px 10px; }
+
+/* lojas: o cenário fica ao lado, não em cima */
+#app-shell .shop2-layout { flex-direction: row; gap: 8px; }
+#app-shell .shop-pane-stall { flex: 0 0 34%; height: auto; min-height: 0; }
+#app-shell .shop-pane-goods { padding: 8px 10px; }
+html.season-halloween #app-shell .mim-layout, html.season-halloween .mim-layout {
+  display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px;
+}
+html.season-halloween .mim-stage { height: auto; min-height: 0; }
+
+/* missões / amigos / ranking */
+#app-shell .goals-pane, #app-shell .friends-pane, #app-shell .rank-pane { padding: 6px 8px; }
+#app-shell .rank-toolbar { gap: 4px; }
+
+
+/* ---------- login em duas colunas ---------- */
+#scr-login .login-box {
+  width: min(720px, 100%) !important; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 14px; align-items: center; padding: 10px 16px; max-height: calc(100dvh - 12px);
+}
+#scr-login .login-brand { text-align: center; }
+#scr-login .login-brand .logo .logo-img { width: min(100%, 230px); }
+#scr-login .login-tag { font-size: 10px; margin: 6px 0 4px; }
+#scr-login .login-official { font-size: 9px; margin: 0; }
+#scr-login .login-panel { min-width: 0; }
+#scr-login .login-panel .tabs { margin-bottom: 4px; }
+#scr-login .login-panel label { font-size: 10px; margin: 2px 0; display: block; }
+#scr-login .login-panel .field { padding: 6px 10px; height: 32px; box-sizing: border-box; }
+#scr-login .login-panel .row { margin-top: 5px !important; }
+#scr-login .login-panel .note { margin: 4px 0 0; }
+#scr-login .login-panel .err { margin: 2px 0; min-height: 0; }
+
+
+/* telas muito baixas (iPhone SE e afins): menu lateral ainda mais justo */
+@media (max-height: 360px) {
+  :root { --m-top: 30px; }
+  #app-shell .shell-nav { grid-auto-rows: 36px; gap: 2px; }
+  #app-shell .shell-nav-item .mi-ico svg, #app-shell .shell-nav-item .mi-ico img { width: 17px; height: 17px; }
+  #app-shell .shell-nav-item .shell-lbl { font-size: 8px; }
+  #app-shell .shell-topbar .btn.small { height: 24px; }
+  #app-shell .shell-topbar .pill { height: 22px; }
+}
+
+/* ---------- PARTIDA: topo fino, medidor de dano vira etiqueta ---------- */
+.run-topbar {
+  top: 4px; left: calc(6px + var(--m-safe-l)); right: calc(6px + var(--m-safe-r));
+  min-height: 0; padding: 3px 10px; gap: 6px; border-width: 1px; border-radius: 9px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+.run-xp { height: 4px; }
+.run-topbar .run-name { font-size: 10px; max-width: 90px; }
+.run-topbar .run-lvl { font-size: 9px; padding: 1px 6px; }
+.run-hp { height: 9px; min-width: 60px; }
+.run-hp span { font-size: 7px; }
+.run-topbar .run-clock { font-size: 14px; }
+.run-topbar .run-meta { font-size: 8px; }
+.run-topbar-left, .run-topbar-right { gap: 6px; }
+.run-boss { top: 36px; }
+.run-dmg { top: 40px !important; right: calc(8px + var(--m-safe-r)) !important; padding: 3px 8px !important; min-width: 0 !important; width: auto !important; border-radius: 8px !important; }
+.run-dmg ul { margin-top: 3px; }
+.run-dmg-head span { font-size: 8px; }
+.run-dmg-head b { font-size: 10px; }
+#run-chrome:has(#run-boss:not(.hidden)) .run-dmg { top: 60px !important; }
+/* dano da run: logo abaixo da barra, canto superior direito, com detalhamento (máx. 5 fontes) */
+body.touch #run-chrome .run-topbar { right: calc(6px + var(--m-safe-r)); }
+.run-dmg { right: calc(8px + var(--m-safe-r)) !important; top: 44px !important; width: 176px !important; max-height: none !important; overflow: visible !important; }
+.run-dmg li:nth-child(n+6) { display: none; }
+.run-dmg li { margin-top: 3px; }
+.run-dmg li.run-dmg-empty { white-space: nowrap; }
+#run-chrome:has(#run-boss:not(.hidden)) .run-dmg { top: 60px !important; }
+
+/* ---------- MARÉ: 3 opções lado a lado ---------- */
+#scr-tide { padding: 6px calc(10px + var(--m-safe-r)) 6px calc(10px + var(--m-safe-l)); }
+.tide-box { width: min(780px, 100%); padding: 10px 14px; }
+.tide-kicker { font-size: 10px; margin: 0 0 2px; }
+.tide-biome { font-size: 11px; margin: 0 0 6px; }
+.tide-opts { flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 8px; margin: 0 0 8px; }
+.tide-opt { flex: 1 1 0; width: auto; min-width: 0; padding: 8px 8px 8px 10px; }
+.tide-opt b { font-size: 12px; margin: 0 0 3px; padding-right: 18px; }
+.tide-opt small { font-size: 10px; line-height: 1.25; }
+.tide-opt-key { top: 6px; right: 6px; font-size: 9px; padding: 1px 5px; }
+
+/* ---------- LEVEL-UP: cartas mais baixas ---------- */
+#scr-levelup { padding: 4px calc(8px + var(--m-safe-r)) 4px calc(8px + var(--m-safe-l)); }
+#scr-levelup .run-overlay-panel { padding: 8px 12px !important; max-height: calc(100dvh - 8px); }
+#scr-levelup .lvl-split { gap: 10px; }
+#scr-levelup .lvl-main h2 { font-size: 15px; margin: 0; display: inline; }
+#scr-levelup .lvl-main .sub { display: inline; margin: 0 0 0 8px; font-size: 10px; }
+#scr-levelup .cards { gap: 5px; margin-top: 6px; }
+#scr-levelup .card { padding: 6px 10px; gap: 10px; }
+#scr-levelup .card .ico { flex-basis: 34px; height: 34px; }
+#scr-levelup .card .nm { font-size: 12px; gap: 5px; }
+#scr-levelup .tag-chip, #scr-levelup .mech-tag { font-size: 8px; padding: 1px 5px; }
+/* o detalhe fica visível também abaixo de 760 px (é onde se confere a carta antes de confirmar) */
+#scr-levelup .lvl-detail { display: block !important; }
+#scr-levelup .lvl-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 0.8fr); align-items: center; }
+/* toque: a carta selecionada mostra ✓ (tocar de novo confirma) */
+body.touch #scr-levelup .card.lvl-pick .key { display: inline-flex !important; font-size: 0; border-color: var(--gold); background: rgba(255, 210, 63, .18); }
+body.touch #scr-levelup .card.lvl-pick .key::after { content: '✓'; font-size: 14px; color: var(--gold); }
+#scr-levelup .lvl-detail { padding: 8px 10px; min-height: 0 !important; max-height: calc(100dvh - 24px) !important; }
+
+
+/* ---------- PAUSA ---------- */
+#scr-pause .pause-box { padding: 8px 12px; }
+#scr-pause .pause-top { margin-bottom: 6px; gap: 6px; flex-wrap: nowrap; }
+#scr-pause .pause-top h2 { font-size: 15px; }
+#scr-pause .pause-actions { gap: 6px; flex-wrap: nowrap; }
+#scr-pause .pause-actions .btn { padding: 8px 12px; font-size: 10px; white-space: nowrap; }
+#scr-pause .pause-tabs { margin: 0 0 6px; }
+#scr-pause .pause-tabs .tab { padding: 4px 8px; font-size: 10px; }
+#scr-pause .pause-run { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px 5px; margin: 2px 0; }
+#scr-pause .pause-run > div:not(.pause-section-hdr):not(.pause-run-buffs) { padding: 3px 7px; }
+#scr-pause .pause-section-hdr { margin: 4px 0 2px; padding: 2px 6px; font-size: 9px; }
+#scr-pause .pause-section-hdr.pause-section-gap { margin-top: 5px; }
+
+
+/* ---------- LOJA KECLEON: igual à Mimikyu (1 coluna, linha: ícone · texto · botão) ---------- */
+#app-shell .shop-pane-stall { flex-basis: 30%; }
+#app-shell #scr-shop #shop-body h3 { font-size: 13px; margin: 8px 0 5px; }
+#app-shell #scr-shop #shop-body .upg { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+#app-shell #scr-shop #shop-body .upg-item.panel {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 10px; min-width: 0;
+}
+#app-shell #scr-shop #shop-body .upg-item > div:not(.ic) { min-width: 0; }
+#app-shell #scr-shop #shop-body .upg-item b { font-size: 12px; overflow-wrap: anywhere; }
+#app-shell #scr-shop #shop-body .upg-item .sub, #app-shell #scr-shop #shop-body .upg-item small {
+  font-size: 10px; line-height: 1.25; margin: 2px 0 0;
+}
+#app-shell #scr-shop #shop-body .upg-item .btn { justify-self: end; flex-shrink: 0; padding: 6px 10px; font-size: 11px; white-space: nowrap; }
+
+/* ---------- RANKING: filtros atrás de um botão ---------- */
+#app-shell #scr-rank .rank-toolbar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 4px; }
+#app-shell #scr-rank #rk-mode { flex: 1 1 0; min-width: 0; margin: 0; }
+#app-shell #scr-rank #rk-filter-toggle { display: inline-flex; flex: 0 0 auto; }
+#app-shell #scr-rank .rank-toolbar > :not(#rk-mode):not(#rk-filter-toggle) { display: none; flex: 0 0 100%; margin: 0; }
+#app-shell #scr-rank.filters-open .rank-toolbar > .filters:not(#rk-mode) { display: flex !important; }
+#app-shell #scr-rank.filters-open .rank-toolbar > .row.rk-tools { display: flex !important; gap: 6px; }
+/* abertos, os grupos de filtros dividem linhas (em vez de uma por grupo) */
+#app-shell #scr-rank.filters-open .rank-toolbar > :not(#rk-mode):not(#rk-filter-toggle) { flex: 0 0 auto; max-width: 100%; }
+#app-shell #scr-rank .rk-tools .field { width: 150px; }
+#app-shell #scr-rank .rk-tools input { height: 26px; padding: 3px 8px; }
+
+}
