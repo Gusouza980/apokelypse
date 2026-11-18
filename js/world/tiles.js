@@ -124,7 +124,7 @@ G.Tiles = (() => {
     arceus:   { name: 'Monte Corona', floor: '#3a3e48', wall: '#2a2e36', liquid: 'water', liq: '#8aa0b8', foam: '#d5dde6', prop: 'rock',
                 leaf: '#c8d0dc', trunk: '#4a4642', flowers: ['#d5dde6', '#ffd25e', '#c8d4e8'], grass: '#5a6270', rock: '#6a6560',
                 pools: 0, pillars: 0.02, props: { rock: 0.03 }, weather: null, clear: 4.5 },
-    zapdos:   { name: 'Tormenta Eléctrica', layout: 'zapdos', floor: '#a07c48', wall: '#5c6772', liquid: 'water',
+    zapdos:   { name: 'Isla del Trueno', layout: 'zapdos', floor: '#2a3040', wall: '#161a24', liquid: 'water',
                 liq: '#1766b0', foam: '#d7f3ff', prop: 'rock',
                 leaf: '#5a6a40', trunk: '#3a4a30', flowers: ['#ffe14d', '#ffffff', '#8ec8ff'], grass: '#4a6a50', rock: '#8b98a6',
                 pools: 0, pillars: 0, props: {}, weather: 'rain', clear: 0 },

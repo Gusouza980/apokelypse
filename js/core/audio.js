@@ -1446,7 +1446,185 @@ G.Audio = (() => {
     hiss(1.0, 0.02, 'highpass', 4800, 7600, 0, 0.8);
   }
 
+  // Cama da entrada do Zapdos: vento do mar (ruído em banda) + zumbido elétrico (50 Hz com crepitar). wind/hum < 0 corta.
+  let zapdosAirNodes = null;
+  function zapdosAirStop() {
+    if (!zapdosAirNodes || !ctx) { zapdosAirNodes = null; return; }
+    const n = zapdosAirNodes;
+    zapdosAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.g.gain.setTargetAtTime(0.0001, t, 0.15);
+      n.hg.gain.setTargetAtTime(0.0001, t, 0.15);
+      n.cg.gain.setTargetAtTime(0.0001, t, 0.15);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.src.stop(); n.src2.stop(); n.o.stop(); n.o2.stop(); n.l.stop(); n.l2.stop(); } catch (e2) { /* já parado */ }
+      try { n.g.disconnect(); n.hg.disconnect(); n.cg.disconnect(); n.b.disconnect(); n.b2.disconnect(); n.mod.disconnect(); n.cm.disconnect(); } catch (e3) { /* já solto */ }
+    }, 700);
+  }
+  function zapdosAir(wind, hum, freq) {
+    if (!ctx) return;
+    if (wind < 0 || hum < 0) { zapdosAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { zapdosAirStop(); return; }
+    if (!zapdosAirNodes) {
+      if (wind <= 0.0004 && hum <= 0.0004) return;
+      const mod = ctx.createGain(); mod.gain.value = 0.7;
+      const g = ctx.createGain(); g.gain.value = 0.0001;
+      const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = freq || 500; b.Q.value = 0.55;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      src.connect(b); b.connect(mod); mod.connect(g); g.connect(sfxBus); src.start();
+      const l = ctx.createOscillator(); l.type = 'sine'; l.frequency.value = 0.31;
+      const lg = ctx.createGain(); lg.gain.value = 0.28; l.connect(lg); lg.connect(mod.gain); l.start();
+      // zumbido elétrico
+      const hg = ctx.createGain(); hg.gain.value = 0.0001;
+      const b2 = ctx.createBiquadFilter(); b2.type = 'lowpass'; b2.frequency.value = 420; b2.Q.value = 1.2;
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 50;
+      const o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = 100.7;
+      const o2g = ctx.createGain(); o2g.gain.value = 0.4;
+      o.connect(b2); o2.connect(o2g); o2g.connect(b2); b2.connect(hg); hg.connect(sfxBus); o.start(); o2.start();
+      // crepitar: chiado agudo picotado por um oscilador rápido
+      const cg = ctx.createGain(); cg.gain.value = 0.0001;
+      const cm = ctx.createGain(); cm.gain.value = 0.5;
+      const cb = ctx.createBiquadFilter(); cb.type = 'highpass'; cb.frequency.value = 3600;
+      const src2 = ctx.createBufferSource(); src2.buffer = noiseBuf; src2.loop = true; src2.playbackRate.value = 1.7;
+      src2.connect(cb); cb.connect(cm); cm.connect(cg); cg.connect(sfxBus); src2.start();
+      const l2 = ctx.createOscillator(); l2.type = 'sawtooth'; l2.frequency.value = 17;
+      const l2g = ctx.createGain(); l2g.gain.value = 0.5; l2.connect(l2g); l2g.connect(cm.gain); l2.start();
+      zapdosAirNodes = { g, hg, cg, b, b2, mod, cm, src, src2, o, o2, l, l2 };
+    }
+    const t = ctx.currentTime;
+    zapdosAirNodes.g.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.3);
+    zapdosAirNodes.hg.gain.setTargetAtTime(Math.max(0.0001, hum), t, 0.35);
+    zapdosAirNodes.cg.gain.setTargetAtTime(Math.max(0.0001, hum * 0.45), t, 0.35);
+    if (freq > 0) zapdosAirNodes.b.frequency.setTargetAtTime(freq, t, 0.3);
+  }
+  /** Trovão: far 0..1 (0 = em cima, 1 = muito longe). Estalo seco só quando está perto. */
+  function zapdosThunder(far) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = Math.max(0, Math.min(1, far == null ? 0.5 : far)), k = 1 - 0.6 * f;
+    if (f < 0.5) hiss(0.18, 0.12 * k, 'bandpass', 3800, 900, 0, 0.9);
+    hiss(2.8 + f * 1.4, 0.13 * k, 'lowpass', 700 - 380 * f, 70, 0.04 + f * 0.25, 0.7);
+    tone('sine', 66 - 14 * f, 26, 2.0 + f, 0.12 * k, 0.06 + f * 0.25);
+    hiss(1.6, 0.045 * k, 'bandpass', 240, 90, 0.4 + f * 0.4, 0.9);
+  }
+  /** Crepitar de faísca: estalos curtos (k = 0..1). */
+  function zapdosCrackle(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const p = Math.max(0.2, Math.min(1, k == null ? 0.6 : k));
+    hiss(0.08, 0.06 * p, 'highpass', 4200, 7200, 0, 0.8);
+    for (let i = 0; i < 6; i++) tone('square', 1500 + ((i * 653) % 2900), 400, 0.018, 0.012 * p, 0.015 + i * 0.045);
+  }
+  /** Raio que desce no mar: estalo, trovão fundo e chiado. */
+  function zapdosStrike() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.35, 0.2, 'bandpass', 4200, 600, 0, 0.8);
+    hiss(0.7, 0.1, 'highpass', 5200, 2200, 0, 0.7);
+    tone('sawtooth', 2400, 120, 0.3, 0.05);
+    tone('sine', 70, 26, 1.6, 0.2, 0.05);
+    INST.kick(ctx.currentTime, 0.9, sfxBus);
+    hiss(2.6, 0.14, 'lowpass', 600, 60, 0.12, 0.7);
+  }
+  /** Batida das asas com descarga correndo pelos sulcos (p = 0..1). */
+  function zapdosFlap(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.25, Math.min(1, p == null ? 0.6 : p));
+    hiss(0.5, 0.08 * k, 'bandpass', 260, 900, 0, 0.7);
+    tone('sine', 84, 40, 0.28, 0.05 * k);
+    hiss(0.3, 0.05 * k, 'highpass', 3800, 6800, 0.03, 0.8);
+    tone('sawtooth', 1900, 260, 0.34, 0.016 * k, 0.04);
+    for (let i = 0; i < 4; i++) tone('square', 1700 + ((i * 487) % 2300), 500, 0.02, 0.01 * k, 0.05 + i * 0.05);
+  }
+  /** Passagem veloz: o ar rasga com zumbido elétrico que muda de tom. */
+  function zapdosPass() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.0, 0.1, 'bandpass', 2200, 280, 0, 0.9);
+    tone('sawtooth', 920, 240, 1.6, 0.03);
+    tone('square', 460, 120, 1.6, 0.012);
+    hiss(1.6, 0.035, 'highpass', 4200, 2000, 0.05, 0.8);
+  }
+  /** Clarão e mergulho: o céu estoura e a ave despenca. */
+  function zapdosDive() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.5, 0.16, 'highpass', 5200, 1800, 0, 0.8);
+    tone('sine', 62, 26, 1.0, 0.12);
+    hiss(1.1, 0.13, 'bandpass', 3000, 260, 0.05, 0.9);
+    tone('sawtooth', 1300, 150, 1.0, 0.03, 0.05);
+  }
+  /** Pouso: pancada grave e a onda elétrica correndo pelos sulcos. */
+  function zapdosLand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 88, 30, 0.9, 0.2);
+    tone('sine', 46, 26, 1.2, 0.13, 0.02);
+    INST.kick(ctx.currentTime, 0.7, sfxBus);
+    hiss(0.7, 0.1, 'lowpass', 1100, 120, 0, 0.9);
+    hiss(1.4, 0.07, 'highpass', 3800, 7600, 0.04, 0.8);
+    tone('sawtooth', 2600, 160, 1.3, 0.035, 0.05);
+    for (let i = 0; i < 12; i++) tone('square', 1400 + ((i * 521) % 2800), 450, 0.025, 0.01, 0.08 + i * 0.07);
+  }
+  /** Grito distante de Zapdos: agudo e picotado, se afasta (far 0..1). */
+  function zapdosScreech(far) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = 1 - 0.55 * (far == null ? 0 : far);
+    const t0 = ctx.currentTime;
+    const mkV = (type, f0, f1, f2, vol, dur, delay) => {
+      const t1 = t0 + (delay || 0);
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t1 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t1);
+      g.gain.linearRampToValueAtTime(vol * k, t1 + 0.08);
+      g.gain.setValueAtTime(vol * k, t1 + dur * 0.5);
+      g.gain.exponentialRampToValueAtTime(0.0005, t1 + dur);
+      const o = osc(type, f0, t1, t1 + dur + 0.05, g);
+      o.frequency.exponentialRampToValueAtTime(f1, t1 + dur * 0.25);
+      o.frequency.exponentialRampToValueAtTime(f2, t1 + dur);
+      const l = ctx.createOscillator(); l.frequency.value = 14;
+      const lg = ctx.createGain(); lg.gain.value = f1 * 0.05;
+      l.connect(lg); lg.connect(o.frequency); l.start(t1 + 0.05); l.stop(t1 + dur + 0.1);
+      bye(lg, t1 + dur + 0.3);
+    };
+    mkV('sawtooth', 1100, 2300, 1700, 0.03, 1.4);
+    mkV('square', 550, 1150, 850, 0.012, 1.4, 0.02);
+    hiss(1.0, 0.02 * k, 'bandpass', 3600, 5200, 0.05, 1.4);
+  }
+  /** Chamado do Zapdos: grito agudo de ave de rapina, picotado por eletricidade, com crepitar e trovão por baixo. */
+  function zapdosCall() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t0 = ctx.currentTime;
+    const mkV = (type, f0, f1, f2, vol, dur, delay, vib) => {
+      const t1 = t0 + (delay || 0);
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t1 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t1);
+      g.gain.linearRampToValueAtTime(vol, t1 + 0.1);
+      g.gain.setValueAtTime(vol, t1 + dur - 0.9);
+      g.gain.exponentialRampToValueAtTime(0.0005, t1 + dur);
+      const o = osc(type, f0, t1, t1 + dur + 0.05, g);
+      o.frequency.exponentialRampToValueAtTime(f1, t1 + 0.3);
+      o.frequency.exponentialRampToValueAtTime(f2, t1 + dur);
+      const l = ctx.createOscillator(); l.frequency.value = vib || 13;
+      const lg = ctx.createGain(); lg.gain.value = f1 * 0.045;
+      l.connect(lg); lg.connect(o.frequency); l.start(t1 + 0.2); l.stop(t1 + dur + 0.1);
+      bye(lg, t1 + dur + 0.3);
+      // tremolo elétrico
+      const tl = ctx.createOscillator(); tl.type = 'square'; tl.frequency.value = 23;
+      const tg = ctx.createGain(); tg.gain.value = vol * 0.35;
+      tl.connect(tg); tg.connect(g.gain); tl.start(t1 + 0.3); tl.stop(t1 + dur + 0.1);
+      bye(tg, t1 + dur + 0.3);
+    };
+    mkV('sawtooth', 700, 2200, 1500, 0.07, 3.0);
+    mkV('square', 350, 1100, 760, 0.028, 3.0, 0.02);
+    mkV('sine', 1400, 4400, 3000, 0.03, 3.0, 0.03);
+    mkV('sawtooth', 700, 2200, 1500, 0.018, 2.4, 0.45);
+    for (let i = 0; i < 26; i++) tone('square', 1300 + ((i * 577) % 3200), 500, 0.025, 0.012, 0.15 + i * 0.1);
+    hiss(2.8, 0.06, 'highpass', 3600, 7600, 0.1, 0.8);
+    hiss(2.4, 0.05, 'bandpass', 400, 2600, 0.05, 0.9);
+    tone('sine', 56, 40, 2.6, 0.08, 0.05);
+    INST.kick(ctx.currentTime, 0.6, sfxBus);
+  }
+
   return {
+    zapdosAir, zapdosThunder, zapdosCrackle, zapdosStrike, zapdosFlap, zapdosPass, zapdosDive, zapdosLand, zapdosScreech, zapdosCall,
     music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
     enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,

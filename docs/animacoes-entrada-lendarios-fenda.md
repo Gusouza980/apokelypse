@@ -42,9 +42,9 @@ Ponto de entrada: `G.Rift.begin()` chama `G.RiftBoss.startIntro(arena)` quando e
 | | `js/world/world.js` | Ramificações `th.layout === 'zapdos' \| 'articuno' \| 'mew' \| 'celebi' \| …` (água, pilares, cristais). Helpers expostos por `G.RiftBoss` (`pillarTiles`, `mewCrystals`, etc.). |
 | **Entidade do boss** | `js/entities/enemy.js` | `riftBossDex` + `G.RiftBoss.drive` na luta; durante intro, `riftCine` e IA pausada se `introActive()`. |
 | **VFX reutilizáveis** | módulo `G.VFX` | Raios, nevasca, meteoros, etc. — usados dentro de `drawAir` / `drawOverlay` em `rift-boss.js`. |
-| **Áudio (entradas longas)** | `js/core/audio.js` | `mewAir`, `celebiAir` (+ `celebiBird/Tick/Rewind/Shimmer/Portal/Out/Bloom/Era/Wave/Ring/Dust`), `enteiAir` — camadas procedural; `rift-boss.js` ajusta volumes ao longo de `intro.t`. Zapdos/Moltres/Articuno usam sobretudo `G.Audio.sfx('thunder')` e clima. |
+| **Áudio (entradas longas)** | `js/core/audio.js` | `mewAir`, `celebiAir` (+ `celebiBird/Tick/Rewind/Shimmer/Portal/Out/Bloom/Era/Wave/Ring/Dust`), `enteiAir`, `zapdosAir` (+ `zapdosThunder/Crackle/Strike/Flap/Pass/Dive/Land/Screech/Call`) — camadas procedural; `rift-boss.js` ajusta volumes ao longo de `intro.t`. Moltres/Articuno usam sobretudo `G.Audio.sfx('thunder')` e clima. |
 | **Scripts no dev** | `dev.html` | `rift-bosses.js` antes de `rift-boss.js` (após `rift.js`). |
-| **Preview isolado (só 3)** | `tools/zapdos-rift-preview.html`, `tools/moltres-rift-preview.html`, `tools/articuno-rift-preview.html` | Canvas + aba **Entrada** com seek; útil para iterar sem partida. Mew/Celebi/Entei/Raikou/Suicune ainda **sem** preview HTML dedicado — testar com `debugArenaDex`. |
+| **Preview isolado (só 3, o do Zapdos é da entrada antiga)** | `tools/zapdos-rift-preview.html`, `tools/moltres-rift-preview.html`, `tools/articuno-rift-preview.html` | Canvas + aba **Entrada** com seek; útil para iterar sem partida. Mew/Celebi/Entei/Raikou/Suicune ainda **sem** preview HTML dedicado — testar com `debugArenaDex`. |
 | **Plano de referência** | `docs/plans/2026-11-14-zapdos-fenda-unica.md` | Arquitetura original do primeiro boss (Zapdos); padrão repetido nos outros. |
 
 ---
@@ -54,7 +54,7 @@ Ponto de entrada: `G.Rift.begin()` chama `G.RiftBoss.startIntro(arena)` quando e
 | Dex | Nome | Timeline / constantes em `rift-boss.js` | `arenaKey` | Notas |
 |-----|------|-------------------------------------------|------------|--------|
 | 144 | Articuno | `ARTIC_DIVE0/1`, intro em `rift-bosses.intro` | `articuno` | Nevasca, `G.Weather.force('snow')`, `drawArticOverlay` |
-| 145 | Zapdos | `INTRO_MARKS`, `darkSec` / `descendSec` no registro | `zapdos` | Chuva, raios (`strikes`), trio pássaro Kanto |
+| 145 | Zapdos | `ZAPDOS_T`, `zapdosPose`, `updateZapdosIntro`, `drawZapdosFloor/Air/Overlay`, `zapdosDrawables`; pixel art em `js/systems/zapdos-fx.js` | `zapdos` | "A Fúria da Tempestade" na Ilha do Trovão: plataforma de pedra com sulcos de relâmpagos antigos (`geo()` em `zapdos-fx.js`, os mesmos sulcos definem a zona da Alta Tensão), mar com cristas e rochedos, névoa, trovões, faíscas e rachaduras de luz nas nuvens, raio no mar e sombra da ave nas nuvens, entrada pela borda distante, volta pelo perímetro com rastro (cada batida corre pelos sulcos), subida, clarão, mergulho, onda elétrica que desenha o anel da arena, penas eriçadas, grito com colunas vibrando e raios no mar. Ave desenhada à mão em `drawAir` durante o voo e vira entidade normal no pouso. `debugSeek(t)` funciona (t 0–35,8) |
 | 146 | Moltres | `MOLTRES_T`, `moltresPose`, `updateMoltresIntro`, `drawMoltresFloor/Air/Overlay`, `moltresDrawables`; pixel art em `js/systems/moltres-fx.js` | `moltres` | "A Chama da Ilha": rachaduras acendem uma a uma até o centro, coluna de fogo com silhueta, mergulho/voo rasante com cauda nas asas, rajada que inclina as chamas, pouso com anel de fogo, chamado com auréola de fumaça. Piso, colunas hexagonais, vulcão e auréola rasterizados uma vez (colisão da luta mantida: `moltresCell`). `debugSeek(t)` funciona (t 0–33,4) |
 | 151 | Mew | `MEW_T`, `MEW_MOTES`, `updateMewIntro`, `drawMewOverlay` | `mew` | Prende jogador (`holdsPlayer`), som `mewAir` |
 | 244 | Entei | `ENTEI_T`, `enteiPlan`, `updateEnteiIntro`, `drawEnteiFloor/Air/Overlay`, `enteiDrawables`; pixel art em `js/systems/entei-fx.js` | `entei` | "Imperador da Torre de Cristal": cores drenadas, batidas e brasas nas rachaduras, cristais acendem por dentro e mostram a silhueta, miragem de palácio, dois passos, dois rugidos, cristais se desfazem em brasas, agacha e bufa. `debugSeek(t)` funciona (t 0–27) |
@@ -63,7 +63,7 @@ Ponto de entrada: `G.Rift.begin()` chama `G.RiftBoss.startIntro(arena)` quando e
 | 250 | Ho-Oh | `HOOH_T`, `hoohPose`, `hoohFeatherState`, `updateHoohIntro`, `drawHoohFloor/Air/Overlay`, `hoohDrawables`; pixel art em `js/systems/hooh-fx.js` | `hooh` | "O Guardião do Arco-Íris": tempestade com vento, folhas e trovão; vento para, pena iridescente cai girando e a onda dourada revela as cores do altar e dos prismas; nuvens (pixel, dither) se abrem, feixe de luz e arco-íris duplo; sombra cruza o arco, Ho-Oh voa com rastro de 7 fitas e plumas, desce, a rajada varre a névoa, pousa sobre a pena, chama; pena sobe em partículas. Ho-Oh é desenhado à mão em `drawAir` durante o voo (escala/silhueta) e vira entidade normal no pouso. `debugSeek(t)` funciona (t 0–31) |
 | 251 | Celebi | `CELEBI_T`, `celebiPose`, `updateCelebiIntro`, `drawCelebiFloor/Air/Overlay`, `celebiDrawables`; pixel art em `js/systems/celebi-fx.js` | `celebi` | "A Voz da Floresta": clareira de pedra antiga e seca, folha que cai e sobe ao contrário, vaga-lumes, distorção do ar e portal oval com floresta em parallax e folhas em órbita contrária; Celebi sai da luz, dá uma volta, solta uma semente que racha a pedra e dela nascem capim, flores, samambaias, trepadeiras e um broto dourado; a pedra aparece coberta de musgo por um instante (outra época); olhar, onda de luz, anel de folhas que se desfaz. Piso, musgo, floresta, pilares e sprites são feitos uma vez; resto é função de `intro.t`. Ao final ficam só flores/trepadeiras/musgo **visuais** (sem sólidos): os quatro pilares são a única cobertura. `debugSeek(t)` funciona (t 0–20) |
 
-`startIntro` só aceita esses dex (guard clause no topo da função; Ho-Oh = 250). Para um novo lendário, **além** do registro em `rift-bosses.js`, é obrigatório acrescentar o dex nessa condição e implementar o ramo em `updateIntro` + desenho.
+`startIntro` só aceita esses dex (guard clause no topo da função; Ho-Oh = 250; Zapdos = 145). Para um novo lendário, **além** do registro em `rift-bosses.js`, é obrigatório acrescentar o dex nessa condição e implementar o ramo em `updateIntro` + desenho.
 
 ---
 
@@ -102,7 +102,7 @@ FX pesados devem preferir **`G.VFX.*`** já usados no mesmo arquivo (evitar dupl
 
 1. Servidor: `bash tools/dev_server.sh` → `http://127.0.0.1:5599/dev.html?dev`
 2. No console: `G.Rift.debugArenaDex(145)` (trocar dex).
-3. Durante intro Celebi/Entei/Raikou/Suicune: `G.RiftBoss.debugSeek(segundos)` (Celebi: 0–20 s) (seek parcial). `G.RiftBoss.debugIntro()` devolve o estado da intro (plano, `t`).
+3. Durante intro Celebi/Entei/Raikou/Suicune/Zapdos: `G.RiftBoss.debugSeek(segundos)` (Celebi: 0–20 s; Zapdos: 0–35,8 s) (seek parcial). `G.RiftBoss.debugIntro()` devolve o estado da intro (plano, `t`).
 4. Previews Kanto: abrir os HTML em `tools/*-rift-preview.html` (não vão para produção no build).
 
 Timer da fenda: enquanto `G.RiftBoss.introActive()`, `arenaTick` retorna cedo — a cinemática **não** consome os 150 s.

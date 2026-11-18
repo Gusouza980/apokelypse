@@ -101,15 +101,8 @@ G.RiftBoss = (() => {
   const MEW_RIFT_PAD = 6;
   /** Pilares 2×2 en tiles respecto al centro de la arena (cobertura). */
   const ZAPDOS_PILLARS = [[-6, -3], [6, -3], [-5, 5], [5, 5]];
-  /** Parches secos (centro, radio en tiles). */
-  const ZAPDOS_DRY = [[0, 4, 2.4], [-7, 0, 2.0], [7, 0, 2.0], [0, -6, 2.2]];
   const SHOCK_N = 15;
   const SHOCK_WIND = 1.8;
-  const INTRO_MARKS = [
-    [2.15, 0.2, 2.2], [2.55, 2.4, 4.6], [2.95, 4.1, 1.4], [3.4, 5.5, 6.2],
-    [3.85, 1.1, 3.4], [4.3, 3.3, 5.1], [4.85, 0.6, 1.8], [5.4, 4.8, 4.2],
-    [6.15, 2.0, 6.8], [6.7, 5.9, 2.6]
-  ];
   const SKY_SPOTS = [
     [-4.2, -1.6], [3.6, -2.4], [-1.2, 2.8], [5.1, 1.4],
     [-5.4, 2.2], [1.8, -5.2], [0.4, 5.4], [-2.6, -4.1]
@@ -153,7 +146,6 @@ G.RiftBoss = (() => {
 
   function spec(dex) { return G.RiftBosses ? G.RiftBosses.byDex(dex) : null; }
   function pillarTiles() { return ZAPDOS_PILLARS; }
-  function dryPatches() { return ZAPDOS_DRY; }
   function moltresPillars() { return MOLTRES_PILLARS; }
   function articunoPillars() { return ARTICUNO_PILLARS; }
   function mewPillars() { return MEW_PILLARS; }
@@ -206,17 +198,14 @@ G.RiftBoss = (() => {
     return { a, ts, lx: Math.floor(wx / ts) - a.tx, ly: Math.floor(wy / ts) - a.ty };
   }
 
-  /** ¿Pie del jugador en suelo seco de la arena Zapdos? (píxeles mundo) */
+  /** ¿Pie del jugador fuera de los surcos de alta tensión de la arena Zapdos? (píxeles mundo) */
   function isZapdosDry(wx, wy) {
     const a = G.World && G.World.arena;
-    if (!a || !a.th || a.th.layout !== 'zapdos') return true;
+    if (!a || !a.th || a.th.layout !== 'zapdos' || !G.ZapdosFX) return true;
     const ts = tile();
     const lx = (wx - (a.tx * ts + ts / 2)) / ts;
     const ly = (wy - (a.ty * ts + ts / 2)) / ts;
-    for (const [cx, cy, r] of ZAPDOS_DRY) {
-      if (Math.hypot(lx - cx, ly - cy) <= r) return true;
-    }
-    return false;
+    return !G.ZapdosFX.dangerAt(lx, ly);
   }
 
   function bossEnt() {
@@ -252,6 +241,7 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.suicuneAir) G.Audio.suicuneAir(-1, -1, 0);
     if (G.Audio && G.Audio.hoohAir) G.Audio.hoohAir(-1, -1, 0);
     if (G.Audio && G.Audio.moltresAir) G.Audio.moltresAir(-1, -1, 0);
+    if (G.Audio && G.Audio.zapdosAir) G.Audio.zapdosAir(-1, -1, 0);
     if (intro && intro.dex === HOOH && intro.baseScale != null) { const e0 = bossEnt(); if (e0 && e0.anim) e0.anim.scale = intro.baseScale; }
     celebiKept = null;
   }
@@ -261,7 +251,8 @@ G.RiftBoss = (() => {
     if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH)) return;
     const sp = spec(arena.dex);
     let dur;
-    if (arena.dex === HOOH) dur = HOOH_T.END;
+    if (arena.dex === ZAPDOS) dur = ZAPDOS_T.END;
+    else if (arena.dex === HOOH) dur = HOOH_T.END;
     else if (arena.dex === MOLTRES) dur = MOLTRES_T.END;
     else if (arena.dex === SUICUNE) dur = SUICUNE_T.END;
     else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
@@ -280,6 +271,15 @@ G.RiftBoss = (() => {
     introFlash = 0;
     freezeVeil = 0;
     arena.cineT = 0;
+    if (arena.dex === ZAPDOS) {
+      arena.cine = 'zapdos';
+      arena._zapDraw = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([ZAPDOS], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
+      if (G.ZapdosFX) zapdosFloorOf();
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === MOLTRES) {
       arena.cine = 'moltres';
       arena._moltDraw = null;
@@ -336,9 +336,8 @@ G.RiftBoss = (() => {
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
     }
-    if (arena.dex === ZAPDOS && G.Weather) G.Weather.force('rain', 180);
     if (arena.dex === ARTICUNO && G.Weather) G.Weather.force('snow', 180);
-    arena.cine = arena.dex === ZAPDOS ? 'zapdos' : 'articuno';
+    arena.cine = 'articuno';
   }
 
   function introActive() { return !!(intro && !intro.done); }
@@ -354,64 +353,20 @@ G.RiftBoss = (() => {
     if (intro.dex === SUICUNE) { updateSuicuneIntro(dt, arena); return; }
     if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
     if (intro.dex === MOLTRES) { updateMoltresIntro(dt, arena); return; }
-    for (let i = strikes.length - 1; i >= 0; i--) {
-      strikes[i].t += dt;
-      if (strikes[i].t >= strikes[i].life) strikes.splice(i, 1);
-    }
-    const ts = tile();
-    if (intro.dex === ARTICUNO) {
-      // Nevasca visual; sin rayos en la intro de Articuno.
-    } else {
-      for (const [m, ang, dist] of INTRO_MARKS) {
-        if (intro.t < m || intro.t >= m + 0.62 || intro.fired[m]) continue;
-        intro.fired[m] = 1;
-        strikes.push({
-          x: arena.x + Math.cos(ang) * ts * dist,
-          y: arena.y + Math.sin(ang) * ts * dist * 0.72,
-          sky: 760, t: intro.t - m, life: 0.62, seed: (m * 1000) | 0
-        });
-        introFlash = 0.9;
-        if (G.Camera) G.Camera.kick(0.55);
-        if (G.Audio) G.Audio.sfx('thunder');
-      }
-    }
+    if (intro.dex === ZAPDOS) { updateZapdosIntro(dt, arena); return; }
+    // Articuno: nevasca visual, sem raios na intro. (Zapdos tem a própria cinemática acima.)
     if (intro.t >= intro.dur) {
       intro.done = true;
       arena.cine = null;
       const e = bossEnt();
       if (e) {
         e.riftCine = false;
-        if (authority()) {
-          if (intro.dex === ARTICUNO) e.articCd = 1.35;
-          else e.zapCd = 1.35;
-        }
+        if (authority()) e.articCd = 1.35;
       }
-      const msg = intro.dex === ARTICUNO ? '¡Articuno ha emergido!' : '¡Zapdos ha descendido!';
-      G.Spawner.say(msg, 2.4, true);
+      G.Spawner.say('¡Articuno ha emergido!', 2.4, true);
       return;
     }
-    if (authority()) {
-      if (intro.dex === ARTICUNO) placeArticIntro(arena);
-      else placeIntroBoss(arena);
-    }
-  }
-
-  function placeIntroBoss(arena) {
-    const e = bossEnt();
-    if (!e) return;
-    const ts = tile();
-    const landY = arena.y - ts * 3.5;
-    e.riftCine = true;
-    e.x = arena.x;
-    if (intro.t < 4.2) e.y = landY - 720;
-    else if (intro.t < 5.8) e.y = landY - 560;
-    else {
-      const u = G.U.clamp((intro.t - 5.8) / 3.1, 0, 1);
-      const ease = u * u * (3 - 2 * u);
-      e.y = lerp(landY - 560, landY, ease);
-    }
-    e.anim.dir = G.Sprites.dirFromAngle(Math.PI / 2);
-    e.anim.loop(intro.t > 5.6 && intro.t < 8.6 ? 'Charge' : 'Idle');
+    if (authority()) placeArticIntro(arena);
   }
 
   function articStormPower(t) {
@@ -456,7 +411,7 @@ G.RiftBoss = (() => {
     let target = 0;
     let freezeTarget = 0;
     if (a && a.dex === ZAPDOS && !a.pvp) {
-      target = (intro && !intro.done) ? Math.min(0.88, 0.25 + intro.t / 2.4) : 0.26;
+      target = 0; // o céu e a escuridão são desenhados por drawZapdosOverlay
     } else if (a && a.dex === MOLTRES && !a.pvp) {
       target = 0.22;
     } else if (a && a.dex === ARTICUNO && !a.pvp) {
@@ -699,13 +654,14 @@ G.RiftBoss = (() => {
     }
     if (e.riftBossDex === ARTICUNO) { driveArticuno(e, dt, pl); return; }
     if (e.riftBossDex !== ZAPDOS) return;
-    if (!pl) { e.anim.loop('Idle'); return; }
-    if (introActive()) {
+    if (introActive() && intro.dex === ZAPDOS) {
       e.riftCine = true;
       e.touchCd = 0.6;
-      e.anim.loop(intro.t > 5.6 && intro.t < 8.6 ? 'Charge' : 'Idle');
+      e.cineOwnAnim = true;
       return;
     }
+    if (e.cineOwnAnim || e.cineHide || e.cineXform) { e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; }
+    if (!pl) { e.anim.loop('Idle'); return; }
     e.riftCine = false;
     if (e.zap) { tickCast(e, dt, pl); return; }
     if (e.legendLock > 0) {
@@ -848,7 +804,7 @@ G.RiftBoss = (() => {
     if (G.Audio) G.Audio.sfx('thunder');
     if (G.Game && G.Game.flash) G.Game.flash('#e8f4ff', 0.22);
     const pl = victim();
-    if (pl && G.World.isLiquid(pl.x, pl.y) && !isZapdosDry(pl.x, pl.y)) zapHurt(pl, h.pct);
+    if (pl && !isZapdosDry(pl.x, pl.y)) zapHurt(pl, h.pct);
   }
 
   /** true = este peligro no usa el golpe genérico. */
@@ -912,26 +868,18 @@ G.RiftBoss = (() => {
     ctx.restore();
   }
 
+  /** Alta tensão: os sulcos da plataforma se carregam; a zona amarela é a que eletrocuta. */
   function drawWaterGlow(ctx, h) {
     const strike = h.w || 2.15;
     const charge = G.U.clamp((h.t - 0.2) / Math.max(0.4, strike - 0.2), 0, 1);
     if (charge <= 0) return;
     const fade = h.t > strike ? Math.max(0.35, 1 - (h.t - strike) / 1.2) : 1;
-    const ts = tile();
-    const cx = h.x, cy = h.y;
-    ctx.save();
-    for (let j = -10; j <= 10; j++) for (let i = -10; i <= 10; i++) {
-      if (i * i + j * j > 100) continue;
-      const x = cx + i * ts, y = cy + j * ts;
-      if (!G.World.isLiquid(x, y)) continue;
-      const flick = 0.72 + 0.28 * Math.sin(performance.now() / 1000 * 11 + i * 0.7 + j * 1.3);
-      ctx.globalAlpha = charge * 0.22 * flick * fade;
-      ctx.fillStyle = '#9fd4ff';
-      ctx.beginPath();
-      ctx.ellipse(x, y, ts * 0.55, ts * 0.36, 0, 0, 6.2832);
-      ctx.fill();
-    }
-    ctx.restore();
+    const a = arenaOf();
+    if (!a || !G.ZapdosFX) return;
+    const F = zapdosFloorOf(), now = performance.now() / 1000;
+    const flick = 0.75 + 0.25 * Math.sin(now * 22);
+    G.ZapdosFX.drawZone(ctx, F, a.x, a.y, charge * 0.5 * flick * fade);
+    G.ZapdosFX.glowPass(ctx, F, a.x, a.y, charge * fade * (0.6 + 0.4 * flick));
   }
 
   function drawAir(ctx) {
@@ -940,6 +888,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === SUICUNE) drawSuicuneAir(ctx);
     if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
     if (intro && !intro.done && intro.dex === MOLTRES) drawMoltresAir(ctx);
+    if (intro && !intro.done && intro.dex === ZAPDOS) drawZapdosAir(ctx);
     if (intro && !intro.done && intro.dex === CELEBI) drawCelebiAir(ctx);
     if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
     if (!G.VFX) return;
@@ -975,7 +924,7 @@ G.RiftBoss = (() => {
         G.VFX.drawSkyBolt(ctx, h.x + lean, h.y - 740, h.x, h.y, (h.x + h.y * 3) | 0, frame, alpha, { yellow: true });
       } else if (h.vis === 'zap-peck') drawPeck(ctx, h, frame);
       else if (h.vis === 'zap-cannon' && h._orbs) drawOrbs(ctx, h, frame);
-      else if (h.vis === 'zap-water') drawWaterSparks(ctx, h, frame);
+      else if (h.vis === 'zap-water') drawWaterSparks(ctx, h);
       else if (h.vis === 'molt-ray' && h.hit) drawMoltRay(ctx, h, frame);
       else if (h.vis === 'molt-tornado' && h.t >= h.delay) G.VFX.drawFireTornado(ctx, h.x, h.y, h.t, 1);
       else if (h.vis === 'molt-fissure' && h.t >= h.delay) drawFissureFire(ctx, h, frame);
@@ -1045,32 +994,14 @@ G.RiftBoss = (() => {
     }
   }
 
-  function drawWaterSparks(ctx, h, frame) {
+  function drawWaterSparks(ctx, h) {
     const strike = h.w || 2.15;
-    let count = 0, alpha = 0, reach = 18, salt = frame >> 2;
-    if (h.t > 0.55 && h.t < strike) { count = 8; alpha = 0.65; reach = 18; }
-    else if (h.t >= strike && h.t < h.delay) { count = 26; alpha = 0.9; reach = 28; salt = (frame >> 1) + 40; }
-    if (!count) return;
-    const ts = tile();
-    const limit = ts * 9.2;
-    for (let n = 0; n < count; n++) {
-      let spark = null;
-      for (let t = 0; t < 5 && !spark; t++) {
-        const a = G.U.hash(n, salt + t, 1) * 6.2832;
-        const d = G.U.hash(n, salt + t, 2) * limit;
-        const x = h.x + Math.cos(a) * d;
-        const y = h.y + Math.sin(a) * d;
-        if (!G.World.isLiquid(x, y)) continue;
-        const ang = G.U.hash(n, salt, 3) * 6.2832;
-        const len = 12 + G.U.hash(n, salt, 4) * reach;
-        const x2 = x + Math.cos(ang) * len;
-        const y2 = y + Math.sin(ang) * len * 0.85;
-        if (!G.World.isLiquid(x2, y2)) continue;
-        spark = { x, y, x2, y2 };
-      }
-      if (!spark) continue;
-      G.VFX.drawSkyBolt(ctx, spark.x, spark.y, spark.x2, spark.y2, 900 + n * 13 + salt, salt, alpha, { yellow: true, amp: 4 });
-    }
+    let k = 0;
+    if (h.t > 0.55 && h.t < strike) k = 0.35 + 0.4 * G.U.clamp((h.t - 0.55) / (strike - 0.55), 0, 1);
+    else if (h.t >= strike && h.t < h.delay) k = 1;
+    const a = arenaOf();
+    if (!k || !a || !G.ZapdosFX) return;
+    G.ZapdosFX.drawSparks(ctx, a.x, a.y, tile(), performance.now() / 1000, k);
   }
 
   function drawOverlay(ctx, w, h) {
@@ -1079,6 +1010,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === SUICUNE) { drawSuicuneOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MOLTRES) { drawMoltresOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === ZAPDOS && G.ZapdosFX && arenaOf() && arenaOf().dex === ZAPDOS) { drawZapdosOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === CELEBI) { drawCelebiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MEW) { drawMewOverlay(ctx, w, h); return; }
     const a = arenaOf();
@@ -3613,11 +3545,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES));
+    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS));
   }
 
   function musicOverride() {
@@ -3628,6 +3560,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === SUICUNE && intro.t < SUICUNE_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === MOLTRES && intro.t < MOLTRES_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === ZAPDOS && intro.t < ZAPDOS_T.FRAME) return null;
   }
 
   function mewSmooth(u) {
@@ -4017,6 +3950,7 @@ G.RiftBoss = (() => {
     drawSuicuneFloor(ctx);
     drawHoohFloor(ctx);
     drawMoltresFloor(ctx);
+    drawZapdosFloor(ctx);
     drawCelebiFloor(ctx);
     const ring = intro && !intro.done && intro.ring;
     if (!ring || ring.a <= 0.02) return;
@@ -4127,6 +4061,12 @@ G.RiftBoss = (() => {
 
   function debugSeek(t) {
     if (!intro || intro.done) return;
+    if (intro.dex === ZAPDOS) {
+      intro.t = G.U.clamp(+t || 0, 0, ZAPDOS_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
     if (intro.dex === MOLTRES) {
       intro.t = G.U.clamp(+t || 0, 0, MOLTRES_T.END);
       intro.fired = {};
@@ -6650,6 +6590,616 @@ G.RiftBoss = (() => {
     FX.drawGrade(ctx, w, h, { dark, heat: 0.4 * (1 - mewSmooth((t - M.FRAME) / 1.4)), flash: Math.min(0.5, fl * 0.34), fc: t >= M.FLASH && t < M.FLASH + 1.2 ? '255,64,30' : '255,176,96' });
   }
 
+  /* ====================== ZAPDOS ======================
+   * "A Fúria da Tempestade". Vento sobe e a névoa do mar passa pela plataforma e se desfaz entre as
+   * pedras; um trovão longe, outro mais perto; o vento some e fica só um zumbido elétrico crescente.
+   * Faíscas nas nuvens abrem rachaduras de luz; um raio cai no mar atrás da arena e, por um instante,
+   * a sombra de uma ave enorme cruza as nuvens. Zapdos surge de trás da borda distante, cruza o céu
+   * (cada batida de asa corre pelos sulcos do chão) e dá uma volta pelo perímetro deixando rastro;
+   * sobe ao centro, recolhe as asas, um clarão, mergulha e pousa: a onda elétrica desenha o círculo
+   * da arena nos sulcos e se apaga. Ergue a cabeça, as penas se eriçam, abre as asas e grita: as
+   * colunas vibram e raios caem nas nuvens e no mar. Fecha as asas e encara o jogador; começa a
+   * música. Tudo sai de intro.t (debugSeek funciona). */
+  const ZAPDOS_T = {
+    FOG0: 0.5, FOG1: 8.0, TH1: 2.7, TH2: 5.0, HUSH: 6.1, SP0: 7.2, SP_END: 10.7,
+    SEA: 10.9, SHADOW: 11.3, SHADOW_END: 12.9,
+    ENTER: 12.7, LAP0: 14.9, LAP_END: 21.3, TOP: 23.4, DIVE: 23.7, LAND: 24.75,
+    WAVE_END: 27.2, HEAD: 26.6, CALL: 28.6, CALL_END: 31.6, FOLD: 31.8, LOOK: 32.8,
+    FRAME: 33.6, FLAP2: 34.1, END: 35.8
+  };
+  const ZAP_RX = 9.2, ZAP_RY = 7.0;        // órbita da volta (tiles)
+  const ZAP_LAND_Y = -0.5;                  // onde pousa (tiles do centro)
+  const ZAP_FLAPS = (() => { const a = []; for (let tf = ZAPDOS_T.ENTER + 0.5; tf < ZAPDOS_T.LAP_END + 0.4; tf += 0.62) a.push(tf); return a; })();
+  /** [t, intensidade]: clarões do céu (além dos raios que aparecem desenhados). */
+  const ZAP_FLASHES = [
+    [ZAPDOS_T.TH1, 0.3], [ZAPDOS_T.TH2, 0.55], [8.6, 0.2], [9.4, 0.28], [10.1, 0.26],
+    [ZAPDOS_T.SEA, 1.0], [ZAPDOS_T.SEA + 0.2, 0.7], [ZAPDOS_T.SHADOW + 0.3, 0.75], [ZAPDOS_T.SHADOW + 0.95, 0.6],
+    [15.7, 0.3], [17.2, 0.36], [18.6, 0.3], [19.8, 0.34], [20.7, 0.3],
+    [ZAPDOS_T.TOP, 1.0], [ZAPDOS_T.TOP + 0.16, 0.75], [ZAPDOS_T.LAND, 0.85],
+    [28.7, 0.85], [29.2, 0.6], [29.75, 0.95], [30.3, 0.55], [30.85, 0.75]
+  ];
+  /** Raios que caem no mar: [t, x, y (tiles), grande]. */
+  const ZAP_STRIKES = [
+    [ZAPDOS_T.SEA, 3.4, -15.2, 1], [ZAPDOS_T.SEA + 0.17, 5.4, -14.4, 0],
+    [28.75, -14, -7, 1], [29.3, 15, -2, 1], [29.8, -13, 5, 1], [30.35, 14, 6, 0], [30.9, 6.5, -10, 1]
+  ];
+  const ZAP_STACKS = [[-17.5, -7.5], [18.5, -9.5], [-21, 5.5], [22, 6.5], [-8, -18.5], [11.5, -20], [-14, 15], [16, 14.5], [0.5, 19]];
+  let zapdosFloorCache = null;
+  const zapdosStackC = [], zapdosPilC = [];
+
+  const zapBump = (t, t0, amp, tau) => (t >= t0 ? amp * Math.exp(-(t - t0) / tau) * (0.72 + 0.28 * Math.sin((t - t0) * 38)) : 0);
+  function zapdosT() {
+    if (!intro || intro.dex !== ZAPDOS) return ZAPDOS_T.END + 5;
+    if (!intro.done) return intro.t;
+    return ZAPDOS_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  /** Clarão geral 0..1 (soma dos clarões da lista, mais relâmpagos de fundo ao longo da luta). */
+  function zapFlash(t) {
+    let f = 0;
+    for (const [t0, a] of ZAP_FLASHES) if (t >= t0 && t < t0 + 2.2) f = Math.max(f, zapBump(t, t0, a, 0.26));
+    if (t > ZAPDOS_T.LAP0 + 3) {
+      const slot = Math.floor(t / 3.9);
+      if (G.ZapdosFX.hash(slot, 1, 900) < 0.6) f = Math.max(f, zapBump(t, slot * 3.9 + 0.4 + G.ZapdosFX.hash(slot, 2, 900) * 2, 0.26, 0.24));
+    }
+    return f;
+  }
+  /** Vento 0..1: sobe, some no silêncio antes do raio, volta forte e baixa um pouco no fim. */
+  function zapWindI(t) {
+    const Z = ZAPDOS_T;
+    let I = mewSmooth(t / 4.8) * (0.84 + 0.1 * Math.sin(t * 1.8) + 0.05 * Math.sin(t * 4.3));
+    const hush = mewSmooth((t - Z.HUSH) / 0.7) * (1 - mewSmooth((t - Z.SEA - 0.3) / 1.4));
+    I *= 1 - 0.94 * hush;
+    if (t > Z.LAND) I *= lerp(1, 0.82, mewSmooth((t - Z.LAND) / 2));
+    if (t > Z.FRAME) I *= lerp(1, 0.78, mewSmooth((t - Z.FRAME) / 1.5));
+    return I;
+  }
+  function zapMist(t) {
+    const Z = ZAPDOS_T;
+    return 0.5 * mewSmooth((t - Z.FOG0) / 1.8) * (1 - mewSmooth((t - 4.8) / (Z.FOG1 - 4.8)));
+  }
+  function zapCall(t) {
+    const Z = ZAPDOS_T;
+    if (t < Z.CALL) return 0;
+    return mewSmooth((t - Z.CALL) / 0.35) * (1 - mewSmooth((t - Z.CALL_END) / 1.4));
+  }
+  /** Eriçar das penas: sobe depois de levantar a cabeça e some ao fechar as asas. */
+  function zapBristle(t) {
+    const Z = ZAPDOS_T;
+    if (t < Z.HEAD) return 0;
+    return mewSmooth((t - Z.HEAD) / 1.8) * (1 - 0.55 * mewSmooth((t - Z.FOLD) / 1.5)) * (t > Z.FRAME ? lerp(1, 0.5, mewSmooth((t - Z.FRAME) / 1.6)) : 1);
+  }
+  /** Brilho dos sulcos (0..1.2). */
+  function zapGroove(t) {
+    const Z = ZAPDOS_T;
+    let a = 0.22 * mewSmooth((t - 8.8) / 3.4) + 0.2 * mewSmooth((t - Z.ENTER) / 2.2);
+    a *= 0.82 + 0.18 * Math.sin(t * 7.3 + Math.sin(t * 2.1) * 2);
+    a += zapBump(t, Z.LAND, 0.7, 1.5) + 0.42 * zapCall(t) + 0.2 * zapBristle(t);
+    if (t > Z.FRAME) a *= lerp(1, 0.28, mewSmooth((t - Z.FRAME) / (Z.END - Z.FRAME + 1)));
+    if (t >= Z.END) a = 0.05;
+    return hoohCl(a, 0, 1.25);
+  }
+
+  /** Pose do Zapdos (px a partir do centro): gx,gy no chão, z altitude, sc escala, vis 0..1. */
+  function zapdosPose(t) {
+    const Z = ZAPDOS_T, ts = tile();
+    const o = { sx: 0, sy: 0, gx: 0, gy: 0, z: 0, sc: 1, vis: 0, anim: 'Idle', spd: 1, flying: false, mode: '', dir: 0 };
+    if (t < Z.ENTER || t >= Z.LAND) return o;
+    const e3 = u => u * u * (3 - 2 * u);
+    o.flying = true; o.vis = 1;
+    let gx, gy, z, sc;
+    if (t < Z.LAP0) {
+      const u = (t - Z.ENTER) / (Z.LAP0 - Z.ENTER), e = u * 0.7 + 0.3 * e3(u);
+      const P0 = [5 * ts, -13.6 * ts], C = [1.5 * ts, -2.5 * ts], P1 = [-ZAP_RX * ts, 0];
+      const a = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
+      gx = a * P0[0] + b * C[0] + c * P1[0];
+      gy = a * P0[1] + b * C[1] + c * P1[1];
+      z = lerp(40, 150, Math.pow(e, 0.7)) + 30 * Math.sin(e * Math.PI);
+      sc = lerp(1.05, 1.95 + 0.5 * (gy / (ZAP_RY * ts)), e);
+      o.vis = mewSmooth((t - Z.ENTER) / 0.5);
+      o.mode = 'enter'; o.spd = 1.6;
+    } else if (t < Z.LAP_END) {
+      const u = (t - Z.LAP0) / (Z.LAP_END - Z.LAP0), ph = Math.PI + TAU * u;
+      gx = Math.cos(ph) * ZAP_RX * ts; gy = Math.sin(ph) * ZAP_RY * ts;
+      z = 150 + 26 * Math.sin(u * TAU * 2) + 14 * Math.sin(u * 9);
+      sc = 1.95 + 0.5 * (gy / (ZAP_RY * ts));
+      o.mode = 'lap'; o.spd = 1.5;
+    } else if (t < Z.TOP) {
+      const u = e3((t - Z.LAP_END) / (Z.TOP - Z.LAP_END));
+      gx = lerp(-ZAP_RX * ts, 0, u); gy = lerp(0, -0.4 * ts, u); z = lerp(150, 300, u); sc = lerp(1.95, 1.75, u);
+      o.mode = 'rise'; o.spd = 1.2;
+      if (t > Z.TOP - 1.1) { o.anim = 'Charge'; o.spd = 0.35; }
+    } else if (t < Z.DIVE) {
+      gx = 0; gy = -0.4 * ts; z = 300 + 4 * Math.sin(t * 9); sc = 1.75;
+      o.mode = 'top'; o.anim = 'Charge'; o.spd = 0.3;
+    } else {
+      const u = (t - Z.DIVE) / (Z.LAND - Z.DIVE);
+      gx = 0; gy = lerp(-0.4, ZAP_LAND_Y, u) * ts; z = 300 * (1 - Math.pow(u, 2.3)); sc = lerp(1.75, 1.3, u);
+      o.mode = 'dive'; o.anim = 'Charge'; o.spd = 1.5;
+    }
+    o.gx = gx; o.gy = gy; o.z = z; o.sc = sc; o.sx = gx; o.sy = gy - z;
+    return o;
+  }
+  function zapdosDirAng(t) {
+    const Z = ZAPDOS_T;
+    const a = zapdosPose(Math.max(t - 0.06, Z.ENTER)), b = zapdosPose(t + 0.06);
+    return Math.atan2(b.sy - a.sy, b.sx - a.sx);
+  }
+  function zapdosPoseWorld(tt) {
+    const a = arenaOf();
+    if (!a) return null;
+    const p = zapdosPose(tt);
+    return { x: a.x + p.sx, y: a.y + p.sy, gx: a.x + p.gx, gy: a.y + p.gy, vis: p.flying ? p.vis : 0, z: p.z, sc: p.sc };
+  }
+
+  function zapdosSound(t) {
+    const A = G.Audio, Z = ZAPDOS_T;
+    if (!A || !A.zapdosAir) return;
+    if (t >= Z.FRAME + 0.6) { A.zapdosAir(-1, -1, 0); return; }
+    const I = zapWindI(t);
+    let hum = 0.002 + 0.018 * mewSmooth((t - 5.6) / 4.6);
+    if (t >= Z.ENTER) hum = 0.024;
+    if (t >= Z.LAND && t < Z.CALL_END) hum = 0.03;
+    if (t >= Z.CALL_END) hum = 0.018;
+    A.zapdosAir(0.003 + 0.03 * I, hum, 380 + 560 * I);
+  }
+
+  function zapdosCam(t, arena, pl, p) {
+    const ts = tile(), Z = ZAPDOS_T;
+    const px = pl ? pl.x : arena.x, py = pl ? pl.y : arena.y + ts * 6;
+    if (t < Z.SP0) return { x: arena.x, y: arena.y - ts * 0.4, z: lerp(0.9, 0.84, mewSmooth(t / Z.SP0)), k: 1.2 };
+    if (t < Z.SEA - 0.9) { const u = mewSmooth((t - Z.SP0) / (Z.SEA - 0.9 - Z.SP0)); return { x: arena.x, y: arena.y - ts * lerp(0.4, 3.2, u), z: lerp(0.84, 0.8, u), k: 1.2 }; }
+    if (t < Z.ENTER) return { x: arena.x + ts * 1.5, y: arena.y - ts * 8.5, z: 0.72, k: 1.5 };
+    if (t < Z.LAP0) return { x: arena.x + p.gx * 0.25, y: arena.y - ts * 4.6, z: 0.76, k: 1.6 };
+    if (t < Z.LAP_END) return { x: arena.x, y: arena.y - ts * 3.2, z: 0.78, k: 1.3 };
+    if (t < Z.TOP) { const u = mewSmooth((t - Z.LAP_END) / (Z.TOP - Z.LAP_END)); return { x: arena.x, y: arena.y - ts * lerp(3.2, 5.4, u), z: lerp(0.78, 0.8, u), k: 1.3 }; }
+    if (t < Z.LAND) { const u = mewSmooth((t - Z.TOP) / (Z.LAND - Z.TOP)); return { x: arena.x, y: arena.y - ts * lerp(5.4, 2.4, u), z: lerp(0.8, 0.95, u), k: 1.9 }; }
+    if (t < Z.CALL) return { x: arena.x, y: arena.y - ts * 1.6, z: 1.02, k: 2.0 };
+    if (t < Z.CALL_END) { const u = mewSmooth((t - Z.CALL) / 1.2); return { x: arena.x, y: arena.y - ts * lerp(1.6, 2.4, u), z: lerp(1.02, 1.12, u), k: 1.3 }; }
+    if (t < Z.FRAME) return { x: arena.x, y: arena.y - ts * 1.8, z: lerp(1.12, 1.05, mewSmooth((t - Z.CALL_END) / 2)), k: 1.4 };
+    const u = mewSmooth((t - Z.FRAME) / Math.max(0.2, Z.END - Z.FRAME));
+    return { x: lerp(arena.x, (arena.x + px) / 2, u), y: lerp(arena.y - ts * 1.8, (arena.y + py) / 2, u), z: lerp(1.05, 1, u), k: 2.0 };
+  }
+
+  function updateZapdosIntro(dt, arena) {
+    const Z = ZAPDOS_T, t = intro.t, ts = tile(), A = G.Audio;
+    intro.mark = Z;
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4; pl.cineAnim = 'Idle';
+      pl.x = arena.x; pl.y = arena.y + ts * 6; pl.svx = 0; pl.svy = 0;
+    }
+    zapdosSound(t);
+    if (A) {
+      moltresOnce('th1', Z.TH1, () => A.zapdosThunder(0.9));
+      moltresOnce('th2', Z.TH2, () => { A.zapdosThunder(0.55); if (G.Camera) G.Camera.kick(0.1); });
+      for (let i = 0; i < 10; i++) moltresOnce('sp' + i, Z.SP0 + i * 0.34, () => A.zapdosCrackle(0.3 + i * 0.06));
+      moltresOnce('sea', Z.SEA, () => { A.zapdosStrike(); if (G.Camera) G.Camera.kick(0.8); });
+      moltresOnce('shadow', Z.SHADOW + 0.1, () => A.zapdosScreech(0.9));
+      moltresOnce('enter', Z.ENTER + 0.5, () => { A.zapdosScreech(0.35); A.zapdosPass(); });
+      ZAP_FLAPS.forEach((tf, k) => moltresOnce('fl' + k, tf, () => { A.zapdosFlap(0.5 + 0.3 * (k % 3) / 2); if (G.Camera) G.Camera.kick(0.07); }));
+      moltresOnce('pass2', Z.LAP0 + 2.2, () => A.zapdosPass());
+      moltresOnce('flash', Z.TOP, () => { A.zapdosDive(); if (G.Camera) G.Camera.kick(0.6); });
+      moltresOnce('land', Z.LAND, () => {
+        A.zapdosLand();
+        if (G.Camera) G.Camera.kick(0.9);
+        if (G.FX) {
+          G.FX.burst(arena.x, arena.y - 3, '#fff4a0', 18, 150);
+          G.FX.burst(arena.x, arena.y - 2, '#ffd23a', 10, 90);
+          G.FX.ring(arena.x, arena.y, 0, 80, '#ffe58a', 0.4, 3);
+        }
+      });
+      moltresOnce('hd0', Z.HEAD, () => A.zapdosCrackle(0.7));
+      moltresOnce('hd1', Z.HEAD + 0.7, () => A.zapdosCrackle(0.85));
+      moltresOnce('hd2', Z.HEAD + 1.4, () => A.zapdosCrackle(1));
+      moltresOnce('call', Z.CALL, () => { A.zapdosCall(); if (G.Camera) G.Camera.kick(0.8); });
+      [28.7, 29.2, 29.75, 30.3, 30.85].forEach((tm, k) => moltresOnce('cth' + k, tm, () => { A.zapdosThunder(0.05 + 0.1 * (k % 2)); if (G.Camera) G.Camera.kick(0.35); }));
+      moltresOnce('f2', Z.FLAP2, () => { A.zapdosFlap(0.8); if (G.Camera) G.Camera.kick(0.25); });
+    }
+    if (G.Camera && t >= Z.CALL && t < Z.CALL + 2.6) G.Camera.kick(dt * 0.8);
+    moltresOnce('say', Z.FRAME, () => {
+      if (G.Spawner) G.Spawner.say('¡Zapdos, la Furia de la Tormenta, te desafía!', 2.4, true);
+      if (G.Weather) G.Weather.force('rain', 170);
+    });
+    if (!G.Spawner) intro.fired.say = 1;
+
+    // Zapdos: voa invisível (é desenhado em drawAir) até pousar; depois é o sprite normal
+    const e = bossEnt();
+    const pose = zapdosPose(t);
+    if (e) {
+      if (intro.baseScale == null && e.anim) intro.baseScale = e.anim.scale;
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.touchCd = 0.6;
+      e.jumpLift = 0;
+      const landed = t >= Z.LAND;
+      e.cineHide = !landed;
+      e.x = arena.x + (landed ? 0 : pose.gx);
+      e.y = arena.y + (landed ? ZAP_LAND_Y * ts : pose.gy);
+      if (!landed) {
+        e.anim.once = false;
+        e.anim.loop(pose.anim, pose.spd);
+        e.anim.dir = pose.mode === 'enter' || pose.mode === 'lap' ? G.Sprites.dirFromAngle(zapdosDirAng(t)) : (pose.mode === 'rise' && t < Z.TOP - 1.1 ? 4 : 0);
+      } else if (t < Z.HEAD) { e.anim.once = false; e.anim.loop('Idle', 0.4); e.anim.dir = 0; }
+      else if (t < Z.CALL) { e.anim.once = false; e.anim.loop('Idle', 0.9); e.anim.dir = 0; }
+      else if (t < Z.FOLD) {
+        e.anim.dir = 0;
+        moltresOnce('callAnim', Z.CALL, () => { e.anim.loop('Idle', 0.3); e.anim.play('Attack', { speed: 0.32 }); });
+      } else if (t < Z.FLAP2) { e.anim.once = false; e.anim.loop('Idle', 0.3); e.anim.dir = 0; }
+      else { e.anim.once = false; e.anim.loop('Charge', 0.35); e.anim.dir = 0; }
+      if (intro.baseScale != null) e.anim.scale = intro.baseScale * (landed ? lerp(1.3, 1, mewSmooth((t - Z.FRAME) / (Z.END - Z.FRAME))) : 1);
+      e.anim.update(dt);
+      const br = zapBristle(t), cg = zapCall(t);
+      const lean = mewSmooth((t - Z.FOLD) / 1.4) * (1 - mewSmooth((t - Z.FLAP2) / 0.3)) * 0.06;
+      e.cineXform = { rot: lean, alpha: 1, ground: e.y, shade: 0, core: 1, rim: landed ? (0.18 + 0.3 * br + 0.2 * cg) * mewSmooth((t - Z.LAND) / 0.5) : 0 };
+    }
+    if (G.Camera) {
+      const goal = zapdosCam(t, arena, pl, pose);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < Z.END) return;
+    intro.done = true;
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y + ZAP_LAND_Y * ts;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+      if (intro.baseScale != null) e.anim.scale = intro.baseScale;
+      if (authority()) e.zapCd = 1.35;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (A && A.zapdosAir) A.zapdosAir(-1, -1, 0);
+  }
+
+  function zapdosFloorOf() {
+    if (!zapdosFloorCache || zapdosFloorCache.ts !== tile()) zapdosFloorCache = G.ZapdosFX.makeFloor(tile());
+    return zapdosFloorCache;
+  }
+
+  function drawZapdosFloor(ctx) {
+    if (!intro || intro.dex !== ZAPDOS || !G.ZapdosFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== ZAPDOS) return;
+    const FX = G.ZapdosFX, Z = ZAPDOS_T, ts = tile();
+    const t = zapdosT(), now = performance.now() / 1000;
+    const F = zapdosFloorOf();
+    const ax = arena.x, ay = arena.y;
+    const fl = zapFlash(t), I = zapWindI(t), ga = zapGroove(t);
+    ctx.save();
+    // mar, rochedos e a plataforma
+    FX.drawSea(ctx, ax, ay, ts, now, { I: 0.55 + 0.45 * I, flash: fl, dark: 0.5 });
+    const order = ZAP_STACKS.map((s, i) => i).sort((a, b) => ZAP_STACKS[a][1] - ZAP_STACKS[b][1]);
+    for (const i of order) {
+      if (!zapdosStackC[i]) zapdosStackC[i] = FX.makeStack(i + 1, ts);
+      FX.drawStack(ctx, zapdosStackC[i], ax + ZAP_STACKS[i][0] * ts, ay + ZAP_STACKS[i][1] * ts, fl, now, I);
+    }
+    // a sombra de uma ave enorme cruzando as nuvens: só aparece quando o raio a ilumina
+    if (t >= Z.SEA && t < Z.SHADOW_END + 0.3) {
+      const eb = bossEnt();
+      const vis = hoohCl(fl * 1.6, 0, 0.92);
+      if (eb && eb.anim && vis > 0.04) {
+        const u = hoohCl((t - (Z.SEA + 0.15)) / (Z.SHADOW_END - Z.SEA - 0.15), 0, 1);
+        const sx = ax + lerp(-13, 13, u) * ts, sy = ay + (-14.5 + 1.2 * Math.sin(u * 3.2)) * ts;
+        FX.glow(ctx, sx, sy - ts * 3, ts * 11, ts * 5, vis * 0.8, 'rgba(215,226,255,0.9)', 'rgba(130,160,235,0.32)');
+        const sc0 = intro && intro.baseScale != null ? intro.baseScale : eb.anim.scale;
+        const keep = [eb.anim.scale, eb.anim.dir];
+        eb.anim.scale = sc0 * 4.6;
+        eb.anim.dir = 4;
+        ctx.save();
+        ctx.globalAlpha = vis;
+        ctx.filter = 'brightness(0)';
+        eb.anim.draw(ctx, sx, sy, { alpha: 1 });
+        ctx.restore();
+        eb.anim.scale = keep[0]; eb.anim.dir = keep[1];
+      }
+    }
+    FX.drawFloorBase(ctx, F, ax, ay);
+    FX.drawFoam(ctx, F, ax, ay, now, I, fl);
+    // o clarão do raio acende a pedra
+    if (fl > 0.03) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(1, fl * 0.34);
+      ctx.drawImage(F.base, ax - F.cx, ay - F.cy, F.W, F.H);
+      ctx.restore();
+    }
+    // sombra da ave
+    if (!intro.done && t >= Z.ENTER && t < Z.LAND) {
+      const p = zapdosPose(t);
+      if (p.vis > 0.02 && p.flying) {
+        const gx = ax + p.gx, gy = ay + p.gy;
+        const k = 1 / (1 + p.z / 150), rs = 30 * p.sc * (1 + p.z / 800);
+        ctx.globalAlpha = 0.36 * p.vis * k;
+        ctx.fillStyle = '#04070d';
+        ctx.beginPath(); ctx.ellipse(gx, gy, rs * 1.7, rs * 0.6, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.18 * p.vis * k;
+        ctx.beginPath(); ctx.ellipse(gx, gy, rs * 2.6, rs * 0.95, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    // névoa do mar
+    FX.drawFog(ctx, ax, ay, ts, now, zapMist(t), I);
+    // sulcos: brilho de fundo (cada braço pisca à sua maneira)
+    if (ga > 0.02) {
+      const N = 7;
+      for (let n = 0; n < N; n++) {
+        const fk = 0.72 + 0.28 * Math.sin(now * (9 + n * 1.7) + n * 2.3) * Math.sin(now * (4 + n * 0.9));
+        FX.glowPass(ctx, F, ax, ay, ga * fk, { ang: 0.28 + (n + 0.5) * TAU / N - TAU / (2 * N) + 0.0, half: TAU / (2 * N) + 0.02 });
+      }
+    }
+    // descargas das batidas de asa: correm pelos sulcos para dentro e para fora
+    if (t >= Z.ENTER && t < Z.LAP_END + 2.2) {
+      for (let k = 0; k < ZAP_FLAPS.length; k++) {
+        const age = t - ZAP_FLAPS[k];
+        if (age < 0 || age > 1.3) continue;
+        const q = zapdosPose(ZAP_FLAPS[k]);
+        const rb = Math.hypot(q.gx, q.gy), an = Math.atan2(q.gy, q.gx);
+        const a = Math.pow(1 - age / 1.3, 1.4);
+        const v = ts * 11, wb = ts * 2.0;
+        const rOut = rb + age * v, rIn = Math.max(0, rb - age * v);
+        FX.glowPass(ctx, F, ax, ay, a, { ang: an, half: 0.42, r0: Math.max(0, rOut - wb), r1: rOut + wb });
+        if (rIn > 4) FX.glowPass(ctx, F, ax, ay, a * 0.85, { ang: an, half: 0.42, r0: Math.max(0, rIn - wb), r1: rIn + wb });
+        FX.glow(ctx, ax + q.gx, ay + q.gy, ts * 2.4, ts * 1.5, a * 0.5, 'rgba(255,244,170,0.9)', 'rgba(255,200,40,0.24)');
+      }
+    }
+    // pouso: a onda corre pelos sulcos e desenha o círculo da arena
+    if (t >= Z.LAND && t < Z.LAND + 3.6) {
+      const age = t - Z.LAND, v = ts * 9.4, r = age * v;
+      const wb = ts * 1.8;
+      const a = Math.max(0, 1.2 - age * 0.35);
+      if (r < F.Rd) FX.glowPass(ctx, F, ax, ay, a, { r0: Math.max(0, r - wb), r1: r + wb });
+      const rimAge = age - FX.R_RING / 9.4;
+      if (rimAge > 0) FX.glowPass(ctx, F, ax, ay, 1.1 * Math.exp(-rimAge * 1.9), { r0: ts * (FX.R_RING - 0.55), r1: ts * (FX.R_RING + 0.55) });
+      // segundo anel, mais fraco
+      const r2 = (age - 0.3) * v;
+      if (r2 > 4 && r2 < F.Rd) FX.glowPass(ctx, F, ax, ay, a * 0.5, { r0: Math.max(0, r2 - wb * 0.7), r1: r2 + wb * 0.7 });
+    }
+    FX.drawSparks(ctx, ax, ay, ts, now, hoohCl(ga * 1.1, 0, 1));
+    // luz sobre a pedra em volta da ave pousada
+    const e = bossEnt();
+    if (e && !intro.done && t >= Z.LAND) FX.glow(ctx, e.x, e.y, ts * 3.0, ts * 1.3, (0.35 + 0.4 * zapBristle(t)) * mewSmooth((t - Z.LAND) / 0.8), 'rgba(255,240,160,0.85)', 'rgba(255,200,40,0.24)');
+    ctx.restore();
+  }
+
+  function drawZapdosAir(ctx) {
+    if (!intro || intro.done || intro.dex !== ZAPDOS) return;
+    const arena = arenaOf();
+    if (!arena || !G.ZapdosFX) return;
+    const FX = G.ZapdosFX, Z = ZAPDOS_T, t = intro.t, ts = tile(), now = performance.now() / 1000;
+    const ax = arena.x, ay = arena.y;
+    const e = bossEnt();
+    const lowFx = !!(G.Settings && G.Settings.fx === 0);
+    ctx.save();
+    // raios no mar
+    for (let k = 0; k < ZAP_STRIKES.length; k++) {
+      const [t0, sx, sy, big] = ZAP_STRIKES[k];
+      const age = t - t0;
+      if (age < 0 || age > 0.62) continue;
+      const x = ax + sx * ts, y = ay + sy * ts;
+      const fr = Math.floor(age * 16);
+      const a = age < 0.3 ? 1 : Math.max(0, 1 - (age - 0.3) / 0.32);
+      if (fr % 4 !== 3) {
+        const top = y - ts * 26;
+        FX.drawBolt(ctx, x + (hoohCl(G.ZapdosFX.hash(k, fr, 910), 0, 1) - 0.5) * ts * 2, top, x, y, { seed: k * 53 + fr, a: a, wid: big ? 2 : 1, fork: big ? 0.5 : 0.3, jag: ts * 1.5, depth: 6 });
+      }
+      FX.glow(ctx, x, y, ts * (big ? 6 : 3.5), ts * (big ? 3 : 1.8), a * 0.9, 'rgba(255,250,210,0.95)', 'rgba(150,190,255,0.3)');
+      // respingo: anel de células e jatos de água
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const rr = age * ts * (big ? 9 : 5);
+      const nn = Math.ceil(TAU * rr / (PX_Z * 3));
+      for (let i = 0; i < nn; i++) {
+        const an = i / nn * TAU;
+        FX.cell(ctx, x + Math.cos(an) * rr, y + Math.sin(an) * rr * 0.4, i % 3 ? '#cfe8ff' : '#ffffff', a * 0.7, 2);
+      }
+      const ns = lowFx ? 8 : 22;
+      for (let i = 0; i < ns; i++) {
+        const an = FX.hash(i, k, 911) * TAU, sp = (30 + FX.hash(i, k, 912) * 80) * (big ? 1.3 : 0.8);
+        const px = x + Math.cos(an) * sp * age, py = y + Math.sin(an) * sp * age * 0.3 - (age * 90 - age * age * 150) * (0.4 + FX.hash(i, k, 913));
+        FX.cell(ctx, px, py, '#e6f4ff', a * 0.9, FX.hash(i, k, 914) < 0.3 ? 2 : 1);
+      }
+      ctx.restore();
+    }
+    // rastro luminoso da volta
+    if (t >= Z.ENTER && t < Z.TOP) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const fadeT = 1 - mewSmooth((t - Z.LAP_END) / 1.4);
+      let prev = null;
+      const NT = lowFx ? 30 : 64;
+      for (let i = 0; i < NT; i++) {
+        const tt = t - i * 0.012;
+        if (tt < Z.ENTER) break;
+        const q = zapdosPoseWorld(tt);
+        if (!q || q.vis < 0.05) continue;
+        const bh = ((e && e.bodyH) || 52) * q.sc, f = (1 - i / NT) * fadeT;
+        const qy = q.y - bh * 0.5;
+        FX.cell(ctx, q.x, qy, i < 16 ? '#fff7c0' : '#ffc928', f * 0.85 * q.vis, i < 24 ? 3 : 2);
+        FX.cell(ctx, q.x + (FX.hash(i, 1, 920) - 0.5) * 12, qy + (FX.hash(i, 2, 920) - 0.5) * 12, '#ffd84a', f * 0.5 * q.vis, 1);
+        if (prev && i % 9 === 0 && !lowFx) FX.drawBolt(ctx, prev[0], prev[1], q.x, qy, { seed: i * 31 + Math.floor(now * 14), a: f * 0.8 * q.vis, wid: 1, jag: 8, depth: 3, halo: 0.4 });
+        if (i % 9 === 0) prev = [q.x, qy];
+      }
+      ctx.restore();
+    }
+    // Zapdos em voo (por cima de tudo)
+    if (e && e.anim && t >= Z.ENTER && t < Z.LAND) {
+      const p = zapdosPose(t);
+      if (p.vis > 0.02) {
+        const sc0 = intro.baseScale == null ? e.anim.scale : intro.baseScale;
+        const x = ax + p.sx, y = ay + p.sy;
+        e.anim.scale = sc0 * p.sc;
+        const bh = (e.bodyH || 52) * p.sc;
+        // batida de asa: descarga que desce até o chão
+        let flapK = 0;
+        for (let k = 0; k < ZAP_FLAPS.length; k++) {
+          const age = t - ZAP_FLAPS[k];
+          if (age >= 0 && age < 0.3) {
+            flapK = Math.max(flapK, 1 - age / 0.3);
+            if (p.mode === 'lap' || p.mode === 'enter') {
+              FX.drawBolt(ctx, x, y - bh * 0.15, ax + p.gx, ay + p.gy, { seed: k * 37 + Math.floor(age * 22), a: (1 - age / 0.3) * p.vis, wid: 2, fork: 0.4, jag: bh * 0.4, depth: 5 });
+            }
+          }
+        }
+        ctx.save();
+        ctx.globalAlpha = p.vis;
+        e.anim.draw(ctx, x, y, { alpha: 1 });
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = p.vis * (0.2 + 0.3 * flapK + (t >= Z.TOP - 0.1 ? 0.25 : 0));
+        e.anim.draw(ctx, x, y, { alpha: 1 });
+        ctx.restore();
+        e.anim.scale = sc0;
+        FX.glow(ctx, x, y - bh * 0.5, bh * 1.7, bh * 1.0, (0.28 + 0.35 * flapK) * p.vis, 'rgba(255,244,170,0.85)', 'rgba(255,200,40,0.22)');
+        FX.drawArcs(ctx, x, y, bh, now, (lowFx ? 0.25 : 0.55) + 0.4 * flapK + (t >= Z.TOP - 1 ? 0.3 : 0), 11, 0.7);
+      }
+    }
+    // pousado: penas eriçadas, arcos, centelhas
+    if (e && t >= Z.LAND) {
+      const bh = e.bodyH || 52;
+      const br = zapBristle(t), cg = zapCall(t);
+      const fade = 1 - mewSmooth((t - Z.FRAME) / 1.8) * 0.5;
+      const ig = mewSmooth((t - Z.LAND) / 0.5);
+      if (e.anim && ig > 0.02) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = ig * (0.12 + 0.28 * br + 0.18 * cg) * fade;
+        e.anim.draw(ctx, e.x, e.y, { alpha: 1 });
+        ctx.restore();
+      }
+      FX.glow(ctx, e.x, e.y - bh * 0.55, bh * 1.9, bh * 1.2, (0.12 + 0.3 * br + 0.3 * cg + zapBump(t, Z.LAND, 0.4, 0.5)) * fade, 'rgba(255,244,170,0.85)', 'rgba(255,200,40,0.22)');
+      FX.drawArcs(ctx, e.x, e.y, bh, now, (0.2 + 0.8 * br + 0.4 * cg) * fade * (lowFx ? 0.5 : 1), 23, 0.62);
+      // centelhas que saltam das patas no pouso e das penas
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const nb = lowFx ? 18 : 48;
+      for (let i = 0; i < nb; i++) {
+        const age = t - Z.LAND - FX.hash(i, 1, 930) * 0.5;
+        if (age < 0 || age > 1.8) continue;
+        const a0 = FX.hash(i, 2, 930) * TAU, sp = 30 + FX.hash(i, 3, 930) * 90;
+        const px = e.x + Math.cos(a0) * sp * age, py = e.y - 4 + Math.sin(a0) * sp * age * 0.35 - (age * 40 - age * age * 40);
+        FX.cell(ctx, px, py, age < 0.4 ? '#ffffff' : age < 1 ? '#ffe24a' : '#ffd84a', Math.max(0, 1 - age / 1.8) * 0.95, FX.hash(i, 4, 930) < 0.2 ? 2 : 1);
+      }
+      ctx.restore();
+      // grito: onda de choque, e raios que ligam a ave às colunas
+      if (t >= Z.CALL && t < Z.CALL + 1.6) {
+        const age = t - Z.CALL, rr = age * ts * 9, a = (1 - age / 1.6) * 0.7;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const n = Math.ceil(TAU * rr / (PX_Z * 3));
+        for (let i = 0; i < n; i++) {
+          const an = i / n * TAU;
+          FX.cell(ctx, e.x + Math.cos(an) * rr, e.y - bh * 0.4 + Math.sin(an) * rr * 0.62, FX.hash(i, 1, 940) < 0.3 ? '#ffffff' : '#ffe24a', a * (0.5 + 0.5 * FX.hash(i, 2, 940)), 2);
+        }
+        ctx.restore();
+      }
+      [28.7, 29.2, 29.75, 30.3].forEach((tm, k) => {
+        const age = t - tm;
+        if (age < 0 || age > 0.28) return;
+        const pp = ZAPDOS_PILLARS[k % 4];
+        FX.drawBolt(ctx, e.x, e.y - bh * 0.8, ax + (pp[0] + 0.5) * ts, ay + (pp[1] + 0.5) * ts - ts * 1.4, { seed: k * 17 + Math.floor(age * 30), a: 1 - age / 0.28, wid: 2, fork: 0.35, jag: ts * 0.9, depth: 5 });
+      });
+    }
+    ctx.restore();
+  }
+  const PX_Z = 2;
+
+  /** Colunas quebradas: ordenadas por y junto com os personagens. */
+  function zapdosDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'zapdos' || !G.ZapdosFX) return [];
+    if (a._zapDraw) return a._zapDraw;
+    const ts = tile();
+    a._zapDraw = ZAPDOS_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+      if (!zapdosPilC[i]) zapdosPilC[i] = G.ZapdosFX.makePillar(i + 1, ts);
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          const now = performance.now() / 1000, t = zapdosT();
+          G.ZapdosFX.drawPillar(ctx, zapdosPilC[i], cx, cy + ts * 0.7, { flash: zapFlash(t), warm: hoohCl(zapGroove(t) * 0.7, 0, 1), shake: zapCall(t), now });
+        }
+      };
+    });
+    return a._zapDraw;
+  }
+
+  /** Rachaduras de luz, faíscas, clarões por dentro das nuvens e a sombra da ave. */
+  function zapSkyFx(t) {
+    const Z = ZAPDOS_T, FX = G.ZapdosFX;
+    const bolts = [], sparks = [], lit = [];
+    // faíscas amarelas e rachaduras de luz
+    if (t > Z.SP0 - 0.5 && t < Z.SEA + 2) {
+      for (let i = 0; i < 24; i++) {
+        const t0 = Z.SP0 - 0.4 + FX.hash(i, 1, 950) * (Z.SP_END - Z.SP0 + 0.4);
+        const age = t - t0;
+        if (age < 0 || age > 0.5) continue;
+        const bl = (Math.floor(age * 22) + i) % 3;
+        if (bl === 2) continue;
+        sparks.push({ x: 0.06 + 0.88 * FX.hash(i, 2, 950), y: 0.03 + 0.32 * FX.hash(i, 3, 950), a: 1 - age / 0.5 });
+      }
+      for (let i = 0; i < 10; i++) {
+        const t0 = Z.SP0 + i * 0.34 + FX.hash(i, 4, 950) * 0.1, age = t - t0;
+        if (age < 0 || age > 1.0) continue;
+        const grow = Math.min(1, age / 0.2), a = age < 0.4 ? 1 : Math.max(0, 1 - (age - 0.4) / 0.6);
+        const x0 = 0.08 + 0.84 * FX.hash(i, 5, 950), y0 = 0.04 + 0.2 * FX.hash(i, 6, 950);
+        const an = Math.PI / 2 + (FX.hash(i, 7, 950) - 0.5) * 1.9, len = 0.16 + 0.2 * FX.hash(i, 8, 950);
+        bolts.push({ x0, y0, x1: x0 + Math.cos(an) * len * 0.6 * grow, y1: y0 + Math.sin(an) * len * grow, seed: i * 19 + 3, a, wid: 1, fork: 0.35 });
+        lit.push({ x: x0, y: y0 + len * 0.4, r: 0.16, a: a * 0.5 });
+      }
+    }
+    // clarões da lista: iluminam a nuvem num ponto
+    ZAP_FLASHES.forEach(([t0, amp], idx) => {
+      const b = zapBump(t, t0, amp, 0.3);
+      if (b > 0.02) lit.push({ x: 0.12 + 0.76 * FX.hash(idx, 1, 951), y: 0.06 + 0.2 * FX.hash(idx, 2, 951), r: 0.45, a: Math.min(1, b * 1.1) });
+    });
+    // gritos: raios de cima a baixo dentro das nuvens
+    [28.7, 29.2, 29.75, 30.3, 30.85].forEach((tm, k) => {
+      const age = t - tm;
+      if (age < 0 || age > 0.3) return;
+      const fr = Math.floor(age * 18);
+      if (fr % 3 === 2) return;
+      const x = 0.12 + 0.76 * FX.hash(k, 1, 952);
+      bolts.push({ x0: x, y0: 0, x1: x + (FX.hash(k, 2, 952) - 0.5) * 0.12, y1: 0.4 + 0.2 * FX.hash(k, 3, 952), seed: k * 29 + fr, a: 1 - age / 0.3, wid: 2, fork: 0.5 });
+    });
+    return { bolts, sparks, lit };
+  }
+
+  function drawZapdosOverlay(ctx, w, h) {
+    const FX = G.ZapdosFX, Z = ZAPDOS_T, t = zapdosT(), now = performance.now() / 1000;
+    const fl = zapFlash(t), I = zapWindI(t);
+    let cover = 0.3 + 0.55 * mewSmooth(t / 6);
+    if (t > Z.LAP0) cover = lerp(cover, 0.82, mewSmooth((t - Z.LAP0) / 2));
+    if (t > Z.CALL) cover = lerp(cover, 0.9, mewSmooth((t - Z.CALL) / 0.8));
+    if (t > Z.CALL_END) cover = lerp(cover, 0.52, mewSmooth((t - Z.CALL_END) / 2.4));
+    if (t > Z.FRAME) cover = lerp(cover, 0.42, mewSmooth((t - Z.FRAME) / 2));
+    const sky = zapSkyFx(t);
+    const shadow = null;
+    FX.drawSky(ctx, w, h, { now, cover, drift: 0.5 + 1.8 * I, bolts: sky.bolts, sparks: sky.sparks, lit: sky.lit, flash: fl * 0.9, shadow });
+    FX.drawWind(ctx, w, h, now, I * (t < Z.LAND ? 0.9 : 0.55));
+    let dark = 0.4 + 0.16 * mewSmooth((t - 4) / 4);
+    if (t > Z.SEA) dark = lerp(dark, 0.48, mewSmooth((t - Z.SEA) / 1.5));
+    if (t > Z.LAND) dark = lerp(dark, 0.36, mewSmooth((t - Z.LAND) / 1.8));
+    if (t > Z.FRAME) dark = lerp(dark, 0.27, mewSmooth((t - Z.FRAME) / 2));
+    FX.drawGrade(ctx, w, h, { dark: dark * (1 - fl * 0.35), flash: Math.min(0.5, fl * 0.3) });
+  }
+
   /* ====================== CELEBI ======================
    * "A Voz da Floresta". Clareira de pedra antiga e seca; uma folha cai, toca o chão e sobe
    * ao contrário; vaga-lumes e sons de floresta; o ar se distorce e abre um portal oval com
@@ -7076,12 +7626,12 @@ G.RiftBoss = (() => {
   }
 
   return {
-    spec, pillarTiles, dryPatches, isZapdosDry, moltresPillars, moltresCell, moltresSector,
+    spec, pillarTiles, isZapdosDry, moltresPillars, moltresCell, moltresSector,
     articunoPillars, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, moltresDrawables, celebiDrawables,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
-    ZAPDOS_PILLARS, ZAPDOS_DRY
+    ZAPDOS_PILLARS
   };
 })();

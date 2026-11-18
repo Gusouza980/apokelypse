@@ -107,17 +107,13 @@ G.World = (() => {
       // `lake` no tema: água no centro; ganha do corredor seguro (arenaSafe).
       if (th.lake && ad < th.lake) return LIQUID;
       if (th.split && inSkyPool(tx - arena.tx, ty - arena.ty)) return LIQUID;
-      // Zapdos: a água cobre a arena. O corredor seguro dos outros chefes não abre chão aqui.
-      if (th.layout === 'zapdos' && ad < arena.r - 0.5) {
+      // Zapdos: plataforma de pedra com quatro colunas quebradas. Os sulcos só importam na luta (alta tensão).
+      if (th.layout === 'zapdos' && ad < arena.r) {
         const pillars = (G.RiftBoss && G.RiftBoss.pillarTiles) ? G.RiftBoss.pillarTiles() : [];
         for (const [px, py] of pillars) {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
         }
-        const dry = (G.RiftBoss && G.RiftBoss.dryPatches) ? G.RiftBoss.dryPatches() : [];
-        for (const [ix, iy, rad] of dry) {
-          if (Math.hypot(lx - ix, ly - iy) <= rad) return FLOOR;
-        }
-        return LIQUID;
+        return FLOOR;
       }
       // Moltres: basalto, fosso de lava, raios diagonais e pontes. Antes do corredor seguro.
       if (th.layout === 'moltres' && ad < arena.r - 0.5) {
@@ -701,7 +697,7 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
-    const hideOutside = !!(arena && arena.th && arena.th.layout === 'moltres');
+    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos'));
     for (const [cx, cy] of visibleChunks(cam, 60)) {
       for (const p of chunkData(cx, cy).props) {
         if (!cam.sees(p.x, p.y, 96)) continue;

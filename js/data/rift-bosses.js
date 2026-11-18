@@ -36,7 +36,7 @@ G.RiftBosses = (() => {
         { id: 'zap-cannon', minPhase: 2, name: 'Canhão Zap',
           desc: 'Bolas eléctricas grandes que persiguen al jugador y se detienen en las rocas.' },
         { id: 'high-voltage', minPhase: 3, name: 'High-Voltage Siege',
-          desc: 'El agua de la arena brilla y electrocuta; solo los parches secos son seguros.' }
+          desc: 'Los surcos de la plataforma se cargan y electrocutan; solo las losas entre los surcos son seguras.' }
       ],
       intro: { darkSec: 2.4, thunderBolts: 4, descendSec: 5.5 }
     },

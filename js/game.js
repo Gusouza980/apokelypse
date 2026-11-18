@@ -1308,6 +1308,9 @@ G.Game = (() => {
     if (G.RiftBoss && G.RiftBoss.moltresDrawables) {
       for (const d of G.RiftBoss.moltresDrawables()) items.push({ y: d.y, ent: d });
     }
+    if (G.RiftBoss && G.RiftBoss.zapdosDrawables) {
+      for (const d of G.RiftBoss.zapdosDrawables()) items.push({ y: d.y, ent: d });
+    }
     if (G.RiftBoss && G.RiftBoss.hoohDrawables) {
       for (const d of G.RiftBoss.hoohDrawables()) items.push({ y: d.y, ent: d });
     }
