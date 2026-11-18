@@ -24,6 +24,11 @@
   // con el golpe entero y cada compañero del grupo recibe esa misma vida.
   const INFEST_TIME = 5;
   const INFEST_R = 150;
+  /** Veneno: híbrido % vida + pilas × nivel (tick en update). Jefes: tope 0,25 % maxHp/tic. */
+  const POISON_HP_PCT = 0.004;
+  const POISON_STACK_FLAT = 0.8;
+  const POISON_LEVEL_SCALE = 0.04;
+  const POISON_BOSS_TICK_CAP = 0.0025;
   const infestGroups = new Map();
   let infestSeq = 1;
   function infestLeave(e) {
@@ -557,7 +562,11 @@
         this.poisonT -= dt; this.poisonTick -= dt;
         if (this.poisonTick <= 0) {
           this.poisonTick = Math.max(0.2, 0.6 * (pl.dotCdMul || 1));
-          const poisonDmg = (this.maxHp * 0.012 * this.poison + 1) * (pl.dotDmgMul || 1);
+          const lvl = pl.level || 1;
+          let poisonDmg = (this.maxHp * POISON_HP_PCT * this.poison
+            + POISON_STACK_FLAT * this.poison * (1 + lvl * POISON_LEVEL_SCALE))
+            * (pl.dotDmgMul || 1);
+          if (this.boss) poisonDmg = Math.min(poisonDmg, this.maxHp * POISON_BOSS_TICK_CAP);
           if (G.DmgMeter) G.DmgMeter.note(pl, 'poison', poisonDmg);
           this._credit = pl;
           try { this.hurt(poisonDmg, '#d47cf0'); }
