@@ -15,7 +15,10 @@ const pathOf = req => { const u = new URL(req.url); u.search = ''; return u.href
 // Clave = ruta + ?v= (sin ?r= ni ?t=): una versión nueva NO reutiliza la copia vieja.
 const keyOf = req => { const u = new URL(req.url); const v = u.searchParams.get('v'); u.search = v ? '?v=' + v : ''; return u.href; };
 // Al guardar se borran las demás versiones de la misma ruta: la caché no crece con cada despliegue.
-const put = (cache, req, res) => cache.then(async c => { await c.delete(pathOf(req), { ignoreSearch: true }); await c.put(keyOf(req), res); }).catch(() => {});
+// Sólo respuestas completas (200) y no pedidas por rango: Cache.put lanza con 206 (parcial) y con Range
+// (audio/vídeo del navegador), y ese rechazo salía como "Uncaught (in promise)" en la consola.
+const cacheable = (req, res) => res.status === 200 && !req.headers.has('range');
+const put = (cache, req, res) => !cacheable(req, res) ? Promise.resolve() : cache.then(async c => { await c.delete(pathOf(req), { ignoreSearch: true }); await c.put(keyOf(req), res); }).catch(() => {});
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CODE).then(c => c.addAll(['./', './index.html', './css/style.css', './manifest.webmanifest'])).catch(() => {}));
@@ -41,7 +44,7 @@ self.addEventListener('fetch', e => {
       if (!retry && url.searchParams.has('v') && c) { const hit = await c.match(keyOf(req)); if (hit) return hit; }
       try {
         const res = await withTimeout(fetch(req), 15000);
-        if (res.ok && !retry) e.waitUntil(put(Promise.resolve(c), req, res.clone()));
+        if (cacheable(req, res) && !retry) e.waitUntil(put(Promise.resolve(c), req, res.clone()));
         return res;
       } catch (err) {
         const hit = c && (await c.match(keyOf(req)) || await c.match(pathOf(req), { ignoreSearch: true }));
@@ -57,7 +60,7 @@ self.addEventListener('fetch', e => {
       const hit = await c.match(req);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok) c.put(req, res.clone()).catch(() => {});
+      if (cacheable(req, res)) c.put(req, res.clone()).catch(() => {});
       return res;
     }));
     return;
@@ -65,7 +68,7 @@ self.addEventListener('fetch', e => {
   // version.json se pide con ?t=Date.now() cada 5 min: no se guarda (llenaba la caché de entradas únicas).
   const noStore = /\/version\.json$/.test(url.pathname);
   e.respondWith(withTimeout(fetch(req), NET_MS * 2).then(res => {
-    if (res.ok && !noStore) e.waitUntil(put(caches.open(CODE), req, res.clone()));
+    if (cacheable(req, res) && !noStore) e.waitUntil(put(caches.open(CODE), req, res.clone()));
     return res;
   }).catch(async () => {
     // Sin red: la copia guardada. La página de inicio sólo sirve de respaldo
