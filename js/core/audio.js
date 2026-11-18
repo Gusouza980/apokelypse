@@ -1616,6 +1616,95 @@ G.Audio = (() => {
     hiss(1.0, 0.02, 'highpass', 4800, 7600, 0, 0.8);
   }
 
+  /** Nota de cristal ao longe (k escolhe a altura): ataque curto e cauda longa. */
+  function mewNote(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = [1318.5, 1760, 1568, 2093, 1175, 1480][((k | 0) % 6 + 6) % 6];
+    tone('sine', f, f * 0.998, 1.8, 0.022);
+    tone('sine', f * 2.01, f * 2.01, 1.1, 0.007, 0.01);
+    tone('sine', f * 3.02, f * 3.02, 0.6, 0.003, 0.01);
+  }
+  /** Ponto de luz que nasce: tilintar fino que sobe. */
+  function mewSpark() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 2093, 3136, 0.5, 0.014);
+    tone('sine', 3136, 3136, 0.8, 0.006, 0.12);
+    hiss(0.7, 0.012, 'highpass', 5000, 8000, 0, 0.8);
+  }
+  /** Esfera completa: acorde de vidro que respira. */
+  function mewOrb() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [523.3, 784, 1046.5, 1568].forEach((f, i) => {
+      tone('sine', f, f * 1.003, 1.8, 0.02, i * 0.07);
+      tone('sine', f * 2.01, f * 2.01, 0.8, 0.005, i * 0.07 + 0.02);
+    });
+    tone('triangle', 196, 262, 1.4, 0.02);
+  }
+  /** Esfera que se fecha: estalo suave e varredura descendente. */
+  function mewClose() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 1568, 220, 0.34, 0.026);
+    tone('sine', 98, 55, 0.3, 0.04, 0.2);
+    hiss(0.3, 0.03, 'bandpass', 3800, 700, 0.18, 1.6);
+    tone('sine', 2637, 2637, 0.5, 0.008, 0.28);
+  }
+  /** Mew surge: duas notas curtas e um sopro. */
+  function mewAppear() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 1174.7, 1174.7, 0.9, 0.02);
+    tone('sine', 1568, 1568, 1.1, 0.018, 0.11);
+    hiss(0.7, 0.02, 'bandpass', 800, 3200, 0, 0.9);
+  }
+  /** Passagem veloz: sopro que cruza e uma nota que desce. */
+  function mewWhoosh(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const dn = (k | 0) % 2;
+    hiss(0.45, 0.035, 'bandpass', dn ? 3400 : 500, dn ? 600 : 3400, 0, 1.4);
+    tone('triangle', dn ? 1480 : 880, dn ? 700 : 1480, 0.35, 0.014);
+  }
+  /** Imagens que aparecem: três notas descendo, cada uma um pouco mais fraca. */
+  function mewEcho() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [1568, 1175, 880].forEach((f, i) => {
+      tone('sine', f, f * 0.99, 0.7, 0.02 - i * 0.004, i * 0.22);
+      tone('sine', f * 2, f * 2, 0.3, 0.004, i * 0.22);
+    });
+    hiss(0.7, 0.012, 'highpass', 4600, 7600, 0, 0.8);
+  }
+  /** Cópia que pisca e some. */
+  function mewBlink() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    for (let i = 0; i < 3; i++) tone('sine', 2637 - i * 300, 1400, 0.06, 0.012, i * 0.09);
+  }
+  /** Onda de luz pelo piso: pulso grave e acorde fundo que se abre. */
+  function mewPulse() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 98, 73, 2.8, 0.06);
+    tone('sine', 49, 41, 3.2, 0.05, 0.05);
+    [392, 493.9, 587.3, 784].forEach((f, i) => tone('sine', f, f * 1.002, 3.0, 0.02, i * 0.12));
+    hiss(3.0, 0.045, 'bandpass', 300, 2200, 0, 0.7);
+    hiss(2.6, 0.015, 'highpass', 3800, 6800, 0.3, 0.8);
+  }
+  /** Olhos que se abrem: arpejo claro subindo. */
+  function mewOpen() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [784, 988, 1175, 1568, 1976].forEach((f, i) => tone('sine', f, f * 1.004, 0.9, 0.02, i * 0.08));
+    tone('triangle', 392, 523.3, 1.4, 0.026);
+  }
+  /** Luz que se concentra e se dissipa. */
+  function mewGlow() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.1, 0.04, 'bandpass', 400, 4200, 0, 1.0);
+    for (let i = 0; i < 6; i++) tone('sine', 1760 + i * 260, 1500 + i * 150, 0.5, 0.008, 0.9 + i * 0.07);
+  }
+  /** Passo à frente: sopro e um toque leve de cristal. */
+  function mewStep() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 140, 70, 0.22, 0.045);
+    tone('sine', 1760, 1760, 0.9, 0.012, 0.05);
+    hiss(0.3, 0.02, 'bandpass', 900, 500, 0, 1.2);
+  }
+
   // Cama da entrada do Zapdos: vento do mar (ruído em banda) + zumbido elétrico (50 Hz com crepitar). wind/hum < 0 corta.
   let zapdosAirNodes = null;
   function zapdosAirStop() {
@@ -1795,7 +1884,7 @@ G.Audio = (() => {
 
   return {
     zapdosAir, zapdosThunder, zapdosCrackle, zapdosStrike, zapdosFlap, zapdosPass, zapdosDive, zapdosLand, zapdosScreech, zapdosCall,
-    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
+    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
     enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
     suicuneAir, suicuneChime, suicuneStep, suicuneSpread, suicunePurify, suicuneLand, suicuneDrip, suicuneCall,

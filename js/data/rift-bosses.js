@@ -75,7 +75,7 @@ G.RiftBosses = (() => {
         { id: 'ruptura', minPhase: 3, name: 'Ruptura del Árbol del Inicio',
           desc: 'Sube al centro y se queda quieto. La luz baja, los cristales laten y el suelo se levanta. Al abrir los brazos, una onda cruza la arena: un bloque o un cristal grande la corta y, después de protegerte, se rompe.' }
       ],
-      intro: { dur: 22.55 }
+      intro: { dur: 31.6 }
     },
     // Torre de cristal sobre obsidiana. A entrada é própria; a luta segue a IA genérica.
     244: {

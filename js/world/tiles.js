@@ -143,7 +143,7 @@ G.Tiles = (() => {
                 strip: '#2c2830',
                 leaf: '#c8b0a8', trunk: '#3a2828', flowers: ['#ffb199', '#9ec4ff', '#f4f7ff'], grass: '#4a3838', rock: '#5a5048',
                 pools: 0, pillars: 0.03, props: { rock: 0.02 }, weather: null, clear: 4.5 },
-    mew:      { name: 'Templo Mental', layout: 'mew', floor: '#5e4470', wall: '#3e2a55', liquid: 'water', liq: '#8a5ad0', prop: 'crystal',
+    mew:      { name: 'Santuario Psíquico', layout: 'mew', floor: '#2d2445', wall: '#1a142c', liquid: 'water', liq: '#8a5ad0', prop: 'mewcrystal',
                 leaf: '#ff8ad8', trunk: '#5a3a7a', flowers: ['#ff8ad8', '#c9a6ff', '#ffffff'], grass: '#8a5a9a', rock: '#7a6a8a',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     celebi:   { name: 'Claro Ancestral', layout: 'celebi', floor: '#6a5e4a', wall: '#3e3a34', liquid: 'water', liq: '#4a5648', prop: 'rock',
@@ -471,7 +471,7 @@ G.Tiles = (() => {
 
   function propSprite(bi, type, variant = 0) {
     // Cristal y árbol muerto no tienen siluetas: una sola pintura por bioma.
-    if (type === 'tree' && BIOMES[bi].prop !== 'tree') variant = 0;
+    if (type === 'tree' && BIOMES[bi].prop !== 'tree' && BIOMES[bi].prop !== 'mewcrystal') variant = 0;
     const k = bi + '/' + type + '/' + variant;
     let cv = propCache.get(k);
     if (!cv) { cv = PAINT[type](BIOMES[bi], variant); propCache.set(k, cv); }
@@ -549,6 +549,7 @@ G.Tiles = (() => {
     // 6 siluetas (variant 0..5): bolas, pino, roble, bifurcada, baja, torcida.
     tree(B, variant = 0) {
       if (B.prop === 'crystal') return PAINT.crystal(B);
+      if (B.prop === 'mewcrystal') return G.MewFX ? G.MewFX.crystalProp(variant) : PAINT.crystal(B);
       if (B.prop === 'dead') return PAINT.deadtree(B);
       const L = B.leaf.map(h => pack(h)), Tr = B.trunk.map(h => pack(h));
       const edge = pack('#14200f');

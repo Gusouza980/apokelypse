@@ -13,51 +13,15 @@ G.RiftBoss = (() => {
   const RAIKOU = 243;
   const SUICUNE = 245;
   const HOOH = 250;
-  /** Relógio da entrada do Mew. A arena não muda: só luz, câmera e o corpo. */
+  /** Relógio da entrada do Mew (ver o bloco MEW mais abaixo). */
   const MEW_T = {
-    MOTES: 1.15,
-    BUBBLE: 4.15,
-    BUBBLE_IN: 4.85,
-    BUBBLE_SHUT: 5.85,
-    BUBBLE_END: 6.35,
-    BEHIND: 6.45,
-    FLY: 9.05,
-    FLY_LOSE: 11.35,
-    FLY_END: 13.15,
-    ECHO: 13.15,
-    ECHO_FADE: 15.15,
-    ECHO_END: 16.15,
-    POWER: 16.15,
-    STILL: 18.55,
-    STARE: 19.45,
-    GLOW: 20.05,
-    GLOW_END: 21.15,
-    STEP: 21.15,
-    END: 22.55
+    NOTE: 2.2, FREEZE: 3.0, FREEZE_END: 4.5, SPARK: 4.1, ORB: 5.5, SIL: 6.3, SHUT: 7.1, GONE: 7.8,
+    BEHIND: 8.5, LOOK: 9.3, MIRROR: 10.4, MIRROR_END: 11.6,
+    DASH: 12.1, DASH_END: 17.9,
+    COPIES: 18.5, GESTURE: 19.1, SIDE_OFF: 22.2, MERGE: 22.5,
+    EYES: 23.4, WAVE: 24.0, WAVE_END: 27.4, OPEN: 28.0, TAIL: 28.3, GLOW: 28.6, GLOW_END: 29.8,
+    FRAME: 30.1, END: 31.6
   };
-  const MEW_MOTES = [
-    { t: 1.2, x: -3.2, y: -1.1, vx: 70, vy: 16 },
-    { t: 1.55, x: 2.4, y: -2.2, vx: -36, vy: 12 },
-    { t: 1.9, x: -0.6, y: 1.4, vx: 18, vy: -28 },
-    { t: 2.25, x: 3.2, y: 0.3, vx: -120, vy: 18, dash: 1 },
-    { t: 2.6, x: -2.8, y: 2.0, vx: 32, vy: -16 },
-    { t: 2.95, x: 0.5, y: -2.6, vx: -22, vy: 36 },
-    { t: 3.25, x: -1.5, y: -0.3, vx: 90, vy: 20, dash: 1 },
-    { t: 3.55, x: 1.8, y: 2.1, vx: -28, vy: -18 },
-    { t: 3.9, x: -3.4, y: 0.7, vx: 44, vy: -10 },
-    { t: 4.2, x: 0.3, y: 0.4, vx: -14, vy: -32 },
-    { t: 1.4, x: 0.2, y: -1.6, vx: 24, vy: 18 },
-    { t: 2.4, x: -2.2, y: -1.8, vx: 48, vy: 8, dash: 1 },
-    { t: 3.05, x: 2.8, y: -0.8, vx: -60, vy: 14 },
-    { t: 3.7, x: -0.2, y: 2.4, vx: 16, vy: -40 }
-  ];
-  const MEW_NEAR = [
-    { t: 2.05, x: 0.16, y: 0.34, vx: 0.72, vy: 0.08 },
-    { t: 2.6, x: 0.8, y: 0.22, vx: -0.66, vy: 0.28 },
-    { t: 3.15, x: 0.42, y: 0.16, vx: 0.1, vy: 0.7 },
-    { t: 3.7, x: 0.12, y: 0.58, vx: 0.8, vy: -0.12 },
-    { t: 4.2, x: 0.7, y: 0.46, vx: -0.48, vy: -0.32 }
-  ];
   /** Abanico: círculo, líneas que se abren siguiendo al jugador, pausa y ráfaga.
    *  La mira se congela antes de que las líneas terminen de abrirse: esa pausa
    *  es la ventana para salir por el lado. */
@@ -324,11 +288,11 @@ G.RiftBoss = (() => {
       return;
     }
     if (arena.dex === MEW) {
-      intro.motes = [];
-      intro.near = [];
-      intro.trail = [];
       arena.cine = 'mew';
+      arena._mewT0 = 0;
+      arena._mewDraw = null;
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([MEW], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Shoot']);
+      if (G.MewFX) { mewFloor(); mewPlan(); }
       const pl = G.Game && G.Game.player;
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
@@ -841,7 +805,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === ZAPDOS) drawZapdosAir(ctx);
     drawArticunoAir(ctx);
     if (intro && !intro.done && intro.dex === CELEBI) drawCelebiAir(ctx);
-    if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
+    drawMewAir(ctx);
     if (!G.VFX) return;
     const frame = boltFrame();
     for (const s of strikes) {
@@ -952,9 +916,8 @@ G.RiftBoss = (() => {
     if (intro && intro.dex === ARTICUNO && G.ArticunoFX && arenaOf() && arenaOf().dex === ARTICUNO) { drawArticunoOverlay(ctx, w, h); return; }
     if (intro && intro.dex === ZAPDOS && G.ZapdosFX && arenaOf() && arenaOf().dex === ZAPDOS) { drawZapdosOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === CELEBI) { drawCelebiOverlay(ctx, w, h); return; }
-    if (intro && !intro.done && intro.dex === MEW) { drawMewOverlay(ctx, w, h); return; }
     const a = arenaOf();
-    if (a && a.dex === MEW && !a.pvp) { drawMewRiftOverlay(ctx, w, h); return; }
+    if (a && a.dex === MEW && !a.pvp) { drawMewOverlay(ctx, w, h); return; }
     if (a && a.dex === MOLTRES && !a.pvp) { drawMoltOverlay(ctx, w, h); return; }
     if (!a || a.dex !== ZAPDOS || a.pvp) return;
     if (veil <= 0.012 && introFlash <= 0) return;
@@ -3460,11 +3423,11 @@ G.RiftBoss = (() => {
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function musicOverride() {
-    if (intro && !intro.done && intro.dex === MEW) return null;
+    if (intro && !intro.done && intro.dex === MEW && intro.t < MEW_T.FRAME + 0.3) return null;
     if (intro && !intro.done && intro.dex === CELEBI && intro.t < CELEBI_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ENTEI && intro.t < ((intro.mark && intro.mark.FRAME) || 99)) return null;
     if (intro && !intro.done && intro.dex === RAIKOU && intro.t < RAIKOU_T.FRAME) return null;
@@ -3478,349 +3441,6 @@ G.RiftBoss = (() => {
   function mewSmooth(u) {
     u = G.U.clamp(u, 0, 1);
     return u * u * (3 - 2 * u);
-  }
-
-  /** Voo: rente ao chão, espiral, zigue-zague. Offsets em px a partir do centro. */
-  function mewFlight(u) {
-    if (u < 0.3) {
-      const k = u / 0.3;
-      const e = mewSmooth(k);
-      return { x: G.U.lerp(24, -150, e), y: G.U.lerp(150, 16, e), z: 8 + Math.sin(k * Math.PI) * 6 };
-    }
-    if (u < 0.62) {
-      const k = (u - 0.3) / 0.32;
-      const ang = 0.5 + k * Math.PI * 2.05;
-      const rad = G.U.lerp(40, 170, k);
-      return { x: Math.cos(ang) * rad, y: Math.sin(ang) * rad * 0.68, z: G.U.lerp(12, 56, k) };
-    }
-    const k = (u - 0.62) / 0.38;
-    const zig = Math.sin(k * Math.PI * 3);
-    return { x: G.U.lerp(150, -120, k), y: G.U.lerp(-36, 64, k) + zig * 76, z: G.U.lerp(40, 14, k) };
-  }
-
-  function mewSound(t) {
-    if (!G.Audio || !G.Audio.mewAir) return;
-    const T = MEW_T;
-    let wind = 0.013, chime = 0.008, freq = 1568;
-    if (t < 1.3) {
-      const u = t / 1.3;
-      wind = 0.003 + u * 0.011;
-      chime = u * 0.007;
-      freq = 1760;
-    } else if (t >= T.POWER && t < T.STILL) {
-      const u = G.U.clamp((t - T.POWER) / (T.STILL - T.POWER), 0, 1);
-      const e = mewSmooth(u);
-      wind = G.U.lerp(0.014, 0.02, e);
-      chime = G.U.lerp(0.008, 0.018, e);
-      freq = G.U.lerp(1568, 392, e);
-    } else if (t >= T.STILL && t < T.STARE) {
-      wind = 0.0001;
-      chime = 0.0001;
-      freq = 392;
-    } else if (t >= T.STARE) {
-      wind = 0.006;
-      chime = 0.005;
-      freq = 523.25;
-    }
-    G.Audio.mewAir(wind, chime, freq);
-  }
-
-  function mewCamGoal(t, arena, pose, pl) {
-    const T = MEW_T;
-    const px = pose ? pose.x : arena.x;
-    const py = pose ? pose.y : arena.y;
-    const mx = pl ? (px + pl.x) / 2 : px;
-    const my = pl ? (py + pl.y) / 2 : py;
-    if (t < T.BUBBLE) return { x: arena.x, y: arena.y + 24, z: 1.04, k: 1.5 };
-    if (t < T.BEHIND) return { x: arena.x, y: arena.y, z: 1.58, k: 2.6 };
-    if (t < T.FLY) return { x: mx, y: my, z: 1.6, k: 3.4 };
-    if (t < T.FLY_LOSE) return { x: px, y: py - 8, z: 1.26, k: 5 };
-    if (t < T.ECHO) return { x: arena.x, y: arena.y, z: 1.02, k: 1.35 };
-    if (t < T.POWER) return { x: arena.x, y: arena.y + 12, z: 0.92, k: 2.1 };
-    if (t < T.STARE) return { x: arena.x, y: arena.y + 18, z: 1.05, k: 1.8 };
-    const u = G.U.clamp((t - T.STEP) / Math.max(0.001, T.END - T.STEP), 0, 1);
-    return { x: mx, y: my + 6, z: G.U.lerp(0.88, 1, u), k: 2.2 };
-  }
-
-  function updateMewIntro(dt, arena) {
-    const T = MEW_T;
-    const t = intro.t;
-    const ts = tile();
-    mewSound(t);
-    const pl = G.Game && G.Game.player;
-    if (pl) {
-      pl.cineDir = 4;
-      pl.cineAnim = 'Idle';
-      if (!intro.anchor) intro.anchor = { x: pl.x, y: pl.y };
-      pl.x = intro.anchor.x;
-      pl.y = intro.anchor.y;
-      pl.svx = 0;
-      pl.svy = 0;
-    }
-    const standX = arena.x;
-    const standY = arena.y + ts * 3;
-
-    for (const src of MEW_MOTES) {
-      if (t < src.t || intro.fired['m' + src.t]) continue;
-      intro.fired['m' + src.t] = 1;
-      intro.motes.push({
-        x: arena.x + src.x * ts, y: arena.y + src.y * ts,
-        vx: src.vx, vy: src.vy, t: 0, life: src.dash ? 0.38 : 0.58,
-        dash: !!src.dash, hist: []
-      });
-    }
-    for (const src of MEW_NEAR) {
-      if (t < src.t || intro.fired['n' + src.t]) continue;
-      intro.fired['n' + src.t] = 1;
-      intro.near.push({ x: src.x, y: src.y, vx: src.vx, vy: src.vy, t: 0, life: 0.32, hist: [] });
-    }
-    for (let i = intro.motes.length - 1; i >= 0; i--) {
-      const m = intro.motes[i];
-      m.t += dt;
-      m.hist.push({ x: m.x, y: m.y });
-      if (m.hist.length > (m.dash ? 6 : 3)) m.hist.shift();
-      m.x += m.vx * dt;
-      m.y += m.vy * dt;
-      if (m.t >= m.life) intro.motes.splice(i, 1);
-    }
-    for (let i = intro.near.length - 1; i >= 0; i--) {
-      const m = intro.near[i];
-      m.t += dt;
-      m.hist.push({ x: m.x, y: m.y });
-      if (m.hist.length > 4) m.hist.shift();
-      m.x += m.vx * dt;
-      m.y += m.vy * dt;
-      if (m.t >= m.life) intro.near.splice(i, 1);
-    }
-
-    const bob = Math.sin(t * 2.15);
-    let pose = {
-      show: false, x: arena.x, y: arena.y - ts * 8, ground: arena.y, rot: 0, flip: false,
-      alpha: 1, dir: 0, anim: 'Idle', spd: 0.8, glow: 0, aura: 0, eyes: false, smile: false,
-      echoes: null
-    };
-
-    if (t >= T.BUBBLE && t < T.BUBBLE_END) {
-      const uIn = mewSmooth((t - T.BUBBLE) / 0.4);
-      const shut = t >= T.BUBBLE_SHUT ? mewSmooth((t - T.BUBBLE_SHUT) / (T.BUBBLE_END - T.BUBBLE_SHUT)) : 0;
-      const open = 1 - shut;
-      let sil = 0;
-      if (t >= T.BUBBLE_IN && t < T.BUBBLE_SHUT + 0.08) {
-        sil = Math.sin(G.U.clamp((t - T.BUBBLE_IN) / 0.7, 0, 1) * Math.PI) * open;
-      }
-      intro.bubble = { x: arena.x, y: arena.y - 6, r: 22 * Math.max(0.15, uIn), open: Math.max(0.04, open), sil };
-      pose.x = arena.x;
-      pose.y = arena.y - 6;
-    } else intro.bubble = null;
-
-    if (t >= T.BUBBLE_END && !intro.fired.pop) {
-      intro.fired.pop = 1;
-      if (G.FX) G.FX.burst(arena.x, arena.y - 6, '#ffe6f6', 8, 28);
-    }
-
-    if (t >= T.BEHIND && t < T.FLY) {
-      const lift = 28 + bob * 5;
-      pose.show = true;
-      pose.flip = true;
-      pose.anim = 'Idle';
-      pose.spd = 0.72;
-      pose.dir = 0;
-      pose.x = standX + Math.sin(t * 1.15) * 8;
-      pose.y = standY + 96 - lift;
-      pose.ground = pose.y + lift;
-      pose.rot = Math.sin((t - T.BEHIND) * 1.05) * 0.14;
-      pose.alpha = mewSmooth((t - T.BEHIND) / 0.4);
-      if (!intro.fired.appear) {
-        intro.fired.appear = 1;
-        if (G.FX) G.FX.burst(pose.x, pose.y - 16, '#ffd0ee', 10, 36);
-      }
-      intro.hand = { x: pose.x, y: pose.y };
-    }
-
-    if (t >= T.FLY && t < T.FLY_END) {
-      const u = G.U.clamp((t - T.FLY) / (T.FLY_END - T.FLY), 0, 1);
-      const raw = mewFlight(u);
-      let x = arena.x + raw.x;
-      let y = arena.y + raw.y - raw.z;
-      if (intro.hand && u < 0.1) {
-        const b = mewSmooth(u / 0.1);
-        x = G.U.lerp(intro.hand.x, x, b);
-        y = G.U.lerp(intro.hand.y, y, b);
-      }
-      let ang = intro.pang == null ? -Math.PI / 2 : intro.pang;
-      if (intro.px != null) {
-        const dx = x - intro.px, dy = y - intro.py;
-        if (dx * dx + dy * dy > 9) {
-          const nang = Math.atan2(dy, dx);
-          let dlt = nang - ang;
-          while (dlt > Math.PI) dlt -= Math.PI * 2;
-          while (dlt < -Math.PI) dlt += Math.PI * 2;
-          if (Math.abs(dlt) > 0.85 && t - (intro.waveAt || 0) > 0.18 && G.FX) {
-            intro.waveAt = t;
-            G.FX.ring(x, y, 4, 34, '#ffc4e8', 0.28, 2);
-          }
-          ang = nang;
-        }
-      }
-      intro.pang = ang;
-      pose.show = true;
-      pose.flip = false;
-      pose.anim = 'Walk';
-      pose.spd = 1.35;
-      pose.dir = G.Sprites.dirFromAngle(ang);
-      pose.x = x;
-      pose.y = y;
-      pose.ground = y + raw.z;
-      pose.rot = 0;
-      pose.alpha = 1;
-      intro.trail = intro.trail || [];
-      intro.trail.push({ x, y: y - 12 });
-      if (intro.trail.length > 12) intro.trail.shift();
-    } else if (intro.trail && intro.trail.length && t >= T.FLY_END) {
-      intro.trail.shift();
-    }
-    intro.px = pose.x;
-    intro.py = pose.y;
-
-    if (t >= T.ECHO && t < T.ECHO_END) {
-      pose.show = false;
-      pose.anim = 'Idle';
-      pose.spd = 0.9;
-      const spots = [[0, -10, 0], [-158, 28, 0.22], [150, 22, 0.36]];
-      pose.echoes = spots.map(([lx, ly, delay], i) => {
-        const ph = t - delay;
-        let alpha = i === 0 ? 1 : 0.4;
-        if (i > 0 && t >= T.ECHO_FADE) {
-          const u = G.U.clamp((t - T.ECHO_FADE) / (T.ECHO_END - T.ECHO_FADE), 0, 1);
-          const blink = Math.sin(u * Math.PI * 5) > 0 ? 1 : 0.08;
-          alpha = 0.4 * (1 - u) * blink;
-        }
-        const lift = 14 + Math.sin(ph * 2) * 4;
-        const x = arena.x + lx + Math.sin(ph * 2.15) * 22;
-        const y = arena.y + ly - lift;
-        return { x, y, ground: y + lift, rot: Math.sin(ph * 1.35) * 0.16, alpha, dir: 0, flip: false };
-      });
-      const real = pose.echoes[0];
-      pose.x = real.x;
-      pose.y = real.y;
-      pose.ground = real.ground;
-    }
-
-    if (t >= T.POWER) {
-      const lift = t < T.STARE ? 18 + bob * 2 : 16 + bob * 4;
-      let y = arena.y - ts * 0.2 - lift;
-      let rot = Math.sin(t * 1.3) * 0.04;
-      if (t >= T.STARE && t < T.GLOW_END) {
-        const u = (t - T.STARE) / (T.GLOW_END - T.STARE);
-        rot = Math.sin(u * Math.PI) * 0.34;
-      }
-      if (t >= T.STEP) y += mewSmooth((t - T.STEP) / (T.END - T.STEP)) * 16;
-      let glow = 0;
-      if (t >= T.GLOW && t < T.GLOW_END) glow = Math.sin((t - T.GLOW) / (T.GLOW_END - T.GLOW) * Math.PI);
-      pose.show = true;
-      pose.flip = false;
-      pose.echoes = null;
-      pose.anim = 'Idle';
-      pose.spd = t < T.STARE ? (t >= T.STILL ? 0.08 : 0.28) : 0.85;
-      pose.dir = 0;
-      pose.x = arena.x + Math.sin(t * 1.1) * 3;
-      pose.y = y;
-      pose.ground = y + lift;
-      pose.rot = rot;
-      pose.alpha = 1;
-      pose.eyes = t >= T.POWER + 0.2 && t < T.STARE;
-      pose.smile = t >= T.STEP;
-      pose.glow = glow;
-      pose.aura = t < T.STARE ? 0.9 : (t < T.GLOW_END ? 0.4 : 0.15);
-    }
-
-    if (t >= T.POWER + 0.4 && t < T.STILL) {
-      const u = mewSmooth((t - T.POWER - 0.4) / (T.STILL - T.POWER - 0.7));
-      const rad = 18 + u * ts * 8;
-      intro.ring = { x: arena.x, y: arena.y + 8, rx: rad, ry: rad * 0.58, a: 0.7 * (1 - u * 0.45) };
-      intro.dustT = (intro.dustT || 0) + dt;
-      if (intro.dustT > 0.07 && G.FX) {
-        intro.dustT = 0;
-        for (let i = 0; i < 5; i++) {
-          const a = Math.random() * 6.2832;
-          const x = arena.x + Math.cos(a) * rad * (0.82 + Math.random() * 0.2);
-          const y = arena.y + 8 + Math.sin(a) * rad * 0.58 * (0.82 + Math.random() * 0.2);
-          const leaf = Math.random() < 0.4;
-          G.FX.px(x, y, leaf ? '#ff8ad8' : '#d9c8e4', {
-            vx: Math.cos(a) * 14, vy: -28 - Math.random() * 36,
-            life: 0.65 + Math.random() * 0.4, size: leaf ? 2 : 1, grav: 18, drag: 0.35
-          });
-        }
-      }
-    } else intro.ring = null;
-
-    intro.pose = pose;
-    const e = bossEnt();
-    if (e) {
-      e.cineOwnAnim = true;
-      e.riftCine = true;
-      e.touchCd = 0.6;
-      e.x = pose.x;
-      e.y = pose.y;
-      e.anim.dir = pose.dir;
-      e.anim.loop(pose.anim, pose.spd);
-      e.anim.update(dt);
-      e.cineHide = !pose.show;
-      e.cineXform = pose.show ? {
-        rot: pose.rot, flip: pose.flip, alpha: pose.alpha, ground: pose.ground,
-        eyes: pose.eyes, smile: pose.smile, glow: pose.glow, aura: pose.aura
-      } : null;
-    }
-
-    if (G.Camera) {
-      const goal = mewCamGoal(t, arena, pose, pl);
-      if (intro.cx == null) {
-        intro.cx = G.Camera.x;
-        intro.cy = G.Camera.y;
-        intro.cz = G.Camera.zoom || 1;
-      }
-      intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
-      intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
-      intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
-      G.Camera.x = intro.cx;
-      G.Camera.y = intro.cy;
-      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
-    }
-
-    if (t < T.END) return;
-    intro.done = true;
-    intro.ring = null;
-    intro.bubble = null;
-    arena.cine = null;
-    if (e) {
-      e.cineHide = false;
-      e.cineXform = null;
-      e.cineOwnAnim = false;
-      e.riftCine = false;
-      e.anim.loop('Idle', 1);
-      e.anim.dir = 0;
-    }
-    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
-    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
-    if (G.Audio && G.Audio.mewAir) G.Audio.mewAir(-1, -1, 0);
-    if (G.Spawner) G.Spawner.say('Mew quiere jugar.', 2.2, true);
-  }
-
-  function paintMewAt(ctx, e, o) {
-    if (!e || !o || o.alpha <= 0.03) return;
-    ctx.save();
-    ctx.globalAlpha = o.alpha;
-    if (o.ground != null) G.Sprites.drawShadow(ctx, e.dex, o.x, o.ground, e.scale);
-    const py = o.y - (e.bodyH || 36) * 0.42;
-    ctx.translate(o.x, py);
-    if (o.rot) ctx.rotate(o.rot);
-    if (o.flip) ctx.scale(1, -1);
-    ctx.translate(-o.x, -py);
-    const prev = e.anim.dir;
-    if (o.dir != null) e.anim.dir = o.dir;
-    e.anim.draw(ctx, o.x, o.y, { alpha: 1 });
-    e.anim.dir = prev;
-    ctx.restore();
   }
 
   /** Olhos fechados, sorriso e pontos de luz: a folha do Mew não tem esses quadros. */
@@ -3865,117 +3485,19 @@ G.RiftBoss = (() => {
     drawArticunoFloor(ctx);
     drawZapdosFloor(ctx);
     drawCelebiFloor(ctx);
-    const ring = intro && !intro.done && intro.ring;
-    if (!ring || ring.a <= 0.02) return;
-    ctx.save();
-    ctx.globalAlpha = ring.a;
-    ctx.strokeStyle = '#ffd0ea';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(ring.x, ring.y, ring.rx, ring.ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = ring.a * 0.45;
-    ctx.beginPath();
-    ctx.ellipse(ring.x, ring.y, ring.rx * 0.78, ring.ry * 0.78, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawMote(ctx, m) {
-    const u = m.t / m.life;
-    if (u <= 0 || u >= 1) return;
-    const a = Math.sin(u * Math.PI);
-    if (m.hist) {
-      for (let i = 0; i < m.hist.length; i++) {
-        const p = m.hist[i];
-        ctx.globalAlpha = a * (i / m.hist.length) * 0.55;
-        ctx.fillStyle = '#ffb0e0';
-        ctx.fillRect(p.x - 2, p.y - 2, m.dash ? 4 : 3, m.dash ? 4 : 3);
-      }
-    }
-    const s = m.dash ? 5 : 4;
-    ctx.globalAlpha = a;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(m.x - 1, m.y, s, 2);
-    ctx.fillRect(m.x, m.y - 1, 2, s);
-    ctx.fillStyle = '#ff7ec8';
-    ctx.fillRect(m.x, m.y, 3, 3);
-  }
-
-  function drawMewAir(ctx) {
-    if (!intro || intro.done) return;
-    const e = bossEnt();
-    ctx.save();
-    if (intro.trail) {
-      for (let i = 0; i < intro.trail.length; i++) {
-        const p = intro.trail[i];
-        ctx.globalAlpha = (i / intro.trail.length) * 0.7;
-        ctx.fillStyle = '#ffd0ee';
-        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
-      }
-    }
-    if (intro.motes) for (const m of intro.motes) drawMote(ctx, m);
-    const b = intro.bubble;
-    if (b && b.r > 1 && e) {
-      ctx.save();
-      ctx.globalAlpha = 0.92 * Math.min(1, b.open + 0.25);
-      ctx.fillStyle = 'rgba(255, 226, 244, 0.3)';
-      ctx.strokeStyle = '#fff4fb';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(b.x, b.y, b.r, Math.max(1, b.r * b.open), 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-      if (b.sil > 0.04) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(b.x, b.y, b.r * 0.82, Math.max(1, b.r * b.open * 0.82), 0, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.globalAlpha = b.sil;
-        ctx.translate(b.x, b.y);
-        ctx.scale(0.36, 0.36 * Math.max(0.12, b.open));
-        e.anim.draw(ctx, 0, 62, { alpha: 1 });
-        ctx.restore();
-      }
-    }
-    if (intro.pose && intro.pose.echoes && e) {
-      const list = intro.pose.echoes.slice().sort((a, c) => a.y - c.y);
-      for (const o of list) paintMewAt(ctx, e, o);
-    }
-    ctx.restore();
-  }
-
-  function drawMewOverlay(ctx, w, h) {
-    if (!intro || !intro.near || !intro.near.length) return;
-    ctx.save();
-    for (const m of intro.near) {
-      const u = m.t / m.life;
-      if (u <= 0 || u >= 1) continue;
-      const a = Math.sin(u * Math.PI);
-      if (m.hist) {
-        for (let i = 0; i < m.hist.length; i++) {
-          const p = m.hist[i];
-          ctx.globalAlpha = a * (i / m.hist.length) * 0.4;
-          ctx.fillStyle = '#ffd6f2';
-          ctx.fillRect(p.x * w - 2, p.y * h - 2, 6, 6);
-        }
-      }
-      const x = m.x * w, y = m.y * h;
-      ctx.globalAlpha = a;
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(x - 4, y - 1, 10, 3);
-      ctx.fillRect(x - 1, y - 4, 3, 10);
-      ctx.fillStyle = '#ff8ec8';
-      ctx.fillRect(x - 2, y - 2, 5, 5);
-    }
-    ctx.restore();
+    drawMewFloor(ctx);
   }
 
   function debugSeek(t) {
     if (!intro || intro.done) return;
     if (intro.dex === ZAPDOS) {
       intro.t = G.U.clamp(+t || 0, 0, ZAPDOS_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === MEW) {
+      intro.t = G.U.clamp(+t || 0, 0, MEW_T.END);
       intro.fired = {};
       intro.seeked = true;
       return;
@@ -8112,12 +7634,710 @@ G.RiftBoss = (() => {
     return a._celebiDraw;
   }
 
+
+  /* ====================== MEW ======================
+   * "A Presença Impossível". Santuário Psíquico, escuro e quieto: o som some, os cristais
+   * perdem o brilho e as partículas param no ar; um ponto de luz vira esfera de vidro rosa
+   * com uma silhueta dentro e se fecha; Mew surge atrás do jogador, de cabeça para baixo,
+   * inclina a cabeça e é refletido nos cristais; dispara rente ao chão, em espiral e em
+   * zigue-zague entre blocos e cristais; para no centro e três imagens repetem seus gestos
+   * com atraso (duas somem, uma volta para ele); de olhos fechados, uma onda de luz corre
+   * pelas linhas gravadas do piso e a poeira sobe; abre os olhos, a cauda faz um arco, a luz
+   * se concentra e se dissipa; a câmera abre, ele dá um passo e a música começa. Tudo sai de
+   * intro.t (debugSeek funciona). */
+  const MEW_BEHIND = [0, 6.2];
+  const MEW_COPY_HOME = [[-6.3, -3.7], [5.5, -1.7], [0, 1.9]];
+  const MEW_COPY_DELAY = [0.56, 0.84, 0.28];
+  const MEW_COPY_AT = [0, 0.25, 0.5];
+  let mewPlanCache = null;
+  let mewFloorCache = null;
+
+  function mewPlan() {
+    if (!mewPlanCache || mewPlanCache.ts !== tile()) mewPlanCache = G.MewFX.makePlan(tile(), MEW_T, MEW_CRYSTALS, MEW_BEHIND);
+    return mewPlanCache;
+  }
+  function mewFloor() {
+    if (!mewFloorCache || mewFloorCache.ts !== tile()) mewFloorCache = G.MewFX.makeFloor(tile());
+    return mewFloorCache;
+  }
+  const mewWaveV = () => tile() * 3.3;
+
+  function mewNow() {
+    const a = arenaOf();
+    if (!a || a.dex !== MEW || a.pvp || !G.MewFX) return null;
+    if (intro && !intro.done && intro.dex === MEW) return { a, t: intro.t, live: true };
+    const wall = performance.now() / 1000;
+    if (!a._mewT0) a._mewT0 = wall;
+    return { a, t: MEW_T.END + (wall - a._mewT0), live: false };
+  }
+  /** Tempo próprio das partículas: pára no ar entre FREEZE e FREEZE_END. */
+  function mewTau(t) {
+    const F0 = MEW_T.FREEZE, F1 = MEW_T.FREEZE_END;
+    return t - G.U.clamp(t - F0, 0, F1 - F0);
+  }
+
+  /** Gesto do Mew (s = segundos desde o início): inclina, pula, dá uma cambalhota e balança. */
+  function mewGesture(s) {
+    const o = { dy: 0, rot: 0 };
+    if (s < 0) return o;
+    o.rot -= Math.sin(G.U.clamp(s / 1.0, 0, 1) * Math.PI) * 0.38;
+    if (s > 1.0 && s < 1.7) o.dy += Math.sin((s - 1.0) / 0.7 * Math.PI) * 15;
+    if (s > 1.5) {
+      o.rot += mewSmooth((s - 1.5) / 0.8) * TAU;
+      if (s < 2.3) o.dy += Math.sin((s - 1.5) / 0.8 * Math.PI) * 10;
+    }
+    if (s > 2.4 && s < 3.0) o.rot += Math.sin((s - 2.4) * 14) * 0.14 * (1 - (s - 2.4) / 0.6);
+    return o;
+  }
+
+  /** Esfera de vidro: posição relativa ao centro, raio, achatamento e brilho. */
+  function mewOrbState(t) {
+    const T = MEW_T, ts = tile();
+    if (t < T.SPARK || t > T.GONE + 1.0) return null;
+    const bob = Math.sin(t * 2.4) * 2.2;
+    const o = { x: 0, y: -(30 + 6 * mewSmooth((t - T.SPARK) / 2.5)) + bob, r: 0, sx: 1, sy: 1, L: 0, sil: 0, vanish: 0 };
+    if (t < T.ORB) {
+      const u = (t - T.SPARK) / (T.ORB - T.SPARK);
+      o.r = 1.2 + 12.8 * Math.pow(u, 1.6);
+      o.L = mewSmooth(u * 1.2);
+    } else o.r = 14, o.L = 1;
+    if (t >= T.SIL) o.sil = mewSmooth((t - T.SIL) / 0.45) * (1 - mewSmooth((t - (T.SHUT - 0.1)) / 0.4)) * (0.78 + 0.22 * Math.sin(t * 7));
+    if (t >= T.SHUT) {
+      const v = mewSmooth((t - T.SHUT) / (T.GONE - T.SHUT));
+      o.sx = 1 - 0.95 * v;
+      o.sy = 1 + 0.18 * v;
+      o.L = 1 - 0.25 * v;
+    }
+    if (t >= T.GONE) { o.r = 0; o.L = 0; o.vanish = (t - T.GONE) / 0.9; }
+    return o;
+  }
+
+  /** Pose do Mew: pé no chão (gx, gy) relativo ao centro, altura `lift`, giro, direção. */
+  function mewPose(t) {
+    const T = MEW_T, ts = tile(), plan = mewPlan();
+    const o = { show: false, gx: 0, gy: 0, lift: 0, rot: 0, alpha: 1, dir: 0, spd: 0.9, anim: 'Idle', eyes: false, smile: false, glow: 0, aura: 0 };
+    if (t < T.BEHIND) return o;
+    o.show = true;
+    const bob = Math.sin(t * 2.1);
+    if (t < T.DASH) {
+      // atrás do jogador, de cabeça para baixo
+      const look = t >= T.LOOK ? Math.sin(mewSmooth((t - T.LOOK) / 1.5) * Math.PI) * 0.46 : 0;
+      o.gx = MEW_BEHIND[0] * ts + Math.sin(t * 1.1) * 5;
+      o.gy = MEW_BEHIND[1] * ts;
+      o.lift = 24 + bob * 3 * (1 - mewSmooth((t - (T.DASH - 0.4)) / 0.4));
+      o.rot = Math.PI + Math.sin(t * 1.25) * 0.2 + look;
+      o.alpha = mewSmooth((t - T.BEHIND) / 0.45);
+      o.spd = 0.7;
+      o.dir = 0;
+    } else if (t < T.DASH_END) {
+      const p = plan.pose(t);
+      o.gx = p.x; o.gy = p.y; o.lift = p.z;
+      o.anim = 'Walk';
+      o.spd = 1.4;
+      const sp = Math.hypot(p.vx, p.vy);
+      o.dir = sp > 24 ? G.Sprites.dirFromAngle(Math.atan2(p.vy, p.vx)) : 0;
+      o.rot = G.U.clamp(p.vx * 0.0011, -0.34, 0.34) + Math.PI * (1 - mewSmooth((t - T.DASH) / 0.38));
+    } else {
+      const pe = plan.pose(T.DASH_END);
+      const k = mewSmooth((t - T.DASH_END) / 0.7);
+      o.gx = lerp(pe.x, 0, k);
+      o.gy = lerp(pe.y, -0.32 * ts, k);
+      o.lift = lerp(pe.z, 20, k) + bob * 2.5;
+      o.spd = 0.9;
+      const g = mewGesture(t - T.GESTURE);
+      o.lift += g.dy;
+      o.rot = g.rot;
+      if (t >= T.EYES && t < T.OPEN) {
+        o.eyes = true;
+        o.lift += 12 * mewSmooth((t - T.EYES) / 1.6);
+        o.aura = 0.9 * mewSmooth((t - T.WAVE) / 0.5);
+        o.spd = 0.35;
+      }
+      if (t >= T.OPEN) {
+        o.lift += 12 * (1 - mewSmooth((t - T.OPEN) / 1.4));
+        o.spd = 0.85;
+        o.aura = 0.5 * (1 - mewSmooth((t - T.OPEN) / 1.0));
+      }
+      if (t >= T.GLOW && t < T.GLOW_END) o.glow = Math.sin((t - T.GLOW) / (T.GLOW_END - T.GLOW) * Math.PI);
+      if (t >= T.FRAME) {
+        const u = mewSmooth((t - T.FRAME) / (T.END - T.FRAME));
+        o.gy += 14 * u;
+        o.lift -= 4 * u;
+        o.smile = true;
+      }
+    }
+    return o;
+  }
+
+  /** Imagens do Mew (cópias): posição, gesto atrasado, aparecer, piscar e voltar. */
+  function mewCopies(t) {
+    const T = MEW_T, ts = tile(), out = [];
+    if (t < T.COPIES || t > T.MERGE + 1.0) return out;
+    const real = mewPose(t);
+    for (let i = 0; i < 3; i++) {
+      const born = T.COPIES + MEW_COPY_AT[i];
+      if (t < born) continue;
+      const g = mewGesture(t - T.GESTURE - MEW_COPY_DELAY[i]);
+      let x = MEW_COPY_HOME[i][0] * ts, y = MEW_COPY_HOME[i][1] * ts;
+      let al = 0.62 * mewSmooth((t - born) / 0.35);
+      if (i < 2 && t >= T.SIDE_OFF) {
+        const v = (t - T.SIDE_OFF - i * 0.12) / 0.8;
+        al = v >= 1 ? 0 : al * (Math.sin(Math.max(0, v) * Math.PI * 6) > 0 ? 1 : 0.08) * (1 - v * 0.35);
+      }
+      let merge = 0;
+      if (i === 2 && t >= T.MERGE) {
+        merge = mewSmooth((t - T.MERGE) / 0.7);
+        x = lerp(x, real.gx, merge);
+        y = lerp(y, real.gy, merge);
+        al *= 1 - mewSmooth((merge - 0.72) / 0.28);
+      }
+      if (al <= 0.015) continue;
+      out.push({ i, gx: x, gy: y, lift: 20 + g.dy + Math.sin(t * 2.1 + i) * 2, rot: g.rot, alpha: al, born, merge });
+    }
+    return out;
+  }
+
+  /** Brilho de cada cristal: base fraca, passagens do voo, reflexo da esfera, onda e luz final. */
+  function mewCrystalState(t, i, live) {
+    const T = MEW_T, ts = tile(), wall = performance.now() / 1000;
+    if (!live) return { lit: 0.34 + 0.07 * Math.sin(wall * 1.3 + i * 1.7), tone: 0, tip: 0.5, refl: 0 };
+    const plan = mewPlan();
+    let lit = t < 3.0 ? lerp(0.46, 0.05, mewSmooth(t / 3.0)) : 0.05;
+    let tone = 0, refl = 0;
+    const orb = mewOrbState(t);
+    if (orb) lit = Math.max(lit, orb.L * (0.34 + 0.16 * Math.sin(i * 2.1 + t * 3)));
+    for (const f of plan.flashes[i]) {
+      const dt = t - f.t;
+      if (dt > -0.04 && dt < 1.4) lit = Math.max(lit, Math.min(1, f.k * 1.25) * Math.exp(-Math.max(0, dt) / 0.42));
+    }
+    const mt = T.MIRROR + i * 0.16, mu = (t - mt) / 0.9;
+    if (mu > 0 && mu < 1) { refl = Math.sin(mu * Math.PI); lit = Math.max(lit, 0.5 * refl); }
+    if (orb && t > T.SIL) refl = Math.max(refl, 0.55 * orb.sil);
+    if (t >= T.COPIES) {
+      const cu = (t - T.COPIES - i * 0.07) / 0.7;
+      if (cu > 0 && cu < 1) lit = Math.max(lit, 0.38 * Math.sin(cu * Math.PI));
+    }
+    const rc = Math.hypot(MEW_CRYSTALS[i][0], MEW_CRYSTALS[i][1] + 0.1) * ts;
+    const tw = T.WAVE + rc / mewWaveV(), dt = t - tw;
+    if (dt > -0.08) {
+      const rise = mewSmooth((dt + 0.08) / 0.18);
+      lit = Math.max(lit, rise * Math.exp(-Math.max(0, dt) / 1.5));
+      tone = mewSmooth(dt / 0.7) * (1 - mewSmooth((dt - 1.5) / 1.4));
+    }
+    if (t >= T.GLOW) {
+      const gu = (t - T.GLOW) / (T.GLOW_END + 0.2 - T.GLOW);
+      if (gu < 1) lit = Math.max(lit, 0.5 * Math.sin(Math.min(1, gu * 1.4) * Math.PI * 0.5) * (1 - mewSmooth((gu - 0.55) / 0.45)));
+    }
+    if (t >= T.GLOW_END + 0.4) lit = Math.max(lit * 0.5, 0.13 + 0.03 * Math.sin(wall + i));
+    return { lit: G.U.clamp(lit, 0, 1), tone: G.U.clamp(tone, 0, 1), tip: 0.3 + 0.5 * Math.min(1, lit * 1.4), refl };
+  }
+
+  function mewVariant(p) { return Math.floor(G.U.hash(p.tx, p.ty, 51) * 6); }
+
+  function mewDark(t, live) {
+    const T = MEW_T;
+    if (!live) return 0.2 * Math.max(0, 1 - (t - T.END) / 2.4);
+    if (t < 3.0) return lerp(0.62, 0.8, mewSmooth(t / 3.0));
+    if (t < T.WAVE) return t < T.DASH ? 0.8 : lerp(0.8, 0.74, mewSmooth((t - T.DASH) / 3));
+    if (t < T.WAVE_END) return lerp(0.74, 0.4, mewSmooth((t - T.WAVE) / (T.WAVE_END - T.WAVE)));
+    if (t < T.OPEN) return 0.4;
+    if (t < T.FRAME) return lerp(0.4, 0.68, mewSmooth((t - T.OPEN) / 0.8));
+    return lerp(0.68, 0.2, mewSmooth((t - T.FRAME) / (T.END - T.FRAME)));
+  }
+
+  function mewSound(t) {
+    const A = G.Audio, T = MEW_T;
+    if (!A || !A.mewAir) return;
+    if (t >= T.END) { A.mewAir(-1, -1, 0); return; }
+    let wind, chime, freq = 1568;
+    if (t < T.SPARK) {
+      const u = mewSmooth(t / 3.2);
+      wind = lerp(0.012, 0.0006, u);
+      chime = lerp(0.007, 0.0004, u);
+    } else if (t < T.GONE) {
+      wind = 0.0007;
+      chime = 0.0035 * (mewOrbState(t) || { L: 0 }).L + 0.0004;
+      freq = 2093;
+    } else if (t < T.DASH) { wind = 0.002; chime = 0.003; freq = 1760; }
+    else if (t < T.DASH_END) { wind = 0.008; chime = 0.003; freq = 1760; }
+    else if (t < T.EYES) { wind = 0.003; chime = 0.004; }
+    else if (t < T.OPEN) {
+      const u = mewSmooth((t - T.EYES) / (T.OPEN - T.EYES));
+      wind = lerp(0.004, 0.016, u);
+      chime = lerp(0.005, 0.02, u);
+      freq = lerp(1568, 392, u);
+    } else {
+      const u = mewSmooth((t - T.OPEN) / 1.6);
+      wind = lerp(0.016, 0.004, u);
+      chime = lerp(0.02, 0.006, u);
+      freq = lerp(392, 523.25, u);
+    }
+    A.mewAir(wind, chime, freq);
+  }
+
+  function mewCam(t, arena, pose, pl) {
+    const T = MEW_T, ts = tile();
+    const ax = arena.x, ay = arena.y;
+    const mx = ax + pose.gx, my = ay + pose.gy - pose.lift * 0.6;
+    const px = pl ? pl.x : ax, py = pl ? pl.y : ay + ts * 3;
+    if (t < T.SPARK) return { x: ax, y: ay + ts * 0.4, z: lerp(0.9, 1.0, mewSmooth(t / T.SPARK)), k: 1.2 };
+    if (t < T.GONE) return { x: ax, y: ay - 18, z: lerp(1.0, 1.62, mewSmooth((t - T.SPARK) / (T.ORB - T.SPARK + 1.2))), k: 1.7 };
+    if (t < T.BEHIND) return { x: ax, y: ay + ts * 1.5, z: lerp(1.62, 1.3, mewSmooth((t - T.GONE) / (T.BEHIND - T.GONE))), k: 2.2 };
+    if (t < T.DASH) return { x: ax, y: ay + ts * 3.7, z: 1.2 + 0.04 * mewSmooth((t - T.LOOK) / 1.5), k: 1.6 };
+    if (t < T.DASH_END) {
+      const w = mewSmooth((t - T.DASH) / 0.7);
+      return { x: lerp(ax, mx, 0.55 * w), y: lerp(ay + ts * 3.2, lerp(ay - ts * 0.2, my, 0.55), w), z: lerp(1.22, 1.0, w), k: 3.3 };
+    }
+    if (t < T.EYES) return { x: ax, y: ay + ts * 0.4, z: lerp(1.0, 1.12, mewSmooth((t - T.DASH_END) / 1.4)), k: 1.6 };
+    if (t < T.WAVE_END) return { x: ax, y: ay + ts * 0.45, z: lerp(1.12, 0.9, mewSmooth((t - T.EYES) / 1.4)), k: 1.4 };
+    if (t < T.OPEN) return { x: ax, y: ay + ts * 0.2, z: lerp(0.9, 1.3, mewSmooth((t - T.WAVE_END) / (T.OPEN - T.WAVE_END))), k: 1.5 };
+    if (t < T.FRAME) return { x: mx, y: my - 4, z: lerp(1.3, 1.55, mewSmooth((t - T.OPEN) / 1.4)), k: 1.9 };
+    const u = mewSmooth((t - T.FRAME) / 1.1);
+    const u2 = mewSmooth((t - T.FRAME - 1.1) / (T.END - T.FRAME - 1.1));
+    return { x: lerp(mx, lerp(mx, px, 0.45), u), y: lerp(my - 4, lerp(my, py, 0.45), u), z: lerp(1.55, 0.92, u) + 0.08 * u2, k: 2.0 };
+  }
+
+  function updateMewIntro(dt, arena) {
+    const T = MEW_T, A = G.Audio;
+    const t = intro.t, ts = tile(), plan = mewPlan();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      if (!intro.anchor) intro.anchor = { x: pl.x, y: pl.y };
+      pl.x = intro.anchor.x;
+      pl.y = intro.anchor.y;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    mewSound(t);
+    if (A && !intro.seeked) {
+      if (t >= T.NOTE) celebiOnce('note', () => A.mewNote && A.mewNote(0));
+      if (t >= T.SPARK) celebiOnce('spark', () => A.mewSpark && A.mewSpark());
+      if (t >= T.ORB) celebiOnce('orb', () => A.mewOrb && A.mewOrb());
+      if (t >= T.SHUT) celebiOnce('close', () => A.mewClose && A.mewClose());
+      if (t >= T.BEHIND) celebiOnce('appear', () => A.mewAppear && A.mewAppear());
+      if (t >= T.MIRROR) celebiOnce('mirror', () => A.mewNote && A.mewNote(2));
+      [T.DASH, 13.2, 14.4, 15.5, 16.6].forEach((wt, k) => { if (t >= wt) celebiOnce('wh' + k, () => A.mewWhoosh && A.mewWhoosh(k)); });
+      plan.flashes.forEach((list, i) => list.forEach((f, j) => {
+        if (f.k > 0.5 && t >= f.t) celebiOnce('fl' + i + '_' + j, () => A.mewNote && A.mewNote(i + j));
+      }));
+      if (t >= T.COPIES) celebiOnce('echo', () => A.mewEcho && A.mewEcho());
+      if (t >= T.SIDE_OFF) celebiOnce('blink1', () => A.mewBlink && A.mewBlink());
+      if (t >= T.SIDE_OFF + 0.12) celebiOnce('blink2', () => A.mewBlink && A.mewBlink());
+      if (t >= T.MERGE + 0.5) celebiOnce('merge', () => A.mewNote && A.mewNote(3));
+      if (t >= T.WAVE) celebiOnce('pulse', () => { A.mewPulse && A.mewPulse(); if (G.Camera) G.Camera.kick(0.22); });
+      if (t >= T.OPEN) celebiOnce('open', () => A.mewOpen && A.mewOpen());
+      if (t >= T.GLOW) celebiOnce('glow', () => A.mewGlow && A.mewGlow());
+      if (t >= T.FRAME) celebiOnce('step', () => A.mewStep && A.mewStep());
+    }
+    // os cristais vibram de leve quando a onda passa; nada quebra nem se desloca
+    const props = mewCrystalList();
+    props.forEach((p, i) => {
+      if (!p) return;
+      const rc = Math.hypot(MEW_CRYSTALS[i][0], MEW_CRYSTALS[i][1] + 0.1) * ts;
+      const d = t - (T.WAVE + rc / mewWaveV());
+      p.lean = d > 0 && d < 1.7 ? Math.sin(d * 34) * 0.012 * Math.exp(-d * 2.2) : 0;
+      p.glow = 0;
+    });
+
+    const e = bossEnt();
+    const pose = mewPose(t);
+    intro.pose = pose;
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + pose.gx;
+      e.y = arena.y + pose.gy;
+      e.jumpLift = pose.lift;
+      e.anim.once = false;
+      e.anim.loop(pose.anim, pose.spd);
+      e.anim.dir = pose.dir;
+      e.anim.update(dt);
+      e.cineHide = !pose.show;
+      e.cineXform = pose.show ? { rot: pose.rot, flip: false, alpha: pose.alpha, ground: e.y, eyes: pose.eyes, smile: pose.smile, glow: pose.glow, aura: pose.aura } : null;
+    }
+    if (G.Camera) {
+      const goal = mewCam(t, arena, pose, pl);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < T.END) return;
+    intro.done = true;
+    arena._mewT0 = performance.now() / 1000;
+    arena.cine = null;
+    clearMewCrystals();
+    if (e) {
+      e.y -= pose.lift;
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.jumpLift = 0;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (A && A.mewAir) A.mewAir(-1, -1, 0);
+    if (G.Spawner) G.Spawner.say('Mew quiere jugar.', 2.2, true);
+  }
+
+  /** Brilho de um ponto a `r` px do centro para a onda e o clarão final (blocos e piso). */
+  function mewRadialLit(t, r) {
+    const T = MEW_T;
+    let lit = 0;
+    const dt = t - (T.WAVE + r / mewWaveV());
+    if (dt > -0.08) lit = mewSmooth((dt + 0.08) / 0.18) * Math.exp(-Math.max(0, dt) / 1.5);
+    return lit;
+  }
+
+  function drawMewFloor(ctx) {
+    const now = mewNow();
+    if (!now) return;
+    const { a, t, live } = now;
+    const FX = G.MewFX, T = MEW_T, ts = tile(), wall = performance.now() / 1000;
+    const F = mewFloor();
+    const orb = live ? mewOrbState(t) : null;
+    ctx.save();
+    FX.drawFloorBase(ctx, F, a.x, a.y);
+    // linhas gravadas: quase apagadas; acendem com a esfera e com a onda
+    for (let g = 0; g < FX.GROUPS.length; g++) {
+      const G0 = FX.GROUPS[g];
+      const rm = G0.r0 === 0 ? 0 : (G0.r0 + G0.r1) / 2;
+      let al = live ? 0.04 + 0.035 * Math.sin(wall * 0.8 + g) : 0.1 + 0.05 * Math.sin(wall * 1.1 + g * 0.9);
+      if (live) {
+        if (g === 0 && orb) al = Math.max(al, 0.55 * orb.L);
+        if (t >= T.WAVE) al = Math.max(al, 0.95 * mewRadialLit(t, rm * ts));
+        if (t >= T.GLOW && t < T.GLOW_END + 0.4) al = Math.max(al, 0.4 * Math.sin(G.U.clamp((t - T.GLOW) / (T.GLOW_END + 0.4 - T.GLOW), 0, 1) * Math.PI));
+      }
+      FX.drawFloorGroup(ctx, F, a.x, a.y, g, al);
+    }
+    if (live && t >= T.WAVE && t < T.WAVE_END + 1.0) {
+      const v = mewWaveV(), R = (t - T.WAVE) * v;
+      const k = 1 - mewSmooth((R - ts * 8.6) / (ts * 2.4));
+      FX.drawWaveBand(ctx, a.x, a.y, ts, R, 0.75 * k, false);
+      FX.drawWaveBand(ctx, a.x, a.y, ts, (t - T.WAVE - 0.4) * v, 0.45 * k, true);
+    }
+    // luz dos cristais, da esfera e do Mew sobre o piso
+    const props = mewCrystalList();
+    props.forEach((p, i) => {
+      if (!p) return;
+      const st = mewCrystalState(t, i, live);
+      const col = st.tone > 0.3 ? '170,140,255' : '255,110,200';
+      FX.pixGlow(ctx, p.x, p.y - 2, 40 + st.lit * 46, 20 + st.lit * 22, 0.04 + st.lit * 0.36, col, 4);
+    });
+    if (orb && orb.L > 0.02) {
+      FX.pixGlow(ctx, a.x, a.y + 2, 30 + orb.L * 70, 15 + orb.L * 34, orb.L * 0.46, '255,130,215', 5);
+      // sombra suave da esfera no chão
+      ctx.globalAlpha = 0.3 * orb.L;
+      ctx.fillStyle = '#05030a';
+      ctx.beginPath();
+      ctx.ellipse(a.x, a.y + 4, 9 * orb.sx + 3, 4.2, 0, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    const e = bossEnt();
+    if (e && !e.cineHide && live && intro.pose && intro.pose.show) {
+      const po = intro.pose;
+      FX.pixGlow(ctx, a.x + po.gx, a.y + po.gy + 2, 34 + po.glow * 40, 16 + po.glow * 20, (0.14 + po.glow * 0.4 + po.aura * 0.2) * po.alpha, '255,150,220', 4);
+    }
+    ctx.restore();
+  }
+
+  function paintMewGhost(ctx, e, a, o) {
+    const x = a.x + o.gx, groundY = a.y + o.gy, feetY = groundY - o.lift;
+    const bh = e.bodyH || 36;
+    ctx.save();
+    ctx.globalAlpha = o.alpha;
+    G.Sprites.drawShadow(ctx, e.dex, x, groundY, e.scale);
+    const py = feetY - bh * 0.42;
+    ctx.translate(x, py);
+    if (o.rot) ctx.rotate(o.rot);
+    ctx.translate(-x, -py);
+    const prev = e.anim.dir;
+    e.anim.dir = 0;
+    const lowFx = G.Settings && G.Settings.fx === 0;
+    if (!lowFx) {
+      ctx.save();
+      ctx.globalAlpha = o.alpha * 0.9;
+      ctx.filter = 'sepia(1) saturate(5) hue-rotate(302deg) brightness(1.7)';
+      e.anim.draw(ctx, x - G.Sprites.PX, feetY - G.Sprites.PX, { alpha: 1 });
+      ctx.restore();
+    }
+    e.anim.draw(ctx, x, feetY, { alpha: 1 });
+    if (!lowFx) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = o.alpha * 0.3;
+      e.anim.draw(ctx, x, feetY, { alpha: 1 });
+    }
+    e.anim.dir = prev;
+    ctx.restore();
+  }
+
+  function drawMewAir(ctx) {
+    const now = mewNow();
+    if (!now) return;
+    const { a, t, live } = now;
+    const FX = G.MewFX, T = MEW_T, ts = tile(), wall = performance.now() / 1000;
+    const plan = mewPlan();
+    const e = bossEnt();
+    const v = mewWaveV();
+    ctx.save();
+    // cristais: camada acesa, brilhos nas pontas e reflexos
+    const props = mewCrystalList();
+    props.forEach((p, i) => {
+      if (!p) return;
+      const st = mewCrystalState(t, i, live);
+      const vr = mewVariant(p);
+      FX.drawCrystalLit(ctx, p, vr, st.lit, st.tone, wall, st.tip);
+      if (live && st.refl > 0.04 && e) {
+        const f = FX.crystalFace(p, vr);
+        if (f) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(f.x, f.y, f.w, f.h);
+          ctx.clip();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.28 * st.refl;
+          ctx.fillStyle = '#ffd0ee';
+          ctx.fillRect(f.x, f.y, f.w, f.h);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 0.85 * st.refl;
+          ctx.filter = 'sepia(1) saturate(5) hue-rotate(302deg) brightness(1.6)';
+          ctx.translate(f.x + f.w * 0.5 + Math.sin(wall * 2 + i) * 1.5, f.y + f.h * 0.98);
+          ctx.scale(i % 2 ? -0.36 : 0.36, 0.36);
+          const prev = e.anim.dir;
+          e.anim.dir = 0;
+          e.anim.draw(ctx, 0, 0, { alpha: 1 });
+          e.anim.dir = prev;
+          ctx.restore();
+        }
+      }
+    });
+    // partículas luminosas
+    const lift = live && t >= T.WAVE ? r => 14 * mewSmooth((t - T.WAVE - r / v) / 1.2) * (1 - mewSmooth((t - T.WAVE - r / v - 1.8) / 1.8)) : null;
+    const tau = live ? mewTau(t) : wall;
+    FX.drawMotes(ctx, a.x, a.y, plan, tau, live ? mewSmooth(t / 1.0) : 0.8, live && t >= T.WAVE ? 0.8 : 0.2, lift);
+    if (!live) { ctx.restore(); return; }
+    // ponto de luz e esfera
+    const orb = mewOrbState(t);
+    if (orb) {
+      const ox = a.x + orb.x, oy = a.y + orb.y;
+      if (orb.r > 0.5) {
+        FX.softGlow(ctx, ox, oy, 26 + orb.r * 5, 26 + orb.r * 5, orb.L * 0.8, 'rgba(255,190,235,0.9)', 'rgba(230,90,200,0.26)');
+        FX.pixGlow(ctx, ox, oy, orb.r * 2.4, orb.r * 2.4, orb.L * 0.5, '255,160,230', 4);
+        if (orb.r < 4.5) {
+          FX.sparkle(ctx, ox, oy, Math.round(2 + orb.r * 1.4), 1, '#ffd0ee');
+        }
+        FX.drawOrbBody(ctx, ox, oy, orb.r, 1, orb.sx, orb.sy, wall);
+        if (orb.sil > 0.03 && e) {
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.scale(orb.sx, orb.sy);
+          ctx.beginPath();
+          ctx.arc(0, 0, orb.r * 0.84, 0, TAU);
+          ctx.clip();
+          ctx.globalAlpha = 0.85 * orb.sil;
+          ctx.filter = 'sepia(1) saturate(5) hue-rotate(302deg) brightness(1.3)';
+          const s = 0.27;
+          ctx.scale(s, s);
+          const prev = e.anim.dir;
+          e.anim.dir = 0;
+          e.anim.draw(ctx, 0, (e.bodyH || 40) * 0.55 + Math.sin(wall * 3) * 3, { alpha: 1 });
+          e.anim.dir = prev;
+          ctx.restore();
+        }
+        FX.drawOrbShine(ctx, ox, oy, orb.r, 1, orb.sx, orb.sy);
+        for (let k = 0; k < 4; k++) {
+          const ang = wall * 0.9 + k * TAU / 4, rr = orb.r + 7 + Math.sin(wall * 2 + k) * 2;
+          FX.cell(ctx, ox + Math.cos(ang) * rr * orb.sx, oy + Math.sin(ang) * rr * 0.7, '#ffd8f2', 0.5 * orb.L, 1);
+        }
+      }
+      if (orb.vanish > 0 && orb.vanish < 1) {
+        const u = orb.vanish;
+        ctx.globalAlpha = (1 - u) * 0.9;
+        ctx.strokeStyle = '#ffe6f6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(ox, oy, 6 + u * 44, 6 + u * 30, 0, 0, TAU);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        FX.sparkle(ctx, ox, oy, Math.round(6 * (1 - u)), 1 - u, '#ffe0f4');
+        for (let k = 0; k < 8; k++) {
+          const ang = k * TAU / 8 + 0.4;
+          FX.cell(ctx, ox + Math.cos(ang) * u * 44, oy + Math.sin(ang) * u * 34, '#ffd0ee', (1 - u) * 0.9, 1);
+        }
+      }
+    }
+    // voo: rastro curto de luz rosada e brilho do corpo
+    const po = intro.pose;
+    const bh = (e && e.bodyH) || 36;
+    if (po && po.show && t >= T.DASH && t < T.DASH_END + 0.5) {
+      for (let k = 1; k <= 11; k++) {
+        const tt = t - k * 0.03;
+        if (tt < T.DASH || tt > T.DASH_END) continue;
+        const p = plan.pose(tt);
+        const al = (1 - k / 12) * 0.85 * mewSmooth((t - T.DASH) / 0.2);
+        const x = a.x + p.x, y = a.y + p.y - p.z - bh * 0.4;
+        FX.cell(ctx, x, y, k < 4 ? '#fff0fa' : k < 8 ? '#ffb0e0' : '#d870c0', al, k < 5 ? 2 : 1);
+        if (k % 3 === 0) FX.cell(ctx, x + Math.sin(k * 7) * 6, y + Math.cos(k * 5) * 6, '#ffd0ee', al * 0.7, 1);
+      }
+    }
+    if (po && po.show) {
+      const cx = a.x + po.gx, cy = a.y + po.gy - po.lift - bh * 0.42;
+      FX.softGlow(ctx, cx, cy, bh * (1.1 + po.glow * 0.8), bh * (1.1 + po.glow * 0.8), (0.12 + po.glow * 0.5 + po.aura * 0.25) * po.alpha, 'rgba(255,180,230,0.9)', 'rgba(230,90,190,0.22)');
+      // olhos fechados: pontinhos de luz sobem
+      if (t >= T.EYES && t < T.OPEN) {
+        for (let k = 0; k < 6; k++) {
+          const ph = (wall * 0.7 + k * 0.37) % 1;
+          FX.cell(ctx, cx + Math.sin(k * 5 + wall) * bh * 0.45, cy + bh * 0.3 - ph * bh * 1.1, '#ffd0ee', Math.sin(ph * Math.PI) * 0.8, 1);
+        }
+      }
+      // cauda em arco e luz que se concentra e se dissipa
+      if (t >= T.TAIL && t < T.GLOW_END + 0.8) {
+        const u = mewSmooth((t - T.TAIL) / 0.9) * (1 - mewSmooth((t - T.GLOW - 0.5) / 1.1));
+        const n = 18, acx = cx - bh * 0.5, acy = cy + bh * 0.22, R = bh * 0.7;
+        for (let k = 0; k < n; k++) {
+          const f = k / (n - 1);
+          if (f > mewSmooth((t - T.TAIL) / 0.9)) break;
+          const ang = lerp(0.9, -1.35, f) + Math.PI * 0.0;
+          const x = acx + Math.cos(ang + Math.PI) * R * 0.9 * (1 + 0.1 * Math.sin(f * 9)), y = acy + Math.sin(ang + Math.PI) * R * 1.05;
+          FX.cell(ctx, x, y, f > 0.8 ? '#ffffff' : f > 0.45 ? '#ffd0ee' : '#ff9ed4', u * (0.55 + 0.45 * f), f > 0.7 ? 2 : 1);
+        }
+      }
+      if (t >= T.GLOW && t < T.GLOW_END) {
+        const gu = (t - T.GLOW) / (T.GLOW_END - T.GLOW);
+        const conc = mewSmooth(gu / 0.55);
+        const rel = mewSmooth((gu - 0.55) / 0.45);
+        FX.pixGlow(ctx, cx, cy, bh * lerp(2.4, 0.95, conc) + rel * bh * 1.6, bh * lerp(2.2, 0.9, conc) + rel * bh * 1.4, 0.55 * conc * (1 - rel), '255,170,230', 5);
+        if (rel > 0.02 && rel < 1) {
+          for (let k = 0; k < 16; k++) {
+            const ang = k * TAU / 16 + 0.3, rr = bh * (0.8 + rel * 2.4);
+            FX.cell(ctx, cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * 0.75, k % 3 ? '#ffd0ee' : '#fff', (1 - rel) * 0.9, 1);
+          }
+        }
+      }
+    }
+    // imagens do Mew
+    if (e) {
+      const list = mewCopies(t);
+      for (const o of list) {
+        const born = t - o.born;
+        if (born < 0.7) {
+          const cx = a.x + o.gx, cy = a.y + o.gy - o.lift - bh * 0.4;
+          FX.sparkle(ctx, cx, cy, Math.round(5 * (1 - born / 0.7)), 1 - born / 0.7, '#ffe0f4');
+          ctx.globalAlpha = (1 - born / 0.7) * 0.8;
+          ctx.strokeStyle = '#ffd0ee';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 8 + born * 60, 6 + born * 40, 0, 0, TAU);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        paintMewGhost(ctx, e, a, o);
+        if (o.merge > 0.7 && o.merge < 1) FX.sparkle(ctx, a.x + o.gx, a.y + o.gy - o.lift - bh * 0.4, 6, 1 - (o.merge - 0.7) / 0.3, '#ffffff');
+      }
+    }
+    // poeira subindo
+    FX.drawDust(ctx, a.x, a.y, plan, t, T.WAVE, v, 0.95);
+    ctx.restore();
+  }
+
+  function drawMewOverlay(ctx, w, h) {
+    const now = mewNow();
+    if (!now) return;
+    const { a, t, live } = now;
+    const FX = G.MewFX, T = MEW_T, ts = tile(), cam = G.Camera;
+    const dark = mewDark(t, live);
+    if (dark > 0.012) {
+      const lights = [];
+      const props = mewCrystalList();
+      props.forEach((p, i) => {
+        if (!p) return;
+        const st = mewCrystalState(t, i, live);
+        lights.push({ x: p.x, y: p.y - 34, r: 70 + st.lit * 70, a: 0.1 + 0.9 * st.lit, sq: 0.9, col: st.tone > 0.3 ? '170,140,255' : '255,120,210' });
+      });
+      if (live) {
+        const orb = mewOrbState(t);
+        if (orb && orb.L > 0.02) {
+          lights.push({ x: a.x + orb.x, y: a.y + orb.y, r: 70 + orb.r * 9, a: orb.L, sq: 0.95, col: '255,150,225' });
+          lights.push({ x: a.x, y: a.y, r: 120, a: orb.L * 0.6, sq: 0.5 });
+        }
+        const po = intro.pose;
+        const e = bossEnt();
+        const bh = (e && e.bodyH) || 36;
+        if (po && po.show) {
+          const bright = t >= T.OPEN ? 0.95 : t >= T.DASH ? 0.55 : 0.4;
+          const conc = t >= T.GLOW && t < T.GLOW_END ? 1 - 0.4 * Math.sin((t - T.GLOW) / (T.GLOW_END - T.GLOW) * Math.PI) : 1;
+          lights.push({ x: a.x + po.gx, y: a.y + po.gy - po.lift - bh * 0.4, r: (110 + po.glow * 80) * conc, a: bright * po.alpha, sq: 0.9, col: '255,160,225' });
+        }
+        for (const o of mewCopies(t)) lights.push({ x: a.x + o.gx, y: a.y + o.gy - o.lift - bh * 0.4, r: 70, a: o.alpha * 0.8, sq: 0.9, col: '255,160,225' });
+        if (t >= T.WAVE && t < T.WAVE_END + 1) {
+          const R = (t - T.WAVE) * mewWaveV();
+          const k = 1 - mewSmooth((R - ts * 8.6) / (ts * 2.4));
+          for (let i = 0; i < 12; i++) {
+            const an = i * TAU / 12;
+            lights.push({ x: a.x + Math.cos(an) * R, y: a.y + Math.sin(an) * R, r: 130, a: 0.7 * k, sq: 0.8, col: i % 2 ? '255,130,215' : '190,150,255' });
+          }
+        }
+        const pl = G.Game && G.Game.player;
+        if (pl) lights.push({ x: pl.x, y: pl.y - 16, r: 80, a: 0.3, sq: 0.9 });
+        if (t >= T.GONE && t < T.GONE + 0.5) lights.push({ x: a.x + 0, y: a.y - 34, r: 260, a: 0.7 * (1 - (t - T.GONE) / 0.5), sq: 0.8, col: '255,190,235' });
+      }
+      FX.drawLighting(ctx, w, h, dark, lights, cam);
+    }
+    drawMewRiftOverlay(ctx, w, h);
+  }
+
+  /** Blocos baixos de pedra: ordenados por y junto aos personagens. */
+  function mewDrawables() {
+    const a = arenaOf();
+    if (!a || a.dex !== MEW || a.pvp || !G.MewFX) return [];
+    if (a._mewDraw) return a._mewDraw;
+    const ts = tile();
+    a._mewDraw = MEW_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          const now = mewNow();
+          if (!now) return;
+          const { t, live } = now, T = MEW_T;
+          const wall = performance.now() / 1000;
+          let lit = live ? 0.1 : 0.2 + 0.05 * Math.sin(wall * 1.2 + i);
+          if (live) {
+            lit = Math.max(lit, mewRadialLit(t, Math.hypot(cx - a.x, cy - a.y)));
+            const orb = mewOrbState(t);
+            if (orb) lit = Math.max(lit, 0.22 * orb.L);
+            if (t >= T.GLOW && t < T.GLOW_END + 0.4) lit = Math.max(lit, 0.45 * Math.sin(G.U.clamp((t - T.GLOW) / (T.GLOW_END + 0.4 - T.GLOW), 0, 1) * Math.PI));
+          }
+          G.MewFX.drawBlock(ctx, cx, cy, ts, i, lit, wall, 1);
+        }
+      };
+    });
+    return a._mewDraw;
+  }
+
   return {
     spec, pillarTiles, isZapdosDry, moltresPillars, moltresCell, moltresSector,
     articunoPillars, articunoDrawables, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
     ZAPDOS_PILLARS
   };
