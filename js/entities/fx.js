@@ -102,6 +102,7 @@ G.FX = (() => {
   function slash(x, y, angle, radius, arc, color, fx = {}) {
     const pal = fx.pal || 'normal';
     if (fx.melee === 'tongue') { lick(x, y, angle, radius, arc); return; }
+    if (fx.melee === 'mandible') { mandibles(x, y, angle, radius); return; }
     slashes.push({ x, y, angle, radius, arc, pal, t: 0, life: 0.22, team: teamFxActive() });
     const mx = x + Math.cos(angle) * radius * 0.7, my = y + Math.sin(angle) * radius * 0.7;
     switch (fx.melee) {
@@ -134,6 +135,10 @@ G.FX = (() => {
   }
   /** Língua que chicoteia em arco (Lengüetazo). */
   function lick(x, y, angle, reach, arc) { pushGhost({ k: 'lick', x, y, angle, reach, arc: Math.min(arc || 2.2, 3), life: 0.34 }); }
+  /** Mandíbulas de formiga que se fecham de lado (Picadura). */
+  function mandibles(x, y, angle, reach) { pushGhost({ k: 'mandible', x, y, angle, reach, life: 0.3 }); }
+  /** Ondas de som do Zumbido; `track` mantém o anel preso ao Pokémon. */
+  function buzz(x, y, r, track) { pushGhost({ k: 'buzz', x, y, r, life: 0.46, track }); }
   /** Chama fantasma sob um alvo (Infortunio); delay = quando acende. */
   function hexFlame(x, y, r, delay) { pushGhost({ k: 'hex', x, y, r: r || 12, delay: delay || 0, life: 0.95 }); }
   /** Fogo rasteiro que corre de um ponto ao outro no chão. */
@@ -143,11 +148,11 @@ G.FX = (() => {
 
   /** Cornada (Megacuerno). */
   function horn(x, y, angle, len) {
-    horns.push({ x, y, angle, len, t: 0, life: 0.28, team: teamFxActive() });
+    horns.push({ x, y, angle, len, t: 0, life: 0.32, team: teamFxActive() });
   }
   /** Cono de Viento Plata. */
   function gust(x, y, angle, radius, arc) {
-    gusts.push({ x, y, angle, radius, arc, t: 0, life: 0.35, team: teamFxActive() });
+    gusts.push({ x, y, angle, radius, arc, t: 0, life: 0.42, team: teamFxActive() });
   }
   /** Punta de Doble Aguijón. */
   function sting(x, y, angle) {
@@ -454,14 +459,14 @@ G.FX = (() => {
       if (h.team && G.Settings.skillAlpha() <= 0) continue;
       ctx.save();
       ctx.globalAlpha = fa(step(1 - h.t / h.life), h.team);
-      G.VFX.drawHorn(ctx, h.x, h.y, h.angle, h.len);
+      G.VFX.drawHorn(ctx, h.x, h.y, h.angle, h.len, h.t / h.life);
       ctx.restore();
     }
     for (const g of gusts) {
       if (g.team && G.Settings.skillAlpha() <= 0) continue;
       ctx.save();
-      ctx.globalAlpha = fa(step(1 - g.t / g.life), g.team);
-      G.VFX.drawGust(ctx, g.x, g.y, g.angle, g.radius, g.arc, g.t);
+      { const gu = g.t / g.life; ctx.globalAlpha = fa(step(gu < 0.55 ? 1 : (1 - gu) / 0.45), g.team); }
+      G.VFX.drawGust(ctx, g.x, g.y, g.angle, g.radius, g.arc, g.t, g.t / g.life);
       ctx.restore();
     }
     for (const s of stings) {
@@ -480,6 +485,8 @@ G.FX = (() => {
       if (g.k === 'hex') G.VFX.drawHexFlame(ctx, g.x, g.y, g.r, u, g.seed, al);
       else if (g.k === 'spread') G.VFX.drawHexSpread(ctx, g.x0, g.y0, g.x1, g.y1, u, al);
       else if (g.k === 'rise') G.VFX.drawShadowRise(ctx, g.x, g.y, g.r, u, al);
+      else if (g.k === 'mandible') G.VFX.drawMandibles(ctx, g.x, g.y, g.angle, g.reach, u, al);
+      else if (g.k === 'buzz') G.VFX.drawBuzz(ctx, g.x, g.y, g.r, u, g.t, al);
     }
     for (const r of rings) drawRing(ctx, r);
 
@@ -524,7 +531,7 @@ G.FX = (() => {
     }
   }
 
-  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, hexFlame, hexSpread, shadowRise, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
+  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, mandibles, buzz, hexFlame, hexSpread, shadowRise, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
            pushTeamFx, popTeamFx, teamFxActive,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();

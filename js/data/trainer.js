@@ -28,6 +28,7 @@ G.Trainer = (() => {
     { id: 'legcap',    icon: 'bond',   name: 'Cazador de grietas',         unit: '+5% captura de legendarios en grieta',                  max: 4, base: 2100, grow: 1.85 },
     { id: 'megabracelet', icon: 'bond',  name: 'Megapulsera', unit: 'Permite megaevolucionar si cumples el resto', max: 1, base: 10000, grow: 1 },
     { id: 'megaluck',     icon: 'shiny', name: 'Suerte de megapiedra', unit: '+0,16% de megapiedra al vencer la línea', max: 5, base: 2000, grow: 1.85 },
+    { id: 'luck', icon: 'shiny', name: 'Suerte de rareza', unit: 'Más probabilidad de rarezas altas en las cartas de nivel', max: 5, base: 2600, grow: 1.9 },
     { id: 'multihit', icon: 'shots', name: 'Instinto múltiple', unit: '+1 al mínimo y al máximo de multi-golpe', max: 3, base: 1800, grow: 1.85 }
   ];
   const BY = {};
@@ -64,7 +65,8 @@ G.Trainer = (() => {
       legCapture: L('legcap') * 0.05,
       megaBracelet: L('megabracelet'),
       megaDrop: L('megaluck') * 0.0016,
-      multiHit: L('multihit')
+      multiHit: L('multihit'),
+      luck: L('luck')
     };
   }
 

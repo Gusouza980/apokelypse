@@ -1378,3 +1378,17 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Con el amuleto, el shiny de esa región sale el doble: en su banner del gacha (1 % pasa a 2 %; Halloween no cambia) y en las partidas de ese mapa (la probabilidad base más la Suerte shiny, por dos). No afecta a Endless ni al legendario de la grieta.':
     'With the charm, shinies from that region are twice as likely: on its gacha banner (1% becomes 2%; Halloween is unchanged) and in runs on that map (the base chance plus Shiny luck, times two). It does not affect Endless or the rift legendary.'
 });
+if (G.I18n.lang === 'en') G.I18n.add({
+  'Común': 'Common',
+  'Poco común': 'Uncommon',
+  'Raro': 'Rare',
+  'Épico': 'Epic',
+  'Legendario': 'Legendary',
+  'Rareza': 'Rarity',
+  'Efecto': 'Effect',
+  'todos los números base y de mejora ×{x}': 'all base and upgrade numbers ×{x}',
+  'Suerte de rareza': 'Rarity luck',
+  'Más probabilidad de rarezas altas en las cartas de nivel': 'Higher chance of high rarities in level-up cards',
+  'Las opciones al subir de nivel ahora vienen en cinco rarezas: Común, Poco común, Raro, Épico y Legendario. La rareza multiplica los números base de la habilidad y los de sus mejoras (×1,0 / ×1,1 / ×1,2 / ×1,3 / ×1,4) y se queda fija mientras dure la partida: si la consigues Legendaria, todas sus subidas serán Legendarias. Las cartas de mejora de estadísticas también tienen rareza. La rareza se ve en el color y el borde de cada carta (la Legendaria brilla) y la carta de detalles muestra cuánto aporta a cada número.': "Level-up choices now come in five rarities: Common, Uncommon, Rare, Epic and Legendary. Rarity multiplies the skill's base numbers and those of its upgrades (×1.0 / ×1.1 / ×1.2 / ×1.3 / ×1.4) and stays fixed for the whole run: if you get it as Legendary, all its level-ups are Legendary. Stat upgrade cards have rarity too. Rarity shows in each card's color and border (Legendary shines) and the details card shows how much it adds to each number.",
+  'Nueva mejora de entrenador «Suerte de rareza»: aumenta la probabilidad de que salgan rarezas altas en las cartas al subir de nivel.': 'New trainer perk "Rarity luck": raises the chance of high rarities in level-up cards.'
+});

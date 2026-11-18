@@ -243,7 +243,7 @@ G.RunUI = (() => {
       if (owned && owned.lvl < owned.maxLvl) lvl = owned.lvl + 1;
       else if (owned) lvl = owned.lvl;
     }
-    const inst = G.Moves.instance(c.id, lvl);
+    const inst = G.Moves.instance(c.id, lvl, c.tier | 0);
     const { effects, wx } = G.Buffs.cardEffects(inst, pl ? pl.level : 1);
     if (!effects.length && !wx.length) return '';
     let html = '<div class="buff-effects">';
@@ -360,6 +360,50 @@ G.RunUI = (() => {
     return `<li><b>⚡ ${tr('Crítico')}</b><span>${tr('{p} % de probabilidad · ×{m} de daño').replace('{p}', fmt0(p * 100)).replace('{m}', String(mul).replace('.', ','))}</span></li>`;
   }
 
+  // ---------------- rareza (tier) de las cartas ----------------
+  const tierOf = c => (c && c.tier) | 0;
+  const tierMulOf = c => G.Rarity.mult(tierOf(c));
+  /** Descripción de la carta con los números de la mejora multiplicados por la rareza. */
+  function tierDesc(c, txt) {
+    const T = tierMulOf(c);
+    if (!tierOf(c) || T === 1) return txt;
+    if (c.type === 'stat') return G.LevelUp.statDesc(c.id, tr(txt), T);
+    if (c.type === 'up' || c.type === 'evo') return G.Moves.tierText(tr(txt), T);
+    return txt;
+  }
+  function tierChipHtml(c) {
+    const t = tierOf(c);
+    if (!c.showTier) return '';
+    const r = G.Rarity.info(t);
+    return `<span class="tag-chip tier-chip tier-chip-${t}" style="--tc:${r.color}">${tr(r.name)} ×${String(r.mult).replace('.', ',')}</span>`;
+  }
+  /** Bloque "Bonus de rareza": cada atributo sin rareza → con rareza. */
+  function tierBlockHtml(c, pv) {
+    const t = tierOf(c);
+    if (!t) return '';
+    const r = G.Rarity.info(t);
+    const rows = [];
+    const nx = pv.next;
+    const pn = pv.plain && pv.plain.next;
+    if (pn && nx.kind !== 'buff') {
+      const add = (label, a, b, o) => { if (a && b && Math.abs(a - b) > 1e-6) rows.push(ldRow(label, a, b, o)); };
+      add('Daño base', pn.dmg, nx.dmg);
+      add('Recarga', cdUse(pn), cdUse(nx), { f: fmt2, unit: ' s', low: true });
+      add('Área', pn.radius, nx.radius);
+      add('Duración', pn.dur, nx.dur, { f: fmt1, unit: ' s' });
+      add('Grosor', pn.width, nx.width);
+      add('Velocidad', pn.speed, nx.speed);
+    } else if (pn && nx.kind === 'buff') {
+      if (Math.abs(cdUse(pn) - cdUse(nx)) > 1e-6) rows.push(ldRow('Recarga', cdUse(pn), cdUse(nx), { f: fmt2, unit: ' s', low: true }));
+    } else if (c.type === 'stat') {
+      rows.push(`<div><span>${tr('Efecto')}</span><b class="lvd-cmp">${G.LevelUp.statDesc(c.id, tr(c.desc), 1)} <i>→</i> <em class="up">${tierDesc(c, c.desc)}</em></b></div>`);
+    }
+    return `<div class="lvd-tier tier-${t}" style="--tc:${r.color}">
+        <div class="lvd-sec">${tr('Rareza')}: <b style="color:${r.color}">${tr(r.name)}</b> · ${tr('todos los números base y de mejora ×{x}').replace('{x}', String(r.mult).replace('.', ','))}</div>
+        ${rows.length ? `<div class="pause-stats lvd-stats">${rows.join('')}</div>` : ''}
+      </div>`;
+  }
+
   /** Carta de ataque nuevo / mejora / evolución con ficha completa y comparación nivel actual → siguiente. */
   function moveDetailHtml(c, pv, pl, mech, buffFx) {
     const { cur, next, kind } = pv;
@@ -393,8 +437,8 @@ G.RunUI = (() => {
       if (next.speed) rows.push(ldRow('Velocidad', cc && cc.speed, next.speed));
       if (next.charge) rows.push(ldRow('Carga', cc && cc.charge, next.charge, { f: fmt2, unit: ' s', low: true }));
     }
-    const change = kind === 'up' ? `<p class="sh-next lvd-change">${tr('Esta mejora')}: ${tr(c.desc)}</p>`
-      : kind === 'evo' ? `<p class="sh-next lvd-change">${tr('Evoluciona a {x}').replace('{x}', '<b>' + next.name + '</b>')}: ${tr(c.desc)}</p>` : '';
+    const change = kind === 'up' ? `<p class="sh-next lvd-change">${tr('Esta mejora')}: ${tierOf(c) ? tierDesc(c, c.desc) : tr(c.desc)}</p>`
+      : kind === 'evo' ? `<p class="sh-next lvd-change">${tr('Evoluciona a {x}').replace('{x}', '<b>' + next.name + '</b>')}: ${tierOf(c) ? tierDesc(c, c.desc) : tr(c.desc)}</p>` : '';
     const desc = kind === 'new' ? c.desc : (next.desc ? tr(next.desc) : '');
     const repl = (kind === 'new' && c.replace)
       ? `<p class="sh-next lvd-warn">${tr('Tienes el cupo lleno: al elegirlo, decidirás qué ataque sustituir.')}</p>` : '';
@@ -408,9 +452,9 @@ G.RunUI = (() => {
         <div class="sh-ico" style="background:${col}33">${lvlDetailIco(c)}</div>
         <div><h3>${next.name}</h3><div class="sh-meta">${meta}</div></div>
       </div>
-      ${mech}
+      ${tierChipHtml(c)}${mech}
       <p class="sh-desc">${desc}</p>
-      ${change}${repl}
+      ${tierBlockHtml(c, pv)}${change}${repl}
       <div class="pause-stats lvd-stats">${rows.join('')}</div>
       ${buffFx ? `<div class="lvd-sec">${tr('Efectos del potenciador')}</div>${buffFx}` : ''}
       ${fxBlock}${evo}${statHitsHtml(c)}`;
@@ -441,8 +485,9 @@ G.RunUI = (() => {
         el.innerHTML =
           `<div class="sh-top"><div class="sh-ico" style="background:${c.color}33">${lvlDetailIco(c)}</div>
             <div><h3>${c.title}</h3><div class="sh-meta">${c.tag || ''}</div></div></div>
-          ${mech}
-          <p class="sh-desc">${c.desc}</p>
+          ${tierChipHtml(c)}${mech}
+          <p class="sh-desc">${tierDesc(c, c.desc)}</p>
+          ${tierBlockHtml(c, {})}
           <div class="pause-stats"><div><span>${tr('Nivel de la mejora')}</span><b>${cnt}</b></div></div>
           ${hits}`;
         return;
@@ -491,13 +536,15 @@ G.RunUI = (() => {
           ? `<span class="tag-chip" style="background:${c.color}">${c.tag}</span>`
           : `<span class="tag-chip" style="background:${c.color === '#ffd23f' ? '#ffd23f' : '#9fb1c9'}">${c.tag}</span>`;
       if (c.type === 'evo') el.classList.add('evo');
+      const tr_ = tierOf(c);
+      if (c.showTier) { el.classList.add('tier', 'tier-' + tr_); el.style.setProperty('--tc', G.Rarity.info(tr_).color); }
       const buffFx = buffEffectsHtml(c, pl);
       const hits = statHitsHtml(c);
       const mech = (c.mechTags && c.mechTags.length && G.Moves) ? G.Moves.tagChipsHtml(c.mechTags) : '';
       el.innerHTML =
         `<div class="ico" style="background:${c.color}33">${G.Icons.html(c.icon, 32)}</div>
-         <div class="txt"><div class="nm">${c.title} ${state} ${mech} ${tag}</div><div class="ds">${c.desc}${buffFx}${hits}</div></div>
-         <div class="key">${i + 1}</div>`;
+         <div class="txt"><div class="nm">${c.title} ${state} ${tierChipHtml(c)} ${mech} ${tag}</div><div class="ds">${tierDesc(c, c.desc)}${buffFx}${hits}</div></div>
+         <div class="key">${i + 1}</div>${c.showTier && tr_ >= 4 ? '<i class="tier-fx"></i><i class="tier-spark s1"></i><i class="tier-spark s2"></i><i class="tier-spark s3"></i>' : ''}`;
       el.dataset.sfx = 'none';             // el juego pone su propio sonido al elegir
       el.tabIndex = 0;
       el.onmouseenter = () => { lvlHover = i; markLvlPick(i); paintLvlDetail(c, pl); };
@@ -569,8 +616,8 @@ G.RunUI = (() => {
     if (!o) return;
     const c = replacing.card;
     const idx = replacing.idx;
-    if (c.slot === 'stat') c.apply = p => p.replaceStat(o.id, G.LevelUp.STATS.find(x => x.id === c.id));
-    else c.apply = p => p.replaceMove(o.m, c.id);
+    if (c.slot === 'stat') c.apply = p => p.replaceStat(o.id, G.LevelUp.STATS.find(x => x.id === c.id), c.tier | 0);
+    else c.apply = p => p.replaceMove(o.m, c.id, c.tier | 0);
     c.replace = false;
     replacing = null;
     setReplaceLook(false);

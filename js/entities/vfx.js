@@ -390,7 +390,7 @@ G.VFX = (() => {
       P.outline();
     } },
 
-    cross: { w: 13, h: 13, frames: 2, proto: { name: 'Cruz', pal: 'bug', uses: 'Tijera X, Garra Dragón, Tajo Umbrío' }, gen(P, f) {
+    cross: { w: 13, h: 13, frames: 2, proto: { name: 'Cruz', pal: 'bug', uses: 'Garra Dragón, Tajo Umbrío' }, gen(P, f) {
       const s = f ? 0.6 : 0;
       P.line(1 - s, 1 - s, 11 + s, 11 + s, 'w', 1, 'l');
       P.line(11 + s, 1 - s, 1 - s, 11 + s, 'w', 1, 'l');
@@ -868,9 +868,9 @@ G.VFX = (() => {
     'tackle':        { melee: 'impact' },
     'body-slam':     { melee: 'impact' },
     'hyper-voice':   { proj: 'note' },
-    'bug-bite':      { melee: 'cross' },
+    'bug-bite':      { melee: 'mandible' },
     'string-shot':   { proj: 'web' },
-    'bug-buzz':      { aura: 'note' },
+    'bug-buzz':      { aura: 'buzz' },
     'rock-throw':    { proj: 'rock', trail: 'dirt' },
     'rock-slide':    { proj: 'rock', trail: 'dirt' },
     'ice-beam':      { beam: 'shard' },
@@ -2096,6 +2096,177 @@ G.VFX = (() => {
     paintCells(ctx, cells, 1, PAL.bug);
   }
 
+  // ======================== Inseto: mandíbulas, zumbido, chifre de besouro e vento prateado ========================
+  const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const outCubic = v => 1 - Math.pow(1 - c01(v), 3);
+  const inCubic = v => { v = c01(v); return v * v * v; };
+  const stepAlpha = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+  const bez2 = (p0, p1, p2, t) => {
+    const m = 1 - t;
+    return [m * m * p0[0] + 2 * m * t * p1[0] + t * t * p2[0], m * m * p0[1] + 2 * m * t * p1[1] + t * t * p2[1]];
+  };
+  const BEETLE = ['#1e1a08', '#4a4012', '#7d8a1c', '#b9d742', '#f4ffd2'];
+
+  /**
+   * Fita grossa ao longo de uma curva (pts já no mundo). hw(t) = meia-espessura em px;
+   * rankOf(q, t, i): q vai de -1 a 1 pela normal (tangente girada +90°).
+   */
+  function ribbon(cells, pts, hw, rankOf) {
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+      let tx = b[0] - a[0], ty = b[1] - a[1];
+      const tl = Math.hypot(tx, ty) || 1;
+      tx /= tl; ty /= tl;
+      const nx = -ty, ny = tx;
+      const t = i / (n - 1);
+      const h = Math.max(PX * 0.5, hw(t));
+      const slices = Math.max(1, Math.ceil(h / (PX * 0.5)));
+      for (let w = -slices; w <= slices; w++) {
+        const q = w / slices;
+        cellPut(cells, pts[i][0] + nx * q * h, pts[i][1] + ny * q * h, rankOf(q, t, i));
+      }
+    }
+  }
+  /** Espinho fino saindo de pts[i] na direção (dx,dy). */
+  function spike(cells, p, dx, dy, from, len, rankBase) {
+    for (let k = 0; k <= len; k++) {
+      const d = from + k * PX * 0.8;
+      cellPut(cells, p[0] + dx * d, p[1] + dy * d, k >= len - 0 ? 5 : rankBase);
+    }
+  }
+  function curveTangent(pts, i) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1;
+    return [tx / tl, ty / tl];
+  }
+  /** Raios em estrela de impacto. */
+  function sparkRays(cells, cx, cy, baseAngle, count, from, len) {
+    for (let r = 0; r < count; r++) {
+      const a = baseAngle + (r / count) * 6.2832;
+      for (let s = 0; s <= len; s += PX * 0.7) {
+        cellPut(cells, cx + Math.cos(a) * (from + s), cy + Math.sin(a) * (from + s), s < len * 0.55 ? 5 : 4);
+      }
+    }
+  }
+
+  // ---- Picadura: duas presas de formiga se fecham de lado, como uma tesoura ----
+  /**
+   * u = vida 0..1. reach = raio do golpe (já com Área): mandíbula e abertura crescem junto, os dentes não.
+   * O fechamento acelera (estala) e as pontas se cruzam no meio, na frente do Pokémon.
+   */
+  function drawMandibles(ctx, x, y, angle, reach, u, alpha) {
+    const R = Math.max(PX * 12, reach || 44);
+    const close = inCubic(u / 0.34);
+    const fade = u > 0.6 ? (1 - u) / 0.4 : 1;
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    const toWorld = (f, l) => [x + ca * f - sa * l, y + sa * f + ca * l];
+    const f0 = R * 0.14, F = R * 0.82, W0 = R * 0.4;
+    const open = (1 - close) * 0.62 + 0.03;
+    const hwBase = Math.max(PX * 2.5, R * 0.17);
+    const cells = new Map();
+
+    for (const side of [-1, 1]) {
+      const p0 = [f0, side * W0];
+      const p1 = [f0 + F * 0.92, side * W0 * 1.06];
+      const p2 = [f0 + F, side * W0 * 0.02];
+      const rot = side * open, cr = Math.cos(rot), sr = Math.sin(rot);
+      const at = t => {
+        const b = bez2(p0, p1, p2, t);
+        const df = b[0] - p0[0], dl = b[1] - p0[1];
+        return toWorld(p0[0] + df * cr - dl * sr, p0[1] + df * sr + dl * cr);
+      };
+      const n = Math.max(12, Math.ceil(Math.hypot(F, W0) * 1.1 / (PX * 0.6)));
+      const pts = [];
+      for (let i = 0; i <= n; i++) pts.push(at(i / n));
+      const hw = t => hwBase * Math.pow(1 - t, 0.85);
+      ribbon(cells, pts, hw, (q, t) => {
+        const inn = -side * q;                      // + = gume interna, a que corta
+        if (t > 0.9) return inn > -0.2 ? 5 : 4;
+        return inn > 0.5 ? 5 : inn > 0 ? 4 : inn > -0.55 ? 3 : 2;
+      });
+      // base maciça (cabeça da formiga) para as duas presas nascerem de algo
+      for (let k = -2; k <= 2; k++) {
+        const w = toWorld(f0 - PX * 2, side * W0 + side * k * PX);
+        cellPut(cells, w[0], w[1], 2);
+      }
+      // dentes na gume interna: ficam fixos em tamanho, só o número cabe na presa
+      const teeth = R > 70 ? [0.28, 0.44, 0.6, 0.76] : [0.34, 0.54, 0.74];
+      teeth.forEach((tt, j) => {
+        const i = Math.round(tt * n);
+        const tg = curveTangent(pts, i);
+        const nx = -tg[1], ny = tg[0];
+        const inx = -side * nx, iny = -side * ny;
+        const h = hw(tt);
+        const dx = inx + tg[0] * 0.5, dy = iny + tg[1] * 0.5;
+        spike(cells, pts[i], dx, dy, h * 0.55, j === teeth.length - 1 ? 3 : 4, 4);
+        spike(cells, [pts[i][0] + tg[0] * PX, pts[i][1] + tg[1] * PX], dx, dy, h * 0.55, j === teeth.length - 1 ? 2 : 3, 3);
+      });
+    }
+
+    // estalo na mordida
+    if (u > 0.3 && u < 0.66) {
+      const v = (u - 0.3) / 0.36;
+      const c = toWorld(f0 + F * 0.97, 0);
+      sparkRays(cells, c[0], c[1], angle + Math.PI / 4, 4, PX * 2.5, PX * (2 + 6 * (1 - v)));
+    }
+
+    cellOutline(cells);
+    paintCells(ctx, cells, (alpha == null ? 1 : alpha) * stepAlpha(fade), PAL.bug);
+  }
+
+  // ---- Zumbido: ondas de som (forma de onda dobrada em anel) + riscos de vibração ----
+  /**
+   * u = vida 0..1, R = raio do golpe (com Área). O comprimento de onda é fixo em pixels:
+   * mais área = mais lóbulos, não lóbulos gigantes.
+   */
+  function drawBuzz(ctx, x, y, R, u, time, alpha) {
+    R = Math.max(PX * 16, R || 66);
+    const t = time || 0;
+    const cells = new Map();
+    const rOf = p => R * (0.26 + 0.74 * outCubic(p));
+
+    for (let i = 0; i < 3; i++) {
+      const p = c01((u - i * 0.1) / 0.66);
+      if (p <= 0 || p >= 1) continue;
+      const r = rOf(p);
+      const amp = PX * (1.4 + 2.2 * (1 - p));
+      const lobes = Math.max(8, Math.round(r * 6.2832 / (PX * 11)));
+      const ph = t * 38 + i * 2;
+      const n = Math.ceil(r * 6.2832 / (PX * 0.7));
+      const drop = Math.floor(p * 2.2);
+      for (let k = 0; k < n; k++) {
+        const a = k / n * 6.2832;
+        if (Math.sin(a * 3 + i * 2.1 + t * 3) > 0.62) continue;       // o anel falha em trechos, como arco de som
+        const wv = Math.sin(a * lobes + ph);
+        const rr = r + amp * wv;
+        const rank = Math.max(2, (wv > 0.55 ? 5 : wv > -0.25 ? 4 : 3) - drop);
+        const ca = Math.cos(a), sa = Math.sin(a) * 0.82;
+        cellPut(cells, x + ca * rr, y + sa * rr, rank);
+        cellPut(cells, x + ca * (rr + PX), y + sa * (rr + PX), Math.max(2, rank - 1));
+        if (p < 0.5) cellPut(cells, x + ca * (rr - PX), y + sa * (rr - PX), Math.max(2, rank - 1));
+      }
+    }
+
+    // riscos de tremor na frente da onda
+    const pl = c01(u / 0.66);
+    if (pl > 0 && pl < 1) {
+      const r0 = rOf(pl) + PX * 4;
+      const flick = Math.floor(t * 22);
+      for (let j = 0; j < 12; j++) {
+        if (H(j, flick, 3) < 0.4) continue;
+        const a = (j / 12) * 6.2832 + (H(j, flick % 4, 7) - 0.5) * 0.35;
+        const len = PX * (2 + Math.floor(H(j, flick, 5) * 4));
+        for (let s = 0; s < len; s += PX) {
+          cellPut(cells, x + Math.cos(a) * (r0 + s), y + Math.sin(a) * (r0 + s) * 0.82, s + PX >= len ? 5 : 4);
+        }
+      }
+    }
+
+    paintCells(ctx, cells, (alpha == null ? 1 : alpha) * stepAlpha(1 - u * 0.85), PAL.bug);
+  }
+
+  // ---- Megacuerno: pinça de besouro-hércules (chifre do tórax por cima, chifre da cabeça por baixo) ----
   const MEGAHORN_SCALE = 0.7;
   /** Parâmetro `hornReach` do desenho / hitbox a partir do raio de área do golpe. */
   function megahornHornReach(areaRadius) {
@@ -2111,57 +2282,97 @@ G.VFX = (() => {
     };
   }
 
-  /** Cornada de Megacuerno: um chifre só, grande desde a base. Origem = boca na frente do Pokémon. */
-  function drawHorn(ctx, x, y, angle, reach) {
+  /**
+   * Origem = boca na frente do Pokémon. prog = vida 0..1 (investida e recuo).
+   * O chifre grande fica sempre por cima na tela, mesmo mirando para a esquerda.
+   */
+  function drawHorn(ctx, x, y, angle, reach, prog) {
     const cells = new Map();
-    const ca = Math.cos(angle), sa = Math.sin(angle);
-    const nx = -sa, ny = ca;
+    const u = prog == null ? 0.35 : prog;
     const met = hornMetrics(reach);
-    const L = met.len;
-    const baseHalf = met.baseHalf;
-    const at = (f, s) => [x + ca * f + nx * s, y + sa * f + ny * s];
+    const ext = u < 0.3 ? outCubic(u / 0.3) : 1 - 0.07 * c01((u - 0.5) / 0.5);
+    const L = met.len * Math.max(0.14, ext);
+    const H0 = met.baseHalf;
+    const Hs = Math.min(H0 * 1.3, Math.max(H0, met.len * 0.21)) * 1.05 * (0.6 + 0.4 * ext);
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    let ux = -sa, uy = ca;
+    if (uy > 0.001 || (Math.abs(uy) <= 0.001 && ux < 0)) { ux = -ux; uy = -uy; }
+    const sgnUp = (ux * -sa + uy * ca) > 0 ? 1 : -1;          // a normal da fita aponta para cima?
+    const at = (f, l) => [x + ca * f + ux * l, y + sa * f + uy * l];
+    const sc = Math.max(0.8, Hs / (PX * 14));                  // dentes crescem devagar com o tamanho
 
-    /** Segmento com meia-espessura em px, afilando do início ao fim. */
-    function rod(ax, ay, bx, by, w0, w1) {
-      const dx = bx - ax, dy = by - ay;
-      const dist = Math.hypot(dx, dy) || 1;
-      const steps = Math.max(1, Math.round(dist / PX));
-      const px = -dy / dist, py = dx / dist;
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps;
-        const half = w0 + (w1 - w0) * t;
-        const hw = Math.max(PX, Math.round(half));
-        const cx = ax + dx * t, cy = ay + dy * t;
-        const slices = Math.max(1, Math.round(hw / PX));
-        for (let w = -slices; w <= slices; w++) {
-          const edge = Math.abs(w) === slices;
-          const mid = w === 0;
-          cellPut(cells, cx + px * w * PX, cy + py * w * PX, edge ? 2 : mid ? 5 : 4);
+    const sample = (p0, p1, p2) => {
+      const len = Math.hypot(p2[0] - p0[0], p2[1] - p0[1]) * 1.15;
+      const n = Math.max(12, Math.ceil(len / (PX * 0.6)));
+      const pts = [];
+      for (let i = 0; i <= n; i++) { const b = bez2(p0, p1, p2, i / n); pts.push(at(b[0], b[1])); }
+      return pts;
+    };
+
+    // pescoço: une os dois chifres à frente do Pokémon
+    const neckL = Math.max(PX * 6, L * 0.11);
+    for (let f = 0; f <= neckL; f += PX * 0.5) {
+      const lat = Hs * (0.8 - 0.2 * (f / neckL));
+      for (let l = -lat; l <= lat; l += PX * 0.5) {
+        const edge = Math.abs(l) > lat - PX * 1.2 || f > neckL - PX;
+        const p = at(f, l);
+        cellPut(cells, p[0], p[1], edge ? 2 : l > lat * 0.55 ? 5 : l > 0 ? 4 : 3);
+      }
+    }
+
+    // chifre do tórax: arco grande que desce na ponta
+    const up0 = [0, Hs * 0.46], up1 = [L * 0.52, Hs * 1.3], up2 = [L, Hs * 0.1];
+    const upPts = sample(up0, up1, up2);
+    const hwUp = t => Hs * 0.4 * Math.pow(1 - t, 0.7);
+    ribbon(cells, upPts, hwUp, (q, t, i) => {
+      const qu = q * sgnUp;
+      if (t > 0.9) return qu > -0.3 ? 5 : 4;
+      if (qu > 0.55) return (i % 9 < 6) ? 5 : 4;               // brilho do casco, com falhas
+      return qu > -0.1 ? 4 : qu > -0.65 ? 3 : 2;
+    });
+    // dentes na face de baixo do chifre grande
+    [0.5, 0.62, 0.74, 0.86].forEach((tt, j) => {
+      const i = Math.round(tt * (upPts.length - 1));
+      spike(cells, upPts[i], -ux, -uy, hwUp(tt) * 0.7, Math.max(1, Math.round(sc * (j < 2 ? 2.6 : 1.8))), 3);
+    });
+
+    // chifre da cabeça: mais curto, sobe na ponta
+    const lo0 = [0, -Hs * 0.46], lo1 = [L * 0.34, -Hs * 1.1], lo2 = [L * 0.7, -Hs * 0.02];
+    const loPts = sample(lo0, lo1, lo2);
+    const hwLo = t => Hs * 0.3 * Math.pow(1 - t, 0.75);
+    ribbon(cells, loPts, hwLo, (q, t, i) => {
+      const qu = q * sgnUp;
+      if (t > 0.9) return qu > -0.3 ? 5 : 4;
+      if (qu > 0.55) return (i % 9 < 5) ? 5 : 4;
+      return qu > -0.1 ? 4 : qu > -0.65 ? 3 : 2;
+    });
+    [0.52, 0.72].forEach((tt, j) => {
+      const i = Math.round(tt * (loPts.length - 1));
+      spike(cells, loPts[i], ux, uy, hwLo(tt) * 0.7, Math.max(1, Math.round(sc * (j === 0 ? 2.8 : 1.8))), 3);
+    });
+
+    // riscos de velocidade atrás da investida
+    if (u < 0.55) {
+      const k = 1 - u / 0.55;
+      for (const l of [Hs * 1.2, -Hs * 1.2]) {
+        const len = L * 0.5 * k;
+        for (let f = L * 0.1; f < L * 0.1 + len; f += PX * 0.8) {
+          if (Math.floor(f / PX) % 4 === 3) continue;
+          const p = at(f, l + (l > 0 ? 1 : -1) * (f / L) * PX * 2);
+          cellPut(cells, p[0], p[1], f > L * 0.1 + len - PX * 3 ? 4 : 3);
         }
       }
     }
 
-    const bodyEnd = L * 0.86;
-    const tip = at(L, 0);
-    const base = at(0, 0);
-    const bodyPt = at(bodyEnd, 0);
-    rod(base[0], base[1], bodyPt[0], bodyPt[1], baseHalf, baseHalf * 0.62);
-    rod(bodyPt[0], bodyPt[1], tip[0], tip[1], baseHalf * 0.58, PX * 2.5);
-
-    const collarCells = Math.round(baseHalf / PX);
-    for (let f = 0; f <= PX * 16; f += PX) {
-      const t = f / (PX * 16);
-      const half = Math.max(6, Math.round(collarCells - t * 3.5));
-      const p = at(f, 0);
-      const px = -sa, py = ca;
-      for (let w = -half; w <= half; w++) {
-        const edge = Math.abs(w) === half;
-        cellPut(cells, p[0] + px * w * PX, p[1] + py * w * PX, edge ? 2 : 4);
-      }
+    // faísca de impacto na ponta
+    if (u > 0.26 && u < 0.62) {
+      const v = (u - 0.26) / 0.36;
+      const tip = at(L, Hs * 0.1);
+      sparkRays(cells, tip[0], tip[1], angle, 8, PX * 2, PX * (2 + 6 * (1 - v)));
     }
 
     cellOutline(cells);
-    paintCells(ctx, cells, 1, PAL.bug);
+    paintCells(ctx, cells, 1, BEETLE);
   }
 
   /** Punta de Doble Aguijón. */
@@ -2181,57 +2392,80 @@ G.VFX = (() => {
     paintCells(ctx, cells, 1, PAL.bug);
   }
 
+  // ---- Viento Plata: rajadas de vento em crescente, com redemoinho na ponta e brilhos de escama ----
   const SILVER = ['#3a4250', '#8b98a8', '#d5dde6', '#f4f7fb', '#ffffff'];
-  /** Viento Plata: arcos ondulados e redemoinhos no cone (não raios retos). */
-  function drawGust(ctx, x, y, angle, radius, arc, time) {
-    const cells = new Map();
-    const span = arc || 2.4;
-    const half = span * 0.5;
-    const reach = Math.max(PX * 10, radius || 80);
+  /**
+   * Faixas de vento correm para a frente; as do meio saem antes das da borda, e as pontas
+   * formam um crescente. Cada faixa é uma linha ondulada que afina na cauda e enrola na cabeça.
+   * O número de faixas segue a largura do cone (espaçamento fixo em pixels); o redemoinho não cresce.
+   * prog = vida 0..1 (se faltar, anima por `time`).
+   */
+  function drawGust(ctx, x, y, angle, radius, arc, time, prog) {
+    const span = Math.min(arc || 2.4, 5.2);
+    const reach = Math.max(PX * 14, radius || 80);
     const t = time || 0;
-    const a0 = angle - half;
-    const a1 = angle + half;
+    const u = prog == null ? (t * 2.4) % 1 : prog;
+    const lanes = Math.max(5, Math.min(11, Math.round(span * reach / (PX * 12))));
+    const air = new Map();
+    const body = new Map();
 
-    function arcBand(r, shrink, phase, band) {
-      const ba0 = a0 + shrink * 0.5 + Math.sin(phase) * 0.05;
-      const ba1 = a1 - shrink * 0.5 - Math.cos(phase * 1.2) * 0.05;
-      const steps = Math.max(10, Math.round(Math.abs(ba1 - ba0) * r / PX));
-      for (let i = 0; i <= steps; i++) {
-        const u = i / steps;
-        const a = ba0 + (ba1 - ba0) * u;
-        const wob = Math.sin(u * 7 + phase) * PX * (1.5 + band * 0.25);
-        const ca = Math.cos(a), sa = Math.sin(a);
-        const bx = x + ca * r + (-sa) * wob;
-        const by = y + sa * r + ca * wob;
-        const rank = u > 0.82 || u < 0.12 ? 5 : 4;
-        cellPut(cells, bx, by, rank);
-        cellPut(cells, bx - sa * PX * 0.5, by + ca * PX * 0.5, 3);
+    for (let i = 0; i < lanes; i++) {
+      const off = lanes > 1 ? i / (lanes - 1) - 0.5 : 0;
+      const edge = Math.abs(off) * 2;
+      const jit = H(i, 11, 3);
+      const delay = 0.16 * Math.pow(edge, 1.25) + jit * 0.07;
+      const p = c01((u - delay) / 0.66);
+      if (p <= 0) continue;
+      const head = reach * (0.16 + 0.84 * (1 - Math.pow(1 - p, 2)));
+      const tail = Math.max(reach * 0.08, head - reach * (0.42 + 0.18 * jit) * (1 - 0.45 * p));
+      if (head - tail < PX * 3) continue;
+      const a0 = angle + off * span * 0.94;
+      const dx = Math.cos(a0), dy = Math.sin(a0), nx = -dy, ny = dx;
+      const ph = i * 1.7 + t * 9;
+      const amp = PX * (1.6 + 1.2 * jit);
+      const n = Math.ceil((head - tail) / (PX * 0.7));
+      let hx = x, hy = y;
+      for (let k = 0; k <= n; k++) {
+        const s = k / n;
+        if (s < 0.28 && k % 2) continue;                          // cauda pontilhada
+        const r = tail + (head - tail) * s;
+        const wob = Math.sin(r * 0.05 + ph) * amp * (0.35 + 0.65 * s);
+        hx = x + dx * r + nx * wob;
+        hy = y + dy * r + ny * wob;
+        const rank = Math.max(3, (s > 0.7 ? 5 : s > 0.35 ? 4 : 3) - (p > 0.85 ? 1 : 0));
+        const m = s > 0.3 ? body : air;
+        cellPut(m, hx, hy, rank);
+        if (s > 0.3) { cellPut(body, hx + nx * PX, hy + ny * PX, rank - 1); cellPut(body, hx - nx * PX, hy - ny * PX, rank - 1); }
+        if (s > 0.62) { cellPut(body, hx + nx * PX * 2, hy + ny * PX * 2, 3); cellPut(body, hx - nx * PX * 2, hy - ny * PX * 2, 3); }
+      }
+      // redemoinho: a cabeça enrola para um lado (alternando) e some em espiral
+      if (p < 0.95) {
+        const sgn = i % 2 ? 1 : -1;
+        const steps = 6 + Math.floor(reach / 80);
+        let hd = a0, cx = hx, cy = hy;
+        for (let j = 1; j <= steps; j++) {
+          hd += sgn * (0.12 + 0.075 * j);
+          cx += Math.cos(hd) * PX * 1.05;
+          cy += Math.sin(hd) * PX * 1.05;
+          cellPut(body, cx, cy, j < steps - 1 ? 5 : 4);
+          if (j <= 3) cellPut(body, cx - Math.sin(hd) * PX, cy + Math.cos(hd) * PX, 4);
+        }
+      }
+      // brilho de escama prateada na frente da faixa
+      if (jit > 0.55 && p < 0.92 && Math.sin(t * 34 + i * 3) > -0.1) {
+        const gx = hx + dx * PX * 5 + nx * PX * 3 * (i % 2 ? 1 : -1);
+        const gy = hy + dy * PX * 5 + ny * PX * 3 * (i % 2 ? 1 : -1);
+        cellPut(body, gx, gy, 5);
+        cellPut(body, gx + PX, gy, 4);
+        cellPut(body, gx - PX, gy, 4);
+        cellPut(body, gx, gy + PX, 4);
+        cellPut(body, gx, gy - PX, 4);
       }
     }
 
-    const bands = 5;
-    for (let b = 0; b < bands; b++) {
-      const phase = t * 5 + b * 1.1;
-      const r = reach * (0.2 + b * 0.17) + Math.sin(phase) * PX * 2;
-      arcBand(r, 0.08 + b * 0.02, phase, b);
-    }
-
-    for (let i = 0; i < 5; i++) {
-      const a = angle + (H(0, i, Math.floor(t * 3)) - 0.5) * span * 0.85;
-      const r0 = reach * (0.28 + H(1, i, 4) * 0.15);
-      const r1 = reach * (0.72 + H(2, i, 5) * 0.22);
-      const curl = a + 0.55 * (H(3, i, 6) - 0.3);
-      const steps = 6;
-      for (let s = 0; s < steps; s++) {
-        const k = s / (steps - 1);
-        const a2 = curl - k * k * 0.45;
-        const cr = r0 + (r1 - r0) * k;
-        cellPut(cells, x + Math.cos(a2) * cr, y + Math.sin(a2) * cr, k > 0.75 ? 5 : k > 0.4 ? 4 : 3);
-      }
-    }
-
-    cellOutline(cells);
-    paintCells(ctx, cells, 1, SILVER);
+    cellOutline(body);
+    for (const [k, v] of body) if ((air.get(k) || 0) < v) air.set(k, v);
+    paintCells(ctx, air, 1, SILVER);
   }
 
   function statusOpts(opt) { return opt || {}; }
@@ -2823,7 +3057,7 @@ G.VFX = (() => {
     ctx.restore();
   }
 
-  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawLick, drawHexFlame, drawHexSpread, drawCreep, drawShadowRise, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust,
+  return { PAL, colors: colorsOf, SHAPES, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawLick, drawHexFlame, drawHexSpread, drawCreep, drawShadowRise, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust, drawMandibles, drawBuzz,
            drawBlizzard, drawIceShards, drawSnowcap, drawBlizzardCone, drawIceBarrage, drawIceTornado, drawIceStake,
            drawStatusSoak, drawStatusPara, drawStatusLeech, drawStatusCold, drawStatusVuln, drawStatusRoot, drawStatusBlind, drawStatusConf, drawStatusShatter, drawStatusHealCut, drawStatusBreak, drawStatusWeak,
            forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };

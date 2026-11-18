@@ -364,7 +364,7 @@
     // ---------------- BICHO ----------------
     { id: 'bug-bite', name: 'Picadura', type: 'bug', kind: 'melee',
       desc: 'Mordisco rápido en arco corto.',
-      cd: 0.42, dmg: 11, radius: 44, arc: 1.6, knock: 40, infest: 3 },
+      cd: 0.42, dmg: 11, radius: 54, arc: 1.6, knock: 40, infest: 3 },
 
     { id: 'string-shot', name: 'Disparo Demora', type: 'bug', kind: 'mine',
       desc: 'Deja telarañas en el suelo que atrapan y frenan mucho al que las pisa.',
@@ -380,7 +380,7 @@
 
     { id: 'megahorn', name: 'Megacuerno', type: 'bug', kind: 'melee',
       desc: 'Una cornada al frente que aparta un poco a quien alcanza.',
-      cd: 0.9, dmg: 18, radius: 64, arc: 0.92, knock: 80, infest: 3 },
+      cd: 0.9, dmg: 24, radius: 64, arc: 0.92, knock: 80, infest: 3 },
 
     { id: 'silver-wind', name: 'Viento Plata', type: 'bug', kind: 'gust',
       desc: 'Un viento plateado en un cono ancho delante de ti.',
@@ -821,16 +821,39 @@
    * Instancia de movimiento en una run: los números base de `def` con todas
    * las mejoras de la escalera hasta `lvl` ya aplicadas.
    */
-  function instance(id, lvl = 1) {
+  function instance(id, lvl = 1, tier = 0) {
     const def = BY_ID[id];
-    const s = Object.assign({}, def, { id, def, lvl, t: 0 });
+    const s = Object.assign({}, def, { id, def, lvl, t: 0, tier: tier | 0 });
     if (def.stats) s.stats = Object.assign({}, def.stats);
     if (def.typeBoost) s.typeBoost = Object.assign({}, def.typeBoost);
     if (def.defType) s.defType = Object.assign({}, def.defType);
     if (def.wx) s.wx = Object.assign({}, def.wx);
     delete s.ups;
+    applyTierBase(s);
     for (let i = 0; i < lvl - 1; i++) applyMods(s, def.ups[i].m);
     return s;
+  }
+
+  // ---------------- tier (rareza) del movimiento ----------------
+  /** Atributos base que el tier multiplica (la recarga se divide). Contagens y spread no cambian. */
+  const TIER_BASE = ['dmg', 'amount', 'speed', 'radius', 'dur', 'arc', 'width', 'life', 'size', 'pull', 'knock', 'stun', 'charge'];
+  function tierMul(s) { return G.Rarity ? G.Rarity.mult(s.tier | 0) : 1; }
+  function applyTierBase(s) {
+    const T = tierMul(s);
+    if (T === 1) return;
+    for (const k of TIER_BASE) if (s[k] != null && s[k] !== 0) s[k] *= T;
+    if (s.cd) s.cd /= T;
+    scaleMap(s.stats, T);
+    scaleMap(s.typeBoost, T);
+    scaleMap(s.defType, T);
+  }
+  /** Reescribe los números de un texto de mejora ("+45% daño", "×1,8 daño") con el tier. */
+  function tierText(txt, T) {
+    if (!txt || !T || T === 1) return txt;
+    const fmt = n => String(Math.round(n * 10) / 10).replace('.', ',').replace(/,0$/, '');
+    return txt
+      .replace(/([+-])(\d+(?:[.,]\d+)?)(\s?%)/g, (a, sg, n, pc) => sg + fmt(parseFloat(n.replace(',', '.')) * T) + pc)
+      .replace(/×(\d+(?:,\d+)?)/g, (a, n) => '×' + fmt(1 + (parseFloat(n.replace(',', '.')) - 1) * T));
   }
 
   const MULT = ['dmg', 'cd', 'speed', 'radius', 'dur', 'amount', 'arc', 'width', 'spread', 'life', 'size', 'rate',
@@ -843,15 +866,19 @@
   }
 
   function applyMods(s, m) {
+    const T = tierMul(s);
+    // el tier agranda el bono: ×1,4 con tier 1,4 → +40% pasa a +56%; ×0,75 de recarga pasa a ×0,65
+    const tf = f => T === 1 ? f : 1 + (f - 1) * T;
     for (const k in m) {
-      if (MULT.includes(k) && s[k] != null) s[k] *= m[k];
+      if (MULT.includes(k) && s[k] != null) s[k] *= (k === 'spread' ? m[k] : k === 'cd' ? Math.max(0.2, tf(m[k])) : tf(m[k]));
       else if (ADD.includes(k)) s[k] = (s[k] || 0) + m[k];
       else if (k !== 'amount') s[k] = m[k];
     }
     if (m.amount != null) {
-      scaleMap(s.stats, m.amount);
-      scaleMap(s.typeBoost, m.amount);
-      scaleMap(s.defType, m.amount);
+      const a = tf(m.amount);
+      scaleMap(s.stats, a);
+      scaleMap(s.typeBoost, a);
+      scaleMap(s.defType, a);
     }
   }
 
@@ -1089,7 +1116,7 @@
       name: m.name, type: m.type, kind: m.kind, cat: m.cat,
       kindName: KIND_NAME[m.kind] || m.kind,
       desc: m.desc || '',
-      lvl: m.lvl, maxLvl: (m.def && m.def.maxLvl) || 5,
+      lvl: m.lvl, maxLvl: (m.def && m.def.maxLvl) || 5, tier: m.tier | 0,
       evolved: !!m.evolved,
       cd: m.cd * (G.Mastery && pl ? G.Mastery.moveCdMul(pl, m) : ((pl && pl.cdMul) || 1)),
       dmg: m.dmg,
@@ -1125,15 +1152,28 @@
    */
   function preview(c, pl) {
     if (!c || !c.id || !BY_ID[c.id]) return null;
-    if (c.type === 'new') return { kind: 'new', cur: null, next: sheet(instance(c.id, 1), pl) };
+    if (c.type === 'new') {
+      const t = c.tier | 0;
+      return { kind: 'new', cur: null, next: sheet(instance(c.id, 1, t), pl),
+               plain: t ? { cur: null, next: sheet(instance(c.id, 1, 0), pl) } : null };
+    }
     if (c.type !== 'up' && c.type !== 'evo') return null;
     const owned = pl && pl.allMoves && pl.allMoves().find(m => m.id === c.id);
     if (!owned) return null;
     const clone = cloneMove(owned);
     if (c.type === 'up') levelUp(clone); else evolve(clone);
-    return { kind: c.type, cur: sheet(owned, pl), next: sheet(clone, pl) };
+    // mismo golpe sin tier (para mostrar cuánto aporta la rareza)
+    let plain = null;
+    if (owned.tier) {
+      const p = instance(owned.id, owned.lvl, 0);
+      if (owned.evolved) evolve(p);
+      const pn = cloneMove(p);
+      if (c.type === 'up') levelUp(pn); else evolve(pn);
+      plain = { cur: sheet(p, pl), next: sheet(pn, pl) };
+    }
+    return { kind: c.type, cur: sheet(owned, pl), next: sheet(clone, pl), plain };
   }
 
-  G.Moves = { ALL: RAW, BY_ID, POOL, UNIVERSAL_BUFFS, poolFor, instance, levelUp, nextUpText, sheet, preview, startFor,
+  G.Moves = { ALL: RAW, BY_ID, POOL, UNIVERSAL_BUFFS, poolFor, instance, levelUp, nextUpText, tierText, sheet, preview, startFor,
               EVO, NEED_NAME, evoInfo, evolve, tagsOf, hasTag, tagLabel, tagChipsHtml, TAG_ORDER };
 })();

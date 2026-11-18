@@ -142,7 +142,7 @@ G.Combat = (() => {
     if (m.id === 'megahorn') {
       const hornReach = G.VFX && G.VFX.megahornHornReach ? G.VFX.megahornHornReach(r) : r * 1.05;
       const met = G.VFX && G.VFX.hornMetrics ? G.VFX.hornMetrics(hornReach) : { len: hornReach * 1.75 };
-      return (pl.r || 12) + 10 + met.len;
+      return (pl.r || 12) + 10 + met.len + 14;   // + raio típico do inimigo: o hitbox alcança o corpo, não só o centro
     }
     if (m.kind === 'melee' || m.kind === 'gust' || m.kind === 'sting') return r + 30;
     if (m.kind === 'beam') return r + 20;
@@ -474,6 +474,8 @@ G.Combat = (() => {
           return { x: pl.x, y: pl.y - G.LIFT * 0.5, maxR: rad(pl, m) };
         }
       });
+    } else if (m.id === 'bug-buzz') {
+      G.FX.buzz(pl.x, pl.y - G.LIFT * 0.5, R, () => (pl && !pl.dead ? { x: pl.x, y: pl.y - G.LIFT * 0.5 } : null));
     } else {
       G.FX.ring(pl.x, pl.y, R * 0.5, R, col, 0.28, 2);
       if (vis.aura) {
@@ -1523,10 +1525,10 @@ G.Combat = (() => {
   }
 
   /** Repite el ataque de un compañero sólo para verlo (sin daño). */
-  function ghostCast(pl, id, lvl, aim, evolved) {
+  function ghostCast(pl, id, lvl, aim, evolved, tier) {
     const def = G.Moves.BY_ID[id];
     if (!def || def.kind === 'orbit') return;
-    const m = G.Moves.instance(id, lvl);
+    const m = G.Moves.instance(id, lvl, tier | 0);
     if (evolved) G.Moves.evolve(m);
     pl.aim = aim;
     ghost = true;

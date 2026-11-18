@@ -161,7 +161,7 @@ G.Coop = (() => {
     return [r1(local.x), r1(local.y), r2(local.moveAngle), local.walking ? 1 : 0, r1(local.hp), r1(local.maxHp),
             local.dead ? 1 : 0, m ? m.id : '', m ? m.lvl : 1, r1(local.magnet), r2(local.aim), r2(local.xpMul),
             r2(local.reviveT || 0), api.choosing && api.choosing() ? 1 : 0, doneSeq, local.dex,
-            r2(local.radiusMul || 1), local.countAdd | 0, orbs.map(o => o.id + ':' + o.lvl).join(','),
+            r2(local.radiusMul || 1), local.countAdd | 0, orbs.map(o => o.id + ':' + o.lvl + ':' + (o.tier | 0)).join(','),
             api.watching ? api.watching() : '', local.orbitAdd | 0, r2(local.shotSpdMul || 1)];
   }
 
@@ -320,8 +320,8 @@ G.Coop = (() => {
           break;
         }
         case 'c':
-          G.Combat.ghostCast(m.pl, ev[1], ev[2], ev[3], ev[4]);
-          emit(['c', from, ev[1], ev[2], ev[3], ev[4]], from);
+          G.Combat.ghostCast(m.pl, ev[1], ev[2], ev[3], ev[4], ev[5]);
+          emit(['c', from, ev[1], ev[2], ev[3], ev[4], ev[5] | 0], from);
           break;
         case 'pb':
           G.World.breakAt(ev[1], ev[2]);
@@ -415,7 +415,7 @@ G.Coop = (() => {
         G.Projectiles.spawn({ x: ev[1], y: ev[2], vx: ev[3], vy: ev[4], dmg: ev[5], r: ev[6], life: ev[7],
                               friendly: false, color: '#ff7a9e', vis: G.VFX.forType(ev[8]), mtype: ev[8] });
         break;
-      case 'c': { const m = mates.get(ev[1]); if (m) G.Combat.ghostCast(m.pl, ev[2], ev[3], ev[4], ev[5]); break; }
+      case 'c': { const m = mates.get(ev[1]); if (m) G.Combat.ghostCast(m.pl, ev[2], ev[3], ev[4], ev[5], ev[6]); break; }
       case 'item': api.item(ev[1]); break;
       case 'pk': G.Pickups.addRemote(ev[1], ev[2], ev[3], ev[4], ev[5]); break;
       case 'pc': G.Pickups.removeId(ev[1]); break;
@@ -454,7 +454,7 @@ G.Coop = (() => {
       case 'sh': api.shiny(ev[1]); break;
       case 'pe': applyMateEvo(ev[1], ev[2]); break;
       case 'ov': { const cb = api.over; const d = ev[1]; end(); cb(d); break; }
-      case 'rift': case 'riftx': case 'arena': case 'aw': case 'al': case 'pva': G.Rift.onEvent(ev); break;
+      case 'rift': case 'riftx': case 'arena': case 'aw': case 'al': case 'pva': case 'rs': G.Rift.onEvent(ev); break;
       case 'jd': case 'jk': G.Judgment.onEvent(ev); break;
       case 'rb': case 'rk': case 'ru': if (G.RegionBoss) G.RegionBoss.onEvent(ev); break;
       case 'wx': G.Weather.onEvent(ev); break;
@@ -470,8 +470,8 @@ G.Coop = (() => {
   /** Tu ataque: los demás lo repiten como fantasma. */
   function cast(pl, m) {
     if (!active || pl !== local) return;
-    if (host) emit(['c', me, m.id, m.lvl, r2(pl.aim), m.evolved ? 1 : 0]);
-    else outEv.push(['c', m.id, m.lvl, r2(pl.aim), m.evolved ? 1 : 0]);
+    if (host) emit(['c', me, m.id, m.lvl, r2(pl.aim), m.evolved ? 1 : 0, m.tier | 0]);
+    else outEv.push(['c', m.id, m.lvl, r2(pl.aim), m.evolved ? 1 : 0, m.tier | 0]);
   }
 
   // invitado

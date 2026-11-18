@@ -8,54 +8,66 @@ G.LevelUp = (() => {
 
   const STATS = [
     { id: 'hp',   icon: 'heart', title: 'Vigor',        desc: '+20 de vida máxima (y la recupera).',
-      apply: pl => pl.addMaxHp(20) },
+      apply: (pl, T = 1) => pl.addMaxHp(20 * T) },
     { id: 'atk',  icon: 'fist', title: 'Potencia',     desc: '+10% de daño con todos los movimientos.',
-      apply: pl => pl.atkMul *= 1.10, max: 40 },
+      apply: (pl, T = 1) => pl.atkMul *= 1 + 0.10 * T, max: 40 },
     { id: 'spd',  icon: 'boot', title: 'Carrera',      desc: '+7% de velocidad de movimiento.',
-      apply: pl => pl.spdMul *= 1.07, max: 8 },
+      apply: (pl, T = 1) => pl.spdMul *= 1 + 0.07 * T, max: 8 },
     { id: 'cd',   icon: 'clock', title: 'Reflejos',     desc: '-8% de recarga en todos los movimientos.',
-      apply: pl => pl.cdMul *= 0.92, max: 10 },
+      apply: (pl, T = 1) => pl.cdMul *= 1 - 0.08 * T, max: 10 },
     { id: 'def',  icon: 'shield', title: 'Coraza',       desc: '+6% de reducción de daño recibido.',
-      apply: pl => pl.dmgReduce = Math.min(0.7, pl.dmgReduce + 0.06), max: 12 },
+      apply: (pl, T = 1) => pl.dmgReduce = Math.min(0.7, pl.dmgReduce + 0.06 * T), max: 12 },
     { id: 'rgn',  icon: 'sprout', title: 'Síntesis',     desc: '+0.9 de vida regenerada por segundo.',
-      apply: pl => pl.regenFlat += 0.9 },
+      apply: (pl, T = 1) => pl.regenFlat += 0.9 * T },
     { id: 'mag',  icon: 'magnet', title: 'Imán',         desc: '+30% de radio de recogida de experiencia.',
-      apply: pl => pl.magnet *= 1.30, max: 6 },
+      apply: (pl, T = 1) => pl.magnet *= 1 + 0.30 * T, max: 6 },
     { id: 'xp',   icon: 'book', title: 'Aprendizaje',  desc: '+12% de experiencia ganada.',
-      apply: pl => pl.xpMul *= 1.12, max: 8 },
+      apply: (pl, T = 1) => pl.xpMul *= 1 + 0.12 * T, max: 8 },
     { id: 'heal', icon: 'berry', title: 'Baya Zidra',   desc: 'Recupera el 45% de tu vida ahora mismo.',
-      apply: pl => pl.heal(pl.maxHp * 0.45) },
+      apply: (pl, T = 1) => pl.heal(pl.maxHp * 0.45 * T) },
     { id: 'area', icon: 'area',  title: 'Extensión',    desc: '+12% de área en todos los ataques.',
       affects: ['area'],
-      apply: pl => pl.radiusMul *= 1.12, max: 8 },
+      apply: (pl, T = 1) => pl.radiusMul *= 1 + 0.12 * T, max: 8 },
     { id: 'shots', icon: 'shots', title: 'Andanada',    desc: '+1 proyectil en los ataques que disparan.',
       affects: ['projectile'],
-      apply: pl => pl.countAdd += 1, max: 2, synW: 6 },
+      apply: pl => pl.countAdd += 1, max: 2, synW: 6, noTier: true },
     { id: 'syn_mine', icon: 'area', title: 'Campo minado',
       desc: 'Tus minas son un 30 % más grandes y pegan un 20 % más.',
       affects: ['mine'],
-      apply: pl => { pl.synMine = (pl.synMine || 1) * 1.3; pl.synMineDmg = (pl.synMineDmg || 1) * 1.2; },
+      apply: (pl, T = 1) => { pl.synMine = (pl.synMine || 1) * (1 + 0.3 * T); pl.synMineDmg = (pl.synMineDmg || 1) * (1 + 0.2 * T); },
       max: 2, synW: 6 },
     { id: 'syn_dash', icon: 'boot', title: 'Embiste',
       desc: 'Tus embestidas pegan un 20 % más y recargan un 15 % más rápido.',
       affects: ['dash'],
-      apply: pl => { pl.synDash = true; }, max: 1, synW: 6 },
+      apply: pl => { pl.synDash = true; }, max: 1, synW: 6, noTier: true },
     { id: 'syn_orbit', icon: 'area', title: 'Órbita extra',
       desc: 'Los anillos de fuego ganan otra órbita por fuera. El resto de órbitas gana +1 orbe.',
       affects: ['orbit'],
-      apply: pl => { pl.orbitAdd = (pl.orbitAdd || 0) + 1; }, max: 2, synW: 6 },
+      apply: pl => { pl.orbitAdd = (pl.orbitAdd || 0) + 1; }, max: 2, synW: 6, noTier: true },
     { id: 'pspd', icon: 'shots', title: 'Impulso',
       desc: '+15% de velocidad de proyectil. Las órbitas giran más rápido.',
       affects: ['projectile', 'orbit'],
-      apply: pl => { pl.shotSpdMul = (pl.shotSpdMul || 1) * 1.15; }, max: 6 },
+      apply: (pl, T = 1) => { pl.shotSpdMul = (pl.shotSpdMul || 1) * (1 + 0.15 * T); }, max: 6 },
     { id: 'syn_aura', icon: 'area', title: 'Aura amplia',
       desc: '+25 % de área en auras y rastros.',
       affects: ['aura', 'trail'],
-      apply: pl => { pl.synAura = (pl.synAura || 1) * 1.25; }, max: 2, synW: 6 },
+      apply: (pl, T = 1) => { pl.synAura = (pl.synAura || 1) * (1 + 0.25 * T); }, max: 2, synW: 6 },
     { id: 'syn_cover', icon: 'fist', title: 'Cobertura',
       desc: '+12 % de daño con ataques que no son de tu tipo principal.',
-      apply: pl => { pl.synCover = (pl.synCover || 0) + 1; }, max: 3, synW: 6 }
+      apply: (pl, T = 1) => { pl.synCover = (pl.synCover || 0) + T; }, max: 3, synW: 6 }
   ];
+
+  /** Texto (ya traducido) de una mejora con los números multiplicados por el tier (T = multiplicador). */
+  function statDesc(id, txt, T) {
+    const s = STATS.find(x => x.id === id);
+    if (!txt || !T || T === 1 || !s || s.noTier) return txt;
+    const fmt = n => String(Math.round(n * 10) / 10).replace('.', ',').replace(/,0$/, '');
+    const num = n => parseFloat(n.replace(',', '.'));
+    return txt
+      .replace(/^([+-])(\d+(?:[.,]\d+)?)(?!\d|[.,]?\d|\s?%)/, (a, sg, n) => sg + fmt(num(n) * T))
+      .replace(/(\d+(?:[.,]\d+)?)(\s?%)/g, (a, n, u) => fmt(num(n) * T) + u);
+  }
+  function luckOf() { return (G.Trainer && G.Trainer.run && G.Trainer.run.luck) || 0; }
 
   function hasKind(pl, kind) {
     return pl.allMoves().some(m => m.kind === kind);
@@ -113,13 +125,14 @@ G.LevelUp = (() => {
       const full = bagFull(pl, slot);
       const same = d.kind ? kindCount(pl, d.kind) : 0;
       const kindW = same >= 2 ? 2 : same >= 1 ? 1.6 : 1;
+      const tier = G.Rarity.roll(luckOf());
       out.push({
         w: (full ? 2 : 10) * weight(id) * kindW, type: 'new', key: 'new:' + id,
         icon: 'move:' + id, color: G.U.TYPE_COLOR[d.type],
         tag: G.U.TYPE_NAME[d.type] + (d.cat ? ' · ' + G.Stats.NAME[d.cat] : ''),
         title: d.name, desc: d.desc + fitNote(runMon, d.cat),
-        slot, replace: full, id, mechTags: G.Moves.tagsOf(d),
-        apply: p => p.addMove(id)
+        slot, replace: full, id, tier, showTier: true, mechTags: G.Moves.tagsOf(d),
+        apply: p => p.addMove(id, tier)
       });
     }
 
@@ -133,7 +146,7 @@ G.LevelUp = (() => {
       if (!ev) continue;
       if (!ev.ready) { waiting[ev.needs] = m; continue; }
       out.push({
-        w: 40, type: 'evo', key: 'evo:' + m.id, id: m.id,
+        w: 40, type: 'evo', key: 'evo:' + m.id, id: m.id, tier: m.tier | 0, showTier: true,
         icon: 'move:' + m.id, color: '#ffd23f', tag: 'EVOLUCIÓN',
         title: m.name + ' → ' + ev.name, desc: ev.text, mechTags: G.Moves.tagsOf(m),
         apply: p => {
@@ -152,7 +165,7 @@ G.LevelUp = (() => {
       const txt = G.Moves.nextUpText(m);
       if (!txt) continue;
       out.push({
-        w: 8, type: 'up', key: 'up:' + m.id, id: m.id,
+        w: 8, type: 'up', key: 'up:' + m.id, id: m.id, tier: m.tier | 0, showTier: true,
         icon: 'move:' + m.id, color: G.U.TYPE_COLOR[m.type],
         tag: 'Nv.' + m.lvl + ' > ' + (m.lvl + 1),
         title: m.name, desc: txt, mechTags: G.Moves.tagsOf(m),
@@ -174,14 +187,15 @@ G.LevelUp = (() => {
       const replace = isNew && statsFull;
       let w = evoFor ? 14 : s.synW ? s.synW : movesFull ? 7 : 4;
       if (replace && !evoFor) w *= 0.2;
+      const tier = s.noTier ? 0 : G.Rarity.roll(luckOf());
       out.push({
         w, type: 'stat', key: 'stat:' + s.id,
         icon: s.icon, color: evoFor ? '#ffd23f' : '#8fa3c4', tag: evoFor ? 'Evoluciona ' + evoFor.name : 'Mejora',
         title: s.title, desc: s.desc,
-        slot: s.id === 'heal' ? null : 'stat', replace, id: s.id,
+        slot: s.id === 'heal' ? null : 'stat', replace, id: s.id, tier, showTier: !s.noTier,
         hits: hitMoves(s, pl),
         mechTags: s.affects ? s.affects.slice() : [],
-        apply: p => p.takeStat(s)
+        apply: p => p.takeStat(s, tier)
       });
     }
 
@@ -209,5 +223,5 @@ G.LevelUp = (() => {
     return picked;
   }
 
-  return { offer, STATS };
+  return { offer, STATS, statDesc };
 })();

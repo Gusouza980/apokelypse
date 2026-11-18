@@ -169,6 +169,7 @@ G.SpawnTheme = (() => {
     if (optsEl) {
       optsEl.innerHTML = pending.map((th, i) =>
         `<button type="button" class="tide-opt" data-i="${i}">
+           ${guestPick ? '' : `<span class="tide-opt-key">${i + 1}</span>`}
            <b>${title(th)}</b>
            <small>${desc(th)}</small>
          </button>`).join('');
@@ -340,7 +341,7 @@ G.SpawnTheme = (() => {
   else wire();
 
   return {
-    reset, roll, match, viable, title, desc, byId, offer, confirm, finish, onEvent, onHoldsEmpty,
+    reset, roll, match, viable, title, desc, byId, offer, pick: pickOpt, confirm, finish, onEvent, onHoldsEmpty,
     shouldOffer, debugForce(id) { forceId = id; },
     get current() { return current; },
     get catalog() { build(); return catalog; }

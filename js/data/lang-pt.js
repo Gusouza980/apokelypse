@@ -1797,6 +1797,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Es invencible: huye y aguanta todo lo que puedas': 'É invencível: fuja e aguente o máximo que puder',
   'Toca la pantalla para saltar': 'Toque na tela para pular',
   'Pulsa Espacio para saltar': 'Aperte Espaço para pular',
+  'Ya se puede saltar la animación de entrada de los jefes de la grieta de Kanto y Johto (Articuno, Zapdos, Moltres, Raikou, Entei, Suicune y Ho-Oh, además de Celebi y Mew): pulsa Espacio, Intro o Esc, o toca la pantalla. En cooperativo, la salta el anfitrión y se salta para todos.': 'Agora dá para pular a animação de entrada dos chefes da fenda de Kanto e Johto (Articuno, Zapdos, Moltres, Raikou, Entei, Suicune e Ho-Oh, além de Celebi e Mew): aperte Espaço, Enter ou Esc, ou toque na tela. No cooperativo, quem pula é o anfitrião e vale para todos.',
   '¡Huye de Arceus! Es invencible': 'Fuja de Arceus! Ele é invencível',
   '¡{x} acude a la Sentencia!': '{x} atende à Sentença!',
   'SENTENCIA · {x} · JEFES {x}': 'SENTENÇA · {x} · CHEFES {x}',
@@ -1890,6 +1891,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Si ya ganaste una dificultad, puedes repetirla en Hyper (en Endless, al llegar una vez a la Sentencia). El reloj va al doble, salen más Pokémon y el tope de enemigos es un 50 % mayor. No cuenta para el ranking.': 'Se você já venceu uma dificuldade, pode repetir em Hyper (no Endless, ao chegar uma vez à Sentença). O relógio vai no dobro, saem mais Pokémon e o teto de inimigos é 50 % maior. Não conta para o ranking.',
   'Si ya ganaste una dificultad, puedes jugarla en Ultra (en Endless, al llegar una vez a la Sentencia). El reloj va al triple, salen más Pokémon y el tope es el de Hyper. Salvajes y jefes se mueven un 70 % más rápido, atacan el doble de rápido y con el doble de área. Los avisos en el suelo salen el doble de rápido. No cuenta para el ranking.': 'Se você já venceu uma dificuldade, pode jogá-la em Ultra (no Endless, ao chegar uma vez à Sentença). O relógio corre três vezes mais rápido, saem mais Pokémon e o teto é o do Hyper. Selvagens e chefes se movem 70 % mais rápido, atacam duas vezes mais rápido e com o dobro de área. Os avisos no chão saem duas vezes mais rápido. Não conta para o ranking.',
   'Si ya ganaste una dificultad, puedes jugarla en Ultra (en Endless, al llegar una vez a la Sentencia). El reloj va al triple, salen más Pokémon y el tope es el de Hyper. Salvajes y jefes se mueven un 70 % más rápido, atacan el doble de rápido y con un 50 % más de área. Los avisos en el suelo salen el doble de rápido. No cuenta para el ranking.': 'Se você já venceu uma dificuldade, pode jogá-la em Ultra (no Endless, ao chegar uma vez à Sentença). O relógio corre três vezes mais rápido, saem mais Pokémon e o teto é o do Hyper. Selvagens e chefes se movem 70 % mais rápido, atacam duas vezes mais rápido e com 50 % mais de área. Os avisos no chão saem duas vezes mais rápido. Não conta para o ranking.',
+  'Megacuerno hace más daño base (18 → 24) y ahora ataca en cuanto el enemigo entra en su alcance con la mira automática. Picadura tiene más alcance inicial.': 'O Megacuerno causa mais dano base (18 → 24) e agora ataca assim que o inimigo entra no alcance com a mira automática. A Picadura tem mais alcance inicial.',
+  'Nuevas animaciones de Bicho: Picadura son dos mandíbulas de hormiga que se cierran de lado; Zumbido, ondas de sonido en anillo con rayas de vibración; Megacuerno, un cuerno de escarabajo Hércules con dientes que embiste y retrocede; Viento Plata, ráfagas de viento en media luna con remolino en la punta y destellos de escamas. Todas crecen con el Área sin deformarse.': 'Novas animações de Inseto: a Picadura são duas mandíbulas de formiga que se fecham de lado; o Zumbido, ondas de som em anel com riscos de vibração; o Megacuerno, um chifre de besouro-hércules com dentes que investe e recua; o Viento Plata, rajadas de vento em meia-lua com redemoinho na ponta e brilhos de escama. Todos crescem com a Área sem se deformar.',
   'En Ultra, el área de los ataques enemigos es un 50 % mayor, en vez del doble.': 'No Ultra, a área dos ataques inimigos é 50 % maior, em vez do dobro.',
   'Affixes de Endless': 'Affixes de Endless',
   'Hasta 4. Sobrevivís juntos, compartís la experiencia y un compañero a tu lado te puede levantar. El anfitrión manda el mapa, las grietas y los eventos. Si caéis todos, se acaba.': 'Até 4. Vocês sobrevivem juntos, compartilham a experiência e um parceiro ao seu lado pode te levantar. O anfitrião manda o mapa, as fendas e os eventos. Se caírem todos, acaba.',
@@ -3023,8 +3026,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'O portal do Celebi é grande e mostra uma floresta antiga; a arena fica em névoa e o broto cresce até uma árvore enorme.',
   'Después del brote, el Claro Ancestral se llena de hierba, flores y árboles. La raíz del tronco grande no se cruza y, al crecer, tapa el sol.':
     'Depois do broto, a Clareira Ancestral se enche de grama, flores e árvores. A raiz do tronco grande não dá para atravessar e, ao crescer, ela tampa o sol.',
-  'Algunos eventos de teclado (atajos del sistema o extensiones) llegaban sin code ni key y lanzaban error en consola varias veces por partida.':
-    'Alguns eventos de teclado (atalhos do sistema ou extensões do navegador) chegavam sem code nem key e geravam erro no console várias vezes por partida.'
+  'Algunos eventos de teclado (atajos do sistema o extensiones) llegaban sin code ni key y lanzaban error en consola varias veces por partida.':
+    'Alguns eventos de teclado (atalhos do sistema ou extensões do navegador) chegavam sem code nem key e geravam erro no console várias vezes por partida.',
+  'Al elegir la marea puedes marcar la opción con las teclas 1 y 2, como al subir de nivel; Espacio o Intro confirman.':
+    'Ao escolher a maré você pode marcar a opção com as teclas 1 e 2, como ao subir de nível; Espaço ou Enter confirmam.'
 });
 
 // Card de detalhes da subida de nível (2026-11-18)
@@ -3061,4 +3066,14 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'La carta de detalles al subir de nivel ahora muestra los números reales: daño, recarga, DPS aproximado, área, proyectiles, perforación y los efectos que aplica (quemadura, veneno, ralentización, aturdimiento y el estado de cada tipo), comparando el nivel actual con el siguiente. En las evoluciones y en los ataques nuevos también aparece la ficha completa.':
     'A carta de detalhes ao subir de nível agora mostra os números reais: dano, recarga, DPS aproximado, área, projéteis, perfuração e os efeitos que aplica (queimadura, veneno, lentidão, atordoamento e o estado de cada tipo), comparando o nível atual com o próximo. Nas evoluções e nos ataques novos também aparece a ficha completa.',
   'Detalles al subir de nivel': 'Detalhes ao subir de nível'
+});
+if (G.I18n.lang === 'pt') G.I18n.add({
+  'Poco común': 'Incomum',
+  'Rareza': 'Raridade',
+  'Efecto': 'Efeito',
+  'todos los números base y de mejora ×{x}': 'todos os números base e de melhoria ×{x}',
+  'Suerte de rareza': 'Sorte de raridade',
+  'Más probabilidad de rarezas altas en las cartas de nivel': 'Mais chance de raridades altas nas cartas de nível',
+  'Las opciones al subir de nivel ahora vienen en cinco rarezas: Común, Poco común, Raro, Épico y Legendario. La rareza multiplica los números base de la habilidad y los de sus mejoras (×1,0 / ×1,1 / ×1,2 / ×1,3 / ×1,4) y se queda fija mientras dure la partida: si la consigues Legendaria, todas sus subidas serán Legendarias. Las cartas de mejora de estadísticas también tienen rareza. La rareza se ve en el color y el borde de cada carta (la Legendaria brilla) y la carta de detalles muestra cuánto aporta a cada número.': 'As opções ao subir de nível agora vêm em cinco raridades: Comum, Incomum, Raro, Épico e Lendário. A raridade multiplica os números base da habilidade e os das suas melhorias (×1,0 / ×1,1 / ×1,2 / ×1,3 / ×1,4) e fica fixa durante a partida: se você a conseguir Lendária, todas as suas subidas serão Lendárias. As cartas de melhoria de atributos também têm raridade. A raridade aparece na cor e na borda de cada carta (a Lendária brilha) e a carta de detalhes mostra quanto ela soma em cada número.',
+  'Nueva mejora de entrenador «Suerte de rareza»: aumenta la probabilidad de que salgan rarezas altas en las cartas al subir de nivel.': 'Nova melhoria de treinador «Sorte de raridade»: aumenta a chance de sair raridades altas nas cartas ao subir de nível.'
 });

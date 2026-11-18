@@ -830,6 +830,10 @@ G.Game = (() => {
       if (['space', 'enter', 'escape'].some(k => G.Input.tap(k))) G.Judgment.skip();
       return;
     }
+    if (G.RiftBoss && G.RiftBoss.canSkipIntro && G.RiftBoss.canSkipIntro() && state === 'playing') {
+      if (['space', 'enter', 'escape'].some(k => G.Input.tap(k))) G.RiftBoss.skipIntro(false);
+      return;
+    }
     if (G.RegionBoss && G.RegionBoss.cinematic && state === 'playing') {
       if (['space', 'enter', 'escape'].some(k => G.Input.tap(k))) G.RegionBoss.skip();
       return;
@@ -868,6 +872,9 @@ G.Game = (() => {
       return;
     }
     if (state === 'tide') {
+      for (let i = 0; i < 8; i++) {
+        if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.SpawnTheme.pick(i);
+      }
       if (G.Input.tap('space') || G.Input.tap('enter')) G.SpawnTheme.confirm();
       return;
     }

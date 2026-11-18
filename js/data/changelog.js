@@ -6,11 +6,25 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
-  { d: '2026-11-18', title: ['Detalles al subir de nivel', 'Level-up details'], chg: [
+  { d: '2026-11-18', title: ['Detalles al subir de nivel', 'Level-up details'], new: [
+    ['Las opciones al subir de nivel ahora vienen en cinco rarezas: Común, Poco común, Raro, Épico y Legendario. La rareza multiplica los números base de la habilidad y los de sus mejoras (×1,0 / ×1,1 / ×1,2 / ×1,3 / ×1,4) y se queda fija mientras dure la partida: si la consigues Legendaria, todas sus subidas serán Legendarias. Las cartas de mejora de estadísticas también tienen rareza. La rareza se ve en el color y el borde de cada carta (la Legendaria brilla) y la carta de detalles muestra cuánto aporta a cada número.',
+     "Level-up choices now come in five rarities: Common, Uncommon, Rare, Epic and Legendary. Rarity multiplies the skill's base numbers and those of its upgrades (×1.0 / ×1.1 / ×1.2 / ×1.3 / ×1.4) and stays fixed for the whole run: if you get it as Legendary, all its level-ups are Legendary. Stat upgrade cards have rarity too. Rarity shows in each card's color and border (Legendary shines) and the details card shows how much it adds to each number."],
+    ['Nueva mejora de entrenador «Suerte de rareza»: aumenta la probabilidad de que salgan rarezas altas en las cartas al subir de nivel.',
+     'New trainer perk "Rarity luck": raises the chance of high rarities in level-up cards.']
+  ], chg: [
     ['La carta de detalles al subir de nivel ahora muestra los números reales: daño, recarga, DPS aproximado, área, proyectiles, perforación y los efectos que aplica (quemadura, veneno, ralentización, aturdimiento y el estado de cada tipo), comparando el nivel actual con el siguiente. En las evoluciones y en los ataques nuevos también aparece la ficha completa.',
      'The level-up details card now shows real numbers: damage, cooldown, approximate DPS, area, projectiles, piercing and the effects it applies (burn, poison, slow, stun and the status of each type), comparing your current level with the next one. Evolutions and new moves also get the full sheet.'],
+    ['Megacuerno hace más daño base (18 → 24) y ahora ataca en cuanto el enemigo entra en su alcance con la mira automática. Picadura tiene más alcance inicial.',
+     'Megahorn deals more base damage (18 → 24) and now attacks as soon as the enemy enters its range with auto-aim. Bug Bite has more starting range.'],
+    ['Nuevas animaciones de Bicho: Picadura son dos mandíbulas de hormiga que se cierran de lado; Zumbido, ondas de sonido en anillo con rayas de vibración; Megacuerno, un cuerno de escarabajo Hércules con dientes que embiste y retrocede; Viento Plata, ráfagas de viento en media luna con remolino en la punta y destellos de escamas. Todas crecen con el Área sin deformarse.',
+     'New Bug move animations: Bug Bite is a pair of ant mandibles closing from the sides; Bug Buzz, ring-shaped sound waves with vibration marks; Megahorn, a toothed Hercules beetle horn that thrusts and recoils; Silver Wind, crescent gusts of wind with a swirl at the tip and scale glints. All of them grow with Area without distorting.'],
     ['En Ultra, el área de los ataques enemigos es un 50 % mayor, en vez del doble.',
-     'In Ultra, enemy attack area is 50% larger, instead of double.']
+     'In Ultra, enemy attack area is 50% larger, instead of double.'],
+    ['Ya se puede saltar la animación de entrada de los jefes de la grieta de Kanto y Johto (Articuno, Zapdos, Moltres, Raikou, Entei, Suicune y Ho-Oh, además de Celebi y Mew): pulsa Espacio, Intro o Esc, o toca la pantalla. En cooperativo, la salta el anfitrión y se salta para todos.',
+     'You can now skip the entrance animation of the Kanto and Johto rift bosses (Articuno, Zapdos, Moltres, Raikou, Entei, Suicune and Ho-Oh, plus Celebi and Mew): press Space, Enter or Esc, or tap the screen. In co-op, the host skips it and it is skipped for everyone.']
+  ], fix: [
+    ['Al elegir la marea puedes marcar la opción con las teclas 1 y 2, como al subir de nivel; Espacio o Intro confirman.',
+     'When picking the tide you can select an option with keys 1 and 2, like on level-up; Space or Enter confirm.']
   ] },
   { d: '2026-11-17', title: ['Mega Mismagius', 'Mega Mismagius'], new: [
     ['Mew tiene entrada propia en la grieta, «la Presencia Imposible»: el sonido ambiente se apaga, los cristales pierden brillo y las partículas de luz se detienen en el aire. Un punto de luz crece hasta ser una esfera de cristal rosa con una silueta dentro y se cierra. Mew aparece detrás de ti, boca abajo, inclina la cabeza y se refleja en los cristales; sale disparado a ras de suelo, en espiral y en zigzag entre bloques y cristales, dejando estelas rosas. Se detiene en el centro y tres imágenes repiten sus gestos con retraso (dos se apagan y una vuelve a él). Con los ojos cerrados, una onda de luz recorre las líneas grabadas del suelo, sube polvo y los cristales vibran sin romperse; abre los ojos, su cola dibuja un arco, la luz se concentra y se disipa. Después la cámara se abre, da un paso y empieza la música de combate. La arena es nueva, el Santuario Psíquico: una cámara circular de placas púrpuras y grises con líneas circulares casi borradas, cristales rosas facetados y bloques bajos de piedra con runas.',

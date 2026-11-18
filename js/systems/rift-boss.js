@@ -907,7 +907,41 @@ G.RiftBoss = (() => {
     G.ZapdosFX.drawSparks(ctx, a.x, a.y, tile(), performance.now() / 1000, k);
   }
 
+  /** ¿Se puede saltar la cinemática de entrada? Solo quien manda (solo/anfitrión); en red avisa al resto. */
+  function canSkipIntro() {
+    return !!(intro && !intro.done && !intro.skipped && authority() && intro.t > 1.2 && intro.t < intro.dur - 0.5);
+  }
+
+  /** Salta a la cinemática final: el último fotograma corre con intro.seeked (sin sonidos repetidos) y la luta empieza. */
+  function skipIntro(fromNet) {
+    if (!intro || intro.done || intro.skipped) return;
+    if (!fromNet) {
+      if (!canSkipIntro()) return;
+      if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['rs']);
+    }
+    intro.skipped = true;
+    debugSeek(intro.dur);
+  }
+
+  function drawSkipHint(ctx, w, h) {
+    if (!canSkipIntro()) return;
+    ctx.save();
+    ctx.globalAlpha = 0.55 + Math.sin(performance.now() / 250) * 0.2;
+    ctx.font = G.font(700, 11);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#e8eef8';
+    const txt = G.Touch.active ? 'Toca la pantalla para saltar' : 'Pulsa Espacio para saltar';
+    ctx.fillText(G.T ? G.T(txt) : txt, w - 16, h - 14);
+    ctx.restore();
+    G.Touch.addButton(0, 0, w, h, () => skipIntro(false), 0);
+  }
+
   function drawOverlay(ctx, w, h) {
+    drawOverlayBase(ctx, w, h);
+    drawSkipHint(ctx, w, h);
+  }
+
+  function drawOverlayBase(ctx, w, h) {
     if (intro && !intro.done && intro.dex === ENTEI) { drawEnteiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === RAIKOU) { drawRaikouOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === SUICUNE) { drawSuicuneOverlay(ctx, w, h); return; }
@@ -8335,7 +8369,7 @@ G.RiftBoss = (() => {
   return {
     spec, pillarTiles, isZapdosDry, moltresPillars, moltresCell, moltresSector,
     articunoPillars, articunoDrawables, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
-    resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
+    resetIntro, startIntro, introActive, canSkipIntro, skipIntro, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
     enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,

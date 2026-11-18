@@ -130,11 +130,12 @@ input { font: inherit; }
   margin: 0 0 16px;
 }
 .tide-opt {
+  position: relative;
   appearance: none;
   cursor: pointer;
   width: min(280px, 100%);
   text-align: left;
-  padding: 12px 14px;
+  padding: 12px 38px 12px 14px;
   border: 3px solid var(--edge);
   border-radius: 9px;
   background: linear-gradient(180deg, #2a3a68, #1c2748);
@@ -143,6 +144,16 @@ input { font: inherit; }
 }
 .tide-opt b { display: block; font-size: 16px; margin: 0 0 6px; }
 .tide-opt small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.tide-opt-key {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 11px;
+  color: var(--muted);
+  border: 2px solid rgba(244, 248, 255, .3);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
 .tide-opt.on {
   border-color: var(--gold);
   box-shadow: 0 0 0 2px var(--gold), 0 4px 0 var(--edge-out);
@@ -949,6 +960,43 @@ a.plink:hover { color: var(--gold); }
 .bond-title { color: #ff8ad8; }
 .card.bond { border-color: #ff8ad8; background: linear-gradient(90deg, rgba(255,138,216,.18), rgba(255,138,216,.04)); }
 .card.bond .nm { color: #ff8ad8; }
+
+/* ---- rareza (tier) de las cartas de nivel: --tc = color del tier ---- */
+#scr-levelup .cards .card.tier { position: relative; overflow: hidden; isolation: isolate; border-color: var(--tc); }
+#scr-levelup .cards .card.tier .ico { box-shadow: 0 0 0 2px var(--tc) inset; }
+.tier-chip { background: var(--tc) !important; color: #10131c; font-weight: 800; letter-spacing: .02em; text-shadow: none; }
+#scr-levelup .cards .card.tier-0, #scr-levelup .cards .card.tier-1 { box-shadow: inset 3px 0 0 var(--tc); }
+#scr-levelup .cards .card.tier-0 { border-color: rgba(159,177,201,.45); }
+#scr-levelup .cards .card.tier-0 .tier-chip { background: rgba(159,177,201,.28) !important; color: #dfe7f4; }
+#scr-levelup .cards .card.tier-1 { background: linear-gradient(90deg, rgba(95,224,138,.14), rgba(95,224,138,.02)); }
+#scr-levelup .cards .card.tier-2 { background: linear-gradient(90deg, rgba(79,180,255,.20), rgba(79,180,255,.03));
+  box-shadow: 0 0 12px rgba(79,180,255,.28); }
+#scr-levelup .cards .card.tier-3 { background: linear-gradient(90deg, rgba(196,123,255,.28), rgba(196,123,255,.05));
+  box-shadow: 0 0 18px rgba(196,123,255,.42), inset 0 0 14px rgba(196,123,255,.18); }
+#scr-levelup .cards .card.tier-3 .nm { color: #e6c9ff; }
+#scr-levelup .cards .card.tier-4 { background: linear-gradient(100deg, rgba(255,203,61,.34), rgba(255,140,40,.12) 55%, rgba(255,203,61,.22));
+  border-width: 2px; animation: tier-glow 1.8s ease-in-out infinite; }
+#scr-levelup .cards .card.tier-4 .nm { color: #ffe9a6; text-shadow: 0 0 8px rgba(255,203,61,.7); }
+#scr-levelup .cards .card.tier-4 .tier-chip { background: linear-gradient(90deg, #ffcb3d, #fff2b0, #ffcb3d) !important; background-size: 200% 100% !important; animation: tier-chip 2.2s linear infinite; }
+#scr-levelup .cards .card.tier:hover { border-color: #fff; }
+.card .tier-fx { position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,.55), transparent);
+  transform: skewX(-18deg); animation: tier-shine 2.6s ease-in-out infinite; }
+.card .tier-spark { position: absolute; width: 5px; height: 5px; z-index: -1; pointer-events: none; border-radius: 50%;
+  background: #fff6c8; box-shadow: 0 0 8px 2px #ffcb3d; opacity: 0; animation: tier-spark 2.4s ease-in-out infinite; }
+.card .tier-spark.s1 { left: 18%; top: 22%; animation-delay: .1s; }
+.card .tier-spark.s2 { left: 56%; top: 70%; animation-delay: .9s; }
+.card .tier-spark.s3 { left: 84%; top: 28%; animation-delay: 1.6s; }
+@keyframes tier-glow { 0%,100% { box-shadow: 0 0 14px rgba(255,203,61,.45), inset 0 0 12px rgba(255,203,61,.18); }
+  50% { box-shadow: 0 0 28px rgba(255,203,61,.85), inset 0 0 20px rgba(255,203,61,.34); } }
+@keyframes tier-shine { 0% { left: -40%; } 55%,100% { left: 130%; } }
+@keyframes tier-chip { to { background-position: 200% 0; } }
+@keyframes tier-spark { 0%,100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.3) translateY(-5px); } }
+#scr-levelup .cards .card.tier.lvl-pick { filter: brightness(1.18); transform: translateX(4px); border-color: #fff; }
+@media (prefers-reduced-motion: reduce) { .card.tier-4, .card .tier-fx, .card .tier-spark, .card.tier-4 .tier-chip { animation: none; } }
+.lvl-detail .lvd-tier { border-left: 3px solid var(--tc); padding: 4px 0 4px 8px; margin: 8px 0;
+  background: linear-gradient(90deg, rgba(255,255,255,.05), transparent); }
+.lvl-detail .lvd-tier .lvd-sec { margin-top: 0; }
 @media (max-height: 520px) {
   #scr-bond .bond-hint { display: none; }
   #scr-bond .box { width: min(820px, 100%); }
@@ -965,7 +1013,7 @@ body { touch-action: manipulation; }
 body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 /* Con táctil no tienen sentido las pistas de teclas. */
-body.touch kbd, body.touch .card .key, body.touch .kbd-hint { display: none !important; }
+body.touch kbd, body.touch .card .key, body.touch .tide-opt-key, body.touch .kbd-hint { display: none !important; }
 #rotate {
   position: fixed; inset: 0; z-index: 200;
   display: flex; align-items: center; justify-content: center;

@@ -68,6 +68,7 @@ G.Player = class Player {
     this.dashLock = false;     // T: no lanza movimientos kind dash
     this.dmgMoves = [];        // ataques que hacen daño
     this.bufMoves = [];        // potenciadores
+    this.statTiers = {};       // id de mejora -> tier de cada stack
     this.statLoad = {};        // id de mejora de run -> stacks (sin Baya Zidra)
     this.maxDmg = 2 + (perks.slotsDmg || 0);
     this.maxBuf = 2 + (perks.slotsBuf || 0);
@@ -200,24 +201,24 @@ G.Player = class Player {
   capOf(id) { return (G.Moves.BY_ID[id] && G.Moves.BY_ID[id].kind === 'buff') ? this.maxBuf : this.maxDmg; }
   hasMove(id) { return this.allMoves().some(m => m.id === id); }
 
-  addMove(id) {
+  addMove(id, tier = 0) {
     if (this.hasMove(id) || !G.Moves.BY_ID[id]) return false;
     const bag = this.bagOf(id);
     if (bag.length >= this.capOf(id)) return false;
-    const inst = G.Moves.instance(id, 1);
+    const inst = G.Moves.instance(id, 1, tier);
     inst.since = G.Game && G.Game.st ? G.Game.st.time : 0;
     bag.push(inst);
     return true;
   }
 
   /** Quita un movimiento y pone otro del mismo tipo al nivel 1. */
-  replaceMove(old, newId) {
+  replaceMove(old, newId, tier = 0) {
     if (!old || !G.Moves.BY_ID[newId] || this.hasMove(newId)) return false;
     const bag = this.bagOf(newId);
     if ((old.kind === 'buff') !== (G.Moves.BY_ID[newId].kind === 'buff')) return false;
     const i = bag.indexOf(old);
     if (i < 0) return false;
-    bag[i] = G.Moves.instance(newId, 1);
+    bag[i] = G.Moves.instance(newId, 1, tier);
     G.Projectiles.clearOrbs(this);
     return true;
   }
@@ -253,7 +254,8 @@ G.Player = class Player {
     for (const s of G.LevelUp.STATS) {
       if (s.id === 'heal') continue;
       const n = this.statLoad[s.id] || 0;
-      for (let i = 0; i < n; i++) s.apply(this);
+      const tl = this.statTiers[s.id] || [];
+      for (let i = 0; i < n; i++) s.apply(this, G.Rarity.mult(tl[i] | 0));
     }
     if (item) G.Items.BY[item].on(this);
     if (power) power.def.on(this);
@@ -267,34 +269,39 @@ G.Player = class Player {
     this.hp = Math.min(hpNow, this.maxHp);
   }
 
-  takeStat(s) {
+  takeStat(s, tier = 0) {
     if (!s) return false;
+    const T = G.Rarity.mult(tier);
     if (s.id === 'heal') {
-      s.apply(this);
+      s.apply(this, T);
       this.statsTaken.heal = (this.statsTaken.heal || 0) + 1;
       return true;
     }
     const n = this.statLoad[s.id] || 0;
     if (n > 0) {
       if (s.max && n >= s.max) return false;
-      s.apply(this);
+      s.apply(this, T);
+      (this.statTiers[s.id] = this.statTiers[s.id] || []).push(tier | 0);
       this.statLoad[s.id] = n + 1;
       this.statsTaken[s.id] = n + 1;
       return true;
     }
     if (Object.keys(this.statLoad).length >= this.maxStat) return false;
-    s.apply(this);
+    s.apply(this, T);
+    this.statTiers[s.id] = [tier | 0];
     this.statLoad[s.id] = 1;
     this.statsTaken[s.id] = 1;
     return true;
   }
 
-  replaceStat(oldId, s) {
+  replaceStat(oldId, s, tier = 0) {
     if (!s || s.id === 'heal' || s.id === oldId || !this.statLoad[oldId]) return false;
     delete this.statLoad[oldId];
+    delete this.statTiers[oldId];
     this.statsTaken[oldId] = 0;
     this.rebuildLoad();
-    s.apply(this);
+    s.apply(this, G.Rarity.mult(tier));
+    this.statTiers[s.id] = [tier | 0];
     this.statLoad[s.id] = 1;
     this.statsTaken[s.id] = 1;
     return true;
@@ -684,13 +691,13 @@ G.Player = class Player {
     // Órbitas (y un movimiento para el halo) del compañero.
     if (n.orbs) {
       const want = n.orbs.split(',').filter(Boolean).map(s => {
-        const [id, lvl] = s.split(':');
-        return { id, lvl: +lvl || 1 };
+        const [id, lvl, tier] = s.split(':');
+        return { id, lvl: +lvl || 1, tier: +tier || 0 };
       }).filter(o => G.Moves.BY_ID[o.id]);
       const same = want.length === this.dmgMoves.length &&
-        want.every((o, i) => this.dmgMoves[i] && this.dmgMoves[i].id === o.id && this.dmgMoves[i].lvl === o.lvl);
+        want.every((o, i) => this.dmgMoves[i] && this.dmgMoves[i].id === o.id && this.dmgMoves[i].lvl === o.lvl && (this.dmgMoves[i].tier | 0) === o.tier);
       if (!same) {
-        this.dmgMoves = want.map(o => G.Moves.instance(o.id, o.lvl));
+        this.dmgMoves = want.map(o => G.Moves.instance(o.id, o.lvl, o.tier));
         this.bufMoves = [];
         G.Projectiles.clearOrbs(this);
       }

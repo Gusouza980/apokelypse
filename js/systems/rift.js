@@ -757,6 +757,7 @@ G.Rift = (() => {
       case 'arena': begin(ev[1]); break;
       case 'aw': won(); break;
       case 'al': lost(); break;
+      case 'rs': if (G.RiftBoss && G.RiftBoss.skipIntro) G.RiftBoss.skipIntro(true); break;
       case 'pva': if (arena) finish(); begin(ev[1]); break;
     }
   }
