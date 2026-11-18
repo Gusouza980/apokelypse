@@ -128,7 +128,7 @@ G.Tiles = (() => {
                 liq: '#1766b0', foam: '#d7f3ff', prop: 'rock',
                 leaf: '#5a6a40', trunk: '#3a4a30', flowers: ['#ffe14d', '#ffffff', '#8ec8ff'], grass: '#4a6a50', rock: '#8b98a6',
                 pools: 0, pillars: 0, props: {}, weather: 'rain', clear: 0 },
-    moltres:  { name: 'Cráter de Ceniza', layout: 'moltres', floor: '#3a2a28', wall: '#6b5348', liquid: 'lava',
+    moltres:  { name: 'Cráter de la Isla de Fuego', layout: 'moltres', floor: '#3a2a28', wall: '#241a17', liquid: 'lava',
                 liq: '#e45a1f', foam: '#ffd46a', prop: 'rock',
                 leaf: '#5a4038', trunk: '#3a2824', flowers: ['#ffb22e', '#ff6a1f', '#fff2a0'], grass: '#4a3830', rock: '#8a7568',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },

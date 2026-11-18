@@ -116,10 +116,6 @@ G.RiftBoss = (() => {
   ];
   /** Pilares 2×2 da cratera (canto noroeste do bloco, tiles locais). */
   const MOLTRES_PILLARS = [[-6, -2], [5, -2], [-2, -6], [-2, 5]];
-  const MOLTRES_INTRO_MARKS = [
-    [2.25, 0.4, 3.2], [2.7, 1.8, 5.4], [3.15, 3.2, 2.1], [3.6, 4.6, 6.0],
-    [4.1, 5.5, 3.6], [4.7, 0.9, 4.8], [5.3, 2.6, 1.6], [5.9, 4.0, 5.8]
-  ];
   const ARTICUNO_PILLARS = [[-6, -3], [6, -3], [-5, 5], [5, 5]];
   /** Pilares 2×2 da clareira do Celebi (canto noroeste, tiles locais). */
   const CELEBI_PILLARS = [[-6, -3], [6, -3], [-5, 5], [5, 5]];
@@ -255,6 +251,7 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.raikouAir) G.Audio.raikouAir(-1, -1, 0);
     if (G.Audio && G.Audio.suicuneAir) G.Audio.suicuneAir(-1, -1, 0);
     if (G.Audio && G.Audio.hoohAir) G.Audio.hoohAir(-1, -1, 0);
+    if (G.Audio && G.Audio.moltresAir) G.Audio.moltresAir(-1, -1, 0);
     if (intro && intro.dex === HOOH && intro.baseScale != null) { const e0 = bossEnt(); if (e0 && e0.anim) e0.anim.scale = intro.baseScale; }
     celebiKept = null;
   }
@@ -265,6 +262,7 @@ G.RiftBoss = (() => {
     const sp = spec(arena.dex);
     let dur;
     if (arena.dex === HOOH) dur = HOOH_T.END;
+    else if (arena.dex === MOLTRES) dur = MOLTRES_T.END;
     else if (arena.dex === SUICUNE) dur = SUICUNE_T.END;
     else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
     else if (arena.dex === ENTEI) dur = ENTEI_T.END;
@@ -273,8 +271,8 @@ G.RiftBoss = (() => {
     else if (arena.dex === ARTICUNO) {
       dur = ARTIC_DIVE1 + 1.2;
     } else {
-      const dark = (sp && sp.intro && sp.intro.darkSec) || (arena.dex === MOLTRES ? 2.2 : 2.4);
-      const descend = (sp && sp.intro && sp.intro.descendSec) || (arena.dex === MOLTRES ? 5.2 : 5.5);
+      const dark = (sp && sp.intro && sp.intro.darkSec) || 2.4;
+      const descend = (sp && sp.intro && sp.intro.descendSec) || 5.5;
       dur = dark + descend + 1.2;
     }
     intro = { dex: arena.dex, t: 0, dur, done: false, fired: {} };
@@ -282,6 +280,15 @@ G.RiftBoss = (() => {
     introFlash = 0;
     freezeVeil = 0;
     arena.cineT = 0;
+    if (arena.dex === MOLTRES) {
+      arena.cine = 'moltres';
+      arena._moltDraw = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([MOLTRES], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
+      if (G.MoltresFX) moltresFloorOf();
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === HOOH) {
       arena.cine = 'hooh';
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([HOOH], 8000, !!arena.shiny, ['Idle', 'Charge', 'Attack']);
@@ -331,7 +338,7 @@ G.RiftBoss = (() => {
     }
     if (arena.dex === ZAPDOS && G.Weather) G.Weather.force('rain', 180);
     if (arena.dex === ARTICUNO && G.Weather) G.Weather.force('snow', 180);
-    arena.cine = arena.dex === ZAPDOS ? 'zapdos' : arena.dex === MOLTRES ? 'moltres' : 'articuno';
+    arena.cine = arena.dex === ZAPDOS ? 'zapdos' : 'articuno';
   }
 
   function introActive() { return !!(intro && !intro.done); }
@@ -346,6 +353,7 @@ G.RiftBoss = (() => {
     if (intro.dex === RAIKOU) { updateRaikouIntro(dt, arena); return; }
     if (intro.dex === SUICUNE) { updateSuicuneIntro(dt, arena); return; }
     if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
+    if (intro.dex === MOLTRES) { updateMoltresIntro(dt, arena); return; }
     for (let i = strikes.length - 1; i >= 0; i--) {
       strikes[i].t += dt;
       if (strikes[i].t >= strikes[i].life) strikes.splice(i, 1);
@@ -353,20 +361,6 @@ G.RiftBoss = (() => {
     const ts = tile();
     if (intro.dex === ARTICUNO) {
       // Nevasca visual; sin rayos en la intro de Articuno.
-    } else if (intro.dex === MOLTRES) {
-      for (const [m, ang, dist] of MOLTRES_INTRO_MARKS) {
-        if (intro.t < m || intro.t >= m + 0.78 || intro.fired[m]) continue;
-        intro.fired[m] = 1;
-        strikes.push({
-          kind: 'meteor',
-          x: arena.x + Math.cos(ang) * ts * dist,
-          y: arena.y + Math.sin(ang) * ts * dist * 0.72,
-          sky: 680, t: intro.t - m, life: 0.78, seed: (m * 1000) | 0
-        });
-        introFlash = 0.85;
-        if (G.Camera) G.Camera.kick(0.5);
-        if (G.Audio) G.Audio.sfx('thunder');
-      }
     } else {
       for (const [m, ang, dist] of INTRO_MARKS) {
         if (intro.t < m || intro.t >= m + 0.62 || intro.fired[m]) continue;
@@ -388,19 +382,16 @@ G.RiftBoss = (() => {
       if (e) {
         e.riftCine = false;
         if (authority()) {
-          if (intro.dex === MOLTRES) e.moltCd = 1.35;
-          else if (intro.dex === ARTICUNO) e.articCd = 1.35;
+          if (intro.dex === ARTICUNO) e.articCd = 1.35;
           else e.zapCd = 1.35;
         }
       }
-      const msg = intro.dex === MOLTRES ? '¡Moltres ha descendido!' :
-        intro.dex === ARTICUNO ? '¡Articuno ha emergido!' : '¡Zapdos ha descendido!';
+      const msg = intro.dex === ARTICUNO ? '¡Articuno ha emergido!' : '¡Zapdos ha descendido!';
       G.Spawner.say(msg, 2.4, true);
       return;
     }
     if (authority()) {
-      if (intro.dex === MOLTRES) placeMoltresIntro(arena);
-      else if (intro.dex === ARTICUNO) placeArticIntro(arena);
+      if (intro.dex === ARTICUNO) placeArticIntro(arena);
       else placeIntroBoss(arena);
     }
   }
@@ -421,24 +412,6 @@ G.RiftBoss = (() => {
     }
     e.anim.dir = G.Sprites.dirFromAngle(Math.PI / 2);
     e.anim.loop(intro.t > 5.6 && intro.t < 8.6 ? 'Charge' : 'Idle');
-  }
-
-  function placeMoltresIntro(arena) {
-    const e = bossEnt();
-    if (!e) return;
-    const ts = tile();
-    const landY = arena.y - ts * 3.5;
-    e.riftCine = true;
-    e.x = arena.x;
-    if (intro.t < 4.2) e.y = landY - 720;
-    else if (intro.t < 5.6) e.y = landY - 560;
-    else {
-      const u = G.U.clamp((intro.t - 5.6) / 3.1, 0, 1);
-      const ease = u * u * (3 - 2 * u);
-      e.y = lerp(landY - 560, landY, ease);
-    }
-    e.anim.dir = G.Sprites.dirFromAngle(Math.PI / 2);
-    e.anim.loop(intro.t > 5.6 && intro.t < 8.7 ? 'Charge' : 'Idle');
   }
 
   function articStormPower(t) {
@@ -485,7 +458,7 @@ G.RiftBoss = (() => {
     if (a && a.dex === ZAPDOS && !a.pvp) {
       target = (intro && !intro.done) ? Math.min(0.88, 0.25 + intro.t / 2.4) : 0.26;
     } else if (a && a.dex === MOLTRES && !a.pvp) {
-      target = (intro && !intro.done) ? Math.min(0.72, 0.2 + intro.t / 2.2) : 0.22;
+      target = 0.22;
     } else if (a && a.dex === ARTICUNO && !a.pvp) {
       const t = intro && !intro.done ? intro.t : 999;
       const storm = articStormPower(t);
@@ -713,7 +686,17 @@ G.RiftBoss = (() => {
       driveMew(e, dt, pl);
       return;
     }
-    if (e.riftBossDex === MOLTRES) { driveMoltres(e, dt, pl); return; }
+    if (e.riftBossDex === MOLTRES) {
+      if (introActive() && intro.dex === MOLTRES) {
+        e.riftCine = true;
+        e.touchCd = 0.6;
+        e.cineOwnAnim = true;
+        return;
+      }
+      if (e.cineOwnAnim || e.cineHide || e.cineXform) { e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; }
+      driveMoltres(e, dt, pl);
+      return;
+    }
     if (e.riftBossDex === ARTICUNO) { driveArticuno(e, dt, pl); return; }
     if (e.riftBossDex !== ZAPDOS) return;
     if (!pl) { e.anim.loop('Idle'); return; }
@@ -956,6 +939,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === RAIKOU) drawRaikouAir(ctx);
     if (intro && !intro.done && intro.dex === SUICUNE) drawSuicuneAir(ctx);
     if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
+    if (intro && !intro.done && intro.dex === MOLTRES) drawMoltresAir(ctx);
     if (intro && !intro.done && intro.dex === CELEBI) drawCelebiAir(ctx);
     if (intro && !intro.done && intro.dex === MEW) drawMewAir(ctx);
     if (!G.VFX) return;
@@ -1094,6 +1078,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === RAIKOU) { drawRaikouOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === SUICUNE) { drawSuicuneOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
+    if (intro && !intro.done && intro.dex === MOLTRES) { drawMoltresOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === CELEBI) { drawCelebiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MEW) { drawMewOverlay(ctx, w, h); return; }
     const a = arenaOf();
@@ -3628,11 +3613,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH));
+    return !!(intro && !intro.done && (intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === MOLTRES));
   }
 
   function musicOverride() {
@@ -3642,6 +3627,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === RAIKOU && intro.t < RAIKOU_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === SUICUNE && intro.t < SUICUNE_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === MOLTRES && intro.t < MOLTRES_T.FRAME) return null;
   }
 
   function mewSmooth(u) {
@@ -4030,6 +4016,7 @@ G.RiftBoss = (() => {
     drawRaikouFloor(ctx);
     drawSuicuneFloor(ctx);
     drawHoohFloor(ctx);
+    drawMoltresFloor(ctx);
     drawCelebiFloor(ctx);
     const ring = intro && !intro.done && intro.ring;
     if (!ring || ring.a <= 0.02) return;
@@ -4140,6 +4127,12 @@ G.RiftBoss = (() => {
 
   function debugSeek(t) {
     if (!intro || intro.done) return;
+    if (intro.dex === MOLTRES) {
+      intro.t = G.U.clamp(+t || 0, 0, MOLTRES_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
     if (intro.dex === HOOH) {
       intro.t = G.U.clamp(+t || 0, 0, HOOH_T.END);
       intro.fired = {};
@@ -6074,6 +6067,589 @@ G.RiftBoss = (() => {
     ctx.restore();
   }
 
+  /* ====================== MOLTRES ======================
+   * "A Chama da Ilha". Vento carrega cinza pela cratera e um ronco sobe do chão; as rachaduras do piso
+   * acendem uma a uma, formando um caminho curvo até o centro. Uma coluna de fogo irrompe atrás da
+   * arena e mostra a silhueta de Moltres, que sobe e some na fumaça. O céu escurece, um clarão vermelho
+   * acende as nuvens e Moltres mergulha, cruza o campo rente ao chão (cinza espalhada, brasas
+   * suspensas, fogo só nas pontas das asas), dá uma volta e sobe ao centro; bate as asas com força
+   * (as chamas das rachaduras se inclinam para fora), pousa (anel de fogo corre pelas rachaduras e
+   * se apaga), abre as asas e chama (a fumaça do vulcão se acende por trás: auréola), recolhe as asas
+   * e encara o jogador. A música começa, as rachaduras esmaecem e ele bate as asas uma vez.
+   * Tudo sai de intro.t (debugSeek funciona). */
+  const MOLTRES_T = {
+    BEAT0: 1.0, BEAT1: 2.0, CRK0: 2.6, CRK_STEP: 0.52, CENTER: 7.2,
+    COL: 8.4, COL_END: 12.4, SIL: 8.9, RISE: 10.0, GONE: 11.9, SMOKE: 10.4,
+    FLASH: 14.0, DIVE0: 14.6, PASS: 15.7, PASS_END: 18.4, LAP_END: 21.8,
+    FLAP: 22.4, GUST: 23.2, DESC: 24.0, LAND: 25.4,
+    CALL: 26.8, CALL_END: 29.4, HALO: 27.0, FOLD: 29.6, LOOK: 30.8,
+    FRAME: 31.4, FLAP2: 32.0, END: 33.4
+  };
+  const MOLT_COL = [0.4, -9.2];          // base da coluna de fogo (tiles a partir do centro)
+  let moltresFloorCache = null, moltresSky = null, moltresVolC = null, moltresHaloC = null;
+  const moltresPilC = [];
+
+  const moltBump = (t, t0, amp, tau) => (t >= t0 ? amp * Math.exp(-(t - t0) / tau) : 0);
+  function moltresT() {
+    if (!intro || intro.dex !== MOLTRES) return MOLTRES_T.END + 5;
+    if (!intro.done) return intro.t;
+    return MOLTRES_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  function moltCall(t) {
+    const M = MOLTRES_T;
+    if (t < M.CALL) return 0;
+    return mewSmooth((t - M.CALL) / 0.5) * (1 - mewSmooth((t - M.CALL_END) / 1.6));
+  }
+  /** Vento: 0..1 (cresce, sopra o tempo todo, perde força depois do pouso). */
+  function moltWindI(t) {
+    const M = MOLTRES_T;
+    let I = mewSmooth(t / 3.2) * (0.86 + 0.1 * Math.sin(t * 1.9) + 0.05 * Math.sin(t * 4.7));
+    if (t > M.LAND) I *= lerp(1, 0.5, mewSmooth((t - M.LAND) / 2));
+    if (t > M.FRAME) I *= lerp(1, 0.55, mewSmooth((t - M.FRAME) / 1.5));
+    return I;
+  }
+  function moltresFlashV(t) {
+    const M = MOLTRES_T;
+    let f = 0;
+    if (t >= M.FLASH) f = Math.max(f, Math.exp(-(t - M.FLASH) * 2.3) * (0.7 + 0.3 * Math.sin((t - M.FLASH) * 22)));
+    f = Math.max(f, moltBump(t, M.COL, 0.85, 0.55), moltBump(t, M.LAND, 0.6, 0.35), moltBump(t, M.CALL, 0.55, 0.5));
+    return f;
+  }
+  function moltSegA(t, g) {
+    const M = MOLTRES_T, t0 = M.CRK0 + g * M.CRK_STEP;
+    if (t < t0) return 0;
+    let v = mewSmooth((t - t0) / 0.32) * (0.8 + 0.2 * Math.sin(t * 3.1 + g)) + moltBump(t, t0, 0.55, 0.45);
+    v += moltBump(t, M.COL, 0.2, 1.5) + moltBump(t, M.LAND, 0.35, 1.2) + 0.45 * moltCall(t);
+    if (t > M.FRAME) v *= lerp(1, 0.4, mewSmooth((t - M.FRAME) / (M.END - M.FRAME)));
+    if (t > M.END) v = lerp(v, v * 0.4 / 0.4, 1);
+    return hoohCl(v, 0, 1.25);
+  }
+  function moltAmb(t) {
+    const M = MOLTRES_T;
+    let a = 0.1 * mewSmooth(t / 2) + 0.2 * mewSmooth((t - M.CRK0) / 5);
+    a += moltBump(t, M.BEAT0, 0.25, 0.5) + moltBump(t, M.BEAT1, 0.32, 0.5) + moltBump(t, M.COL, 0.3, 1.4) +
+      moltBump(t, M.FLASH, 0.35, 0.9) + moltBump(t, M.GUST, 0.6, 1.2) + moltBump(t, M.LAND, 0.8, 1.4) + 0.4 * moltCall(t);
+    if (t > M.FRAME) a *= lerp(1, 0.42, mewSmooth((t - M.FRAME) / (M.END - M.FRAME)));
+    return hoohCl(a, 0, 1.2);
+  }
+  function moltCore(t) {
+    const M = MOLTRES_T;
+    let a = 0.8 * mewSmooth((t - M.CENTER) / 0.9) + moltBump(t, M.LAND, 0.9, 1.5) + 0.35 * moltCall(t);
+    if (t > M.FRAME) a *= lerp(1, 0.4, mewSmooth((t - M.FRAME) / (M.END - M.FRAME)));
+    return hoohCl(a, 0, 1.2);
+  }
+  /** Quanto as chamas das rachaduras estão deitadas para fora (a rajada das asas). */
+  function moltLean(t) {
+    const M = MOLTRES_T;
+    if (t < M.GUST) return 0;
+    return mewSmooth((t - M.GUST) / 0.25) * (1 - mewSmooth((t - M.GUST - 0.9) / 1.5));
+  }
+  /** Luz laranja que bate nos pilares e no jogador (coluna, clarão, pouso, chamado). */
+  function moltWarm(t) {
+    const M = MOLTRES_T;
+    let w = 0;
+    if (t >= M.COL && t < M.COL_END + 1.5) w = Math.max(w, 0.95 * mewSmooth((t - M.COL) / 0.4) * (1 - mewSmooth((t - (M.COL_END - 1.2)) / 2.4)));
+    w = Math.max(w, moltBump(t, M.FLASH, 0.6, 0.7), moltBump(t, M.LAND, 0.7, 0.8), 0.6 * moltCall(t));
+    return w;
+  }
+
+  /** Posição do Moltres (tiles do centro): sx,sy na tela, gx,gy no chão, z altitude, sc escala, vis 0..1, dir, anim, spd. */
+  function moltresPose(t) {
+    const M = MOLTRES_T, ts = tile();
+    const o = { sx: 0, sy: 0, gx: 0, gy: 0, z: 0, sc: 1, vis: 0, dir: 0, anim: 'Idle', spd: 1, col: false, flying: false };
+    const e3 = u => u * u * (3 - 2 * u);
+    if (t < M.SIL) return o;
+    if (t < M.GONE) {
+      // silhueta dentro da coluna: de frente, asas abertas; depois de costas, subindo
+      const bx = MOLT_COL[0] * ts, by = MOLT_COL[1] * ts;
+      o.col = true; o.flying = true; o.anim = 'Charge'; o.spd = 0.7;
+      if (t < M.RISE) {
+        const u = hoohCl((t - M.SIL) / (M.RISE - M.SIL), 0, 1);
+        o.sx = bx; o.sy = by - ts * (2.2 + 1.2 * e3(u)); o.sc = 2.3; o.vis = mewSmooth((t - M.SIL) / 0.45); o.dir = 0;
+      } else {
+        const u = hoohCl((t - M.RISE) / (M.GONE - M.RISE), 0, 1);
+        o.sx = bx + Math.sin(u * 5) * ts * 0.4; o.sy = lerp(by - ts * 3.4, by - ts * 27, Math.pow(u, 1.6));
+        o.sc = lerp(2.3, 1.0, u); o.vis = 1 - mewSmooth((u - 0.78) / 0.22); o.dir = 4; o.spd = 1.1;
+      }
+      return o;
+    }
+    if (t < M.DIVE0 || t >= M.LAND) return o;
+    o.flying = true; o.vis = 1;
+    let gx, gy, z, sc;
+    if (t < M.PASS) {
+      const u = (t - M.DIVE0) / (M.PASS - M.DIVE0), e = Math.pow(u, 1.5);
+      gx = lerp(-5 * ts, -12.2 * ts, e); gy = lerp(-6 * ts, -0.9 * ts, e); z = lerp(520, 46, e); sc = lerp(1.25, 0.95, e) * 1.5;
+      o.anim = 'Charge'; o.spd = 1.3; o.vis = mewSmooth((t - M.DIVE0) / 0.2);
+    } else if (t < M.PASS_END) {
+      const u = (t - M.PASS) / (M.PASS_END - M.PASS);
+      gx = lerp(-12.2 * ts, 12.6 * ts, u); gy = -0.9 * ts + 0.4 * ts * Math.sin(u * Math.PI); z = 46 + 16 * Math.sin(u * Math.PI); sc = (0.95 + 0.2 * Math.sin(u * Math.PI)) * 1.5;
+      o.anim = 'Charge'; o.spd = 0.9;
+    } else if (t < M.LAP_END) {
+      const u = (t - M.PASS_END) / (M.LAP_END - M.PASS_END), e = u * u * (3 - 2 * u) * 0.35 + u * 0.65, th = -TAU * 1.15 * e;
+      const k = Math.pow(1 - e, 1.1);
+      gx = 12.6 * ts * k * Math.cos(th);
+      gy = lerp(-0.9 * ts, 0, e) + 5.8 * ts * k * Math.sin(th);
+      z = lerp(46, 200, Math.pow(e, 0.8)) + 8 * Math.sin(u * 9);
+      sc = lerp(1.0, 1.15, e) * 1.5;
+      o.anim = 'Idle'; o.spd = 1.15;
+    } else {
+      const d = hoohCl((t - M.DESC) / (M.LAND - M.DESC), 0, 1), e = e3(d);
+      gx = 3 * Math.sin(t * 1.7) * (1 - e); gy = 0;
+      z = lerp(200, 0, e) + (1 - e) * 8 * Math.sin(t * 2.2);
+      sc = lerp(1.15 * 1.5, 1.35, e);
+      o.anim = 'Idle'; o.spd = lerp(0.8, 1.6, e);
+      if (t >= M.FLAP && t < M.DESC) o.anim = 'Charge';
+    }
+    o.gx = gx; o.gy = gy; o.z = z; o.sc = sc; o.sx = gx; o.sy = gy - z;
+    if (t >= M.LAP_END) o.dir = 0;
+    return o;
+  }
+  /** Direção do sprite pelo deslocamento na tela. */
+  function moltresDirAng(t) {
+    const M = MOLTRES_T;
+    const a = moltresPose(Math.max(t - 0.06, M.SIL)), b = moltresPose(t + 0.06);
+    return Math.atan2(b.sy - a.sy, b.sx - a.sx);
+  }
+  function moltresPoseWorld(tt) {
+    const a = arenaOf();
+    if (!a) return null;
+    const p = moltresPose(tt), q = moltresPose(tt + 0.05);
+    const f = tt > MOLTRES_T.LAND - 0.2 ? 0 : p.vis;
+    return { x: a.x + p.sx, y: a.y + p.sy, vx: (q.sx - p.sx) / 0.05, vy: (q.sy - p.sy) / 0.05, span: ((bossEnt() || {}).bodyH || 52) * 0.95 * p.sc, vis: p.flying && !p.col ? f : 0, z: p.z };
+  }
+
+  function moltresOnce(key, mark, fn) {
+    if (intro.t < mark || intro.fired[key]) return;
+    intro.fired[key] = 1;
+    if (!intro.seeked) fn();
+  }
+
+  function moltresSound(t) {
+    const A = G.Audio, M = MOLTRES_T;
+    if (!A || !A.moltresAir) return;
+    if (t >= M.FRAME + 0.6) { A.moltresAir(-1, -1, 0); return; }
+    const I = moltWindI(t);
+    let rum = 0.002 + 0.017 * mewSmooth(t / 7.5), wind = 0.003 + 0.03 * I;
+    if (t >= M.COL && t < M.COL_END) rum = 0.03;
+    else if (t >= M.DIVE0 && t < M.LAP_END) rum = 0.011;
+    else if (t >= M.LAND && t < M.CALL_END) rum = 0.022;
+    else if (t >= M.CALL_END) rum = 0.008;
+    A.moltresAir(wind, rum, 340 + 520 * I);
+  }
+
+  function updateMoltresIntro(dt, arena) {
+    const M = MOLTRES_T, t = intro.t, ts = tile(), A = G.Audio;
+    intro.mark = M;
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4; pl.cineAnim = 'Idle';
+      pl.x = arena.x; pl.y = arena.y + ts * 6; pl.svx = 0; pl.svy = 0;
+    }
+    moltresSound(t);
+    if (A) {
+      moltresOnce('b0', M.BEAT0, () => { A.moltresBeat(0.55); if (G.Camera) G.Camera.kick(0.12); });
+      moltresOnce('b1', M.BEAT1, () => { A.moltresBeat(0.85); if (G.Camera) G.Camera.kick(0.2); });
+      for (let g = 0; g < 9; g++) moltresOnce('c' + g, M.CRK0 + g * M.CRK_STEP, () => { A.moltresCrack(g / 8); if (G.Camera) G.Camera.kick(0.05 + g * 0.012); });
+      moltresOnce('center', M.CENTER, () => { A.moltresBeat(1.1); if (G.Camera) G.Camera.kick(0.35); });
+      moltresOnce('erupt', M.COL, () => { A.moltresErupt(); if (G.Camera) G.Camera.kick(0.9); });
+      moltresOnce('cry1', M.RISE + 0.3, () => A.moltresScreech(0.55));
+      moltresOnce('roll', M.FLASH, () => { A.moltresRoll(); if (G.Camera) G.Camera.kick(0.5); });
+      moltresOnce('cry2', M.DIVE0 - 0.25, () => A.moltresScreech(0.1));
+      moltresOnce('pass', M.PASS - 0.35, () => { A.moltresPass(); if (G.Camera) G.Camera.kick(0.35); });
+      for (let k = 0; M.PASS_END + k * 0.64 < M.DESC; k++) {
+        const tm = M.PASS_END + k * 0.64;
+        moltresOnce('fl' + k, tm, () => A.moltresFlap(hoohCl(0.3 + (tm - M.PASS_END) / 6, 0.3, 0.8)));
+      }
+      moltresOnce('big0', M.FLAP, () => { A.moltresFlap(1); if (G.Camera) G.Camera.kick(0.3); });
+      moltresOnce('gust', M.GUST, () => { A.moltresGust(); A.moltresFlap(1); if (G.Camera) G.Camera.kick(0.7); });
+      moltresOnce('d0', M.DESC + 0.1, () => A.moltresFlap(0.8));
+      moltresOnce('d1', M.DESC + 0.7, () => A.moltresFlap(0.7));
+      moltresOnce('land', M.LAND, () => {
+        A.moltresLand();
+        if (G.Camera) G.Camera.kick(0.85);
+        const e1 = bossEnt();
+        if (G.FX && e1) {
+          G.FX.burst(arena.x, arena.y - 3, '#ffb347', 18, 140);
+          G.FX.burst(arena.x, arena.y - 2, '#ff6a20', 10, 80);
+          G.FX.ring(arena.x, arena.y, 0, 78, '#ffc060', 0.45, 3);
+        }
+      });
+      moltresOnce('call', M.CALL, () => { A.moltresCall(); if (G.Camera) G.Camera.kick(0.8); });
+      moltresOnce('halo', M.HALO, () => A.moltresHalo());
+      moltresOnce('f2', M.FLAP2, () => { A.moltresFlap(0.9); if (G.Camera) G.Camera.kick(0.3); });
+    }
+    if (G.Camera && t >= M.CALL && t < M.CALL + 2.4) G.Camera.kick(dt * 0.8);
+    moltresOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Moltres, la Llama de la Isla, te desafía!', 2.4, true); });
+    if (!G.Spawner) intro.fired.say = 1;
+
+    // Moltres: voa invisível (é desenhado em drawAir) até pousar; depois é o sprite normal
+    const e = bossEnt();
+    const pose = moltresPose(t);
+    if (e) {
+      if (intro.baseScale == null && e.anim) intro.baseScale = e.anim.scale;
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.touchCd = 0.6;
+      e.jumpLift = 0;
+      const landed = t >= M.LAND;
+      e.cineHide = !landed;
+      e.x = arena.x + (landed ? 0 : pose.gx);
+      e.y = arena.y + (landed ? 0 : pose.gy);
+      const ang = pose.flying ? moltresDirAng(t) : Math.PI / 2;
+      if (!landed) {
+        e.anim.once = false;
+        e.anim.loop(pose.anim, pose.spd);
+        e.anim.dir = pose.col ? pose.dir : (t >= M.LAP_END ? 0 : G.Sprites.dirFromAngle(ang));
+      } else if (t < M.CALL) { e.anim.once = false; e.anim.loop('Idle', 0.35); e.anim.dir = 0; }
+      else if (t < M.FOLD) {
+        e.anim.dir = 0;
+        moltresOnce('callAnim', M.CALL, () => { e.anim.loop('Idle', 0.3); e.anim.play('Attack', { speed: 0.3 }); });
+      } else if (t < M.FLAP2) { e.anim.once = false; e.anim.loop('Idle', 0.25); e.anim.dir = 0; }
+      else { e.anim.once = false; e.anim.loop('Charge', 0.35); e.anim.dir = 0; }
+      if (intro.baseScale != null) e.anim.scale = intro.baseScale * (landed ? lerp(1.35, 1, mewSmooth((t - M.FRAME) / (M.END - M.FRAME))) : 1);
+      e.anim.update(dt);
+      const ig = mewSmooth((t - M.LAND) / 0.7);
+      const cg = moltCall(t);
+      // inclina o corpo para a frente quando recolhe as asas e fixa o olhar
+      const lean = mewSmooth((t - M.FOLD) / 1.4) * (1 - mewSmooth((t - M.FLAP2) / 0.3)) * 0.07;
+      e.cineXform = { rot: lean, alpha: 1, ground: e.y, shade: 0, core: 1, rim: landed ? (0.35 + 0.35 * cg) * ig : 0 };
+    }
+    if (G.Camera) {
+      const goal = moltresCam(t, arena, pl, pose);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      G.Camera.x = intro.cx;
+      G.Camera.y = intro.cy;
+      if (G.Camera.setZoom) G.Camera.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+      if (intro.baseScale != null) e.anim.scale = intro.baseScale;
+      if (authority()) e.moltCd = 1.35;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1);
+    if (A && A.moltresAir) A.moltresAir(-1, -1, 0);
+  }
+
+  function moltresCam(t, arena, pl, p) {
+    const ts = tile(), M = MOLTRES_T;
+    const px = pl ? pl.x : arena.x, py = pl ? pl.y : arena.y + ts * 6;
+    if (t < M.CRK0) return { x: arena.x, y: arena.y - ts * 0.9, z: 0.82, k: 1.2 };
+    if (t < M.COL - 0.6) return { x: arena.x, y: arena.y - ts * 0.7, z: lerp(0.82, 0.9, mewSmooth((t - M.CRK0) / (M.COL - M.CRK0))), k: 1.2 };
+    if (t < M.DIVE0 - 1.4) return { x: arena.x, y: arena.y - ts * 7.0, z: 0.72, k: 1.6 };
+    if (t < M.PASS) return { x: arena.x - ts * 1.5, y: arena.y - ts * 4.0, z: 0.76, k: 1.8 };
+    if (t < M.PASS_END) return { x: arena.x + p.gx * 0.3, y: arena.y - ts * 3.0, z: 0.78, k: 1.6 };
+    if (t < M.LAP_END) return { x: arena.x, y: arena.y - ts * 3.0, z: 0.8, k: 1.3 };
+    if (t < M.DESC) return { x: arena.x, y: arena.y - ts * 3.6, z: 0.82, k: 1.3 };
+    if (t < M.LAND) { const u = mewSmooth((t - M.DESC) / (M.LAND - M.DESC)); return { x: arena.x, y: arena.y - ts * lerp(3.6, 1.6, u), z: lerp(0.82, 0.98, u), k: 1.7 }; }
+    if (t < M.CALL) return { x: arena.x, y: arena.y - ts * 1.6, z: 1.02, k: 2.0 };
+    if (t < M.CALL_END) { const u = mewSmooth((t - M.CALL) / 1.2); return { x: arena.x, y: arena.y - ts * lerp(1.6, 2.4, u), z: lerp(1.02, 1.12, u), k: 1.3 }; }
+    if (t < M.FRAME) return { x: arena.x, y: arena.y - ts * 1.8, z: lerp(1.12, 1.05, mewSmooth((t - M.CALL_END) / 2)), k: 1.4 };
+    const u = mewSmooth((t - M.FRAME) / Math.max(0.2, M.END - M.FRAME));
+    return { x: lerp(arena.x, (arena.x + px) / 2, u), y: lerp(arena.y - ts * 1.8, (arena.y + py) / 2, u), z: lerp(1.05, 1, u), k: 2.0 };
+  }
+
+  function moltresFloorOf() {
+    if (!moltresFloorCache || moltresFloorCache.ts !== tile()) moltresFloorCache = G.MoltresFX.makeFloor(tile(), moltresCell, moltresBridge);
+    return moltresFloorCache;
+  }
+
+  function drawMoltresFloor(ctx) {
+    if (!intro || intro.dex !== MOLTRES || !G.MoltresFX) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const FX = G.MoltresFX, M = MOLTRES_T, ts = tile();
+    const t = moltresT(), now = performance.now() / 1000;
+    const F = moltresFloorOf();
+    const ax = arena.x, ay = arena.y;
+    if (!moltresVolC) moltresVolC = FX.makeVolcano(ts);
+    const call = moltCall(t);
+    ctx.save();
+    // fundo: planície de cinza escura em volta da ilha (esconde o mapa de fora e dá céu ao vulcão)
+    FX.drawBackdrop(ctx, ax, ay, ts, now, 0.7 + 0.5 * call);
+    // vulcão ao fundo (some atrás do paredão)
+    FX.drawVolcano(ctx, moltresVolC, ax, ay, ts, 1, 0.45 + 0.4 * mewSmooth((t - M.COL) / 1.5) * (1 - 0.4 * mewSmooth((t - M.COL_END) / 2)) + 0.6 * call, now);
+    FX.drawFloorBase(ctx, F, ax, ay);
+    FX.drawLava(ctx, F, ax, ay, now, hoohCl(0.65 + 0.25 * mewSmooth(t / 6) + 0.3 * call, 0, 1));
+    // sombra do voo
+    if (!intro.done && t >= M.DIVE0 && t < M.LAND) {
+      const p = moltresPose(t);
+      if (p.vis > 0.02 && p.flying && !p.col) {
+        const gx = ax + p.gx, gy = ay + p.gy;
+        const k = 1 / (1 + p.z / 160), rs = 34 * p.sc * (1 + p.z / 700);
+        ctx.globalAlpha = 0.34 * p.vis * k;
+        ctx.fillStyle = '#080404';
+        ctx.beginPath(); ctx.ellipse(gx, gy, rs * 1.7, rs * 0.6, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.18 * p.vis * k;
+        ctx.beginPath(); ctx.ellipse(gx, gy, rs * 2.5, rs * 0.9, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    // rachaduras
+    const sa = [];
+    for (let g = 0; g < 9; g++) sa.push(moltSegA(t, g));
+    FX.drawSegs(ctx, F, ax, ay, sa, now);
+    const ring = [];
+    if (t >= M.LAND) {
+      const rr = (t - M.LAND) * ts * 8.5, maxR = ts * 6.0;
+      if (rr < maxR + ts) ring.push({ r: rr, w: ts * 0.95, a: Math.max(0, 1.25 * (1 - Math.pow(rr / maxR, 2))) * mewSmooth((t - M.LAND) / 0.05) });
+      const r2 = (t - M.LAND - 0.32) * ts * 8.5;
+      if (r2 > 4 && r2 < maxR) ring.push({ r: r2, w: ts * 0.8, a: 0.5 * Math.max(0, 1 - Math.pow(r2 / maxR, 2)) });
+    }
+    FX.drawCracks(ctx, F, ax, ay, { ambA: moltAmb(t), ambR: 0, coreA: moltCore(t), coreR: 0, ring });
+    // chamas nas rachaduras
+    const ambA = moltAmb(t), lean = moltLean(t);
+    const frac = hoohCl(0.1 + 0.5 * mewSmooth((t - M.COL) / 3) + 0.45 * lean + (t >= M.LAND ? 0.25 : 0), 0, 1);
+    const fall = t > M.FRAME ? lerp(1, 0.35, mewSmooth((t - M.FRAME) / (M.END - M.FRAME))) : 1;
+    FX.drawFlames(ctx, F, ax, ay, {
+      now, scale: (1 + 0.9 * lean + 0.5 * call) * fall, lean: lean * 6,
+      k(sp, i) {
+        const id = sp[2];
+        let k = 0;
+        if (id < 9) k = hoohCl(sa[id] - 0.3, 0, 1) * 0.9;
+        else if (FX.hash(i, 3, 161) < frac) k = hoohCl(ambA * 1.1 - 0.12, 0, 1) * 0.75;
+        if (ring.length) {
+          const rr = Math.hypot(sp[0], sp[1]);
+          for (const rg of ring) k = Math.max(k, rg.a * Math.max(0, 1 - Math.abs(rr - rg.r) / (ts * 1.1)));
+        }
+        return k * fall;
+      }
+    });
+    FX.drawEmbers(ctx, F, ax, ay, hoohCl(0.16 + 0.55 * mewSmooth((t - M.COL) / 2.5) + 0.25 * mewSmooth((t - M.LAND) / 1), 0, 1) * fall, now, ts);
+    // luz da lava iluminando em volta de Moltres
+    const e = bossEnt();
+    if (e && !intro.done && t >= M.LAND) FX.glow(ctx, e.x, e.y, ts * 2.8, ts * 1.2, 0.5 * mewSmooth((t - M.LAND) / 1) * (1 - 0.45 * mewSmooth((t - M.FRAME) / 1.5)), 'rgba(255,170,70,0.85)', 'rgba(235,70,20,0.26)');
+    // auréola de fumaça iluminada por trás (atrás do Moltres)
+    if (t >= M.HALO - 0.4 && t < M.FRAME + 2.5) {
+      if (!moltresHaloC) moltresHaloC = FX.makeHalo(ts);
+      const k = mewSmooth((t - M.HALO) / 1.6) * (1 - mewSmooth((t - (M.CALL_END + 0.4)) / (M.FRAME + 2.2 - M.CALL_END)));
+      FX.drawHalo(ctx, moltresHaloC, ax, ay - ts * 3.1, k, now, 1 + 0.12 * mewSmooth((t - M.CALL) / 2));
+    }
+    ctx.restore();
+  }
+
+  function drawMoltresAir(ctx) {
+    if (!intro || intro.done || intro.dex !== MOLTRES) return;
+    const arena = arenaOf();
+    if (!arena || !G.MoltresFX) return;
+    const FX = G.MoltresFX, M = MOLTRES_T, t = intro.t, ts = tile(), now = performance.now() / 1000;
+    const ax = arena.x, ay = arena.y;
+    const e = bossEnt();
+    const lowFx = !!(G.Settings && G.Settings.fx === 0);
+    const I = moltWindI(t);
+    ctx.save();
+    // coluna de fogo atrás da arena
+    const colK = t >= M.COL && t < M.COL_END + 0.5 ? mewSmooth((t - M.COL) / 0.45) : 0;
+    const colFade = 1 - mewSmooth((t - (M.COL_END - 1.7)) / 1.9);
+    const cx = ax + MOLT_COL[0] * ts, cby = ay + MOLT_COL[1] * ts;
+    if (colK > 0.02 && colFade > 0.02) {
+      const wid = ts * 2.1 * (1 - 0.45 * mewSmooth((t - (M.COL + 1.6)) / 2.2));
+      // clarão da base e luz sobre as pedras do norte
+      FX.glow(ctx, cx, cby, ts * 7.5, ts * 3.4, 0.8 * colK * colFade, 'rgba(255,214,130,0.95)', 'rgba(255,100,28,0.3)');
+      FX.glow(ctx, ax, ay - ts * 4.8, ts * 10, ts * 5, 0.38 * colK * colFade * (0.85 + 0.15 * Math.sin(now * 9)), 'rgba(255,170,80,0.7)', 'rgba(220,70,20,0.22)');
+      FX.drawColumn(ctx, cx, cby, wid, ts * 30, colK, colFade, now, 3);
+      // faíscas que sobem
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const nsp = lowFx ? 40 : 90;
+      for (let i = 0; i < nsp; i++) {
+        const ph = ((t - M.COL) * (0.5 + FX.hash(i, 1, 220) * 0.7) + FX.hash(i, 2, 220)) % 1;
+        const sx0 = cx + (FX.hash(i, 3, 220) - 0.5) * wid * 2.4 + Math.sin(now * 2 + i) * 6;
+        const sy0 = cby - ph * ts * (6 + FX.hash(i, 4, 220) * 18);
+        FX.cell(ctx, sx0, sy0, ph < 0.4 ? '#ffe08a' : '#ff8a2a', (1 - ph) * colFade * colK, FX.hash(i, 5, 220) < 0.18 ? 2 : 1);
+      }
+      ctx.restore();
+    }
+    // silhueta na coluna (escura, com borda de brasa); o fogo da frente por cima, translúcido
+    if (e && e.anim && t >= M.SIL && t < M.GONE) {
+      const p = moltresPose(t);
+      if (p.vis > 0.02) {
+        const sc0 = intro.baseScale == null ? e.anim.scale : intro.baseScale;
+        const x = ax + p.sx, y = ay + p.sy;
+        e.anim.scale = sc0 * p.sc;
+        e.anim.dir = p.dir;
+        ctx.save();
+        ctx.globalAlpha = p.vis;
+        ctx.filter = 'brightness(0.04) drop-shadow(0 0 2px rgba(255,150,60,0.95))';
+        e.anim.draw(ctx, x, y, { alpha: 1 });
+        ctx.filter = 'none';
+        ctx.restore();
+        e.anim.scale = sc0;
+        if (colK > 0.02 && colFade > 0.02) FX.drawColumn(ctx, cx, cby, ts * 2.1 * 0.9, ts * 30, colK, colFade * 0.2, now + 0.3, 9);
+      }
+    }
+    // cinza ao vento
+    const arenaR = ts * 11;
+    const pt = intro.t;
+    const gustAge = pt - M.GUST;
+    FX.drawAsh(ctx, ax, ay, ts, {
+      s: ts * 6.5 * pt, I: I * (t >= M.DIVE0 ? 1 : 0.85), t: pt, now, glow: 0.4 + 0.8 * mewSmooth((t - M.COL) / 2),
+      push(x, y, i) {
+        let dx = 0, dy = 0;
+        const rx = x - ax, ry = y - ay;
+        // voo rasante: a corrente de ar empurra a cinza para longe da trilha
+        if (pt > M.PASS - 0.5 && pt < M.PASS_END + 4) {
+          const u = (rx / ts + 12.2) / 24.8;
+          if (u > -0.05 && u < 1.05) {
+            const tp = M.PASS + hoohCl(u, 0, 1) * (M.PASS_END - M.PASS), age = pt - tp;
+            if (age > -0.3 && age < 3.2) {
+              const lane = ry - (-0.9 * ts - 40);
+              const fall = Math.exp(-(lane / (3.2 * ts)) * (lane / (3.2 * ts)));
+              const amp = mewSmooth((age + 0.3) / 0.4) * Math.exp(-Math.max(0, age) * 0.9) * fall;
+              dy += Math.sign(lane || 1) * 90 * amp; dx += 60 * amp;
+            }
+          }
+        }
+        // rajada das asas: sopra tudo para fora do centro
+        if (gustAge > 0) {
+          const d = Math.hypot(rx, ry) || 1;
+          const k = (1 - Math.exp(-gustAge * 1.7)) * Math.exp(-gustAge * 0.45) * (1 - Math.min(1, d / (ts * 16)) * 0.6);
+          dx += rx / d * 190 * k; dy += ry / d * 120 * k;
+        }
+        return dx || dy ? [dx, dy] : null;
+      }
+    });
+    // rastro nas pontas das asas e brasas penduradas
+    const posAt = tt => moltresPoseWorld(tt);
+    if (t >= M.DIVE0) {
+      FX.drawWingTrail(ctx, posAt, t, 2.0, 1 - mewSmooth((t - (M.LAP_END - 0.5)) / 1.2), lowFx);
+      FX.drawHangEmbers(ctx, posAt, t, M.DIVE0, M.LAP_END, now);
+    }
+    // Moltres em voo (por cima de tudo)
+    if (e && e.anim && t >= M.DIVE0 && t < M.LAND) {
+      const p = moltresPose(t);
+      if (p.vis > 0.02) {
+        const sc0 = intro.baseScale == null ? e.anim.scale : intro.baseScale;
+        const x = ax + p.sx, y = ay + p.sy;
+        e.anim.scale = sc0 * p.sc;
+        const bh = (e.bodyH || 52) * p.sc;
+        ctx.save();
+        ctx.globalAlpha = p.vis;
+        e.anim.draw(ctx, x, y, { alpha: 1 });
+        // brasa nas pontas das asas e calor em volta
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = p.vis * 0.22;
+        e.anim.draw(ctx, x, y, { alpha: 1 });
+        ctx.restore();
+        e.anim.scale = sc0;
+        FX.glow(ctx, x, y - bh * 0.5, bh * 1.6, bh * 0.9, 0.4 * p.vis, 'rgba(255,196,100,0.8)', 'rgba(255,90,20,0.22)');
+      }
+    }
+    // pouso e chamado: o plumagem se acende por inteiro e brasas saltam em volta
+    if (e && t >= M.LAND) {
+      const bh = e.bodyH || 52;
+      const ig = mewSmooth((t - M.LAND) / 0.7), cg = moltCall(t);
+      const fade = 1 - mewSmooth((t - M.FRAME) / 1.6);
+      if (e.anim && ig > 0.02) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = ig * (0.2 + 0.2 * cg) * fade;
+        e.anim.draw(ctx, e.x, e.y, { alpha: 1 });
+        ctx.restore();
+      }
+      FX.drawHeatWaves(ctx, e.x, e.y, bh, now, ig * 0.8 * fade);
+      FX.glow(ctx, e.x, e.y - bh * 0.55, bh * 1.8, bh * 1.2, (0.12 + 0.2 * cg + moltBump(t, M.LAND, 0.3, 0.6)) * fade, 'rgba(255,214,130,0.8)', 'rgba(255,100,28,0.22)');
+      // brasas que saltam na batida das patas e ao redor
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const nb = lowFx ? 18 : 44;
+      for (let i = 0; i < nb; i++) {
+        const age = t - M.LAND - FX.hash(i, 1, 230) * 0.5;
+        if (age < 0 || age > 2.4) continue;
+        const a0 = FX.hash(i, 2, 230) * TAU, sp = 22 + FX.hash(i, 3, 230) * 55;
+        const px = e.x + Math.cos(a0) * sp * age * (1 - age * 0.2), py = e.y - 4 + Math.sin(a0) * sp * age * 0.35 - (age * 48 - age * age * 40);
+        FX.cell(ctx, px, py, age < 0.5 ? '#fff0a8' : age < 1.3 ? '#ffb03a' : '#ff5a1a', Math.max(0, 1 - age / 2.4) * 0.95 * fade, FX.hash(i, 4, 230) < 0.2 ? 2 : 1);
+      }
+      ctx.restore();
+    }
+    // sopro das asas na rajada: onda de calor no chão em volta do centro
+    if (gustAge > 0 && gustAge < 1.4) {
+      const r = gustAge * ts * 9;
+      const a = (1 - gustAge / 1.4) * 0.5;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const n = Math.ceil(TAU * r / (FX_PX * 3));
+      for (let i = 0; i < n; i++) {
+        const an = i / n * TAU;
+        FX.cell(ctx, ax + Math.cos(an) * r, ay + Math.sin(an) * r * 0.78, FX.hash(i, 1, 240) < 0.3 ? '#fff0b0' : '#ff9a3a', a * (0.5 + 0.5 * FX.hash(i, 2, 240)), 2);
+      }
+      ctx.restore();
+    }
+    void arenaR;
+    ctx.restore();
+  }
+  const FX_PX = 2;
+
+  /** Pilares de basalto: ordenados por y junto com os personagens. */
+  function moltresDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'moltres' || !G.MoltresFX) return [];
+    if (a._moltDraw) return a._moltDraw;
+    const ts = tile();
+    a._moltDraw = MOLTRES_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+      if (!moltresPilC[i]) moltresPilC[i] = G.MoltresFX.makePillar(i + 3, ts);
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          const now = performance.now() / 1000, t = moltresT();
+          const am = hoohCl(0.38 + 0.4 * moltAmb(t), 0, 1);
+          G.MoltresFX.drawPillar(ctx, moltresPilC[i], cx, cy + ts * 0.05, { ember: am, warm: moltWarm(t), now });
+        }
+      };
+    });
+    return a._moltDraw;
+  }
+
+  function drawMoltresOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== MOLTRES || !G.MoltresFX) return;
+    const FX = G.MoltresFX, M = MOLTRES_T, t = intro.t;
+    if (!moltresSky) moltresSky = FX.makeSky();
+    // fumaça: pesa no alto da tela (o céu); no centro a arena segue legível
+    let cover = 0.2 * mewSmooth(t / 3);
+    if (t > M.SMOKE) cover = lerp(cover, 0.96, mewSmooth((t - M.SMOKE) / 2.6));
+    if (t > M.DIVE0) cover = lerp(cover, 0.8, mewSmooth((t - M.DIVE0) / 2));
+    if (t > M.LAP_END) cover = lerp(cover, 0.56, mewSmooth((t - M.LAP_END) / 3));
+    if (t > M.CALL) cover = lerp(cover, 0.68, mewSmooth((t - M.CALL) / 1.0));
+    if (t > M.CALL_END) cover = lerp(cover, 0.34, mewSmooth((t - M.CALL_END) / 2));
+    if (t > M.FRAME) cover = lerp(cover, 0.08, mewSmooth((t - M.FRAME) / (M.END - M.FRAME)));
+    let sd = 0.7;
+    if (t > M.FRAME) sd *= 1 - mewSmooth((t - M.FRAME) / (M.END - 0.2 - M.FRAME));
+    const call = moltCall(t), fl = moltresFlashV(t);
+    let under = 0.15 + 0.5 * mewSmooth((t - M.COL) / 1.5) * (1 - 0.4 * mewSmooth((t - M.COL_END) / 2));
+    under = Math.max(under, 0.4 * mewSmooth((t - M.LAND) / 1.5), 0.95 * call);
+    FX.drawSmoke(ctx, moltresSky, w, h, { t, cover, dark: sd, under, flash: Math.min(1, fl * 0.9), spd: t < M.COL ? 1.3 : 0.8, vig: 0.5 * (1 - mewSmooth((t - M.FRAME) / 1.5)) });
+    // sombra geral: noite de cratera
+    let dark = 0.34 + 0.16 * mewSmooth(t / 6);
+    dark = lerp(dark, 0.42, mewSmooth((t - M.COL) / 0.8) * (1 - mewSmooth((t - M.COL_END) / 1.5)));
+    if (t > M.SMOKE) dark = lerp(dark, 0.6, mewSmooth((t - M.SMOKE) / 2));
+    if (t > M.DIVE0) dark = lerp(dark, 0.48, mewSmooth((t - M.DIVE0 - 1) / 2));
+    if (t > M.LAND) dark = lerp(dark, 0.34, mewSmooth((t - M.LAND) / 1.4));
+    if (t > M.CALL) dark = lerp(dark, 0.28, call);
+    if (t > M.FRAME) dark = lerp(dark, 0.22, mewSmooth((t - M.FRAME) / (M.END - M.FRAME)));
+    FX.drawGrade(ctx, w, h, { dark, heat: 0.4 * (1 - mewSmooth((t - M.FRAME) / 1.4)), flash: Math.min(0.5, fl * 0.34), fc: t >= M.FLASH && t < M.FLASH + 1.2 ? '255,64,30' : '255,176,96' });
+  }
+
   /* ====================== CELEBI ======================
    * "A Voz da Floresta". Clareira de pedra antiga e seca; uma folha cai, toca o chão e sobe
    * ao contrário; vaga-lumes e sons de floresta; o ar se distorce e abre um portal oval com
@@ -6504,7 +7080,7 @@ G.RiftBoss = (() => {
     articunoPillars, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, celebiDrawables,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, hoohPillars, hoohDrawables, moltresDrawables, celebiDrawables,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
     ZAPDOS_PILLARS, ZAPDOS_DRY
   };

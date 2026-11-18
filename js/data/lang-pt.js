@@ -2930,7 +2930,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'O combate na arena da fenda dura 150 s (antes 120 s).',
   'Grietas': 'Fendas',
   'Tormenta Eléctrica': 'Tempestade Elétrica',
-  'Cráter de Ceniza': 'Cratera de Cinza',
+  'Cráter de la Isla de Fuego': 'Cratera da Ilha de Fogo',
   'Montaña Helada': 'Montanha Gelada',
   'Lago Espejo': 'Lago Espelho',
   '¡Articuno ha emergido!': 'Articuno emergiu!',
@@ -2989,6 +2989,9 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '¡Suicune ha purificado la arena!': 'Suicune purificou a arena!',
   'Ho-Oh tiene entrada propia en la grieta, «el Guardián del Arcoíris»: el cielo se cierra con viento fuerte, polvo, hojas y un trueno lejano, y de pronto el viento se detiene. Una pluma iridiscente baja girando, toca el suelo y una onda dorada revela los colores escondidos del altar y de las estelas. Las nubes se abren, un haz de luz ilumina la pluma y nace un arcoíris; una sombra enorme lo cruza y Ho-Oh aparece entre las nubes, da una vuelta dejando un rastro de siete colores y plumas luminosas, desciende, su ráfaga barre la niebla y aterriza sobre la pluma. Lanza su llamado, el arcoíris se intensifica, las nubes se apartan y la pluma se deshace en partículas que suben al cielo antes de la lucha.':
     'Ho-Oh ganhou entrada própria na fenda, «o Guardião do Arco-Íris»: o céu se fecha com vento forte, poeira, folhas e um trovão distante, e de repente o vento para. Uma pena furta-cor desce girando, toca o chão e uma onda dourada revela as cores escondidas do altar e das estelas. As nuvens se abrem, um feixe de luz ilumina a pena e nasce um arco-íris; uma sombra enorme o cruza e Ho-Oh surge entre as nuvens, dá uma volta deixando um rastro de sete cores e plumas luminosas, desce, sua rajada varre a névoa e ele pousa sobre a pena. Ele solta seu chamado, o arco-íris se intensifica, as nuvens se afastam e a pena se desfaz em partículas que sobem ao céu antes da luta.',
+  'Moltres tiene entrada propia en la grieta, «la Llama de la Isla»: el viento arrastra ceniza por el cráter, un rugido grave sube del suelo y las grietas de la plataforma de basalto se encienden una a una formando un camino curvo hasta el centro. Una columna de fuego irrumpe tras la arena y muestra la silueta de Moltres, que sube y se pierde en el humo; un destello rojo ilumina las nubes y se lanza en picado, cruza el campo a ras de suelo con fuego solo en las puntas de las alas, da una vuelta y sube al centro. Bate las alas (las llamas de las grietas se inclinan hacia fuera), aterriza con un anillo de fuego que corre por las grietas, abre las alas y llama mientras el humo del volcán se enciende por detrás. La arena es nueva: basalto, grietas de brasa, columnas hexagonales y lava en el fondo.':
+    'Moltres ganhou entrada própria na fenda, «a Chama da Ilha»: o vento carrega cinza pela cratera, um ronco grave sobe do chão e as rachaduras da plataforma de basalto acendem uma a uma, formando um caminho curvo até o centro. Uma coluna de fogo irrompe atrás da arena e mostra a silhueta de Moltres, que sobe e some na fumaça; um clarão vermelho ilumina as nuvens e ele mergulha, cruza o campo rente ao chão com fogo só nas pontas das asas, dá uma volta e sobe ao centro. Ele bate as asas (as chamas das rachaduras se inclinam para fora), pousa com um anel de fogo que corre pelas rachaduras, abre as asas e chama enquanto a fumaça do vulcão se acende por trás. A arena é nova: basalto, rachaduras de brasa, colunas hexagonais e lava lá embaixo.',
+  '¡Moltres, la Llama de la Isla, te desafía!': 'Moltres, a Chama da Ilha, desafia você!',
   '¡Ho-Oh, el Guardián del Arcoíris, te desafía!': 'Ho-Oh, o Guardião do Arco-Íris, desafia você!',
   'Altar del Arcoíris': 'Altar do Arco-Íris',
   'Plaza de la Luna': 'Praça da Lua',

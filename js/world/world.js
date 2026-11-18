@@ -701,8 +701,14 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
+    const hideOutside = !!(arena && arena.th && arena.th.layout === 'moltres');
     for (const [cx, cy] of visibleChunks(cam, 60)) {
-      for (const p of chunkData(cx, cy).props) if (cam.sees(p.x, p.y, 96)) out.push(p);
+      for (const p of chunkData(cx, cy).props) {
+        if (!cam.sees(p.x, p.y, 96)) continue;
+        // Moltres: fora da cratera só cinza escura (o fundo desenhado cobre o mapa); sem árvores e capim soltos.
+        if (hideOutside && Math.hypot(p.tx - arena.tx, p.ty - arena.ty) > arena.r) continue;
+        out.push(p);
+      }
     }
     return out;
   }

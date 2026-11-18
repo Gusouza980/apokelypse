@@ -56,7 +56,7 @@ G.RiftBosses = (() => {
         { id: 'incendio', minPhase: 3, name: 'Incendio',
           desc: 'El sector donde está el jugador se enciende. El centro se calienta después. La salida es un puente u otro sector.' }
       ],
-      intro: { darkSec: 2.2, descendSec: 5.2, meteors: 8 }
+      intro: { dur: 33.4 }
     },
     // Templo psíquico. Fase 1: Abanico. Fase 2: astillas, fintas y anillos. Fase 3: ruptura.
     151: {

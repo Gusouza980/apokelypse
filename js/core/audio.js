@@ -1161,6 +1161,189 @@ G.Audio = (() => {
     hiss(1.6, 0.014, 'highpass', 4800, 8000, 0.05, 0.8);
   }
 
+
+  // Cama da entrada do Moltres: vento da cratera (ruído em banda) + ronco grave do vulcão. wind/rumble < 0 corta.
+  let moltresAirNodes = null;
+  function moltresAirStop() {
+    if (!moltresAirNodes || !ctx) { moltresAirNodes = null; return; }
+    const n = moltresAirNodes;
+    moltresAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.g.gain.setTargetAtTime(0.0001, t, 0.15);
+      n.rg.gain.setTargetAtTime(0.0001, t, 0.15);
+      n.og.gain.setTargetAtTime(0.0001, t, 0.15);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.src.stop(); n.src2.stop(); n.o.stop(); n.l.stop(); } catch (e2) { /* já parado */ }
+      try { n.g.disconnect(); n.rg.disconnect(); n.og.disconnect(); n.b.disconnect(); n.b2.disconnect(); n.mod.disconnect(); } catch (e3) { /* já solto */ }
+    }, 700);
+  }
+  function moltresAir(wind, rumble, freq) {
+    if (!ctx) return;
+    if (wind < 0 || rumble < 0) { moltresAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { moltresAirStop(); return; }
+    if (!moltresAirNodes) {
+      if (wind <= 0.0004 && rumble <= 0.0004) return;
+      const mod = ctx.createGain(); mod.gain.value = 0.72;
+      const g = ctx.createGain(); g.gain.value = 0.0001;
+      const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = freq || 420; b.Q.value = 0.5;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      src.connect(b); b.connect(mod); mod.connect(g); g.connect(sfxBus); src.start();
+      const l = ctx.createOscillator(); l.type = 'sine'; l.frequency.value = 0.27;
+      const lg = ctx.createGain(); lg.gain.value = 0.26; l.connect(lg); lg.connect(mod.gain); l.start();
+      const rg = ctx.createGain(); rg.gain.value = 0.0001;
+      const b2 = ctx.createBiquadFilter(); b2.type = 'lowpass'; b2.frequency.value = 120; b2.Q.value = 0.9;
+      const src2 = ctx.createBufferSource(); src2.buffer = noiseBuf; src2.loop = true; src2.playbackRate.value = 0.45;
+      src2.connect(b2); b2.connect(rg); rg.connect(sfxBus); src2.start();
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = 38;
+      const og = ctx.createGain(); og.gain.value = 0.0001;
+      o.connect(og); og.connect(sfxBus); o.start();
+      moltresAirNodes = { g, rg, og, b, b2, mod, src, src2, o, l };
+    }
+    const t = ctx.currentTime;
+    moltresAirNodes.g.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.3);
+    moltresAirNodes.rg.gain.setTargetAtTime(Math.max(0.0001, rumble), t, 0.35);
+    moltresAirNodes.og.gain.setTargetAtTime(Math.max(0.0001, rumble * 0.7), t, 0.35);
+    if (freq > 0) moltresAirNodes.b.frequency.setTargetAtTime(freq, t, 0.3);
+  }
+  /** Batida surda debaixo do chão: o vulcão respira. */
+  function moltresBeat(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.3, Math.min(1.4, p == null ? 0.6 : p));
+    tone('sine', 58, 28, 0.5, 0.075 * k);
+    tone('sine', 38, 24, 0.7, 0.05 * k, 0.02);
+    hiss(0.4, 0.03 * k, 'lowpass', 240, 60, 0, 0.7);
+    for (let i = 0; i < 4; i++) tone('square', 1300 + ((i * 577) % 1500), 500, 0.025, 0.006 * k, 0.04 + i * 0.07);
+  }
+  /** Rachadura que acende: estalo de rocha e chiado de brasa (p = 0..1 sobe o tom). */
+  function moltresCrack(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0, Math.min(1, p == null ? 0.5 : p));
+    hiss(0.07, 0.07, 'bandpass', 2400 + k * 1200, 800, 0, 1.6);
+    tone('triangle', 160 + k * 90, 70, 0.12, 0.05);
+    hiss(0.55, 0.03, 'highpass', 3200, 6400, 0.04, 0.8);
+    for (let i = 0; i < 5; i++) tone('square', 1800 + ((i * 431) % 2200), 700, 0.02, 0.008, 0.06 + i * 0.05);
+  }
+  /** Coluna de fogo que irrompe: estouro grave, ronco e rugido de chama que sobe. */
+  function moltresErupt() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 70, 28, 1.1, 0.2);
+    tone('sine', 44, 24, 1.6, 0.14, 0.02);
+    INST.kick(ctx.currentTime, 0.8, sfxBus);
+    hiss(2.8, 0.13, 'bandpass', 180, 1500, 0, 0.6);
+    hiss(2.2, 0.07, 'lowpass', 1400, 140, 0.1, 0.7);
+    hiss(2.6, 0.035, 'highpass', 2800, 6800, 0.1, 0.8);
+    tone('sawtooth', 120, 60, 1.8, 0.04, 0.1);
+    for (let i = 0; i < 9; i++) tone('square', 1100 + ((i * 613) % 2600), 400, 0.03, 0.01, 0.2 + i * 0.13);
+  }
+  /** Grito distante de Moltres: longo, agudo, que se afasta (far 0..1 = quão longe). */
+  function moltresScreech(far) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = 1 - 0.55 * (far == null ? 0 : far);
+    const t0 = ctx.currentTime;
+    const mkV = (type, f0, f1, f2, vol, dur, delay) => {
+      const t1 = t0 + (delay || 0);
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t1 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t1);
+      g.gain.linearRampToValueAtTime(vol * k, t1 + 0.12);
+      g.gain.setValueAtTime(vol * k, t1 + dur * 0.55);
+      g.gain.exponentialRampToValueAtTime(0.0005, t1 + dur);
+      const o = osc(type, f0, t1, t1 + dur + 0.05, g);
+      o.frequency.exponentialRampToValueAtTime(f1, t1 + dur * 0.3);
+      o.frequency.exponentialRampToValueAtTime(f2, t1 + dur);
+      const l = ctx.createOscillator(); l.frequency.value = 7.5;
+      const lg = ctx.createGain(); lg.gain.value = f1 * 0.03;
+      l.connect(lg); lg.connect(o.frequency); l.start(t1 + 0.1); l.stop(t1 + dur + 0.1);
+      bye(lg, t1 + dur + 0.3);
+    };
+    mkV('sawtooth', 620, 1700, 1100, 0.035, 1.9);
+    mkV('sine', 1240, 3400, 2200, 0.02, 1.9, 0.02);
+    mkV('square', 310, 850, 520, 0.012, 1.9, 0.04);
+    hiss(1.4, 0.02 * k, 'bandpass', 2200, 4200, 0.05, 1.5);
+  }
+  /** Clarão vermelho nas nuvens: trovão fundo e quente. */
+  function moltresRoll() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.4, 0.11, 'lowpass', 520, 70, 0, 0.7);
+    tone('sine', 62, 28, 1.8, 0.1);
+    hiss(1.4, 0.04, 'bandpass', 220, 90, 0.1, 0.9);
+  }
+  /** Voo rasante: o ar rasga (doppler) e deixa um chiado de brasas. */
+  function moltresPass() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.2, 0.12, 'bandpass', 1900, 240, 0, 0.9);
+    hiss(2.4, 0.04, 'highpass', 3600, 1800, 0.05, 0.8);
+    tone('sawtooth', 840, 300, 1.8, 0.025);
+    for (let i = 0; i < 14; i++) tone('square', 1500 + ((i * 379) % 2400), 600, 0.025, 0.008, 0.3 + i * 0.12);
+  }
+  /** Batida de asa de fogo: sopro grave com estalos (p = 0..1 força). */
+  function moltresFlap(p) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = Math.max(0.25, Math.min(1, p == null ? 0.6 : p));
+    hiss(0.55, 0.09 * k, 'bandpass', 240, 800, 0, 0.7);
+    hiss(0.4, 0.035 * k, 'highpass', 2800, 5600, 0.04, 0.8);
+    tone('sine', 78, 40, 0.32, 0.055 * k);
+    for (let i = 0; i < 3; i++) tone('square', 1700 + ((i * 523) % 1800), 600, 0.02, 0.01 * k, 0.05 + i * 0.07);
+  }
+  /** Rajada das asas: o vento empurra as chamas das rachaduras para fora. */
+  function moltresGust() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.0, 0.15, 'bandpass', 220, 1700, 0, 0.6);
+    hiss(1.6, 0.06, 'highpass', 2400, 6400, 0.1, 0.7);
+    tone('sine', 66, 34, 1.3, 0.1);
+    tone('sawtooth', 180, 90, 0.9, 0.02, 0.05);
+  }
+  /** Pouso: pancada grave e o anel de fogo correndo pelas rachaduras. */
+  function moltresLand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 84, 30, 1.0, 0.19);
+    tone('sine', 44, 26, 1.2, 0.13, 0.02);
+    INST.kick(ctx.currentTime, 0.7, sfxBus);
+    hiss(0.7, 0.1, 'lowpass', 1000, 120, 0, 0.9);
+    hiss(1.3, 0.1, 'bandpass', 300, 2200, 0.05, 0.7);
+    hiss(1.2, 0.04, 'highpass', 3600, 7000, 0.1, 0.8);
+    for (let i = 0; i < 12; i++) tone('square', 1300 + ((i * 457) % 2800), 500, 0.03, 0.01, 0.1 + i * 0.07);
+  }
+  /** Chamado do Moltres: grito potente de ave de fogo, com vibrato, harmônicos e rugido de chama por baixo. */
+  function moltresCall() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t0 = ctx.currentTime;
+    const mkV = (type, f0, f1, f2, vol, dur, delay, vib) => {
+      const t1 = t0 + (delay || 0);
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t1 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t1);
+      g.gain.linearRampToValueAtTime(vol, t1 + 0.18);
+      g.gain.setValueAtTime(vol, t1 + dur - 1.0);
+      g.gain.exponentialRampToValueAtTime(0.0005, t1 + dur);
+      const o = osc(type, f0, t1, t1 + dur + 0.05, g);
+      o.frequency.exponentialRampToValueAtTime(f1, t1 + 0.45);
+      o.frequency.exponentialRampToValueAtTime(f2, t1 + dur);
+      const l = ctx.createOscillator(); l.frequency.value = vib || 6.2;
+      const lg = ctx.createGain(); lg.gain.value = f1 * 0.022;
+      l.connect(lg); lg.connect(o.frequency); l.start(t1 + 0.4); l.stop(t1 + dur + 0.1);
+      bye(lg, t1 + dur + 0.3);
+    };
+    mkV('sawtooth', 380, 1180, 860, 0.07, 3.4);
+    mkV('square', 190, 590, 430, 0.03, 3.4, 0.02);
+    mkV('sine', 760, 2360, 1720, 0.035, 3.4, 0.03);
+    mkV('triangle', 1520, 4720, 3440, 0.01, 3.2, 0.05);
+    // eco
+    mkV('sawtooth', 380, 1180, 860, 0.02, 2.8, 0.5);
+    hiss(3.0, 0.07, 'bandpass', 500, 2600, 0.05, 0.9);
+    hiss(2.4, 0.03, 'highpass', 3200, 7000, 0.2, 0.8);
+    tone('sine', 58, 40, 3.0, 0.08, 0.05);
+    INST.kick(ctx.currentTime, 0.6, sfxBus);
+  }
+  /** A fumaça se acende por trás: crepitar quente que sobe. */
+  function moltresHalo() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.4, 0.05, 'bandpass', 300, 1400, 0, 0.7);
+    for (let i = 0; i < 10; i++) tone('square', 1400 + ((i * 541) % 2600), 500, 0.025, 0.007, 0.1 + i * 0.16);
+  }
+
   function celebiChirp() {
     if (!ctx || settings.muted || settings.sfx <= 0) return;
     const o = ctx.createOscillator();
@@ -1269,6 +1452,7 @@ G.Audio = (() => {
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
     suicuneAir, suicuneChime, suicuneStep, suicuneSpread, suicunePurify, suicuneLand, suicuneDrip, suicuneCall,
     hoohAir, hoohThunder, hoohCalm, hoohChime, hoohFeather, hoohGold, hoohShaft, hoohRainbow, hoohFlap, hoohGust, hoohLand, hoohCall, hoohDissolve,
+    moltresAir, moltresBeat, moltresCrack, moltresErupt, moltresScreech, moltresRoll, moltresPass, moltresFlap, moltresGust, moltresLand, moltresCall, moltresHalo,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },
     get settings() { return settings; },
