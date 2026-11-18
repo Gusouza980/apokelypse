@@ -129,6 +129,15 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Lugia: santuário de pedra no mar. Anel de rocha na borda, quatro pilares quebrados (G.SeaFX) e a bacia central (`lake`).
+      if (th.layout === 'sea' && ad < arena.r - 0.5) {
+        if (ad >= arena.r - 1.5) return WALL;
+        const pillars = (G.SeaFX && G.SeaFX.pillarTiles) ? G.SeaFX.pillarTiles() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
       // Mewtwo: laboratório de piso liso; o desenho vem de G.LabFX.
       if (th.layout === 'lab' && ad < arena.r - 0.5) return FLOOR;
       // Mew: chão limpo, quatro pilares e cristais fixos. A fase 2 dispara dos cristais; a fase 3 corta a onda neles.
@@ -706,7 +715,7 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
-    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab'));
+    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea'));
     for (const [cx, cy] of visibleChunks(cam, 60)) {
       for (const p of chunkData(cx, cy).props) {
         if (!cam.sees(p.x, p.y, 96)) continue;

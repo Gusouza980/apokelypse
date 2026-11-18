@@ -488,6 +488,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Cueva Desconocida': 'Unknown Cave',
   'Laboratorio de Isla Nueva': 'New Island Lab',
   'Islas Remolino': 'Whirl Islands',
+  'Santuario de las Corrientes': 'Sanctuary of the Currents',
   'Pilar Celeste': 'Sky Pillar',
   'Monte Corona': 'Mt. Coronet',
   'Torre Espiral': 'Dragonspiral Tower',

@@ -512,6 +512,44 @@ G.Audio = (() => {
       tone('sine', 150, 90, 0.09, 0.07);
       hiss(0.05, 0.03, 'highpass', 4200);
     },
+    // Santuário das Correntes (entrada do Lugia, systems/sea-fx.js).
+    seaCrash(o) {
+      const k = (o && o.k) || 1;
+      hiss(0.9, 0.16 * k, 'lowpass', 1500, 120, 0, 0.8);
+      hiss(0.5, 0.1 * k, 'bandpass', 900, 300, 0.05, 0.9);
+      tone('sine', 72, 36, 0.5, 0.22 * k);
+      hiss(1.2, 0.05 * k, 'highpass', 3000, 900, 0.25);
+    },
+    seaHush() { tone('sine', 58, 38, 1.4, 0.06); hiss(0.8, 0.05, 'lowpass', 500, 60); },
+    deepPing() { tone('sine', 92, 90, 2.6, 0.05); tone('sine', 138, 135, 2.2, 0.025, 0.05); },
+    seaRing() { tone('sine', 330, 495, 1.4, 0.03); tone('sine', 495, 742, 1.6, 0.02, 0.2); hiss(1.4, 0.04, 'bandpass', 600, 2400, 0, 2); },
+    thunderFar() { hiss(2.6, 0.2, 'lowpass', 420, 40, 0.9); tone('sine', 46, 28, 2.2, 0.2, 1.0); hiss(1.8, 0.12, 'lowpass', 260, 35, 1.6); },
+    whirl() { hiss(2.8, 0.12, 'bandpass', 260, 900, 0, 1.4); tone('sine', 64, 110, 2.8, 0.08); },
+    lugiaRise() { hiss(2.8, 0.14, 'highpass', 900, 3600, 0, 0.6); hiss(2.4, 0.1, 'lowpass', 500, 200); tone('sine', 70, 92, 2.4, 0.1); },
+    drip() { const f = 1400 + Math.random() * 800; tone('sine', f, f * 0.55, 0.07, 0.03); },
+    lugiaWing(o) {
+      const k = (o && o.k) || 1;
+      hiss(1.0, 0.2 * k, 'bandpass', 180, 900, 0, 0.7);
+      hiss(1.2, 0.12 * k, 'lowpass', 700, 90);
+      tone('sine', 90, 45, 0.8, 0.2 * k);
+    },
+    lugiaCall(o) {
+      const k = (o && o.k) || 1;
+      tone('sine', 196, 164, 2.4, 0.1 * k);
+      tone('sine', 392, 330, 2.4, 0.05 * k, 0.03);
+      tone('triangle', 98, 82, 2.6, 0.09 * k);
+      tone('sine', 294, 247, 2.2, 0.04 * k, 0.08);
+      hiss(2.0, 0.05 * k, 'bandpass', 500, 1200, 0, 2);
+      tone('sine', 196, 164, 1.6, 0.04 * k, 0.6);
+      tone('sine', 196, 164, 1.2, 0.02 * k, 1.2);
+    },
+    runeChime(o) {
+      const i = (o && o.i) | 0;
+      const f = [523, 587, 659, 784, 880][i % 5] * (i >= 5 ? 2 : 1);
+      tone('sine', f, f, 0.9, 0.045);
+      tone('sine', f * 2, f * 2, 0.5, 0.015, 0.01);
+    },
+    seaRhythm() { hiss(1.4, 0.09, 'lowpass', 900, 150, 0, 0.7); tone('sine', 60, 45, 0.8, 0.1); },
     labShutdown() {
       hiss(0.6, 0.22, 'lowpass', 3200, 60);
       tone('sawtooth', 240, 28, 0.6, 0.12);
@@ -741,6 +779,55 @@ G.Audio = (() => {
     labNodes.hg.gain.setTargetAtTime(Math.max(0.0001, hum * 0.07), t, 0.2);
     labNodes.pg.gain.setTargetAtTime(Math.max(0.0001, psy * 0.07), t, 0.4);
     labNodes.lg.gain.setTargetAtTime(psy * 0.025, t, 0.4);
+  }
+
+  // Cama da entrada do Lugia: vento, mar, chuva e um ronco grave (drone). wind < 0 corta.
+  let seaNodes = null;
+  function seaAirStop() {
+    if (!seaNodes || !ctx) { seaNodes = null; return; }
+    const n = seaNodes;
+    seaNodes = null;
+    const t = ctx.currentTime;
+    try {
+      for (const g of n.gains) g.gain.setTargetAtTime(0.0001, t, 0.15);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      for (const o of n.srcs) { try { o.stop(); } catch (e2) { /* já parado */ } }
+      for (const x of n.all) { try { x.disconnect(); } catch (e3) { /* já solto */ } }
+    }, 900);
+  }
+  function seaAir(wind, swell, rain, drone, rate) {
+    if (!ctx) return;
+    if (wind < 0) { seaAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { seaAirStop(); return; }
+    if (!seaNodes) {
+      const srcs = [], all = [], gains = [];
+      const mkN = (type, f, q) => {
+        const ns = ctx.createBufferSource(); ns.buffer = noiseBuf; ns.loop = true;
+        const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q;
+        const g = ctx.createGain(); g.gain.value = 0.0001;
+        ns.connect(b); b.connect(g); g.connect(sfxBus); ns.start();
+        srcs.push(ns); all.push(ns, b, g); gains.push(g);
+        return { b, g };
+      };
+      const wd = mkN('bandpass', 420, 0.6), sw = mkN('lowpass', 360, 0.7), rn = mkN('highpass', 3800, 0.5);
+      const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.17;
+      const lg = ctx.createGain(); lg.gain.value = 0;
+      lfo.connect(lg); lg.connect(sw.g.gain); lfo.start(); srcs.push(lfo); all.push(lfo, lg);
+      const dg = ctx.createGain(); dg.gain.value = 0.0001; dg.connect(sfxBus); all.push(dg); gains.push(dg);
+      for (const [f, ty] of [[55, 'sine'], [82.5, 'sine'], [110.4, 'triangle']]) {
+        const o = ctx.createOscillator(); o.type = ty; o.frequency.value = f; o.connect(dg); o.start(); srcs.push(o); all.push(o);
+      }
+      seaNodes = { wd, sw, rn, dg, lfo, lg, srcs, all, gains };
+    }
+    const t = ctx.currentTime, n = seaNodes;
+    n.wd.g.gain.setTargetAtTime(Math.max(0.0001, wind * 0.06), t, 0.25);
+    n.wd.b.frequency.setTargetAtTime(380 + wind * 300, t, 0.4);
+    n.sw.g.gain.setTargetAtTime(Math.max(0.0001, swell * 0.07), t, swell > 0.01 ? 0.12 : 0.04);
+    n.lg.gain.setTargetAtTime(swell * 0.045, t, 0.2);
+    n.lfo.frequency.setTargetAtTime(rate || 0.17, t, 0.5);
+    n.rn.g.gain.setTargetAtTime(Math.max(0.0001, rain * 0.03), t, 0.4);
+    n.dg.gain.setTargetAtTime(Math.max(0.0001, drone * 0.06), t, 0.6);
   }
 
   // Cama da entrada do Celebi: folha + pulso. rustle/pulse < 0 corta.
@@ -2029,7 +2116,7 @@ G.Audio = (() => {
 
   return {
     zapdosAir, zapdosThunder, zapdosCrackle, zapdosStrike, zapdosFlap, zapdosPass, zapdosDive, zapdosLand, zapdosScreech, zapdosCall,
-    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, labAir, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
+    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, labAir, seaAir, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
     enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
     suicuneAir, suicuneChime, suicuneStep, suicuneSpread, suicunePurify, suicuneLand, suicuneDrip, suicuneCall,

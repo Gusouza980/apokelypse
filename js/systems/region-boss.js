@@ -14,7 +14,7 @@ G.RegionBoss = (() => {
          title: 'MEWTWO', place: 'Laboratorio de Isla Nueva',
          main: '#c9a6ff', shadow: '#2a1848', flash: '#f2e6ff', kit: 'mewtwo' },
     2: { dex: 249, clone: 177, arena: 'lugia', music: 'lugia', rage: 'lugiaRage',
-         title: 'LUGIA', place: 'Islas Remolino',
+         title: 'LUGIA', place: 'Santuario de las Corrientes',
          main: '#9ec8ff', shadow: '#14243c', flash: '#e8f4ff', kit: 'lugia' },
     3: { dex: 384, clone: 371, arena: 'rayquaza', music: 'rayquaza', rage: 'rayquazaRage',
          title: 'RAYQUAZA', place: 'Pilar Celeste',
@@ -29,11 +29,8 @@ G.RegionBoss = (() => {
   const T_DEFAULT = { TITLE: 0.8, FLASH: 3.2, PORT: 3.5, DESC: 4.0, LAND: 6.0, BACK: 7.0, END: 7.8 };
   /* Mewtwo: a linha do tempo mora em systems/lab-fx.js (G.LabFX.M, em segundos após o teletransporte). */
   const T_MEWTWO = G.LabFX.marks(3.5);
-  const T_LUGIA = {
-    TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
-    WHIRL: 4.1, DESC: 4.1, EYES: 7.6, LEAP: 9.0, APEX: 9.55,
-    LAND: 10.15, BACK: 10.90, END: 11.60
-  };
+  /* Lugia: a linha do tempo mora em systems/sea-fx.js (G.SeaFX.M, em segundos após o teletransporte). */
+  const T_LUGIA = G.SeaFX.marks(3.5);
   /* Após o teleporte (3,5 s): mesma sequência do protótipo tools/rayquaza-intro-preview.html. */
   const T_RAYQUAZA = {
     TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
@@ -146,6 +143,8 @@ G.RegionBoss = (() => {
 
   function hasLab() { return spec().kit === 'mewtwo'; }
   function hasLake() { return spec().kit === 'lugia'; }
+  /** Jefes con fúrias a 1/3 y 2/3 de vida (Mewtwo y Lugia). */
+  function hasFury() { return hasLab() || hasLake(); }
   function hasSky() { return spec().kit === 'rayquaza'; }
   function hasSummit() { return spec().kit === 'arceus'; }
   function hasTao() { return spec().kit === 'unova'; }
@@ -171,6 +170,7 @@ G.RegionBoss = (() => {
     T = T_DEFAULT; trio = []; summit = []; bolts = []; cineLift = 0; skyFrom = LIFT0;
     armyPreloaded = false;
     if (G.LabFX) G.LabFX.stop();
+    if (G.SeaFX) G.SeaFX.stop();
     act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
     if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
   }
@@ -214,6 +214,7 @@ G.RegionBoss = (() => {
     armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
     if (hasLab()) G.LabFX.prepare();
+    if (hasLake()) G.SeaFX.prepare();
     if (hasSky()) G.Sprites.preload(TRIO_DEX, 12000, false, ['Idle', 'Walk']);
     if (hasSummit()) G.Sprites.preload(SUMMIT_DEX, 12000, false, ['Idle', 'Walk']);
     if (hasTao()) {
@@ -282,6 +283,13 @@ G.RegionBoss = (() => {
       const c0 = G.LabFX.camTarget(0);
       G.Camera.x = c0.x; G.Camera.y = c0.y;
       if (opts.quiet) G.LabFX.setLocal(G.LabFX.M.BACK);
+    }
+    if (hasLake()) {
+      G.SeaFX.start(center, halloweenBoss(spec().dex));
+      const c0 = G.SeaFX.camTarget(0);
+      G.Camera.x = c0.x; G.Camera.y = c0.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c0.zoom); else G.Camera.zoom = c0.zoom;
+      if (opts.quiet) G.SeaFX.setLocal(G.SeaFX.M.BACK);
     }
     if (hasSky() && !opts.quiet) spawnTrio();
     if (hasSummit() && !opts.quiet) spawnSummit();
@@ -377,6 +385,7 @@ G.RegionBoss = (() => {
       clearTrio();
       clearSummit();
       if (hasLab()) G.LabFX.final();
+      if (hasLake()) G.SeaFX.final();
       land(true);
       snapPlayers(spawnOffY());
       arenaT = 0; musicName = spec().music; seenPhase = 1; winArmed = false; winT = 0; shinyFinale = false;
@@ -608,24 +617,16 @@ G.RegionBoss = (() => {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
       G.LabFX.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
     }
-    if (hasLake() && ported && ct < T.BACK) {
+    if (hasLake() && ported) {
       snapPlayers(shoreY());
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
-      if (at(T.LEAP)) {
-        if (cineAnim) {
-          cineAnim.dir = 0;
-          cineAnim.play('Attack', { speed: 0.55, hold: true });
-        }
-        G.Audio.sfx('surge');
-        G.Camera.kick(0.55);
-        sideSplash();
-      }
+      G.SeaFX.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
     }
     if (hasTao() && ported && ct < T.BACK) tickTao(dt, at);
     if (ported && !landed) {
       if (hasSky() && at(T.ROAR_HOLD)) landed = true;
       else if (hasSummit() && at(T.LAND)) { cineLift = 0; land(true); }
-      else if (hasLab() && at(T.LAND)) landed = true;
+      else if ((hasLab() || hasLake()) && at(T.LAND)) landed = true;
       else if (!hasSky() && !hasSummit() && !hasTao() && at(T.LAND)) {
         cineLift = 0;
         land();
@@ -645,7 +646,7 @@ G.RegionBoss = (() => {
         if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1 + 0.28 * u);
         else if (G.Camera) G.Camera.zoom = 1 + 0.28 * u;
       } else if (!(hasTao() && act === 'fuse' && fuseAt)) {
-        ty = hasLake() ? center.y + 24 : hasSky() ? center.y + 40 : center.y - 40;
+        ty = hasSky() ? center.y + 40 : center.y - 40;
       }
     }
     if (hasLab() && ported) {
@@ -653,8 +654,13 @@ G.RegionBoss = (() => {
       tx = c.x; ty = c.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
     }
+    if (hasLake() && ported) {
+      const c = G.SeaFX.camTarget(ct - T.PORT);
+      tx = c.x; ty = c.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
+    }
     if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
-    const follow = (hasTao() && act === 'fuse') ? 6 : hasLab() ? 4.5 : 2.2;
+    const follow = (hasTao() && act === 'fuse') ? 6 : (hasLab() || hasLake()) ? 4.5 : 2.2;
     cam.x = G.U.damp(cam.x, tx, follow, dt); cam.y = G.U.damp(cam.y, ty, follow, dt);
     G.Camera.follow(cam.x, cam.y, dt);
     if (ct >= T.END) { cam = null; fight(); }
@@ -668,6 +674,7 @@ G.RegionBoss = (() => {
       if (!armyPreloaded && at && time >= at - 25) {
         armyPreloaded = true;
         if (hasLab()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Charge']); G.LabFX.prepare(); }
+        if (hasLake()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); G.SeaFX.prepare(); }
         if (hasSky()) G.Sprites.preload([spec().dex, spec().clone, ...TRIO_DEX], 20000, false, ['Idle', 'Walk', 'Attack']);
         if (hasSummit()) G.Sprites.preload([spec().dex, spec().clone, ...SUMMIT_DEX], 20000, false, ['Idle', 'Walk']);
         if (hasTao()) G.Sprites.preload([643, 644, 646, 621], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
@@ -704,7 +711,7 @@ G.RegionBoss = (() => {
   function fa(v) { return sz(v) * FU.area; }
   function fw(s) { return windMin(s / FU.speed); }
   function fs(v) { return v * FU.shot; }
-  function furyOf(e) { return hasLab() && e ? G.U.clamp((e.finalePhase | 0) - 1, 0, 2) : 0; }
+  function furyOf(e) { return hasFury() && e ? G.U.clamp((e.finalePhase | 0) - 1, 0, 2) : 0; }
 
   function targetOf(e) {
     let best = null, bd = Infinity;
@@ -738,20 +745,21 @@ G.RegionBoss = (() => {
     const who = (e.tao && TAO[e.tao]) ? TAO[e.tao].name : bossName();
     if (next === 2) {
       if (!dragon) e.barrierT = 4;
-      G.Spawner.say(who + ' concentra su poder', 2.6, true);
+      G.Spawner.say(hasLake() ? 'El mar se agita alrededor de Lugia' : who + ' concentra su poder', 2.6, true);
     } else if (next === 3 && !dragon) {
       musicName = sp.rage;
-      G.Spawner.say(bossName() + ' pierde el control', 2.8, true);
+      G.Spawner.say(hasLake() ? 'Lugia desata la tormenta' : bossName() + ' pierde el control', 2.8, true);
       if (G.Hazards) G.Hazards.clear();
+      FU = FURY[hasFury() ? 2 : 0];
       G.Hazards.add({
-        kind: 'zone', x: e.x, y: e.y, r: sz(200), delay: windMin(0.9),
+        kind: 'zone', x: e.x, y: e.y, r: fa(200), delay: fw(0.9),
         type: kitType, color: sp.flash, pct: pct(0.26), dmg: 1, boss: true
       });
     }
   }
 
   function gatesOf(e) {
-    return (e && e.gates && e.gates.length) ? e.gates : hasLab() ? LAB_GATES : GATES;
+    return (e && e.gates && e.gates.length) ? e.gates : hasFury() ? LAB_GATES : GATES;
   }
 
   /** Vida mínima de la fase actual: con lock no se baja de aquí ni se salta de fase. */
@@ -796,7 +804,7 @@ G.RegionBoss = (() => {
     if (e.barrierT > 0) e.barrierT -= dt;
     const tg = targetOf(e) || pl;
     if (!tg) { e.anim.loop('Idle'); return; }
-    if (hasLab()) { trackPath(e, tg, dt); tickQueue(e, dt, tg); }
+    if (hasFury()) { trackPath(e, tg, dt); tickQueue(e, dt, tg); }
 
     touch(e, tg, dt);
     if (e.tp) { tickTeleport(e, dt, tg); return; }
@@ -1090,25 +1098,207 @@ G.RegionBoss = (() => {
     e.finaleCd = MEW_CD[fury] * D.cd / FU.speed;
   }
 
-  function startLugia(e, tg, ph, n) {
-    const sp = spec();
-    if (ph === 1) {
-      if (n % 3 === 0) sphere(e, tg, 0.14, 'water', sp.main, 1.5, 90);
-      else aeroCut(e, tg);
-      e.finaleCd = 3.2 * D.cd;
-    } else if (ph === 2) {
-      const step = n % 4;
-      if (step === 1 || step === 3) waterPillars(e, tg);
-      else if (step === 2) { aeroJet(e, tg); aeroJet(e, tg, 0.35); }
-      else { startTeleport(e, tg, 'flank'); sphere(e, tg, 0.14, 'water', sp.main, 1.5, 90); }
-      e.finaleCd = 2.4 * D.cd;
-    } else {
-      const step = n % 3;
-      if (step === 1) windCross(e);
-      else if (step === 2) startTeleport(e, tg, 'behind');
-      else waterWave(e);
-      e.finaleCd = 2.0 * D.cd;
+  /* ============ Kit de Lugia ============
+   * Igual que Mewtwo: rotación por fúria y todo se crea con fa/fw/fs. Lugia mezcla
+   * rayos de viento, agua en zonas que corren o se cierran, y rocas del santuario. */
+  const LUG_ROT = [
+    ['aero', 'tijera', 'hidro', 'chubasco', 'rafaga', 'poder'],
+    ['remolino', 'marea', 'aero', 'jaula', 'poder', 'buceo', 'tijera'],
+    ['marea', 'jaula', 'aero', 'remolino', 'buceo', 'chubasco', 'tijera', 'poder']
+  ];
+  const LUG_CD = [2.5, 2.1, 1.8];
+  /** Ataques cortos y sin bloqueo que la fúria II encadena (35 %) justo después del principal. */
+  const LUG_COMBO = ['rafaga', 'poder', 'chubasco'];
+
+  function lugBeam(x, y, ang, len, w, delay, pctN, type, col) {
+    G.Hazards.add({
+      kind: 'beam', x, y, angle: ang, len: fa(len), w: fa(w),
+      delay, type: type || 'flying', color: col || spec().flash, pct: pct(pctN), dmg: 1, boss: true
+    });
+  }
+
+  function lugZone(x, y, r, delay, pctN, type, vis) {
+    const m = ARENA_R * TS() - 20;
+    const dx = x - center.x, dy = y - center.y, d = Math.hypot(dx, dy);
+    if (d > m) { x = center.x + dx / d * m; y = center.y + dy / d * m; }
+    G.Hazards.add({
+      kind: 'zone', x, y, r: fa(r), delay, type: type || 'water', color: spec().main,
+      pct: pct(pctN), dmg: 1, vis, boss: true
+    });
+  }
+
+  function lugShot(e, ang, spd, frac, type, slow) {
+    spd = fs(spd);
+    const shot = G.Projectiles.spawn({
+      x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      dmg: Math.round(boss_tgHp(e) * frac * D.dmg), r: 8 * FU.area * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.6,
+      friendly: false, color: type === 'rock' ? '#c6b08a' : spec().main, mtype: type, cat: 'special',
+      vis: G.VFX.forType(type), owner: e, slowPl: slow || 1.0
+    });
+    if (G.Coop.isHost) G.Coop.enemyShot(shot, type);
+  }
+
+  /** Posición del objetivo dentro de t s, si sigue con la velocidad actual. */
+  const lead = (t, s) => ({ x: t.x + (t.svx || 0) * s, y: t.y + (t.svy || 0) * s });
+
+  /** Aerochorro: rayo ancho a por ti; el siguiente se vuelve a apuntar 0,6 s después. */
+  function lugAero(e) {
+    const rounds = 2 + (furyOf(e) >= 2 ? 1 : 0), gap = 0.6 / FU.speed, wind = fw(0.75);
+    holdCast(e, gap * (rounds - 1) + wind + 0.15);
+    for (let k = 0; k < rounds; k++) {
+      later(e, k * gap, (b, t) => {
+        lugBeam(b.x, b.y, aimOf(b, t), 480, 90, wind, 0.24, 'flying');
+        b.anim.play(k ? 'Attack' : 'Charge', { speed: 1.1 });
+      });
     }
+  }
+
+  /** Tijera de Viento: dos rayos opuestos que giran ~22° en cada pulso. */
+  function lugTijera(e, tg) {
+    const fury = furyOf(e), pulses = 3 + (fury >= 2 ? 1 : 0), gap = 0.55 / FU.speed;
+    const dir = Math.random() < 0.5 ? 1 : -1, a0 = aimOf(e, tg);
+    holdCast(e, gap * pulses + 0.2);
+    for (let k = 0; k < pulses; k++) {
+      later(e, k * gap, b => {
+        const a = a0 + dir * k * 0.38;
+        for (let i = 0; i < 2; i++) lugBeam(b.x, b.y, a + i * Math.PI, 400, 60, fw(0.8), 0.2, 'flying', spec().main);
+        b.anim.play('Charge', { speed: 1.2 });
+      });
+    }
+  }
+
+  /** Hidrobomba: fila de zonas que corre del jefe hacia ti (en la fúria, con dos filas laterales). */
+  function lugHidro(e, tg) {
+    const fury = furyOf(e), n = 7 + fury, a0 = aimOf(e, tg);
+    const lanes = fury ? [0, -0.42, 0.42] : [0];
+    for (const off of lanes) {
+      const cnt = off ? n - 2 : n;
+      for (let i = 0; i < cnt; i++) {
+        const d = 70 + i * 62;
+        lugZone(e.x + Math.cos(a0 + off) * d, e.y + Math.sin(a0 + off) * d, 58,
+          fw(0.9) + i * 0.1 / FU.speed + (off ? 0.2 / FU.speed : 0), 0.15, 'water');
+      }
+    }
+    e.anim.play('Shoot', { speed: 0.9 });
+  }
+
+  /** Remolino: anillo de zonas alrededor de ti con el centro libre; golpea en espiral. */
+  function lugRemolino(e, tg) {
+    const n = 8 + furyOf(e) * 2, a0 = Math.random() * 6.28, dir = Math.random() < 0.5 ? 1 : -1;
+    const p = lead(tg, 0.25), R = 125;
+    for (let i = 0; i < n; i++) {
+      const a = a0 + dir * i * 6.2832 / n;
+      lugZone(p.x + Math.cos(a) * fa(R), p.y + Math.sin(a) * fa(R), 58,
+        fw(1.0) + i * 0.09 / FU.speed, 0.17, 'water');
+    }
+    e.anim.play('Charge', { speed: 1.0 });
+  }
+
+  /** Jaula de Géiseres: cuatro géiseres te rodean; después cae uno en el centro. Hay que salir por las diagonales. */
+  function lugJaula(e, tg) {
+    const a0 = Math.random() * 6.28, p = lead(tg, 0.2), R = 130;
+    for (let i = 0; i < 4; i++) {
+      const a = a0 + i * Math.PI / 2;
+      lugZone(p.x + Math.cos(a) * fa(R), p.y + Math.sin(a) * fa(R), 62, fw(0.85), 0.2, 'water', 'psy-pillar');
+    }
+    lugZone(p.x, p.y, 78, fw(0.85) + 0.65 / FU.speed, 0.22, 'water', 'psy-pillar');
+    e.anim.play('Shoot', { speed: 0.9 });
+  }
+
+  /** Marea Viva: franjas anchas que golpean una tras otra; solo una (al azar) queda libre. */
+  function lugMarea(e, tg) {
+    const fury = furyOf(e), lanes = 5 + fury, half = (lanes - 1) / 2;
+    const ang = aimOf(e, tg) + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+    const px = Math.cos(ang + Math.PI / 2), py = Math.sin(ang + Math.PI / 2);
+    const W = fa(112), back = fa(520), safe = Math.floor(Math.random() * lanes);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    for (let i = 0; i < lanes; i++) {
+      if (i === safe) continue;
+      const off = (i - half) * W;
+      const ox = tg.x + px * off - Math.cos(ang) * back, oy = tg.y + py * off - Math.sin(ang) * back;
+      const order = dir > 0 ? i : lanes - 1 - i;
+      lugBeam(ox, oy, ang, 1040, 100, fw(1.0) + order * 0.3 / FU.speed, 0.2, 'water', spec().main);
+    }
+    e.anim.play('Attack', { speed: 1.0 });
+    holdCast(e, 0.6);
+  }
+
+  /** Chubasco: tres oleadas de gotas; la primera cae sobre ti, las otras donde estés entonces. */
+  function lugChubasco(e, tg) {
+    const fury = furyOf(e), gap = 0.55 / FU.speed;
+    for (let w = 0; w < 3; w++) {
+      later(e, w * gap, (b, t) => {
+        const p = lead(t, 0.3), cnt = 5 + w * 2 + fury;
+        lugZone(p.x, p.y, 52, fw(0.95), 0.17, 'water');
+        for (let i = 1; i < cnt; i++) {
+          const a = Math.random() * 6.28, d = 40 + Math.random() * 190;
+          lugZone(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 52, fw(0.95) + Math.random() * 0.2 / FU.speed, 0.17, 'water');
+        }
+        G.FX.ring(p.x, p.y, 8, 70, spec().main, 0.3, 3);
+        b.anim.play('Shoot', { speed: 1.3 });
+      });
+    }
+    holdCast(e, gap * 2 + 0.3);
+  }
+
+  /** Poder Pasado: un anillo de rocas lentas y, medio paso girado, un segundo anillo (tablero con huecos). */
+  function lugPoder(e) {
+    const n = 10 + furyOf(e) * 2, a0 = Math.random() * 6.28, gap = 0.6 / FU.speed;
+    for (let r = 0; r < 2; r++) {
+      later(e, r * gap, b => {
+        const off = a0 + (r ? Math.PI / n : 0);
+        for (let i = 0; i < n; i++) lugShot(b, off + i * 6.2832 / n, 130, 0.11, 'rock', 0.9);
+        G.FX.ring(b.x, b.y, 10, 80, '#c6b08a', 0.35, 4);
+        b.anim.play('Charge', { speed: 1.3 });
+      });
+    }
+    holdCast(e, gap + 0.3);
+  }
+
+  /** Ráfaga Cortante: tres abanicos de plumas de viento rápidas con puntería predictiva. */
+  function lugRafaga(e) {
+    const fury = furyOf(e), gap = 0.38 / FU.speed;
+    for (let v = 0; v < 3; v++) {
+      later(e, v * gap, (b, t) => {
+        const cnt = fury ? 5 : 3, spd = 240;
+        const d = G.U.dist(b.x, b.y, t.x, t.y), p = lead(t, G.U.clamp(d / fs(spd), 0, 0.9));
+        const a0 = Math.atan2(p.y - b.y, p.x - b.x);
+        for (let i = 0; i < cnt; i++) lugShot(b, a0 + (i - (cnt - 1) / 2) * 0.24, spd, 0.1, 'flying', 0.8);
+        b.anim.play('Shoot');
+      });
+    }
+    holdCast(e, gap * 2 + 0.3);
+  }
+
+  /** Buceo: marca grande sobre ti; Lugia cae allí y suelta una onda de choque. */
+  function lugBuceo(e, tg) {
+    const p = lead(tg, 0.3), wind = fw(1.2);
+    lugZone(p.x, p.y, 120, wind, 0.26, 'water');
+    holdCast(e, wind + 0.9 / FU.speed);
+    e.anim.play('Charge', { speed: 0.9 });
+    later(e, wind, b => {
+      ringNet(b.x, b.y, 44, spec().main);
+      b.x = p.x; b.y = p.y;
+      ringNet(b.x, b.y, 48, spec().flash);
+      lugZone(b.x, b.y, 190, fw(1.0), 0.22, 'water');
+      b.anim.play('Attack', { speed: 1.2 });
+    });
+  }
+
+  const LUG_ATK = {
+    aero: lugAero, tijera: lugTijera, hidro: lugHidro, remolino: lugRemolino, jaula: lugJaula,
+    marea: lugMarea, chubasco: lugChubasco, poder: lugPoder, rafaga: lugRafaga, buceo: lugBuceo
+  };
+
+  function startLugia(e, tg, ph, n) {
+    const fury = G.U.clamp(ph - 1, 0, 2);
+    const rot = LUG_ROT[fury];
+    LUG_ATK[rot[(n - 1) % rot.length]](e, tg);
+    if (fury >= 2 && Math.random() < 0.35) {
+      const pick = LUG_COMBO[Math.floor(Math.random() * LUG_COMBO.length)];
+      later(e, 0.9 / FU.speed, (b, t) => LUG_ATK[pick](b, t));
+    }
+    e.finaleCd = LUG_CD[fury] * D.cd / FU.speed;
   }
 
   function startRayquaza(e, tg, ph, n) {
@@ -1174,12 +1364,12 @@ G.RegionBoss = (() => {
     const col = spec().main;
     const ang = Math.atan2(tg.y - e.y, tg.x - e.x);
     G.Hazards.add({
-      kind: 'beam', x: e.x, y: e.y, angle: ang, len: sz(220), w: sz(70),
-      delay: windMin(0.7), type: 'flying', color: col, pct: pct(0.18), dmg: 1, boss: true
+      kind: 'beam', x: e.x, y: e.y, angle: ang, len: fa(220), w: fa(70),
+      delay: fw(0.7), type: 'flying', color: col, pct: pct(0.18), dmg: 1, boss: true
     });
     e.anim.play('Attack');
-    if (G.FX.slash) G.FX.slash(e.x, e.y - G.LIFT, ang, sz(90), 1.1, col, { pal: 'flying', melee: 'claw' });
-    else G.FX.beam(e.x, e.y - G.LIFT, ang, sz(180), sz(28), col, G.VFX.forType('flying'));
+    if (G.FX.slash) G.FX.slash(e.x, e.y - G.LIFT, ang, fa(90), 1.1, col, { pal: 'flying', melee: 'claw' });
+    else G.FX.beam(e.x, e.y - G.LIFT, ang, fa(180), fa(28), col, G.VFX.forType('flying'));
   }
 
   function dragonCut(e, tg) {
@@ -1269,19 +1459,6 @@ G.RegionBoss = (() => {
     e.anim.play('Attack', { speed: 1.1 });
   }
 
-  function waterPillars(e, tg) {
-    const col = spec().main;
-    for (let i = 0; i < 3; i++) {
-      const ox = i ? G.U.rand(-70, 70) : 0, oy = i ? G.U.rand(-55, 55) : 0;
-      G.Hazards.add({
-        kind: 'zone', x: tg.x + ox, y: tg.y + oy, r: sz(90),
-        delay: windMin(0.85) + i * 0.35, type: 'water', color: col,
-        pct: pct(0.22), dmg: 1, vis: 'psy-pillar', boss: true
-      });
-    }
-    e.anim.play('Shoot', { speed: 0.9 });
-  }
-
   function aeroJet(e, tg, spread) {
     const ang = Math.atan2(tg.y - e.y, tg.x - e.x) + (spread || 0);
     const spd = 180;
@@ -1294,27 +1471,6 @@ G.RegionBoss = (() => {
     });
     if (G.Coop.isHost) G.Coop.enemyShot(shot, 'flying');
     e.anim.play('Shoot');
-  }
-
-  function windCross(e) {
-    const a0 = e.anim.dir != null ? e.anim.dir * Math.PI / 4 : 0;
-    const col = spec().flash;
-    for (let i = 0; i < 2; i++) {
-      G.Hazards.add({
-        kind: 'beam', x: e.x, y: e.y, angle: a0 + i * Math.PI / 2,
-        len: sz(420), w: sz(36), delay: windMin(0.75),
-        type: 'flying', color: col, pct: pct(0.24), dmg: 1, boss: true
-      });
-    }
-    e.anim.play('Charge', { speed: 0.9 });
-  }
-
-  function waterWave(e) {
-    G.Hazards.add({
-      kind: 'zone', x: e.x, y: e.y, r: sz(200), delay: windMin(0.8),
-      type: 'water', color: spec().main, pct: pct(0.20), dmg: 1, boss: true
-    });
-    e.anim.play('Attack', { speed: 1.1 });
   }
 
   function dragonPillars(e, tg) {
@@ -1524,17 +1680,6 @@ G.RegionBoss = (() => {
       ctx.fillStyle = sp.main;
       ctx.fillText(G.T ? G.T(sp.place) : sp.place, cx, cy + 28);
     }
-    if (hasLake() && ported) {
-      ctx.save();
-      ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
-      ctx.scale(G.Camera.scale, G.Camera.scale);
-      G.Camera.apply(ctx);
-      drawWhirl(ctx);
-      drawLugiaEyes(ctx);
-      drawLugiaLeap(ctx);
-      ctx.restore();
-    }
     if (hasSky() && ported) {
       ctx.save();
       ctx.globalAlpha = 1;
@@ -1568,10 +1713,8 @@ G.RegionBoss = (() => {
         ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
       }
     }
-    if (hasLake() && t > T.EYES) {
-      const inn = G.U.clamp((t - T.EYES) / 0.35, 0, 1);
-      const out = t >= T.BACK ? 1 - G.U.clamp((t - T.BACK) / 0.4, 0, 1) : 1;
-      const bars = inn * out;
+    if (hasLake() && ported) {
+      const bars = G.SeaFX.bars(t - T.PORT);
       if (bars > 0) {
         const bh = Math.round(h * 0.11);
         ctx.globalAlpha = bars;
@@ -1733,120 +1876,12 @@ G.RegionBoss = (() => {
     ctx.restore();
   }
 
-  /* Laboratório (Mewtwo): piso, cápsulas, fragmentos e o Mewtwo da cine vêm do G.LabFX, na cena e na luta. */
-  const labOn = () => !!phase && hasLab() && ported && G.LabFX.active;
-  function drawables() { return labOn() ? G.LabFX.drawables() : []; }
-  function drawFloor(ctx) { if (labOn()) G.LabFX.drawFloor(ctx); }
-  function drawLight(ctx, w, h) { if (labOn()) G.LabFX.drawLight(ctx, w, h); }
-
-  function whirlR(t) {
-    if (t < T.WHIRL) return 0;
-    if (t < T.EYES) {
-      const k = G.U.clamp((t - T.WHIRL) / (T.EYES - T.WHIRL), 0, 1);
-      const e = 1 - Math.pow(1 - k, 2);
-      return 18 + 82 * e;
-    }
-    if (t < T.LEAP) return 100;
-    if (t >= T.LAND) return 0;
-    return 100 * (1 - G.U.clamp((t - T.LEAP) / (T.LAND - T.LEAP), 0, 1));
-  }
-
-  function lugiaLift(t) {
-    if (t < T.LEAP) return -40;
-    if (t < T.APEX) {
-      const k = G.U.clamp((t - T.LEAP) / (T.APEX - T.LEAP), 0, 1);
-      const e = 1 - Math.pow(1 - k, 2);
-      return -40 + 170 * e;
-    }
-    if (t >= T.LAND) return 0;
-    return 130 * (1 - G.U.clamp((t - T.APEX) / (T.LAND - T.APEX), 0, 1));
-  }
-
-  function sideSplash() {
-    if (!center) return;
-    const cols = ['#c8e8ff', '#4a9ad0', '#ffffff'];
-    for (let i = 0; i < 36; i++) {
-      const sign = i < 18 ? -1 : 1;
-      G.FX.px(center.x, center.y - 4, cols[i % 3], {
-        vx: sign * G.U.rand(220, 560),
-        vy: G.U.rand(-320, -90),
-        grav: 640, drag: 0.99,
-        life: G.U.rand(0.5, 0.95),
-        size: Math.random() < 0.3 ? 2 : 1
-      });
-    }
-    G.FX.ring(center.x, center.y, 8, 70, '#c8e8ff', 0.45, 4);
-    G.FX.ring(center.x, center.y, 14, 90, '#9ec8ff', 0.4, 3);
-  }
-
-  function drawWhirl(ctx) {
-    if (!center) return;
-    const R = whirlR(ct);
-    if (R < 2) return;
-    ctx.save();
-    ctx.globalAlpha = 0.88;
-    ctx.fillStyle = '#0c1c30';
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, R * 0.42, 0, 6.2832);
-    ctx.fill();
-    ctx.restore();
-    const cols = ['#c8e8ff', '#9ec8ff', '#4a9ad0'];
-    const widths = [3, 4, 5];
-    for (let i = 0; i < 3; i++) {
-      ctx.save();
-      ctx.strokeStyle = cols[i];
-      ctx.lineWidth = widths[i];
-      ctx.beginPath();
-      const a0 = ct * (1.6 + i * 0.45);
-      ctx.arc(center.x, center.y, R * (0.55 + i * 0.16), a0, a0 + 1.8);
-      ctx.stroke();
-      ctx.restore();
-    }
-    ctx.fillStyle = '#e8f4ff';
-    for (let i = 0; i < 10; i++) {
-      const a = ct * 1.3 + i * 6.2832 / 10;
-      ctx.fillRect(center.x + Math.cos(a) * R - 1, center.y + Math.sin(a) * R - 1, 2, 2);
-    }
-  }
-
-  function drawLugiaEyes(ctx) {
-    if (!center || ct < T.EYES || ct >= T.LEAP) return;
-    const a = G.U.clamp((ct - T.EYES) / 0.7, 0, 1) * (0.75 + Math.sin(ct * 6) * 0.25);
-    if (a <= 0) return;
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.fillStyle = '#e8f4ff';
-    ctx.shadowColor = '#e8f4ff';
-    ctx.shadowBlur = 14;
-    for (const sx of [-16, 16]) {
-      ctx.beginPath();
-      ctx.arc(center.x + sx, center.y - 8, 6, 0, 6.2832);
-      ctx.fill();
-    }
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#ffffff';
-    for (const sx of [-16, 16]) {
-      ctx.beginPath();
-      ctx.arc(center.x + sx, center.y - 8, 2, 0, 6.2832);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function drawLugiaLeap(ctx) {
-    if (!cineAnim || !center || ct < T.LEAP) return;
-    const lift = lugiaLift(ct);
-    const feetY = center.y - lift;
-    ctx.save();
-    if (lift < 28) {
-      ctx.beginPath();
-      ctx.rect(center.x - 500, center.y - 2000, 1000, 2001);
-      ctx.clip();
-    }
-    if (lift > 8) G.Sprites.drawShadow(ctx, cineAnim.dex, center.x, Math.min(feetY, center.y), cineAnim.scale);
-    cineAnim.draw(ctx, center.x, feetY);
-    ctx.restore();
-  }
+  /* Laboratório (Mewtwo) e Santuário das Correntes (Lugia): piso, objetos e luz vêm do G.LabFX / G.SeaFX, na cena e na luta. */
+  const fxOf = () => (hasLab() ? G.LabFX : hasLake() ? G.SeaFX : null);
+  const fxOn = () => { const f = fxOf(); return !!phase && !!f && ported && f.active; };
+  function drawables() { return fxOn() ? fxOf().drawables() : []; }
+  function drawFloor(ctx) { if (fxOn()) fxOf().drawFloor(ctx); }
+  function drawLight(ctx, w, h) { if (fxOn()) fxOf().drawLight(ctx, w, h); }
 
   function drawBolts(ctx) {
     for (const b of bolts) {

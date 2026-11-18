@@ -113,9 +113,11 @@ G.Tiles = (() => {
     mewtwo:   { name: 'Laboratorio de Isla Nueva', layout: 'lab', floor: '#10151f', wall: '#0a0d14', liquid: 'water', liq: '#0a0e18', foam: '#1c2434', prop: 'rock',
                 leaf: '#2a3448', trunk: '#10151f', flowers: ['#1c2434', '#273148', '#35425e'], grass: '#131a26', rock: '#1c2434',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
-    lugia:    { name: 'Islas Remolino', floor: '#3a5870', wall: '#243848', liquid: 'water', liq: '#4a9ad0', foam: '#c8e8ff', prop: 'crystal',
-                leaf: '#7eb0d8', trunk: '#2a3848', flowers: ['#9ec8ff', '#e8f4ff', '#4a9ad0'], grass: '#4a6878', rock: '#5a7080',
-                pools: 0.05, pillars: 0.03, props: { rock: 0.015 }, weather: null, clear: 4.5, lake: 3.6 },
+    // Santuário das Correntes (arena do Lugia): o desenho de verdade (piso, mar, pilares, runas)
+    // vem de systems/sea-fx.js; aqui só as cores de fundo, a bacia central (`lake`) e o layout.
+    lugia:    { name: 'Santuario de las Corrientes', layout: 'sea', floor: '#243f5a', wall: '#0a1420', liquid: 'water', liq: '#0c2c46', foam: '#c8e8ff', prop: 'rock',
+                leaf: '#7eb0d8', trunk: '#2a3848', flowers: ['#9ec8ff', '#e8f4ff', '#4a9ad0'], grass: '#2a455f', rock: '#3d6585',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0, lake: 3.6 },
     rayquaza: { name: 'Pilar Celeste', floor: '#4a2418', wall: '#1e1814', liquid: 'water',
                 liquidL: 'lava', liquidR: 'water', split: true,
                 liq: '#ff6a1a', foam: '#ffd27a',
