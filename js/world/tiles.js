@@ -108,9 +108,11 @@ G.Tiles = (() => {
     judgment: { name: 'Ruinas del Juicio', floor: '#4a4240', wall: '#2e2829', liquid: 'lava', liq: '#e8a82a', foam: '#fff1b8', prop: 'dead',
                 leaf: '#3e3633', trunk: '#2a2321', flowers: ['#8a7f76', '#e8a82a', '#5a514c'], grass: '#5e544c', rock: '#6a625c',
                 pools: 0, pillars: 0.03, props: { tree: 0.012, rock: 0.02 }, weather: null, clear: 4.5 },
-    mewtwo:   { name: 'Cueva Desconocida', floor: '#3a3558', wall: '#241e38', liquid: 'water', liq: '#6a4cff', foam: '#c9a6ff', prop: 'crystal',
-                leaf: '#7b5cff', trunk: '#2a1848', flowers: ['#c9a6ff', '#f2e6ff', '#7b5cff'], grass: '#4a4470', rock: '#5a5080',
-                pools: 0.08, pillars: 0.04, props: { rock: 0.02 }, weather: null, clear: 4.5 },
+    // Laboratório da Ilha Nova (arena do Mewtwo): aço escuro e frio. O desenho de verdade
+    // (piso, anteparo, cápsulas, porta) vem de systems/lab-fx.js; aqui só a cor de fundo.
+    mewtwo:   { name: 'Laboratorio de Isla Nueva', layout: 'lab', floor: '#10151f', wall: '#0a0d14', liquid: 'water', liq: '#0a0e18', foam: '#1c2434', prop: 'rock',
+                leaf: '#2a3448', trunk: '#10151f', flowers: ['#1c2434', '#273148', '#35425e'], grass: '#131a26', rock: '#1c2434',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     lugia:    { name: 'Islas Remolino', floor: '#3a5870', wall: '#243848', liquid: 'water', liq: '#4a9ad0', foam: '#c8e8ff', prop: 'crystal',
                 leaf: '#7eb0d8', trunk: '#2a3848', flowers: ['#9ec8ff', '#e8f4ff', '#4a9ad0'], grass: '#4a6878', rock: '#5a7080',
                 pools: 0.05, pillars: 0.03, props: { rock: 0.015 }, weather: null, clear: 4.5, lake: 3.6 },

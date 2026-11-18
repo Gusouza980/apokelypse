@@ -135,6 +135,7 @@ G.Game = (() => {
     G.Spawner.reset();
     if (G.SpawnTheme) G.SpawnTheme.reset();
     G.Rift.reset();
+    G.Grace.reset();
     if (G.Invasion) G.Invasion.reset();
     G.Judgment.reset();
     if (G.RegionBoss) G.RegionBoss.reset();
@@ -1221,6 +1222,7 @@ G.Game = (() => {
     if (G.RegionBoss) G.RegionBoss.update(dt, pl, time);
     G.Events.update(dt, all, time);
     G.Weather.update(dt, time, pl);
+    G.Grace.tick(dt);
     tProf = performance.now();
     G.FX.update(dt);
     profFx = performance.now() - tProf;
@@ -1286,6 +1288,7 @@ G.Game = (() => {
     profMap = performance.now() - g0;
     G.World.drawLiquid(ctx, cam, t);
     if (G.RiftBoss && G.RiftBoss.drawFloor) G.RiftBoss.drawFloor(ctx);
+    if (G.RegionBoss && G.RegionBoss.drawFloor) G.RegionBoss.drawFloor(ctx);
     G.Hazards.draw(ctx);
     G.Combat.drawGroundFields(ctx);
     G.Pickups.draw(ctx);
@@ -1361,6 +1364,7 @@ G.Game = (() => {
       if (G.MegaCine) G.MegaCine.draw(ctx);
       G.Judgment.drawAir(ctx);
       if (G.RegionBoss) G.RegionBoss.drawAir(ctx);
+      G.Grace.draw(ctx);
       if (G.RiftBoss && G.RiftBoss.drawAir) G.RiftBoss.drawAir(ctx);
     } finally {
       ctx.restore();
@@ -1384,6 +1388,7 @@ G.Game = (() => {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
+    if (G.RegionBoss && G.RegionBoss.drawLight) G.RegionBoss.drawLight(ctx, w, h);
     if (G.RiftBoss && G.RiftBoss.drawOverlay) G.RiftBoss.drawOverlay(ctx, w, h);
     cv.classList.toggle('aim-manual', state === 'playing' && G.Settings.get('aim') === 'manual' && !(G.Touch && G.Touch.active));
     if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic) && !(G.MegaCine && G.MegaCine.cinematic) && !(G.Invasion && G.Invasion.cinematic)) G.HUD.draw(ctx, w, h, pl, st);

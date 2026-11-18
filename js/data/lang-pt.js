@@ -904,6 +904,12 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Mewtwo ha despertado': 'Mewtwo despertou',
   '{x} ha despertado': '{x} despertou',
   'Cueva Desconocida': 'Caverna Desconhecida',
+  'Laboratorio de Isla Nueva': 'Laboratório da Ilha Nova',
+  'Nueva entrada de Mewtwo': 'Nova entrada do Mewtwo',
+  'Todas las peleas de jefe (de grieta y finales de región) empiezan con 3 segundos de tregua tras la animación de entrada: ni el jefe ni los jugadores reciben daño, y un escudo luminoso rodea a ambos (azul en los jugadores, dorado en el jefe).':
+    'Todas as lutas de chefe (de fenda e finais de região) começam com 3 segundos de trégua depois da animação de entrada: nem o chefe nem os jogadores levam dano, e um escudo luminoso envolve os dois (azul nos jogadores, dourado no chefe).',
+  'La entrada de Mewtwo, jefe final de Kanto, es nueva: «La Criación que se Liberó». En un laboratorio subterráneo, luces recorren las cápsulas de contención y se apagan; las pantallas parpadean y se quedan negras a la vez. Una luz de emergencia morada se enciende, la puerta del fondo se abre sola y Mewtwo avanza flotando mientras cables y piezas de metal se sueltan de las paredes y orbitan a su alrededor, y las cápsulas se apagan una a una. En la plataforma central extiende la mano: las piezas se congelan y las manda a los bordes. Abre los ojos, las marcas del suelo se encienden y una onda psíquica hace vibrar las cápsulas agrietadas. Baja la mano, todo cae de golpe, inclina la cabeza y empieza la batalla. La arena es nueva: el Laboratorio de Isla Nueva, con suelo de acero, rieles, cápsulas, monitores y una gran puerta.':
+    'A entrada do Mewtwo, chefe final de Kanto, é nova: «A Criação que se Libertou». Em um laboratório subterrâneo, luzes percorrem as cápsulas de contenção e se apagam; as telas piscam e ficam pretas ao mesmo tempo. Uma luz de emergência roxa acende, a porta do fundo se abre sozinha e o Mewtwo avança flutuando enquanto cabos e peças de metal se soltam das paredes e orbitam ao redor dele, e as cápsulas se apagam uma a uma. Na plataforma central ele estende a mão: as peças congelam e ele as empurra para as bordas. Ele abre os olhos, as marcas do piso se acendem e uma onda psíquica faz as cápsulas rachadas vibrarem. Ele baixa a mão, tudo cai de uma vez, inclina a cabeça e a batalha começa. A arena é nova: o Laboratório da Ilha Nova, com piso de aço, trilhos, cápsulas, monitores e uma grande porta.',
   'Islas Remolino': 'Ilhas Remoinho',
   'Pilar Celeste': 'Pilar Celeste',
   'Monte Corona': 'Monte Coronet',

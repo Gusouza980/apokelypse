@@ -129,6 +129,8 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Mewtwo: laboratório de piso liso; o desenho vem de G.LabFX.
+      if (th.layout === 'lab' && ad < arena.r - 0.5) return FLOOR;
       // Mew: chão limpo, quatro pilares e cristais fixos. A fase 2 dispara dos cristais; a fase 3 corta a onda neles.
       if (th.layout === 'mew' && ad < arena.r - 0.5) {
         const pillars = (G.RiftBoss && G.RiftBoss.mewPillars) ? G.RiftBoss.mewPillars() : [];
@@ -704,7 +706,7 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
-    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew'));
+    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab'));
     for (const [cx, cy] of visibleChunks(cam, 60)) {
       for (const p of chunkData(cx, cy).props) {
         if (!cam.sees(p.x, p.y, 96)) continue;

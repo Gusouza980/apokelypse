@@ -279,6 +279,7 @@
     hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null, echo = false) {
       if (this.dead || this.capturable) return 0;
       if (this.riftBossDex && G.RiftBoss && G.RiftBoss.introActive && G.RiftBoss.introActive()) return 0;
+      if ((this.finale || this.riftBossDex) && G.Grace.on()) return 0;
       const d0 = Math.max(1, Math.round(amount));
       // Copia de un enemigo del anfitrión: el golpe se le manda a él, que es
       // quien decide si cae. Aquí sólo se ve (número, destello y animación).

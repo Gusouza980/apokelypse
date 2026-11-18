@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Entrada do Mewtwo — como testar</title>
+<style>body{background:#0a1430;color:#e8eefc;font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 18px}code{background:#121c3c;padding:2px 6px;border-radius:4px}</style>
+</head>
+<body>
+<h1>Entrada do Mewtwo (Laboratório da Ilha Nova)</h1>
+<p>A cena usa piso, cápsulas, porta, cabos e fragmentos procedurais de <code>js/systems/lab-fx.js</code>, então não há mais protótipo isolado: teste no jogo.</p>
+<ol>
+<li><code>bash tools/dev_server.sh</code> → <code>http://127.0.0.1:5599/dev.html?dev</code></li>
+<li>Comece uma run em Kanto e, no console: <code>G.RegionBoss.debugStart()</code></li>
+<li>Para congelar num instante (tempo global; o teletransporte é em 3,5 s): <code>G.RegionBoss.debugSeek(12)</code>. Para soltar: <code>G.RegionBoss.debugSeek(null)</code>.</li>
+</ol>
+<p>Marcos locais (segundos após o teletransporte): <code>G.LabFX.M</code>.</p>
+</body>
+</html>

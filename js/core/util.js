@@ -154,3 +154,44 @@ G.U = {
     steel: 'Acero', fairy: 'Hada'
   }
 };
+
+/** Trégua de 3 s no começo de toda luta de chefe (fenda e chefe final): ninguém leva dano, nem o chefe nem o jogador. */
+G.Grace = {
+  t: 0,
+  SECONDS: 3,
+  start(sec) { this.t = sec == null ? this.SECONDS : sec; },
+  tick(dt) { if (this.t > 0) this.t = Math.max(0, this.t - dt); },
+  on() { return this.t > 0; },
+  reset() { this.t = 0; },
+  /** Escudo luminoso em volta dos jogadores e dos chefes enquanto dura a trégua (espaço do mundo). */
+  draw(ctx) {
+    if (this.t <= 0 || !G.Game || !G.EnemyMgr) return;
+    const now = performance.now() / 1000;
+    const fade = Math.min(1, this.t / 0.5);
+    const shield = (x, y, h, col) => {
+      const cy = y - h * 0.5, rx = Math.max(20, h * 0.62), ry = Math.max(26, h * 0.78);
+      const pulse = 0.75 + 0.25 * Math.sin(now * 9);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(x, cy, ry * 0.2, x, cy, ry * 1.15);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.7, col.replace('A', (0.16 * pulse * fade).toFixed(3)));
+      g.addColorStop(1, col.replace('A', '0'));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(x, cy, rx * 1.2, ry * 1.2, 0, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 0.85 * pulse * fade;
+      ctx.strokeStyle = col.replace('A', '1');
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, 6.2832); ctx.stroke();
+      ctx.globalAlpha = 0.5 * fade;
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 6; i++) {
+        const a = now * 2.2 + i * 1.0472;
+        ctx.fillRect(Math.round(x + Math.cos(a) * rx) - 1, Math.round(cy + Math.sin(a) * ry) - 1, 3, 3);
+      }
+      ctx.restore();
+    };
+    for (const p of G.Game.everyone()) if (p && !p.dead) shield(p.x, p.y, p.bodyH || 30, 'rgba(160,220,255,A)');
+    for (const e of G.EnemyMgr.all()) if ((e.finale || e.riftBossDex) && !e.dead) shield(e.x, e.y, e.bodyH || 60, 'rgba(255,225,140,A)');
+  }
+};

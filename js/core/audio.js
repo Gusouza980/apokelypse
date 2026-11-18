@@ -416,6 +416,18 @@ G.Audio = (() => {
 
   function arp(type, freqs, gap, dur, vol) { freqs.forEach((f, i) => tone(type, f, f, dur, vol, i * gap)); }
 
+  /** Pancada de metal: parciais não harmônicos que se apagam em tempos diferentes. */
+  function clank(f, dur, vol, at = 0) {
+    const t = ctx.currentTime + at;
+    [1, 2.76, 5.4, 8.93].forEach((r, i) => {
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t + dur + 0.2);
+      g.gain.setValueAtTime(vol / (1 + i * 0.9), t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + dur / (1 + i * 0.55));
+      osc('sine', f * r, t, t + dur, g);
+    });
+  }
+
   const SFX = {
     hover:   () => tone('square', 1400, 1400, 0.025, 0.025),
     click:   () => { tone('square', 660, 990, 0.05, 0.06); },
@@ -493,12 +505,103 @@ G.Audio = (() => {
     whoosh:  () => hiss(0.55, 0.14, 'bandpass', 200, 1200),
     pulse:   () => [523, 659, 784].forEach(f => tone('sine', f, f, 0.5, 0.06)),
     judge:   () => { tone('sine', 1760, 700, 0.45, 0.04); hiss(0.35, 0.07, 'highpass', 1800, 6000); tone('triangle', 120, 50, 0.3, 0.1); },
+    // Laboratório da Ilha Nova (entrada do Mewtwo, systems/lab-fx.js).
+    labBlip(o) {
+      const i = (o && o.i) | 0;
+      tone('square', 880 + i * 55, 880 + i * 55, 0.03, 0.03);
+      tone('sine', 150, 90, 0.09, 0.07);
+      hiss(0.05, 0.03, 'highpass', 4200);
+    },
+    labShutdown() {
+      hiss(0.6, 0.22, 'lowpass', 3200, 60);
+      tone('sawtooth', 240, 28, 0.6, 0.12);
+      tone('sine', 5200, 260, 0.2, 0.045);
+      clank(92, 0.6, 0.13);
+      tone('sine', 58, 38, 1.0, 0.24, 0.05);
+    },
+    labAlarm() {
+      tone('sine', 72, 54, 1.0, 0.24);
+      clank(190, 0.7, 0.08);
+      tone('sawtooth', 112, 108, 0.55, 0.03);
+      arp('square', [233, 233], 0.3, 0.1, 0.03);
+    },
+    labDoor() {
+      clank(110, 0.5, 0.14);
+      hiss(0.25, 0.14, 'lowpass', 900, 120);
+      tone('sawtooth', 80, 240, 1.5, 0.05, 0.1);
+      tone('square', 58, 46, 1.5, 0.04, 0.1);
+      hiss(1.5, 0.13, 'bandpass', 260, 1300, 0.1, 2.6);
+      hiss(0.9, 0.09, 'highpass', 3000, 6500, 0.2);
+      clank(78, 0.8, 0.16, 1.55);
+      hiss(0.4, 0.1, 'lowpass', 600, 80, 1.55);
+    },
+    labDrain(o) {
+      const i = (o && o.i) | 0;
+      tone('sawtooth', 700 - i * 12, 55, 0.34, 0.05);
+      hiss(0.28, 0.05, 'bandpass', 2600, 200, 0, 1.2);
+      tone('sine', 120, 50, 0.2, 0.09, 0.22);
+    },
+    labClink() { clank(420 + Math.random() * 1100, 0.2, 0.045); },
+    psyHeart(o) {
+      const k = (o && o.k) || 1;
+      tone('sine', 54, 30, 0.5, 0.3 * k);
+      hiss(0.4, 0.06 * k, 'lowpass', 220, 50);
+      tone('sine', 46, 28, 0.4, 0.2 * k, 0.17);
+    },
+    psyHum() { tone('sine', 110, 117, 2.8, 0.05); tone('sine', 165, 160, 2.8, 0.03); },
+    psyHand() {
+      tone('sine', 180, 430, 0.9, 0.07);
+      tone('sine', 183, 440, 0.9, 0.06);
+      hiss(0.9, 0.07, 'bandpass', 500, 3200, 0, 1.2);
+      clank(330, 0.3, 0.03);
+    },
+    psyPush() {
+      hiss(1.0, 0.32, 'lowpass', 3600, 70);
+      tone('sine', 150, 26, 1.1, 0.42);
+      INST.kick(ctx.currentTime, 1.7, sfxBus);
+      arp('sine', [1175, 1568, 2093, 2637], 0.05, 0.5, 0.028);
+      for (let i = 0; i < 7; i++) clank(300 + Math.random() * 800, 0.3, 0.04, 0.05 + i * 0.07);
+    },
+    psyEyes() {
+      tone('sine', 2200, 2700, 0.5, 0.04);
+      hiss(0.5, 0.05, 'highpass', 3200, 8000);
+      tone('sine', 70, 58, 1.3, 0.2);
+      tone('sine', 140, 116, 1.3, 0.07);
+    },
+    psySwell() {
+      tone('sawtooth', 55, 112, 3.2, 0.11);
+      tone('sawtooth', 55.7, 113, 3.2, 0.1);
+      tone('sine', 110, 340, 3.2, 0.06);
+      hiss(3.2, 0.08, 'bandpass', 200, 2600, 0, 0.8);
+    },
+    psyWave() {
+      hiss(1.8, 0.36, 'lowpass', 4200, 60);
+      tone('sine', 92, 24, 1.9, 0.5);
+      INST.kick(ctx.currentTime, 1.9, sfxBus);
+      INST.kick(ctx.currentTime + 0.14, 1.3, sfxBus);
+      arp('sine', [1568, 2093, 2637, 3136, 3951], 0.06, 0.8, 0.026);
+      for (let i = 0; i < 10; i++) clank(260 + Math.random() * 700, 0.35, 0.04, 0.1 + i * 0.09);
+    },
+    glassRattle() {
+      for (let i = 0; i < 16; i++) tone('triangle', 2300 + Math.random() * 2000, 0, 0.07, 0.022, i * 0.05 + Math.random() * 0.02);
+      hiss(0.8, 0.04, 'bandpass', 3000, 5000, 0, 3);
+    },
+    labFall() {
+      hiss(1.3, 0.5, 'lowpass', 2600, 50);
+      tone('sine', 70, 21, 1.3, 0.58);
+      INST.kick(ctx.currentTime, 2, sfxBus);
+      clank(68, 1.3, 0.22);
+      clank(139, 1.0, 0.16);
+      clank(307, 0.7, 0.1);
+      hiss(0.5, 0.25, 'bandpass', 900, 300, 0, 0.6);
+      for (let i = 0; i < 9; i++) clank(380 + Math.random() * 900, 0.22, 0.04, 0.25 + Math.random() * 0.55);
+    },
     pause:   () => arp('square', [784, 523], 0.06, 0.07, 0.04),
     buy:     () => { SFX.coin(); arp('triangle', [659, 784, 1047], 0.05, 0.12, 0.06); }
   };
 
   // Separación mínima entre repeticiones del mismo efecto (ms).
-  const MIN_GAP = { hit: 45, faint: 60, xp: 35, coin: 50, grass: 70, shot: 70, hover: 40, break: 60, judge: 80 };
+  const MIN_GAP = { labClink: 28, labBlip: 20, labDrain: 70, hit: 45, faint: 60, xp: 35, coin: 50, grass: 70, shot: 70, hover: 40, break: 60, judge: 80 };
 
   function sfx(name, opts) {
     if (!ctx || settings.muted || settings.sfx <= 0 || ctx.state !== 'running') return;
@@ -596,6 +699,48 @@ G.Audio = (() => {
     mewAirNodes.g.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.35);
     mewAirNodes.og.gain.setTargetAtTime(Math.max(0.0001, chime), t, 0.4);
     if (freq > 0) mewAirNodes.o.frequency.setTargetAtTime(freq, t, 0.45);
+  }
+
+  // Cama da entrada do Mewtwo: zumbido das máquinas (hum) + energia psíquica (psy). hum < 0 corta.
+  let labNodes = null;
+  function labAirStop() {
+    if (!labNodes || !ctx) { labNodes = null; return; }
+    const n = labNodes;
+    labNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.hg.gain.setTargetAtTime(0.0001, t, 0.1);
+      n.pg.gain.setTargetAtTime(0.0001, t, 0.25);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      for (const o of n.srcs) { try { o.stop(); } catch (e2) { /* já parado */ } }
+      for (const x of n.all) { try { x.disconnect(); } catch (e3) { /* já solto */ } }
+    }, 900);
+  }
+  function labAir(hum, psy) {
+    if (!ctx) return;
+    if (hum < 0) { labAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { labAirStop(); return; }
+    if (!labNodes) {
+      if (hum <= 0.0004 && psy <= 0.0004) return;
+      const srcs = [], all = [];
+      const mkO = (type, f, dest) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(dest); o.start(); srcs.push(o); all.push(o); return o; };
+      const hg = ctx.createGain(); hg.gain.value = 0.0001; hg.connect(sfxBus); all.push(hg);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320; lp.connect(hg); all.push(lp);
+      const ns = ctx.createBufferSource(); ns.buffer = noiseBuf; ns.loop = true; ns.connect(lp); ns.start(); srcs.push(ns); all.push(ns);
+      mkO('sine', 50, hg); mkO('triangle', 100.4, hg); mkO('sine', 150.7, hg);
+      const pg = ctx.createGain(); pg.gain.value = 0.0001; pg.connect(sfxBus); all.push(pg);
+      const pl = ctx.createBiquadFilter(); pl.type = 'lowpass'; pl.frequency.value = 300; pl.connect(pg); all.push(pl);
+      mkO('sawtooth', 55, pl); mkO('sawtooth', 55.9, pl); mkO('sine', 165, pg);
+      const lfo = mkO('sine', 0.9, ctx.createGain());
+      const lg = ctx.createGain(); lg.gain.value = 0; all.push(lg);
+      lfo.disconnect(); lfo.connect(lg); lg.connect(pg.gain);
+      labNodes = { hg, pg, lg, srcs, all };
+    }
+    const t = ctx.currentTime;
+    labNodes.hg.gain.setTargetAtTime(Math.max(0.0001, hum * 0.07), t, 0.2);
+    labNodes.pg.gain.setTargetAtTime(Math.max(0.0001, psy * 0.07), t, 0.4);
+    labNodes.lg.gain.setTargetAtTime(psy * 0.025, t, 0.4);
   }
 
   // Cama da entrada do Celebi: folha + pulso. rustle/pulse < 0 corta.
@@ -1884,7 +2029,7 @@ G.Audio = (() => {
 
   return {
     zapdosAir, zapdosThunder, zapdosCrackle, zapdosStrike, zapdosFlap, zapdosPass, zapdosDive, zapdosLand, zapdosScreech, zapdosCall,
-    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
+    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, labAir, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
     enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
     suicuneAir, suicuneChime, suicuneStep, suicuneSpread, suicunePurify, suicuneLand, suicuneDrip, suicuneCall,

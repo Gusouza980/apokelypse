@@ -345,7 +345,7 @@ G.Player = class Player {
    * @param cat   'physical' | 'special': con qué defensa tuya se para
    */
   hurt(amount, type = null, pure = false, cat = null) {
-    if (this.invuln > 0 || this.dead) return;
+    if (this.invuln > 0 || this.dead || G.Grace.on()) return;
     const ab = this.abil, cls = cat === 'physical' ? 'p' : cat === 'special' ? 's' : '';
     if (ab && !pure) {
       if (type && ab.absorb === type) {

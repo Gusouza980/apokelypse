@@ -486,6 +486,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Mewtwo ha despertado': 'Mewtwo has awakened',
   '{x} ha despertado': '{x} has awakened',
   'Cueva Desconocida': 'Unknown Cave',
+  'Laboratorio de Isla Nueva': 'New Island Lab',
   'Islas Remolino': 'Whirl Islands',
   'Pilar Celeste': 'Sky Pillar',
   'Monte Corona': 'Mt. Coronet',

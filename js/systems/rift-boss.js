@@ -3838,6 +3838,7 @@ G.RiftBoss = (() => {
     }
     if (t < M.END) return;
     intro.done = true;
+    G.Grace.start();
     intro.doneAt = performance.now() / 1000;
     arena.cine = null;
     if (e) {
@@ -4342,6 +4343,7 @@ G.RiftBoss = (() => {
     }
     if (t < M.END) return;
     intro.done = true;
+    G.Grace.start();
     arena.cine = null;
     if (e) {
       e.cineHide = false;
@@ -4769,6 +4771,7 @@ G.RiftBoss = (() => {
     }
     if (t < M.END) return;
     intro.done = true;
+    G.Grace.start();
     intro.doneAt = performance.now() / 1000;
     arena.cine = null;
     if (e) {
@@ -5220,6 +5223,7 @@ G.RiftBoss = (() => {
     }
     if (t < M.END) return;
     intro.done = true;
+    G.Grace.start();
     intro.doneAt = performance.now() / 1000;
     arena.cine = null;
     if (e) {
@@ -5745,6 +5749,7 @@ G.RiftBoss = (() => {
     }
     if (t < M.END) return;
     intro.done = true;
+    G.Grace.start();
     intro.doneAt = performance.now() / 1000;
     arena.cine = null;
     if (e) {
@@ -6354,6 +6359,7 @@ G.RiftBoss = (() => {
     }
     if (t < T.END) return;
     intro.done = true;
+    G.Grace.start();
     intro.doneAt = performance.now() / 1000;
     arena.cine = null;
     if (e) {
@@ -6891,6 +6897,7 @@ G.RiftBoss = (() => {
     }
     if (t < Z.END) return;
     intro.done = true;
+    G.Grace.start();
     intro.doneAt = performance.now() / 1000;
     arena.cine = null;
     if (e) {
@@ -7426,6 +7433,7 @@ G.RiftBoss = (() => {
     }
     if (t < T.END) return;
     intro.done = true;
+    G.Grace.start();
     celebiKept = { plan, t0: performance.now() / 1000 };
     arena.cine = null;
     if (e) {
@@ -8009,6 +8017,7 @@ G.RiftBoss = (() => {
     }
     if (t < T.END) return;
     intro.done = true;
+    G.Grace.start();
     arena._mewT0 = performance.now() / 1000;
     arena.cine = null;
     clearMewCrystals();
