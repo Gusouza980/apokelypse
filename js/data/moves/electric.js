@@ -26,7 +26,7 @@
 
     { id: 'electro-ball', name: 'Bola Voltio', type: 'electric', kind: 'bounce',
       desc: 'Una bola eléctrica que salta de enemigo en enemigo.',
-      cd: 0.62, dmg: 10, speed: 340, life: 1.6, size: 7, bounce: 3 },
+      cd: 0.62, dmg: 10, speed: 340, count: 1, life: 1.6, size: 7, bounce: 3 },
 
     { id: 'charge', name: 'Carga', type: 'electric', kind: 'buff',
       desc: 'Aura de equipo: acumula ATAQUE especial y un poco de DEFENSA.',

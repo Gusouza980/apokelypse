@@ -22,7 +22,7 @@
 
     { id: 'mirror-shot', name: 'Disparo Espejo', type: 'steel', kind: 'bounce',
       desc: 'Un destello metálico que rebota entre los enemigos.',
-      cd: 0.64, dmg: 10, speed: 340, life: 1.6, size: 7, bounce: 3 },
+      cd: 0.64, dmg: 10, speed: 340, count: 1, life: 1.6, size: 7, bounce: 3 },
 
     { id: 'gyro-ball', name: 'Giro Bola', type: 'steel', kind: 'spin',
       desc: 'Giras como una bola de acero golpeando todo alrededor.',

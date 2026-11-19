@@ -1056,7 +1056,7 @@ G.VFX = (() => {
   /** Proyectiles pequeños: el golpe que se dibuja así no gana Área. */
   const NO_AREA_SHAPES = new Set([
     'bone', 'fire', 'drop', 'bubble', 'leaf', 'shard', 'bolt', 'rock',
-    'blob', 'needle', 'star', 'streak', 'shuriken', 'ghostbone', 'leafblade', 'bseed'
+    'blob', 'needle', 'star', 'streak', 'shuriken', 'ghostbone', 'leafblade', 'bseed', 'nodraw'
   ]);
 
   /** Forma del ataque en sí. Buffs no cuentan (son mejoras, no el golpe). */

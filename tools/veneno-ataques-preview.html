@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de veneno — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#120a18; --card:#1e1228; --line:#4a2a6a; --txt:#f4e8ff; --dim:#b8a0d0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#d9a0ff}
+code{background:#2a1a3c;padding:1px 5px;border-radius:4px;color:#efdcff}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#2a1a3c;color:#d9a0ff;text-transform:uppercase}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#241632;color:#efdcff;border:1px solid #5a3a80}
+canvas{width:100%;height:auto;background:#0c0614;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de veneno</h1>
+<p class="lead">
+  Nidoking usa os golpes do tipo veneno, um cartão por movimento e o cartão da evolução (nv 5), mais os dois estados novos do inimigo.
+  O fio do tipo: <strong>aplicar</strong> (Picotazo Veneno, Púas Tóxicas, Onda Tóxica), <strong>espalhar</strong> (Residuos, Tóxico evoluído)
+  e <strong>aproveitar</strong> (Tóxico, Bomba Ácida, Carga Tóxica, Veneno X). O inimigo envenenado tem uma mancha roxa nos pés.
+  <strong>Gravemente envenenado</strong>: bolhas verde-escuras que sobem mais rápido com os pontos; no máximo, uma caveirinha.
+  <strong>Corroído</strong>: fumacinha amarela subindo.
+  Os cartões de Carga Tóxica, Onda Tóxica e Veneno X usam campos de gameplay que ainda podem não existir no jogo: aqui eles são simulados.
+  Formas soltas em <a href="tools/vfx-preview.html">tools/vfx-preview.html</a>;
+  outras páginas de tipo:
+  <a href="tools/fada-ataques-preview.html">fada</a>,
+  <a href="tools/vento-ataques-preview.html">vento</a>,
+  <a href="tools/planta-ataques-preview.html">planta</a>,
+  <a href="tools/agua-ataques-preview.html">água</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Nidoking…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/data/moves/normal.js"></script>
+<script src="js/data/moves/fire.js"></script>
+<script src="js/data/moves/water.js"></script>
+<script src="js/data/moves/grass.js"></script>
+<script src="js/data/moves/electric.js"></script>
+<script src="js/data/moves/psychic.js"></script>
+<script src="js/data/moves/poison.js"></script>
+<script src="js/data/moves/ground.js"></script>
+<script src="js/data/moves/flying.js"></script>
+<script src="js/data/moves/bug.js"></script>
+<script src="js/data/moves/rock.js"></script>
+<script src="js/data/moves/ice.js"></script>
+<script src="js/data/moves/fighting.js"></script>
+<script src="js/data/moves/ghost.js"></script>
+<script src="js/data/moves/dragon.js"></script>
+<script src="js/data/moves/fairy.js"></script>
+<script src="js/data/moves/steel.js"></script>
+<script src="js/data/moves/dark.js"></script>
+<script src="js/data/moves.js"></script>
+<script src="js/entities/vfx-poison.js"></script><script>
+const DEX = 34;
+const GROUND = 236;
+const MON = { x: 150, y: GROUND };
+const CX = 440;
+const LIFT = 18;
+const TAU = 6.2832;
+const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const easeOut = u => 1 - Math.pow(1 - c01(u), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const PD = () => G.VFX.PROJ_DRAW;
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#12091a';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#2e1c44';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+// Inimigo de brinquedo. o: { hot, psn, bad (pontos 1..8), cor, label }
+function foe(ctx, x, y, o) {
+  o = o || {};
+  const time = performance.now() / 1000;
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath(); ctx.ellipse(x, y, 16, 5, 0, 0, TAU); ctx.fill();
+  if (o.psn || o.bad || o.cor) {                         // o mesmo disco do enemy.js
+    ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#c86bdc';
+    ctx.beginPath(); ctx.ellipse(x, y, 12 * 1.2, 12 * 0.5, 0, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  ctx.fillStyle = o.hot ? '#f4e0ff' : '#1c1226';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = o.hot ? '#d0a0f0' : '#4a3a5a';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#0c0614';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+  ctx.fillStyle = o.hot ? '#ffffff' : '#e0d0f0';
+  ctx.fillRect(x - 6, y - 22, 2, 2);
+  ctx.fillRect(x + 4, y - 22, 2, 2);
+  const yy = y - 16;
+  if (o.bad) G.VFX.drawStatusBadPoison(ctx, x, yy, time, { stacks: o.bad, r: 14, bodyH: 28 });
+  if (o.cor) G.VFX.drawStatusCorrode(ctx, x, yy, time, { r: 14, bodyH: 28 });
+  if (o.label) {
+    ctx.save(); ctx.font = '10px Silkscreen, sans-serif'; ctx.fillStyle = '#cdb4e8'; ctx.textAlign = 'center';
+    ctx.fillText(o.label, x, y + 18); ctx.restore();
+  }
+}
+
+function stage(key, id, title, meta) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${key}</code></div></div>
+      <span class="badge">${key.endsWith('-evo') ? 'nv 5' : 'jogo'}</span>
+    </div>
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${key}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id: key, cv, ctx, anim, t: 0, seed: 1, last: -1, glist: [], fxs: null };
+}
+
+const scenes = [];
+const once = (s, k, cond, fn) => { if (cond && s['o_' + k] !== s.seed) { s['o_' + k] = s.seed; fn(); } };
+const addScene = (key, id, title, meta, o) => scenes.push(Object.assign(stage(key, id, title, meta), o));
+const hotFor = (T, t0, dur) => T >= t0 && T < t0 + (dur || 0.14) && (((T * 40) | 0) % 2 === 0);
+
+// ---------------------------------------------------------------- Residuos
+function sludgeScene(evo) {
+  addScene(evo ? 'sludge-evo' : 'sludge', 'sludge', 'Residuos' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Bomba Lodo: gota 30 % maior e mais escura (bolhas girando) que, ao acertar, explode (raio 44, 2 acúmulos) e deixa uma poça de lodo 2 s. As 3 gotinhas do respingo continuam.'
+        : 'Uma gota de lodo achata e estica no ar, esborracha no primeiro inimigo e solta 3 gotinhas em leque para trás dele: o grupo de trás também se envenena.', {
+    period: evo ? 3.2 : 2.4,
+    draw(s, dt, u) {
+      const T = u * s.period, ox = MON.x + 34, oy = GROUND - 26, A = 400, speed = 290;
+      const t0 = 0.15, tHit = t0 + (A - 16 - ox) / speed, k2 = (T - tHit) / 0.2;
+      once(s, 'cast', T >= t0, () => s.anim.play('Shoot'));
+      once(s, 'hit', T >= tHit, () => { G.FX.splat(A - 12, oy, 0); if (evo) G.FX.sludgeBlast(A - 8, GROUND - 14, 44); });
+      if (evo && T >= tHit) G.VFX.drawPuddle(s.ctx, { x: A - 10, y: GROUND, r: 34, t: T - tHit, life: 2.2, m: {} }, 1);
+      const sees = { A: T >= tHit, B: T >= tHit + 0.2, C: T >= tHit + 0.2 };
+      foe(s.ctx, A, GROUND, { psn: sees.A, hot: hotFor(T, tHit) });
+      foe(s.ctx, 462, GROUND, { psn: sees.B, hot: hotFor(T, tHit + 0.2) });
+      foe(s.ctx, 530, GROUND, { psn: sees.C, hot: hotFor(T, tHit + 0.22) });
+      mon(s.anim, s.ctx, MON.x, MON.y);
+      if (T >= t0 && T < tHit) {
+        PD().sludge(s.ctx, { x: ox + speed * (T - t0), y: oy, vx: speed, vy: 0, t: T - t0, life: 1.5, r: evo ? 10.4 : 8, src: { sludgeBomb: evo ? 1 : 0 } }, 0, 1);
+      }
+      if (k2 >= 0 && k2 < 1) for (const a of [-0.6, 0, 0.6]) {
+        PD().sludge(s.ctx, { x: A + Math.cos(a) * 62 * k2, y: oy + Math.sin(a) * 36 * k2, vx: 300, vy: 0, t: k2 * 0.2, life: 0.4, r: 4, drawScale: 0.5, src: { id: 'sludge' } }, 0, 1);
+      }
+    }
+  });
+}
+sludgeScene(false); sludgeScene(true);
+
+// ---------------------------------------------------------------- Picotazo Veneno
+function stingScene(evo) {
+  addScene(evo ? 'poison-sting-evo' : 'poison-sting', 'poison-sting', 'Picotazo Veneno' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Puya Nociva: agulhas maiores com ponta que brilha e segundo rastro de gotas; cada uma injeta 2 acúmulos e atravessa quem já está envenenado até achar um limpo.'
+        : 'Cada agulha procura o inimigo mais próximo que ainda não está envenenado: o veneno é distribuído pela horda, não concentrado no mesmo.', {
+    period: evo ? 2.4 : 2.7,
+    draw(s, dt, u) {
+      const T = u * s.period, ox = MON.x + 40, oy = GROUND - 28, speed = 420;
+      const X = { A: 380, B: 470, C: 560, D: 650 };
+      // [t0, alvo, desvio vertical]
+      const shots = evo ? [[0.15, 'B', -5], [0.15, 'C', 5], [0.7, 'D', -5], [0.7, 'D', 5]] : [[0.15, 'B', 0], [0.5, 'C', 0], [0.85, 'D', 0]];
+      once(s, 'c0', T >= 0.15, () => s.anim.play('Shoot'));
+      if (evo) once(s, 'c1', T >= 0.7, () => s.anim.play('Shoot'));
+      const tHit = {};
+      for (const sh of shots) { const th = sh[0] + (X[sh[1]] - 14 - ox) / speed; if (tHit[sh[1]] == null || th < tHit[sh[1]]) tHit[sh[1]] = th; }
+      shots.forEach((sh, i) => once(s, 'h' + i, T >= sh[0] + (X[sh[1]] - 14 - ox) / speed, () => G.FX.burst(X[sh[1]] - 8, oy + sh[2], '#d995f2', 5, 70)));
+      const psn = k => k === 'A' || (tHit[k] != null && T >= tHit[k]);
+      foe(s.ctx, X.A, GROUND, { psn: true, label: 'já envenenado' });
+      for (const k of ['B', 'C', 'D']) foe(s.ctx, X[k], GROUND, { psn: psn(k), hot: tHit[k] != null && hotFor(T, tHit[k]) });
+      mon(s.anim, s.ctx, MON.x, MON.y);
+      shots.forEach(sh => {
+        const x = ox + speed * (T - sh[0]), end = X[sh[1]] - 14;
+        if (T < sh[0] || x > end) return;
+        const tgtY = GROUND - 24, y = lerp(oy, tgtY, (x - ox) / (end - ox)) + sh[2] * 0.6;
+        PD()['poison-sting'](s.ctx, { x, y, vx: speed, vy: 12, t: T - sh[0], life: 1.0, r: 4, src: { venomPierce: evo ? 1 : 0 } }, 0, 1);
+      });
+    }
+  });
+}
+stingScene(false); stingScene(true);
+
+// ---------------------------------------------------------------- Tóxico
+function toxicScene(evo) {
+  const dur = evo ? 2.6 : 2.2, R = evo ? 36 : 30;
+  addScene(evo ? 'toxic-evo' : 'toxic', 'toxic', 'Tóxico' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Gas Venenoso: poças 20 % maiores e mais duradouras (aqui encurtadas para o loop); ao secar, cada poça sobe como nuvem de gás que envenena os de perto. O rastro vira uma parede de névoa.'
+        : 'O rastro de poças com bolhas. Quem fica nele fica «Gravemente envenenado»: as bolhas verde-escuras sobem mais rápido a cada tique (1 a 8 pontos) e, no máximo, aparece uma caveirinha.', {
+    period: 5.2,
+    draw(s, dt, u) {
+      const T = u * s.period, t0 = 0.2, t1 = 2.2;
+      const mx = lerp(180, 620, c01((T - t0) / (t1 - t0)));
+      const puddles = [];
+      for (let i = 0; T >= t0 + i * 0.32 && t0 + i * 0.32 <= t1 + 0.01; i++) {
+        const tp = t0 + i * 0.32, x = lerp(180, 620, (tp - t0) / (t1 - t0));
+        puddles.push({ x: x - 22, y: GROUND, r: R, t: T - tp, life: dur, m: { gasCloud: evo ? 1 : 0 }, tp, i });
+        if (evo) once(s, 'gas' + i, T >= tp + dur - 0.1, () => G.FX.gasCloud(x - 22, GROUND - 6, R * 1.4));
+      }
+      for (const f of puddles) if (f.t < f.life) G.VFX.drawPuddle(s.ctx, f, 1);
+      // inimigos andam atrás do Pokémon, em cima do rastro
+      const fx0 = 70 + 125 * Math.max(0, T - 0.6), fx1 = 20 + 125 * Math.max(0, T - 0.6);
+      const stacks = x => {
+        let n = 0;
+        for (const f of puddles) if (f.t < f.life && Math.abs(f.x - x) < R) n = Math.max(n, Math.min(8, Math.floor(T - (f.tp + Math.abs(f.x - x) / 125) / 0.5) + 1));
+        return n;
+      };
+      const stFirst = {};
+      for (const [k, x] of [['a', fx0], ['b', fx1]]) {
+        const key = 'st' + k; s[key] = Math.max(s[key] && s.lapSeen === s.seed ? s[key] : 0, 0);
+      }
+      s.lapSeen = s.seed;
+      for (const [k, x] of [['a', fx0], ['b', fx1]]) {
+        const onPud = puddles.some(f => f.t < f.life && Math.abs(f.x - x) < R);
+        const key = 'bp' + k;
+        if (s['bpl' + k] !== s.seed) { s['bpl' + k] = s.seed; s[key] = 0; s['bt' + k] = 0; }
+        if (onPud) { s['bt' + k] += dt; s[key] = Math.min(8, Math.max(s[key], 1 + Math.floor(s['bt' + k] / 0.5))); }
+        else if (T < 0.7) { s[key] = 0; }
+        const bad = s[key];
+        foe(s.ctx, x, GROUND, { psn: bad > 0, bad: bad > 0 ? bad : 0, label: bad > 0 ? 'pontos: ' + bad : '' });
+      }
+      void stacks; void stFirst;
+      mon(s.anim, s.ctx, mx + 8, MON.y);
+    }
+  });
+}
+toxicScene(false); toxicScene(true);
+
+// ---------------------------------------------------------------- Púas Tóxicas
+// Mesmo desenho do X.drawCaltrop (combat-poison.js): voo em arco 0,25 s, afunda no fim, brilha ao pisar.
+function caltrop(ctx, q) {
+  const k = c01(q.t / 0.25), left = q.life - q.t, sink = left < 0.4 ? c01(left / 0.4) : 1, lift = Math.sin(k * Math.PI) * 26;
+  ctx.save(); ctx.globalAlpha = 0.22 * sink; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(q.x, q.y, 7, 3, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = sink;
+  G.VFX.draw(ctx, 'caltrop', 'poison', q.x, q.y - 4 - lift + (1 - sink) * 4, { scale: q.hot ? 1.3 : 1.2, angle: k < 1 ? k * 9 : 0 });
+  ctx.restore();
+}
+function spikesScene(evo) {
+  const life = evo ? 2.9 : 2.6;
+  addScene(evo ? 'toxic-spikes-evo' : 'toxic-spikes', 'toxic-spikes', 'Púas Tóxicas' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Lanza Mugre: 6 púas maiores e, ao acabarem, as que sobram saltam contra o inimigo mais próximo com dano cheio e 2 acúmulos.'
+        : 'Quatro púas caem girando num leque à frente e ficam paradas. Cada inimigo que pisa leva um pinguinho de dano e 2 acúmulos de veneno (clarão roxo na pisada). Somem afundando no chão (duração encurtada aqui).', {
+    period: evo ? 4.0 : 3.6,
+    draw(s, dt, u) {
+      const T = u * s.period, ox = MON.x + 20;
+      const base = [[100, -6], [128, 8], [92, 14], [140, -2]];
+      if (evo) base.push([112, -12], [122, 18]);
+      once(s, 'cast', T >= 0.15, () => s.anim.play('Attack'));
+      const sp = base.map((b, i) => ({ x: ox + b[0], y: GROUND + b[1], t: T - (0.3 + i * 0.06), life: life, m: { spikeJump: evo ? 1 : 0 }, i }));
+      const fa = { x: 700 - 120 * Math.max(0, T - 0.6), y: GROUND }, fb = { x: 790 - 120 * Math.max(0, T - 0.6), y: GROUND + 14 };
+      const stepped = {};
+      for (const f of [fa, fb]) {
+        f.psn = false;
+        sp.forEach((q, i) => {
+          if (q.t < 0.25 || q.t > q.life - 0.3) return;
+          const hit = Math.abs(f.x - q.x) < 10 && Math.abs(f.y - q.y) < 12;
+          const key = (f === fa ? 'a' : 'b') + i;
+          if (hit) { once(s, 'p' + key, true, () => G.FX.spikeStep(q.x, q.y)); s['ps' + (f === fa ? 'a' : 'b')] = s.seed; }
+        });
+        f.psn = s['ps' + (f === fa ? 'a' : 'b')] === s.seed;
+      }
+      // evolução: as púas que sobram saltam no inimigo mais próximo
+      const tJump = life + 0.3 - 0.45, jump = evo && T >= tJump;
+      for (const q of sp) if (!(jump && T < tJump + 0.3 && false)) { if (!(evo && jump)) { if (q.t > 0) caltrop(s.ctx, q); } }
+      if (evo && jump) {
+        const k = (T - tJump) / 0.3;
+        sp.forEach(q => {
+          if (k > 1) return;
+          const tx = Math.max(fa.x, 210) - 8, ty = GROUND - 22;
+          const x = lerp(q.x, tx, k), y = lerp(q.y - 6, ty, k) - Math.sin(k * Math.PI) * 14;
+          PD()['toxic-spikes'](s.ctx, { x, y, vx: tx - q.x, vy: -40, t: k * 0.3, life: 0.6, r: 6 }, 0, 1);
+        });
+        once(s, 'jh', k >= 1, () => G.FX.venomBurst(Math.max(fa.x, 210) - 8, GROUND - 22, 34));
+        if (k >= 1) fa.psn = true;
+      }
+      foe(s.ctx, fa.x, fa.y, { psn: fa.psn, hot: evo && jump && hotFor(T, tJump + 0.3) });
+      foe(s.ctx, fb.x, fb.y, { psn: fb.psn });
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+spikesScene(false); spikesScene(true);
+
+// ---------------------------------------------------------------- Bomba Ácida
+function acidScene(evo) {
+  addScene(evo ? 'acid-spray-evo' : 'acid-spray', 'acid-spray', 'Bomba Ácida' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Bomba Ácida evoluída: +1 gota, +2 saltos e, no último, a gota estoura numa chuva ácida (raio 56) que corrói todos em volta.'
+        : 'Uma gota verde-ácido salta de inimigo em inimigo; cada salto chia e deixa o alvo «Corroído» (fumacinha amarela): o veneno dele dói +50 %. Os alvos já estavam envenenados (mancha roxa).', {
+    period: evo ? 4.0 : 3.2,
+    draw(s, dt, u) {
+      const T = u * s.period, ox = MON.x + 34, oy = GROUND - 26;
+      const pts = [[ox, oy], [380, GROUND - 24], [470, GROUND - 24], [560, GROUND - 24]];
+      const seg = 0.5, t0 = 0.2;
+      once(s, 'cast', T >= t0, () => s.anim.play('Shoot'));
+      const cor = [false, false, false, false];
+      for (let i = 0; i < 3; i++) {
+        const ts = t0 + (i + 1) * seg;
+        once(s, 'h' + i, T >= ts, () => { G.FX.acidHiss(pts[i + 1][0] - 6, pts[i + 1][1] + 6); if (i === 2 && evo) G.FX.acidRain(pts[3][0], GROUND - 4, 56); });
+        cor[i + 1] = T >= ts;
+      }
+      const evoRain = evo && T >= t0 + 3 * seg;
+      foe(s.ctx, pts[1][0], GROUND, { psn: true, cor: cor[1] });
+      foe(s.ctx, pts[2][0], GROUND, { psn: true, cor: cor[2] });
+      foe(s.ctx, pts[3][0], GROUND, { psn: true, cor: cor[3] });
+      foe(s.ctx, 610, GROUND, { psn: true, cor: evoRain && T >= t0 + 3 * seg + 0.3, label: evo ? 'só a chuva' : '' });
+      mon(s.anim, s.ctx, MON.x, MON.y);
+      const drops = evo ? [0, 0.22] : [0];
+      for (const d of drops) {
+        const k = (T - t0 - d) / seg, i = Math.floor(k);
+        if (k < 0 || i > 2) continue;
+        const f = k - i, a = pts[i], b = pts[i + 1];
+        const x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f) - Math.sin(f * Math.PI) * 38;
+        PD()['acid-spray'](s.ctx, { x, y, vx: (b[0] - a[0]) * 2, vy: -20, t: T, life: 1.6, r: 7, src: { acidBurst: evo ? 1 : 0 } }, 0, 1);
+      }
+    }
+  });
+}
+acidScene(false); acidScene(true);
+
+// ---------------------------------------------------------------- Carga Tóxica
+function shockScene(evo) {
+  addScene(evo ? 'venoshock-evo' : 'venoshock', 'venoshock', 'Carga Tóxica' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Estallido tóxico (simulado): +1 esfera; ao acertar um envenenado estoura (raio 50) dando 50 % do dano e 2 acúmulos nos vizinhos.'
+        : 'Esfera de veneno concentrado que caça o inimigo envenenado: o núcleo pulsa rápido e o dano é ×1,6 (simulado). Contra um alvo limpo ela pulsa devagar e sem bônus.', {
+    period: 3.6,
+    draw(s, dt, u) {
+      const T = u * s.period, ox = MON.x + 34, oy = GROUND - 30, speed = 300;
+      const XA = 400, XC = 446, XB = 560;
+      once(s, 'c1', T >= 0.15, () => s.anim.play('Shoot'));
+      once(s, 'c2', T >= 1.7, () => s.anim.play('Shoot'));
+      const tA = 0.15 + (XA - 16 - ox) / speed, tB = 1.7 + (XB - 16 - ox) / speed;
+      once(s, 'hA', T >= tA, () => G.FX.venomBurst(XA - 8, GROUND - 24, evo ? 50 : 16, null, null, true));
+      once(s, 'hB', T >= tB, () => G.FX.venomBurst(XB - 8, GROUND - 24, 16, null, null, false));
+      foe(s.ctx, XA, GROUND, { psn: true, hot: hotFor(T, tA), label: 'envenenado' });
+      foe(s.ctx, XC, GROUND + 0, { psn: evo && T >= tA, hot: evo && hotFor(T, tA + 0.05) });
+      foe(s.ctx, XB, GROUND, { psn: T >= tB, hot: hotFor(T, tB), label: 'limpo' });
+      mon(s.anim, s.ctx, MON.x, MON.y);
+      const orb = (t0, tgt, hot, dy) => {
+        if (T < t0) return;
+        const x = ox + speed * (T - t0);
+        if (x > tgt - 16) return;
+        const k = (x - ox) / (tgt - 16 - ox);
+        PD().venoshock(s.ctx, { x, y: lerp(oy, GROUND - 24, k) + dy + Math.sin(T * 6) * 3, vx: speed, vy: 10, t: T - t0, life: 2, r: 8, hot, src: { venomBurst: evo ? 1 : 0 } }, 0, 1);
+      };
+      orb(0.15, XA, true, 0);
+      if (evo) orb(0.45, XA, true, -10);
+      orb(1.7, XB, false, 0);
+    }
+  });
+}
+shockScene(false); shockScene(true);
+
+// ---------------------------------------------------------------- Onda Tóxica
+function waveScene(evo) {
+  const R = evo ? 126 : 110;
+  addScene(evo ? 'sludge-wave-evo' : 'sludge-wave', 'sludge-wave', 'Onda Tóxica' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Fosso tóxico: raio +15 % e, na borda, a onda deixa 6 poças de lodo em anel (aqui 2 s) por onde os inimigos têm de passar.'
+        : 'Uma onda de lodo sai do corpo: crista de gotas pulando na frente da onda e manchas roxas por onde ela passou. 2 acúmulos em todos que ela alcança.', {
+    period: evo ? 4.2 : 3.0,
+    draw(s, dt, u) {
+      const T = u * s.period, cx = CX, t0 = 0.25, life = 0.8;
+      once(s, 'cast', T >= t0, () => s.anim.play('Attack'));
+      const k = c01((T - t0) / life), grow = k, fade = k > 0.84 ? 1 - (k - 0.84) / 0.16 : 1;
+      const foes = [cx + 60, cx + 100, cx - 85, cx - 118];
+      const hitT = x => t0 + life * (1 - Math.pow(1 - c01(Math.abs(x - cx) / R), 1 / 2.35)) * 1.0;
+      // o Pokémon fica no centro; moat: poças em anel na borda, depois que a onda chega
+      if (evo && T >= t0 + life * 0.7) {
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * TAU + 0.5, tp = t0 + life * 0.75 + i * 0.04;
+          if (T >= tp && T < tp + 2.4) G.VFX.drawPuddle(s.ctx, { x: cx + Math.cos(a) * R * 0.92, y: GROUND + Math.sin(a) * R * 0.22, r: 22, t: T - tp, life: 2.4, m: {} }, 1);
+        }
+      }
+      foes.forEach((x, i) => foe(s.ctx, x, GROUND, { psn: Math.abs(x - cx) <= R && T >= hitT(x), hot: Math.abs(x - cx) <= R && hotFor(T, hitT(x)) }));
+      mon(s.anim, s.ctx, cx, MON.y);
+      if (T >= t0 && k < 1.2) G.VFX.drawPulse(s.ctx, 'poison', cx, GROUND - LIFT * 0.5, grow, R, { directGrow: true, fade, animT: k });
+    }
+  });
+}
+waveScene(false); waveScene(true);
+
+// ---------------------------------------------------------------- Veneno X
+function crossScene(evo) {
+  addScene(evo ? 'cross-poison-evo' : 'cross-poison', 'cross-poison', 'Veneno X' + (evo ? ' (nível 5)' : ''),
+    evo ? 'X voador: depois do segundo corte o X sai voando 170 px para a frente atravessando tudo (60 % do dano). Nos loops pares o corte é crítico (X maior e mais claro).'
+        : 'Dois cortes seguidos em diagonais cruzadas no mesmo ponto: a segunda lâmina fecha o X, com gotas voando no cruzamento. Nos loops pares o corte é crítico (X maior e mais claro).', {
+    period: evo ? 2.8 : 2.2,
+    draw(s, dt, u) {
+      const T = u * s.period, ox = MON.x, oy = GROUND - LIFT * 0.5, R = 52, crit = s.seed % 2 === 0;   // loops pares: vis.crit (X grande e claro; o combate ainda não manda)
+      const t1 = 0.25, t2 = 0.33;
+      const hit = (x, th) => ({ psn: T >= th, hot: hotFor(T, th, 0.16) });
+      const doCut = (aim, c) => {   // step 0/1, como o combate
+        G.FX.poisonX(ox, oy, aim, R, '#a043d0', crit ? { crit: true } : {}, c ? 1 : 0, 2);
+      };
+      once(s, 'c1', T >= t1, () => { s.anim.play('Attack'); doCut(-0.25, 0); });
+      once(s, 'c2', T >= t2, () => doCut(0.25, 1));
+      foe(s.ctx, ox + 66, GROUND, hit(0, t1));
+      const fly = evo ? (T - (t2 + 0.1)) / 0.5 : -1;
+      const xf = ox + R * 0.62 + 170 * easeOut(c01(fly));
+      foe(s.ctx, 400, GROUND, evo ? hit(0, t2 + 0.1 + (400 - 24 - ox - R * 0.62) / 340) : {});
+      foe(s.ctx, 480, GROUND, evo ? hit(0, t2 + 0.1 + (480 - 24 - ox - R * 0.62) / 340) : {});
+      mon(s.anim, s.ctx, ox, MON.y);
+      if (evo && fly >= 0 && fly <= 1) PD()['cross-poison'](s.ctx, { x: xf, y: oy, vx: 340, vy: 0, t: fly * 0.5, life: 0.5 }, 0, 1);
+    }
+  });
+}
+crossScene(false); crossScene(true);
+
+// ---------------------------------------------------------------- estados do inimigo
+addScene('status-poison', 'sludge', 'Estados do inimigo: Gravemente envenenado e Corroído',
+  'Da esquerda para a direita: envenenado comum (só a mancha roxa); gravemente envenenado com 2, 5 e 8 pontos (as bolhas verde-escuras sobem mais rápido e cheias; no máximo, caveirinha); corroído (fumacinha amarela); os dois ao mesmo tempo.', {
+  period: 3,
+  draw(s, dt, u) {
+    const xs = [70, 195, 320, 445, 570, 700];
+    foe(s.ctx, xs[0], GROUND, { psn: true, label: 'veneno' });
+    foe(s.ctx, xs[1], GROUND, { bad: 2, label: 'grave 2' });
+    foe(s.ctx, xs[2], GROUND, { bad: 5, label: 'grave 5' });
+    foe(s.ctx, xs[3], GROUND, { bad: 8, label: 'grave 8' });
+    foe(s.ctx, xs[4], GROUND, { psn: true, cor: true, label: 'corroído' });
+    foe(s.ctx, xs[5], GROUND, { bad: 6, cor: true, label: 'os dois' });
+    mon(s.anim, s.ctx, 820, MON.y);
+  }
+});
+
+// ---------------------------------------------------------------- buffs
+function buffScene(key, title, meta, id, period) {
+  addScene(key, id, title, meta, {
+    period,
+    draw(s, dt, u) {
+      const T = u * s.period, vis = G.VFX.forMove({ id, type: 'poison' }), R = 96;
+      const cast = i => once(s, 'c' + i, T >= i * 0.7 + 0.1, () => {
+        if (i === 0) s.anim.play('Charge');
+        G.FX.ring(MON.x + 250, GROUND, 14, R, id === 'coil' ? '#a043d0' : '#9ccc2a', 0.28, 2.2);
+        for (let j = 0; j < 4; j++) G.FX.sp(vis.buff, vis.pal, MON.x + 250 + G.U.rand(-14, 14), GROUND - G.U.rand(0, 22), { vy: -70, life: 0.6 });
+      });
+      for (let i = 0; i < 3; i++) cast(i);
+      mon(s.anim, s.ctx, MON.x + 250, MON.y);
+    }
+  });
+}
+buffScene('acid-armor', 'Armadura Ácida', 'Buff de equipe: lodo verde-ácido escorrendo de cima (o corpo derrete em armadura). Acumula defesa. Não dá dano.', 'acid-armor', 2.4);
+buffScene('coil', 'Enrosque', 'Buff de equipe: anel roxo e agulhinhas subindo. Acumula ataque físico e defesa. Não dá dano.', 'coil', 2.4);
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0c0614';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+
+function run(s, dt) {
+  const u = (s.t % s.period) / s.period, lap = Math.floor(s.t / s.period);
+  if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
+  frame(s);
+  const prev = G.FX.poisonSwap(s.glist), prevB = G.FX.swapState(s.fxs);
+  s.draw(s, dt, u);
+  G.FX.update(dt);
+  G.FX.draw(s.ctx);
+  s.fxs = G.FX.swapState(prevB); G.FX.poisonSwap(prev);
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Nidoking · dex 34 · oito golpes de Veneno, evoluções, dois estados e dois buffs'
+      : 'Carregando o Nidoking…';
+    for (const s of scenes) {
+      s.t += dt;
+      s.anim.update(dt);
+      run(s, dt);
+    }
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+G.FX.poisonKeep = true;
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  window.renderAt = (id, T) => {
+    const s = scenes.find(x => x.id === id), dt = 0.016;
+    s.t = T - dt * 2;
+    for (let i = 0; i < 3; i++) { s.t += dt; s.anim.update(dt); run(s, dt); }
+  };
+  window.shot = (id, T, x0, y0, w, h, k) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = scenes.find(x => x.id === id);
+    s.glist.length = 0; s.fxs = null; s.lap = undefined; s.last = -1;
+    for (const key of Object.keys(s)) if (key.startsWith('o_') || key.startsWith('bp') || key.startsWith('ps')) delete s[key];
+    for (let t = 0.05; t < T; t += 0.05) window.renderAt(id, t);
+    window.renderAt(id, T);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + w * k + 'px;height:' + h * k + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

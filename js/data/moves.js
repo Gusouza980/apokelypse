@@ -172,7 +172,7 @@
       { t: '+40% daño',                     m: { dmg: 1.40 } },
       { t: '+25% radio',                    m: { radius: 1.25 } },
       { t: '+1 vuelta',                     m: { count: 1 } },
-      { t: '-25% recarga y +30% daño',      m: { cd: 0.75, dmg: 1.30 } }
+      { t: '-25% recarga y +50% daño',      m: { cd: 0.75, dmg: 1.50 } }
     ],
     quake: [
       { t: '+2 ondas',                      m: { count: 2 } },
@@ -196,7 +196,7 @@
       { t: '+40% daño',                     m: { dmg: 1.40 } },
       { t: '+25% radio',                    m: { radius: 1.25 } },
       { t: '+50% aturdimiento',             m: { stun: 1.50 } },
-      { t: '-25% recarga y +30% daño',      m: { cd: 0.75, dmg: 1.30 } }
+      { t: '-25% recarga y +50% daño',      m: { cd: 0.75, dmg: 1.50 } }
     ],
     gust: [
       { t: '+30% alcance',                  m: { radius: 1.30 } },
@@ -296,13 +296,44 @@
       { t: '+1 golpe en la nube',           m: { rapid: 4 } },
       { t: '+40% daño',                     m: { dmg: 1.40 } },
       { t: '+25% tamaño de la nube',        m: { radius: 1.25 } },
-      { t: '-25% recarga y +30% daño',      m: { cd: 0.75, dmg: 1.30 } }
+      { t: '-25% recarga y +50% daño',      m: { cd: 0.75, dmg: 1.50 } }
     ],
     moon: [
       { t: '+30% radio',                    m: { radius: 1.30 } },
       { t: '+45% daño',                     m: { dmg: 1.45 } },
       { t: '-25% recarga',                  m: { cd: 0.75 } },
       { t: '+1 luna y +30% daño',           m: { count: 1, dmg: 1.30 } }
+    ],
+    // Veneno (19-11-2026)
+    sludge: [
+      { t: '+1 proyectil',                  m: { count: 1, spread: 1.4 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+1 proyectil y +2 gotas de salpicadura', m: { count: 1, splat: 5, spread: 1.2 } }
+    ],
+    caltrop: [
+      { t: '+2 púas',                       m: { count: 2 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '+40% duración de las púas',     m: { dur: 1.40 } },
+      { t: '-25% recarga y +50% daño',      m: { cd: 0.75, dmg: 1.50 } }
+    ],
+    acid: [
+      { t: '+1 rebote',                     m: { bounce: 1 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+1 rebote y +40% daño',         m: { bounce: 1, dmg: 1.40 } }
+    ],
+    sludgewave: [
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '+25% radio',                    m: { radius: 1.25 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+45% daño y +1 acumulación de veneno', m: { dmg: 1.45, poison: 3 } }
+    ],
+    cross: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% alcance',                  m: { radius: 1.25 } },
+      { t: '+10% de probabilidad de crítico', m: { crit: 0.10 } },
+      { t: '-25% recarga y +50% daño',      m: { cd: 0.75, dmg: 1.50 } }
     ],
     buff: [
       { t: '+1 acumulación máxima',         m: { stacks: 1 } },
@@ -469,7 +500,7 @@
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
                       rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada',
                       syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra', syn_dash: 'Embiste', syn_vortex: 'Remolino extra',
-                      syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra' };
+                      syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia' };
   // Un movimiento al nivel máximo evoluciona; cada js/data/moves/<tipo>.js trae su tabla `evo`.
   const EVO = {};
   for (const t of TYPES) Object.assign(EVO, DEFS[t].evo);

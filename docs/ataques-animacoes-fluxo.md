@@ -185,7 +185,7 @@ Desenhos grandes (onda 360°, feixe inseto, raio): funções dedicadas em `vfx.j
 ### 3. Gameplay — `js/systems/combat.js` e `combat-<tipo>.js`
 
 > **Divisão do combate (2026-11-19, em andamento).** `combat.js` segue sendo o motor (tick, `run` por `kind`, campos, colisão, `hit`). O código que só existe para um tipo vai saindo para `js/systems/combat-<tipo>.js`, que se carrega logo depois de `combat.js` (ver `dev.html`), pega os helpers em `G.Combat.ctx` (`castLook, rad, wid, sz, foes, allFoes, hit, segDist2, payload, shots, fields, pending`; `ghost` lê-se SEMPRE como `C.ghost`, muda em vivo) e se registra com `G.Combat.register({...})`; o motor chama como `X.nome(...)`.
-> Já migrado: **Planta** → [`combat-grass.js`](../js/systems/combat-grass.js) (seedBlast, energyImpact, impactEnd, cancelFoe, vineWhip, tickVine, trailblaze) e **Voador** → [`combat-flying.js`](../js/systems/combat-flying.js) (gustFling, wingFeathers, flyDash/aerialRedash/braveGo, whirlwind + campo `windwall`, flyHit/splitBlade, vortexToss/vortexDrift). Ainda no `combat.js`: fantasma (hex/curses, ladrão, ladinhos, splinter), água (aquaCutter, popBubble), elétrico (thunderWave), inseto (megahorn, sweep), fogo (jet) etc.
+> Já migrado: **Planta** → [`combat-grass.js`](../js/systems/combat-grass.js) (seedBlast, energyImpact, impactEnd, cancelFoe, vineWhip, tickVine, trailblaze) **Veneno** → [`combat-poison.js`](../js/systems/combat-poison.js) (splat, stingAims, venomTargets/venomPre, toxicTick, spikeThrow/caltrops, acidPick/acidBurst, gasPuff, sludgeMoat, crossFly; estados «Gravemente envenenado» e «Corroído» em `enemy.js`, visual em `vfx-poison.js`) e **Voador** → [`combat-flying.js`](../js/systems/combat-flying.js) (gustFling, wingFeathers, flyDash/aerialRedash/braveGo, whirlwind + campo `windwall`, flyHit/splitBlade, vortexToss/vortexDrift). Ainda no `combat.js`: fantasma (hex/curses, ladrão, ladinhos, splinter), água (aquaCutter, popBubble), elétrico (thunderWave), inseto (megahorn, sweep), fogo (jet) etc.
 > **Ganchos genéricos do motor (19-11-2026, usados pelo Voador, valem para qualquer tipo):**
 > - `pending` aceita `kind: 'x'` + `fn: 'nome'`: ao vencer o `t`, o motor chama `X[fn](item)` (função registrada com `register`). Ex.: `pending.push({ t: 0.35, ghost: C.ghost, owner: pl, m, kind: 'x', fn: 'braveGo', col, vis })`.
 > - `register({ fieldTick: { <kind>: (f, dt) => true se o campo acabou } })`: tick de campos próprios (`fields.push({ kind: '<kind>', ... })`); soma-se aos existentes, não pisa.
@@ -247,6 +247,7 @@ Páginas standalone (sem build):
 | [`tools/vento-ataques-preview.html`](../tools/vento-ataques-preview.html) | Voador |
 | [`tools/planta-ataques-preview.html`](../tools/planta-ataques-preview.html) | Planta |
 | [`tools/fada-ataques-preview.html`](../tools/fada-ataques-preview.html) | Fada |
+| [`tools/veneno-ataques-preview.html`](../tools/veneno-ataques-preview.html) | Veneno |
 | [`tools/vfx-preview.html`](../tools/vfx-preview.html) | Formas e pulso genérico |
 
 `vento-ataques-preview.html` carrega `vfx-flying.js` (só visual; não carrega `combat-flying.js`, então mostra os desenhos, não a mecânica). Mecânica de Voador: testar em `dev.html?dev`.
@@ -293,7 +294,8 @@ Ao adicionar vários golpes de um tipo, estender a página de preview correspond
 | [`js/data/moves/<tipo>.js`](../js/data/moves/) | Golpes de cada tipo, físicos, evolução própria |
 | [`js/data/moves.js`](../js/data/moves.js) | Motor: pool, escadas de nível, instância, evolução por `kind` |
 | [`js/systems/combat.js`](../js/systems/combat.js) | Motor: lógica por `kind`, campos, colisão |
-| [`js/systems/combat-<tipo>.js`](../js/systems/) | Código de combate próprio de um tipo (hoje `combat-grass.js` e `combat-flying.js`) |
+| [`js/systems/combat-<tipo>.js`](../js/systems/) | Código de combate próprio de um tipo (hoje `combat-grass.js`, `combat-flying.js` e `combat-poison.js`) |
+| [`js/entities/vfx-poison.js`](../js/entities/vfx-poison.js) | Desenhos próprios do Veneno (`FX.badPoison/acidHiss`, `VFX.drawStatusBadPoison/drawStatusCorrode`, poça de lodo, púas); carregar depois de `vfx.js`/`fx.js` |
 | [`js/entities/vfx-flying.js`](../js/entities/vfx-flying.js) | Desenhos próprios do Voador (formas `feather/airblade/wisp`, `PROJ_DRAW.gust`, `FX.windWall/hurricane/braveAura/braveTrail/crossCut/featherBurst/toss`); carregar depois de `vfx.js`/`fx.js`; `combat-flying.js` chama via `G.FX` |
 | [`js/entities/vfx.js`](../js/entities/vfx.js) | Shapes, paletas, `forMove`, desenhos especiais |
 | [`js/entities/fx.js`](../js/entities/fx.js) | Partículas, feixes, flashes |

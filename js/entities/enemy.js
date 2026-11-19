@@ -29,6 +29,7 @@
   const POISON_STACK_FLAT = 0.8;
   const POISON_LEVEL_SCALE = 0.04;
   const POISON_BOSS_TICK_CAP = 0.0025;
+  const POISON_STATE_CAP = 2.5;
   const infestGroups = new Map();
   let infestSeq = 1;
   function infestLeave(e) {
@@ -159,6 +160,8 @@
       this.slow = 0; this.slowT = 0;
       this.burn = 0; this.burnT = 0; this.burnTick = 0;
       this.poison = 0; this.poisonT = 0; this.poisonTick = 0;
+      this.badPoison = 0;        // Tóxico: «Gravemente envenenado» (0-8): +10 % por punto en el tic de veneno
+      this.corrodeT = 0;         // Bomba Ácida: «Corroído» (s): ×1,5 en el tic de veneno
       this.infestT = 0; this.infestGroup = 0; this.infestN = 0;
       if (G.TypeStatus) G.TypeStatus.init(this);
       this.lavaTick = 0;
@@ -376,6 +379,16 @@
       if (this.remote) { G.Coop.status(this, 'p', stacks); return; }
       this.poison = Math.min(8, this.poison + stacks); this.poisonT = 4;
     }
+    /** Tóxico: «Gravemente envenenado». Cada punto = +10 % en el tic de veneno; se va con el veneno. */
+    applyBadPoison(n = 1) {
+      if (this.remote) { G.Coop.status(this, 'z', n); return; }
+      this.badPoison = Math.min(8, this.badPoison + n);
+    }
+    /** Bomba Ácida: «Corroído» `s` s: el tic de veneno hace ×1,5 (con el anterior, tope ×2,5). */
+    applyCorrode(s = 4) {
+      if (this.remote) { G.Coop.status(this, 'a', s); return; }
+      this.corrodeT = Math.max(this.corrodeT, s);
+    }
     applyType(key, stacks = 1) {
       if (this.remote) {
         const code = G.TypeStatus && G.TypeStatus.netCode(key);
@@ -570,6 +583,7 @@
         }
         if (this.burnT <= 0) this.burn = 0;
       }
+      if (this.corrodeT > 0) this.corrodeT -= dt;
       if (this.poison > 0) {
         this.poisonT -= dt; this.poisonTick -= dt;
         if (this.poisonTick <= 0) {
@@ -578,6 +592,8 @@
           let poisonDmg = (this.maxHp * POISON_HP_PCT * this.poison
             + POISON_STACK_FLAT * this.poison * (1 + lvl * POISON_LEVEL_SCALE))
             * (pl.dotDmgMul || 1);
+          // «Gravemente envenenado» (+10 % por punto) y «Corroído» (×1,5) se multiplican, con tope ×2,5
+          poisonDmg *= Math.min(POISON_STATE_CAP, (1 + 0.1 * this.badPoison) * (this.corrodeT > 0 ? 1.5 : 1));
           if (this.boss) poisonDmg = Math.min(poisonDmg, this.maxHp * POISON_BOSS_TICK_CAP);
           if (G.DmgMeter) G.DmgMeter.note(pl, 'poison', poisonDmg);
           this._credit = pl;
@@ -586,6 +602,7 @@
         }
         if (this.poisonT <= 0) this.poison = 0;
       }
+      if (this.poison <= 0 && this.badPoison) this.badPoison = 0;
       if (G.TypeStatus) G.TypeStatus.tick(this, dt, pl);
       if (this.dead) return;
       if (this.infestT > 0) {
@@ -1189,6 +1206,16 @@
         ctx.fillStyle = this.burn > 0 || (this.net && this.net.st & 1) ? '#ff8a3d' : '#c86bdc';
         ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * 1.2, this.r * 0.5, 0, 0, 6.2832); ctx.fill();
         ctx.restore();
+      }
+      // Veneno (Tóxico, Bomba Ácida): el dibujo es de vfx-poison.js (G.VFX.drawStatusBadPoison / drawStatusCorrode)
+      if (G.VFX && (this.badPoison > 0 || this.corrodeT > 0 || (this.net && this.net.st & 48))) {
+        const tm = performance.now() / 1000 + this.bob, yy = this.y - this.bodyH * 0.45;
+        if ((this.badPoison > 0 || (this.net && this.net.st & 16)) && G.VFX.drawStatusBadPoison) {
+          G.VFX.drawStatusBadPoison(ctx, this.x, yy, tm, { stacks: this.badPoison || 4, r: this.r || 14, bodyH: this.bodyH || 28 });
+        }
+        if ((this.corrodeT > 0 || (this.net && this.net.st & 32)) && G.VFX.drawStatusCorrode) {
+          G.VFX.drawStatusCorrode(ctx, this.x, yy, tm, { stacks: 1, r: this.r || 14, bodyH: this.bodyH || 28 });
+        }
       }
       if ((this.infestT > 0 || (this.net && this.net.st & 8)) && G.VFX && G.VFX.drawSwarm) {
         G.VFX.drawSwarm(ctx, this.x, this.y - this.bodyH * 0.45, performance.now() / 1000 + this.bob);

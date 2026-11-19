@@ -26,7 +26,7 @@
 
     { id: 'power-gem', name: 'Joya de Luz', type: 'rock', kind: 'bounce',
       desc: 'Un destello de gema que rebota de enemigo en enemigo.',
-      cd: 0.66, dmg: 11, speed: 320, life: 1.6, size: 8, bounce: 3 },
+      cd: 0.66, dmg: 11, speed: 320, count: 1, life: 1.6, size: 8, bounce: 3 },
 
     { id: 'rock-polish', name: 'Pulimento', type: 'rock', kind: 'buff',
       desc: 'Aura de equipo: acumula VELOCIDAD.',

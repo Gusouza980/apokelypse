@@ -304,9 +304,12 @@ G.Combat = (() => {
                  col, Math.cos(pl.aim), Math.sin(pl.aim), 3);
       return;
     }
+    // Picotazo Veneno: cada aguijón mira a un enemigo distinto sin veneno. Carga Tóxica: cada esfera caza a un envenenado.
+    const aims = m.seekClean && X.stingAims ? X.stingAims(pl, m, n) : null;
+    const prey = m.venom && X.venomTargets ? X.venomTargets(pl, m, n) : null;
     for (let i = 0; i < n; i++) {
       const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * n;
-      const a = pl.aim + off + G.U.rand(-0.03, 0.03);
+      const a = (aims ? aims[i] : pl.aim + off) + G.U.rand(-0.03, 0.03);
       const sp = shotSpd(pl, m.speed);
       const o = {
         x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
@@ -318,6 +321,7 @@ G.Combat = (() => {
       };
       // Hoja Afilada evolucionada: las hojas vuelven al llegar al alcance máximo.
       if (m.boomerang) { o.boom = m.life; o.bsp = sp * 1.1; o.pierce0 = o.pierce; o.life = m.life * 4 + 1.5; }
+      if (prey && prey[i]) o.target = prey[i];
       G.Projectiles.spawn(Object.assign(o, payload(m)));
     }
     G.FX.spark(pl.x + Math.cos(pl.aim) * pl.r, pl.y - G.LIFT + Math.sin(pl.aim) * pl.r,
@@ -518,9 +522,11 @@ G.Combat = (() => {
     // `scatter` (Carantoña): cada golpe sale en una dirección sorteada dentro de ±scatter rad.
     const aim = pl.aim + (m.scatter ? G.U.rand(-m.scatter, m.scatter) : m.side ? m.side * (step % 2 ? 1 : -1) : 0);
     if (m.brawl && G.FX.brawl) G.FX.brawl(pl.x, pl.y - G.LIFT * 0.5, aim, R, col, vis, step, m.rapid | 0);
+    else if (m.xcut && G.FX.poisonX) G.FX.poisonX(pl.x, pl.y - G.LIFT * 0.5, aim, R, col, vis, step, m.rapid | 0);   // Veneno X
     else G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, aim, R, m.arc, col, vis);
     if (m.feathers && X.wingFeathers) X.wingFeathers(pl, m, aim, col, vis);
     if (m.rollCloud && X.rollCloud && step >= Math.max(0, (m.rapid | 0) - 1)) X.rollCloud(pl, m, pl.aim, col, vis);   // Carantoña evolucionada
+    if (m.crossFly && X.crossFly && step >= Math.max(0, (m.rapid | 0) - 1)) X.crossFly(pl, m, pl.aim, col, vis);   // Veneno X evolucionado
     if (ghost) return;
 
     for (const e of foes(pl,pl.x, pl.y, R)) {
@@ -785,6 +791,7 @@ G.Combat = (() => {
 
   /** Minas: se quedan en el suelo y estallan cuando un enemigo las pisa. */
   function mines(pl, m) {
+    if (m.carpet && X.spikeThrow) { X.spikeThrow(pl, m); return; }     // Púas Tóxicas: tapete que se queda
     const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1);
     for (let i = 0; i < n; i++) {
@@ -896,7 +903,8 @@ G.Combat = (() => {
     fields.push(f);
     pl.lastPatch = f;
     const mine = fields.filter(o => o.kind === 'patch' && o.owner === pl && !o.gone);
-    for (const o of mine.slice(0, Math.max(0, mine.length - 18))) o.gone = true;
+    // 18 charcos por jugador; Veneno (Tóxico + charco de Bomba Lodo + foso de Onda Tóxica) tiene un límite mayor.
+    for (const o of mine.slice(0, Math.max(0, mine.length - (m.type === 'poison' ? (X.PATCH_CAP || 18) : 18)))) o.gone = true;
   }
 
   const JET_FLAME_SCALE = 3.41;
@@ -1339,7 +1347,8 @@ G.Combat = (() => {
   function rebound(p, from) {
     if (!(p.bounce > 0)) return false;
     let best = null, bd = 220 * 220;
-    for (const e of G.EnemyMgr.queryCircle(from.x, from.y, 220)) {
+    if (p.src && p.src.corrode && X.acidPick) best = X.acidPick(p, from);      // Bomba Ácida: prefiere envenenados aún sin corroer
+    else for (const e of G.EnemyMgr.queryCircle(from.x, from.y, 220)) {
       if (e.dead || p.hits.has(e.id)) continue;
       const d = G.U.dist2(from.x, from.y, e.x, e.y);
       if (d < bd) { bd = d; best = e; }
@@ -1668,6 +1677,12 @@ G.Combat = (() => {
           try { X.vortexToss(f); } catch (err) { console.error('[Combat] vortexToss', err); }
         }
         if (f.kind === 'thief') endThief(f);
+        if (!f.gone && f.owner && f.m && f.kind === 'patch' && f.m.gasCloud && X.gasPuff) {
+          try { X.gasPuff(f); } catch (err) { console.error('[Combat] gasPuff', err); }       // Tóxico evolucionado: el charco sube en gas
+        }
+        if (!f.gone && f.owner && f.m && f.kind === 'pulse' && f.m.moat && X.sludgeMoat) {
+          try { X.sludgeMoat(f); } catch (err) { console.error('[Combat] sludgeMoat', err); } // Onda Tóxica evolucionada: foso de charcos
+        }
         fields.splice(i, 1); continue;
       }
       if (f.kind === 'minion') {
@@ -1744,7 +1759,7 @@ G.Combat = (() => {
         }
       } else if (f.kind === 'patch') {
         f.tick -= dt;
-        if (f.tick <= 0) { f.tick = 0.5; blast(f, f.r); }
+        if (f.tick <= 0) { f.tick = 0.5; if (f.m.badPoison && X.toxicTick) X.toxicTick(f); else blast(f, f.r); }
         const pm = trailPatchMetrics(f.owner, f.m, f.vis);
         f.r = pm.patchR;
         f.vfxScale = pm.scale;
@@ -1788,6 +1803,11 @@ G.Combat = (() => {
         ctx.globalAlpha = 0.8 * sk;
         ctx.strokeStyle = f.col; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, 6.2832); ctx.stroke();
+      } else if (f.kind === 'caltrop' && X.drawCaltrop) {
+        X.drawCaltrop(ctx, f, now, sk);
+      } else if (f.kind === 'patch' && f.m && f.m.type === 'poison' && G.VFX.drawSludgePuddle) {
+        // charcos de Veneno (Tóxico, Bomba Lodo, foso de la Onda Tóxica): charco de lodo con burbujas (vfx-poison.js)
+        G.VFX.drawSludgePuddle(ctx, f.x, f.y, f.r, now, Math.min(1, (f.life - f.t) * 2, f.t * 6) * sk, f.t, f.vis && f.vis.pal, !!f.m.badPoison);
       } else if (f.kind === 'patch') {
         const a = Math.min(1, (f.life - f.t) * 2, f.t * 6);
         ctx.globalAlpha = 0.22 * a * sk;
@@ -2027,9 +2047,10 @@ G.Combat = (() => {
     if (a.hit) a.hit(pl, e, m);
     if (a.touchPoison && m && (m.kind === 'melee' || m.kind === 'dash') && e.applyPoison) e.applyPoison(1);
   }
-  const isCrit = (pl, m) => {
+  const isCrit = (pl, m, e) => {
     if (ghost) return false;
     let p = (pl.critChance || 0) + ((m && m.crit) || 0);
+    if (m && m.critVsPoison && e && X.isPoisoned && X.isPoisoned(e)) p += m.critVsPoison;     // Veneno X
     if (m && G.Mastery) p += G.Mastery.typed(pl, m.type, 'crit');
     return p > 0 && Math.random() < p;
   };
@@ -2051,7 +2072,7 @@ G.Combat = (() => {
     }
     const sk = statusK(pl);
     const k = typeK(m.type, e, pl) * defK * abilOut(pl, m, e);
-    const crit = forceCrit && !ghost ? true : isCrit(pl, m);
+    const crit = forceCrit && !ghost ? true : isCrit(pl, m, e);
     dmg *= k * (crit ? critMul(pl) : 1);
     const dressed = dressHit(e, m, dmg, col);
     dmg = dressed.dmg; col = dressed.col;
@@ -2072,8 +2093,8 @@ G.Combat = (() => {
     if (!ghost && typeof pl.onDealt === 'function') pl.onDealt(dmg);
     pl.dmgDealt = (pl.dmgDealt || 0) + dmg;
     if (m) m.dealt = (m.dealt || 0) + dmg;
-    if (m.burn && sk && e.applyBurn) e.applyBurn(m.burn * sk);
-    if (m.poison && sk && e.applyPoison) e.applyPoison(m.poison * sk);
+    if (m.burn && sk && e.applyBurn) e.applyBurn(m.burn * sk + (pl.toxAdd | 0));          // Virulencia: +1 acumulación
+    if (m.poison && sk && e.applyPoison) e.applyPoison(m.poison * sk + (pl.toxAdd | 0));
     if (!ghost && sk && G.TypeStatus) G.TypeStatus.onHit(pl, e, m, sk);
     if (m.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, m.slow * sk));
     if (m.drain) pl.heal(m.drain);
@@ -2193,7 +2214,10 @@ G.Combat = (() => {
           G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
           if (rebound(p, e)) break;
           if (p.kissBack && !p.back && X.kissHit) { X.kissHit(pl, p, e); break; }    // Beso Drenaje: vuelve (sólo se ve)
+          if (p.src && p.src.type === 'poison' && X.poisonHit) X.poisonHit(pl, p, e, 0);
+          if (p.src && p.src.venomPierce && X.isPoisoned && X.isPoisoned(e)) continue;   // Púa Nociva: atraviesa a los ya envenenados
           if (p.pierce > 0) { p.pierce--; continue; }
+          if (p.src && p.src.acidBurst && X.acidBurst) X.acidBurst(pl, p, e);
           X.impactEnd(pl, p, e);
           popBubble(p);
           G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
@@ -2201,10 +2225,12 @@ G.Combat = (() => {
           break;
         }
 
-        const crit = isCrit(pl, p.src || { type: p.mtype });
+        const crit = isCrit(pl, p.src || { type: p.mtype }, e);
         const sk = statusK(pl);
         const src = p.src || { type: p.mtype, cat: p.mcat, kind: 'projectile' };
-        const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? critMul(pl) : 1) * abilOut(pl, p.src, e);
+        // Carga Tóxica: ×venom contra envenenados (se lee ANTES de aplicar el veneno de este tiro); Púa Nociva: marca si ya lo estaba
+        const pv = p.src && (p.src.venom || p.src.venomPierce) && X.venomPre ? X.venomPre(p, e) : 1;
+        const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? critMul(pl) : 1) * abilOut(pl, p.src, e) * pv;
         const dressed = dressHit(e, src, p.dmg * k, p.color);
         if (e.uid) G.Coop.strikePlayer(e, dressed.dmg, p.mtype);
         else {
@@ -2221,8 +2247,8 @@ G.Combat = (() => {
         pl.dmgDealt = (pl.dmgDealt || 0) + dressed.dmg;
         if (typeof pl.onDealt === 'function') pl.onDealt(dressed.dmg);
         if (p.src) p.src.dealt = (p.src.dealt || 0) + dressed.dmg;
-        if (p.burn && sk && e.applyBurn) e.applyBurn(p.burn * sk);
-        if (p.poison && sk && e.applyPoison) e.applyPoison(p.poison * sk);
+        if (p.burn && sk && e.applyBurn) e.applyBurn(p.burn * sk + (pl.toxAdd | 0));         // Virulencia: +1 acumulación
+        if (p.poison && sk && e.applyPoison) e.applyPoison(p.poison * sk + (pl.toxAdd | 0));
         if (!p.ghost && sk && G.TypeStatus && p.src) G.TypeStatus.onHit(pl, e, p.src, sk);
         if (p.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, p.slow * sk));
         if (p.drain) pl.heal(p.drain);
@@ -2232,9 +2258,11 @@ G.Combat = (() => {
         if (p.src && (p.src.flinch || p.src.crossCut || p.src.critSplit) && X.flyHit) X.flyHit(pl, p, e, crit, now);
         if (p.splinter) splinterHit(pl, p, e, src);
         if (p.flame && !e.dead) hit(pl, e, p.dmg * 0.6, p.color, 0, -1, 0, src);
+        if (p.src && p.src.type === 'poison' && X.poisonHit) X.poisonHit(pl, p, e, sk);      // Veneno: salpicadura, corrosión, estallidos
 
         if (!p.orb && rebound(p, e)) break;
         if (p.kissBack && !p.back && X.kissHit) { X.kissHit(pl, p, e); break; }       // Beso Drenaje: vuelve a ti y la cura llega con él
+        if (p.src && p.src.venomPierce && p._wp) { p._wp = false; continue; }              // Púa Nociva: el enemigo ya estaba envenenado: no gasta perforación
         if (!p.orb) {
           if (p.pierce > 0) { p.pierce--; }
           else if (p.boom && !p.back) {            // perforación agotada: da la vuelta
@@ -2242,6 +2270,7 @@ G.Combat = (() => {
             G.FX.burst(p.x, p.y - G.LIFT, p.color, 4, 70);
             break;
           } else {
+            if (p.src && p.src.acidBurst && X.acidBurst) X.acidBurst(pl, p, e);            // Bomba Ácida evolucionada: último salto = lluvia ácida
             X.impactEnd(pl, p, e);
             popBubble(p);
             G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
@@ -2286,7 +2315,7 @@ G.Combat = (() => {
 
   /** Lo que necesitan los módulos combat-<tipo>.js (helpers del motor; `ghost` es de lectura, en vivo). */
   const ctx = {
-    castLook, rad, wid, sz, foes, allFoes, hit, segDist2, payload, shots, fields, pending, cancelFoe, radMul, shotSpd, shotHome, reach,
+    castLook, rad, wid, sz, foes, allFoes, hit, segDist2, payload, shots, fields, pending, cancelFoe, radMul, shotSpd, shotHome, reach, statusK, blast, spotFor,
     get ghost() { return ghost; }
   };
   // `fieldTick: { kind: fn(f, dt) → true si el campo acaba }`: campos propios de un tipo (se suman, no se pisan).

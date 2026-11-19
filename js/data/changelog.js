@@ -6,6 +6,22 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-19', title: ['Ataques de Veneno', 'Poison attacks'], new: [
+    ["Tres ataques de Veneno nuevos: Carga Tóxica (una esfera que persigue a los enemigos envenenados y les pega mucho más fuerte), Onda Tóxica (una ola de lodo en todas direcciones que envenena mucho) y Veneno X (dos tajos en forma de X con más probabilidad de crítico contra envenenados). Cada uno con su evolución.",
+     "Three new Poison moves: Venoshock (a sphere that chases poisoned enemies and hits them much harder), Sludge Wave (a wave of sludge in all directions that heavily poisons) and Cross Poison (two X-shaped slashes with a higher critical chance against poisoned enemies). Each one with its own evolution."],
+    ["Nueva mejora «Virulencia»: tus ataques que envenenan o queman aplican +1 acumulación por golpe.",
+     "New upgrade \"Virulence\": your attacks that poison or burn apply +1 stack per hit."],
+    ["Dos estados nuevos en los enemigos: «Gravemente envenenado» (Tóxico: cada tic en el charco hace que el veneno duela un 10 % más, hasta 8 veces) y «Corroído» (Bomba Ácida: el veneno hace un 50 % más de daño durante unos segundos). Se ven sobre el enemigo y también en el cooperativo.",
+     "Two new states on enemies: \"Badly poisoned\" (Toxic: each tick in the puddle makes the poison hurt 10% more, up to 8 times) and \"Corroded\" (Acid Spray: poison deals 50% more damage for a few seconds). You can see them on the enemy, and in co-op too."]
+  ], chg: [
+    ["Ataques de Veneno rediseñados, todos con animaciones nuevas: Residuos salpica a los que están detrás, Picotazo Veneno busca a los enemigos sin veneno, Tóxico deja un rastro que envenena cada vez más, Púas Tóxicas se quedan en el suelo como un tapete y Bomba Ácida salta entre envenenados y los corroe.",
+     "Poison moves reworked, all with new animations: Sludge splashes those behind the target, Poison Sting seeks out enemies without poison, Toxic leaves a trail that poisons more and more, Toxic Spikes stay on the ground like a carpet and Acid Spray jumps between poisoned enemies and corrodes them."],
+    ["Evoluciones nuevas de Veneno: Residuos (explota en lodo y deja un charco), Picotazo Veneno (atraviesa a los ya envenenados), Tóxico (los charcos suben como nubes de gas), Púas Tóxicas (las que quedan saltan al enemigo), Bomba Ácida (el último salto estalla en lluvia ácida), Carga Tóxica (estalla sobre envenenados), Onda Tóxica (deja un anillo de charcos) y Veneno X (la X sale volando).",
+     "New Poison evolutions: Sludge (explodes into sludge and leaves a puddle), Poison Sting (pierces enemies that are already poisoned), Toxic (the puddles rise as gas clouds), Toxic Spikes (the remaining ones leap at an enemy), Acid Spray (the last jump bursts into acid rain), Venoshock (bursts on poisoned enemies), Sludge Wave (leaves a ring of puddles) and Cross Poison (the X flies away)."]
+  ], fix: [
+    ["Bomba Ácida, Bola Voltio, Disparo Espejo y Joya de Luz ya tienen bien definida su cantidad de bolas, así que las mejoras de proyectiles les afectan como al resto de ataques.",
+     "Acid Spray, Electro Ball, Mirror Shot and Power Gem now have their ball count properly defined, so projectile upgrades affect them like any other move."]
+  ] },
   { d: '2026-11-19', title: ['Ayudantes con vida propia', 'Helpers with a life of their own'], chg: [
     ["Los ayudantes capturados ya no van pegados a ti: vagan cerca, salen a atacar al enemigo que tienen más a mano y vuelven contigo si se alejan. Si se pierden de vista o se quedan lejos, saltan a tu lado, y también te siguen cuando una grieta, un jefe o una invasión te llevan a otro sitio.",
      "Captured helpers are no longer glued to you: they wander nearby, go after the closest enemy to them and come back if they stray. If they get out of sight or too far, they jump to your side, and they also follow you when a rift, a boss or an invasion takes you somewhere else."]
