@@ -46,6 +46,7 @@ G.Player = class Player {
     this.orbitAdd = 0;
     this.turretAdd = 0;
     this.vortexAdd = 0;
+    this.meteorAdd = 0;
     this.shotSpdMul = 1;
     this.allyLearnMoves = new Set();
     this.synMine = 1;
@@ -254,7 +255,7 @@ G.Player = class Player {
     this.orbitAdd = b.orbitAdd || 0;
     this.shotSpdMul = b.shotSpdMul || 1;
     this.maxHp = b.maxHp; this.coinMul = b.coinMul;
-    this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0; this.turretAdd = 0; this.vortexAdd = 0;
+    this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0; this.turretAdd = 0; this.vortexAdd = 0; this.meteorAdd = 0;
     this.multiAdd = this.multiBase || 0;
     this.hp = Math.min(hpNow, this.maxHp);
     for (const s of G.LevelUp.STATS) {

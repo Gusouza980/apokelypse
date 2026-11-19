@@ -2524,10 +2524,18 @@ G.RegionBoss = (() => {
     }
   }
 
+  /** Segundos que la cine puede durar antes de darse por trabada.
+   *  Tiene que ser mayor que T.END: Mewtwo acaba en 21,2 s y Lugia en 32,1 s. */
+  function cineLimit() {
+    const end = (T && isFinite(T.END)) ? T.END : 8;
+    return end + 4;
+  }
+
   return {
-    reset, noteDmg, update, cineTick, skip, drive, clampHit, onDead, onEvent, drawOverlay, drawAir, drawables, drawFloor, drawLight,
+    reset, noteDmg, update, cineTick, skip, cineLimit, drive, clampHit, onDead, onEvent, drawOverlay, drawAir, drawables, drawFloor, drawLight,
     get active() { return !!phase; },
     get cinematic() { return phase === 'cine'; },
+    get cineClock() { return { ct, end: T && T.END, hold: dbgHold, phase }; },
     get music() {
       if (phase !== 'cine') return musicName;
       if (hasTao()) return ct < (act === 'fuse' ? T.LAND : T.LOOK) ? null : musicName;

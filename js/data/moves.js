@@ -285,6 +285,25 @@
       { t: '+10% de probabilidad de crítico', m: { crit: 0.10 } },
       { t: '-25% recarga y +1 perforación',  m: { cd: 0.75, pierce: 1 } }
     ],
+    // Hada (19-11-2026)
+    breeze: [
+      { t: '+2 pétalos',                    m: { count: 2 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+2 pétalos y +1 perforación',   m: { count: 2, pierce: 1 } }
+    ],
+    brawl: [
+      { t: '+1 golpe en la nube',           m: { rapid: 4 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% tamaño de la nube',        m: { radius: 1.25 } },
+      { t: '-25% recarga y +30% daño',      m: { cd: 0.75, dmg: 1.30 } }
+    ],
+    moon: [
+      { t: '+30% radio',                    m: { radius: 1.30 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+1 luna y +30% daño',           m: { count: 1, dmg: 1.30 } }
+    ],
     buff: [
       { t: '+1 acumulación máxima',         m: { stacks: 1 } },
       { t: '+40% potencia',                 m: { amount: 1.40 } },
@@ -449,7 +468,8 @@
    */
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
                       rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada',
-                      syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra', syn_dash: 'Embiste', syn_vortex: 'Remolino extra' };
+                      syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra', syn_dash: 'Embiste', syn_vortex: 'Remolino extra',
+                      syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra' };
   // Un movimiento al nivel máximo evoluciona; cada js/data/moves/<tipo>.js trae su tabla `evo`.
   const EVO = {};
   for (const t of TYPES) Object.assign(EVO, DEFS[t].evo);
@@ -585,6 +605,7 @@
       if (hasTag(m, 'projectile')) extra += pl.countAdd | 0;
       if (hasTag(m, 'orbit') && !fireRing) extra += pl.orbitAdd | 0;
       if (hasTag(m, 'turret')) extra += pl.turretAdd | 0;
+      if (hasTag(m, 'meteor')) extra += pl.meteorAdd | 0;
     }
     const count = m.kind === 'jet' ? 1 : (m.count | 0) + extra;
     const rMul = (pl && pl.radiusMul) || 1;

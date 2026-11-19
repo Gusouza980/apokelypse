@@ -1116,7 +1116,11 @@ G.Game = (() => {
 
   function pinCine(dt, kind) {
     cineStuck += dt;
-    const cap = kind === 'region' ? 20 : kind === 'mega' ? 12 : kind === 'invasion' ? 6.4 : 14;
+    // La entrada de Mewtwo acaba en ~21 s y la de Lugia en ~32 s (T.END).
+    // El corte tiene que quedar después de ese fin: si salta antes, pinCine
+    // guarda y cierra la partida con la cine todavía en marcha.
+    let cap = kind === 'mega' ? 12 : kind === 'invasion' ? 6.4 : 14;
+    if (kind === 'region') cap = (G.RegionBoss && G.RegionBoss.cineLimit) ? G.RegionBoss.cineLimit() : 40;
     if (cineStuck < cap) return false;
     if (!cineForce) {
       cineForce = true;

@@ -73,7 +73,10 @@ G.Projectiles = (() => {
           const [dx, dy] = G.U.norm(o.x - p.x, o.y - p.y);
           p.vx = G.U.damp(p.vx, dx * p.bsp, 7, dt);
           p.vy = G.U.damp(p.vy, dy * p.bsp, 7, dt);
-          if (G.U.dist2(p.x, p.y, o.x, o.y) < (o.r + 8) ** 2) { list.splice(i, 1); continue; }
+          if (G.U.dist2(p.x, p.y, o.x, o.y) < (o.r + 8) ** 2) {
+            if (p.onArrive) { try { p.onArrive(p); } catch (err) { console.error('[Projectiles] onArrive', err); } }   // Beso Drenaje: la cura llega aquí
+            list.splice(i, 1); continue;
+          }
         }
       }
 
@@ -88,6 +91,13 @@ G.Projectiles = (() => {
           p.vx = G.U.damp(p.vx, dx * sp, p.homing, dt);
           p.vy = G.U.damp(p.vy, dy * sp, p.homing, dt);
         }
+      }
+
+      // Viento Feérico: `curl` rad/s gira la velocidad, así el pétalo dibuja una espiral.
+      if (p.curl) {
+        const c = Math.cos(p.curl * dt), s = Math.sin(p.curl * dt);
+        const vx = p.vx * c - p.vy * s;
+        p.vy = p.vx * s + p.vy * c; p.vx = vx;
       }
 
       p.px = p.x; p.py = p.y;          // para la colisión barrida (ver combat.js)

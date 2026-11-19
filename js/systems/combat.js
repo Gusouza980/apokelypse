@@ -141,6 +141,7 @@ G.Combat = (() => {
     if (G.Moves && G.Moves.hasTag(m, 'projectile')) extra += pl.countAdd | 0;
     if (G.Moves && G.Moves.hasTag(m, 'orbit')) extra += pl.orbitAdd | 0;
     if (G.Moves && G.Moves.hasTag(m, 'turret')) extra += pl.turretAdd | 0;
+    if (G.Moves && G.Moves.hasTag(m, 'meteor')) extra += pl.meteorAdd | 0;
     return Math.max(min, (m.count | 0) + extra);
   }
   function reach(m, pl) {
@@ -190,7 +191,7 @@ G.Combat = (() => {
 
   function payload(m) {
     return { burn: m.burn || 0, poison: m.poison || 0, infest: m.infest || 0, slow: m.slow || 0, knock: m.knock || 0, mtype: m.type, mcat: m.cat, src: m,
-             bounce: m.bounce | 0, drain: m.drain || 0, leech: m.leech || 0, pop: m.id === 'bouncy-bubble',
+             bounce: m.bounce | 0, drain: m.kissBack ? 0 : m.drain || 0, kissBack: m.kissBack ? 1 : 0, leech: m.leech || 0, pop: m.id === 'bouncy-bubble',
              ethereal: m.type === 'ghost' ? 1 : 0,
              splinter: m.splinter | 0, flame: m.flame | 0, bone: m.id === 'shadow-bone' ? 1 : 0,
              tick: m.tick || 0, tickLog: m.tick > 0 ? new Map() : null, arc: m.blast ? 12 : 0 };
@@ -446,9 +447,10 @@ G.Combat = (() => {
         vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
         pierce: pierceOf(m), color: col, homing: shotHome(pl, m),
-        hits: new Set(), vis, ghost, owner: pl
+        hits: new Set(), vis, ghost, owner: pl, curl: m.curl || 0
       }, payload(m)));
     }
+    if (m.twinSpiral && X.twinSpiral) X.twinSpiral(pl, m, n, col, vis);      // Viento Feérico evolucionado
     G.FX.ring(pl.x, pl.y, pl.r, pl.r * 4, col, 0.3, 3);
   }
 
@@ -513,9 +515,12 @@ G.Combat = (() => {
     const half = Math.min(m.arc, 6.2832) / 2;
     const R = rad(pl, m);
     // `side`: cada golpe del `rapid` sale desplazado a un lado (izquierda, derecha, izquierda...).
-    const aim = pl.aim + (m.side ? m.side * (step % 2 ? 1 : -1) : 0);
-    G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, aim, R, m.arc, col, vis);
+    // `scatter` (Carantoña): cada golpe sale en una dirección sorteada dentro de ±scatter rad.
+    const aim = pl.aim + (m.scatter ? G.U.rand(-m.scatter, m.scatter) : m.side ? m.side * (step % 2 ? 1 : -1) : 0);
+    if (m.brawl && G.FX.brawl) G.FX.brawl(pl.x, pl.y - G.LIFT * 0.5, aim, R, col, vis, step, m.rapid | 0);
+    else G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, aim, R, m.arc, col, vis);
     if (m.feathers && X.wingFeathers) X.wingFeathers(pl, m, aim, col, vis);
+    if (m.rollCloud && X.rollCloud && step >= Math.max(0, (m.rapid | 0) - 1)) X.rollCloud(pl, m, pl.aim, col, vis);   // Carantoña evolucionada
     if (ghost) return;
 
     for (const e of foes(pl,pl.x, pl.y, R)) {
@@ -599,13 +604,15 @@ G.Combat = (() => {
         }
       }
     }
+    const fl = m.flash && X.dazzlingGleam ? X.dazzlingGleam(pl, m, R, col, vis) : 0;   // Brillo Mágico: 1 si este pulso es el clarón
     if (ghost) return;
     let healed = 0;
     for (const e of foes(pl,pl.x, pl.y, R)) {
-      hit(pl, e, m.dmg * pl.atkFor(m), col, e.x - pl.x, e.y - pl.y, 0, m);
+      hit(pl, e, m.dmg * pl.atkFor(m) * (fl ? 3 : 1), col, e.x - pl.x, e.y - pl.y, 0, m);
+      if (fl) X.dazzleHit(pl, m, e);
       if (m.drain) healed += m.drain;
     }
-    for (const p of G.World.propsInCircle(pl.x, pl.y, R)) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
+    for (const p of G.World.propsInCircle(pl.x, pl.y, R)) G.World.damageProp(p, m.dmg * pl.atkFor(m) * (fl ? 3 : 1), col);
     if (healed > 0) pl.heal(Math.min(healed, 6));
   }
 
@@ -801,17 +808,30 @@ G.Combat = (() => {
         const a = pl.aim + G.U.rand(-0.18, 0.18), d = dist + G.U.rand(-24, 36);
         fields.push({ kind: 'meteor', owner: pl, ghost, m, col, vis,
                       x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d,
-                      t: -i * 0.09, fall: 0.5, r: R, dmg: m.dmg * pl.atkFor(m) });
+                      t: -i * 0.09, fall: (m.fall || 0.5) * (pl.meteorAdd ? 0.8 : 1), r: R, dmg: m.dmg * pl.atkFor(m) });
       }
       return;
     }
     const near = foes(pl,pl.x, pl.y, reach(m, pl)).filter(e => !e.dead);
+    const fall = (m.fall || 0.5) * (pl.meteorAdd ? 0.8 : 1);       // Lluvia extra: caen un 20 % más rápido
+    if (m.aimed) {
+      // Fuerza Lunar: cae sobre el objetivo actual; las lunas extra, sobre los siguientes más cercanos.
+      const tg = spotFor(pl, m);
+      near.sort((a, b) => G.U.dist2(a.x, a.y, pl.x, pl.y) - G.U.dist2(b.x, b.y, pl.x, pl.y));
+      const order = tg ? [tg].concat(near.filter(e => e !== tg)) : near;
+      for (let i = 0; i < n; i++) {
+        const e = order[i];
+        const x = e ? e.x : pl.x + Math.cos(pl.aim) * 120, y = e ? e.y : pl.y + Math.sin(pl.aim) * 100;
+        fields.push({ kind: 'meteor', owner: pl, ghost, m, col, vis, x, y, t: -i * 0.15, fall, r: R, dmg: m.dmg * pl.atkFor(m) });
+      }
+      return;
+    }
     G.U.shuffle ? G.U.shuffle(near) : near.sort(() => Math.random() - 0.5);
     for (let i = 0; i < n; i++) {
       const e = near[i];
       const x = e ? e.x + G.U.rand(-8, 8) : pl.x + G.U.rand(-140, 140);
       const y = e ? e.y + G.U.rand(-6, 6) : pl.y + G.U.rand(-110, 110);
-      fields.push({ kind: 'meteor', owner: pl, ghost, m, col, vis, x, y, t: -i * 0.09, fall: 0.5, r: R, dmg: m.dmg * pl.atkFor(m) });
+      fields.push({ kind: 'meteor', owner: pl, ghost, m, col, vis, x, y, t: -i * 0.09, fall, r: R, dmg: m.dmg * pl.atkFor(m) });
     }
   }
 
@@ -850,11 +870,14 @@ G.Combat = (() => {
     pl.invuln = Math.max(pl.invuln || 0, 0.3);
     const w = wid(pl, m) || 34;
     const mx = sx + ca * len / 2, my = sy + sa * len / 2;
+    const struck = m.bowl || m.hitRun ? [] : null;       // Choque Anímico: enemigos cruzados, en orden
     for (const e of foes(pl,mx, my, len / 2 + w)) {
       if (segDist2(sx, sy, pl.x, pl.y, e.x, e.y) <= (w / 2 + e.r) ** 2) {
-        hit(pl, e, m.dmg * pl.atkFor(m) * (pl.synDash ? 1.2 : 1), col, ca, sa, m.knock || 0, m);
+        hit(pl, e, m.dmg * pl.atkFor(m) * (pl.synDash ? 1.2 : 1), col, ca, sa, struck ? 30 : m.knock || 0, m);
+        if (struck) struck.push(e);
       }
     }
+    if (struck && X.spiritBreak) X.spiritBreak(pl, m, sx, sy, ca, sa, struck, col, vis);
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
       if (segDist2(sx, sy, pl.x, pl.y, p.x, p.y) <= (w / 2 + p.r) ** 2) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
     }
@@ -1220,6 +1243,7 @@ G.Combat = (() => {
   function shove(pl, m) {
     const { col, vis } = castLook(pl, m);
     const R = rad(pl, m);
+    if (m.echo && X.voiceEcho) { X.voiceEcho(pl, m, R, col, vis); return; }          // Voz Cautivadora: anillos seguidos
     G.FX.ring(pl.x, pl.y, pl.r, R, col, 0.35, 4);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * 6.2832;
@@ -1666,7 +1690,9 @@ G.Combat = (() => {
           G.FX.ring(f.x, f.y, 4, f.r, f.col, 0.3, 4);
           G.FX.burst(f.x, f.y - 6, f.col, 10, 150);
           if (G.Camera.sees(f.x, f.y, 40)) G.Audio.sfx('break');
+          if (trig && f.m.lockPull && X.fairyLockPull) X.fairyLockPull(f);          // Cerrojo Feérico evolucionado: atrae antes de estallar
           blast(f, f.r, trig ? 1 : 0.5);
+          if (trig && f.m.stun && X.fairyLock) X.fairyLock(f);                      // Cerrojo Feérico: atrapa a los de dentro
           fields.splice(i, 1);
         }
       } else if (f.kind === 'meteor') {
@@ -1675,6 +1701,7 @@ G.Combat = (() => {
           G.FX.burst(f.x, f.y - 6, f.col, 12, 170);
           if (G.Camera.sees(f.x, f.y, 40)) { G.Audio.sfx('break'); G.Camera.kick(0.12); }
           blast(f, f.r);
+          if ((f.m.weakAdd || f.m.shards) && X.moonImpact) X.moonImpact(f);       // Fuerza Lunar: Debilitado extra y esquirlas
           fields.splice(i, 1);
         }
       } else if (f.kind === 'turret') {
@@ -2165,6 +2192,7 @@ G.Combat = (() => {
         if (p.ghost) {
           G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
           if (rebound(p, e)) break;
+          if (p.kissBack && !p.back && X.kissHit) { X.kissHit(pl, p, e); break; }    // Beso Drenaje: vuelve (sólo se ve)
           if (p.pierce > 0) { p.pierce--; continue; }
           X.impactEnd(pl, p, e);
           popBubble(p);
@@ -2206,6 +2234,7 @@ G.Combat = (() => {
         if (p.flame && !e.dead) hit(pl, e, p.dmg * 0.6, p.color, 0, -1, 0, src);
 
         if (!p.orb && rebound(p, e)) break;
+        if (p.kissBack && !p.back && X.kissHit) { X.kissHit(pl, p, e); break; }       // Beso Drenaje: vuelve a ti y la cura llega con él
         if (!p.orb) {
           if (p.pierce > 0) { p.pierce--; }
           else if (p.boom && !p.back) {            // perforación agotada: da la vuelta
@@ -2257,7 +2286,7 @@ G.Combat = (() => {
 
   /** Lo que necesitan los módulos combat-<tipo>.js (helpers del motor; `ghost` es de lectura, en vivo). */
   const ctx = {
-    castLook, rad, wid, sz, foes, allFoes, hit, segDist2, payload, shots, fields, pending, cancelFoe, radMul, shotSpd, reach,
+    castLook, rad, wid, sz, foes, allFoes, hit, segDist2, payload, shots, fields, pending, cancelFoe, radMul, shotSpd, shotHome, reach,
     get ghost() { return ghost; }
   };
   // `fieldTick: { kind: fn(f, dt) → true si el campo acaba }`: campos propios de un tipo (se suman, no se pisan).

@@ -6,6 +6,21 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-19', title: ['Ataques de Hada', 'Fairy attacks'], new: [
+    ["Tres ataques de Hada nuevos: Fuerza Lunar (una luna llena cae sobre el enemigo y lo debilita), Cerrojo Feérico (un anillo de hadas que aturde a quien lo pisa) y Choque Anímico (embestida que lanza al último enemigo golpeado por los aires). Nueva mejora «Lluvia extra» para los ataques de meteoro.",
+     "Three new Fairy moves: Moonblast (a full moon falls on the enemy and weakens it), Fairy Lock (a ring of fairies that stuns whoever steps on it) and Spirit Break (a charge that launches the last enemy hit through the air). New upgrade \"Extra rain\" for meteor moves."]
+  ], chg: [
+    ["Ataques de Hada rediseñados: Viento Feérico sale en espiral, Brillo Mágico estalla en un destello cada pocos pulsos, Beso Drenaje vuelve a ti para curarte, Carantoña es una pelea de nube de polvo, Voz Cautivadora suelta ecos y Geocontrol tarda más en recargarse. Todos con animaciones nuevas.",
+     "Fairy moves reworked: Fairy Wind comes out in a spiral, Dazzling Gleam bursts into a flash every few pulses, Draining Kiss returns to you to heal, Play Rough is a dust-cloud brawl, Disarming Voice releases echoes and Geomancy takes longer to recharge. All with new animations."],
+    ["Evoluciones nuevas de Hada: Viento Feérico (segunda espiral al revés), Brillo Mágico (el destello aturde), Beso Drenaje (vuelve a salir con la vida llena), Carantoña (la nube sale rodando), Voz Cautivadora (cuarto eco), Fuerza Lunar (esquirlas en X), Cerrojo Feérico (atrae a los enemigos) y Choque Anímico (vuelve al punto de partida).",
+     "New Fairy evolutions: Fairy Wind (a second spiral in reverse), Dazzling Gleam (the flash stuns), Draining Kiss (launches again at full health), Play Rough (the cloud rolls forward), Disarming Voice (a fourth echo), Moonblast (X-shaped shards), Fairy Lock (pulls enemies in) and Spirit Break (jumps back to the start point)."],
+    ["Hada: ajustes de daño en los ataques para equilibrarlos con el resto de tipos.",
+     "Fairy: damage adjustments on the moves to balance them with the other types."]
+  ] },
+  { d: '2026-11-19', title: ['Entrada de Mewtwo y Lugia', 'Mewtwo and Lugia entrance'], fix: [
+    ['Si dejabas correr entera la entrada de Mewtwo o de Lugia, la partida se cerraba y se guardaba antes de empezar el combate. Ahora la batalla empieza al terminar la animación.',
+     'If you let Mewtwo or Lugia\'s entrance play all the way through, the run closed and was saved before the fight started. The battle now begins when the animation finishes.']
+  ] },
   { d: '2026-11-19', title: ['Ataques de Volador', 'Flying attacks'], new: [
     ["Tres ataques de Volador nuevos: Vendaval (un huracán que atrae, desorienta y lanza por los aires a los enemigos), Aire Afilado (abanico de cuchillas cortas con mucho crítico) y Pájaro Osado (embestida con aura azul que remata a los débiles). Nueva mejora «Remolino extra» para los ataques de remolino.",
      "Three new Flying moves: Hurricane (a hurricane that pulls in, disorients and hurls enemies into the air), Air Cutter (a fan of short blades with lots of crit) and Brave Bird (a blue-aura charge that finishes off the weak). New upgrade \"Extra vortex\" for vortex moves."]

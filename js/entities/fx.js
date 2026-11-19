@@ -113,6 +113,9 @@ G.FX = (() => {
     const pal = fx.pal || 'normal';
     if (fx.melee === 'tongue') { lick(x, y, angle, radius, arc); return; }
     if (fx.melee === 'mandible') { mandibles(x, y, angle, radius); return; }
+    // Hada (vfx-fairy.js): nuvem de briga (Carantoña) e soco rosa (Choque Anímico), sem o corte genérico
+    if (fx.melee === 'brawl' && G.FX.brawl) { G.FX.brawl(x, y, angle, radius, color, fx, 0, 1); return; }
+    if (fx.melee === 'spirit' && G.FX.spiritHit) { G.FX.spiritHit(x + Math.cos(angle) * radius * 0.7, y + Math.sin(angle) * radius * 0.7, angle); return; }
     slashes.push({ x, y, angle, radius, arc, pal, t: 0, life: 0.22, team: teamFxActive() });
     const mx = x + Math.cos(angle) * radius * 0.7, my = y + Math.sin(angle) * radius * 0.7;
     switch (fx.melee) {

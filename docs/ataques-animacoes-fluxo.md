@@ -246,6 +246,7 @@ Páginas standalone (sem build):
 | [`tools/agua-ataques-preview.html`](../tools/agua-ataques-preview.html) | Água |
 | [`tools/vento-ataques-preview.html`](../tools/vento-ataques-preview.html) | Voador |
 | [`tools/planta-ataques-preview.html`](../tools/planta-ataques-preview.html) | Planta |
+| [`tools/fada-ataques-preview.html`](../tools/fada-ataques-preview.html) | Fada |
 | [`tools/vfx-preview.html`](../tools/vfx-preview.html) | Formas e pulso genérico |
 
 `vento-ataques-preview.html` carrega `vfx-flying.js` (só visual; não carrega `combat-flying.js`, então mostra os desenhos, não a mecânica). Mecânica de Voador: testar em `dev.html?dev`.
