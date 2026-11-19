@@ -6,7 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
-  { d: '2026-11-18', title: ['Estabilidad y rendimiento', 'Stability and performance'], fix: [
+  { d: '2026-11-18', title: ['Estabilidad y rendimiento', 'Stability and performance'], chg: [
+    ['Las medallas de maestría ahora se conceden al terminar la partida, sumando todas las victorias de la run de una vez (sus beneficios ya valían sólo para la siguiente partida). Las victorias de una partida cortada también cuentan al recuperarla.',
+     'Mastery medals are now awarded when the run ends, adding up all the run\'s victories at once (their benefits already applied from the next run on). Victories from a run that was cut short also count when it is recovered.']
+  ], fix: [
     ['Corregido un cuelgue total de la pestaña al ganar una medalla de maestría (por ejemplo, al llegar a 1.500 victorias con un Pokémon): el juego se quedaba congelado y había que cerrar la pestaña.',
      'Fixed a total tab freeze when earning a mastery medal (for example, when reaching 1,500 victories with a Pokémon): the game froze and the tab had to be closed.'],
     ['Al salir de una grieta de legendario, los árboles, rocas y hierba ya no desaparecen del mapa dejando un obstáculo invisible.',

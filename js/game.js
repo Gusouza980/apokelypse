@@ -537,6 +537,10 @@ G.Game = (() => {
     }
     G.DB.save.settledRuns = settled.concat(snap.id).slice(-20);
     applyPayout(snap, { live: false });
+    // Las kills de la run cortada cuentan también para la maestría (antes se perdían, salvo medallas ya concedidas).
+    if (G.Mastery && G.Mastery.applyKills && !snap.pvp) {
+      try { G.Mastery.applyKills(snap.dex, snap.kills); } catch (e) { G.Diag.err('ckpt.mastery', e); }
+    }
     const ok = !!G.DB.commit(true);
     if (!ok) return;
     try { localStorage.removeItem(CKPT_KEY); } catch (e) { /* nada */ }

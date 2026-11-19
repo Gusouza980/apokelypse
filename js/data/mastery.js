@@ -380,8 +380,10 @@ G.Mastery = (() => {
     if (!pl || pl.remote) return;
     if (G.Watch && G.Watch.viewing) return;
     if (!runDex) beginRun(pl);
+    // Sólo se anota el contador. Los buffs de maestría de la run son un retrato tomado al empezar (applyRun),
+    // así que una medalla a mitad de partida no cambia nada en ella: las medallas se conceden de una vez en endRun.
+    // (Antes se evaluaba en CADA muerte: coste en la ruta más caliente y el cuelgue por el bucle de step().)
     runSeen = pl.kills | 0;
-    step(runDex, runBase + runSeen - 1, runBase + runSeen);
   }
 
   function endRun(pl) {
@@ -389,9 +391,18 @@ G.Mastery = (() => {
     const dex = runDex || rootOf(pl.dex);
     const rec = of(dex);
     const gained = pl.kills | 0;
-    if (runSeen < gained) step(dex, runBase + runSeen, runBase + gained);
+    step(dex, runBase, runBase + gained);
     rec.kills = runBase + gained;
     runDex = 0; runBase = 0; runSeen = 0;
+  }
+
+  /** Run cortada (aba cerrada, fallo) recuperada desde el checkpoint: se suman sus kills y se conceden las medallas. */
+  function applyKills(dex, kills) {
+    const n = Math.max(0, kills | 0);
+    if (!n || !dex) return;
+    const rec = of(dex), base = rec.kills | 0;
+    step(dex, base, base + n);
+    of(dex).kills = base + n;
   }
 
   function applyRun(pl) {
@@ -543,7 +554,7 @@ G.Mastery = (() => {
     progressMarks, blendedMods, typedMods, typed, seAgainst, medalNeedSec, secTypeOf,
     MAX_MEDALS, medalMul, medalsOf, nextNeed, mergeRec,
     addBase, evoNeed, killsOf, roster, totalLevels, medalCount,
-    applyRun, beginRun, onKill, endRun, moveCdMul, cdMulFor, CD_TIME_MIN, CD_MUL_MIN,
+    applyRun, beginRun, onKill, endRun, applyKills, moveCdMul, cdMulFor, CD_TIME_MIN, CD_MUL_MIN,
     recompute, sanitize, mergeInto, rebuildXp,
     killsForLevelUp, medalNeed
   };
