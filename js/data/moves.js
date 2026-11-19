@@ -206,6 +206,24 @@
       { t: '+45% daño',                     m: { dmg: 1.45 } }
     ],
     // escaleras propias de un golpe (campo `ladder` en RAW)
+    summon: [
+      { t: '+40% duración',                 m: { dur: 1.40 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+30% duración y +40% daño',     m: { dur: 1.30, dmg: 1.40 } }
+    ],
+    bonefling: [
+      { t: '+1 proyectil',                  m: { count: 1, spread: 1.4 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+1 proyectil y +35% daño',      m: { count: 1, dmg: 1.35, spread: 1.2 } }
+    ],
+    thief: [
+      { t: '+2 acumulaciones máximas',      m: { stacks: 2 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-25% recarga y +50% duración de las acumulaciones', m: { cd: 0.75, dur: 1.50 } },
+      { t: '+30% área y +30% daño',         m: { radius: 1.30, dmg: 1.30 } }
+    ],
     cutter: [
       { t: '+40% daño',                     m: { dmg: 1.40 } },
       { t: '+25% de área',                  m: { radius: 1.25 } },
@@ -645,6 +663,16 @@
     { id: 'ominous-wind', name: 'Viento Aciago', type: 'ghost', kind: 'vortex',
       desc: 'Un viento maldito que arremolina a los enemigos y los va dañando.',
       cd: 3.0, dmg: 9, radius: 74, dur: 2.6, pull: 140 },
+    // Fantasma (nuevos 18-11-2026)
+    { id: 'last-respects', name: 'Homenaje Póstumo', type: 'ghost', kind: 'turret', ladder: 'summon',
+      desc: 'Invoca pequeños fantasmas que persiguen a los enemigos y los golpean con la lengua durante un rato.',
+      cd: 6.0, dmg: 10, count: 2, dur: 7, radius: 38, rate: 0.85, speed: 125 },
+    { id: 'shadow-bone', name: 'Hueso Sombra', type: 'ghost', kind: 'projectile', ladder: 'bonefling',
+      desc: 'Un hueso etéreo y desgastado que se astilla al impactar.',
+      cd: 0.95, dmg: 22, speed: 330, count: 1, spread: 0.12, pierce: 0, life: 1.3, size: 8 },
+    { id: 'spectral-thief', name: 'Ladrón Espectral', type: 'ghost', kind: 'dash', ladder: 'thief',
+      desc: 'Te escondes en el suelo, corres como una sombra y saltas bajo el enemigo golpeando en área. Cada uso aumenta el daño.',
+      cd: 2.4, dmg: 20, radius: 54, dist: 190, stacks: 5, dur: 3 },
     // Dragón
     { id: 'dragon-breath', name: 'Dragoaliento', type: 'dragon', kind: 'cone',
       desc: 'Un aliento de dragón en abanico corto que frena.',
@@ -822,7 +850,7 @@
     // nuevos del 19-10-2026
     'rapid-spin', 'flame-charge', 'seed-bomb', 'sand-tomb', 'magnitude', 'u-turn', 'rock-tomb', 'ice-shard',
     'rolling-kick', 'dynamic-punch', 'shadow-sneak', 'dragon-claw', 'outrage', 'play-rough', 'gyro-ball',
-    'sucker-punch', 'night-slash', 'aqua-cutter',
+    'sucker-punch', 'night-slash', 'aqua-cutter', 'last-respects', 'shadow-bone', 'spectral-thief',
     'pin-missile', 'megahorn', 'twinneedle']);
 
   const BY_ID = {};
@@ -948,7 +976,8 @@
    * carta dorada. Los potenciadores (buff) no evolucionan.
    */
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
-                      rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada' };
+                      rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada',
+                      syn_turret: 'Torreta extra' };
   const EVO = {
     'tackle': ['Derribo', 'hp'],             'quick-attack': ['Velocidad Extrema', 'spd'],
     'body-slam': ['Gigaimpacto', 'atk'],     'hyper-voice': ['Alboroto', 'cd'],
@@ -1001,7 +1030,10 @@
     'outrage': ['Dracoflecha', 'hp'],        'draining-kiss': ['Luz Lunar', 'rgn'],
     'play-rough': ['Choque Anímico', 'atk'], 'disarming-voice': ['Encanto', 'def'],
     'mirror-shot': ['Metaláser', 'atk'],     'gyro-ball': ['Cuerpo Pesado', 'def'],
-    'sucker-punch': ['Juego Sucio', 'atk'],  'night-slash': ['Lariat Oscuro', 'spd']
+    'sucker-punch': ['Juego Sucio', 'atk'],  'night-slash': ['Lariat Oscuro', 'spd'],
+    // nuevos del 18-11-2026 (fantasma)
+    'last-respects': ['Homenaje Póstumo', 'syn_turret'], 'shadow-bone': ['Hueso Sombra', 'shots'],
+    'spectral-thief': ['Ladrón Espectral', 'spd']
   };
   // Lo que gana al evolucionar, según cómo funcione.
   const EVO_MODS = {
@@ -1037,7 +1069,16 @@
     'aqua-cutter':    { t: '×1,7 daño, un 20% más de área y corta también hacia atrás', m: { dmg: 1.7, radius: 1.2, both: 1 } },
     'bouncy-bubble':  { t: '+4 rebotes máximos y recupera el 3% del daño causado', m: { bounce: 4, leech: 0.03 } },
     'water-shuriken': { t: '×1,6 daño y los shurikens vuelven como un bumerán al llegar al alcance máximo o al máximo de perforación', m: { dmg: 1.6, boomerang: 1 } },
-    'bubble-beam':    { t: '×1,7 daño, chorro más ancho y golpea más rápido', m: { dmg: 1.7, radius: 1.38, width: 1.38, dur: 1.25, rate: 0.68 } }
+    'bubble-beam':    { t: '×1,7 daño, chorro más ancho y golpea más rápido', m: { dmg: 1.7, radius: 1.38, width: 1.38, dur: 1.25, rate: 0.68 } },
+    // Fantasma
+    'lick':           { t: '+30% alcance, +10% daño y la lengua da 3 latigazos rápidos seguidos', m: { dmg: 1.1, radius: 1.3, rapid: 3 } },
+    'shadow-ball':    { t: '×1,6 daño, +1 proyectil y pequeñas explosiones en área al llegar al límite del alcance', m: { dmg: 1.6, count: 1, edgeBlast: 1 } },
+    'hex':            { t: '×1,5 daño y deja al enemigo ardiendo 4 s, con el daño completo en cada tick (hasta 4 acumulaciones)', m: { dmg: 1.5, curse: 4 } },
+    'shadow-sneak':   { t: '×1,6 daño, +1 proyectil y la sombra rebota entre hasta 5 enemigos cercanos, prendiéndoles la llama fantasma', m: { dmg: 1.6, count: 1, bounce: 4, flame: 1 } },
+    'ominous-wind':   { t: '×1,6 daño, +20% de radio y una explosión al final del remolino: más daño cuantos más enemigos atrape', m: { dmg: 1.6, radius: 1.2, endBlast: 1 } },
+    'last-respects':  { t: '×1,3 daño, +50% de área de ataque (golpea también a los cercanos) y atacan más rápido', m: { dmg: 1.3, radius: 1.5, rate: 0.7, splash: 1 } },
+    'shadow-bone':    { t: '×1,6 daño, +2 proyectiles y el hueso se parte al impactar: las astillas dañan a los enemigos de detrás en cono', m: { dmg: 1.6, count: 2, splinter: 1 } },
+    'spectral-thief': { t: '×1,2 daño y una copia sombría ataca contigo: el golpe cae dos veces', m: { dmg: 1.2, twin: 1 } }
   };
   const evoMods = m => EVO_MODS_ID[m.id] || EVO_MODS[m.kind];
 
@@ -1045,18 +1086,17 @@
   function evoInfo(m, statsTaken) {
     const e = EVO[m.id];
     if (!e || m.evolved || m.lvl < m.def.maxLvl || !evoMods(m)) return null;
-    const [name, needs] = e;
-    return { name, needs, needName: NEED_NAME[needs], text: evoMods(m).t,
+    const needs = e[1];
+    return { name: m.name, needs, needName: NEED_NAME[needs], text: evoMods(m).t,
              ready: !!(statsTaken && statsTaken[needs]) };
   }
 
-  /** Evoluciona una instancia (cambia nombre y potencia; sigue siendo del mismo tipo). */
+  /** Evoluciona una instancia (más potencia; conserva nombre y tipo). */
   function evolve(m) {
     const e = EVO[m.id];
     if (!e || m.evolved || !evoMods(m)) return false;
     applyMods(m, evoMods(m).m);
-    m.baseName = m.name;
-    m.name = e[0];
+    // El nombre ya no cambia al evolucionar (18-11-2026): sólo gana potencia.
     m.evolved = true;
     return true;
   }
@@ -1098,6 +1138,7 @@
     if (m.infest > 0 && !set.has('infest')) set.add('infest');
     if (m.kind !== 'buff' && TYPE_TAG[m.type]) set.add(TYPE_TAG[m.type]);
     if (m.hitsMax > 0 && !set.has('multihit')) set.add('multihit');
+    if (m.id === 'spectral-thief') set.add('melee');
     if (G.VFX && G.VFX.skipsArea && G.VFX.skipsArea(m)) set.delete('area');
     if (G.VFX && G.VFX.attackShape && G.VFX.attackShape(m) === 'firearc') {
       set.add('orbit'); set.add('area'); set.add('projectile');
@@ -1137,6 +1178,7 @@
     if (pl && m.kind !== 'jet') {
       if (hasTag(m, 'projectile')) extra += pl.countAdd | 0;
       if (hasTag(m, 'orbit') && !fireRing) extra += pl.orbitAdd | 0;
+      if (hasTag(m, 'turret')) extra += pl.turretAdd | 0;
     }
     const count = m.kind === 'jet' ? 1 : (m.count | 0) + extra;
     const rMul = (pl && pl.radiusMul) || 1;

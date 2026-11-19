@@ -125,7 +125,7 @@ G.TypeStatus = (() => {
   function hasDot(e) {
     return !!(e && ((e.burn > 0) || (e.poison > 0) || (e.leech > 0)));
   }
-  function ghostDotMul(e) { return hasDot(e) ? 1.22 : 1; }
+  function ghostDotMul(e) { return hasDot(e) || (e && e.hexCurse > 0) ? 1.22 : 1; }
   function dragonMul(e) {
     if (!e || !(e.maxHp > 0)) return 1;
     const hp = Math.max(0, e.hp);

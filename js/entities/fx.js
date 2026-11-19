@@ -146,6 +146,13 @@ G.FX = (() => {
   /** A sombra sobe sob o inimigo (Sombra Vil). */
   function shadowRise(x, y, r) { pushGhost({ k: 'rise', x, y, r: r || 12, life: 0.62 }); }
 
+  /** Osso que se parte e lança lascas em cone (Hueso Sombra evoluído). */
+  function boneShatter(x, y, angle, range) { pushGhost({ k: 'bone', x, y, angle, range: range || 110, life: 0.7 }); }
+  /** O Ladrão Espectral salta do chão (R = raio da área). */
+  function thiefBurst(x, y, R, stack, delay) { pushGhost({ k: 'thief', x, y, r: R, stack: stack | 0, delay: delay || 0, life: 0.62 }); }
+  /** Explosão ao fim do Vento Aciago. */
+  function vortexBlast(x, y, R, n) { pushGhost({ k: 'vblast', x, y, r: R, n: n | 0, life: 0.7 }); }
+
   /** Cornada (Megacuerno). */
   function horn(x, y, angle, len) {
     horns.push({ x, y, angle, len, t: 0, life: 0.32, team: teamFxActive() });
@@ -487,6 +494,9 @@ G.FX = (() => {
       if (g.k === 'hex') G.VFX.drawHexFlame(ctx, g.x, g.y, g.r, u, g.seed, al);
       else if (g.k === 'spread') G.VFX.drawHexSpread(ctx, g.x0, g.y0, g.x1, g.y1, u, al);
       else if (g.k === 'rise') G.VFX.drawShadowRise(ctx, g.x, g.y, g.r, u, al);
+      else if (g.k === 'bone') G.VFX.drawBoneShatter(ctx, g.x, g.y, g.angle, u, g.range, al, g.seed);
+      else if (g.k === 'thief') G.VFX.drawThiefBurst(ctx, g.x, g.y, g.r, u, al, g.seed, g.stack);
+      else if (g.k === 'vblast') G.VFX.drawVortexBlast(ctx, g.x, g.y, g.r, u, al, g.n, g.seed);
       else if (g.k === 'mandible') G.VFX.drawMandibles(ctx, g.x, g.y, g.angle, g.reach, u, al);
       else if (g.k === 'buzz') G.VFX.drawBuzz(ctx, g.x, g.y, g.r, u, g.t, al);
     }
@@ -533,7 +543,7 @@ G.FX = (() => {
     }
   }
 
-  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, mandibles, buzz, hexFlame, hexSpread, shadowRise, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
+  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, mandibles, buzz, hexFlame, hexSpread, shadowRise, boneShatter, thiefBurst, vortexBlast, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
            pushTeamFx, popTeamFx, teamFxActive,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();

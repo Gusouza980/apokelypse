@@ -564,6 +564,27 @@ G.VFX = (() => {
       P.outline();
     } },
 
+    // Osso fantasma: haste gasta com rachaduras e pontas lascadas, meio translúcido (Hueso Sombra).
+    ghostbone: { w: 17, h: 9, frames: 2, spin: true, gen(P, f) {
+      for (let x = 3; x <= 13; x++) {
+        P.set(x, 3, 'l'); P.set(x, 4, 'w'); P.set(x, 5, 'm');
+        if ((x + f) % 5 === 0) P.set(x, 5, 'd');
+      }
+      const knob = (cx, chip) => {
+        P.fill((x, y) => {
+          const d1 = Math.hypot(x - cx, y - 2.7), d2 = Math.hypot(x - cx, y - 6.3);
+          if (d1 < 1.9 || d2 < 1.9) return (d1 < 1.9 ? y < 3 : y > 5.5) ? 'l' : x < cx ? 'w' : 'm';
+          return null;
+        });
+        if (chip) { P.set(cx + 1, 1, 'L'); P.set(cx, 7, 'L'); }
+      };
+      knob(2.5, false); knob(14.5, true);
+      P.set(6, 3, 'd'); P.set(7, 4, 'd'); P.set(8, 5, 'd');
+      P.set(11, 3, 'd'); P.set(11, 4, 'L'); P.set(5, 5, 'L');
+      P.set(9, 3 + f, 'L'); P.set(1 + f, 4, 'L');
+      P.outline();
+    } },
+
     // ---------------- prototipos novos (2026-10-27) ----------------
 
     // Arco de chama em cometa: cabeça brilhante, corpo curvo que afina para trás com fagulhas. Vários em órbita fecham o anel.
@@ -1003,6 +1024,9 @@ G.VFX = (() => {
     'dynamic-punch': { proj: 'impact' },
     'shadow-sneak':  { proj: 'creep', rise: true },
     'ominous-wind':  { proj: 'shadow', trail: 'wisp' },
+    'last-respects': { proj: 'shadow', melee: 'tongue' },
+    'shadow-bone':   { proj: 'ghostbone', trail: 'wisp' },
+    'spectral-thief': { proj: 'creep' },
     'dragon-breath': { proj: 'fire', trail: 'ember' },
     'dragon-claw':   { melee: 'cross' },
     'outrage':       { melee: 'claw' },
@@ -1029,7 +1053,7 @@ G.VFX = (() => {
   /** Proyectiles pequeños: el golpe que se dibuja así no gana Área. */
   const NO_AREA_SHAPES = new Set([
     'bone', 'fire', 'drop', 'bubble', 'leaf', 'shard', 'bolt', 'rock',
-    'blob', 'needle', 'star', 'streak', 'shuriken'
+    'blob', 'needle', 'star', 'streak', 'shuriken', 'ghostbone'
   ]);
 
   /** Forma del ataque en sí. Buffs no cuentan (son mejoras, no el golpe). */
@@ -1728,6 +1752,378 @@ G.VFX = (() => {
     for (let i = 0; i < 7; i++) {                                         // fiapos dissolvendo para cima
       const k = (u * 1.4 + i * 0.15) % 1;
       cellPut(cells, x + Math.sin(i * 2.1 + k * 3) * R * 0.8, y - 4 - k * (H + 16), k < 0.5 ? 4 : 3);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, a * fade, PAL.ghost);
+  }
+
+  // ======================== Fantasma (18-11-2026): fantasminhas, língua curta, ossos, ladrão, maldição ========================
+  const GH_INK = '#0b0618';
+  const GL_PAL = { o: '#160e2c', d: '#33256a', m: '#5c48aa', l: '#9e8aea', w: '#efe8ff', e: GH_INK, k: '#2a0a1e', f: '#ffffff', p: '#d94a7e', g: 'rgba(92,72,170,0.55)', h: 'rgba(158,138,234,0.45)' };
+  /** Fantasminha estilo Gastly sem a fumaça: corpo redondo, olhos grandes, sorriso de presas e fiapos embaixo (15 linhas x 14). */
+  function glRows(frame, look) {
+    const eye = look < 0 ? 'eww' : look > 0 ? 'wwe' : 'wew';
+    const rows = [
+      '....oooooo....',
+      '..ooollllmmoo.',
+      '.ollllmmmmmmdo',
+      'ollllmmmmmmmdo',
+      'olmmmmmmmmmmdo',
+      'olmwwwmmwwwmdo',
+      'olm' + eye + 'mm' + eye + 'mdo',
+      'omdwwwmmwwwddo',
+      'omdddmmmmmmddo',
+      'odkffkkkkffkdo',
+      'oddkkkkkkkkddo',
+      '.oddkkkkkkddo.',
+      '...oooooooo...'
+    ];
+    if (frame) rows.push('..og.o..o.go..', '...h..og...h..');
+    else rows.push('.og..o..o..go.', '..h..g..h..g..');
+    return rows;
+  }
+  function glCanvas(frame, look) {
+    const key = 'gl|' + frame + '|' + look;
+    let cv = cache.get(key);
+    if (cv) return cv;
+    const rows = glRows(frame, look);
+    cv = document.createElement('canvas');
+    cv.width = 14; cv.height = rows.length;
+    const c = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < 14; x++) { const ch = r[x]; if (ch && ch !== '.') { c.fillStyle = GL_PAL[ch] || '#fff'; c.fillRect(x, y, 1, 1); } } });
+    cache.set(key, cv);
+    return cv;
+  }
+  /** Centro do sprite em (x, y). o: { t, look (-1,0,1), alpha, flash, glow }. A boca fica ~3 px de sprite abaixo do centro. */
+  function drawGhostling(ctx, x, y, o) {
+    o = o || {};
+    const a = o.alpha == null ? 1 : o.alpha;
+    if (a <= 0.02) return;
+    const frame = (((o.t || 0) * 5) | 0) & 1;
+    const cv = glCanvas(frame, o.look | 0);
+    const sc = o.scale || 1.5;
+    const k = PX * sc;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (o.glow !== false) {
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(x, y, 1, x, y, 22 * sc);
+      g.addColorStop(0, 'rgba(150,110,240,' + 0.32 * a + ')');
+      g.addColorStop(1, 'rgba(30,10,80,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, 22 * sc, 0, 6.2832); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha *= a * 0.92;
+    ctx.drawImage(cv, Math.round(x - 7 * k), Math.round(y - 7.5 * k), cv.width * k, cv.height * k);
+    if (o.flash > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(0.6, o.flash);
+      ctx.drawImage(cv, Math.round(x - 7 * k), Math.round(y - 7.5 * k), cv.width * k, cv.height * k);
+    }
+    ctx.restore();
+  }
+  const GL_MOUTH_DY = 4.5 * PX;
+
+  /** Língua curta do fantasminha: chicoteia em arco (como o Lengüetazo), ponta bulbosa e gota. u 0..1; arc em rad. */
+  function drawGhostTongue(ctx, x, y, ang, u, reach, alpha, arcW) {
+    const a = alpha == null ? 1 : alpha;
+    const arc = arcW || 1.5;
+    const ext = u < 0.25 ? 1 - Math.pow(1 - u / 0.25, 2) : u > 0.7 ? Math.max(0, 1 - (u - 0.7) / 0.3) : 1;
+    const len = reach * ext;
+    if (len < PX * 2) return;
+    const sweep = v => easeIO((v - 0.02) / 0.74);
+    const spine = (uu, s, ln) => {
+      const th = ang - arc / 2 + arc * sweep(uu - s * 0.22) + Math.sin(s * 6 - uu * 20) * 0.05 * s;
+      return { x: x + Math.cos(th) * s * ln, y: y + Math.sin(th) * s * ln, th };
+    };
+    const cells = new Map();
+    // rastro em crescente por onde a ponta passou
+    const t0 = Math.max(0.02, u - 0.3);
+    for (let uu = t0; uu <= u; uu += 0.02) {
+      const q = spine(uu, 1, reach), rec = (uu - t0) / Math.max(0.01, u - t0);
+      if (rec > 0.2) cellPut(cells, q.x, q.y, rec > 0.7 ? 4 : 2);
+    }
+    const n = Math.max(8, Math.round(len / (PX * 0.7)));
+    for (let i = 0; i <= n; i++) {
+      const s = i / n, c = spine(u, s, len);
+      const nx = -Math.sin(c.th), ny = Math.cos(c.th);
+      const bulb = s > 0.8 ? Math.sin((s - 0.8) / 0.2 * Math.PI * 0.85) * 0.9 : 0;
+      const hw = 0.9 + 0.7 * (1 - s) + bulb;
+      for (let off = -hw; off <= hw + 0.01; off += 0.5) {
+        const side = off / Math.max(hw, 0.5);
+        let rank = 3;
+        if (Math.abs(side) > 0.8) rank = 2; else if (side < -0.2) rank = 4;
+        if (side < -0.3 && i % 3 === 0 && s < 0.8) rank = 5;
+        cellPut(cells, c.x + nx * off * PX, c.y + ny * off * PX, rank);
+      }
+    }
+    const tip = spine(u, 1, len);
+    cellPut(cells, tip.x, tip.y, 5);
+    cellOutline(cells);
+    paintCells(ctx, cells, a, TONGUE_PAL);
+    if (u > 0.2 && u < 0.8) {
+      const dr = new Map();
+      for (let k = 0; k < 2; k++) cellPut(dr, tip.x - Math.cos(tip.th) * PX * (2 + k * 2) - Math.sin(tip.th) * (k ? 3 : -3) * PX, tip.y - Math.sin(tip.th) * PX * (2 + k * 2) + Math.cos(tip.th) * (k ? 3 : -3) * PX + k * PX, 5);
+      paintCells(ctx, dr, a * 0.9, TONGUE_PAL);
+    }
+  }
+
+  /** Osso que se parte: clarão, lascas em cone (ang = direção do osso), pedaços maiores girando e poeira de alma. u 0..1. */
+  function drawBoneShatter(ctx, x, y, ang, u, range, alpha, seed) {
+    const a = alpha == null ? 1 : alpha;
+    const fade = u > 0.62 ? Math.max(0, 1 - (u - 0.62) / 0.38) : 1;
+    if (fade <= 0.02) return;
+    seed = seed || 1;
+    const big = range > 70;                                   // evoluído: cone de verdade; senão só lascas de impacto
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const cells = new Map();
+    // cone de aviso: xadrez de pontinhos que some logo (só no evoluído)
+    if (big && u < 0.42) {
+      const cc = new Map();
+      for (let d = 18; d < range; d += PX * 2) {
+        const nL = Math.max(1, Math.round(1.2 * d / (PX * 3)));
+        for (let l = 0; l <= nL; l++) {
+          if ((l + (d / (PX * 2) | 0)) % 2) continue;
+          const th = ang + (l / nL - 0.5) * 1.2;
+          cellPut(cc, x + Math.cos(th) * d, y + Math.sin(th) * d * 0.9, 2);
+        }
+      }
+      paintCells(ctx, cc, a * 0.32 * (1 - u / 0.42), PAL.ghost);
+    }
+    // clarão do impacto: estrela + dois anéis
+    if (u < 0.28) {
+      const k = u / 0.28, e = 1 - Math.pow(1 - k, 2);
+      for (let r = 0; r < 2; r++) {
+        const R = (5 + 24 * e) * (r ? 0.62 : 1);
+        const n = Math.max(10, Math.round(R * 6.2832 / (PX * 1.4)));
+        for (let q = 0; q < n; q++) {
+          const t = q / n * 6.2832;
+          cellPut(cells, x + Math.cos(t) * R, y + Math.sin(t) * R * 0.85, r ? 4 : 3 + (k < 0.5 ? 2 : 1));
+        }
+      }
+      for (let q = 0; q < 8; q++) {
+        const t = q * 0.7854 + 0.39, L = (q % 2 ? 9 : 17) * (1 - k * 0.6) + 3;
+        for (let d = 0; d < L; d += PX) cellPut(cells, x + Math.cos(t) * d, y + Math.sin(t) * d * 0.85, d < L * 0.6 ? 5 : 4);
+      }
+    }
+    // lascas: tiras finas e afiadas que voam em leque, tombam e deixam rastro
+    const SH = big ? 20 : 9;
+    const spreadW = big ? 1.12 : 1.9;
+    const reachMax = big ? range : range * 1.25;
+    for (let i = 0; i < SH; i++) {
+      const h1 = G.U.hash(i, seed, 3), h2 = G.U.hash(i, seed, 8), h3 = G.U.hash(i, seed, 13);
+      const th = ang + ((i + 0.5) / SH - 0.5) * spreadW + (h1 - 0.5) * 0.12;
+      const reach = reachMax * (0.4 + 0.6 * h2);
+      const k = Math.min(1, u / (0.5 + 0.2 * h3));
+      const e = 1 - Math.pow(1 - k, 2.4);
+      const d = 8 + (reach - 8) * e;
+      const lift = Math.sin(k * Math.PI) * (3 + h1 * 9);
+      const len = 3 + Math.round(h3 * (big ? 5 : 3));
+      const rot = th + 0.5 * (h2 - 0.5) + u * (h1 > 0.5 ? 7 : -7) * (1 - k * 0.5);
+      const wide = len >= 6;
+      // rastro
+      for (let t = 1; t <= 3 && k < 0.95; t++) {
+        const dd = Math.max(6, d - t * (reach - 8) * 0.07);
+        cellPut(cells, x + Math.cos(th) * dd, y + Math.sin(th) * dd * 0.9 - lift * 0.8, t === 1 ? 3 : 2);
+      }
+      for (let j = 0; j < len; j++) {
+        const f = (j - len / 2) * PX * 0.9;
+        const sx = x + Math.cos(th) * d + Math.cos(rot) * f, sy = y + Math.sin(th) * d * 0.9 + Math.sin(rot) * f - lift;
+        const rank = j === len - 1 ? 5 : j === 0 ? 3 : 5 - ((j + i) % 2);
+        cellPut(cells, sx, sy, rank);
+        if (wide && j > 0 && j < len - 1) cellPut(cells, sx - Math.sin(rot) * PX * 0.9, sy + Math.cos(rot) * PX * 0.9, 3);
+      }
+    }
+    // pedaços grandes (nós rachados) que tombam
+    const CH = big ? 3 : 1;
+    for (let c = 0; c < CH; c++) {
+      const th = ang + (c - (CH - 1) / 2) * 0.55 + (G.U.hash(c, seed, 21) - 0.5) * 0.25;
+      const k = Math.min(1, u / 0.78);
+      const d = 8 + range * 0.5 * (1 - Math.pow(1 - k, 2));
+      const arc = Math.sin(k * Math.PI) * (13 + c * 3);
+      const cx0 = x + Math.cos(th) * d, cy0 = y + Math.sin(th) * d * 0.9 - arc + k * k * 9;
+      for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) {
+        const dd = Math.hypot(ox, oy);
+        if (dd > 2.15) continue;
+        cellPut(cells, cx0 + ox * PX, cy0 + oy * PX, dd < 1.2 ? (ox + oy < 0 ? 5 : 4) : 3);
+      }
+      cellPut(cells, cx0, cy0 + PX, 1); cellPut(cells, cx0 + PX, cy0, 1); cellPut(cells, cx0 - PX, cy0 + PX * 2, 1);
+      const hv = th + 3.14 + u * (c % 2 ? 5 : -5);
+      for (let q = 1; q <= 3; q++) cellPut(cells, cx0 + Math.cos(hv) * PX * (2 + q), cy0 + Math.sin(hv) * PX * (2 + q), q === 3 ? 5 : 4);   // resto da haste
+    }
+    // poeira de alma subindo
+    for (let i = 0; i < 12; i++) {
+      const k = (u * 1.2 + i * 0.11) % 1;
+      const th = ang + (G.U.hash(i, seed, 30) - 0.5) * 1.5;
+      const d = 6 + k * reachMax * 0.75 * (0.4 + G.U.hash(i, seed, 31) * 0.6);
+      cellPut(cells, x + Math.cos(th) * d, y + Math.sin(th) * d * 0.9 - 4 - k * 16, k < 0.45 ? 4 : 3);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, a * fade, PAL.ghost);
+  }
+
+  /** Corrida do Ladrão Espectral: a sombra rasa desliza pelo chão com rastro de velocidade e poeira. */
+  function drawThiefRun(ctx, x, y, ang, t, alpha, speed) {
+    const a = alpha == null ? 1 : alpha;
+    const ux = Math.cos(ang), uy = Math.sin(ang) * 0.55;
+    const nx = -Math.sin(ang) * 0.5, ny = Math.cos(ang) * 0.55;
+    const cells = new Map();
+    const fr = (t * 22) | 0;
+    // linhas de velocidade
+    for (let k = 0; k < 7; k++) {
+      const side = (k - 3) * 1.45 + (G.U.hash(k, fr, 2) - 0.5);
+      const L = 6 + Math.round(G.U.hash(k, 4, fr % 3) * 9);
+      const off = 6 + G.U.hash(k, 6, 1) * 6;
+      for (let i = 0; i < L; i++) {
+        const back = off + i;
+        cellPut(cells, x - ux * back * PX + nx * side * PX, y - uy * back * PX + ny * side * PX, i < 3 ? 3 : i < L * 0.6 ? 2 : 1);
+      }
+    }
+    // poeira que sobe do chão no rastro
+    for (let i = 0; i < 6; i++) {
+      const kk = (t * 3 + i * 0.17) % 1;
+      const back = 6 + i * 3 + kk * 6;
+      cellPut(cells, x - ux * back * PX + nx * Math.sin(i * 2.4) * 3 * PX, y - uy * back * PX + ny * Math.sin(i * 2.4) * 3 * PX - kk * 8, kk < 0.5 ? 4 : 3);
+    }
+    paintCells(ctx, cells, a * 0.85, PAL.ghost);
+    drawCreep(ctx, x, y, ang, t * 1.6, a);
+  }
+
+  /** O Ladrão salta do chão: onda no solo, poça, garras de sombra ao redor do alvo e cruzeta de corte. u 0..1; stack 0..8 reforça. */
+  function drawThiefBurst(ctx, x, y, R, u, alpha, seed, stack) {
+    const a = alpha == null ? 1 : alpha;
+    const fade = u > 0.6 ? Math.max(0, 1 - (u - 0.6) / 0.4) : 1;
+    if (fade <= 0.02) return;
+    seed = seed || 1;
+    const cells = new Map();
+    const grow = 1 - Math.pow(1 - Math.min(1, u / 0.45), 2.4);
+    const RR = R * grow;
+    // poça escura que se abre e some
+    const pool = Math.min(1, u / 0.15) * (u > 0.4 ? Math.max(0, 1 - (u - 0.4) / 0.35) : 1);
+    for (let py = -RR * 0.55; py <= RR * 0.55; py += PX) for (let qx = -RR; qx <= RR; qx += PX) {
+      const d = Math.hypot(qx / RR, py / (RR * 0.55));
+      if (d > 0.94 * pool + 0.0001) continue;
+      const nz = G.U.hash(((x + qx) / PX) | 0, ((y + py) / PX) | 0, 9);
+      if (d > 0.7 && nz < 0.4) continue;
+      cellPut(cells, x + qx, y + py, d > 0.78 ? 3 : 2);
+    }
+    // anel da onda de choque (duplo se há acúmulos)
+    const rings = stack > 2 ? 2 : 1;
+    for (let r = 0; r < rings; r++) {
+      const rk = Math.max(0, grow - r * 0.18);
+      const rad = R * rk;
+      if (rad < 6) continue;
+      const n = Math.max(14, Math.round(rad * 6.2832 / (PX * 1.4)));
+      for (let i = 0; i < n; i++) {
+        const t = i / n * 6.2832;
+        if (G.U.hash(i, seed, r + 40) < 0.1) continue;
+        cellPut(cells, x + Math.cos(t) * rad, y + Math.sin(t) * rad * 0.55, r ? 3 : (i % 5 === 0 ? 5 : 4));
+      }
+    }
+    // garras de sombra saindo do chão ao redor do alvo
+    const claws = 8 + Math.min(4, stack | 0);
+    const rise = easeIO(Math.min(1, (u - 0.05) / 0.28)) * (u > 0.55 ? Math.max(0, 1 - (u - 0.55) / 0.45) : 1);
+    for (let k = 0; k < claws; k++) {
+      const th = k / claws * 6.2832 + G.U.hash(k, seed, 5) * 0.25;
+      const rad = R * (0.5 + 0.2 * G.U.hash(k, seed, 6)) * grow;
+      const bx = x + Math.cos(th) * rad, by = y + Math.sin(th) * rad * 0.55;
+      const H = (30 + 20 * G.U.hash(k, seed, 7)) * rise;
+      const rows = Math.floor(H / PX);
+      const lean = Math.cos(th) * 0.55;
+      for (let i = 0; i <= rows; i++) {
+        const v = i / Math.max(1, rows);
+        const curve = lean * i * PX * (0.3 + v) + Math.sin(v * 5 + u * 16 + k) * PX * 1.1 * v;
+        const hw = Math.max(0, (1 - Math.pow(v, 0.8)) * 2.6 - 0.1);
+        for (let o = -hw; o <= hw; o += 1) cellPut(cells, bx + curve + o * PX, by - i * PX, v > 0.88 ? 5 : Math.abs(o) > hw * 0.55 ? 3 : v > 0.45 ? 4 : 3);
+      }
+    }
+    // cruzeta de corte no centro (instante do golpe)
+    if (u < 0.28) {
+      const k = u / 0.28, L = 8 + 22 * (1 - Math.pow(1 - k, 2));
+      for (const sg of [1, -1]) for (let d = -L; d <= L; d += PX) {
+        cellPut(cells, x + d, y - 14 + d * 0.5 * sg, Math.abs(d) < L * 0.45 ? 5 : 4);
+      }
+    }
+    // almas dissolvendo
+    for (let i = 0; i < 8; i++) {
+      const k = (u * 1.3 + i * 0.14) % 1;
+      const th = i * 0.9 + seed;
+      cellPut(cells, x + Math.cos(th) * R * 0.7 * k, y + Math.sin(th) * R * 0.4 * k - 6 - k * 26, k < 0.5 ? 4 : 3);
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, a * fade, PAL.ghost);
+  }
+
+  /** Chama de maldição presa ao inimigo (Infortunio evoluído): n chamas pequenas que giram em volta dos pés. t em segundos. */
+  function drawCurseFlame(ctx, x, y, r, t, n, alpha) {
+    const a = alpha == null ? 1 : alpha;
+    const cells = new Map();
+    const fr = (t * 14) | 0;
+    n = Math.max(1, Math.min(4, n | 0));
+    for (let f = 0; f < n; f++) {
+      const th = t * 1.7 + f / n * 6.2832;
+      const fx = x + Math.cos(th) * (r * 0.9 + 4), fy = y + Math.sin(th) * (r * 0.4 + 2);
+      const H = 5 + Math.round(G.U.hash(f, fr, 3) * 2);
+      for (let i = 0; i < H; i++) {
+        const v = i / H;
+        const hw = Math.max(0, (1 - v) * 1.7 - 0.2);
+        const sway = Math.sin(v * 5 + t * 15 + f * 2) * 0.9 * v;
+        for (let o = -hw; o <= hw; o += 1) cellPut(cells, fx + (sway + o) * PX, fy - i * PX, v > 0.7 ? 5 : Math.abs(o) > hw * 0.6 ? 2 : v > 0.35 ? 4 : 3);
+      }
+    }
+    cellOutline(cells);
+    paintCells(ctx, cells, a, PAL.ghost);
+  }
+
+  /** Explosão no fim do Vento Aciago: implosão curta, onda dupla e almas disparadas para fora. u 0..1; n = inimigos pegos. */
+  function drawVortexBlast(ctx, x, y, R, u, alpha, n, seed) {
+    const a = alpha == null ? 1 : alpha;
+    const fade = u > 0.55 ? Math.max(0, 1 - (u - 0.55) / 0.45) : 1;
+    if (fade <= 0.02) return;
+    seed = seed || 1;
+    const cells = new Map();
+    // brilho
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha *= a * fade * 0.55;
+    ctx.translate(x, y);
+    ctx.scale(R * 1.15, R * 0.62);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, 'rgba(230,215,255,0.8)');
+    g.addColorStop(0.5, 'rgba(120,80,230,0.35)');
+    g.addColorStop(1, 'rgba(30,10,90,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    const imp = u < 0.16 ? 1 - u / 0.16 : 0;                        // implosão antes do estouro
+    const grow = u < 0.16 ? 0 : 1 - Math.pow(1 - (u - 0.16) / 0.5, 2.2);
+    for (let r = 0; r < 2; r++) {
+      const rk = r ? Math.max(0, grow - 0.2) : grow;
+      const rad = R * Math.min(1, rk) + (r ? 0 : imp * R * 0.25);
+      if (rad < 5) continue;
+      const m = Math.max(16, Math.round(rad * 6.2832 / (PX * 1.3)));
+      for (let i = 0; i < m; i++) {
+        const t = i / m * 6.2832;
+        cellPut(cells, x + Math.cos(t) * rad, y + Math.sin(t) * rad * 0.6, r ? 3 : (i % 4 === 0 ? 5 : 4));
+        if (!r && grow > 0.1) cellPut(cells, x + Math.cos(t) * (rad - PX), y + Math.sin(t) * (rad - PX) * 0.6, 3);
+      }
+    }
+    // almas disparadas (mais quanto mais inimigos)
+    const spokes = 8 + Math.min(10, (n | 0) * 2);
+    for (let i = 0; i < spokes; i++) {
+      const th = i / spokes * 6.2832 + seed * 0.3;
+      const k = Math.max(0, Math.min(1, (u - 0.12) / 0.6));
+      const d = R * (0.15 + 0.95 * (1 - Math.pow(1 - k, 2)));
+      const len = 3 + (i % 3);
+      for (let j = 0; j < len; j++) cellPut(cells, x + Math.cos(th) * (d - j * PX * 1.2), y + Math.sin(th) * (d - j * PX * 1.2) * 0.6 - 4, j === 0 ? 5 : j < 2 ? 4 : 3);
+    }
+    // núcleo
+    if (u < 0.3) {
+      const k = Math.sin(Math.min(1, u / 0.3) * Math.PI);
+      for (let oy = -3; oy <= 3; oy++) for (let ox = -4; ox <= 4; ox++) {
+        if (Math.hypot(ox / 1.3, oy) < 3 * k) cellPut(cells, x + ox * PX, y - 6 + oy * PX, Math.hypot(ox / 1.3, oy) < 1.6 * k ? 5 : 4);
+      }
     }
     cellOutline(cells);
     paintCells(ctx, cells, a * fade, PAL.ghost);
@@ -3120,7 +3516,7 @@ G.VFX = (() => {
 
   const BEAM_DRAW = {};      // formas de rayo con desenho propio (vfx-water.js)
 
-  return { PAL, colors: colorsOf, SHAPES, BEAM_DRAW, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawLick, drawHexFlame, drawHexSpread, drawCreep, drawShadowRise, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust, drawMandibles, drawBuzz,
+  return { PAL, colors: colorsOf, SHAPES, BEAM_DRAW, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawLick, drawHexFlame, drawHexSpread, drawCreep, drawShadowRise, drawGhostling, drawGhostTongue, drawBoneShatter, drawThiefRun, drawThiefBurst, drawCurseFlame, drawVortexBlast, GL_MOUTH_DY, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust, drawMandibles, drawBuzz,
            drawBlizzard, drawIceShards, drawSnowcap, drawBlizzardCone, drawIceBarrage, drawIceTornado, drawIceStake,
            drawStatusSoak, drawStatusPara, drawStatusLeech, drawStatusCold, drawStatusVuln, drawStatusRoot, drawStatusBlind, drawStatusConf, drawStatusShatter, drawStatusHealCut, drawStatusBreak, drawStatusWeak,
            forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };

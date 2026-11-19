@@ -42,6 +42,7 @@ G.Player = class Player {
     this.meleeReachMul = perks.meleeReachMul || 1;
     this.countAdd = perks.countAdd || 0;
     this.orbitAdd = 0;
+    this.turretAdd = 0;
     this.shotSpdMul = 1;
     this.allyLearnMoves = new Set();
     this.synMine = 1;
@@ -250,7 +251,7 @@ G.Player = class Player {
     this.orbitAdd = b.orbitAdd || 0;
     this.shotSpdMul = b.shotSpdMul || 1;
     this.maxHp = b.maxHp; this.coinMul = b.coinMul;
-    this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0;
+    this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0; this.turretAdd = 0;
     this.hp = Math.min(hpNow, this.maxHp);
     for (const s of G.LevelUp.STATS) {
       if (s.id === 'heal') continue;
@@ -554,6 +555,7 @@ G.Player = class Player {
     this.anim.update(dt);
     if (this.dead) return;
     if (this.invuln > 0) this.invuln -= dt;
+    if (this.hideT > 0) this.hideT -= dt;
     if (this.flash > 0) this.flash -= dt;
     if (this.attackFace > 0) this.attackFace -= dt;
     if (this._castAnimT > 0) this._castAnimT -= dt;
@@ -744,7 +746,7 @@ G.Player = class Player {
 
     const alpha = this.invuln > 0 && !this.dead ? (Math.floor(this.invuln * 18) % 2 ? 0.45 : 1) : 1;
     const ivPerfect = G.IVs && G.IVs.isPerfect(G.IVs.of(this.dex));
-    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d', ivPerfect });
+    if (!(this.hideT > 0)) this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d', ivPerfect });
     if (G.Settings.get('aim') === 'manual' && !this.dead) {
       const ca = Math.cos(this.aim), sa = Math.sin(this.aim);
       const d = this.r + 12;

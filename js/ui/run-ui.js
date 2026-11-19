@@ -439,12 +439,12 @@ G.RunUI = (() => {
       if (next.charge) rows.push(ldRow('Carga', cc && cc.charge, next.charge, { f: fmt2, unit: ' s', low: true }));
     }
     const change = kind === 'up' ? `<p class="sh-next lvd-change">${tr('Esta mejora')}: ${tierOf(c) ? tierDesc(c, c.desc) : tr(c.desc)}</p>`
-      : kind === 'evo' ? `<p class="sh-next lvd-change">${tr('Evoluciona a {x}').replace('{x}', '<b>' + next.name + '</b>')}: ${tierOf(c) ? tierDesc(c, c.desc) : tr(c.desc)}</p>` : '';
+      : kind === 'evo' ? `<p class="sh-next lvd-change">${tr('Evolución')}: ${tierOf(c) ? tierDesc(c, c.desc) : tr(c.desc)}</p>` : '';
     const desc = kind === 'new' ? c.desc : (next.desc ? tr(next.desc) : '');
     const repl = (kind === 'new' && c.replace)
       ? `<p class="sh-next lvd-warn">${tr('Tienes el cupo lleno: al elegirlo, decidirás qué ataque sustituir.')}</p>` : '';
     const evo = next.evo && kind !== 'evo'
-      ? `<p class="sh-next">${next.evo.ready ? tr('Listo para evolucionar a {x}').replace('{x}', next.evo.name) : tr('Evoluciona a {x} con {y}').replace('{x}', next.evo.name).replace('{y}', tr(next.evo.needName))}</p>` : '';
+      ? `<p class="sh-next">${next.evo.ready ? tr('Listo para evolucionar') : tr('Evoluciona con {y}').replace('{y}', tr(next.evo.needName))}</p>` : '';
     const crit = critLine(next, pl);
     const fx = moveEffectsHtml(next, pl);
     const fxBlock = (fx || crit)
@@ -1492,7 +1492,7 @@ G.RunUI = (() => {
     if (s.hits) stats.push(['Multi-golpe', `<b>${s.hits}</b>`]);
     if (s.pierce) stats.push(['Perforación', `<b>${s.pierce}</b>`]);
     const next = s.evolved ? '' : s.next ? `<p class="sh-next">Siguiente: ${s.next}</p>` : `<p class="sh-next">Nivel máximo</p>`;
-    const evo = s.evo ? `<p class="sh-next">${s.evo.ready ? 'Listo para evolucionar a ' + s.evo.name : 'Evoluciona a ' + s.evo.name + ' con ' + s.evo.needName}</p>` : '';
+    const evo = s.evo ? `<p class="sh-next">${s.evo.ready ? 'Listo para evolucionar' : 'Evoluciona con ' + s.evo.needName}</p>` : '';
     const mech = (s.tags && s.tags.length && G.Moves) ? G.Moves.tagChipsHtml(s.tags) : '';
     el.innerHTML = `
       <div class="sh-top">

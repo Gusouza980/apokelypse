@@ -6,6 +6,15 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-18', title: ['Ataques de Fantasma', 'Ghost attacks'], new: [
+    ['Tres ataques de Fantasma nuevos: Homenaje Póstumo (fantasmas invocados que persiguen y lamen), Hueso Sombra (hueso etéreo que se parte en astillas) y Ladrón Espectral (te escondes y saltas bajo el enemigo, con daño que se acumula). Nueva mejora «Torreta extra» para los ataques de torreta.',
+     'Three new Ghost moves: Last Respects (summoned ghosts that chase and lick), Shadow Bone (an ethereal bone that breaks into splinters) and Spectral Thief (you hide and leap out under the enemy, with damage that stacks). New upgrade "Extra turret" for turret moves.'],
+    ['Evoluciones nuevas de Fantasma: Lengüetazo (3 latigazos rápidos y más alcance), Bola Sombra (explosiones en área al final del alcance), Infortunio (maldición que arde 4 s, hasta 4 acumulaciones), Sombra Vil (rebota entre hasta 5 enemigos con la llama fantasma) y Viento Aciago (explosión final según los enemigos atrapados).',
+     'New Ghost evolutions: Lick (3 quick lashes and more range), Shadow Ball (area explosions at the end of its range), Hex (a curse that burns for 4 s, up to 4 stacks), Shadow Sneak (ricochets between up to 5 enemies with the ghost flame) and Ominous Wind (final explosion based on the enemies it trapped).']
+  ], chg: [
+    ['Los ataques ya no cambian de nombre al evolucionar: conservan su nombre y sólo ganan potencia.',
+     'Attacks no longer change name when they evolve: they keep their name and just gain power.']
+  ] },
   { d: '2026-11-18', title: ['Tipos en la Pokédex', 'Types in the Pokédex'], new: [
     ['En la lista de la Pokédex, cada Pokémon que ya tienes muestra ahora los iconos de sus tipos junto al nombre.',
      'In the Pokédex list, each Pokémon you own now shows its type icons next to its name.']

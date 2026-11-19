@@ -44,6 +44,10 @@ G.LevelUp = (() => {
       desc: 'Los anillos de fuego ganan otra órbita por fuera. El resto de órbitas gana +1 orbe.',
       affects: ['orbit'],
       apply: pl => { pl.orbitAdd = (pl.orbitAdd || 0) + 1; }, max: 2, synW: 6, noTier: true },
+    { id: 'syn_turret', icon: 'area', title: 'Torreta extra',
+      desc: '+1 torreta a la vez en los ataques de torreta. Homenaje Póstumo invoca un fantasma más.',
+      affects: ['turret'],
+      apply: pl => { pl.turretAdd = (pl.turretAdd || 0) + 1; }, max: 2, synW: 6, noTier: true },
     { id: 'pspd', icon: 'shots', title: 'Impulso',
       desc: '+15% de velocidad de proyectil. Las órbitas giran más rápido.',
       affects: ['projectile', 'orbit'],
@@ -148,7 +152,7 @@ G.LevelUp = (() => {
       out.push({
         w: 40, type: 'evo', key: 'evo:' + m.id, id: m.id, tier: m.tier | 0, showTier: true,
         icon: 'move:' + m.id, color: '#ffd23f', tag: 'EVOLUCIÓN',
-        title: m.name + ' → ' + ev.name, desc: ev.text, mechTags: G.Moves.tagsOf(m),
+        title: m.name, desc: ev.text, mechTags: G.Moves.tagsOf(m),
         apply: p => {
           G.Moves.evolve(m);
           G.FX.ring(p.x, p.y, 8, 120, '#ffd23f', 0.8, 6);

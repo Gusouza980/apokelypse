@@ -33,6 +33,7 @@ G.Combat = (() => {
       return;
     }
 
+    if (m.stkT > 0) { m.stkT -= dt; if (m.stkT <= 0) m.stk = 0; }     // Ladrón Espectral: acumulaciones
     m.t -= dt;
     if (m.t > 0) return;
     // El láser sigue en el aire: la recarga ya pudo llegar a cero, pero no
@@ -135,6 +136,7 @@ G.Combat = (() => {
     let extra = 0;
     if (G.Moves && G.Moves.hasTag(m, 'projectile')) extra += pl.countAdd | 0;
     if (G.Moves && G.Moves.hasTag(m, 'orbit')) extra += pl.orbitAdd | 0;
+    if (G.Moves && G.Moves.hasTag(m, 'turret')) extra += pl.turretAdd | 0;
     return Math.max(min, (m.count | 0) + extra);
   }
   function reach(m, pl) {
@@ -149,6 +151,7 @@ G.Combat = (() => {
     if (m.kind === 'boomerang') return r + 40;
     if (m.kind === 'chain') return 280;
     if (m.kind === 'meteor') return 340;
+    if (m.id === 'spectral-thief') return (m.dist || 190) + 10;
     if (m.kind === 'dash') return r + 60;
     if (m.kind === 'cone') return m.speed * m.life + 30;
     if (m.kind === 'jet') {
@@ -181,11 +184,13 @@ G.Combat = (() => {
   function payload(m) {
     return { burn: m.burn || 0, poison: m.poison || 0, infest: m.infest || 0, slow: m.slow || 0, knock: m.knock || 0, mtype: m.type, mcat: m.cat, src: m,
              bounce: m.bounce | 0, drain: m.drain || 0, leech: m.leech || 0, pop: m.id === 'bouncy-bubble',
-             ethereal: m.type === 'ghost' ? 1 : 0 };
+             ethereal: m.type === 'ghost' ? 1 : 0,
+             splinter: m.splinter | 0, flame: m.flame | 0, bone: m.id === 'shadow-bone' ? 1 : 0 };
   }
   const GHOST_PIERCE = new Set(['projectile', 'cone', 'jet', 'homing', 'bounce', 'boomerang', 'beam', 'charge', 'nova']);
   function pierceOf(m) {
     const base = m.pierce | 0;
+    if (m.id === 'shadow-bone') return base;            // el hueso se parte al primer golpe
     if (m.type === 'ghost' && GHOST_PIERCE.has(m.kind)) return Math.max(base, 999);
     return base;
   }
@@ -298,11 +303,34 @@ G.Combat = (() => {
         vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
         pierce: pierceOf(m), color: col, homing: shotHome(pl, m),
-        hits: new Set(), vis, ghost, owner: pl
+        hits: new Set(), vis, ghost, owner: pl,
+        onExpire: m.edgeBlast ? p => edgeBlast(pl, m, p, col) : null
       }, payload(m)));
     }
     G.FX.spark(pl.x + Math.cos(pl.aim) * pl.r, pl.y - G.LIFT + Math.sin(pl.aim) * pl.r,
                col, Math.cos(pl.aim), Math.sin(pl.aim), 3);
+  }
+
+  /** Bola Sombra evolucionada: al llegar al límite de su alcance estalla en pequeñas explosiones en área. */
+  function edgeBlast(pl, m, p, col) {
+    if (!pl || !m) return;
+    const R = 34 * radMul(pl);
+    const dmg = m.dmg * pl.atkFor(m) * 0.55;
+    for (let i = 0; i < 3; i++) {
+      const a = Math.random() * 6.2832, d = i ? G.U.rand(14, 30) : 0;
+      pending.push({ t: i * 0.13, ghost: !!p.ghost, owner: pl, m, kind: 'edge', col,
+                     x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, r: R * (i ? 0.85 : 1), dmg });
+    }
+  }
+  function edgeStrike(item) {
+    const { x, y, r, col, owner: pl, m } = item;
+    G.FX.ring(x, y, 3, r, col, 0.28, 3);
+    G.FX.burst(x, y - 8, col, 9, 130);
+    G.FX.sp('shadow', 'ghost', x, y - 10, { life: 0.26, scale: 1.7 });
+    if (G.Camera.sees(x, y, 40)) G.Audio.sfx('break');
+    if (item.ghost) return;
+    for (const e of foes(pl, x, y, r)) hit(pl, e, item.dmg, col, e.x - x, e.y - y, 0, m);
+    for (const p of G.World.propsInCircle(x, y, r)) G.World.damageProp(p, item.dmg, col);
   }
 
   function gust(pl, m) {
@@ -371,6 +399,14 @@ G.Combat = (() => {
         if (item.kind === 'pin') spawnPin(item);
         else if (item.kind === 'sting') stingStrike(item);
         else if (item.kind === 'hex') hexStrike(item);
+        else if (item.kind === 'melee' || item.kind === 'edge' || item.kind === 'thiefpop') {
+          G.FX.pushTeamFx();
+          try {
+            if (item.kind === 'melee') meleeStrike(item.owner, item.m, item.col, item.vis);
+            else if (item.kind === 'edge') edgeStrike(item);
+            else thiefPop(item.f, item.R, item.stack, item.dmg);
+          } finally { G.FX.popTeamFx(); }
+        }
       } finally { ghost = prev; }
     }
   }
@@ -442,6 +478,12 @@ G.Combat = (() => {
     if (m.id === 'megahorn') { megahornMelee(pl, m); return; }
     if (m.id === 'aqua-cutter') { aquaCutter(pl, m); return; }
     const { col, vis } = castLook(pl, m);
+    // Lengüetazo evolucionado: tres latigazos rápidos seguidos.
+    for (let i = 1; i < (m.rapid | 0); i++) pending.push({ t: i * 0.13, ghost, owner: pl, m, kind: 'melee', col, vis });
+    meleeStrike(pl, m, col, vis);
+  }
+  function meleeStrike(pl, m, col, vis) {
+    if (!pl || pl.dead) return;
     const half = Math.min(m.arc, 6.2832) / 2;
     const R = rad(pl, m);
     G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, pl.aim, R, m.arc, col, vis);
@@ -648,8 +690,50 @@ G.Combat = (() => {
     if (item.from) G.FX.hexSpread(item.from.x, item.from.y, x, y, 0);
     G.FX.hexFlame(x, y, (e && e.r) || 12, item.from ? 0.12 : 0);
     if (item.ghost || !e || e.dead) return;
-    const dotted = (G.TypeStatus && G.TypeStatus.hasDot(e)) || e.slow > 0 || e.burn > 0 || e.poison > 0;
+    const dotted = (G.TypeStatus && G.TypeStatus.hasDot(e)) || e.slow > 0 || e.burn > 0 || e.poison > 0 || e.hexCurse > 0;
     hit(pl, e, m.dmg * pl.atkFor(m) * item.k * (m.hex && dotted ? m.hex : 1), item.col, 0, -1, 0, m);
+    if (m.curse > 0 && !e.dead) addCurse(pl, m, e, item.col);
+  }
+
+  // ---- Infortunio evolucionado: maldición que arde 4 s (daño completo por tick, hasta 4 acumulaciones) ----
+  let curses = [];
+  const CURSE_MAX = 4, CURSE_TICK = 1;
+  function addCurse(pl, m, e, col) {
+    const mine = curses.filter(c => c.e === e && c.owner === pl && c.m === m);
+    if (mine.length >= CURSE_MAX) curses.splice(curses.indexOf(mine[0]), 1);   // al tope: renueva la más vieja
+    curses.push({ e, id: e.id, owner: pl, m, col, t: 0, life: m.curse, tick: CURSE_TICK });
+    syncCurse(e);
+  }
+  function syncCurse(e) { e.hexCurse = curses.reduce((n, c) => n + (c.e === e ? 1 : 0), 0); }
+  function updateCurses(dt) {
+    if (!curses.length) return;
+    const touched = new Set();
+    for (let i = curses.length - 1; i >= 0; i--) {
+      const c = curses[i], e = c.e;
+      if (!e || e.dead || e.id !== c.id || !c.owner || c.owner.dead || c.t >= c.life) {
+        curses.splice(i, 1); if (e) touched.add(e); continue;
+      }
+      c.t += dt; c.tick -= dt;
+      if (c.tick > 0) continue;
+      c.tick += CURSE_TICK;
+      try {
+        G.FX.burst(e.x, e.y - (e.bodyH || 20) * 0.5, c.col, 5, 90);
+        hit(c.owner, e, c.m.dmg * c.owner.atkFor(c.m), c.col, 0, -1, 0, c.m);
+      } catch (err) { console.error('[Combat] curse', err); }
+      if (e.dead) touched.add(e);
+    }
+    for (const e of touched) syncCurse(e);
+  }
+  function drawCurses(ctx, sk) {
+    if (!curses.length) return;
+    const seen = new Set();
+    const now = performance.now() / 1000;
+    for (const c of curses) {
+      const e = c.e;
+      if (seen.has(e) || e.dead || !G.Camera.sees(e.x, e.y, 50)) continue;
+      seen.add(e);
+      G.VFX.drawCurseFlame(ctx, e.x, e.y, e.r || 12, now, e.hexCurse, sk);
+    }
   }
 
   /** Minas: se quedan en el suelo y estallan cuando un enemigo las pisa. */
@@ -693,6 +777,7 @@ G.Combat = (() => {
 
   /** Torreta: deja algo en el suelo que dispara solo un rato. */
   function turret(pl, m) {
+    if (m.id === 'last-respects') { summonGhostlings(pl, m); return; }
     const { col, vis } = castLook(pl, m);
     const a = pl.aim + Math.PI + G.U.rand(-0.6, 0.6);
     fields.push({ kind: 'turret', owner: pl, ghost, m, col, vis, x: pl.x + Math.cos(a) * 26, y: pl.y + Math.sin(a) * 20,
@@ -704,6 +789,7 @@ G.Combat = (() => {
 
   /** Embestida: cruzas como un rayo hacia el enemigo y golpeas a todo lo del camino. */
   function dash(pl, m) {
+    if (m.id === 'spectral-thief') { thiefDash(pl, m); return; }
     const { col, vis } = castLook(pl, m);
     const ca = Math.cos(pl.aim), sa = Math.sin(pl.aim);
     const sx = pl.x, sy = pl.y;
@@ -1154,6 +1240,23 @@ G.Combat = (() => {
     if (p.pop && G.FX.bubblePop) G.FX.bubblePop(p.x, p.y - G.LIFT, p.vis ? p.vis.pal : 'water', p.r);
   }
 
+  /** Hueso Sombra evolucionado: las astillas hieren a los enemigos de detrás, en cono. */
+  const SPLINTER_R = 125, SPLINTER_HALF = 0.6;
+  function splinterHit(pl, p, e, src) {
+    const ang = Math.atan2(p.vy || 0, p.vx || 1);
+    for (const o of foes(pl, e.x, e.y, SPLINTER_R + 14)) {
+      if (o === e || o.dead) continue;
+      const dx = o.x - e.x, dy = o.y - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 4 || d > SPLINTER_R + (o.r || 12)) continue;
+      let da = Math.atan2(dy, dx) - ang;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      const slack = Math.atan2(o.r || 12, d);                         // el cuerpo cuenta, no sólo el centro
+      if (Math.abs(da) > SPLINTER_HALF + slack) continue;
+      hit(pl, o, p.dmg * 0.6, p.color, Math.cos(ang), Math.sin(ang), 0, src);
+    }
+  }
+
   function rebound(p, from) {
     if (!(p.bounce > 0)) return false;
     let best = null, bd = 220 * 220;
@@ -1166,6 +1269,7 @@ G.Combat = (() => {
     p.bounce--;
     const sp = Math.hypot(p.vx, p.vy) || 300, [nx, ny] = G.U.norm(best.x - from.x, best.y - from.y);
     p.vx = nx * sp; p.vy = ny * sp; p.x = from.x; p.y = from.y;
+    p.target = best;                       // los teledirigidos (Sombra Vil) siguen al nuevo
     p.t = Math.max(0, p.t - 0.5);
     if (Math.random() < 0.6) G.FX.spark(from.x, from.y - G.LIFT, p.color, nx, ny, 3);
     return true;
@@ -1305,6 +1409,150 @@ G.Combat = (() => {
   }
 
   /** Daño de un campo (mina, meteoro, charco) a todo lo que hay en su círculo. */
+  /** Viento Aciago evolucionado: explosión al acabar el remolino; pega más cuantos más enemigos había dentro. */
+  function vortexEnd(f) {
+    const R = f.r * 1.15;
+    let n = 0;
+    for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.r)) if (!e.dead && !e.remote) n++;
+    n = Math.min(n, 14);
+    G.FX.vortexBlast(f.x, f.y, R, n);
+    G.FX.ring(f.x, f.y, 6, R, f.col, 0.4, 4);
+    if (G.Camera.sees(f.x, f.y, 60)) { G.Audio.sfx('break'); G.Camera.kick(0.1 + n * 0.012); }
+    blast(f, R, 2.2 + 0.28 * n);
+  }
+
+  // ---------------- Homenaje Póstumo: fantasminhas que perseguem e lambem ----------------
+  function summonGhostlings(pl, m) {
+    const { col, vis } = castLook(pl, m);
+    const n = shots(pl, m, 1);
+    for (let i = 0; i < n; i++) {
+      const a = pl.aim + Math.PI + (i - (n - 1) / 2) * 0.95 + G.U.rand(-0.2, 0.2);
+      const x = pl.x + Math.cos(a) * 24, y = pl.y + Math.sin(a) * 18;
+      fields.push({ kind: 'minion', owner: pl, ghost, m, col, vis, x, y, vx: 0, vy: 0, t: 0, life: m.dur || 7,
+                    atk: 0.35 + i * 0.12, dmg: m.dmg * pl.atkFor(m), look: 0, tg: null, scan: 0, ph: Math.random() * 6.2832, lash: null });
+      G.FX.shadowRise(x, y, 7);
+      G.FX.ring(x, y, 3, 22, col, 0.28, 2);
+    }
+    // Las invocaciones viejas no desaparecen: cada una vive su propia duración. Tope de seguridad por rendimiento.
+    const mine = fields.filter(f => f.kind === 'minion' && f.owner === pl && !f.gone);
+    for (const f of mine.slice(0, Math.max(0, mine.length - 24))) f.gone = true;
+  }
+  function tickMinion(f, dt) {
+    const pl = f.owner, m = f.m;
+    if (!pl || pl.dead) { f.gone = true; return; }
+    f.scan -= dt;
+    if (!f.tg || f.tg.dead || f.scan <= 0) {
+      f.scan = 0.25;
+      f.tg = G.Projectiles.nearest(allFoes(pl), f.x, f.y, 280);
+      if (f.tg && G.U.dist2(f.tg.x, f.tg.y, pl.x, pl.y) > 380 * 380) f.tg = null;     // no se aleja demasiado de ti
+    }
+    const L = rad(pl, m);
+    let gx, gy, want = 0;
+    const tg = f.tg;
+    if (tg) {
+      const dx = tg.x - f.x, dy = tg.y - f.y, d = Math.hypot(dx, dy) || 1;
+      const stand = L * 0.75 + (tg.r || 12);
+      if (d > stand) { gx = dx / d; gy = dy / d; want = m.speed || 125; }
+      f.look = Math.abs(dx) < 6 ? 0 : dx < 0 ? -1 : 1;
+    } else {
+      const ax = pl.x + Math.cos(f.ph + f.t * 0.7) * 54, ay = pl.y + Math.sin(f.ph + f.t * 0.7) * 38;
+      const dx = ax - f.x, dy = ay - f.y, d = Math.hypot(dx, dy) || 1;
+      if (d > 8) { gx = dx / d; gy = dy / d; want = Math.min((m.speed || 125) * 1.3, d * 3); }
+      f.look = 0;
+    }
+    const k = Math.min(1, dt * 6);
+    f.vx += ((want ? gx * want : 0) - f.vx) * k;
+    f.vy += ((want ? gy * want : 0) - f.vy) * k;
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    // ataque: lengua
+    f.atk -= dt;
+    if (f.lash) {
+      f.lash.t += dt;
+      if (!f.lash.done && f.lash.t >= 0.09) { f.lash.done = true; minionStrike(f); }
+      if (f.lash.t >= 0.3) f.lash = null;
+    }
+    if (tg && !f.lash && f.atk <= 0) {
+      const d = Math.hypot(tg.x - f.x, tg.y - f.y);
+      if (d <= L + (tg.r || 12)) {
+        f.atk = m.rate || 0.85;
+        f.lash = { t: 0, ang: Math.atan2(tg.y - (f.y - 6), tg.x - f.x), reach: Math.max(16, Math.min(L + 6, d + 4)), done: false, tx: tg.x, ty: tg.y };
+      }
+    }
+  }
+  function minionStrike(f) {
+    const pl = f.owner, m = f.m, tg = f.tg;
+    if (!tg || tg.dead) return;
+    G.FX.burst(tg.x, tg.y - (tg.bodyH || 20) * 0.5, f.col, 4, 80);
+    if (f.ghost) return;
+    hit(pl, tg, f.dmg, f.col, tg.x - f.x, tg.y - f.y, 0, m);
+    if (m.splash) {
+      const R = rad(pl, m) * 0.8;
+      G.FX.ring(tg.x, tg.y, 3, R, f.col, 0.22, 2);
+      for (const e of foes(pl, tg.x, tg.y, R)) {
+        if (e === tg || e.dead) continue;
+        hit(pl, e, f.dmg * 0.7, f.col, e.x - tg.x, e.y - tg.y, 0, m);
+      }
+    }
+  }
+
+  // ---------------- Ladrón Espectral: te escondes, corres como sombra y saltas bajo el enemigo ----------------
+  const THIEF_STACK = 0.15;
+  function thiefDash(pl, m) {
+    const { col, vis } = castLook(pl, m);
+    const maxLen = m.dist || 190;
+    const manual = G.Settings.get('aim') === 'manual';
+    let tgt = !manual && pl.target && !pl.target.dead ? pl.target : null;
+    if (!tgt) tgt = G.Projectiles.nearest(allFoes(pl), pl.x, pl.y, maxLen);
+    let ang = pl.aim, dist = maxLen * 0.7;
+    if (tgt) { ang = Math.atan2(tgt.y - pl.y, tgt.x - pl.x); dist = Math.min(maxLen, Math.hypot(tgt.x - pl.x, tgt.y - pl.y)); }
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    let len = 0;
+    const stop = tgt ? Math.max(0, dist - (tgt.r || 12) - 6) : dist;
+    for (let d = 8; d <= stop; d += 8) {
+      if (!G.World.isFree(pl.x + ca * d, pl.y + sa * d, pl.r * 0.8, true)) break;
+      len = d;
+    }
+    const sx = pl.x, sy = pl.y, ex = sx + ca * len, ey = sy + sa * len;
+    const cx = tgt && len >= stop - 8 ? tgt.x : ex + ca * 14, cy = tgt && len >= stop - 8 ? tgt.y : ey + sa * 14;
+    const stk = m.stkT > 0 ? (m.stk | 0) : 0;
+    const dur = Math.max(0.14, len / 640);
+    fields.push({ kind: 'thief', owner: pl, ghost, m, col, vis, x: sx, y: sy, sx, sy, ex, ey, cx, cy, ang, t: 0, run: dur, life: dur + 0.8,
+                  R: rad(pl, m), stack: stk, dmg: m.dmg * pl.atkFor(m) * (1 + THIEF_STACK * stk), twin: !!m.twin, popped: false });
+    m.stk = Math.min(m.stacks | 0, stk + 1);
+    m.stkT = m.dur || 3;
+    if (!ghost) pl.invuln = Math.max(pl.invuln || 0, dur + 0.2);
+  }
+  function tickThief(f, dt) {
+    const pl = f.owner;
+    if (!f.popped) {
+      const u = Math.min(1, f.t / f.run);
+      const e = 1 - Math.pow(1 - u, 2);
+      f.x = f.sx + (f.ex - f.sx) * e; f.y = f.sy + (f.ey - f.sy) * e;
+      if (!f.ghost) {
+        pl.x = f.x; pl.y = f.y;
+        pl.hideT = 0.1;
+        pl.invuln = Math.max(pl.invuln || 0, 0.15);
+      }
+      if (u > 0.06 && Math.random() < dt * 40) G.FX.px(f.x - Math.cos(f.ang) * 8, f.y - 2, '#9e8aea', { vy: -G.U.rand(20, 60), life: 0.3, size: 2 });
+      if (u >= 1) {
+        f.popped = true;
+        if (!f.ghost) { G.World.collide(pl); pl.hideT = 0; }
+        thiefPop(f, f.R, f.stack, f.dmg);
+        if (f.twin) pending.push({ t: 0.16, ghost: f.ghost, owner: pl, m: f.m, kind: 'thiefpop', f, R: f.R * 0.9, stack: f.stack, dmg: f.dmg });
+      }
+    }
+  }
+  function endThief(f) { if (f.owner && !f.ghost) f.owner.hideT = 0; }
+  function thiefPop(f, R, stack, dmg) {
+    const pl = f.owner;
+    G.FX.thiefBurst(f.cx, f.cy, R, stack, 0);
+    G.FX.ring(f.cx, f.cy, 4, R, f.col, 0.3, 3);
+    if (G.Camera.sees(f.cx, f.cy, 60)) { G.Audio.sfx('break'); G.Camera.kick(0.14); }
+    if (f.ghost || !pl) return;
+    for (const e of foes(pl, f.cx, f.cy, R)) hit(pl, e, dmg, f.col, e.x - f.cx, e.y - f.cy, 0, f.m);
+    for (const p of G.World.propsInCircle(f.cx, f.cy, R)) G.World.damageProp(p, dmg, f.col);
+  }
+
   function blast(f, r, k = 1) {
     if (f.ghost) return;
     const pl = f.owner, m = f.m;
@@ -1316,10 +1564,25 @@ G.Combat = (() => {
   function updateFields(dt) {
     G.FX.pushTeamFx();
     try {
+    updateCurses(dt);
     for (let i = fields.length - 1; i >= 0; i--) {
       const f = fields[i];
       f.t += dt;
-      if (f.gone || !f.owner || (f.life && f.t >= f.life && f.kind !== 'mine')) { fields.splice(i, 1); continue; }
+      if (f.gone || !f.owner || (f.life && f.t >= f.life && f.kind !== 'mine')) {
+        if (!f.gone && f.owner && f.kind === 'vortex' && f.m && f.m.endBlast) {
+          try { vortexEnd(f); } catch (err) { console.error('[Combat] vortexEnd', err); }
+        }
+        if (f.kind === 'thief') endThief(f);
+        fields.splice(i, 1); continue;
+      }
+      if (f.kind === 'minion') {
+        try { tickMinion(f, dt); } catch (err) { console.error('[Combat] minion', err); fields.splice(i, 1); }
+        continue;
+      }
+      if (f.kind === 'thief') {
+        try { tickThief(f, dt); } catch (err) { console.error('[Combat] thief', err); endThief(f); fields.splice(i, 1); }
+        continue;
+      }
       if (NEW_FIELDS.has(f.kind)) {
         try { if (tickNewField(f, dt)) fields.splice(i, 1); }
         catch (err) { console.error('[Combat] field', f.kind, err); fields.splice(i, 1); }
@@ -1462,6 +1725,11 @@ G.Combat = (() => {
         ctx.globalAlpha = 0.3 * sk;
         ctx.fillStyle = '#000';
         ctx.beginPath(); ctx.ellipse(f.x, f.y, 11, 4.5, 0, 0, 6.2832); ctx.fill();
+      } else if (f.kind === 'minion') {
+        const fade = Math.min(1, (f.life - f.t) * 2, f.t * 4);
+        ctx.globalAlpha = 0.28 * fade * sk;
+        ctx.fillStyle = '#000';
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, 10, 4, 0, 0, 6.2832); ctx.fill();
       }
       ctx.restore();
     }
@@ -1471,6 +1739,7 @@ G.Combat = (() => {
   function drawAirFields(ctx) {
     const now = performance.now() / 1000;
     const sk = G.Settings.skillAlpha();
+    if (sk > 0) drawCurses(ctx, sk);
     for (const f of fields) {
       const seeR = f.kind === 'sweep' ? ((f.len || 300) + 80) : 200;
       if (!G.Camera.sees(f.x, f.y, seeR)) continue;
@@ -1493,6 +1762,40 @@ G.Combat = (() => {
         const fade = Math.min(1, (f.life - f.t) * 2, f.t * 5);
         const bob = Math.sin(now * 4 + f.x) * 2 - (f.kick > 0 ? 2 : 0);
         G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x, f.y - 16 + bob, { scale: 1.5, alpha: fade * sk, frame: Math.floor(now * 8) });
+      } else if (f.kind === 'minion') {
+        const fade = Math.min(1, (f.life - f.t) * 2, f.t * 4);
+        const bob = Math.sin(now * 3.2 + f.ph) * 2.5;
+        const gy = f.y - 20 + bob;
+        G.VFX.drawGhostling(ctx, f.x, gy, { t: now + f.ph, look: f.look, alpha: fade * sk, flash: f.lash && f.lash.t < 0.1 ? 0.5 : 0 });
+        if (f.lash) {
+          const u = f.lash.t / 0.3;
+          G.VFX.drawGhostTongue(ctx, f.x, gy + G.VFX.GL_MOUTH_DY, f.lash.ang, u, f.lash.reach, fade * sk);
+        }
+      } else if (f.kind === 'thief') {
+        if (!f.popped) {
+          const wob = f.t * 1.4;
+          G.VFX.drawThiefRun(ctx, f.x, f.y, f.ang, wob, sk);
+          if (f.twin) {
+            const off = 12, nx = -Math.sin(f.ang) * off, ny = Math.cos(f.ang) * off * 0.55;
+            const u2 = Math.max(0, Math.min(1, (f.t - 0.03) / f.run)), e2 = 1 - Math.pow(1 - u2, 2);
+            G.VFX.drawThiefRun(ctx, f.sx + (f.ex - f.sx) * e2 + nx, f.sy + (f.ey - f.sy) * e2 + ny, f.ang, wob + 0.4, sk * 0.75);
+          }
+        } else if (f.twin && f.owner && f.owner.anim) {
+          // clon espectral: sube del suelo un poco por delante en el segundo golpe
+          const c = f.t - f.run - 0.16;
+          if (c >= 0 && c < 0.65) {
+            const al = Math.min(1, c / 0.12) * (c > 0.35 ? Math.max(0, 1 - (c - 0.35) / 0.3) : 1) * sk;
+            const cx = f.cx - Math.cos(f.ang) * 6, cy = f.cy - Math.sin(f.ang) * 6;
+            const rise = 1 - Math.min(1, c / 0.18);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.35 * al;
+            ctx.fillStyle = '#7a5ce0';
+            ctx.beginPath(); ctx.ellipse(cx, cy, 20, 7, 0, 0, 6.2832); ctx.fill();
+            ctx.restore();
+            f.owner.anim.draw(ctx, cx, cy + rise * 14, { alpha: 0.6 * al, flash: true, softFlash: true });
+          }
+        }
       } else if (f.kind === 'pulse') {
         if (f.owner && !f.owner.dead) { f.x = f.owner.x; f.y = f.owner.y; }
         const pal = (f.vis && f.vis.pal) || 'fire';
@@ -1511,6 +1814,8 @@ G.Combat = (() => {
   function clearFields(owner) {
     fields = owner ? fields.filter(f => f.owner !== owner) : [];
     pending = owner ? pending.filter(it => it.owner !== owner) : [];
+    for (const c of curses) if (!owner || c.owner === owner) c.t = c.life;
+    updateCurses(0);
   }
 
   function orbit(pl, m, dt, now, isGhost = false) {
@@ -1761,6 +2066,8 @@ G.Combat = (() => {
         }
 
         if (p.vis && p.vis.rise) G.FX.shadowRise(e.x, e.y, e.r || 12);   // Sombra Vil: sobe sob o inimigo
+        if (p.flame) G.FX.hexFlame(e.x, e.y, e.r || 12, 0.05);             // Sombra Vil evolucionada: llama fantasma
+        if (p.bone) G.FX.boneShatter(e.x, e.y - (e.bodyH || 20) * 0.45, Math.atan2(p.vy || 0, p.vx || 1), p.splinter ? SPLINTER_R : 50);
 
         // Disparo fantasma de un compañero: choca y se ve, pero no daña.
         if (p.ghost) {
@@ -1800,6 +2107,8 @@ G.Combat = (() => {
         if (p.drain) pl.heal(p.drain);
         if (p.leech) pl.heal(dressed.dmg * p.leech);
         afterHit(pl, e, p.src);
+        if (p.splinter) splinterHit(pl, p, e, src);
+        if (p.flame && !e.dead) hit(pl, e, p.dmg * 0.6, p.color, 0, -1, 0, src);
 
         if (!p.orb && rebound(p, e)) break;
         if (!p.orb) {
