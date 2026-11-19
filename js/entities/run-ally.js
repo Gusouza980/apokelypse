@@ -275,24 +275,148 @@ G.RunAlly = class RunAlly {
     return leveled;
   }
 
-  follow(pl, dt) {
-    const off = this.slotIndex === 0 ? -38 : 38;
-    const tx = pl.x + off;
-    const ty = pl.y + 22;
-    const d = G.U.dist(this.x, this.y, tx, ty);
-    const spd = Math.max(pl.spd || 0, this.spd);
-    const catchUp = d > 48 ? 1.6 : d > 24 ? 1.25 : 1;
-    this.walking = d > 3 || !!pl.walking;
-    if (d > 1) {
-      const step = Math.min(d, spd * catchUp * dt);
-      const [nx, ny] = G.U.norm(tx - this.x, ty - this.y);
-      this.x += nx * step;
-      this.y += ny * step;
-      this.anim.dir = G.Sprites.dirFromAngle(Math.atan2(ny, nx));
-    } else if (pl.anim) {
-      this.anim.dir = pl.anim.dir;
+  /** Alcance de ataque más corto de sus golpes de daño: define a qué distancia se planta frente al enemigo. */
+  attackReach() {
+    const reach = G.Combat && G.Combat.ctx && G.Combat.ctx.reach;
+    let best = Infinity;
+    if (reach) for (const m of this.dmgMoves) {
+      if (G.RunAlly.SELF_KINDS.includes(m.kind)) continue;   // no necesitan acercarse al enemigo
+      const r = reach(m, this);
+      if (r > 0 && r < best) best = r;
     }
-    this.anim.loop(this.walking ? 'Walk' : 'Idle', this.walking ? (pl.baseSpd || 110) / 110 : 1);
+    return isFinite(best) ? best : 120;
+  }
+
+  /** Enemigo más cercano a él (no al jugador), sin salirse de la correa del jugador. */
+  pickTarget(pl) {
+    const A = G.RunAlly.AI;
+    let best = null, bd = A.ACQUIRE * A.ACQUIRE;
+    for (const e of G.EnemyMgr.queryCircle(this.x, this.y, A.ACQUIRE)) {
+      if (e.dead || e.capturable || e.remote) continue;
+      const cy = e.cy ? e.cy() : e.y;
+      if (G.U.dist2(pl.x, pl.y, e.x, cy) > A.TARGET_LEASH * A.TARGET_LEASH) continue;
+      const d = G.U.dist2(this.x, this.y, e.x, cy);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+
+  /** Salta junto al jugador, en un sitio libre (arena, grieta, jefe, correa rota…). */
+  teleportTo(pl, quiet) {
+    const base = this.slotIndex === 0 ? Math.PI * 0.75 : Math.PI * 0.25;   // detrás-izq / detrás-der (y hacia abajo)
+    let nx = pl.x, ny = pl.y;
+    let found = false;
+    for (let i = 0; i < 8 && !found; i++) {
+      const ang = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.7;
+      const dist = 44 + (i >> 2) * 22;
+      const x = pl.x + Math.cos(ang) * dist, y = pl.y + Math.sin(ang) * dist;
+      if (G.World.isFree(x, y, this.r)) { nx = x; ny = y; found = true; }
+    }
+    if (!quiet && G.FX && G.FX.ring) G.FX.ring(this.x, this.y, 6, 60, '#7dffb0', 0.4, 3);
+    this.x = nx; this.y = ny;
+    if (!found) G.World.collide(this);
+    this.vx = this.vy = 0;
+    this.target = null;
+    this.aiMode = 'idle';
+    this.wanderT = 0.6;
+    this.unseenT = 0;
+    this.scanT = 0.1 + 0.07 * this.slotIndex;
+    if (!quiet && G.FX && G.FX.ring) G.FX.ring(this.x, this.y, 6, 80, '#7dffb0', 0.55, 4);
+  }
+
+  /** Mueve hacia (tx,ty) con velocidad suave; `mul` escala la marcha. Devuelve la distancia que quedaba. */
+  steerTo(tx, ty, mul, dt) {
+    const d = G.U.dist(this.x, this.y, tx, ty);
+    let wx = 0, wy = 0;
+    if (d > 2) {
+      const [nx, ny] = G.U.norm(tx - this.x, ty - this.y);
+      const sp = this.spd * mul * Math.min(1, d / 24);
+      wx = nx * sp; wy = ny * sp;
+    }
+    this.vx = G.U.damp(this.vx, wx, 9, dt);
+    this.vy = G.U.damp(this.vy, wy, 9, dt);
+    return d;
+  }
+
+  /** IA: caza lo que tiene cerca, vaga cuando no hay nada y nunca se aleja del jugador. */
+  think(pl, dt) {
+    const A = G.RunAlly.AI;
+    if (this.vx == null) { this.vx = this.vy = 0; this.aiMode = 'idle'; this.wanderT = 0.5; this.scanT = 0; this.unseenT = 0; }
+    let dPl = G.U.dist(this.x, this.y, pl.x, pl.y);
+
+    // Fuera de vista (con el jugador a la vista) o demasiado lejos: se teletransporta a su lado.
+    if (G.Camera && G.Camera.sees(pl.x, pl.y, 0) && !G.Camera.sees(this.x, this.y, 0)) this.unseenT += dt;
+    else this.unseenT = 0;
+    if (dPl > A.TELEPORT_DIST || this.unseenT > A.UNSEEN_T) { this.teleportTo(pl); dPl = G.U.dist(this.x, this.y, pl.x, pl.y); }
+
+    // Objetivo propio (a 4 Hz).
+    this.scanT -= dt;
+    if (this.target && (this.target.dead || this.target.capturable)) this.target = null;
+    if (this.scanT <= 0) {
+      this.scanT = 0.25 + 0.06 * this.slotIndex;
+      this.target = this.pickTarget(pl);
+    }
+    const tg = dPl > A.LEASH ? null : this.target;
+
+    const spdFollow = Math.max(pl.spd || 0, this.spd) / Math.max(1, this.spd);
+    let moving = false;
+    if (dPl > A.LEASH) {
+      // Correa: vuelve con el jugador, más rápido cuanto más lejos.
+      this.aiMode = 'follow';
+      const off = this.slotIndex === 0 ? -38 : 38;
+      this.steerTo(pl.x + off, pl.y + 22, spdFollow * (dPl > A.LEASH * 1.3 ? 1.6 : 1.25), dt);
+      moving = true;
+    } else if (tg) {
+      this.aiMode = 'chase';
+      const cy = tg.cy ? tg.cy() : tg.y;
+      const dT = G.U.dist(this.x, this.y, tg.x, cy);
+      const stand = Math.max(24, this.attackReach() * 0.75 + (tg.r || 0) * 0.5);
+      if (dT > stand) {
+        // Destino: punto a `stand` del enemigo, recortado a la correa del jugador.
+        let tx = tg.x - (tg.x - this.x) / dT * stand, ty = cy - (cy - this.y) / dT * stand;
+        const dd = G.U.dist(tx, ty, pl.x, pl.y);
+        if (dd > A.LEASH * 0.92) { tx = pl.x + (tx - pl.x) / dd * A.LEASH * 0.92; ty = pl.y + (ty - pl.y) / dd * A.LEASH * 0.92; }
+        this.steerTo(tx, ty, spdFollow * 1.05, dt);
+        moving = true;
+      } else {
+        this.steerTo(this.x, this.y, 0, dt);
+      }
+      this.aim = Math.atan2(cy - this.y, tg.x - this.x);
+    } else {
+      // Vagar cerca del jugador, con pausas.
+      this.wanderT -= dt;
+      if (this.aiMode !== 'wander' && this.aiMode !== 'idle') { this.aiMode = 'idle'; this.wanderT = 0.3; }
+      if (this.wanderT <= 0) {
+        if (this.aiMode === 'wander') { this.aiMode = 'idle'; this.wanderT = 0.8 + Math.random() * 1.8; }
+        else {
+          const ang = Math.random() * Math.PI * 2, r = A.WANDER_MIN + Math.random() * (A.WANDER_MAX - A.WANDER_MIN);
+          this.wanderX = pl.x + Math.cos(ang) * r;
+          this.wanderY = pl.y + Math.sin(ang) * r;
+          this.aiMode = 'wander';
+          this.wanderT = 1.5 + Math.random() * 2;
+        }
+      }
+      if (this.aiMode === 'wander') {
+        const d = this.steerTo(this.wanderX, this.wanderY, 0.6 * spdFollow, dt);
+        if (d < 8) { this.aiMode = 'idle'; this.wanderT = 0.8 + Math.random() * 1.8; }
+        else moving = true;
+      } else {
+        this.steerTo(this.x, this.y, 0, dt);
+        if (dPl > A.WANDER_MAX + 30) this.wanderT = 0;   // se pasó del radio: elige punto de vuelta ya
+      }
+      if (moving) this.aim = Math.atan2(this.vy, this.vx);
+    }
+
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    G.World.collide(this);
+    const sp2 = this.vx * this.vx + this.vy * this.vy;
+    this.walking = moving && sp2 > 9;
+    if (this.walking) this.moveAngle = Math.atan2(this.vy, this.vx);
+    if (tg) this.anim.dir = G.Sprites.dirFromAngle(this.aim);
+    else if (this.walking) this.anim.dir = G.Sprites.dirFromAngle(this.moveAngle);
+    else if (pl.anim && dPl < 60) this.anim.dir = pl.anim.dir;
+    this.anim.loop(this.walking ? 'Walk' : 'Idle', this.walking ? Math.max(0.6, Math.sqrt(sp2) / 110) : 1);
     this.anim.update(dt);
     if (this._castAnimT > 0) this._castAnimT -= dt;
     if (G.Buffs) G.Buffs.tick(this, dt);
@@ -303,6 +427,57 @@ G.RunAlly = class RunAlly {
     if (G.Buffs) G.Buffs.drawAura(ctx, this);
     const cy = this.y - this.bodyH;
     const ivPerfect = G.IVs && G.IVs.isPerfect(this.iv);
+    this.drawPartnerRing(ctx);
     this.anim.draw(ctx, this.x, cy, { ivPerfect });
+    this.drawPartnerMark(ctx);
   }
+
+  /** Aro verde pulsante en el suelo: el jugador reconoce a su ayudante de un vistazo. */
+  drawPartnerRing(ctx) {
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 380 + this.slotIndex * 1.7);
+    const rx = Math.max(14, this.r + 6 + pulse * 2), ry = rx * 0.42;
+    ctx.save();
+    ctx.translate(this.x, this.y - this.bodyH + 2);   // el sprite se dibuja en y - bodyH: ahí están sus pies
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(125,255,176,0.14)';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(125,255,176,' + (0.7 + pulse * 0.3).toFixed(2) + ')';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Pequeña flecha verde sobre la cabeza (mismo estilo que la flecha de captura). */
+  drawPartnerMark(ctx) {
+    const bob = Math.sin(performance.now() / 260 + this.slotIndex) * 2;
+    ctx.save();
+    ctx.translate(this.x, this.y - this.bodyH * 2 - 10 + bob);
+    ctx.beginPath();
+    ctx.moveTo(0, 6);
+    ctx.lineTo(-5, -3);
+    ctx.lineTo(5, -3);
+    ctx.closePath();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#000';
+    ctx.fillStyle = '#7dffb0';
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+  }
+};
+
+/** Ajustes de la IA del ayudante (px y segundos). */
+G.RunAlly.SELF_KINDS = ['orbit', 'aura', 'nova', 'pulse', 'mine', 'turret', 'trail', 'buff'];
+G.RunAlly.AI = {
+  LEASH: 260,          // más allá de esto sólo piensa en volver con el jugador
+  TELEPORT_DIST: 420,  // y si pasa de aquí, salta a su lado
+  UNSEEN_T: 0.4,       // segundos fuera de pantalla antes de saltar
+  ACQUIRE: 300,        // radio en que busca enemigos (desde él)
+  TARGET_LEASH: 380,   // no persigue enemigos a más de esto del jugador
+  WANDER_MIN: 70,
+  WANDER_MAX: 180
 };

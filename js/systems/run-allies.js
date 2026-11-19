@@ -17,6 +17,7 @@ G.RunAllies = (() => {
   let touchBtn = null;
   let cine = null;        // cinemática pokebola
   let replaceQueue = null; // { meta, enemy } esperando sustitución
+  let lastPX = null, lastPY = null;  // posición del jugador el frame anterior (detecta teletransportes)
 
   function reset() {
     allies = [];
@@ -27,6 +28,7 @@ G.RunAllies = (() => {
     cine = null;
     replaceQueue = null;
     forceStun = 0;
+    lastPX = lastPY = null;
   }
 
   function eligible(e) {
@@ -93,11 +95,10 @@ G.RunAllies = (() => {
         const sy = near.y - near.bodyH - 56;
       touchBtn = { worldX: sx, worldY: sy, enemy: near };
     }
-    for (const a of allies) {
-      a.follow(pl, dt);
-      a.target = pl.target;
-      a.aim = pl.aim;
-    }
+    // Salto del jugador (grieta, jefe, invasión, dash largo…): los ayudantes van con él.
+    if (pl && lastPX != null && G.U.dist(pl.x, pl.y, lastPX, lastPY) > 200) placeWith(pl);
+    if (pl) { lastPX = pl.x; lastPY = pl.y; }
+    for (const a of allies) a.think(pl, dt);
   }
 
   function combatTick(dt, time) {
@@ -470,7 +471,7 @@ G.RunAllies = (() => {
   function spawnReady(a) {
     const pl = G.Game.player;
     a.slotIndex = allies.length;
-    if (pl) { a.x = pl.x; a.y = pl.y + 20; }
+    if (pl) { a.x = pl.x; a.y = pl.y + 20; lastPX = pl.x; lastPY = pl.y; }
     allies.push(a);
     if (pl && G.AllyTraits) {
       G.AllyTraits.apply(pl, a.allyTraits, +1);
@@ -489,11 +490,8 @@ G.RunAllies = (() => {
 
   function placeWith(pl) {
     if (!pl) return;
-    for (const a of allies) {
-      const off = a.slotIndex === 0 ? -38 : 38;
-      a.x = pl.x + off;
-      a.y = pl.y + 22;
-    }
+    for (const a of allies) a.teleportTo(pl);
+    lastPX = pl.x; lastPY = pl.y;
   }
 
   function onPlayerXp(amount) {

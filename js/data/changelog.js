@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-19', title: ['Ayudantes con vida propia', 'Helpers with a life of their own'], chg: [
+    ["Los ayudantes capturados ya no van pegados a ti: vagan cerca, salen a atacar al enemigo que tienen más a mano y vuelven contigo si se alejan. Si se pierden de vista o se quedan lejos, saltan a tu lado, y también te siguen cuando una grieta, un jefe o una invasión te llevan a otro sitio.",
+     "Captured helpers are no longer glued to you: they wander nearby, go after the closest enemy to them and come back if they stray. If they get out of sight or too far, they jump to your side, and they also follow you when a rift, a boss or an invasion takes you somewhere else."]
+  ] },
   { d: '2026-11-19', title: ['Ataques de Hada', 'Fairy attacks'], new: [
     ["Tres ataques de Hada nuevos: Fuerza Lunar (una luna llena cae sobre el enemigo y lo debilita), Cerrojo Feérico (un anillo de hadas que aturde a quien lo pisa) y Choque Anímico (embestida que lanza al último enemigo golpeado por los aires). Nueva mejora «Lluvia extra» para los ataques de meteoro.",
      "Three new Fairy moves: Moonblast (a full moon falls on the enemy and weakens it), Fairy Lock (a ring of fairies that stuns whoever steps on it) and Spirit Break (a charge that launches the last enemy hit through the air). New upgrade \"Extra rain\" for meteor moves."]

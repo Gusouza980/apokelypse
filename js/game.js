@@ -1104,7 +1104,6 @@ G.Game = (() => {
   function captureTick(dt) {
     if (flashT > 0) flashT -= dt;
     if (G.RunAllies) G.RunAllies.update(dt, pl);
-    for (const a of G.RunAllies.allies) { a.target = pl.target; a.aim = pl.aim; }
     G.FX.update(dt);
     G.Camera.follow(pl.x, pl.y, dt);
   }
