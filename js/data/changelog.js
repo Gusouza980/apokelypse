@@ -6,6 +6,15 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-19', title: ['Ataques de Volador', 'Flying attacks'], new: [
+    ["Tres ataques de Volador nuevos: Vendaval (un huracán que atrae, desorienta y lanza por los aires a los enemigos), Aire Afilado (abanico de cuchillas cortas con mucho crítico) y Pájaro Osado (embestida con aura azul que remata a los débiles). Nueva mejora «Remolino extra» para los ataques de remolino.",
+     "Three new Flying moves: Hurricane (a hurricane that pulls in, disorients and hurls enemies into the air), Air Cutter (a fan of short blades with lots of crit) and Brave Bird (a blue-aura charge that finishes off the weak). New upgrade \"Extra vortex\" for vortex moves."]
+  ], chg: [
+    ["Ataques de Volador rediseñados: Tornado respira abriendo y cerrando sus remolinos, Ataque Ala da dos aletazos seguidos, Golpe Aéreo empieza siempre con un crítico, Remolino desvía los disparos enemigos y Tajo Aéreo puede cancelar el ataque del enemigo. Todos con animaciones nuevas.",
+     "Flying moves reworked: Gust breathes by opening and closing its whirlwinds, Wing Attack strikes twice in a row, Aerial Ace always starts with a critical hit, Whirlwind deflects enemy shots and Air Slash can cancel the enemy's attack. All with new animations."],
+    ["Evoluciones nuevas de Volador: Tornado (un remolino sale disparado hacia el enemigo), Ataque Ala (suelta plumas), Golpe Aéreo (segunda embestida), Remolino (muro de viento), Tajo Aéreo (tajo en X), Vendaval (persigue a los enemigos), Aire Afilado (los críticos parten la cuchilla) y Pájaro Osado (reduce la recarga al rematar).",
+     "New Flying evolutions: Gust (a whirlwind shoots out at the enemy), Wing Attack (sheds feathers), Aerial Ace (a second dash), Whirlwind (a wall of wind), Air Slash (an X-shaped slash), Hurricane (chases enemies), Air Cutter (crits split the blade) and Brave Bird (cuts the cooldown on a finish)."]
+  ] },
   { d: '2026-11-19', title: ['Ataques de Planta', 'Grass attacks'], new: [
     ["Tres ataques de Planta nuevos: Ciclón de Hojas (tornados de hojas que atraviesan a los enemigos), Recurrente (ráfaga de semillas verdes de varios golpes) y Abrecaminos (embestida con explosión de hojas y hierba alta). Nueva mejora «Ráfaga extra» para los ataques de varios golpes.",
      "Three new Grass moves: Leaf Tornado (leaf tornadoes that tear through enemies), Bullet Seed (a multi-hit burst of green seeds) and Trailblaze (a charge with a burst of leaves and tall grass). New upgrade \"Extra burst\" for multi-hit moves."]

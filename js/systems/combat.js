@@ -14,8 +14,12 @@
  */
 G.Combat = (() => {
   let ghost = false;
-  let fields = [];
-  let pending = [];
+  const fields = [];
+  const pending = [];
+  // Código propio de un tipo: js/systems/combat-<tipo>.js se registra con G.Combat.register(...) y el
+  // motor lo llama como X.nombre(...). Esos archivos se cargan DESPUÉS de combat.js (ver dev.html).
+  const X = {};
+  const FIELD_TICK = {};
 
   // ---------------- ejecutar el movimiento activo ----------------
 
@@ -309,7 +313,7 @@ G.Combat = (() => {
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
         pierce: pierceOf(m), color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl,
-        onExpire: m.blast ? p => seedBlast(pl, m, p, col, null) : m.edgeBlast ? p => edgeBlast(pl, m, p, col) : null
+        onExpire: m.blast ? p => X.seedBlast(pl, m, p, col, null) : m.edgeBlast ? p => edgeBlast(pl, m, p, col) : null
       };
       // Hoja Afilada evolucionada: las hojas vuelven al llegar al alcance máximo.
       if (m.boomerang) { o.boom = m.life; o.bsp = sp * 1.1; o.pierce0 = o.pierce; o.life = m.life * 4 + 1.5; }
@@ -319,187 +323,13 @@ G.Combat = (() => {
                col, Math.cos(pl.aim), Math.sin(pl.aim), 3);
   }
 
-  // ---------------- Planta (19-11-2026) ----------------
+  // Planta (seedBlast, energyImpact, impactEnd, vineWhip, tickVine, trailblaze): js/systems/combat-grass.js, vía X.
 
-  /** Bomba Germen: nube de pólen en área. Evolucionada, la semilla rebota una vez hacia delante y explota otra vez. */
-  function seedBlast(pl, m, p, col, hitE) {
-    if (!pl || !m) return;
-    const R = rad(pl, m);
-    G.FX.pollenBurst(p.x, p.y, R);
-    if (G.Camera.sees(p.x, p.y, 60)) { G.Audio.sfx('break'); G.Camera.kick(0.07); }
-    if (!p.ghost) {
-      const dmg = p.dmg * (hitE ? 0.75 : 1);
-      for (const e of foes(pl, p.x, p.y, R)) {
-        if (e === hitE) continue;
-        hit(pl, e, dmg, col, e.x - p.x, e.y - p.y, 0, m);
-      }
-      for (const pr of G.World.propsInCircle(p.x, p.y, R)) G.World.damageProp(pr, dmg, col);
-    }
-    if (m.hop && !p.second) {
-      const ang = Math.atan2(p.vy || 0, p.vx || 1), sp = 300;
-      const o = {
-        x: p.x, y: p.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
-        dmg: p.dmg * 0.9, r: p.r, life: 0.38, pierce: 0, color: col, homing: 0,
-        hits: new Set(), vis: p.vis, ghost: p.ghost, owner: pl, second: true,
-        onExpire: q => seedBlast(pl, m, q, col, null)
-      };
-      G.Projectiles.spawn(Object.assign(o, payload(m), { arc: 20 }));
-    }
-  }
-
-  /** Energibola: destello al impactar; evolucionada, explota y daña a los cercanos al objetivo. */
-  function energyImpact(pl, m, p, e) {
-    const R = m.splash ? rad(pl, m) : 20;
-    G.FX.energyBurst(p.x, p.y - 6, R);
-    if (!m.splash || p.ghost || !e) return;
-    const dmg = p.dmg * 0.6;
-    for (const o of foes(pl, e.x, e.y, R)) {
-      if (o === e || o.dead) continue;
-      hit(pl, o, dmg, p.color, o.x - e.x, o.y - e.y, 0, m);
-    }
-    for (const pr of G.World.propsInCircle(e.x, e.y, R)) G.World.damageProp(pr, dmg, p.color);
-  }
-  function impactEnd(pl, p, e) {
-    const m = p.src;
-    if (!m) return;
-    if (m.blast) seedBlast(pl, m, p, p.color, e);
-    else if (m.id === 'energy-ball') energyImpact(pl, m, p, e);
-  }
-
-  /** Ciclón de Hojas evolucionado: cancela el golpe que el enemigo prepara (los jefes no). */
+  /** Cancela el golpe que el enemigo prepara (los jefes no). Ciclón de Hojas evolucionado, Tajo Aéreo. */
   function cancelFoe(e) {
     if (!e || e.dead || e.uid || e.boss || e.legend || e.judge || e.invasion) return;
     if (G.Hazards && G.Hazards.cancelFrom) G.Hazards.cancelFrom(e);
     if (e.cancelAttack) e.cancelAttack();
-  }
-
-  /** Látigo Cepa: dos cipós rectos hacia delante. Evolucionado, dos arcos que se encuentran en el centro. */
-  function vineWhip(pl, m) {
-    const { col } = castLook(pl, m);
-    const R = rad(pl, m), w = Math.max(10, wid(pl, m) || 16);
-    const a = pl.aim, ca = Math.cos(a), sa = Math.sin(a);
-    const y0 = pl.y - G.LIFT * 0.5;
-    if (m.arcVines) {
-      const span = 1.15;
-      const cx = pl.x + ca * R * 0.62, cy = pl.y + sa * R * 0.62;
-      G.FX.vineArc(pl.x, y0, a - span, a, R, w * 0.6);
-      G.FX.vineArc(pl.x, y0, a + span, a, R, w * 0.6);
-      fields.push({ kind: 'vine', owner: pl, ghost, m, col, x: pl.x, y: pl.y, a, span, R, w, cx, cy, t: 0, life: 0.7,
-                    hit: [new Set(), new Set()], pulled: new Set(), crashed: false, dmg: m.dmg * pl.atkFor(m) });
-      return;
-    }
-    const off = 6 + w * 0.3, spread = 6;
-    G.FX.vine(pl.x - sa * -off, y0 + ca * -off, a, R, w * 0.6, 0, -spread);
-    G.FX.vine(pl.x - sa * off, y0 + ca * off, a, R, w * 0.6, 0, spread);
-    if (G.Camera.sees(pl.x, pl.y, 60)) G.Camera.kick(0.05);
-    if (ghost) return;
-    const dmg = m.dmg * pl.atkFor(m), seen = new Set();
-    for (const side of [-1, 1]) {
-      const sx = pl.x - sa * side * off, sy = pl.y + ca * side * off;
-      const ex = sx + ca * R - sa * side * spread, ey = sy + sa * R + ca * side * spread;
-      const lim = (e) => segDist2(sx, sy, ex, ey, e.x, e.y) <= (w / 2 + (e.r || 12)) ** 2;
-      for (const e of foes(pl, (sx + ex) / 2, (sy + ey) / 2, R / 2 + w)) {
-        if (seen.has(e) || !lim(e)) continue;
-        seen.add(e);
-        hit(pl, e, dmg, col, ca, sa, m.knock || 0, m);
-      }
-      for (const p of G.World.propsInCircle((sx + ex) / 2, (sy + ey) / 2, R / 2 + w)) {
-        if (segDist2(sx, sy, ex, ey, p.x, p.y) <= (w / 2 + (p.r || 10)) ** 2) G.World.damageProp(p, dmg, col);
-      }
-    }
-  }
-  function tickVine(f, dt) {
-    const pl = f.owner;
-    if (!pl) return true;
-    const u = f.t / 0.7, k = 1 - Math.pow(1 - G.U.clamp(u / 0.62, 0, 1), 3);
-    if (f.ghost) return false;
-    if (u <= 0.62) {
-      for (let s = 0; s < 2; s++) {
-        const side = s ? 1 : -1, ac = f.a + side * f.span * (1 - k);
-        for (const e of foes(pl, f.x + Math.cos(f.a) * f.R * 0.5, f.y + Math.sin(f.a) * f.R * 0.5, f.R * 0.7 + 30)) {
-          if (f.hit[s].has(e) || e.dead) continue;
-          const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy);
-          if (d > f.R + (e.r || 12)) continue;
-          let da = Math.atan2(dy, dx) - ac;
-          da = Math.atan2(Math.sin(da), Math.cos(da));
-          if (Math.abs(da) > Math.atan2(f.w / 2 + (e.r || 12), Math.max(d, 24)) + 0.14) continue;
-          f.hit[s].add(e);
-          f.pulled.add(e);
-          hit(pl, e, f.dmg, f.col, dx, dy, 0, f.m);
-        }
-      }
-    }
-    // arrastra a los atrapados hacia el punto de encuentro
-    if (u <= 0.66) {
-      for (const e of f.pulled) {
-        if (e.dead || e.remote) continue;
-        const dx = f.cx - e.x, dy = f.cy - e.y, d = Math.hypot(dx, dy);
-        if (d < 3) continue;
-        const step = Math.min(d, 380 * dt * (e.boss || e.judge ? 0.25 : 1));
-        e.x += dx / d * step; e.y += dy / d * step;
-      }
-    }
-    // choque en el centro: más daño
-    if (!f.crashed && u >= 0.6) {
-      f.crashed = true;
-      let n = 0;
-      for (const e of f.pulled) {
-        if (e.dead || G.U.dist2(e.x, e.y, f.cx, f.cy) > (44 + (e.r || 12)) ** 2) continue;
-        n++;
-        hit(pl, e, f.dmg * 0.9, f.col, e.x - f.cx, e.y - f.cy, 0, f.m);
-      }
-      if (n) {
-        G.FX.grassBurst(f.cx, f.cy, 34);
-        if (G.Camera.sees(f.cx, f.cy, 60)) { G.Audio.sfx('break'); G.Camera.kick(0.14); }
-      }
-      f.pulled.clear();
-    }
-    return false;
-  }
-
-  /** Abrecaminos: embestida con explosión de hojas; evolucionado, cada enemigo golpeado da un stack de escudo. */
-  function trailblaze(pl, m) {
-    const { col } = castLook(pl, m);
-    const maxLen = m.dist || 175;
-    const manual = G.Settings.get('aim') === 'manual';
-    let tgt = !manual && pl.target && !pl.target.dead ? pl.target : null;
-    if (!tgt) tgt = G.Projectiles.nearest(allFoes(pl), pl.x, pl.y, maxLen);
-    let ang = pl.aim, dist = maxLen;
-    if (tgt) { ang = Math.atan2(tgt.y - pl.y, tgt.x - pl.x); dist = Math.min(maxLen, Math.hypot(tgt.x - pl.x, tgt.y - pl.y) + 10); }
-    const ca = Math.cos(ang), sa = Math.sin(ang);
-    let len = 0;
-    for (let d = 8; d <= dist; d += 8) {
-      if (!G.World.isFree(pl.x + ca * d, pl.y + sa * d, pl.r * 0.8, true)) break;
-      len = d;
-    }
-    const sx = pl.x, sy = pl.y, ex = sx + ca * len, ey = sy + sa * len;
-    const R = rad(pl, m), w = wid(pl, m) || 34;
-    for (let d = 0; d <= len; d += 20) G.FX.sp('leaf', 'grass', sx + ca * d, sy + sa * d - G.LIFT * 0.6, { life: 0.3, angle: ang, vx: -ca * 30, vy: -20, grav: 80, spin: G.U.rand(-6, 6) });
-    G.FX.grassTrail(sx, sy, ex, ey);
-    G.FX.grassBurst(ex, ey, R);
-    if (G.Camera.sees(ex, ey, 60)) { G.Audio.sfx('break'); G.Camera.kick(0.16); }
-    if (ghost) return;
-    pl.x = ex; pl.y = ey;
-    G.World.collide(pl);
-    pl.invuln = Math.max(pl.invuln || 0, 0.3);
-    const dmg = m.dmg * pl.atkFor(m), seen = new Set();
-    for (const e of foes(pl, (sx + ex) / 2, (sy + ey) / 2, len / 2 + w)) {
-      if (segDist2(sx, sy, ex, ey, e.x, e.y) <= (w / 2 + (e.r || 12)) ** 2) {
-        seen.add(e);
-        hit(pl, e, dmg * 0.8, col, ca, sa, m.knock || 30, m);
-      }
-    }
-    for (const e of foes(pl, ex, ey, R)) {
-      if (seen.has(e)) continue;
-      seen.add(e);
-      hit(pl, e, dmg, col, e.x - ex, e.y - ey, 40, m);
-    }
-    for (const p of G.World.propsInCircle(ex, ey, R + len / 2)) G.World.damageProp(p, dmg, col);
-    if (m.leafShield && seen.size) {
-      pl.leafShield = Math.min(6, (pl.leafShield || 0) + seen.size);
-      pl.leafShieldT = 4;
-      G.FX.ring(pl.x, pl.y, 8, 46, '#97e36c', 0.35, 3);
-    }
   }
 
   /** Bola Sombra evolucionada: al llegar al límite de su alcance estalla en pequeñas explosiones en área. */
@@ -590,10 +420,14 @@ G.Combat = (() => {
         if (item.kind === 'pin') spawnPin(item);
         else if (item.kind === 'sting') stingStrike(item);
         else if (item.kind === 'hex') hexStrike(item);
+        else if (item.kind === 'x') {                 // código de un tipo (combat-<tipo>.js): X[item.fn](item)
+          G.FX.pushTeamFx();
+          try { if (X[item.fn]) X[item.fn](item); } finally { G.FX.popTeamFx(); }
+        }
         else if (item.kind === 'melee' || item.kind === 'edge' || item.kind === 'thiefpop') {
           G.FX.pushTeamFx();
           try {
-            if (item.kind === 'melee') meleeStrike(item.owner, item.m, item.col, item.vis);
+            if (item.kind === 'melee') meleeStrike(item.owner, item.m, item.col, item.vis, item.step | 0);
             else if (item.kind === 'edge') edgeStrike(item);
             else thiefPop(item.f, item.R, item.stack, item.dmg);
           } finally { G.FX.popTeamFx(); }
@@ -668,25 +502,28 @@ G.Combat = (() => {
   function melee(pl, m) {
     if (m.id === 'megahorn') { megahornMelee(pl, m); return; }
     if (m.id === 'aqua-cutter') { aquaCutter(pl, m); return; }
-    if (m.id === 'vine-whip') { vineWhip(pl, m); return; }
+    if (m.id === 'vine-whip') { X.vineWhip(pl, m); return; }
     const { col, vis } = castLook(pl, m);
-    // Lengüetazo evolucionado: tres latigazos rápidos seguidos.
-    for (let i = 1; i < (m.rapid | 0); i++) pending.push({ t: i * 0.13, ghost, owner: pl, m, kind: 'melee', col, vis });
-    meleeStrike(pl, m, col, vis);
+    // Lengüetazo evolucionado: tres latigazos rápidos seguidos. Ataque Ala: dos aletazos (`rapidGap`, `side`).
+    for (let i = 1; i < (m.rapid | 0); i++) pending.push({ t: i * (m.rapidGap || 0.13), ghost, owner: pl, m, kind: 'melee', col, vis, step: i });
+    meleeStrike(pl, m, col, vis, 0);
   }
-  function meleeStrike(pl, m, col, vis) {
+  function meleeStrike(pl, m, col, vis, step = 0) {
     if (!pl || pl.dead) return;
     const half = Math.min(m.arc, 6.2832) / 2;
     const R = rad(pl, m);
-    G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, pl.aim, R, m.arc, col, vis);
+    // `side`: cada golpe del `rapid` sale desplazado a un lado (izquierda, derecha, izquierda...).
+    const aim = pl.aim + (m.side ? m.side * (step % 2 ? 1 : -1) : 0);
+    G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, aim, R, m.arc, col, vis);
+    if (m.feathers && X.wingFeathers) X.wingFeathers(pl, m, aim, col, vis);
     if (ghost) return;
 
     for (const e of foes(pl,pl.x, pl.y, R)) {
-      if (!inArc(pl.x, pl.y, e.x, e.y, pl.aim, half)) continue;
+      if (!inArc(pl.x, pl.y, e.x, e.y, aim, half)) continue;
       hit(pl, e, m.dmg * pl.atkFor(m), col, e.x - pl.x, e.y - pl.y, m.knock || 0, m);
     }
     for (const p of G.World.propsInCircle(pl.x, pl.y, R)) {
-      if (inArc(pl.x, pl.y, p.x, p.y, pl.aim, half)) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
+      if (inArc(pl.x, pl.y, p.x, p.y, aim, half)) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
     }
   }
 
@@ -993,7 +830,8 @@ G.Combat = (() => {
   /** Embestida: cruzas como un rayo hacia el enemigo y golpeas a todo lo del camino. */
   function dash(pl, m) {
     if (m.id === 'spectral-thief') { thiefDash(pl, m); return; }
-    if (m.id === 'trailblaze') { trailblaze(pl, m); return; }
+    if (m.id === 'trailblaze') { X.trailblaze(pl, m); return; }
+    if ((m.sureCrit || m.redash || m.windup) && X.flyDash) { X.flyDash(pl, m); return; }   // Golpe Aéreo, Pájaro Osado
     const { col, vis } = castLook(pl, m);
     const ca = Math.cos(pl.aim), sa = Math.sin(pl.aim);
     const sx = pl.x, sy = pl.y;
@@ -1361,11 +1199,22 @@ G.Combat = (() => {
     const { col, vis } = castLook(pl, m), tg = spotFor(pl, m);
     const x = tg ? tg.x : pl.x + Math.cos(pl.aim) * 120, y = tg ? tg.y : pl.y + Math.sin(pl.aim) * 100;
     const R = rad(pl, m);
-    fields.push({ kind: 'vortex', owner: pl, ghost, m, col, vis, x, y, t: 0, life: m.dur || 2.6, r: R,
-                  tick: 0.15, dmg: m.dmg * pl.atkFor(m), pull: m.pull || 140 });
-    G.FX.ring(x, y, R, 6, col, 0.4, 3);
+    // Remolino extra (syn_vortex): +1 remolino por mejora sobre el 2.º (3.º...) enemigo más cercano y atraen un 20 % más.
+    const add = pl.vortexAdd | 0;
+    const pull = (m.pull || 140) * (add ? 1 + 0.2 * add : 1);
+    const spots = [{ x, y }];
+    if (add && tg) {
+      const near = G.EnemyMgr.queryCircle(pl.x, pl.y, reach(m, pl)).filter(e => e !== tg && !e.dead)
+        .sort((a, b) => G.U.dist2(a.x, a.y, pl.x, pl.y) - G.U.dist2(b.x, b.y, pl.x, pl.y));
+      for (let k = 0; k < add && k < near.length; k++) spots.push({ x: near[k].x, y: near[k].y });
+    }
+    for (const s of spots) {
+      fields.push({ kind: 'vortex', owner: pl, ghost, m, col, vis, x: s.x, y: s.y, t: 0, life: m.dur || 2.6, r: R,
+                    tick: 0.15, dmg: m.dmg * pl.atkFor(m), pull });
+      G.FX.ring(s.x, s.y, R, 6, col, 0.4, 3);
+    }
     const mine = fields.filter(f => f.kind === 'vortex' && f.owner === pl && !f.gone);
-    for (const f of mine.slice(0, Math.max(0, mine.length - 2))) f.gone = true;
+    for (const f of mine.slice(0, Math.max(0, mine.length - (2 + add)))) f.gone = true;
   }
 
   function shove(pl, m) {
@@ -1377,6 +1226,7 @@ G.Combat = (() => {
       G.FX.sp(vis.proj, vis.pal, pl.x + Math.cos(a) * pl.r, pl.y + Math.sin(a) * pl.r * 0.8 - G.LIFT * 0.5,
               { vx: Math.cos(a) * R * 3, vy: Math.sin(a) * R * 2.4, life: 0.3, angle: a });
     }
+    if ((m.deflect || m.windWall) && X.whirlwind) X.whirlwind(pl, m, R, col, vis);   // Remolino: apaga tiros, muro de viento
     if (ghost) return;
     G.Camera.kick(0.1);
     for (const e of foes(pl, pl.x, pl.y, R)) hit(pl, e, m.dmg * pl.atkFor(m), col, e.x - pl.x, e.y - pl.y, m.knock || 300, m);
@@ -1521,7 +1371,8 @@ G.Combat = (() => {
       f.visT += dt;
       return false;
     }
-    if (f.kind === 'vine') return tickVine(f, dt);
+    if (f.kind === 'vine') return X.tickVine(f, dt);
+    if (FIELD_TICK[f.kind]) return FIELD_TICK[f.kind](f, dt);
     if (f.kind === 'charge') {
       if (!pl) return true;
       f.x = pl.x; f.y = pl.y;
@@ -1579,6 +1430,7 @@ G.Combat = (() => {
       return f.i >= f.n;
     }
     if (f.kind === 'vortex') {
+      if (m.drift && X.vortexDrift) X.vortexDrift(f, dt);   // Vendaval evolucionado: el ojo persigue al enemigo
       if (!f.ghost) {
         for (const e of G.EnemyMgr.queryCircle(f.x, f.y, f.r * 1.4)) {
           if (e.dead || e.remote) continue;
@@ -1788,6 +1640,9 @@ G.Combat = (() => {
         if (!f.gone && f.owner && f.kind === 'vortex' && f.m && f.m.endBlast) {
           try { vortexEnd(f); } catch (err) { console.error('[Combat] vortexEnd', err); }
         }
+        if (!f.gone && f.owner && f.kind === 'vortex' && f.m && f.m.toss && X.vortexToss) {
+          try { X.vortexToss(f); } catch (err) { console.error('[Combat] vortexToss', err); }
+        }
         if (f.kind === 'thief') endThief(f);
         fields.splice(i, 1); continue;
       }
@@ -1799,7 +1654,7 @@ G.Combat = (() => {
         try { tickThief(f, dt); } catch (err) { console.error('[Combat] thief', err); endThief(f); fields.splice(i, 1); }
         continue;
       }
-      if (NEW_FIELDS.has(f.kind)) {
+      if (NEW_FIELDS.has(f.kind) || FIELD_TICK[f.kind]) {
         try { if (tickNewField(f, dt)) fields.splice(i, 1); }
         catch (err) { console.error('[Combat] field', f.kind, err); fields.splice(i, 1); }
         continue;
@@ -2012,6 +1867,16 @@ G.Combat = (() => {
             f.owner.anim.draw(ctx, cx, cy + rise * 14, { alpha: 0.6 * al, flash: true, softFlash: true });
           }
         }
+      } else if (f.kind === 'windwall') {                 // Remolino evolucionado: muro de viento (vfx-flying.js)
+        const fade = Math.min(1, (f.life - f.t) * 3, f.t * 6);
+        if (G.VFX.drawWindWall) G.VFX.drawWindWall(ctx, f, now, fade * sk);
+        else {
+          ctx.save();
+          ctx.globalAlpha = 0.5 * fade * sk;
+          ctx.strokeStyle = '#e8f4ff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y - G.LIFT * 0.4, f.r, f.r * 0.7, 0, 0, 6.2832); ctx.stroke();
+          ctx.restore();
+        }
       } else if (f.kind === 'pulse') {
         if (f.owner && !f.owner.dead) { f.x = f.owner.x; f.y = f.owner.y; }
         const pal = (f.vis && f.vis.pal) || 'fire';
@@ -2028,8 +1893,9 @@ G.Combat = (() => {
   }
 
   function clearFields(owner) {
-    fields = owner ? fields.filter(f => f.owner !== owner) : [];
-    pending = owner ? pending.filter(it => it.owner !== owner) : [];
+    // en el sitio (no reasignar): los módulos combat-<tipo>.js guardan la referencia a `fields`
+    if (owner) { for (let i = fields.length - 1; i >= 0; i--) if (fields[i].owner === owner) fields.splice(i, 1); } else fields.length = 0;
+    if (owner) { for (let i = pending.length - 1; i >= 0; i--) if (pending[i].owner === owner) pending.splice(i, 1); } else pending.length = 0;
     for (const c of curses) if (!owner || c.owner === owner) c.t = c.life;
     updateCurses(0);
   }
@@ -2075,15 +1941,18 @@ G.Combat = (() => {
       });
     }
     const live = G.Projectiles.all().filter(mine);
+    // Tornado: el radio respira (±breathe, ciclo de 1,2 s). Con `now` para que el compañero vea lo mismo.
+    const bk = m.breathe ? 1 + m.breathe * Math.sin(now * 6.2832 / 1.2) : 1;
     live.forEach((p, i) => {
       const s = slot(i);
       p.dmg = m.dmg * pl.atkFor(m);
-      p.orad = s.orad;
+      p.orad = s.orad * bk;
       p.ospeed = spd;
       p.r = om.hitR;
       p.drawScale = om.scale;
       if (relayout) p.oa = base + s.oa;
     });
+    if (m.fling && X.gustFling) X.gustFling(pl, m, live, now, isGhost);   // Tornado evolucionado
 
     // Animación de concentración de vez en cuando, para que se note vivo.
     pl.orbCastT = (pl.orbCastT || 0) - dt;
@@ -2138,23 +2007,24 @@ G.Combat = (() => {
     return p > 0 && Math.random() < p;
   };
 
-  function hit(pl, e, dmg, col, dx, dy, knock, m) {
+  /** `forceCrit`: crítico garantizado (Golpe Aéreo). Devuelve { crit }. */
+  function hit(pl, e, dmg, col, dx, dy, knock, m, forceCrit) {
     const defK = G.Stats.taken(e.mon || e, m && m.cat);
     if (e.uid) {
-      if (ghost) return;
+      if (ghost) return { crit: false };
       const sk = statusK(pl);
       const k = typeK(m && m.type, e, pl) * defK * abilOut(pl, m, e);
-      const crit = isCrit(pl, m);
+      const crit = forceCrit ? true : isCrit(pl, m);
       dmg *= k * (crit ? critMul(pl) : 1);
       G.Coop.strikePlayer(e, dmg, m && m.type);
       if (typeof pl.onDealt === 'function') pl.onDealt(dmg);
       pl.dmgDealt = (pl.dmgDealt || 0) + dmg;
       if (m) m.dealt = (m.dealt || 0) + dmg;
-      return;
+      return { crit };
     }
     const sk = statusK(pl);
     const k = typeK(m.type, e, pl) * defK * abilOut(pl, m, e);
-    const crit = isCrit(pl, m);
+    const crit = forceCrit && !ghost ? true : isCrit(pl, m);
     dmg *= k * (crit ? critMul(pl) : 1);
     const dressed = dressHit(e, m, dmg, col);
     dmg = dressed.dmg; col = dressed.col;
@@ -2181,6 +2051,7 @@ G.Combat = (() => {
     if (m.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, m.slow * sk));
     if (m.drain) pl.heal(m.drain);
     afterHit(pl, e, m);
+    return { crit };
   }
 
   // ---------------- colisiones ----------------
@@ -2226,6 +2097,7 @@ G.Combat = (() => {
       try {
       // Orbes de un compañero: sólo se ven.
       if (p.orb && p.ghost) continue;
+      if (p.orb && p.hidden) continue;                 // Tornado: orbe que salió volando y aún no se rehízo
       if (!p.orb) {
         const block = G.World.projectileBlock(p.x, p.y, p.r);
         if (block === 'wall' || (block && !block.destructible)) {
@@ -2294,7 +2166,7 @@ G.Combat = (() => {
           G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
           if (rebound(p, e)) break;
           if (p.pierce > 0) { p.pierce--; continue; }
-          impactEnd(pl, p, e);
+          X.impactEnd(pl, p, e);
           popBubble(p);
           G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
           projectiles.splice(i, 1);
@@ -2329,6 +2201,7 @@ G.Combat = (() => {
         if (p.leech) pl.heal(dressed.dmg * p.leech);
         afterHit(pl, e, p.src);
         if (p.src && p.src.unbalance && !e.dead) cancelFoe(e);
+        if (p.src && (p.src.flinch || p.src.crossCut || p.src.critSplit) && X.flyHit) X.flyHit(pl, p, e, crit, now);
         if (p.splinter) splinterHit(pl, p, e, src);
         if (p.flame && !e.dead) hit(pl, e, p.dmg * 0.6, p.color, 0, -1, 0, src);
 
@@ -2340,7 +2213,7 @@ G.Combat = (() => {
             G.FX.burst(p.x, p.y - G.LIFT, p.color, 4, 70);
             break;
           } else {
-            impactEnd(pl, p, e);
+            X.impactEnd(pl, p, e);
             popBubble(p);
             G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
             projectiles.splice(i, 1);
@@ -2382,7 +2255,20 @@ G.Combat = (() => {
     return jetMetrics(pl, m, G.VFX.forMove(m)).len;
   }
 
+  /** Lo que necesitan los módulos combat-<tipo>.js (helpers del motor; `ghost` es de lectura, en vivo). */
+  const ctx = {
+    castLook, rad, wid, sz, foes, allFoes, hit, segDist2, payload, shots, fields, pending, cancelFoe, radMul, shotSpd, reach,
+    get ghost() { return ghost; }
+  };
+  // `fieldTick: { kind: fn(f, dt) → true si el campo acaba }`: campos propios de un tipo (se suman, no se pisan).
+  function register(fns) {
+    for (const k in fns) {
+      if (k === 'fieldTick') Object.assign(FIELD_TICK, fns[k]);
+      else X[k] = fns[k];
+    }
+  }
+
   return { tick, resolve, ghostCast, ghostOrbit, updateFields, drawGroundFields, drawAirFields, clearFields,
-           jetReach, sweepLeft,
+           jetReach, sweepLeft, ctx, register,
            get fieldCount() { return fields.length; } };
 })();

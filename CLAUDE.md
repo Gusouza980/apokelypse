@@ -36,6 +36,13 @@ Cada linha nova do changelog precisa da tradução **de frase inteira** em
 O **título** do embed vem do dono (`--title`); não inferir do changelog — se faltar, perguntar.
 Ver regra `.cursor/rules/discord-pt-br.mdc` e a skill de deploy.
 
+## Ataques (criar, reformular, melhorar)
+Qualquer trabalho em ataques (visual, funcionamento, balanceamento ou ataque novo) segue a skill
+`.cursor/skills/pokesurvivor-ataques/SKILL.md`: ficha por ataque **aprovada pelo dono** antes de codar,
+subagentes `.claude/agents/ataque-*.md` por fase, e verificação com `tools/balance/ataques_balance.js`
+(DPS analítico + snapshot) e `tools/balance/combat_fingerprint.js` (A/B do combate).
+Catálogo em `js/data/moves/<tipo>.js`; motor em `js/data/moves.js`; combate próprio de tipo em `js/systems/combat-<tipo>.js`.
+
 ## Servidores
 - Firebase: projeto **pokesurvivor-c1c62** (fork, autenticação normal: contas grátis sem limite).
   **Nunca** ativar "Identity Platform" nem nada que o ative (funções de bloqueio, MFA,

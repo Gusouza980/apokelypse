@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de vento — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#101820; --card:#182430; --line:#3a5068; --txt:#eef4ff; --dim:#a8b8cc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#c5d8ff}
+code{background:#243044;padding:1px 5px;border-radius:4px;color:#e4eeff}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#243044;color:#c5d8ff;text-transform:uppercase}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#1c2a3c;color:#e4eeff;border:1px solid #4a6280}
+canvas{width:100%;height:auto;background:#0c1218;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de vento</h1>
+<p class="lead">
+  Pidgey usa os golpes do tipo voador, um cartão por movimento e, quando há, o cartão da evolução (nv 5).
+  Os que dão dano <strong>desorientam</strong> (penas girando na cabeça): os tiros do alvo erram.
+  <strong>Tornado</strong>: três minitornados que respiram em órbita; evoluído, um sai voando atrás do inimigo.
+  <strong>Ataque Ala</strong>: dois aletazos com penas; evoluído solta 3 penas afiadas.
+  <strong>Golpe Aéreo</strong>: investida com três linhas de vento e corte em V; evoluído investe de novo.
+  <strong>Remolino</strong>: rajada que apaga tiros inimigos; evoluído deixa um muro de vento.
+  <strong>Tajo Aéreo</strong>: duas lâminas de ar; evoluído estoura um corte em X.
+  Novos: <strong>Vendaval</strong> (funil que puxa e arremessa), <strong>Aire Afilado</strong> (leque de lâminas) e <strong>Pájaro Osado</strong> (aura azul, investida e execução).
+  <strong>Viento Afín</strong> e <strong>Respiro</strong> são buffs, sem dano.
+  Formas soltas em <a href="tools/vfx-preview.html">tools/vfx-preview.html</a>;
+  outras páginas de tipo:
+  <a href="tools/raio-ataques-preview.html">raio</a>,
+  <a href="tools/inseto-ataques-preview.html">inseto</a>,
+  <a href="tools/fogo-ataques-preview.html">fogo</a>,
+  <a href="tools/fantasma-ataques-preview.html">fantasma</a>,
+  <a href="tools/agua-ataques-preview.html">água</a>,
+  <a href="tools/planta-ataques-preview.html">planta</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Pidgey…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/entities/vfx-flying.js"></script>
+<script src="js/data/moves/normal.js"></script>
+<script src="js/data/moves/fire.js"></script>
+<script src="js/data/moves/water.js"></script>
+<script src="js/data/moves/grass.js"></script>
+<script src="js/data/moves/electric.js"></script>
+<script src="js/data/moves/psychic.js"></script>
+<script src="js/data/moves/poison.js"></script>
+<script src="js/data/moves/ground.js"></script>
+<script src="js/data/moves/flying.js"></script>
+<script src="js/data/moves/bug.js"></script>
+<script src="js/data/moves/rock.js"></script>
+<script src="js/data/moves/ice.js"></script>
+<script src="js/data/moves/fighting.js"></script>
+<script src="js/data/moves/ghost.js"></script>
+<script src="js/data/moves/dragon.js"></script>
+<script src="js/data/moves/fairy.js"></script>
+<script src="js/data/moves/steel.js"></script>
+<script src="js/data/moves/dark.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+const DEX = 16;
+const GROUND = 236;
+const MON = { x: 148, y: GROUND };
+const LIFT = 18;
+const AIM = 0;
+const COL = () => G.U.TYPE_COLOR.flying;
+const px = () => G.Sprites.PX;
+const snap = v => Math.round(v / px()) * px();
+const stepA = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+const vis = id => G.VFX.forMove(G.Moves.BY_ID[id] || { id, type: 'flying' });
+const airY = y => Math.min(GROUND - 8, y);
+
+function glow(ctx, x, y, r, a) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,' + a + ')');
+  g.addColorStop(0.45, 'rgba(147,178,255,' + (a * 0.4) + ')');
+  g.addColorStop(1, 'rgba(40,60,102,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#121820';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#2a3a4c';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+function foe(ctx, x, y, hot, blind) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = hot ? '#e8eeff' : '#141c28';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#b7c8ee' : '#2a3c58';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#0c1018';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+  ctx.fillStyle = hot ? '#ffffff' : '#d0d8ea';
+  ctx.fillRect(x - 6, y - 22, 2, 2);
+  ctx.fillRect(x + 4, y - 22, 2, 2);
+  if (blind) G.VFX.drawStatusBlind(ctx, x, y, performance.now() / 1000, { stacks: 3, bodyH: 28 });
+}
+
+function drawRing(ctx, x, y, r0, r1, k, width) {
+  const rad = r0 + (r1 - r0) * k;
+  const n = Math.max(10, Math.ceil(rad * 6.2832 / (px() * 2)));
+  const size = width >= 4 ? px() * 2 : px();
+  ctx.globalAlpha = stepA(1 - k * 0.35);
+  ctx.fillStyle = COL();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.2832;
+    ctx.fillRect(snap(x + Math.cos(a) * rad), snap(y + Math.sin(a) * rad * 0.55), size, size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function windAt(ctx, x, y, t, scale, alpha) {
+  G.VFX.draw(ctx, 'wind', 'flying', x, airY(y), {
+    angle: t * 9, scale: scale || 1.25, frame: Math.floor(t * 12) % 2, alpha: alpha == null ? 1 : alpha
+  });
+}
+
+const TAG_PT = {
+  'Duración': 'Duração', 'Proyectil': 'Projétil', 'Multi-golpe': 'Multi-golpe', 'Área': 'Área',
+  'Cuerpo a cuerpo': 'Corpo a corpo', 'Órbita': 'Órbita', 'Embestida': 'Investida',
+  'Aura': 'Aura', 'Rastro': 'Rastro', 'Desorientado': 'Desorientado'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID[id];
+  if (!m) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return chips ? `<span class="mech-tags">${chips}</span>` : '';
+}
+
+function stage(key, id, title, meta) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${key}</code></div></div>
+      <span class="badge">${key.endsWith('-evo') ? 'nv 5' : 'jogo'}</span>
+    </div>
+    ${tagHtml(id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${key}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id: key, cv, ctx, anim, parts: [], t: 0, seed: 1, last: -1, glist: [], fxs: null };
+}
+
+const scenes = [];
+const TAU = 6.2832;
+const OWN = () => ({ x: MON.x, y: MON.y, dead: false, aim: 0, r: 12, bodyH: 30 });
+const once = (s, k, cond, fn) => { if (cond && s['o_' + k] !== s.seed) { s['o_' + k] = s.seed; fn(); } };
+function add(key, base, title, meta, extra) { scenes.push(Object.assign(stage(key, base, title, meta), extra)); }
+const lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+const localT = s => s.t - Math.floor(s.t / s.period) * s.period;
+function bang(ctx, x, y) {
+  ctx.fillStyle = '#1b2a44'; ctx.fillRect(x - 3, y - 14, 8, 12); ctx.fillRect(x - 3, y, 8, 5);
+  ctx.fillStyle = '#fff36a'; ctx.fillRect(x - 1, y - 13, 4, 10); ctx.fillRect(x - 1, y + 1, 4, 3);
+}
+function label(ctx, x, y, txt, col) {
+  ctx.font = '12px Silkscreen, sans-serif'; ctx.fillStyle = col || '#eef4ff'; ctx.fillText(txt, x, y);
+}
+
+// ---------------- Tornado ----------------
+function gustScene(evo) {
+  add(evo ? 'gust-evo' : 'gust', 'gust', 'Tornado' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Quatro minitornados, raio +10 %. A cada 1,5 s um sai voando atrás do inimigo mais perto (campo fling) e se refaz na órbita 1,5 s depois.'
+        : 'Três minitornados com fiapos giram em volta do Pidgey e respiram: o raio abre e fecha ±35 % (campo breathe, ciclo de 1,2 s). Quem entra na órbita fica desorientado.', {
+    period: 3.0,
+    draw(s, dt, u) {
+      const n = evo ? 4 : 3, R0 = evo ? 79 : 72, cy = MON.y - LIFT * 0.45, lt = localT(s), lapT = s.t - lt;
+      const Rf = tt => R0 * (1 + 0.35 * Math.sin(tt * TAU / 1.2));
+      const R = Rf(s.t), foeX = MON.x + 86, flingX = MON.x + 330, tl = 0.15;
+      let near = false, farHot = false;
+      for (let i = 0; i < n; i++) {
+        const a = s.t * 2.8 + (i / n) * TAU;
+        let x = MON.x + Math.cos(a) * R, y = cy + Math.sin(a) * R * 0.55, p;
+        if (evo && i === 0 && lt >= tl && lt < tl + 1.5) {
+          if (lt >= tl + 0.7) continue;                                       // atingiu e some até se refazer
+          const la = (lapT + tl) * 2.8, lr = Rf(lapT + tl);
+          const sx = MON.x + Math.cos(la) * lr, sy = cy + Math.sin(la) * lr * 0.55;
+          const k = (lt - tl) / 0.7, ex = flingX, ey = GROUND - 26;
+          const px = lerp(sx, ex, k), py = lerp(sy, ey, k);
+          p = { x: px, y: airY(py), t: s.t, r: 8, orb: false, fling: true, vx: ex - sx, vy: ey - sy };
+        } else {
+          if (Math.hypot(x - foeX, y - (GROUND - 16)) < 28) near = true;
+          p = { x, y: airY(y), t: s.t + i, r: 8, orb: true, oa: a, drawScale: 1 };
+        }
+        G.VFX.PROJ_DRAW.gust(s.ctx, p, 0, 1);
+      }
+      if (evo && lt >= tl + 0.7 && lt < tl + 1.1) farHot = true;
+      foe(s.ctx, foeX, GROUND, near, near);
+      foe(s.ctx, evo ? flingX : 640, GROUND, farHot, farHot);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+
+// ---------------- Ataque Ala ----------------
+function wingScene(evo) {
+  add(evo ? 'wing-attack-evo' : 'wing-attack', 'wing-attack', 'Ataque Ala' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Plumas afiadas: cada aletazo solta 3 penas que voam para a frente e atravessam o primeiro inimigo (campo feathers).'
+        : 'Dois aletazos seguidos (campo rapid, intervalo de 0,12 s): a asa de cima e depois a de baixo, em arcos que se cruzam. Solta penas.', {
+    period: 1.5, fe: [],
+    draw(s, dt, u) {
+      const lt = localT(s), tA = 0.1, tB = tA + 0.12;
+      if (lt < 0.07 && s.last !== s.seed) { s.anim.play('Attack'); s.last = s.seed; s.fe = []; }
+      const strike = side => {
+        const ang = AIM + side * 0.3;
+        G.FX.slash(MON.x, MON.y - LIFT * 0.5, ang, 58, 1.9, COL(), vis('wing-attack'));
+        if (evo) for (let j = 0; j < 3; j++) s.fe.push({ t0: s.t, a: ang + (j - 1) * 0.2 });
+      };
+      once(s, 'a', lt >= tA, () => strike(-1));
+      once(s, 'b', lt >= tB, () => strike(1));
+      const hit = lt > tA + 0.04 && lt < 0.7;
+      foe(s.ctx, MON.x + 52 + (hit ? 22 : 0), GROUND, hit, hit);
+      const fa = evo ? MON.x + 190 : 640;
+      let fh = false;
+      for (const f of s.fe) {
+        const age = s.t - f.t0; if (age < 0 || age > 0.6) continue;
+        const d = 20 + 330 * age, fx = MON.x + Math.cos(f.a) * d, fy = MON.y - LIFT * 0.5 + Math.sin(f.a) * d * 0.5;
+        if (fx > fa - 12 && fx < fa + 30) fh = true;
+        G.VFX.draw(s.ctx, 'feather', 'wind', fx, airY(fy), { angle: f.a, scale: 1.2 });
+      }
+      foe(s.ctx, fa, GROUND, fh, fh);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+
+// ---------------- Golpe Aéreo ----------------
+function aceScene(evo) {
+  add(evo ? 'aerial-ace-evo' : 'aerial-ace', 'aerial-ace', 'Golpe Aéreo' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Acróbata: ao terminar, o Pidgey gira no ar e investe outra vez contra o inimigo mais perto (campo redash).'
+        : 'Investida com três linhas brancas de vento (FX.windStreaks). O primeiro inimigo cruzado leva sempre crítico (campo sureCrit): corte em V branco e amarelo.', {
+    period: evo ? 2.2 : 1.6,
+    draw(s, dt, u) {
+      const x1 = MON.x + 110, x2 = x1 + 100, y = MON.y - LIFT * 0.55;
+      let x = MON.x;
+      const dash1 = evo ? 0.28 : 0.22;
+      if (u >= 0.1) x = lerp(MON.x, x1, (u - 0.1) / (dash1 * 0.6));
+      if (evo && u >= 0.1 + dash1 * 0.6 + 0.08) x = lerp(x1, x2, (u - (0.18 + dash1 * 0.6)) / 0.1);
+      if (u < 0.06 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.2 }); s.last = s.seed; }
+      once(s, 's1', u >= 0.1, () => G.FX.windStreaks(MON.x, y, x1, y, 9));
+      const hit1 = x > MON.x + 70, f1 = MON.x + 70 + (hit1 ? Math.min(34, (x - MON.x - 70) * 0.9) : 0);
+      once(s, 'c1', hit1, () => G.FX.crossCut(MON.x + 78, GROUND - 24, 26, 'v'));
+      let hit2 = false;
+      if (evo) {
+        once(s, 's2', u >= 0.28 + 0.08, () => G.FX.windStreaks(x1, y, x2, y, 9));
+        hit2 = x > x1 + 70;
+        once(s, 'c2', hit2, () => G.FX.crossCut(x1 + 90, GROUND - 24, 26, 'v'));
+        once(s, 'ww', u > 0.3, () => G.FX.windWall(x1, MON.y - 6, 24));
+      }
+      foe(s.ctx, f1, GROUND, hit1 && u < 0.5, hit1);
+      foe(s.ctx, evo ? x1 + 90 + (hit2 ? 20 : 0) : 700, GROUND, hit2 && u < 0.8, hit2);
+      mon(s.anim, s.ctx, x, MON.y);
+    }
+  });
+}
+
+// ---------------- Remolino ----------------
+function whirlScene(evo) {
+  add(evo ? 'whirlwind-evo' : 'whirlwind', 'whirlwind', 'Remolino' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Muro de viento: raio +25 % e um anel de vento fica 2,5 s em volta do Pidgey (campo windWall), apagando os tiros inimigos que o cruzam.'
+        : 'Rajada que empurra quem está perto e apaga os tiros inimigos comuns dentro do raio (campo deflect). Cada tiro apagado vira um sopro de 3 fiapos.', {
+    period: evo ? 3.8 : 2.3, sd: {},
+    draw(s, dt, u) {
+      const R = evo ? 120 : 96, lt = localT(s), tB = 0.5, k = lt < tB ? 0 : Math.min(1, (lt - tB) / 0.5);
+      if (lt < 0.05 && s.last !== s.seed) { s.anim.play('Attack'); s.last = s.seed; }
+      once(s, 'bl', lt >= tB, () => {
+        G.FX.windWall(MON.x, MON.y - 6, R);
+        if (evo) G.FX.windWall(MON.x, MON.y - 6, R, 2.5, OWN());
+        G.FX.ring(MON.x, MON.y - 4, 16, R, COL(), 0.35, 4);
+      });
+      if (k > 0 && k < 0.98) {
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * TAU, r = 18 + (R - 18) * k;
+          G.VFX.draw(s.ctx, 'tornado', 'wind', MON.x + Math.cos(a) * r, airY(MON.y - LIFT * 0.35 + Math.sin(a) * r * 0.62),
+            { scale: 1.05, frame: Math.floor(s.t * 10 + i) % 3, alpha: 1 - k * 0.3 });
+        }
+      }
+      // tiros inimigos: onda 1 chega antes da rajada; na evolução há uma onda 2 depois (o muro apaga)
+      const waves = evo ? [[0, 100, 160], [1.2, 330, 150]] : [[0, 100, 100]];
+      let n = 0;
+      for (const [t0, sx0, v] of waves) for (let i = 0; i < 3; i++, n++) {
+        const key = 'sh' + n, x = MON.x + sx0 + (t0 ? 0 : i * 16) + (t0 ? i * 28 : 0) - v * (lt - t0), y = GROUND - 30 - i * 11 + (t0 ? -6 : 0);
+        if (lt < t0 || s.sd[key] === s.seed) continue;
+        const d = Math.hypot(x - MON.x, y - MON.y + 16);
+        const blasted = lt >= tB && lt < tB + 0.2 && d < R, walled = evo && lt >= tB && lt < tB + 2.5 && d < R * 1.0;
+        if (blasted || walled) { s.sd[key] = s.seed; G.FX.windPuff(x, y); continue; }
+        if (d < 18) continue;
+        s.ctx.fillStyle = '#7a2230'; s.ctx.fillRect(x - 4, y - 4, 8, 8);
+        s.ctx.fillStyle = '#ff5a6e'; s.ctx.fillRect(x - 3, y - 3, 6, 6);
+        s.ctx.fillStyle = '#ffd0d6'; s.ctx.fillRect(x - 1, y - 2, 2, 2);
+        for (let q = 1; q <= 3; q++) { s.ctx.globalAlpha = 0.5 - q * 0.12; s.ctx.fillStyle = '#ff5a6e'; s.ctx.fillRect(x + q * 7 - 2, y - 2, 4, 4); }
+        s.ctx.globalAlpha = 1;
+      }
+      foe(s.ctx, MON.x + 64 + k * 78, GROUND, k > 0.15 && k < 1, k > 0.12 && k < 1);
+      foe(s.ctx, MON.x + 330, GROUND, false, false);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+
+// ---------------- Tajo Aéreo ----------------
+function bladeAt(age, aim, tx, ty) {
+  const speed = 330, homing = 4, dt = 0.016;
+  const y0 = MON.y - 42;
+  let x = MON.x + Math.cos(aim) * 8;
+  let y = y0 + Math.sin(aim) * 6;
+  let vx = Math.cos(aim) * speed;
+  let vy = Math.sin(aim) * speed * 0.55;
+  const n = Math.max(0, Math.floor(age / dt));
+  let hit = false;
+  for (let i = 0; i < n; i++) {
+    const dx = tx - x, dy = ty - y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist < 18) { hit = true; break; }
+    const sp = Math.hypot(vx, vy) || speed;
+    vx = G.U.damp(vx, dx / dist * sp, homing, dt);
+    vy = G.U.damp(vy, dy / dist * sp * 0.55, homing, dt);
+    x += vx * dt; y += vy * dt;
+  }
+  return { x, y: Math.max(72, Math.min(GROUND - 28, y)), ang: Math.atan2(vy, vx), hit };
+}
+
+function slashScene(evo) {
+  add(evo ? 'air-slash-evo' : 'air-slash', 'air-slash', 'Tajo Aéreo' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Tajo en X: três lâminas 20 % maiores. Se duas acertam o mesmo inimigo em menos de 0,3 s, estoura um corte em X que fere os vizinhos (campo crossCut).'
+        : 'Duas lâminas de ar (forma airblade, fiapos atrás) curvam até o inimigo mais perto. 15 % por acerto de cancelar o golpe do alvo (campo flinch): ele dá um tranco e aparece o "!".', {
+    period: 1.9, ht: [],
+    draw(s, dt, u) {
+      const tx = 560, ty = GROUND - 18, aims = evo ? [-0.5, 0, 0.5] : [-0.35, 0.35];
+      const age = u < 0.08 ? -1 : (u - 0.08) * s.period, sc = evo ? 1.45 : 1.2;
+      if (u < 0.06 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; s.ht = []; }
+      let hot = false;
+      if (age >= 0 && age < 1.6) {
+        for (let i = 0; i < aims.length; i++) {
+          const b = bladeAt(age, aims[i], tx, ty);
+          if (b.hit && s.ht[i] == null) s.ht[i] = age;
+          if (b.hit) { hot = true; continue; }
+          for (let g = 2; g >= 1; g--) {
+            const back = bladeAt(Math.max(0, age - g * 0.045), aims[i], tx, ty);
+            G.VFX.draw(s.ctx, 'airblade', 'wind', back.x, back.y, { angle: back.ang, scale: sc, alpha: 0.25 });
+          }
+          glow(s.ctx, b.x, b.y, 14, 0.22);
+          G.VFX.draw(s.ctx, 'airblade', 'wind', b.x, b.y, { angle: b.ang, scale: sc });
+        }
+      }
+      const times = s.ht.filter(v => v != null).sort((a, b) => a - b);
+      const flinch = age > 0 && times.length > 0 && age - times[0] < 0.35;
+      once(s, 'x', evo && times.length >= 2 && times[1] - times[0] < 0.3, () => G.FX.crossCut(tx, GROUND - 22, 30, 'x'));
+      const xcut = evo && times.length >= 2 && age - times[1] < 0.35;
+      foe(s.ctx, tx + (flinch ? 8 : 0), GROUND, hot, hot);
+      foe(s.ctx, tx + 48, GROUND, xcut, xcut);
+      if (!evo && flinch) bang(s.ctx, tx + 8, GROUND - 40);
+      foe(s.ctx, 760, GROUND, false, false);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+
+// ---------------- Aire Afilado (novo) ----------------
+function cutterScene(evo) {
+  add(evo ? 'air-cutter-evo' : 'air-cutter', 'air-cutter', 'Aire Afilado' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Corte que se divide: 6 lâminas e +15 % de arco. Cada crítico parte a lâmina em duas, que seguem em leque (campo critSplit, 1 geração).'
+        : 'Leque de 4 lâminas curtas (forma airblade menor e mais clara) que perfuram 1 inimigo, sem teleguiado. +15 % de crítico: o crítico solta um clarão branco.', {
+    period: 1.7,
+    draw(s, dt, u) {
+      const n = evo ? 6 : 4, arc = evo ? 0.92 : 0.8, spd = 380, life = 0.45, y0 = MON.y - 42;
+      const age = u < 0.08 ? -1 : (u - 0.08) * s.period;
+      const foes = [[MON.x + 122, GROUND - 18], [MON.x + 176, GROUND - 18]];
+      if (u < 0.06 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+      const hot = [false, false];
+      const draw1 = (x, y, a, sc, al) => G.VFX.draw(s.ctx, 'airblade', 'wind', x, y, { angle: a, scale: sc, alpha: al });
+      if (age >= 0 && age < life) {
+        for (let i = 0; i < n; i++) {
+          const a = (i / (n - 1) - 0.5) * arc, crit = i % 2 === 1;
+          const pos = (t, ang, ox, oy) => [ox + Math.cos(ang) * spd * t, oy + Math.sin(ang) * spd * 0.55 * t];
+          let th = null, hf = -1;
+          for (let t = 0; t <= age; t += 0.01) {
+            const [x, y] = pos(t, a, MON.x + 8, y0);
+            const f = foes.findIndex(([fx, fy]) => Math.abs(x - fx) < 14 && Math.abs(y - fy) < 20);
+            if (f >= 0) { th = t; hf = f; break; }
+          }
+          const [x, y] = pos(age, a, MON.x + 8, y0);
+          if (th !== null) hot[hf] = true;
+          if (th !== null && crit) {
+            once(s, 'c' + i, true, () => G.FX.sp('impact', 'wind', x, y, { life: 0.18, scale: 1.4, fade: false }));
+            glow(s.ctx, x, y, 22, 0.35);
+          }
+          if (evo && th !== null && crit) {                         // parte em duas, seguem em leque
+            const [hx, hy] = pos(th, a, MON.x + 8, y0);
+            for (const d of [-0.3, 0.3]) { const [cx, cy] = pos(age - th, a + d, hx, hy); draw1(cx, cy, a + d, 0.8, 0.85); }
+          }
+          draw1(x, y, a, 0.85, 0.9);
+        }
+      }
+      foe(s.ctx, foes[0][0], GROUND, hot[0], hot[0]);
+      foe(s.ctx, foes[1][0], GROUND, hot[1], hot[1]);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+
+// ---------------- Vendaval (novo) ----------------
+function hurricaneScene(evo) {
+  add(evo ? 'hurricane-evo' : 'hurricane', 'hurricane', 'Vendaval' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Ojo errante: raio +20 % e o huracão anda (campo drift, 70 px/s) atrás do inimigo, arrastando o grupo. No fim, arremessa.'
+        : 'Funil grande com nuvem, detritos e penas: atrai os inimigos ao centro, desorienta e, ao terminar, arremessa ao ar quem está no olho (campo toss; chefes não). FX.hurricane e FX.toss.', {
+    period: 4.6, h: null,
+    draw(s, dt, u) {
+      const lt = localT(s), R = evo ? 96 : 80, t0 = 0.2, dur = 2.8;
+      const hx = (evo ? MON.x + 270 : MON.x + 330) + (evo ? Math.min(lt - t0, dur) * 70 : 0), hy = GROUND;
+      if (lt < 0.05 && s.last !== s.seed) { s.anim.play('Charge'); s.last = s.seed; }
+      once(s, 'h', lt >= t0, () => { s.h = G.FX.hurricane(hx, hy, R, dur); });
+      if (s.h && lt >= t0 && lt < t0 + dur) { s.h.x = hx; s.h.y = hy; }
+      const offs = [-78, -34, 26, 70], pull = lerp(0, 1, (lt - t0) / 1.4), e = 1 - Math.pow(1 - Math.max(0, Math.min(1, pull)), 3);
+      const tt = lt - (t0 + dur);
+      once(s, 'toss', tt >= 0, () => { for (let i = 0; i < offs.length; i++) G.FX.toss(hx + offs[i] * 0.2, GROUND, 14, 0.5); });
+      offs.forEach((o, i) => {
+        const x = lt < t0 ? hx + o : hx + o * (1 - 0.8 * e) + (evo && lt > t0 ? 0 : 0);
+        const lift = tt >= 0 && tt < 0.5 ? G.FX.tossLift(tt, 0.5, 14) : 0;
+        const inside = lt > t0 + 0.2 && tt < 0.5, stun = tt >= 0 && tt < 1.3;
+        foe(s.ctx, x, GROUND - lift, inside, inside || stun);
+      });
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+
+// ---------------- Pájaro Osado (novo) ----------------
+function braveScene(evo) {
+  add(evo ? 'brave-bird-evo' : 'brave-bird', 'brave-bird', 'Pájaro Osado' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Sin frenos: ×1,6 dano e −15 % de recarga. Se a investida remata alguém, a recarga cai pela metade (campo killReset). Ciclo menor no preview para mostrar isso.'
+        : 'Preparação de 0,35 s (campo windup) com aura de chamas azuis, investida de 230 px com estela larga de fogo azul e penas. Remata inimigos com menos de 20 % de vida (campo execute; corte vertical branco) e custa 3 % da vida do dono (campo recoil).', {
+    period: evo ? 2.6 : 3.6,
+    draw(s, dt, u) {
+      const lt = localT(s), tA = 0.1, tD = tA + 0.35, dd = 0.16, x1 = MON.x + 230, y = MON.y - LIFT * 0.5;
+      let x = MON.x;
+      if (lt >= tD) x = lerp(MON.x, x1, (lt - tD) / dd);
+      if (lt < 0.05 && s.last !== s.seed) { s.last = s.seed; }
+      once(s, 'aura', lt >= tA, () => { s.anim.play('Charge'); G.FX.braveAura(OWN(), 0.35); });
+      once(s, 'dash', lt >= tD, () => {
+        s.anim.play('Attack', { speed: 1.4 });
+        G.FX.braveTrail(MON.x, y, x1, y, evo ? 58 : 44);
+      });
+      const f1x = MON.x + 100, f2x = MON.x + 185, hit1 = x > f1x - 8, hit2 = x > f2x - 8;
+      once(s, 'h1', hit1, () => { G.FX.ring(f1x, GROUND - 16, 6, 34, '#90d2ff', 0.25, 3); G.FX.featherBurst(f1x, GROUND - 22, 5, 'brave'); });
+      once(s, 'h2', hit2, () => { G.FX.crossCut(f2x, GROUND - 22, 24, 'vert'); G.FX.featherBurst(f2x, GROUND - 22, 8, 'brave'); });
+      once(s, 'end', lt >= tD + dd, () => { G.FX.ring(x1, GROUND - 16, 8, 52, '#90d2ff', 0.35, 4); G.FX.featherBurst(x1, GROUND - 22, 7, 'brave'); });
+      foe(s.ctx, f1x + (hit1 ? Math.min(30, (x - f1x) * 0.5 + 8) : 0), GROUND, hit1, hit1);
+      if (!hit2) {                                                       // inimigo com pouca vida: barra vermelha
+        foe(s.ctx, f2x, GROUND, false, false);
+        s.ctx.fillStyle = '#2a0f14'; s.ctx.fillRect(f2x - 14, GROUND - 40, 28, 5);
+        s.ctx.fillStyle = '#ff5a6e'; s.ctx.fillRect(f2x - 13, GROUND - 39, 5, 3);
+      }
+      foe(s.ctx, x1 + 120, GROUND, false, false);
+      if (lt >= tD && lt < tD + 0.9) label(s.ctx, MON.x + 8, MON.y - 62 - (lt - tD) * 30, '-3% PV', '#ff7a88');
+      if (evo && hit2 && lt < tD + 1.1) label(s.ctx, x1 - 40, GROUND - 52, 'recarga ÷ 2', '#90d2ff');
+      mon(s.anim, s.ctx, x, MON.y);
+    }
+  });
+}
+
+// ---------------- buffs ----------------
+function buffScene(id, title, meta) {
+  add(id, id, title, meta, {
+    period: 1.7,
+    draw(s, dt, u) {
+      const R = 92, v = vis(id);
+      if (u < 0.04 && s.last !== s.seed) { s.anim.play('Charge'); s.last = s.seed; }
+      glow(s.ctx, MON.x, MON.y - 16, 48, 0.2);
+      if (u < 0.55) drawRing(s.ctx, MON.x, MON.y - 4, 16, R, u / 0.55, 2);
+      else drawRing(s.ctx, MON.x, MON.y - 4, R * 0.9, R, 0.2, 2);
+      for (const at of [0.04, 0.3, 0.56]) once(s, 'p' + at, u >= at, () => {
+        for (let i = 0; i < 3; i++) G.FX.sp(v.buff, v.pal, MON.x + G.U.rand(-17, 17), MON.y - G.U.rand(0, 24), { vy: -70, life: 0.6 });
+      });
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+
+gustScene(false); gustScene(true);
+wingScene(false); wingScene(true);
+aceScene(false); aceScene(true);
+whirlScene(false); whirlScene(true);
+slashScene(false); slashScene(true);
+cutterScene(false); cutterScene(true);
+hurricaneScene(false); hurricaneScene(true);
+braveScene(false); braveScene(true);
+buffScene('tailwind', 'Viento Afín', 'Buff de equipe: anel e três fiapos de vento que correm na horizontal (shape wisp). Acumula velocidade. Não dá dano.');
+buffScene('roost', 'Respiro', 'Buff de equipe: o anel e três penas (shape feather) que descem devagar. Regenera vida. Não dá dano.');
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0c1218';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Pidgey · dex 16 · oito golpes de Vento e dois buffs'
+      : 'Carregando o Pidgey…';
+    for (const s of scenes) {
+      s.t += dt;
+      s.anim.update(dt);
+      const u = (s.t % s.period) / s.period;
+      const lap = Math.floor(s.t / s.period);
+      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
+      frame(s);
+      const prev = G.FX.flySwap(s.glist), prevB = G.FX.swapState(s.fxs);
+      s.draw(s, dt, u);
+      G.FX.update(dt);
+      G.FX.draw(s.ctx);
+      s.fxs = G.FX.swapState(prevB); G.FX.flySwap(prev);
+    }
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+G.FX.flyKeep = true;
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  window.renderAt = (id, T) => {
+    const s = scenes.find(x => x.id === id), dt = 0.016;
+    s.t = T - dt * 2;
+    for (let i = 0; i < 3; i++) {
+      s.t += dt; s.anim.update(dt);
+      const u = (s.t % s.period) / s.period, lap = Math.floor(s.t / s.period);
+      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
+      frame(s); const prev = G.FX.flySwap(s.glist), prevB = G.FX.swapState(s.fxs); s.draw(s, dt, u); G.FX.update(dt); G.FX.draw(s.ctx); s.fxs = G.FX.swapState(prevB); G.FX.flySwap(prev);
+    }
+  };
+  window.shot = (id, T, x0, y0, w, h, k) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = scenes.find(x => x.id === id);
+    s.glist.length = 0; s.fxs = null; s.lap = undefined; s.last = -1; s.sd = {}; s.ht = []; s.fe = []; s.h = null;
+    for (const k of Object.keys(s)) if (k.startsWith('o_')) delete s[k];
+    for (let t = 0.05; t < T; t += 0.05) window.renderAt(id, t);
+    window.renderAt(id, T);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + w * k + 'px;height:' + h * k + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

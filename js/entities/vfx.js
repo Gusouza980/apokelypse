@@ -3519,7 +3519,7 @@ G.VFX = (() => {
 
   const BEAM_DRAW = {};      // formas de rayo con desenho propio (vfx-water.js)
 
-  return { PAL, colors: colorsOf, SHAPES, BEAM_DRAW, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawLick, drawHexFlame, drawHexSpread, drawCreep, drawShadowRise, drawGhostling, drawGhostTongue, drawBoneShatter, drawThiefRun, drawThiefBurst, drawCurseFlame, drawVortexBlast, GL_MOUTH_DY, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust, drawMandibles, drawBuzz,
+  return { PAL, MOVE, colors: colorsOf, SHAPES, BEAM_DRAW, draw, sprite, drawPulse, drawArcBolt, drawSkyBolt, drawZapOrb, drawFireTongue, drawLick, drawHexFlame, drawHexSpread, drawCreep, drawShadowRise, drawGhostling, drawGhostTongue, drawBoneShatter, drawThiefRun, drawThiefBurst, drawCurseFlame, drawVortexBlast, GL_MOUTH_DY, drawMeteor, drawFireball, drawFireTornado, drawFireFeather, drawThunderShock, drawElectroBall, drawLightningPulse, drawSignalBeam, drawSwarm, megahornHornReach, hornMetrics, drawHorn, drawSting, drawGust, drawMandibles, drawBuzz,
            drawBlizzard, drawIceShards, drawSnowcap, drawBlizzardCone, drawIceBarrage, drawIceTornado, drawIceStake,
            drawStatusSoak, drawStatusPara, drawStatusLeech, drawStatusCold, drawStatusVuln, drawStatusRoot, drawStatusBlind, drawStatusConf, drawStatusShatter, drawStatusHealCut, drawStatusBreak, drawStatusWeak,
            forMove, forType, isDir, spins, frames, prototypes, attackShape, skipsArea };

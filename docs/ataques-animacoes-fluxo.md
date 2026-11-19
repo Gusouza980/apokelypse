@@ -10,7 +10,7 @@ Relacionado: [`docs/vfx-prototipos.md`](vfx-prototipos.md) (formas pixel novas),
 
 | Camada | Papel | Arquivos principais |
 |--------|--------|---------------------|
-| **Dados** | Definição do golpe (`id`, `kind`, números, descrição, pool por tipo) | [`js/data/moves.js`](../js/data/moves.js) |
+| **Dados** | Definição do golpe (`id`, `kind`, números, descrição, pool por tipo) | [`js/data/moves/<tipo>.js`](../js/data/moves/) (um por tipo) + motor em [`js/data/moves.js`](../js/data/moves.js) |
 | **Gameplay** | Quando dispara, quem atinge, dano, campos persistentes (jet, pulse, patch…) | [`js/systems/combat.js`](../js/systems/combat.js) |
 | **Visual** | Sprites pixel do golpe, partículas, raios, cortes | [`js/entities/vfx.js`](../js/entities/vfx.js), [`js/entities/fx.js`](../js/entities/fx.js), [`js/entities/projectile.js`](../js/entities/projectile.js) |
 
@@ -158,7 +158,9 @@ Padrão para novo projétil “diferente”: ramo em `projectile.js` `draw` **ou
 
 Ordem recomendada (a mais frequente no repo):
 
-### 1. Catálogo — `js/data/moves.js`
+### 1. Catálogo — `js/data/moves/<tipo>.js`
+
+> Desde 2026-11-19 o catálogo está dividido: cada tipo tem `raw` (os golpes), `physical`, `evo` e `evoMods` no seu arquivo; `moves.js` ficou só com o motor (escadas `LADDERS`, instância, `EVO_MODS` por `kind`, UI). Escada nova ou `EVO_MODS[kind]` novo ainda vão em `moves.js`. Para conferir que uma refatoração não mudou o catálogo: `node tools/balance/ataques_balance.js --snapshot-check`.
 
 - [ ] Objeto em `RAW`: `id` (slug inglês), `name` e `desc` **em espanhol** (chave i18n), `type`, `kind`, números (`dmg`, `cd`, `radius`, …)
 - [ ] Estados: `burn` / `poison` / `infest` / `slow` / `stun` se aplicável (fogo → `burn: 1`)
@@ -180,7 +182,17 @@ Ordem recomendada (a mais frequente no repo):
 
 Desenhos grandes (onda 360°, feixe inseto, raio): funções dedicadas em `vfx.js` e chamadas a partir de `combat.js` ou `fx.js`.
 
-### 3. Gameplay — `js/systems/combat.js`
+### 3. Gameplay — `js/systems/combat.js` e `combat-<tipo>.js`
+
+> **Divisão do combate (2026-11-19, em andamento).** `combat.js` segue sendo o motor (tick, `run` por `kind`, campos, colisão, `hit`). O código que só existe para um tipo vai saindo para `js/systems/combat-<tipo>.js`, que se carrega logo depois de `combat.js` (ver `dev.html`), pega os helpers em `G.Combat.ctx` (`castLook, rad, wid, sz, foes, allFoes, hit, segDist2, payload, shots, fields, pending`; `ghost` lê-se SEMPRE como `C.ghost`, muda em vivo) e se registra com `G.Combat.register({...})`; o motor chama como `X.nome(...)`.
+> Já migrado: **Planta** → [`combat-grass.js`](../js/systems/combat-grass.js) (seedBlast, energyImpact, impactEnd, cancelFoe, vineWhip, tickVine, trailblaze) e **Voador** → [`combat-flying.js`](../js/systems/combat-flying.js) (gustFling, wingFeathers, flyDash/aerialRedash/braveGo, whirlwind + campo `windwall`, flyHit/splitBlade, vortexToss/vortexDrift). Ainda no `combat.js`: fantasma (hex/curses, ladrão, ladinhos, splinter), água (aquaCutter, popBubble), elétrico (thunderWave), inseto (megahorn, sweep), fogo (jet) etc.
+> **Ganchos genéricos do motor (19-11-2026, usados pelo Voador, valem para qualquer tipo):**
+> - `pending` aceita `kind: 'x'` + `fn: 'nome'`: ao vencer o `t`, o motor chama `X[fn](item)` (função registrada com `register`). Ex.: `pending.push({ t: 0.35, ghost: C.ghost, owner: pl, m, kind: 'x', fn: 'braveGo', col, vis })`.
+> - `register({ fieldTick: { <kind>: (f, dt) => true se o campo acabou } })`: tick de campos próprios (`fields.push({ kind: '<kind>', ... })`); soma-se aos existentes, não pisa.
+> - `hit(pl, e, dmg, col, dx, dy, knock, m, forceCrit)`: o 9.º argumento `forceCrit` garante crítico (não vale em ghost) e `hit` **devolve `{ crit }`** (sempre, também em chefe/ghost), para o módulo reagir ao crítico (ex.: Aire Afilado parte a lâmina, Golpe Aéreo).
+> - `ctx` expõe também `cancelFoe, radMul, shotSpd, reach`.
+> **Regra:** ao reformular um tipo que ainda vive no `combat.js`, primeiro migre o bloco dele para `combat-<tipo>.js` (sem mudar comportamento) e só depois altere. `fields`/`pending` nunca se reatribuem (mutar no sítio), senão os módulos ficam com a referência velha.
+> **Prova de que a migração não mudou nada:** `tools/balance/combat_fingerprint.js` (`run.ab`), teste A/B na mesma página com semente fixa em todos os 149 ataques, evoluídos e em modo fantasma.
 
 - [ ] **Nada**, na maioría dos casos
 - [ ] Só se o golpe precisar de lógica única (ex.: `megahorn`, `thunder-wave`, métricas de `jet`/`fire-spin`): ramo por `m.id` ou ajuste fino na função do `kind`
@@ -236,7 +248,9 @@ Páginas standalone (sem build):
 | [`tools/planta-ataques-preview.html`](../tools/planta-ataques-preview.html) | Planta |
 | [`tools/vfx-preview.html`](../tools/vfx-preview.html) | Formas e pulso genérico |
 
-Padrão: `base href="/"`, scripts `util`, `sprites`, `vfx`, (`fx` + `settings` se usar feixe), `moves.js`; um canvas por `id`; loop com `G.Sprites.Animator` + `G.VFX.draw` / `G.FX`.
+`vento-ataques-preview.html` carrega `vfx-flying.js` (só visual; não carrega `combat-flying.js`, então mostra os desenhos, não a mecânica). Mecânica de Voador: testar em `dev.html?dev`.
+
+Padrão: `base href="/"`, scripts `util`, `sprites`, `vfx`, (`fx` + `settings` se usar feixe), `js/data/moves/<tipo>.js` (os 18, antes de `moves.js`) e `moves.js`; um canvas por `id`; loop com `G.Sprites.Animator` + `G.VFX.draw` / `G.FX`.
 
 Ao adicionar vários golpes de um tipo, estender a página de preview correspondente **antes** de fechar o visual em produção.
 
@@ -275,8 +289,11 @@ Ao adicionar vários golpes de um tipo, estender a página de preview correspond
 
 | Arquivo | Conteúdo |
 |---------|-----------|
-| [`js/data/moves.js`](../js/data/moves.js) | Catálogo, pool, níveis, evolução |
-| [`js/systems/combat.js`](../js/systems/combat.js) | Lógica por `kind`, campos, colisão |
+| [`js/data/moves/<tipo>.js`](../js/data/moves/) | Golpes de cada tipo, físicos, evolução própria |
+| [`js/data/moves.js`](../js/data/moves.js) | Motor: pool, escadas de nível, instância, evolução por `kind` |
+| [`js/systems/combat.js`](../js/systems/combat.js) | Motor: lógica por `kind`, campos, colisão |
+| [`js/systems/combat-<tipo>.js`](../js/systems/) | Código de combate próprio de um tipo (hoje `combat-grass.js` e `combat-flying.js`) |
+| [`js/entities/vfx-flying.js`](../js/entities/vfx-flying.js) | Desenhos próprios do Voador (formas `feather/airblade/wisp`, `PROJ_DRAW.gust`, `FX.windWall/hurricane/braveAura/braveTrail/crossCut/featherBurst/toss`); carregar depois de `vfx.js`/`fx.js`; `combat-flying.js` chama via `G.FX` |
 | [`js/entities/vfx.js`](../js/entities/vfx.js) | Shapes, paletas, `forMove`, desenhos especiais |
 | [`js/entities/fx.js`](../js/entities/fx.js) | Partículas, feixes, flashes |
 | [`js/entities/projectile.js`](../js/entities/projectile.js) | Projéteis/orbes voando |

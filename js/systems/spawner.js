@@ -142,7 +142,7 @@ G.Spawner = (() => {
     const e = new G.Enemy(def, pt[0], pt[1], scaled(G.Enemies.scale(t), G.Coop.scaleHp(players.length) * hpK(t) * milestoneHpMul(t)));
     e.dmg *= dmgK(t) * G.Coop.scaleDmg(players.length);
     e.xp = Math.round(e.xp * XP_K);
-    if (G.EnemyMgr.count >= cap() * ELITE_FROM) { e.maxHp = e.hp = Math.round(e.maxHp * 1.6); e.dmg *= 1.25; e.xp = Math.round(e.xp * 1.6); }
+    if (G.EnemyMgr.count >= cap() * ELITE_FROM) { e.elite = true; e.maxHp = e.hp = Math.round(e.maxHp * 1.6); e.dmg *= 1.25; e.xp = Math.round(e.xp * 1.6); }
     if (shiny) e.makeShiny();
     if (G.Events.golden) e.makeGolden();
     const want = forceChamp;

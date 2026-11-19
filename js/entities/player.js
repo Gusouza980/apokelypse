@@ -45,6 +45,7 @@ G.Player = class Player {
     this.countAdd = perks.countAdd || 0;
     this.orbitAdd = 0;
     this.turretAdd = 0;
+    this.vortexAdd = 0;
     this.shotSpdMul = 1;
     this.allyLearnMoves = new Set();
     this.synMine = 1;
@@ -253,7 +254,7 @@ G.Player = class Player {
     this.orbitAdd = b.orbitAdd || 0;
     this.shotSpdMul = b.shotSpdMul || 1;
     this.maxHp = b.maxHp; this.coinMul = b.coinMul;
-    this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0; this.turretAdd = 0;
+    this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0; this.turretAdd = 0; this.vortexAdd = 0;
     this.multiAdd = this.multiBase || 0;
     this.hp = Math.min(hpNow, this.maxHp);
     for (const s of G.LevelUp.STATS) {
@@ -321,7 +322,7 @@ G.Player = class Player {
     if (this.hasItem('lifeorb') && m.kind !== 'orbit' && m.kind !== 'trail' && !this.remote) {
       this.hp = Math.max(1, this.hp - Math.max(1, this.maxHp * 0.01));
     }
-    const anim = { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack', pulse: 'Attack',
+    const anim = m.windup ? 'Charge' : { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack', pulse: 'Attack',
                    aura: 'Charge', buff: 'Charge', orbit: 'Charge', boomerang: 'Shoot', chain: 'Shoot',
                    mine: 'Charge', meteor: 'Charge', turret: 'Charge', dash: 'Attack', trail: 'Walk', cone: 'Shoot', sweep: 'Shoot', gust: 'Attack', sting: 'Attack' }[m.kind] || 'Attack';
     // Las familias nuevas suenan como la parecida de las de siempre.
@@ -560,6 +561,7 @@ G.Player = class Player {
     if (this.dead) return;
     if (this.invuln > 0) this.invuln -= dt;
     if (this.hideT > 0) this.hideT -= dt;
+    if (this.braceT > 0) this.braceT -= dt;          // Pájaro Osado: quieto mientras se prepara
     if (this.leafShieldT > 0) { this.leafShieldT -= dt; if (this.leafShieldT <= 0) this.leafShield = 0; }
     if (this.flash > 0) this.flash -= dt;
     if (this.attackFace > 0) this.attackFace -= dt;
@@ -588,7 +590,7 @@ G.Player = class Player {
     // Tornado de Moltres: andar no saca. La embestida corre después de este update y sí puede salir.
     const caught = this._riftPull > 0;
     if (this._riftPull > 0) this._riftPull -= dt;
-    const [ax, ay] = (this.frozen || caught) ? [0, 0] : G.Input.axis();
+    const [ax, ay] = (this.frozen || caught || this.braceT > 0) ? [0, 0] : G.Input.axis();
     this.walking = ax !== 0 || ay !== 0;
     const s = this.spd;
     // Hielo: resbalas (la velocidad cambia despacio).

@@ -147,6 +147,7 @@ G.Projectiles = (() => {
       ctx.fillStyle = 'rgba(0,0,0,.25)';
       for (const p of list) {
         if (p.friendly && sk <= 0) continue;
+        if (p.hidden) continue;                      // orbe del Tornado que salió volando (combat-flying.js)
         if (p.friendly) ctx.globalAlpha = sk;
         ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 0.9, p.r * 0.38, 0, 0, 6.2832); ctx.fill();
         if (p.friendly) ctx.globalAlpha = 1;
@@ -159,6 +160,7 @@ G.Projectiles = (() => {
     }
     for (const p of list) {
       if (p.friendly && sk <= 0) continue;
+      if (p.hidden) continue;
       const v = p.vis || G.VFX.forType('normal');
       const shape = v.proj;
       if (shape === 'creep') {                       // Sombra Vil: rasteja pelo chão, sem elevação

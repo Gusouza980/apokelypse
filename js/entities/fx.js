@@ -21,6 +21,16 @@ G.FX = (() => {
 
   function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; arcBolts = []; pulses = []; horns = []; gusts = []; stings = []; ghostFx = []; teamFxDepth = 0; }
 
+  /** Só para páginas de preview: troca todas as listas de efeitos pelas de um cartão e devolve as anteriores. */
+  function swapState(st) {
+    const old = { parts, sprites, texts, rings, slashes, beams, arcBolts, pulses, horns, gusts, stings, ghostFx };
+    st = st || {};
+    parts = st.parts || []; sprites = st.sprites || []; texts = st.texts || []; rings = st.rings || []; slashes = st.slashes || [];
+    beams = st.beams || []; arcBolts = st.arcBolts || []; pulses = st.pulses || []; horns = st.horns || []; gusts = st.gusts || [];
+    stings = st.stings || []; ghostFx = st.ghostFx || [];
+    return old;
+  }
+
   const snap = v => Math.round(v / PX) * PX;
 
   // ---------------- partículas ----------------
@@ -110,12 +120,21 @@ G.FX = (() => {
       case 'jaws':   sp('jaws', pal, mx, my, { life: 0.24, scale: 1.5, frameRate: 9, fade: false }); break;
       case 'claw':   sp('claw', pal, mx, my, { life: 0.2, scale: 1.5, angle: angle - Math.PI / 4 }); break;
       case 'vine':
-      case 'feather':
         for (let i = 0; i < 4; i++) {
           const a = angle + G.U.rand(-arc / 2, arc / 2), r = radius * G.U.rand(0.5, 1);
-          sp('leaf', fx.melee === 'feather' ? 'flying' : pal, x + Math.cos(a) * r, y + Math.sin(a) * r,
+          sp('leaf', pal, x + Math.cos(a) * r, y + Math.sin(a) * r,
              { vx: Math.cos(a) * 40, vy: Math.sin(a) * 40 + 20, life: 0.45, spin: G.U.rand(-8, 8), grav: 60 });
         }
+        break;
+      case 'feather':                                  // penas de verdade (vfx-flying.js), brancas ou azuis (Pájaro Osado)
+        for (let i = 0; i < 4; i++) {
+          const a = angle + G.U.rand(-arc / 2, arc / 2), r = radius * G.U.rand(0.5, 1);
+          sp('feather', pal, x + Math.cos(a) * r, y + Math.sin(a) * r,
+             { vx: Math.cos(a) * 40, vy: Math.sin(a) * 40 + 20, life: 0.5, spin: G.U.rand(-8, 8), grav: 60, scale: 1.1 });
+        }
+        break;
+      case 'vcut':                                     // corte em V do Golpe Aéreo
+        if (G.FX.crossCut) G.FX.crossCut(mx, my, 24, 'v');
         break;
       default:
         if (fx.melee && G.VFX.SHAPES[fx.melee]) {
@@ -543,7 +562,7 @@ G.FX = (() => {
     }
   }
 
-  return { clear, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, mandibles, buzz, hexFlame, hexSpread, shadowRise, boneShatter, thiefBurst, vortexBlast, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
+  return { clear, swapState, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, mandibles, buzz, hexFlame, hexSpread, shadowRise, boneShatter, thiefBurst, vortexBlast, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
            pushTeamFx, popTeamFx, teamFxActive,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();
