@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-18', title: ['Tipos en la Pokédex', 'Types in the Pokédex'], new: [
+    ['En la lista de la Pokédex, cada Pokémon que ya tienes muestra ahora los iconos de sus tipos junto al nombre.',
+     'In the Pokédex list, each Pokémon you own now shows its type icons next to its name.']
+  ] },
   { d: '2026-11-18', title: ['Estabilidad y rendimiento', 'Stability and performance'], chg: [
     ['Las medallas de maestría ahora se conceden al terminar la partida, sumando todas las victorias de la run de una vez (sus beneficios ya valían sólo para la siguiente partida). Las victorias de una partida cortada también cuentan al recuperarla.',
      'Mastery medals are now awarded when the run ends, adding up all the run\'s victories at once (their benefits already applied from the next run on). Victories from a run that was cut short also count when it is recovered.']

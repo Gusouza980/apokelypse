@@ -528,7 +528,8 @@ G.MenuUI = (() => {
       const root = G.Evo.rootOf(p.dex);
       if (G.Mega.speciesForRoot(root).length) bondIco = G.Icons.heartBond(G.Mega.bond01(root), 14);
     }
-    cell.insertAdjacentHTML('beforeend', `<div class="dex-row-txt"><b>${own ? p.name : '???'}</b><small>${dexRowSub(p, own, s)}</small></div>
+    const tIcons = own && p.types ? '<span class="dex-row-types">' + p.types.map(t => G.Icons.html('type:' + t, 14, '')).join('') + '</span>' : '';
+    cell.insertAdjacentHTML('beforeend', `<div class="dex-row-txt"><b>${own ? p.name : '???'}${tIcons}</b><small>${dexRowSub(p, own, s)}</small></div>
       <div class="dex-row-badges">${badges.join('')}${bondIco}</div>`);
     cell.onclick = () => {
       dexSel = p.dex;
