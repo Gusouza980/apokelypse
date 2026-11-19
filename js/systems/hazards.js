@@ -36,6 +36,14 @@ G.Hazards = (() => {
 
   function clear() { list = []; }
 
+  /** Cancela los avisos aún sin detonar de un enemigo (Ciclón de Hojas evolucionado). Los de jefe no. */
+  function cancelFrom(src) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const h = list[i];
+      if (h.src === src && !h.hit && !h.boss && !h.pure) list.splice(i, 1);
+    }
+  }
+
   function inside(h, x, y, r) {
     if (h.kind === 'zone') return G.U.dist2(x, y, h.x, h.y) < (h.r + r * 0.6) ** 2;
     const ca = Math.cos(h.angle), sa = Math.sin(h.angle);
@@ -121,5 +129,5 @@ G.Hazards = (() => {
 
   function all() { return list; }
 
-  return { add, clear, update, draw, inside, all, get count() { return list.length; } };
+  return { add, clear, cancelFrom, update, draw, inside, all, get count() { return list.length; } };
 })();

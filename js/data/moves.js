@@ -242,6 +242,37 @@
       { t: '+1 golpe mínimo y máximo',      m: { hitsMin: 1, hitsMax: 1 } },
       { t: '+1 perforación y +30% daño',    m: { pierce: 1, dmg: 1.30 } }
     ],
+    // Planta (19-11-2026)
+    vine: [
+      { t: '+30% de distancia del látigo',    m: { radius: 1.30 } },
+      { t: '+35% de grosor del látigo',      m: { width: 1.35 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } }
+    ],
+    tornado: [
+      { t: '+1 tornado',                    m: { count: 1, spread: 1.5 } },
+      { t: '+25% de área',                  m: { size: 1.25 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } }
+    ],
+    bullet: [
+      { t: '+1 golpe mínimo y máximo',      m: { hitsMin: 1, hitsMax: 1 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+1 proyectil (segunda línea de disparo)', m: { count: 1, spread: 1.4 } }
+    ],
+    seedbomb: [
+      { t: '+30% de radio de explosión',    m: { radius: 1.30 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+1 proyectil y +25% de explosión', m: { count: 1, radius: 1.25, spread: 1.3 } }
+    ],
+    trailblaze: [
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+30% de área de la explosión',  m: { radius: 1.30 } },
+      { t: '+35% daño y +25% de área',      m: { dmg: 1.35, radius: 1.25 } }
+    ],
     buff: [
       { t: '+1 acumulación máxima',         m: { stacks: 1 } },
       { t: '+40% potencia',                 m: { amount: 1.40 } },
@@ -314,17 +345,17 @@
       cd: 0.90, stat: 'regen', amount: 1.6, dur: 8, stacks: 4 },
 
     // ---------------- PLANTA ----------------
-    { id: 'vine-whip', name: 'Látigo Cepa', type: 'grass', kind: 'melee',
-      desc: 'Látigos de largo alcance en arco amplio.',
-      cd: 0.62, dmg: 16, radius: 68, arc: 1.3, knock: 60 },
+    { id: 'vine-whip', name: 'Látigo Cepa', type: 'grass', kind: 'melee', ladder: 'vine',
+      desc: 'Dos látigos de cepa azotan en línea recta hacia delante.',
+      cd: 0.62, dmg: 16, radius: 92, width: 16, arc: 0.4, knock: 40 },
 
-    { id: 'razor-leaf', name: 'Hoja Afilada', type: 'grass', kind: 'boomerang',
-      desc: 'Dos hojas que van y vuelven cortando a la ida y a la vuelta.',
-      cd: 0.90, dmg: 10, speed: 330, count: 2, spread: 0.5, radius: 210, size: 6 },
+    { id: 'razor-leaf', name: 'Hoja Afilada', type: 'grass', kind: 'projectile',
+      desc: 'Dos hojas afiladas salen disparadas y cortan todo lo que cruzan.',
+      cd: 0.90, dmg: 10, speed: 330, count: 2, spread: 0.5, pierce: 2, life: 0.8, size: 6 },
 
-    { id: 'leaf-storm', name: 'Tormenta Floral', type: 'grass', kind: 'orbit',
-      desc: 'Un ciclón de hojas gira amplio a tu alrededor.',
-      cd: 0.26, dmg: 14, count: 4, radius: 74, speed: 2.6, size: 8 },
+    { id: 'leaf-storm', name: 'Tormenta Floral', type: 'grass', kind: 'aura',
+      desc: 'Un torbellino de viento y hojas te rodea y daña sin parar a todo el que entra.',
+      cd: 0.50, dmg: 12, radius: 88 },
 
     // (Antes Gigadrenado: curaba con cada golpe y estaba roto. Mismo id para no romper partidas.)
     { id: 'giga-drain', name: 'Hierba Lazo', type: 'grass', kind: 'aura',
@@ -581,15 +612,15 @@
       desc: 'Un remolino que arrastra a los enemigos a su centro y los va dañando.',
       cd: 3.0, dmg: 8, radius: 72, dur: 2.6, pull: 150 },
     // Planta
-    { id: 'seed-bomb', name: 'Bomba Germen', type: 'grass', kind: 'bounce',
-      desc: 'Una semilla que rebota de enemigo en enemigo.',
-      cd: 0.6, dmg: 10, speed: 320, life: 1.6, size: 7, bounce: 3 },
+    { id: 'seed-bomb', name: 'Bomba Germen', type: 'grass', kind: 'projectile', ladder: 'seedbomb',
+      desc: 'Una semilla explosiva que estalla en una nube de polen donde impacta.',
+      cd: 0.85, dmg: 15, speed: 300, count: 1, spread: 0.1, pierce: 0, life: 0.95, size: 7, radius: 46, blast: 1 },
     { id: 'energy-ball', name: 'Energibola', type: 'grass', kind: 'homing',
       desc: 'Una bola de energía que persigue al enemigo.',
       cd: 0.62, dmg: 19, speed: 280, life: 2.0, size: 8, homing: 5 },
     { id: 'solar-beam', name: 'Rayo Solar', type: 'grass', kind: 'charge',
       desc: 'Absorbe luz un momento y la suelta en un rayo enorme.',
-      cd: 2.3, charge: 0.85, dmg: 62, radius: 290, width: 40 },
+      cd: 2.3, charge: 0.85, dmg: 40, radius: 290, width: 40, dur: 0.4 },
     // Eléctrico
     { id: 'thunder-wave', name: 'Onda Trueno', type: 'electric', kind: 'stun',
       desc: 'Una descarga que sale de ti hacia delante y paraliza a los que pilla.',
@@ -673,6 +704,16 @@
     { id: 'spectral-thief', name: 'Ladrón Espectral', type: 'ghost', kind: 'dash', ladder: 'thief',
       desc: 'Te escondes en el suelo, corres como una sombra y saltas bajo el enemigo golpeando en área. Cada uso aumenta el daño.',
       cd: 2.4, dmg: 20, radius: 54, dist: 190, stacks: 5, dur: 3 },
+    // Planta (nuevos 19-11-2026)
+    { id: 'leaf-tornado', name: 'Ciclón de Hojas', type: 'grass', kind: 'projectile', ladder: 'tornado',
+      desc: 'Lanza tornados de hojas que avanzan y dañan a todo lo que atraviesan.',
+      cd: 2.2, dmg: 11, speed: 120, count: 1, spread: 0.3, pierce: 999, life: 2.1, size: 20, tick: 0.28 },
+    { id: 'bullet-seed', name: 'Recurrente', type: 'grass', kind: 'projectile', ladder: 'bullet',
+      desc: 'Una ráfaga de semillas verdes contra el enemigo más cercano. Cada tiro lanza de 2 a 4.',
+      cd: 1.0, dmg: 6, speed: 400, count: 1, spread: 0.22, pierce: 0, life: 0.8, size: 5, hitsMin: 2, hitsMax: 4 },
+    { id: 'trailblaze', name: 'Abrecaminos', type: 'grass', kind: 'dash', ladder: 'trailblaze',
+      desc: 'Una embestida súbita que abre camino entre la hierba y estalla en hojas al chocar.',
+      cd: 2.2, dmg: 22, radius: 60, dist: 175, width: 34 },
     // Dragón
     { id: 'dragon-breath', name: 'Dragoaliento', type: 'dragon', kind: 'cone',
       desc: 'Un aliento de dragón en abanico corto que frena.',
@@ -850,7 +891,7 @@
     // nuevos del 19-10-2026
     'rapid-spin', 'flame-charge', 'seed-bomb', 'sand-tomb', 'magnitude', 'u-turn', 'rock-tomb', 'ice-shard',
     'rolling-kick', 'dynamic-punch', 'shadow-sneak', 'dragon-claw', 'outrage', 'play-rough', 'gyro-ball',
-    'sucker-punch', 'night-slash', 'aqua-cutter', 'last-respects', 'shadow-bone', 'spectral-thief',
+    'sucker-punch', 'night-slash', 'aqua-cutter', 'last-respects', 'shadow-bone', 'spectral-thief', 'bullet-seed', 'trailblaze',
     'pin-missile', 'megahorn', 'twinneedle']);
 
   const BY_ID = {};
@@ -977,7 +1018,7 @@
    */
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
                       rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada',
-                      syn_turret: 'Torreta extra' };
+                      syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra' };
   const EVO = {
     'tackle': ['Derribo', 'hp'],             'quick-attack': ['Velocidad Extrema', 'spd'],
     'body-slam': ['Gigaimpacto', 'atk'],     'hyper-voice': ['Alboroto', 'cd'],
@@ -1033,7 +1074,10 @@
     'sucker-punch': ['Juego Sucio', 'atk'],  'night-slash': ['Lariat Oscuro', 'spd'],
     // nuevos del 18-11-2026 (fantasma)
     'last-respects': ['Homenaje Póstumo', 'syn_turret'], 'shadow-bone': ['Hueso Sombra', 'shots'],
-    'spectral-thief': ['Ladrón Espectral', 'spd']
+    'spectral-thief': ['Ladrón Espectral', 'spd'],
+    // nuevos del 19-11-2026 (planta)
+    'leaf-tornado': ['Ciclón de Hojas', 'area'], 'bullet-seed': ['Recurrente', 'syn_multi'],
+    'trailblaze': ['Abrecaminos', 'hp']
   };
   // Lo que gana al evolucionar, según cómo funcione.
   const EVO_MODS = {
@@ -1078,6 +1122,15 @@
     'ominous-wind':   { t: '×1,6 daño, +20% de radio y una explosión al final del remolino: más daño cuantos más enemigos atrape', m: { dmg: 1.6, radius: 1.2, endBlast: 1 } },
     'last-respects':  { t: '×1,3 daño, +50% de área de ataque (golpea también a los cercanos) y atacan más rápido', m: { dmg: 1.3, radius: 1.5, rate: 0.7, splash: 1 } },
     'shadow-bone':    { t: '×1,6 daño, +2 proyectiles y el hueso se parte al impactar: las astillas dañan a los enemigos de detrás en cono', m: { dmg: 1.6, count: 2, splinter: 1 } },
+    // Planta
+    'vine-whip':      { t: '×1,6 daño: los látigos azotan en arco y se encuentran en el centro, arrastrando a los enemigos; chocar en el centro duele más', m: { dmg: 1.6, arcVines: 1 } },
+    'razor-leaf':     { t: '×1,6 daño y las hojas vuelven como un bumerán al llegar al alcance máximo', m: { dmg: 1.6, boomerang: 1 } },
+    'seed-bomb':      { t: '×1,6 daño y la semilla rebota una vez hacia delante: explota en la primera y en la segunda caída', m: { dmg: 1.6, radius: 1.15, hop: 1 } },
+    'energy-ball':    { t: '×1,6 daño y al impactar estalla en una pequeña explosión de energía que daña a los enemigos cercanos', m: { dmg: 1.6, splash: 1, radius: 56 } },
+    'solar-beam':     { t: '×1,5 daño, el rayo dura más tiempo y llega mucho más lejos', m: { dmg: 1.5, radius: 1.45, width: 1.2, dur: 1.9 } },
+    'leaf-tornado':   { t: '×1,4 daño, los tornados llegan más lejos, frenan a los enemigos, los desequilibran y cancelan sus golpes preparados (no a los jefes)', m: { dmg: 1.4, life: 1.45, slow: 0.45, unbalance: 1 } },
+    'bullet-seed':    { t: '×1,5 daño y las semillas rebotan hasta en 3 enemigos cercanos', m: { dmg: 1.5, bounce: 3 } },
+    'trailblaze':     { t: '×1,3 daño y un escudo de hojas: cada enemigo golpeado da una acumulación (máx. 6) que reduce 3 el daño recibido durante 4 s', m: { dmg: 1.3, leafShield: 1 } },
     'spectral-thief': { t: '×1,2 daño y una copia sombría ataca contigo: el golpe cae dos veces', m: { dmg: 1.2, twin: 1 } }
   };
   const evoMods = m => EVO_MODS_ID[m.id] || EVO_MODS[m.kind];
@@ -1138,7 +1191,7 @@
     if (m.infest > 0 && !set.has('infest')) set.add('infest');
     if (m.kind !== 'buff' && TYPE_TAG[m.type]) set.add(TYPE_TAG[m.type]);
     if (m.hitsMax > 0 && !set.has('multihit')) set.add('multihit');
-    if (m.id === 'spectral-thief') set.add('melee');
+    if (m.id === 'spectral-thief' || m.id === 'trailblaze') set.add('melee');
     if (G.VFX && G.VFX.skipsArea && G.VFX.skipsArea(m)) set.delete('area');
     if (G.VFX && G.VFX.attackShape && G.VFX.attackShape(m) === 'firearc') {
       set.add('orbit'); set.add('area'); set.add('projectile');

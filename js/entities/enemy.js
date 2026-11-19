@@ -398,7 +398,17 @@
     applyWeak(n) { this.applyType('weak', n); }
     hazard(h) {
       if (h && h.dmg && G.TypeStatus) h.dmg *= G.TypeStatus.outgoingMul(this);
+      h.src = this;
       return G.Hazards.add(h);
+    }
+
+    /** Cancela lo que prepara (aviso en el suelo, carrera, salto, mecha). Los jefes no se dejan. */
+    cancelAttack() {
+      if (this.boss || this.legend || this.judge || this.invasion || this.finale) return;
+      if (this.phase === 'aim' || this.phase === 'dash' || this.phase === 'fuse') { this.phase = 'walk'; this.pt = 1.1; }
+      if (this.jump) { this.jump = null; this.jumpLift = 0; }
+      if (this.anim) this.anim.play('Hurt');
+      G.FX.sp('impact', 'grass', this.x, this.y - this.bodyH * 0.5, { life: 0.16, scale: 1.2 });
     }
 
     /** Enlaza a este enemigo con hasta `n` del grupo (él incluido) que estén cerca. */

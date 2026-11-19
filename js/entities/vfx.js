@@ -928,8 +928,11 @@ G.VFX = (() => {
     'snowscape':     { buff: 'star', pal: 'ice' },
     'sandstorm':     { buff: 'rock' },
     'vine-whip':     { melee: 'vine' },
-    'razor-leaf':    { proj: 'petal' },
-    'leaf-storm':    { proj: 'petal' },
+    'razor-leaf':    { proj: 'leafblade' },
+    'leaf-storm':    { aura: 'leafstorm' },
+    'leaf-tornado':  { proj: 'tornado' },
+    'bullet-seed':   { proj: 'bseed' },
+    'trailblaze':    { proj: 'grassdash', melee: 'vine' },
     'giga-drain':    { aura: 'heart', inward: true },
     'thunder-shock': { proj: 'bolt', trail: 'spark' },
     'discharge':     { aura: 'bolt' },
@@ -997,9 +1000,9 @@ G.VFX = (() => {
     'rapid-spin':    { melee: 'impact' },
     'flame-charge':  { proj: 'fire', trail: 'ember' },
     'whirlpool':     { proj: 'drop', whirl: true },
-    'seed-bomb':     { proj: 'leaf' },
+    'seed-bomb':     { proj: 'seed', pal: 'ground' },
     'energy-ball':   { proj: 'ball', trail: 'spark' },
-    'solar-beam':    { beam: 'sun', proj: 'sun' },
+    'solar-beam':    { beam: 'sunbeam', proj: 'sun' },
     'thunder-wave':  { proj: 'pillar', trail: 'spark' },
     'electro-ball':  { proj: 'bolt', trail: 'spark' },
     'extrasensory':  { proj: 'ring' },
@@ -1053,7 +1056,7 @@ G.VFX = (() => {
   /** Proyectiles pequeños: el golpe que se dibuja así no gana Área. */
   const NO_AREA_SHAPES = new Set([
     'bone', 'fire', 'drop', 'bubble', 'leaf', 'shard', 'bolt', 'rock',
-    'blob', 'needle', 'star', 'streak', 'shuriken', 'ghostbone'
+    'blob', 'needle', 'star', 'streak', 'shuriken', 'ghostbone', 'leafblade', 'bseed'
   ]);
 
   /** Forma del ataque en sí. Buffs no cuentan (son mejoras, no el golpe). */

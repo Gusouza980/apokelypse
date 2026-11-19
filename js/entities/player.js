@@ -37,7 +37,9 @@ G.Player = class Player {
     this.dotCdMul = perks.dotCdMul == null ? 1 : perks.dotCdMul;
     this.infestAdd = perks.infestAdd || 0;
     this.infestSpreadMul = perks.infestSpreadMul != null ? perks.infestSpreadMul : 0.6;
-    this.multiAdd = perks.multiAdd || 0;
+    this.multiBase = perks.multiAdd || 0;
+    this.multiAdd = this.multiBase;
+    this.leafShield = 0; this.leafShieldT = 0;
     this.radiusMul = perks.radiusMul || 1;
     this.meleeReachMul = perks.meleeReachMul || 1;
     this.countAdd = perks.countAdd || 0;
@@ -252,6 +254,7 @@ G.Player = class Player {
     this.shotSpdMul = b.shotSpdMul || 1;
     this.maxHp = b.maxHp; this.coinMul = b.coinMul;
     this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0; this.turretAdd = 0;
+    this.multiAdd = this.multiBase || 0;
     this.hp = Math.min(hpNow, this.maxHp);
     for (const s of G.LevelUp.STATS) {
       if (s.id === 'heal') continue;
@@ -384,7 +387,8 @@ G.Player = class Player {
     // Con un ataque cuerpo a cuerpo activo se recibe un 25 % menos: hay que
     // estar encima de los enemigos para pegar (iban muy por detrás).
     const close = this.dmgMoves.some(m => m.kind === 'melee') ? 0.75 : 1;
-    const d = pure ? Math.max(1, amount) : Math.max(1, amount * (1 - this.reduction) * close);
+    const shield = this.leafShield > 0 && this.leafShieldT > 0 ? this.leafShield * 3 : 0;
+    const d = pure ? Math.max(1, amount) : Math.max(1, amount * (1 - this.reduction) * close - shield);
     if (this.metro) this.metro = 0;
     this.hp -= d;
     this.invuln = 0.45;
@@ -556,6 +560,7 @@ G.Player = class Player {
     if (this.dead) return;
     if (this.invuln > 0) this.invuln -= dt;
     if (this.hideT > 0) this.hideT -= dt;
+    if (this.leafShieldT > 0) { this.leafShieldT -= dt; if (this.leafShieldT <= 0) this.leafShield = 0; }
     if (this.flash > 0) this.flash -= dt;
     if (this.attackFace > 0) this.attackFace -= dt;
     if (this._castAnimT > 0) this._castAnimT -= dt;
@@ -764,6 +769,7 @@ G.Player = class Player {
     }
 
     if (G.Buffs) G.Buffs.drawAura(ctx, this);
+    if (this.leafShield > 0 && this.leafShieldT > 0 && G.VFX.drawLeafShield) G.VFX.drawLeafShield(ctx, this.x, this.y - this.bodyH * 0.5, this.leafShield, this.leafShieldT, performance.now() / 1000);
 
     // Arcos de buff alrededor de los pies.
     const COL = { atk: '#ff6b4d', patk: '#ff8a5c', satk: '#c9a0ff', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };

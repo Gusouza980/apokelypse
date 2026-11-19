@@ -6,6 +6,15 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-19', title: ['Ataques de Planta', 'Grass attacks'], new: [
+    ["Tres ataques de Planta nuevos: Ciclón de Hojas (tornados de hojas que atraviesan a los enemigos), Recurrente (ráfaga de semillas verdes de varios golpes) y Abrecaminos (embestida con explosión de hojas y hierba alta). Nueva mejora «Ráfaga extra» para los ataques de varios golpes.",
+     "Three new Grass moves: Leaf Tornado (leaf tornadoes that tear through enemies), Bullet Seed (a multi-hit burst of green seeds) and Trailblaze (a charge with a burst of leaves and tall grass). New upgrade \"Extra burst\" for multi-hit moves."]
+  ], chg: [
+    ["Ataques de Planta rediseñados: Látigo Cepa lanza dos látigos rectos, Hoja Afilada ya no vuelve (sólo al evolucionar), Tormenta Floral es ahora un aura de torbellino, Bomba Germen es una semilla explosiva de polen (sin rebotes), y Energibola, Rayo Solar y Campo de Hierba tienen animaciones nuevas.",
+     "Grass moves reworked: Vine Whip throws two straight whips, Razor Leaf no longer returns (only once evolved), Petal Blizzard is now a whirlwind aura, Seed Bomb is an explosive pollen seed (no bouncing), and Energy Ball, Solar Beam and Grassy Terrain have new animations."],
+    ["Evoluciones nuevas de Planta: Látigo Cepa (látigos en arco que arrastran al centro), Hoja Afilada (vuelve como bumerán), Bomba Germen (rebota una vez y explota dos veces), Energibola (explosión de energía al impactar), Rayo Solar (más duración y distancia), Ciclón de Hojas (frena y cancela golpes preparados), Recurrente (rebota entre enemigos) y Abrecaminos (escudo de hojas).",
+     "New Grass evolutions: Vine Whip (arc whips that drag enemies to the centre), Razor Leaf (returns like a boomerang), Seed Bomb (bounces once and explodes twice), Energy Ball (energy blast on impact), Solar Beam (longer and farther), Leaf Tornado (slows and cancels prepared attacks), Bullet Seed (ricochets between enemies) and Trailblaze (leaf shield)."]
+  ] },
   { d: '2026-11-18', title: ['Ataques de Fantasma', 'Ghost attacks'], new: [
     ['Tres ataques de Fantasma nuevos: Homenaje Póstumo (fantasmas invocados que persiguen y lamen), Hueso Sombra (hueso etéreo que se parte en astillas) y Ladrón Espectral (te escondes y saltas bajo el enemigo, con daño que se acumula). Nueva mejora «Torreta extra» para los ataques de torreta.',
      'Three new Ghost moves: Last Respects (summoned ghosts that chase and lick), Shadow Bone (an ethereal bone that breaks into splinters) and Spectral Thief (you hide and leap out under the enemy, with damage that stacks). New upgrade "Extra turret" for turret moves.'],

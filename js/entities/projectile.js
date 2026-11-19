@@ -188,6 +188,10 @@ G.Projectiles = (() => {
         }
         continue;
       }
+      if (mid && G.VFX.PROJ_DRAW && G.VFX.PROJ_DRAW[mid]) {
+        G.VFX.PROJ_DRAW[mid](ctx, p, L, p.friendly ? sk * a : a);
+        continue;
+      }
       let angle = 0;
       if (G.VFX.isDir(shape)) angle = p.orb ? p.oa + Math.PI / 2 : Math.atan2(p.vy, p.vx);
       else if (G.VFX.spins(shape)) angle = p.t * 9;

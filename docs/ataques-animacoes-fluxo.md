@@ -123,6 +123,16 @@ Se o comportamento **já existe** num `kind`, um golpe novo em geral **não prec
 
 ---
 
+## Planta (2026-11-19)
+
+- Desenhos próprios em [`js/entities/vfx-grass.js`](../js/entities/vfx-grass.js) (carregar depois de `vfx-water.js`): formas `leafblade`, `seed`, `bseed`; `G.VFX.PROJ_DRAW[id]` (desenho próprio do projétil, lido em `projectile.js`: `energy-ball`, `leaf-tornado`, `seed-bomb`); `BEAM_DRAW.sunbeam`; `FX.vine/vineArc/leafStorm/pollenBurst/energyBurst/sunCharge/grassBurst/grassTrail/flowerPatch` e `VFX.drawLeafShield`.
+- Escadas novas: `vine`, `tornado`, `bullet`, `seedbomb`, `trailblaze`. Campos de golpe lidos pelo combate: `blast` (explosão de pólen), `hop` (quica 1×), `arcVines`, `splash` (+`radius`), `tick` (dano por tick de projétil que atravessa), `unbalance` (cancela golpes preparados, nunca em chefes via `Enemy.cancelAttack` + `Hazards.cancelFrom`), `leafShield` (Abrecaminos: `Player.leafShield/leafShieldT`, −3 de dano por acúmulo).
+- Melhoria nova `syn_multi` («Ráfaga extra»): `multiAdd` (base em `Player.multiBase`).
+- Rayo Solar: `charge` agora sustenta o raio `dur` s e golpeia a cada 0,12 s (campo `charge` com `firing`).
+- Na página de preview, cada cartão guarda a sua lista de FX de Planta (`FX.grassSwap`, `FX.grassKeep`), porque o loop limpa o FX a cada cartão.
+
+---
+
 ## Ordem de desenho na partida
 
 Em [`js/game.js`](../js/game.js) (`render`):
@@ -223,6 +233,7 @@ Páginas standalone (sem build):
 | [`tools/fantasma-ataques-preview.html`](../tools/fantasma-ataques-preview.html) | Fantasma |
 | [`tools/agua-ataques-preview.html`](../tools/agua-ataques-preview.html) | Água |
 | [`tools/vento-ataques-preview.html`](../tools/vento-ataques-preview.html) | Voador |
+| [`tools/planta-ataques-preview.html`](../tools/planta-ataques-preview.html) | Planta |
 | [`tools/vfx-preview.html`](../tools/vfx-preview.html) | Formas e pulso genérico |
 
 Padrão: `base href="/"`, scripts `util`, `sprites`, `vfx`, (`fx` + `settings` se usar feixe), `moves.js`; um canvas por `id`; loop com `G.Sprites.Animator` + `G.VFX.draw` / `G.FX`.

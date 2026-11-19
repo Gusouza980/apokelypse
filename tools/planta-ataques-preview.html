@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de planta — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0c160e; --card:#142418; --line:#2e5a38; --txt:#eef8e8; --dim:#a8c8a4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#b6e7a0}
+code{background:#1c3424;padding:1px 5px;border-radius:4px;color:#e4f6d4}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#1c3424;color:#b6e7a0;text-transform:uppercase}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#16301c;color:#e4f6d4;border:1px solid #3a6a44}
+canvas{width:100%;height:auto;background:#0a120c;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de planta</h1>
+<p class="lead">
+  Planta renovada. Um cartão por golpe; os com mecânica no nível 5 têm um segundo cartão <strong>nv 5</strong>.
+  <strong>Látigo Cepa</strong> (dois cipós), <strong>Hoja Afilada</strong>, <strong>Tormenta Floral</strong> (aura de turbilhão),
+  <strong>Bomba Germen</strong> (semente e pólen), <strong>Energibola</strong>, <strong>Rayo Solar</strong>, <strong>Campo de Hierba</strong> (flores).
+  Novos: <strong>Ciclón de Hojas</strong>, <strong>Recurrente</strong> e <strong>Abrecaminos</strong>.
+  Formas soltas em <a href="tools/vfx-preview.html">tools/vfx-preview.html</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Bulbasaur…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/entities/vfx-grass.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+const DEX = 1;
+const GROUND = 236;
+const MON = { x: 148, y: GROUND };
+const LIFT = 18;
+const AIM = 0;
+const COL = () => G.U.TYPE_COLOR.grass;
+const px = () => G.Sprites.PX;
+const snap = v => Math.round(v / px()) * px();
+const stepA = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+const vis = id => G.VFX.forMove(G.Moves.BY_ID[id]);
+const air = y => Math.max(78, Math.min(GROUND - 26, y));
+
+function glow(ctx, x, y, r, a) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+  g.addColorStop(0, 'rgba(234,255,208,' + a + ')');
+  g.addColorStop(0.5, 'rgba(69,178,60,' + (a * 0.4) + ')');
+  g.addColorStop(1, 'rgba(20,64,15,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#102016';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#1e3a28';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+function foe(ctx, x, y, hot, leech) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = hot ? '#e8f8d8' : '#142018';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#9ed888' : '#2a4830';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#0a120c';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+  ctx.fillStyle = hot ? '#ffffff' : '#d4e8c8';
+  ctx.fillRect(x - 6, y - 22, 2, 2);
+  ctx.fillRect(x + 4, y - 22, 2, 2);
+  if (leech) G.VFX.drawStatusLeech(ctx, x, y - 12, performance.now() / 1000, { stacks: 3, bodyH: 28 });
+}
+
+function drawRing(ctx, x, y, r0, r1, k, width) {
+  const rad = r0 + (r1 - r0) * k;
+  const n = Math.max(10, Math.ceil(rad * 6.2832 / (px() * 2)));
+  const size = width >= 4 ? px() * 2 : px();
+  ctx.globalAlpha = stepA(1 - k * 0.35);
+  ctx.fillStyle = COL();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.2832;
+    ctx.fillRect(snap(x + Math.cos(a) * rad), snap(y + Math.sin(a) * rad * 0.55), size, size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+const TAG_PT = {
+  'Duración': 'Duração', 'Proyectil': 'Projétil', 'Multi-golpe': 'Multi-golpe', 'Área': 'Área',
+  'Cuerpo a cuerpo': 'Corpo a corpo', 'Órbita': 'Órbita', 'Aura': 'Aura', 'Absorción': 'Absorção'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID[id];
+  if (!m) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return chips ? `<span class="mech-tags">${chips}</span>` : '';
+}
+
+function stage(key, id, title, meta) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${key}</code></div></div>
+      <span class="badge">${key.endsWith("-evo") ? "nv 5" : "jogo"}</span>
+    </div>
+    ${tagHtml(id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${key}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id: key, cv, ctx, anim, t: 0, seed: 1, last: -1, glist: [] };
+}
+
+const scenes = [];
+const OWN = () => ({ x: MON.x, y: MON.y, dead: false, aim: 0, r: 12 });
+const once = (s, k, cond, fn) => { if (cond && s['o_' + k] !== s.seed) { s['o_' + k] = s.seed; fn(); } };
+function add(key, base, title, meta, extra) {
+  const sc = stage(key, base, title, meta);
+  scenes.push(Object.assign(sc, extra));
+}
+
+// ---------------- Látigo Cepa ----------------
+function vineScene(evo) {
+  add(evo ? 'vine-whip-evo' : 'vine-whip', 'vine-whip', 'Látigo Cepa' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Evolução: dois cipós varrem em arco (esquerdo → direita, direito → esquerda), arrastam quem pegam para o centro e quem se choca ali leva dano extra.'
+        : 'Dois cipós batem em linha reta para a frente. Melhorias: distância, largura, dano e recarga.', {
+    period: 1.6,
+    draw(s, dt, u) {
+      const R = 96, y0 = MON.y - LIFT * 0.5;
+      if (u < 0.05 && s.last !== s.seed) { s.anim.play('Attack'); s.last = s.seed; }
+      const t = Math.max(0, (u - 0.08) * s.period);
+      let foes = [MON.x + 70, MON.x + 90];
+      let hot = false;
+      once(s, 'fire', u > 0.08, () => {
+        if (!evo) { for (const side of [-1, 1]) G.FX.vine(MON.x + 0, y0 + side * 7, 0, R, 10, 0, side * 6); }
+        else { G.FX.vineArc(MON.x, y0, -1.15, 0, R, 10); G.FX.vineArc(MON.x, y0, 1.15, 0, R, 10); }
+      });
+      let fx0 = foes[0], fx1 = foes[1];
+      if (evo) {
+        const pull = Math.min(1, Math.max(0, (t - 0.1) / 0.3));
+        const cx = MON.x + R * 0.62;
+        fx0 = MON.x + 62 + (cx - MON.x - 62) * pull; fx1 = MON.x + 96 + (cx - MON.x - 96) * pull;
+        hot = t > 0.38 && t < 0.55;
+      } else hot = t > 0.05 && t < 0.3;
+      foe(s.ctx, fx0, GROUND - (evo ? 0 : 0), hot, hot);
+      foe(s.ctx, fx1, GROUND, hot, hot);
+      foe(s.ctx, 640, GROUND, false, false);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+vineScene(false); vineScene(true);
+
+// ---------------- Hoja Afilada ----------------
+function razorScene(evo) {
+  add(evo ? 'razor-leaf-evo' : 'razor-leaf', 'razor-leaf', 'Hoja Afilada' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Evolução: as folhas vão e voltam como um bumerangue ao chegar ao alcance máximo.' : 'Duas folhas afiadas disparam em linha e cortam tudo o que cruzam. Sem volta.', {
+    period: 1.9,
+    draw(s, dt, u) {
+      const age = u < 0.06 ? -1 : (u - 0.06) * s.period;
+      const speed = 330, out = 264 / speed;
+      let hit = false;
+      if (u < 0.05 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+      const leaves = [];
+      if (age >= 0) for (const aim of [-0.25, 0.25]) {
+        const back = evo && age > out;
+        const trav = evo ? (age < out ? age : Math.max(0, out - (age - out))) : age;
+        const dist = speed * trav;
+        if (!evo && age > out) continue;
+        if (evo && age > out * 2) continue;
+        const x = MON.x + 12 + Math.cos(aim) * dist, y = air(MON.y - 40 + Math.sin(aim) * dist * 0.32);
+        if (Math.abs(x - 360) < 22) hit = true;
+        leaves.push({ x, y, ang: Math.atan2(back ? -Math.sin(aim) * 0.3 : Math.sin(aim) * 0.3, back ? -1 : 1) });
+      }
+      foe(s.ctx, 360, GROUND, hit, hit);
+      foe(s.ctx, 640, GROUND, false, false);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+      for (const l of leaves) {
+        for (let k = 1; k <= 3; k++) G.VFX.draw(s.ctx, 'leaf', 'grass', l.x - Math.cos(l.ang) * k * 9, l.y - Math.sin(l.ang) * k * 9, { scale: 0.5, alpha: 0.4 - k * 0.1, angle: s.t * 8 + k });
+        G.VFX.draw(s.ctx, 'leafblade', 'grass', l.x, l.y, { angle: l.ang + Math.sin(s.t * 20) * 0.12, scale: 1.3 });
+      }
+    }
+  });
+}
+razorScene(false); razorScene(true);
+
+// ---------------- Tormenta Floral ----------------
+add('leaf-storm', 'leaf-storm', 'Tormenta Floral',
+  'Aura sempre ativa: turbilhão de vento e folhas ao redor do Bulbasaur. Dano constante em quem entra. Tags: Área e Aura.', {
+  period: 3,
+  draw(s, dt, u) {
+    G.FX.leafStorm(s.own || (s.own = OWN()), 88);
+    const foeX = MON.x + 54 + Math.sin(s.t * 1.3) * 18;
+    const near = true;
+    foe(s.ctx, foeX, GROUND, Math.floor(s.t * 2) % 2 === 0, true);
+    foe(s.ctx, 640, GROUND, false, false);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+  }
+});
+
+// ---------------- Bomba Germen ----------------
+function seedScene(evo) {
+  add(evo ? 'seed-bomb-evo' : 'seed-bomb', 'seed-bomb', 'Bomba Germen' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Evolução: a semente quica uma vez para a frente e explode na 1ª e na 2ª queda.' : 'Semente explosiva em arco: estoura numa nuvem de pólen onde cai. Tag Área aumenta a explosão.', {
+    period: 2.2,
+    draw(s, dt, u) {
+      const age = u < 0.06 ? -1 : (u - 0.06) * s.period;
+      if (u < 0.05 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+      const T1 = 0.7, X0 = MON.x + 14, X1 = 360, X2 = 480, T2 = 0.4;
+      let hot1 = false, hot2 = false;
+      let p = null;
+      if (age >= 0 && age < T1) p = { x: X0 + (X1 - X0) * age / T1, y: MON.y - 6, vx: 300, vy: 0, t: age, life: T1, arc: 28 };
+      else if (evo && age >= T1 && age < T1 + T2) { const k = (age - T1) / T2; p = { x: X1 + (X2 - X1) * k, y: MON.y - 6, vx: 300, vy: 0, t: age - T1, life: T2, arc: 20 }; }
+      once(s, 'b1', age >= T1, () => G.FX.pollenBurst(X1, GROUND - 14, evo ? 56 : 48));
+      once(s, 'b2', evo && age >= T1 + T2, () => G.FX.pollenBurst(X2, GROUND - 14, 56));
+      hot1 = age >= T1 && age < T1 + 0.25; hot2 = evo && age >= T1 + T2 && age < T1 + T2 + 0.25;
+      foe(s.ctx, X1, GROUND, hot1, hot1);
+      foe(s.ctx, X2, GROUND, hot2, hot2);
+      foe(s.ctx, 700, GROUND, false, false);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+      if (p) G.VFX.PROJ_DRAW['seed-bomb'](s.ctx, p, 18, 1);
+    }
+  });
+}
+seedScene(false); seedScene(true);
+
+// ---------------- Energibola ----------------
+function ballAt(age, tx, ty) {
+  const speed = 280, homing = 5, dt = 0.016;
+  let x = MON.x + 12, y = MON.y - 38, vx = speed, vy = -30;
+  const n = Math.max(0, Math.floor(age / dt));
+  let hit = false;
+  for (let i = 0; i < n; i++) {
+    const dx = tx - x, dy = ty - y, dist = Math.hypot(dx, dy) || 1;
+    if (dist < 18) { hit = true; break; }
+    const sp = Math.hypot(vx, vy) || speed;
+    vx = G.U.damp(vx, dx / dist * sp, homing, dt);
+    vy = G.U.damp(vy, dy / dist * sp, homing, dt);
+    x += vx * dt; y += vy * dt;
+  }
+  return { x, y: air(y), vx, vy, hit };
+}
+function ballScene(evo) {
+  add(evo ? 'energy-ball-evo' : 'energy-ball', 'energy-ball', 'Energibola' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Evolução: ao acertar, explode em energia e fere os inimigos próximos do alvo.' : 'Esfera de energia de planta: núcleo pulsante, arcos de energia, faíscas e folhinhas. Persegue o inimigo.', {
+    period: 1.9,
+    draw(s, dt, u) {
+      const tx = 520, ty = GROUND - 28;
+      const age = u < 0.08 ? -1 : (u - 0.08) * s.period;
+      let hit = false;
+      if (u < 0.06 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+      let b = null;
+      if (age >= 0 && age < 2) { b = ballAt(age, tx, ty); hit = b.hit; }
+      once(s, 'imp', hit, () => G.FX.energyBurst(tx, ty - 6, evo ? 56 : 20));
+      const flash = s.o_imp === s.seed && age >= 0 && ballAt(age, tx, ty).hit;
+      foe(s.ctx, tx, GROUND, flash, flash);
+      foe(s.ctx, tx + 44, GROUND, evo && flash, evo && flash);
+      foe(s.ctx, 700, GROUND, false, false);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+      if (b && !hit) G.VFX.PROJ_DRAW['energy-ball'](s.ctx, { x: b.x, y: b.y + LIFT, vx: b.vx, vy: b.vy, t: s.t, r: 8 }, LIFT, 1);
+    }
+  });
+}
+ballScene(false); ballScene(true);
+
+// ---------------- Rayo Solar ----------------
+function solarScene(evo) {
+  add(evo ? 'solar-beam-evo' : 'solar-beam', 'solar-beam', 'Rayo Solar' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Evolução: o raio dura mais e alcança bem mais longe.' : 'Esfera solar sugando luz e feixe grosso estilo anime que sustenta por um instante. Absorve quem está no jato.', {
+    period: evo ? 3.4 : 2.8,
+    draw(s, dt, u) {
+      const at = 0.85, dur = evo ? 0.8 : 0.4, len = evo ? 420 : 290;
+      const age = u * s.period;
+      const own = s.own || (s.own = OWN());
+      once(s, 'chg', true, () => { G.FX.sunCharge(own, at); s.anim.play('Charge'); });
+      const firing = age >= at && age < at + dur;
+      once(s, 'fire', age >= at, () => {
+        s.anim.play('Shoot');
+        G.FX.beam(MON.x, MON.y - LIFT, 0, len, 40, COL(), Object.assign({}, vis('solar-beam'), { life: dur + 0.1, sustain: true, noImpact: true }));
+      });
+      foe(s.ctx, MON.x + len * 0.55, GROUND, firing, firing);
+      foe(s.ctx, MON.x + len + 80, GROUND, false, false);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+solarScene(false); solarScene(true);
+
+// ---------------- Campo de Hierba / Desarrollo ----------------
+function drawBuff(s, u) {
+  const R = 96;
+  if (u < 0.04 && s.last !== s.seed) { s.anim.play('Charge'); s.last = s.seed; }
+  glow(s.ctx, MON.x, MON.y - 16, 48, 0.18);
+  if (u < 0.55) drawRing(s.ctx, MON.x, MON.y - 4, 16, R, u / 0.55, 2);
+  else drawRing(s.ctx, MON.x, MON.y - 4, R * 0.9, R, 0.2, 2);
+  for (let i = 0; i < 3; i++) {
+    const ph = (u + i * 0.28) % 1;
+    G.VFX.draw(s.ctx, 'arrow', 'grass', MON.x + (i - 1) * 24, MON.y - 8 - ph * 70, { angle: -Math.PI / 2, scale: 1.3, alpha: 0.4 + (1 - ph) * 0.6 });
+  }
+  mon(s.anim, s.ctx, MON.x, MON.y);
+}
+add('growth', 'growth', 'Desarrollo', 'Buff de equipe: anel e flechas subindo. Acumula ataque físico e especial. Não dá dano.', { period: 1.7, draw(s, dt, u) { drawBuff(s, u); } });
+add('grassy-terrain', 'grassy-terrain', 'Campo de Hierba',
+  'Buff de equipe: mesmo anel e flechas, e agora brotam flores ao redor (somem depois de uns segundos). Regenera e potencia Planta.', {
+  period: 6.5,
+  draw(s, dt, u) {
+    once(s, 'fl', true, () => G.FX.flowerPatch(MON.x, MON.y, 66, 5));
+    drawBuff(s, (u * 4) % 1);
+  }
+});
+
+// ---------------- Ciclón de Hojas (novo) ----------------
+function tornadoScene(evo) {
+  add(evo ? 'leaf-tornado-evo' : 'leaf-tornado', 'leaf-tornado', 'Ciclón de Hojas' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Evolução: vai mais longe, desacelera os inimigos e cancela o golpe que eles preparam (aviso vermelho no chão). Não funciona em chefes.'
+        : 'NOVO · Especial. Tornados de folhas avançam e ferem tudo o que atravessam. Tags: Projétil e Área.', {
+    period: evo ? 3.6 : 3,
+    draw(s, dt, u) {
+      const speed = 120, age = u < 0.05 ? -1 : (u - 0.05) * s.period;
+      const x = MON.x + 20 + Math.max(0, age) * speed, y = GROUND - 4;
+      const maxLife = evo ? 3.0 : 2.1;
+      if (u < 0.05 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+      const foes = [260, 380, 520];
+      const warnCancelled = evo && age >= 0 && x > foes[1] - 20;
+      foes.forEach((fx, i) => {
+        const touch = age >= 0 && age < maxLife && Math.abs(x - fx) < 26;
+        const slowed = evo && age >= 0 && x > fx;
+        foe(s.ctx, fx + (slowed ? 0 : 0), GROUND, touch, touch);
+        if (evo && i === 1 && !warnCancelled && age < 5) {
+          s.ctx.save();
+          s.ctx.globalAlpha = 0.35 + 0.2 * Math.sin(s.t * 12);
+          s.ctx.fillStyle = '#ff4a4a';
+          s.ctx.beginPath(); s.ctx.ellipse(fx, GROUND, 44, 14, 0, 0, 6.2832); s.ctx.fill();
+          s.ctx.restore();
+        }
+      });
+      if (warnCancelled) { s.ctx.fillStyle = '#eaffd0'; s.ctx.font = '12px Silkscreen'; s.ctx.fillText('cancelado!', foes[1] - 30, GROUND - 52); }
+      mon(s.anim, s.ctx, MON.x, MON.y);
+      if (age >= 0 && age < maxLife) G.VFX.PROJ_DRAW['leaf-tornado'](s.ctx, { x, y, t: age, r: 20, vx: speed, vy: 0, life: maxLife }, LIFT, Math.min(1, (maxLife - age) * 3));
+    }
+  });
+}
+tornadoScene(false); tornadoScene(true);
+
+// ---------------- Recurrente (novo) ----------------
+function bulletScene(evo) {
+  add(evo ? 'bullet-seed-evo' : 'bullet-seed', 'bullet-seed', 'Recurrente' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Evolução: cada semente ricocheteia em até 3 inimigos próximos.' : 'NOVO · Rajada de 2 a 4 sementes verdes no inimigo mais próximo. Tags: Projétil, Multi-golpe e Área.', {
+    period: 1.8,
+    draw(s, dt, u) {
+      if (u < 0.05 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+      const xs = [420, 500, 570, 640], seeds = 4, hit = [false, false, false, false];
+      for (let i = 0; i < seeds; i++) {
+        const age = (u - 0.08 - i * 0.07) * s.period;
+        if (age < 0) continue;
+        const sp = 460, d0 = 420 - (MON.x + 12);
+        const t0 = d0 / sp;
+        let x, y = MON.y - 36, ang = 0;
+        if (age < t0) { x = MON.x + 12 + sp * age; }
+        else if (evo) {
+          const hops = xs.slice(1);
+          let t = age - t0, cx = 420, found = false;
+          hit[0] = true;
+          for (let h = 0; h < hops.length; h++) {
+            const seg = Math.abs(hops[h] - cx) / sp;
+            if (t <= seg) { x = cx + (hops[h] - cx) * t / seg; found = true; break; }
+            t -= seg; cx = hops[h]; hit[h + 1] = true;
+          }
+          if (!found) continue;
+          y = GROUND - 28 - Math.sin(Math.min(1, t * 6)) * 0; ang = 0;
+        } else { hit[0] = true; continue; }
+        if (x == null) continue;
+        G.VFX.draw(s.ctx, 'bseed', 'grass', x, y > GROUND - 30 ? y : y, { angle: ang, scale: 1.4 });
+      }
+      xs.forEach((fx, i) => foe(s.ctx, fx, GROUND, hit[i] && (u * s.period) % 1 < 2, hit[i]));
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+bulletScene(false); bulletScene(true);
+
+// ---------------- Abrecaminos (novo) ----------------
+function trailScene(evo) {
+  add(evo ? 'trailblaze-evo' : 'trailblaze', 'trailblaze', 'Abrecaminos' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Evolução: escudo de folhas. Cada inimigo atingido dá 1 acúmulo (máx. 6): −3 de dano recebido por acúmulo, 4 s (renova ao acertar um novo).'
+        : 'NOVO · Investida súbita com explosão de folhas e grama alta que brota no campo. Tags: Embestida, Corpo a corpo e Área.', {
+    period: 3.4,
+    draw(s, dt, u) {
+      const T = u * s.period, run = 0.14;
+      const X0 = MON.x, X1 = MON.x + 175;
+      const k = T < 0.5 ? 0 : Math.min(1, (T - 0.5) / run);
+      const x = X0 + (X1 - X0) * k;
+      once(s, 'go', T >= 0.5, () => { s.anim.play('Attack'); G.FX.grassTrail(X0, GROUND, X1, GROUND); G.FX.grassBurst(X1 + 20, GROUND, 60); });
+      const hot = T > 0.55 && T < 0.8;
+      foe(s.ctx, X1 + 20, GROUND, hot, hot);
+      foe(s.ctx, X1 + 52, GROUND, hot, hot);
+      foe(s.ctx, 640, GROUND, false, false);
+      mon(s.anim, s.ctx, x, GROUND);
+      if (evo && T > 0.55 && T < 4.5) G.VFX.drawLeafShield(s.ctx, x, GROUND - 14, Math.min(6, 1 + Math.floor((T - 0.55) * 6)), Math.max(0, 3.4 - T), s.t);
+    }
+  });
+}
+trailScene(false); trailScene(true);
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0a120c';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Bulbasaur · dex 1 · nove golpes de Planta'
+      : 'Carregando o Bulbasaur…';
+    for (const s of scenes) {
+      s.t += dt;
+      s.anim.update(dt);
+      const uu = (s.t % s.period) / s.period;
+      const lap = Math.floor(s.t / s.period);
+      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
+      frame(s);
+      const prev = G.FX.grassSwap(s.glist);
+      G.FX.clear();
+      s.draw(s, dt, uu);
+      G.FX.update(dt);
+      G.FX.draw(s.ctx);
+      G.FX.grassSwap(prev);
+    }
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+G.FX.grassKeep = true;
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  window.renderAt = (id, T) => {
+    const s = scenes.find(x => x.id === id), dt = 0.016;
+    s.t = T - dt * 2;
+    for (let i = 0; i < 3; i++) {
+      s.t += dt; s.anim.update(dt);
+      const uu = (s.t % s.period) / s.period, lap = Math.floor(s.t / s.period);
+      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
+      frame(s); const prev = G.FX.grassSwap(s.glist); G.FX.clear(); s.draw(s, dt, uu); G.FX.update(dt); G.FX.draw(s.ctx); G.FX.grassSwap(prev);
+    }
+  };
+  window.shot = (id, T, x0, y0, w, h, k) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = scenes.find(x => x.id === id);
+    for (let t = Math.max(0, T - 0.5); t < T; t += 0.05) window.renderAt(id, t);
+    window.renderAt(id, T);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + w * k + 'px;height:' + h * k + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
