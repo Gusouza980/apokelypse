@@ -172,6 +172,7 @@ G.Game = (() => {
     if (G.Mons) pl.setAbility(G.Mons.abilityOf(pl.dex).id);
     save.pused = save.pused || {};
     save.pused[pl.dex] = (+save.pused[pl.dex] || 0) + 1;
+    if (G.Actives) G.Actives.reset(pl);
     pl.spdMul *= G.Tiers.spdMul();
     pl.atkMul *= G.Tiers.atkMul();
     pl.xpMul *= G.Tiers.xpMul();
@@ -714,7 +715,7 @@ G.Game = (() => {
 
   // ---------------- recogida ----------------
 
-  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend', rrTok: 'confirm', banTok: 'select' };
+  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend', rrTok: 'confirm', banTok: 'select', active: 'click' };
 
   /*
    * Cooperativo: la elección de objeto y las cartas de nivel no pueden taparse.
@@ -777,6 +778,16 @@ G.Game = (() => {
     }
   }
 
+  /** Ítems activos: para el juego mientras se elige (misma pantalla que el cambio de objeto). Devuelve true si lo ha parado. */
+  function holdChoice() {
+    if (state !== 'playing' || G.Coop.active) return false;
+    state = 'choice';
+    return true;
+  }
+  function releaseChoice() {
+    if (state === 'choice') state = holdBy.length ? 'held' : 'playing';
+  }
+
   /** @param who  quien lo ha cogido (en cooperativo puede ser un compañero) */
   function onCollect(p, who = pl) {
     const mine = who === pl;
@@ -802,6 +813,10 @@ G.Game = (() => {
     }
     if (p.kind === 'item') {
       if (mine) offerItem(p.value);
+      return;
+    }
+    if (p.kind === 'active') {
+      if (mine && G.Actives) G.Actives.collect(pl, p);
       return;
     }
     if (p.kind === 'ticket' || p.kind === 'ticket10') {
@@ -879,8 +894,10 @@ G.Game = (() => {
     }
     if (state === 'evolve') return;
     if (G.UI.isOpen('scr-item')) {
-      for (let i = 0; i < 2; i++) {
-        if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) document.querySelectorAll('#item-cards .card')[i].click();
+      if (G.ActivesUI && G.ActivesUI.screenOpen() && G.Input.tap('escape')) { G.ActivesUI.cancel(); return; }
+      const cards = document.querySelectorAll('#item-cards .card');
+      for (let i = 0; i < Math.min(cards.length, 9); i++) {
+        if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) cards[i].click();
       }
       return;
     }
@@ -924,9 +941,10 @@ G.Game = (() => {
     }
     if (G.Input.tap('escape') || G.Input.tap('keyp')) { togglePause(); return; }
     if ((state === 'paused' || G.UI.isOpen('scr-pause')) && pl) {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 6; i++) {
         if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) G.RunUI.pauseKey(i);
       }
+      if ((G.Input.tap('delete') || G.Input.tap('keyx')) && G.ActivesUI) G.ActivesUI.discardSel();
       return;
     }
     if (state !== 'playing' || !pl) return;
@@ -934,6 +952,13 @@ G.Game = (() => {
       if (G.Input.tap('keyq')) cycleWatch(-1);
       if (G.Input.tap('keye') || G.Input.tap('tab')) cycleWatch(1);
       return;
+    }
+    if (G.Actives && G.Actives.enabled() && !pl.dead) {
+      // Ítems activos: teclas 1..N (también el teclado numérico).
+      const n = G.Actives.slots(pl);
+      for (let i = 0; i < n; i++) {
+        if (G.Input.tap('digit' + (i + 1)) || G.Input.tap('numpad' + (i + 1))) { G.Actives.use(pl, i); return; }
+      }
     }
     if (G.Input.tap('keyc') && G.RunAllies) {
       const e = G.RunAllies.nearestCapturable(pl);
@@ -1224,6 +1249,7 @@ G.Game = (() => {
       || !!(G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer());
     G.Diag.ph = 'player';
     pl.update(dt);
+    if (G.Actives) G.Actives.tick(pl, dt);
     const cam = cameraTarget();
     if (G.Coop.pvp && pl.dead && !pl.eliminated && !G.Coop.pvpArena && !G.Rift.holds(pl)) {
       pl.eliminated = true;
@@ -1702,7 +1728,7 @@ G.Game = (() => {
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */
     debugSpeed(k) { if (k > 1) tampered = true; speedK = k; },
     startWatch, endWatch, syncWatch,
-    togglePause, toggleDashLock, cycleWatch,
+    togglePause, toggleDashLock, cycleWatch, holdChoice, releaseChoice,
     get watching() { return watched(); },
     /** Abandona la partida en curso (p. ej. al cerrar sesión desde Ajustes). */
     quit() {

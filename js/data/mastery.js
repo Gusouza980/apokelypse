@@ -425,11 +425,11 @@ G.Mastery = (() => {
     let k = (pl && pl.cdMul) || 1;
     const r = m ? typed(pl, m.type, 'cdr') : 0;
     if (r) k *= (1 - r);
-    return Math.max(CD_MUL_MIN, k);
+    return Math.max(CD_MUL_MIN, k) * ((pl && pl.fxCd) || 1);     // fxCd: X Velocidad (ítem activo)
   }
 
   function cdMulFor(pl) {
-    return Math.max(CD_MUL_MIN, (pl && pl.cdMul) || 1);
+    return Math.max(CD_MUL_MIN, (pl && pl.cdMul) || 1) * ((pl && pl.fxCd) || 1);
   }
 
   function totalLevels() {

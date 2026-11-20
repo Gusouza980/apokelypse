@@ -23,7 +23,8 @@ G.Pickups = (() => {
     ticket10: { color: '#c47bff', glow: '#8a3fd0', r: 8 },
     rrTok:    { color: '#5fe08a', glow: '#2f9a52', r: 7 },
     banTok:   { color: '#ff5f6d', glow: '#c23a4b', r: 7 },
-    item:     { color: '#ffd23f', glow: '#c08a10', r: 9 }       // value = id del objeto
+    item:     { color: '#ffd23f', glow: '#c08a10', r: 9 },      // value = id del objeto
+    active:   { color: '#7ad7ff', glow: '#2a8fd0', r: 9 }       // value = id del ítem activo (data/actives.js)
   };
   /** Probabilidad de que un Pokémon normal suelte un ticket del gacha. */
   const BOSS_T10 = 1 / 5;               // ticket ×10 de un jefe normal
@@ -101,8 +102,10 @@ G.Pickups = (() => {
   }
 
   /** Suelta un objeto suelto: 'heal' | 'magnet' | 'bomb' | 'coin'. */
-  function drop(kind, x, y, value = 0) {
-    push(orb(kind, x, y, value));
+  function drop(kind, x, y, value = 0, opts) {
+    const o = orb(kind, x, y, value);
+    if (opts && opts.hold) o.hold = true;      // no se recoge hasta que te alejes y vuelvas (bolsa llena)
+    push(o);
   }
 
   function orb(kind, x, y, value) {
@@ -132,6 +135,14 @@ G.Pickups = (() => {
         if (dd < d2) { d2 = dd; pl = o; }
       }
       if (!pl) continue;
+      if (p.hold) {
+        // Dejado a propósito: quieto hasta que te alejes un poco; no se atrae ni se recoge.
+        if (d2 > 90 * 90) p.hold = false;
+        p.pulled = false;
+        p.vx *= Math.pow(0.02, dt); p.vy *= Math.pow(0.02, dt);
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        continue;
+      }
       const dx = pl.x - p.x, dy = pl.y - p.y;
       const mag = (p.kind === 'ticket' || p.kind === 'ticket10' || p.kind === 'rrTok' || p.kind === 'banTok')
         ? pl.magnet * ((G.Trainer.run && G.Trainer.run.ticketMagnet) || 1)
@@ -191,7 +202,22 @@ G.Pickups = (() => {
       } else {
         // Baya, imán y bomba: su icono pixel art.
         const ICON = { heal: 'berry', magnet: 'magnet', bomb: 'bomb', ticket: 'ticket', ticket10: 'ticket10', rrTok: 'up', banTok: 'ban' };
-        const sz = p.kind === 'ticket10' || p.kind === 'item' ? 24 : 18;
+        const sz = p.kind === 'ticket10' || p.kind === 'item' || p.kind === 'active' ? 24 : 18;
+        if (p.kind === 'active') {
+          // Ítem activo: haz de luz del color de su rareza + halo latiendo, visible desde lejos.
+          const ai = G.ActiveItems.BY[p.value];
+          const rc = G.ActiveItems.rarityOf(p.value).color;
+          const big = ai && (ai.rarity === 'epic' || ai.rarity === 'legend');
+          ctx.globalAlpha = 0.22 + Math.sin(p.t * 1.2) * 0.08;
+          ctx.fillStyle = rc;
+          ctx.fillRect(p.x - 3, y - (big ? 90 : 60), 6, (big ? 90 : 60));
+          ctx.globalAlpha = 0.4 + Math.sin(p.t * 1.5) * 0.15;
+          ctx.beginPath(); ctx.arc(p.x, y, big ? 22 : 17, 0, 6.2832); ctx.fill();
+          ctx.globalAlpha = p.hold ? 0.55 : 1;
+          if (ai) G.Icons.draw(ctx, ai.icon, p.x - sz / 2, y - sz / 2 - 1, sz);
+          ctx.globalAlpha = 1;
+          continue;
+        }
         if (p.kind === 'item') {
           // Objeto: brillo dorado latiendo, para que se vea desde lejos.
           ctx.globalAlpha = 0.35 + Math.sin(p.t * 1.5) * 0.15;

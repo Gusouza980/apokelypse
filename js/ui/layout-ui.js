@@ -17,6 +17,12 @@ G.LayoutUI = (() => {
     return { width: 420, height: 66 };
   }
 
+  /** Medidas del grupo de ítems activos (según huecos de la bolsa y orientación). */
+  function actG(w, h) {
+    const n = (G.Trainer.current().bagSlots) || 3;
+    return G.ActivesUI.groupInfo(n, true, h < 520);
+  }
+
   /** Dónde está cada cosa ahora mismo (centro en px), con lo guardado o lo de siempre. */
   function current(k, w, h) {
     const p = G.Touch.spot(k);
@@ -29,6 +35,10 @@ G.LayoutUI = (() => {
       return [w / 2, h - m.height - 18 - Math.min(28, sa.bottom) + m.height / 2];
     }
     if (p) return [p[0] * w, p[1] * h];
+    if (k === 'actives') {
+      const m = barM(w), g = actG(w, h);
+      return G.ActivesUI.defaultCenter(g, w, h, { x: w / 2 - m.width / 2, y: h - m.height - 18 - Math.min(28, sa.bottom), w: m.width, h: m.height });
+    }
     return [w - 52 - Math.min(44, sa.right) + 20, 12 + Math.min(20, sa.top) + 20];
   }
 
@@ -40,6 +50,10 @@ G.LayoutUI = (() => {
               G.U.clamp(y, 24 + m.height / 2, h - m.height / 2 - 6)];
     }
     if (k === 'pause') return [G.U.clamp(x, 24, w - 24), G.U.clamp(y, 30, h - 24)];
+    if (k === 'actives') {
+      const g = actG(w, h);
+      return [G.U.clamp(x, 6 + g.w / 2, Math.max(6 + g.w / 2, w - g.w / 2 - 6)), G.U.clamp(y, 6 + g.h / 2, Math.max(6 + g.h / 2, h - g.h / 2 - 6))];
+    }
     const r = G.Touch.R();
     return [G.U.clamp(x, r + 4, w - r - 4), G.U.clamp(y, r + 4, h - r - 4)];
   }
@@ -56,6 +70,7 @@ G.LayoutUI = (() => {
     el.innerHTML = `
       <div class="lay-thing lay-bar" data-k="bar">${group('Objeto', 1, ' item')}${group('Ataques', 2)}${group('Potenciadores', 2)}${group('Mejoras', 3)}</div>
       <div class="lay-thing lay-pause" data-k="pause"><b></b><b></b></div>
+      <div class="lay-thing lay-actives" data-k="actives"></div>
       <div class="lay-thing lay-stick" data-k="stick"><div class="knob"></div><span class="lay-tag">Joystick</span></div>
       <div class="lay-thing lay-stick lay-aim" data-k="aim"><div class="knob"></div><span class="lay-tag">Mira</span></div>
       <div class="box lay-panel">
@@ -81,6 +96,7 @@ G.LayoutUI = (() => {
       const m = barM(w);
       pos = { bar: [w / 2, h - m.height - 18 - Math.min(28, sa.bottom) + m.height / 2],
               pause: [w - 52 - Math.min(44, sa.right) + 20, 12 + Math.min(20, sa.top) + 20],
+              actives: G.ActivesUI.defaultCenter(actG(w, h), w, h, { x: w / 2 - m.width / 2, y: h - m.height - 18 - Math.min(28, sa.bottom), w: m.width, h: m.height }),
               stick: [G.Touch.STICK_DEF[0] * w, G.Touch.STICK_DEF[1] * h],
               aim: [G.Touch.AIM_DEF[0] * w, G.Touch.AIM_DEF[1] * h] };
       for (const k in pos) pos[k] = fit(k, pos[k][0], pos[k][1], w, h);
@@ -113,7 +129,7 @@ G.LayoutUI = (() => {
   function load() {
     const w = innerWidth, h = innerHeight;
     pos = {}; moved = {};
-    for (const k of ['bar', 'pause', 'stick', 'aim']) {
+    for (const k of ['bar', 'pause', 'actives', 'stick', 'aim']) {
       const c = current(k, w, h);
       pos[k] = fit(k, c[0], c[1], w, h);
       moved[k] = !!G.Touch.spot(k);
@@ -131,6 +147,10 @@ G.LayoutUI = (() => {
     };
     place('bar', m.width, m.height);
     place('pause', 40, 40);
+    const ag = actG(innerWidth, innerHeight);
+    const an = place('actives', ag.w, ag.h);
+    an.classList.toggle('vert', ag.vertical);
+    if (an.childElementCount !== ag.n) an.innerHTML = '<div class="lay-slot item"></div>'.repeat(ag.n);
     place('stick', r * 2, r * 2).classList.toggle('hidden', mode !== 'fixed');
     place('aim', r * 2, r * 2);
     el.querySelectorAll('#lay-mode .chip').forEach(b => b.classList.toggle('on', b.dataset.m === mode));

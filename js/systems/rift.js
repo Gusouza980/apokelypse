@@ -595,13 +595,14 @@ G.Rift = (() => {
       tickLegCine(dt);
       return;
     }
+    if (arena.mbPrompt) return;                  // eligiendo si usar la Master Ball
     arena.endT -= dt;
     if (arena.endT <= 0) finish();
   }
 
   function captureRate() {
     const tr = G.Trainer && G.Trainer.current ? G.Trainer.current() : {};
-    return Math.min(0.30, LEG_CAPTURE + (tr.legCapture || 0));
+    return Math.min(0.30, LEG_CAPTURE + (tr.legCapture || 0)) + (G.Actives ? G.Actives.legendBonus() : 0);
   }
 
   /** @returns {{ captured: boolean, dex?, name?, isNewMon?, traitId?, traitDup?, iv? }|null} */
@@ -651,8 +652,9 @@ G.Rift = (() => {
     G.Pickups.pullAll();
     const monName = G.DEX_BY[a.dex].name;
     let rolledCine = false;
-    if (shouldRollCapture(a)) {
-      const cap = tryCapture(G.DB.save, a.dex, { from: 'rift', shiny: a.shiny });
+    // Tira la captura (con `guaranteed` = Master Ball) y arranca la cinemática.
+    const rollCapture = guaranteed => {
+      const cap = tryCapture(G.DB.save, a.dex, { from: 'rift', shiny: a.shiny, guaranteed });
       if (cap && (cap.captured || cap.captured === false)) {
         const traitName = cap.traitId && !cap.traitDup && G.Traits ? G.Traits.name(cap.traitId) : '';
         const celebrate = !!(cap.captured && cap.traitId && !cap.traitDup
@@ -663,8 +665,26 @@ G.Rift = (() => {
           traitName,
           celebrate
         });
-        rolledCine = true;
+        return true;
       }
+      return false;
+    };
+    if (shouldRollCapture(a)) {
+      const pl0 = G.Game.player;
+      if (G.Actives && G.ActivesUI && !G.Coop.active && pl0 && G.Actives.has(pl0, 'masterball')) {
+        // Master Ball: el jugador elige antes de la tirada. Mientras decide, la arena espera.
+        const root = G.Evo ? G.Evo.rootOf(+a.dex) : +a.dex;
+        arena.mbPrompt = true;
+        G.ActivesUI.masterBallPrompt({ name: monName, owned: !!(G.DB.save.owned && G.DB.save.owned[root]) }, use => {
+          if (use) G.Actives.consume(pl0, 'masterball');
+          if (arena) arena.mbPrompt = false;
+          if (!rollCapture(!!use)) {
+            G.Spawner.say(Tf('¡Has vencido a {x}! Recoge el premio…', monName), 3.8, true);
+            G.Audio.sfx('legend');
+          }
+        });
+        rolledCine = true;
+      } else rolledCine = rollCapture(false);
     }
     if (!rolledCine) {
       G.Spawner.say(Tf('¡Has vencido a {x}! Recoge el premio…', monName), 3.8, true);

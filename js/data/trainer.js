@@ -29,7 +29,9 @@ G.Trainer = (() => {
     { id: 'megabracelet', icon: 'bond',  name: 'Megapulsera', unit: 'Permite megaevolucionar si cumples el resto', max: 1, base: 10000, grow: 1 },
     { id: 'megaluck',     icon: 'shiny', name: 'Suerte de megapiedra', unit: '+0,16% de megapiedra al vencer la línea', max: 5, base: 2000, grow: 1.85 },
     { id: 'luck', icon: 'shiny', name: 'Suerte de rareza', unit: 'Más probabilidad de rarezas altas en las cartas de nivel', max: 5, base: 2600, grow: 1.9 },
-    { id: 'multihit', icon: 'shots', name: 'Instinto múltiple', unit: '+1 al mínimo y al máximo de multi-golpe', max: 3, base: 1800, grow: 1.85 }
+    { id: 'multihit', icon: 'shots', name: 'Instinto múltiple', unit: '+1 al mínimo y al máximo de multi-golpe', max: 3, base: 1800, grow: 1.85 },
+    { id: 'slots', icon: 'bag', name: 'Bolsa grande', unit: '+1 hueco para ítems activos', max: 3, base: 3000, grow: 2.1 },
+    { id: 'itemluck', icon: 'shiny', name: 'Olfato de tesoro', unit: '+15% de probabilidad de ítem activo', max: 5, base: 1800, grow: 1.85 }
   ];
   const BY = {};
   for (const u of LIST) BY[u.id] = u;
@@ -66,7 +68,9 @@ G.Trainer = (() => {
       megaBracelet: L('megabracelet'),
       megaDrop: L('megaluck') * 0.0016,
       multiHit: L('multihit'),
-      luck: L('luck')
+      luck: L('luck'),
+      bagSlots: 3 + L('slots'),
+      itemLuck: 1 + L('itemluck') * 0.15
     };
   }
 

@@ -533,6 +533,7 @@
           color: (G.U.TYPE_COLOR && G.U.TYPE_COLOR[this.atkType]) || '#ff8d3d'
         });
       }
+      if (G.Actives) G.Actives.onKill(this);       // ítems activos (élite, invasión, legendario de grieta)
       G.Audio.sfx(this.boss ? 'bossDown' : 'faint');
       if (G.RunAllies && G.RunAllies.tryStun(this)) return;
       if (this.shiny) {

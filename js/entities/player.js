@@ -377,7 +377,7 @@ G.Player = class Player {
    * @param cat   'physical' | 'special': con qué defensa tuya se para
    */
   hurt(amount, type = null, pure = false, cat = null) {
-    if (this.invuln > 0 || this.dead || G.Grace.on()) return;
+    if (this.invuln > 0 || this.shieldT > 0 || this.dead || G.Grace.on()) return;
     const ab = this.abil, cls = cat === 'physical' ? 'p' : cat === 'special' ? 's' : '';
     if (ab && !pure) {
       if (type && ab.absorb === type) {
@@ -780,6 +780,20 @@ G.Player = class Player {
       ctx.restore();
     }
 
+    if (this.shieldT > 0 && !this.dead) {
+      // Escudo Brillante (ítem activo): burbuja que parpadea el último segundo.
+      const blink = this.shieldT < 1 && Math.floor(this.shieldT * 10) % 2 === 0;
+      if (!blink) {
+        const cy = this.y - this.bodyH * 0.5, rr = Math.max(this.r * 1.7, this.bodyH * 0.75);
+        ctx.save();
+        ctx.globalAlpha = 0.22 + Math.sin(performance.now() / 140) * 0.05;
+        ctx.fillStyle = '#7fd0ff';
+        ctx.beginPath(); ctx.arc(this.x, cy, rr, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = 0.85; ctx.lineWidth = 2; ctx.strokeStyle = '#d6f3ff';
+        ctx.beginPath(); ctx.arc(this.x, cy, rr, 0, 6.2832); ctx.stroke();
+        ctx.restore();
+      }
+    }
     const alpha = this.invuln > 0 && !this.dead ? (Math.floor(this.invuln * 18) % 2 ? 0.45 : 1) : 1;
     const ivPerfect = G.IVs && G.IVs.isPerfect(G.IVs.of(this.dex));
     if (!(this.hideT > 0)) this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d', ivPerfect });

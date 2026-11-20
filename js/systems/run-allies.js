@@ -43,7 +43,7 @@ G.RunAllies = (() => {
   function tryStun(e) {
     if (!eligible(e)) return false;
     if (forceStun > 0) forceStun--;
-    else if (DEBUG_STUN !== 1 && Math.random() >= STUN_CHANCE) return false;
+    else if (DEBUG_STUN !== 1 && Math.random() >= STUN_CHANCE * (G.Actives ? G.Actives.stunMul() : 1)) return false;
     e.capturable = true;
     e.capturableT = 0;
     e.burn = 0;
@@ -305,7 +305,7 @@ G.RunAllies = (() => {
       phase: 'throw',
       t: 0,
       dur: 0.4,
-      success: Math.random() < Math.min(0.95, CAPTURE_CHANCE + ((G.Trainer.run && G.Trainer.run.allyCapture) || 0)),
+      success: Math.random() < Math.min(0.95, CAPTURE_CHANCE + ((G.Trainer.run && G.Trainer.run.allyCapture) || 0) + (G.Actives ? G.Actives.captureBonus() : 0)),
       failAt: cineFailShake(),
       shakeN: 0,
       shakeT: 0,

@@ -10,7 +10,7 @@
  *   stick       0.8 | 1 | 1.25                    tamaño del joystick táctil
  *   stickMode   'float' | 'fixed'                 joystick donde pones el dedo, o siempre en su sitio
  *   aim         'auto' | 'manual'                 auto: apunta al enemigo; manual: ratón / joystick de mira
- *   pad         { bar, pause, stick, aim } | null dónde van los botones en móvil (centro, en
+ *   pad         { bar, pause, actives, stick, aim } | null dónde van los botones en móvil (centro, en
  *                                                 proporción a la pantalla); lo pone layout-ui.js
  *   gamepad     true/false                        jugar con mando (gamepad.js)
  *   padRumble   true/false                        que el mando vibre al recibir daño

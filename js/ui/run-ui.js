@@ -916,6 +916,7 @@ G.RunUI = (() => {
 
   /** Has encontrado un objeto llevando ya otro: ¿con cuál te quedas? */
   function showItemChoice(cur, next, cb) {
+    if (G.ActivesUI) G.ActivesUI.restoreItemScreen();
     const box = $('item-cards');
     box.innerHTML = '';
     [[cur, 'Quedarme con'], [next, 'Cambiar a']].forEach(([id, verb], i) => {
@@ -935,7 +936,7 @@ G.RunUI = (() => {
   // ---------------- pausa: ficha de movimientos y mejoras ----------------
 
   let pauseFocus = null;    // { type:'move', m } | { type:'stat', s, n }
-  let pauseTab = 'player';  // 'player' | 'ally' | 'loot'
+  let pauseTab = 'player';  // 'player' | 'ally' | 'loot' | 'actives'
   let pauseAllyIx = 0;
   let pauseTabsWired = false;
 
@@ -1011,8 +1012,16 @@ G.RunUI = (() => {
     const tp = $('pause-tab-player');
     const ta = $('pause-tab-ally');
     const tl = $('pause-tab-loot');
+    const tx = $('pause-tab-actives');
+    const showActives = !coop && !!(G.Actives && G.Actives.enabled());
     if (tabs) tabs.classList.remove('hidden');
     if (!showAlly && pauseTab === 'ally') pauseTab = 'player';
+    if (!showActives && pauseTab === 'actives') pauseTab = 'player';
+    if (tx) {
+      tx.textContent = G.T('Ítems activos');
+      tx.classList.toggle('hidden', !showActives);
+      tx.classList.toggle('on', pauseTab === 'actives');
+    }
     if (tp) {
       tp.textContent = G.T('Tu Pokémon');
       tp.classList.toggle('on', pauseTab === 'player');
@@ -1039,6 +1048,15 @@ G.RunUI = (() => {
     const tp = $('pause-tab-player');
     const ta = $('pause-tab-ally');
     const tl = $('pause-tab-loot');
+    const tx = $('pause-tab-actives');
+    if (tx) tx.onclick = () => {
+      if (pauseTab === 'actives') return;
+      pauseTab = 'actives';
+      pauseFocus = null;
+      if (G.ActivesUI) G.ActivesUI.resetPause();
+      G.Audio.sfx('select');
+      renderPause();
+    };
     if (tp) tp.onclick = () => {
       if (pauseTab === 'player') return;
       pauseTab = 'player';
@@ -1082,6 +1100,7 @@ G.RunUI = (() => {
   }
 
   function pauseKey(i) {
+    if (pauseTab === 'actives' && G.ActivesUI) { G.ActivesUI.pauseKey(i); return; }
     const unit = pauseUnit();
     if (!unit) return;
     const all = unit.allMoves ? unit.allMoves() : [];
@@ -1250,10 +1269,15 @@ G.RunUI = (() => {
     const bodyEl = document.querySelector('#scr-pause .pause-body');
     const coopOpen = !$('pause-coop').classList.contains('hidden');
     updatePauseTabsUI(coopOpen);
-    const lootMode = pauseTab === 'loot';
+    const actMode = pauseTab === 'actives' && !!G.ActivesUI;
+    const lootMode = pauseTab === 'loot' || actMode;
     if (runEl) runEl.classList.toggle('hidden', lootMode);
     if (bodyEl) bodyEl.classList.toggle('loot-only', lootMode);
     if (sheetEl) sheetEl.classList.toggle('hidden', lootMode);
+    if (actMode) {
+      if (slotsEl) G.ActivesUI.renderPauseTab(slotsEl, hintEl);
+      return;
+    }
     if (lootMode) {
       if (hintEl) hintEl.textContent = G.T('Megapiedras caídas en esta run.');
       if (slotsEl) {
@@ -1508,5 +1532,5 @@ G.RunUI = (() => {
       ${next}${evo}`;
   }
 
-  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, inVitaminPick, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, showAllyReplace, pickAllyReplace, showAllyPreview, allyPreviewAccept, allyPreviewDecline, allyPreviewSwap, wirePause, showPause, pauseKey };
+  return { showLevelUp, showEvoPick, reroll, ban: toggleBan, skip, inVitaminPick, showItemChoice, pick, pickReplace, cancelReplace, setWaiting, closeLevelUp, showOver, showAllyReplace, pickAllyReplace, showAllyPreview, allyPreviewAccept, allyPreviewDecline, allyPreviewSwap, wirePause, showPause, pauseKey, refreshPause: () => renderPause() };
 })();

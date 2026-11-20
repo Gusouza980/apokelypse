@@ -892,6 +892,7 @@ G.HUD = (() => {
       by0 = G.U.clamp(pb[1] * h - lay.height / 2, 24, h - lay.height - 6);
     }
     drawBar(ctx, pl, lay, bx0, by0);
+    if (G.ActivesUI) G.ActivesUI.draw(ctx, w, h, pl, { x: bx0, y: by0, w: lay.width, h: lay.height }, touch, low);
     drawStunToasts(ctx, w, h, { x: bx0, y: by0, w: lay.width, h: lay.height });
     drawStunEdgeArrows(ctx, w, h);
 
