@@ -9,8 +9,12 @@ description: >-
 
 # Ataques — pipeline de criação e melhoria
 
-Quem orquestra é a conversa principal. Os subagentes (`.claude/agents/ataque-*.md`) fazem o trabalho
-pesado, cada um com um escopo pequeno de arquivos. **Nada de código antes do dono aprovar a ficha de cada ataque.**
+Quem orquestra é a conversa principal. O corpo dos subagentes é o mesmo nos dois harnesses; só o `model` muda.
+
+- **Cursor:** `.cursor/agents/ataque-*.md` (prioridade sobre a pasta do Claude). Lançar **sem** nomear modelo — se a chamada passar um modelo, ele substitui o do arquivo.
+- **Claude Code:** `.claude/agents/ataque-*.md` (`opus` no designer, `sonnet` nos outros).
+
+Cada um tem um escopo pequeno de arquivos. **Nada de código antes do dono aprovar a ficha de cada ataque.**
 
 Leitura obrigatória antes de começar: `docs/ataques-animacoes-fluxo.md` (camadas, `kind`, checklist).
 

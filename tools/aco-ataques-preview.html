@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de aço — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#10161c; --card:#1a242e; --line:#3d5166; --txt:#eef3f8; --dim:#8c9caf;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#cad6e2}
+code{background:#243140;padding:1px 5px;border-radius:4px;color:#fff}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#243140;color:#cad6e2;text-transform:uppercase}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#1c2834;color:#e4ecf4;border:1px solid #4a6074}
+canvas{width:100%;height:auto;background:#0c1218;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de aço</h1>
+<p class="lead">
+  Aron usa os dez golpes de aço, um cartão por movimento. Cada cartão alterna entre o golpe
+  <strong>base</strong> e a <strong>evolução do nv5</strong> quando ela muda o desenho (rótulo no canto).
+  Visual em <code>js/entities/vfx-steel.js</code> (ficha em <code>docs/ataques/aco-fichas.md</code>, alternativa A).
+  O preview não roda o combate: simula as posições. Com <code>#debug</code> na URL o loop congela e
+  <code>shot(id, tempo, x, y, w, h, zoom, evo)</code> amplia um quadro.
+  Outras páginas:
+  <a href="tools/fogo-ataques-preview.html">fogo</a>,
+  <a href="tools/planta-ataques-preview.html">planta</a>,
+  <a href="tools/veneno-ataques-preview.html">veneno</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Aron…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/entities/vfx-steel.js"></script>
+<script src="js/data/moves/normal.js"></script>
+<script src="js/data/moves/fire.js"></script>
+<script src="js/data/moves/water.js"></script>
+<script src="js/data/moves/grass.js"></script>
+<script src="js/data/moves/electric.js"></script>
+<script src="js/data/moves/psychic.js"></script>
+<script src="js/data/moves/poison.js"></script>
+<script src="js/data/moves/ground.js"></script>
+<script src="js/data/moves/flying.js"></script>
+<script src="js/data/moves/bug.js"></script>
+<script src="js/data/moves/rock.js"></script>
+<script src="js/data/moves/ice.js"></script>
+<script src="js/data/moves/fighting.js"></script>
+<script src="js/data/moves/ghost.js"></script>
+<script src="js/data/moves/dragon.js"></script>
+<script src="js/data/moves/fairy.js"></script>
+<script src="js/data/moves/steel.js"></script>
+<script src="js/data/moves/dark.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+G.LIFT = G.LIFT || 18;
+const DEX = 304;
+const GROUND = 236;
+const MON = { x: 160, y: GROUND };
+const LIFT = 18;
+const PAL = () => G.VFX.PAL.steel;
+const px = () => G.Sprites.PX;
+const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#141c24';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#2a3848';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+function foe(ctx, x, y, hot) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = hot ? '#e8eef6' : '#1a222c';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#cad6e2' : '#3a4a5c';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#0c1014';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+}
+
+function shadowGrow(ctx, x, y, k, r) {
+  ctx.save();
+  ctx.globalAlpha = 0.22 + k * 0.38;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * (0.28 + k * 0.72), r * 0.55 * (0.28 + k * 0.72), 0, 0, 6.2832);
+  ctx.fill();
+  ctx.restore();
+}
+
+function label(ctx, text, x, y, hot) {
+  ctx.save();
+  ctx.font = '11px Silkscreen,sans-serif';
+  ctx.fillStyle = hot ? '#ffffff' : '#8c9caf';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+const TAG_PT = {
+  'Duración': 'Duração', 'Proyectil': 'Projétil', 'Multi-golpe': 'Multi-golpe', 'Área': 'Área',
+  'Contagio': 'Contágio', 'Órbita': 'Órbita', 'Mina': 'Mina', 'Meteoro': 'Meteoro',
+  'Torreta': 'Torreta', 'Cadena': 'Corrente', 'Embestida': 'Investida', 'Aura': 'Aura', 'Rastro': 'Rastro'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID && G.Moves.BY_ID[id];
+  if (!m || !G.Moves.tagsOf) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return chips ? `<span class="mech-tags">${chips}</span>` : '';
+}
+
+function stage(id, title, meta, badge) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${id}</code></div></div>
+      <span class="badge">${badge || 'aço'}</span>
+    </div>
+    ${tagHtml(id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${id}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id, cv, ctx, anim, t: 0, lap: -1, st: {}, fxs: null, flist: [], evoName: '' };
+}
+
+const scenes = [];
+const mkFoe = (x, y) => ({ x, y: y == null ? GROUND : y, bodyH: 30, r: 13, dead: false });
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0c1218';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+function lapReset(s) { s.st = {}; s.fxs = null; s.flist = []; }
+
+scenes.push(Object.assign(stage(
+  'metal-claw', 'Garra Metal',
+  'Base: três talhos largos com fio branco, só para a frente. Evolução: segundo talho do outro lado, 0,12 s depois, com 3 faíscas.'
+), {
+  period: 1.8, evoName: 'segundo talho',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    mon(s.anim, ctx, MON.x, MON.y);
+    foe(ctx, 340, GROUND, lt > 0.35 && lt < 0.7);
+    if (lt > 0.28 && !st.a) { st.a = true; s.anim.play('Attack'); G.FX.steelClaw(MON.x, MON.y - LIFT, 0, 78, PAL()[3], null, 0, 1.7); }
+    if (evo && lt > 0.4 && !st.b) { st.b = true; G.FX.steelClaw(MON.x, MON.y - LIFT, 0.9, 78, PAL()[3], null, 1, 1.7); }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'flash-cannon', 'Foco Resplandor',
+  'Feixe reto de aço polido (núcleo branco, borda cinza-azul). Se o alvo já tem ímã, duas faíscas em U. Evolução: o feixe fica no chão 1,2 s como trilho.'
+), {
+  period: 2.4, evoName: 'trilho',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const len = evo ? 250 : 210, width = evo ? 38 : 28;
+    const y = MON.y - LIFT;
+    st.foe = st.foe || mkFoe(MON.x + len - 20);
+    if (lt > 0.25 && !st.fired) {
+      st.fired = true; s.anim.play('Shoot');
+      G.FX.beam(MON.x + 28, y, 0, len, width, PAL()[3], { pal: 'steel', beam: 'steelbeam', life: 0.28, noImpact: true });
+      G.FX.magnetSpark(st.foe.x, st.foe.y - 16);
+      G.FX.magnetGlint(st.foe.x, st.foe.y);
+      if (evo) G.FX.steelRail(MON.x + 28, GROUND - 4, MON.x + 28 + len, GROUND - 4, 1.2);
+    }
+    mon(s.anim, ctx, MON.x, MON.y);
+    foe(ctx, st.foe.x, st.foe.y, st.fired && lt < 0.7);
+    if (st.fired) label(ctx, 'já imantado', st.foe.x - 36, 48, true);
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'meteor-mash', 'Puño Meteoro',
+  'Punho de aço caindo, sombra que cresce, anel baixo e lascas. Evolução (se havia ímã): as lascas são puxadas para o centro.'
+), {
+  period: 1.8, evoName: 'aplasta',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const tx = 560, ty = GROUND;
+    const k = c01((lt - 0.2) / 0.5);
+    mon(s.anim, ctx, MON.x, MON.y);
+    foe(ctx, tx, ty, k > 0.92);
+    shadowGrow(ctx, tx, ty, k, 54);
+    if (k < 1) {
+      G.VFX.draw(ctx, 'knuckle', 'steel', tx + (1 - k) * 48, ty - (1 - k) * 160 - 8, {
+        scale: 2.1, angle: Math.atan2(160, -48), frame: (s.t * 12) | 0
+      });
+    }
+    if (k >= 1 && !st.hit) { st.hit = true; G.FX.crush(tx, ty - 4, 58, { magnet: !!evo }); }
+    label(ctx, evo ? 'lascas puxadas' : 'anel baixo + lascas', tx - 70, 56, k > 0.9);
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'mirror-shot', 'Disparo Espejo',
+  'Losango de espelho com rastro branco-azulado. No salto, um risco reto. Quem fica marcado solta um pingo parado. Evolução: o último salto estilhaça em lascas.'
+), {
+  period: 2.2, evoName: 'estilhaço',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const pts = [{ x: MON.x + 36, y: GROUND - 22 }, { x: 430, y: GROUND - 18 }, { x: 620, y: GROUND - 26 }, { x: 800, y: GROUND - 16 }];
+    const foes = pts.slice(1);
+    const hop = 0.48;
+    const seg = Math.min(pts.length - 2, Math.max(0, Math.floor((lt - 0.15) / hop)));
+    const local = c01(((lt - 0.15) - seg * hop) / (hop * 0.8));
+    const a = pts[seg], b = pts[seg + 1];
+    if ((st.seg | 0) !== seg || (lt > 0.15 && st.seg == null)) {
+      if (st.seg != null) {
+        G.FX.mirrorLink(a.x, a.y, b.x, b.y);
+        G.FX.magnetGlint(b.x, b.y - 8);
+      }
+      st.seg = seg;
+    }
+    if (lt > 0.15 && local > 0 && st.linked !== seg) {
+      st.linked = seg;
+      if (seg > 0 || local > 0.05) {
+        G.FX.mirrorLink(a.x, a.y, b.x, b.y);
+        G.FX.magnetGlint(b.x, b.y - 8);
+      }
+    }
+    mon(s.anim, ctx, MON.x, MON.y);
+    foes.forEach((f, i) => foe(ctx, f.x, f.y + 18, st.seg > i));
+    if (lt > 0.15 && local < 1) {
+      const p = {
+        x: a.x + (b.x - a.x) * local, y: a.y + (b.y - a.y) * local,
+        vx: b.x - a.x, vy: b.y - a.y, t: s.t, r: 7, src: { id: 'mirror-shot' }, vis: { pal: 'steel' }
+      };
+      G.VFX.PROJ_DRAW['mirror-shot'](ctx, p, 0, 1);
+    }
+    if (evo && seg === pts.length - 2 && local > 0.92 && !st.shard) {
+      st.shard = true; G.FX.spikeChips(b.x, b.y, 36);
+    }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'gyro-ball', 'Giro Bola',
+  'Bola de aço com faixa clara. À esquerda, lastro 6 (desenho até ×1,4, o raio de dano não muda). À direita, marcha alta: mais rápida e mais fina. Na evolução a bola pesada ganha a última volta (anel mais grosso).'
+), {
+  period: 2.4, evoName: 'corpo pesado',
+  draw(s, dt, u, evo) {
+    const ctx = s.ctx, st = s.st;
+    st.A = st.A || { x: 250, y: GROUND, dead: false, bodyH: 32 };
+    st.B = st.B || { x: 640, y: GROUND, dead: false, bodyH: 32 };
+    mon(s.anim, ctx, st.A.x, st.A.y);
+    mon(s.anim, ctx, st.B.x, st.B.y);
+    G.FX.gyroBall(st.A, { lastro: 6, marcha: 0, slam: !!evo, life: 0.35 });
+    G.FX.gyroBall(st.B, { lastro: 0, marcha: 6, slam: false, life: 0.35 });
+    label(ctx, evo ? 'lastro 6 · última volta' : 'lastro 6 · ×1,4 desenho', 120, 48, true);
+    label(ctx, 'marcha 6 · fina e rápida', 520, 48, false);
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'iron-defense', 'Defensa Férrea',
+  'Chapas nos ombros, uma a mais por acúmulo. Some quando o buff cai. Não é a seta. O buff não evolui: 1 acúmulo à esquerda, 5 à direita.'
+), {
+  period: 2.2,
+  draw(s, dt, u) {
+    const ctx = s.ctx, st = s.st;
+    st.A = st.A || { x: 250, y: GROUND, dead: false, bodyH: 32 };
+    st.B = st.B || { x: 620, y: GROUND, dead: false, bodyH: 32 };
+    mon(s.anim, ctx, st.A.x, st.A.y);
+    mon(s.anim, ctx, st.B.x, st.B.y);
+    G.FX.ironPlates(st.A, 1, 0.4);
+    G.FX.ironPlates(st.B, 5, 0.4);
+    label(ctx, '1 acúmulo', 190, 48, false);
+    label(ctx, '5 acúmulos', 540, 48, true);
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'shift-gear', 'Cambio de Marcha',
+  'Engrenagens nos pés, com um dente claro. Mais acúmulos, mais rápido. Não é a seta. O buff não evolui: 1 acúmulo à esquerda, 5 à direita.'
+), {
+  period: 2.2,
+  draw(s, dt, u) {
+    const ctx = s.ctx, st = s.st;
+    st.A = st.A || { x: 250, y: GROUND, dead: false, bodyH: 32 };
+    st.B = st.B || { x: 620, y: GROUND, dead: false, bodyH: 32 };
+    mon(s.anim, ctx, st.A.x, st.A.y);
+    mon(s.anim, ctx, st.B.x, st.B.y);
+    G.FX.shiftGear(st.A, 1, 0.4);
+    G.FX.shiftGear(st.B, 5, 0.4);
+    label(ctx, '1 marcha', 190, 48, false);
+    label(ctx, '5 marchas · mais rápido', 500, 48, true);
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'steel-spikes', 'Púas de Acero',
+  'Tachinha de 4 pontas, ponta clara. Pisca ao armar e estoura em lascas, não em bola de fogo. Evolução: o chão fica semeado 2 s.'
+), {
+  period: 2.6, evoName: 'canteiro',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const x = 520;
+    const blink = Math.sin(s.t * 8) > 0;
+    mon(s.anim, ctx, MON.x, MON.y);
+    if (lt < 1.05) {
+      G.VFX.draw(ctx, 'spur', 'steel', x, GROUND - 6, { scale: 1.6, alpha: blink ? 1 : 0.55, frame: blink ? 1 : 0 });
+      label(ctx, blink ? 'armada' : 'a armar', x - 28, 64, blink);
+    }
+    if (lt > 1.05 && !st.boom) { st.boom = true; G.FX.spikeChips(x, GROUND - 4, 48); if (evo) G.FX.steelBed(x, GROUND - 2, 52, 2); }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'iron-head', 'Cabeza de Hierro',
+  'Bloco trapezoidal com faixa branca risca o traço e impacta no fim. Não é o punho do meteoro. Evolução: segundo impacto no mesmo caminho, 0,16 s depois.'
+), {
+  period: 1.7, evoName: 'segundo golpe',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const x0 = MON.x + 20, y0 = MON.y - 10, x1 = 560, y1 = GROUND - 8;
+    mon(s.anim, ctx, lt < 0.25 ? MON.x : x1 - 16, MON.y);
+    foe(ctx, x1 + 24, GROUND, lt > 0.45);
+    if (lt > 0.22 && !st.a) { st.a = true; s.anim.play('Attack'); G.FX.ironHead(x0, y0, x1, y1); }
+    if (evo && lt > 0.38 && !st.b) { st.b = true; G.FX.ironHead(x0, y0 + 6, x1, y1 + 4, { bash: true }); }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'magnet-bomb', 'Bomba Imán',
+  'Esfera com U (polos branco e cinza), rastro de limalha. No impacto, riscos até o centro e anel de limalha. Evolução: gruda 0,35 s, tremendo, e só então estoura.'
+), {
+  period: 2.4, evoName: 'gruda',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const tx = 640, ty = GROUND - 16;
+    const fly = c01((lt - 0.2) / 0.55);
+    st.marks = st.marks || [{ x: 520, y: GROUND }, { x: 760, y: GROUND }, { x: tx, y: GROUND }];
+    mon(s.anim, ctx, MON.x, MON.y);
+    st.marks.forEach(f => foe(ctx, f.x, f.y, fly > 0.95));
+    if (fly < 1) {
+      const p = {
+        x: MON.x + 30 + (tx - MON.x - 30) * fly,
+        y: (GROUND - 70) + (ty - (GROUND - 70)) * fly,
+        vx: tx - MON.x, vy: 40, t: s.t, r: 8,
+        src: { id: 'magnet-bomb' }, vis: { pal: 'steel' }
+      };
+      G.VFX.PROJ_DRAW['magnet-bomb'](ctx, p, 0, 1);
+    } else if (!st.hit) {
+      st.hit = true; st.t0 = lt;
+      G.FX.magnetPull(tx, ty, st.marks);
+      if (!evo) G.FX.magnetBurst(tx, ty, 52);
+      else G.FX.magnetStick(tx, ty + 16, 0.35, { R: 58 });
+    }
+    if (evo && st.hit) label(ctx, lt - st.t0 < 0.35 ? 'grudada' : 'estouro', tx - 28, 52, true);
+  }
+}));
+
+function stepScene(s, dt) {
+  s.t += dt;
+  s.anim.update(dt);
+  const lap = Math.floor(s.t / s.period);
+  if (lap !== s.lap) { s.lap = lap; lapReset(s); }
+  const evo = s.forceEvo != null ? s.forceEvo : (s.evoName ? lap % 2 === 1 : false);
+  const u = (s.t % s.period) / s.period;
+  frame(s);
+  const oldFx = G.FX.swapState(s.fxs), oldList = G.FX.steelSwap(s.flist);
+  try {
+    s.draw(s, dt, u, evo);
+    G.FX.update(dt);
+    G.FX.draw(s.ctx);
+  } finally {
+    s.fxs = G.FX.swapState(oldFx);
+    s.flist = G.FX.steelSwap(oldList);
+  }
+  if (s.evoName) {
+    s.ctx.save();
+    s.ctx.font = '12px Silkscreen,sans-serif';
+    s.ctx.fillStyle = evo ? '#ffffff' : '#8c9caf';
+    s.ctx.fillText(evo ? 'EVOLUÇÃO · ' + s.evoName : 'BASE', 14, 22);
+    s.ctx.restore();
+  }
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Aron · dex 304 · dez golpes de Aço'
+      : 'Carregando o Aron…';
+    for (const s of scenes) stepScene(s, dt);
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+G.FX.steelKeep = true;
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  window.simTo = (id, T, evo) => {
+    const s = scenes.find(x => x.id === id);
+    s.forceEvo = !!evo; s.t = 0; s.lap = -1;
+    const dt = 1 / 60;
+    for (let t = 0; t < T; t += dt) stepScene(s, dt);
+    return s;
+  };
+  window.shot = (id, T, x0, y0, w, h, k, evo) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = window.simTo(id, T, evo);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + (w * k) + 'px;height:' + (h * k) + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -139,6 +139,8 @@ G.Player = class Player {
     this.eliminated = false;
     this.power = null;         // poder de altar activo: { def, t, dur }
     this.slowT = 0;            // pegado por una trampa
+    this.grit = 0; this.gritT = 0;          // Normal: Revancha (acumulaciones y tiempo que le queda)
+    this.extremeT = 0; this.spinT = 0;      // Normal: velocidad extra de Velocidad Extrema y Giro Rápido
     this.item = null;          // objeto equipado (data/items.js), uno por run
     this.sashT = -999;         // última vez que salvó la Banda Focus
     this.bellHeal = 0;         // curación pendiente del Cascabel Concha
@@ -191,10 +193,18 @@ G.Player = class Player {
   }
   get spd() {
     const ab = this.abil || {}, stuck = this.slowT > 0 && !ab.steady;
-    const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (stuck ? 0.5 : 1) * (ab.speed ? ab.speed(this) : 1) * (this._megaMul || 1) * (this.nitroN > 0 ? 1 + 0.05 * this.nitroN : 1);
+    const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (stuck ? 0.5 : 1) * (ab.speed ? ab.speed(this) : 1) * (this._megaMul || 1) * (this.nitroN > 0 ? 1 + 0.05 * this.nitroN : 1)
+      * (this.extremeT > 0 ? 1.25 : 1) * (this.spinT > 0 ? 1 + (this.spinBoost || 0.15) : 1);       // Normal: Velocidad Extrema, Giro Rápido
     const w = G.Weather.speedFor(this.mon.types);
     const slow = this.inLiquid && !ab.steady ? G.World.liquidEffect(this.mon.types, this.x, this.y).slow || 1 : 1;
     let out = s * slow * w;
+    // Defensa Férrea: −drag de andar por acúmulo (tope de lectura 6). Sólo este buff, sólo quien lo lanzó.
+    const plates = this.buffSrc && this.buffSrc['iron-defense'];
+    if (plates && plates.n > 0) {
+      const def = G.Moves && G.Moves.BY_ID && G.Moves.BY_ID['iron-defense'];
+      const drag = def && def.drag;
+      if (drag) out *= (1 - drag * Math.min(6, plates.n));
+    }
     if (G.Judgment && G.Judgment.active && typeof G.Judgment.capSpd === 'function') out = G.Judgment.capSpd(out);
     return out;
   }
@@ -404,6 +414,7 @@ G.Player = class Player {
     if (!this.remote && G.Pad && G.Pad.rumble) G.Pad.rumble(0.25 + Math.min(0.75, d / this.maxHp * 3), 140);
     G.FX.dmgText(this.x, this.y - this.bodyH - 4, '-' + Math.round(d), eff === 'super' ? '#ff3048' : eff === 'weak' ? '#c9a0a8' : '#ff6b7a', eff === 'super');
     G.FX.burst(this.x, this.y - this.bodyH * 0.5, '#ff5f6d', 6, 90);
+    if (!this.remote && G.Combat && G.Combat.onHurt) G.Combat.onHurt(this, d);       // Normal: Revancha, prioridad del Ataque Rápido, contragolpe del Desquite
     // Banda Focus: aguanta el golpe con 1 de vida (una vez cada 60 s).
     if (this.hp <= 0 && this.hasItem('focussash') && performance.now() - this.sashT > 60000) {
       this.sashT = performance.now();

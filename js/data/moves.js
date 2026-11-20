@@ -372,6 +372,62 @@
       { t: '+25% radio',                    m: { radius: 1.25 } },
       { t: '+2 rocas y -20% recarga',       m: { count: 2, cd: 0.80 } }
     ],
+    // Aço (19-11-2026): a garra não abre 360°; a bomba não soma projétil cedo
+    garra: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% alcance',                  m: { radius: 1.25 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+45% daño y empuja más',        m: { dmg: 1.45, knock: 1.45 } }
+    ],
+    iman: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% radio de explosión',       m: { radius: 1.25 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+1 bomba y +25% daño',          m: { count: 1, dmg: 1.25 } }
+    ],
+    // Normal (19-11-2026)
+    voz: [
+      { t: '+2 notas',                      m: { count: 2 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+30% daño y +30% alcance',      m: { dmg: 1.30, life: 1.30 } }
+    ],
+    isca: [
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '+25% radio del estallido y de la atracción', m: { radius: 1.25, lure: 1.25 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+30% duración y +40% daño',     m: { dur: 1.30, dmg: 1.40 } }
+    ],
+    fang: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% alcance',                  m: { radius: 1.25 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+30% daño y el pedazo sube al 25 %', m: { dmg: 1.30, fang: 0.25 } }
+    ],
+    tri: [
+      { t: '+1 triángulo',                  m: { count: 1, spread: 1.3 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } }
+    ],
+    boom: [
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+20% radio y -20% recarga',     m: { radius: 1.20, cd: 0.80 } }
+    ],
+    sorpresa: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% alcance y arco más ancho', m: { radius: 1.25, arc: 1.25 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+40% daño y aturde un 50% más', m: { dmg: 1.40, stun: 1.50 } }
+    ],
+    desquite: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+1 puño y +20% daño',           m: { count: 1, dmg: 1.20, spread: 1.3 } }
+    ],
     buff: [
       { t: '+1 acumulación máxima',         m: { stacks: 1 } },
       { t: '+40% potencia',                 m: { amount: 1.40 } },
@@ -428,7 +484,7 @@
     const ids = new Set(UNIVERSAL_BUFFS);
     for (const id of (POOL.normal || [])) {
       const d = BY_ID[id];
-      if (d && d.kind !== 'buff') ids.add(id);
+      if (d && d.kind !== 'buff' && !d.normalOnly) ids.add(id);   // los nuevos de Normal (normalOnly) sólo para Pokémon Normal
     }
     for (const t of mon.types) for (const id of (POOL[t] || [])) ids.add(id);
     if (G.Mons && mon.dex != null) for (const id of G.Mons.taught(mon.dex)) ids.add(id);
@@ -475,7 +531,7 @@
   }
 
   const MULT = ['dmg', 'cd', 'speed', 'radius', 'dur', 'amount', 'arc', 'width', 'spread', 'life', 'size', 'rate',
-                'pull', 'knock', 'stun', 'charge'];
+                'pull', 'knock', 'stun', 'charge', 'lure'];
   const ADD = ['count', 'pierce', 'stacks', 'bounce', 'crit', 'hitsMin', 'hitsMax'];
 
   function scaleMap(map, k) {
@@ -537,7 +593,7 @@
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
                       rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada',
                       syn_orbit: 'Órbita extra', syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra', syn_dash: 'Embiste', syn_vortex: 'Remolino extra',
-                      syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia', syn_blaze: 'Incendio' };
+                      syn_grit: 'Aguante', syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia', syn_blaze: 'Incendio' };
   // Un movimiento al nivel máximo evoluciona; cada js/data/moves/<tipo>.js trae su tabla `evo`.
   const EVO = {};
   for (const t of TYPES) Object.assign(EVO, DEFS[t].evo);
@@ -596,12 +652,12 @@
   }
 
 
-  const TAG_ORDER = ['duration', 'projectile', 'multihit', 'melee', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'vortex', 'chain', 'dash', 'aura', 'trail', 'burn',
+  const TAG_ORDER = ['duration', 'projectile', 'multihit', 'melee', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'vortex', 'chain', 'dash', 'aura', 'trail', 'burn', 'grit',
     'soak', 'para', 'leech', 'cold', 'vuln', 'root', 'blind', 'conf', 'shatter', 'healcut', 'break', 'weak'];
   const TAG_LABEL = {
     duration: 'Duración', projectile: 'Proyectil', multihit: 'Multi-golpe', melee: 'Cuerpo a cuerpo', area: 'Área', contagion: 'Contagio', infest: 'Infestación', orbit: 'Órbita',
     mine: 'Mina', meteor: 'Meteoro', turret: 'Torreta', vortex: 'Vórtice', chain: 'Cadena',
-    dash: 'Embestida', aura: 'Aura', trail: 'Rastro', burn: 'Quemadura',
+    dash: 'Embestida', aura: 'Aura', trail: 'Rastro', burn: 'Quemadura', grit: 'Revancha',
     soak: 'Encharcado', para: 'Parálisis', leech: 'Absorción', cold: 'Helado', vuln: 'Vulnerable',
     root: 'Anclado', blind: 'Desorientado', conf: 'Estado de confusión', shatter: 'Astillas',
     healcut: 'Anticura', break: 'Armadura rota', weak: 'Debilitado'
@@ -632,6 +688,7 @@
     if (m.infest > 0 && !set.has('infest')) set.add('infest');
     if (m.kind !== 'buff' && TYPE_TAG[m.type]) set.add(TYPE_TAG[m.type]);
     if (m.hitsMax > 0 && !set.has('multihit')) set.add('multihit');
+    if (m.grit > 0 || m.gritGain > 0 || m.id === 'belly-drum') set.add('grit');          // Normal: Revancha
     if (m.id === 'spectral-thief' || m.id === 'trailblaze') set.add('melee');
     if (G.VFX && G.VFX.skipsArea && G.VFX.skipsArea(m)) set.delete('area');
     if (G.VFX && G.VFX.attackShape && G.VFX.attackShape(m) === 'firearc') {

@@ -115,6 +115,13 @@ G.Projectiles = (() => {
         p.drawScale = p.sc0 * (1 + 0.6 * u);
       }
 
+      if (p.falloff) {                 // Vozarrón: el daño cae con la distancia al origen (hasta -falloff en el alcance máximo)
+        if (p.ox == null) { p.ox = p.px; p.oy = p.py; p.dmg0 = p.dmg; }
+        const u = Math.min(1, Math.hypot(p.x - p.ox, p.y - p.oy) / Math.max(1, p.frange));
+        p.fallU = u;
+        p.dmg = p.dmg0 * (1 - p.falloff * u);
+      }
+
       // Fuera de la vista con margen generoso -> se descarta.
       if (!G.Camera.sees(p.x, p.y, 260)) { list.splice(i, 1); continue; }
     }

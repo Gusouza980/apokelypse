@@ -187,6 +187,7 @@ G.Buffs = (() => {
       if (G.FX && G.FX.dmgText) {
         G.FX.dmgText(unit.x, unit.y - (unit.bodyH || 20) - 4, '-' + Math.round(lose), '#ff9a3d');
       }
+      if (m.hpCostPerLevel != null && G.Combat && G.Combat.gritAdd) G.Combat.gritAdd(unit, 1);     // Normal: pagar vida con Tambor da Revancha
     }
     recompute(unit);
   }

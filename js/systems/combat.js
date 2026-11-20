@@ -25,6 +25,7 @@ G.Combat = (() => {
 
   function tick(dt, pl, now) {
     if (pl.dead) return;
+    if (X.normalTick) X.normalTick(dt, pl);                    // Normal: Revancha, velocidad de Velocidad Extrema / Giro Rápido, Emboscada
     if (G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer()) return;
     for (const m of pl.allMoves()) tickMove(dt, pl, m, now);
   }
@@ -51,9 +52,15 @@ G.Combat = (() => {
       m.t = 0.05;
       return;
     }
+    launch(pl, m);
+  }
+
+  /** Recarga + animación + red + el movimiento en sí. También lo usa la prioridad del Ataque Rápido (combat-normal.js). */
+  function launch(pl, m) {
     const cdMin = G.Mastery ? G.Mastery.CD_TIME_MIN : 0.1;
     let mul = G.Mastery ? G.Mastery.moveCdMul(pl, m) : Math.max(0.25, pl.cdMul || 1);
     if (m.kind === 'dash' && pl.synDash) mul *= 0.85;
+    if (m.uproar && X.uproarCd) mul *= X.uproarCd(pl, m);       // Vozarrón evolucionado: más rápido cuantos más enemigos encima
     const next = m.cd * mul;
     m.t = Math.max(cdMin, Number.isFinite(next) && next > 0 ? next : (m.cd || 1));
     pl.cast(m);
@@ -308,21 +315,36 @@ G.Combat = (() => {
     // Picotazo Veneno: cada aguijón mira a un enemigo distinto sin veneno. Carga Tóxica: cada esfera caza a un envenenado.
     const aims = m.seekClean && X.stingAims ? X.stingAims(pl, m, n) : null;
     const prey = m.venom && X.venomTargets ? X.venomTargets(pl, m, n) : null;
+    const bomb = !!(m.seekMost && X.magnetAim);          // Bomba Imán: el daño es el estallido, no el viaje
+    const far = m.seekFar && X.swiftTargets ? X.swiftTargets(pl, m, n) : null;           // Rapidez: una estrella a cada enemigo lejano
+    const grudge = m.seekAttacker && X.retaliateTarget ? X.retaliateTarget(pl, m) : null;   // Desquite: el último que te golpeó
+    const gritK = m.grit && X.gritMul ? X.gritMul(pl, m) : 1;
     for (let i = 0; i < n; i++) {
       const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * n;
-      const a = (aims ? aims[i] : pl.aim + off) + G.U.rand(-0.03, 0.03);
+      let a = aims ? aims[i] : pl.aim + off;
+      let tg = null;
+      if (bomb) { const aim = X.magnetAim(pl, m); if (aim) { a = aim.ang; tg = aim.target; } }
+      else if (far && far[i]) tg = far[i];
+      else if (grudge) tg = grudge;
+      if (tg && !bomb) a = Math.atan2(tg.y - pl.y, tg.x - pl.x);
+      a += G.U.rand(-0.03, 0.03);
       const sp = shotSpd(pl, m.speed);
       const o = {
         x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
         vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-        dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
+        dmg: bomb ? 0 : m.dmg * pl.atkFor(m) * gritK, r: sz(pl, m), life: m.life,
         pierce: pierceOf(m), color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl,
-        onExpire: m.blast ? p => X.seedBlast(pl, m, p, col, null) : m.edgeBlast ? p => edgeBlast(pl, m, p, col) : null
+        onExpire: m.blast ? p => X.seedBlast(pl, m, p, col, null) : m.edgeBlast ? p => edgeBlast(pl, m, p, col) : bomb ? p => X.magnetBoom(pl, p) : null
       };
       // Hoja Afilada evolucionada: las hojas vuelven al llegar al alcance máximo.
       if (m.boomerang) { o.boom = m.life; o.bsp = sp * 1.1; o.pierce0 = o.pierce; o.life = m.life * 4 + 1.5; }
       if (prey && prey[i]) o.target = prey[i];
+      if (tg && !bomb) o.target = tg;
+      if (far) o.swiftSet = far.taken;                                   // Rapidez evolucionada: quién ya tiene estrella
+      if (m.tri && X.triTag) X.triTag(pl, m, o, i, n);                   // Triataque: estado de este triángulo
+      if (m.seekAttacker && pl._ctr) o.counter = 1;                      // Desquite: puño del contragolpe (más pequeño)
+      if (bomb) { o.explode = 1; if (tg) o.target = tg; }
       G.Projectiles.spawn(Object.assign(o, payload(m)));
     }
     G.FX.spark(pl.x + Math.cos(pl.aim) * pl.r, pl.y - G.LIFT + Math.sin(pl.aim) * pl.r,
@@ -364,11 +386,14 @@ G.Combat = (() => {
     const { col, vis } = castLook(pl, m);
     const half = Math.min(m.arc || 2.4, 6.2832) / 2;
     const R = rad(pl, m);
-    if (G.FX.gust) G.FX.gust(pl.x, pl.y - G.LIFT * 0.5, pl.aim, R, m.arc || 2.4, col, vis);
+    if (m.fresh && G.FX.fakeOut) G.FX.fakeOut(pl.x, pl.y - G.LIFT * 0.5, pl.aim, R, m.arc || 2.4, col, vis);      // Sorpresa: las palmas
+    else if (G.FX.gust) G.FX.gust(pl.x, pl.y - G.LIFT * 0.5, pl.aim, R, m.arc || 2.4, col, vis);
     if (ghost) return;
     for (const e of foes(pl, pl.x, pl.y, R)) {
       if (!inArc(pl.x, pl.y, e.x, e.y, pl.aim, half)) continue;
-      hit(pl, e, m.dmg * pl.atkFor(m), col, e.x - pl.x, e.y - pl.y, 0, m);
+      const fk = m.fresh && X.fakeOutMul ? X.fakeOutMul(e, m) : 1;             // Sorpresa: ×2,5 al de vida llena
+      hit(pl, e, m.dmg * pl.atkFor(m) * fk, col, e.x - pl.x, e.y - pl.y, 0, m);
+      if (fk > 1 && m.stun && !e.dead && X.fakeOutStun) X.fakeOutStun(e, m);
     }
     for (const p of G.World.propsInCircle(pl.x, pl.y, R)) {
       if (inArc(pl.x, pl.y, p.x, p.y, pl.aim, half)) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
@@ -452,7 +477,8 @@ G.Combat = (() => {
         vx: Math.cos(a) * shotSpd(pl, m.speed), vy: Math.sin(a) * shotSpd(pl, m.speed),
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
         pierce: pierceOf(m), color: col, homing: shotHome(pl, m),
-        hits: new Set(), vis, ghost, owner: pl, curl: m.curl || 0
+        hits: new Set(), vis, ghost, owner: pl, curl: m.curl || 0,
+        falloff: m.falloff || 0, frange: m.falloff ? shotSpd(pl, m.speed) * m.life : 0      // Vozarrón: el daño cae con la distancia (projectile.js)
       }, payload(m)));
     }
     if (m.twinSpiral && X.twinSpiral) X.twinSpiral(pl, m, n, col, vis);      // Viento Feérico evolucionado
@@ -460,6 +486,7 @@ G.Combat = (() => {
   }
 
   function pulse(pl, m) {
+    if (m.windup && X.explosion) { X.explosion(pl, m); return; }               // Explosión: aviso, estallido pagado con vida
     const { col, vis } = castLook(pl, m);
     const R = rad(pl, m);
     fields.push({
@@ -511,20 +538,28 @@ G.Combat = (() => {
     if (m.id === 'megahorn') { megahornMelee(pl, m); return; }
     if (m.id === 'aqua-cutter') { aquaCutter(pl, m); return; }
     if (m.id === 'vine-whip') { X.vineWhip(pl, m); return; }
+    if (m.fang && X.superFang) { X.superFang(pl, m); return; }                 // Superdiente
+    if (m.combo && X.tackle) { X.tackle(pl, m); return; }                      // Placaje: toque, toque, Derribo
+    if (m.giga && X.gigaImpact && X.gigaImpact(pl, m)) return;                 // Golpe Cuerpo evolucionado con la Revancha llena
     const { col, vis } = castLook(pl, m);
     // Lengüetazo evolucionado: tres latigazos rápidos seguidos. Ataque Ala: dos aletazos (`rapidGap`, `side`).
     for (let i = 1; i < (m.rapid | 0); i++) pending.push({ t: i * (m.rapidGap || 0.13), ghost, owner: pl, m, kind: 'melee', col, vis, step: i });
     meleeStrike(pl, m, col, vis, 0);
   }
-  function meleeStrike(pl, m, col, vis, step = 0) {
+  /** `ov` (combat-normal.js): { dmg, knock, arc, arcSet, radius, stun, draw(aim, R, arc, col, vis) → true si dibujó } para un golpe distinto del normal. */
+  function meleeStrike(pl, m, col, vis, step = 0, ov = null) {
     if (!pl || pl.dead) return;
-    const half = Math.min(m.arc, 6.2832) / 2;
-    const R = rad(pl, m);
+    const half = Math.min(ov && ov.arcSet ? ov.arcSet : m.arc * (ov && ov.arc || 1), 6.2832) / 2;
+    const R = rad(pl, m) * (ov && ov.radius || 1);
+    const dmgK = (ov && ov.dmg || 1) * (m.grit && X.gritMul ? X.gritMul(pl, m) : 1);       // Golpe Cuerpo: +8 % por Revancha
+    if (m.grit) vis.grit = pl.grit | 0;                                                    // el polvo se pone rojizo con Revancha
     // `side`: cada golpe del `rapid` sale desplazado a un lado (izquierda, derecha, izquierda...).
     // `scatter` (Carantoña): cada golpe sale en una dirección sorteada dentro de ±scatter rad.
     const aim = pl.aim + (m.scatter ? G.U.rand(-m.scatter, m.scatter) : m.side ? m.side * (step % 2 ? 1 : -1) : 0);
     if (m.brawl && G.FX.brawl) G.FX.brawl(pl.x, pl.y - G.LIFT * 0.5, aim, R, col, vis, step, m.rapid | 0);
     else if (m.xcut && G.FX.poisonX) G.FX.poisonX(pl.x, pl.y - G.LIFT * 0.5, aim, R, col, vis, step, m.rapid | 0);   // Veneno X
+    else if (m.side && X.steelClaw && X.steelClaw(pl, m, aim, R, col, vis, step)) { /* Garra Metal: el dibujo propio */ }
+    else if (ov && ov.draw && ov.draw(aim, R, half * 2, col, vis)) { /* Normal: Derribo, Gigaimpacto */ }
     else G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, aim, R, m.arc, col, vis);
     if (m.feathers && X.wingFeathers) X.wingFeathers(pl, m, aim, col, vis);
     if (m.rollCloud && X.rollCloud && step >= Math.max(0, (m.rapid | 0) - 1)) X.rollCloud(pl, m, pl.aim, col, vis);   // Carantoña evolucionada
@@ -533,11 +568,12 @@ G.Combat = (() => {
 
     for (const e of foes(pl,pl.x, pl.y, R)) {
       if (!inArc(pl.x, pl.y, e.x, e.y, aim, half)) continue;
-      hit(pl, e, m.dmg * pl.atkFor(m), col, e.x - pl.x, e.y - pl.y, m.knock || 0, m);
+      hit(pl, e, m.dmg * pl.atkFor(m) * dmgK, col, e.x - pl.x, e.y - pl.y, (m.knock || 0) * (ov && ov.knock || 1), m);
       if (m.torch && X.torchHit) X.torchHit(pl, m, e);                       // Puño Fuego: el enemigo se vuelve antorcha
+      if (ov && ov.stun && X.stunFoe) X.stunFoe(e, ov.stun);                 // Gigaimpacto: aturde a quien no es jefe
     }
     for (const p of G.World.propsInCircle(pl.x, pl.y, R)) {
-      if (inArc(pl.x, pl.y, p.x, p.y, aim, half)) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
+      if (inArc(pl.x, pl.y, p.x, p.y, aim, half)) G.World.damageProp(p, m.dmg * pl.atkFor(m) * dmgK, col);
     }
   }
 
@@ -561,7 +597,11 @@ G.Combat = (() => {
         }));
       } else G.FX.beam(pl.x, pl.y - G.LIFT, pl.aim, len, w, col, vis);
     }
-    if (ghost) return;
+    if (ghost) {
+      if (!o.tick && m.rail && X.steelRail) X.steelRail(pl, m, pl.x, pl.y, pl.x + ca * len, pl.y + sa * len, w, col, vis, true, null);
+      if (!o.tick && m.prism && X.prism) X.prism(pl, m, pl.x + ca * len, pl.y + sa * len, pl.aim, 0, col, vis, len >= maxLen - 9, w);
+      return;
+    }
     if (!o.tick) G.Camera.kick(m.id === 'solar-beam' ? 0.2 : 0.08);
 
     const mx = pl.x + ca * len / 2, my = pl.y + sa * len / 2;
@@ -571,13 +611,22 @@ G.Combat = (() => {
       if (along < -r || along > len + r) return false;
       return Math.abs(-px * sa + py * ca) <= w / 2 + r;
     };
+    const x1 = pl.x + ca * len, y1 = pl.y + sa * len;
     const dmg = m.dmg * pl.atkFor(m) * (m.id === 'solar-beam' ? 0.45 : 1);
+    const marked = [];
     for (const e of foes(pl, mx, my, len / 2 + w)) {
       if (!onBeam(e.x, e.y, e.r)) continue;
       const was = m.combust && X.isBurning ? X.isBurning(e) : false;          // Sofoco: se mira ANTES del golpe (el golpe también quema)
-      try { hit(pl, e, dmg, col, ca, sa, 0, m); if (was && !e.dead) X.combust(pl, e, m.combust); }
+      const hitDmg = m.magnetDmg && X.magnetMul ? dmg * X.magnetMul(e, m) : dmg;   // Foco Resplandor: el bono lee el imán de ANTES
+      let hx = ca, hy = sa, kn = 0;
+      if (m.part) { const sg = ((e.x - pl.x) * -sa + (e.y - pl.y) * ca) >= 0 ? 1 : -1; hx = -sa * sg; hy = ca * sg; kn = 120; }   // Hiperrayo: aparta hacia los lados
+      try { hit(pl, e, hitDmg, col, hx, hy, kn, m); if (was && !e.dead) X.combust(pl, e, m.combust); }
       catch (err) { console.error('[Combat] beam hit', err); }
+      marked.push(e);
     }
+    if (!o.tick && m.prism && X.prism) X.prism(pl, m, x1, y1, pl.aim, dmg, col, vis, len >= maxLen - 9, w);   // Hiperrayo evolucionado: se abre en tres
+    if (m.magnet && X.steelBeam) X.steelBeam(pl, m, marked);                   // marca después del bono
+    if (!o.tick && m.rail && X.steelRail) X.steelRail(pl, m, pl.x, pl.y, x1, y1, w, col, vis, false, marked);
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
       if (!onBeam(p.x, p.y, p.r)) continue;
       try { G.World.damageProp(p, dmg, col); }
@@ -634,7 +683,8 @@ G.Combat = (() => {
     if (m.id === 'grassy-terrain') G.FX.flowerPatch(pl.x, pl.y, 66, 5);
     G.FX.ring(pl.x, pl.y, Math.min(28, R * 0.12), R, col, 0.28, 2.2);
     if (vis.rain && G.FX.rainShower) G.FX.rainShower(pl, Math.min(420, R * 2.2), Math.min(240, R * 1.3));
-    for (let i = 0; i < 3; i++) {
+    if ((m.drag || m.id === 'shift-gear') && X.steelBuff) X.steelBuff(pl, m, col, vis);   // chapas / engranaje en lugar de la flecha
+    else for (let i = 0; i < 3; i++) {
       G.FX.sp(vis.buff || 'arrow', vis.pal, pl.x + G.U.rand(-pl.r * 1.4, pl.r * 1.4),
               pl.y - G.U.rand(0, pl.bodyH * 0.8), { vy: -70, life: 0.6 });
     }
@@ -798,10 +848,11 @@ G.Combat = (() => {
     if (m.carpet && X.spikeThrow) { X.spikeThrow(pl, m); return; }     // Púas Tóxicas: tapete que se queda
     const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1);
+    const spike = m.lastroR && X.spikeRadius ? X.spikeRadius(pl, m) : 1;   // Púas de Acero: el lastro agranda el estallido
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.2832, d = n === 1 ? 0 : G.U.rand(18, 46);
       fields.push({ kind: 'mine', owner: pl, ghost, m, col, vis, x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d * 0.8,
-                    t: 0, arm: 0.35, life: m.dur || 7, r: rad(pl, m),
+                    t: 0, arm: 0.35, life: m.dur || 7, r: rad(pl, m) * spike,
                     dmg: m.dmg * pl.atkFor(m) * (pl.synMineDmg || 1) });
     }
     // Como mucho unas pocas por jugador: las más viejas se van.
@@ -838,7 +889,8 @@ G.Combat = (() => {
       }
       return;
     }
-    G.U.shuffle ? G.U.shuffle(near) : near.sort(() => Math.random() - 0.5);
+    if (m.magnetSeek && X.magnetOrder) X.magnetOrder(pl, near);       // Puño Meteoro: primero el más imantado
+    else G.U.shuffle ? G.U.shuffle(near) : near.sort(() => Math.random() - 0.5);
     for (let i = 0; i < n; i++) {
       const e = near[i];
       const x = e ? e.x + G.U.rand(-8, 8) : pl.x + G.U.rand(-140, 140);
@@ -850,6 +902,7 @@ G.Combat = (() => {
   /** Torreta: deja algo en el suelo que dispara solo un rato. */
   function turret(pl, m) {
     if (m.id === 'last-respects') { summonGhostlings(pl, m); return; }
+    if (m.decoy && X.substitute) { X.substitute(pl, m); return; }               // Sustituto: boneco isca
     const { col, vis } = castLook(pl, m);
     const a = pl.aim + Math.PI + G.U.rand(-0.6, 0.6);
     fields.push({ kind: 'turret', owner: pl, ghost, m, col, vis, x: pl.x + Math.cos(a) * 26, y: pl.y + Math.sin(a) * 20,
@@ -876,7 +929,9 @@ G.Combat = (() => {
     }
     // Estela: varias copias del golpe a lo largo del recorrido.
     for (let d = 0; d <= len; d += 22) G.FX.sp(vis.proj || 'streak', vis.pal, sx + ca * d, sy + sa * d - G.LIFT * 0.6, { life: 0.22, angle: pl.aim });
+    if (m.marcha && X.ironHeadFx) X.ironHeadFx(sx, sy, sx + ca * len, sy + sa * len, false);
     G.FX.slash(sx + ca * len, sy + sa * len - G.LIFT * 0.5, pl.aim, 34, 2.2, col, vis);
+    if (m.bash && X.ironBash) pending.push({ t: 0.16, ghost, owner: pl, m, kind: 'x', fn: 'ironBash', sx, sy, ca, sa, len, col, vis, w: wid(pl, m) || 34 });
     if (ghost) return;
     pl.x = sx + ca * len; pl.y = sy + sa * len;
     G.World.collide(pl);
@@ -885,20 +940,22 @@ G.Combat = (() => {
     const mx = sx + ca * len / 2, my = sy + sa * len / 2;
     const struck = m.bowl || m.hitRun ? [] : null;       // Choque Anímico: enemigos cruzados, en orden
     const nit = m.nitro && X.nitroMul ? X.nitroMul(pl, m) : 1;               // Nitrocarga: +8 % de daño por Nitro
+    const head = m.marcha && X.headMul ? X.headMul(pl, m) : 1;               // Cabeza de Hierro: marcha sube, lastro baja
     let crossed = 0;
     for (const e of foes(pl,mx, my, len / 2 + w)) {
       if (segDist2(sx, sy, pl.x, pl.y, e.x, e.y) <= (w / 2 + e.r) ** 2) {
         const was = m.combust && X.isBurning ? X.isBurning(e) : false;       // Nitrocarga evolucionada: Combustión en el quemado
-        hit(pl, e, m.dmg * pl.atkFor(m) * (pl.synDash ? 1.2 : 1) * nit, col, ca, sa, struck ? 30 : m.knock || 0, m);
+        hit(pl, e, m.dmg * pl.atkFor(m) * (pl.synDash ? 1.2 : 1) * nit * head, col, ca, sa, struck ? 30 : m.knock || 0, m);
         if (was && !e.dead) X.combust(pl, e, m.combust);
         if (struck) struck.push(e);
         crossed++;
       }
     }
     if (m.nitro && X.nitro) X.nitro(pl, m, crossed);
+    if (m.extreme && X.extreme) X.extreme(pl, m, sx, sy);                              // Ataque Rápido evolucionado: +25 % de velocidad 1,5 s
     if (struck && X.spiritBreak) X.spiritBreak(pl, m, sx, sy, ca, sa, struck, col, vis);
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
-      if (segDist2(sx, sy, pl.x, pl.y, p.x, p.y) <= (w / 2 + p.r) ** 2) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
+      if (segDist2(sx, sy, pl.x, pl.y, p.x, p.y) <= (w / 2 + p.r) ** 2) G.World.damageProp(p, m.dmg * pl.atkFor(m) * head, col);
     }
     G.Camera.kick(0.12);
   }
@@ -1229,10 +1286,12 @@ G.Combat = (() => {
     G.FX.ring(pl.x, pl.y - G.LIFT * 0.5, pl.r * 3.2, pl.r * 0.8, col, at, 2);
     if (m.id === 'solar-beam') G.FX.sunCharge(pl, at);
     else if (m.combust && G.FX.overheatCharge) G.FX.overheatCharge(pl, at, vis.pal);   // Sofoco
+    else if (m.bestLine && G.FX.hyperCharge) G.FX.hyperCharge(pl, at, pl.aim);          // Hiperrayo: partículas sugadas
   }
 
   function spin(pl, m) {
     const { col, vis } = castLook(pl, m);
+    if (m.spinSpd && X.rapidSpin) X.rapidSpin(pl, m, ghost);                 // Giro Rápido: te suelta de las trampas y corres más
     fields.push({ kind: 'spin', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, n: Math.max(1, m.count | 0), next: 0, a: pl.aim });
   }
 
@@ -1365,12 +1424,14 @@ G.Combat = (() => {
     if (!(p.bounce > 0)) return false;
     let best = null, bd = 220 * 220;
     if (p.src && p.src.corrode && X.acidPick) best = X.acidPick(p, from);      // Bomba Ácida: prefiere envenenados aún sin corroer
+    else if (p.src && p.src.seekFew && X.mirrorPick) best = X.mirrorPick(p, from);   // Disparo Espejo: el que menos imán lleva
     else for (const e of G.EnemyMgr.queryCircle(from.x, from.y, 220)) {
       if (e.dead || p.hits.has(e.id)) continue;
       const d = G.U.dist2(from.x, from.y, e.x, e.y);
       if (d < bd) { bd = d; best = e; }
     }
     if (!best) return false;
+    if (p.src && p.src.seekFew && X.mirrorHop) X.mirrorHop(from, best);
     p.bounce--;
     const sp = Math.hypot(p.vx, p.vy) || 300, [nx, ny] = G.U.norm(best.x - from.x, best.y - from.y);
     p.vx = nx * sp; p.vy = ny * sp; p.x = from.x; p.y = from.y;
@@ -1440,26 +1501,36 @@ G.Combat = (() => {
         G.FX.sp(f.vis.proj, f.vis.pal, f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * 0.8 - G.LIFT,
                 { vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 2.4, life: 0.3 });
       }
+      if (m.bestLine && X.bestLine && !f.ghost && f.bAim == null && f.t >= f.at - 0.2 && !pl.dead) {   // Hiperrayo: elige la fila en el último 0,2 s y la enseña
+        f.bAim = X.bestLine(pl, m);
+        if (G.FX.hyperCharge) G.FX.hyperCharge(pl, f.at, f.bAim);
+      }
       if (f.t < f.at) return false;
       if (pl.dead) return true;
       const g = ghost; ghost = f.ghost;
-      try { if (m.combustAll && X.combustAll) X.combustAll(pl, m); beam(pl, m); }      // Sofoco evolucionado: Combustión alrededor antes del rayo
+      const aim0 = pl.aim;
+      try {
+        if (m.bestLine && X.bestLine && !f.ghost) pl.aim = f.bAim != null ? f.bAim : X.bestLine(pl, m);           // Hiperrayo: la fila con más enemigos
+        if (m.combustAll && X.combustAll) X.combustAll(pl, m); beam(pl, m);             // Sofoco evolucionado: Combustión alrededor antes del rayo
+      }
       catch (err) { console.error('[Combat] charge beam', err); }
-      finally { ghost = g; }
+      finally { ghost = g; pl.aim = aim0; }
       if (m.id === 'solar-beam') { f.firing = true; f.fT = 0; f.nextTick = 0.12; return false; }
       if (!f.ghost) G.Camera.kick(0.25);
       return true;
     }
     if (f.kind === 'spin') {
+      if (m.roll && X.spinRoll && !f.ghost) X.spinRoll(f, pl, m);            // Giro Rápido evolucionado: +1 vuelta por tramo andado
       f.next -= dt;
       if (f.next > 0) return false;
       f.next = 0.13;
-      const R = rad(pl, m);
-      G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, f.a, R, 3.6, f.col, f.vis);
+      let R = rad(pl, m), knock = 40, mul = 1;
+      if (m.inertia && X.gyroMul) { const g = X.gyroMul(pl, m, f.n <= 1); mul = g.mul; R *= g.rad; knock = g.knock; }
+      if (!(m.inertia && X.gyroDraw && X.gyroDraw(pl, m, f, R))) G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, f.a, R, 3.6, f.col, f.vis);
       f.a += 2.2;
       if (!f.ghost && !pl.dead) {
-        const d = m.dmg * pl.atkFor(m);
-        for (const e of foes(pl, pl.x, pl.y, R)) hit(pl, e, d, f.col, e.x - pl.x, e.y - pl.y, 40, m);
+        const d = m.dmg * pl.atkFor(m) * mul;
+        for (const e of foes(pl, pl.x, pl.y, R)) hit(pl, e, d, f.col, e.x - pl.x, e.y - pl.y, knock, m);
         for (const pr of G.World.propsInCircle(pl.x, pl.y, R)) G.World.damageProp(pr, d, f.col);
       }
       return --f.n <= 0;
@@ -1721,9 +1792,11 @@ G.Combat = (() => {
         if (trig || f.t >= f.life) {
           G.FX.ring(f.x, f.y, 4, f.r, f.col, 0.3, 4);
           G.FX.burst(f.x, f.y - 6, f.col, 10, 150);
+          if (f.m && f.m.lastroR && X.spikeBurst) X.spikeBurst(f);
           if (G.Camera.sees(f.x, f.y, 40)) G.Audio.sfx('break');
           if (trig && f.m.lockPull && X.fairyLockPull) X.fairyLockPull(f);          // Cerrojo Feérico evolucionado: atrae antes de estallar
           blast(f, f.r, trig ? 1 : 0.5);
+          if (f.m.bed && X.steelBed) X.steelBed(f);                                 // Púas de Acero evolucionadas: el suelo queda sembrado
           if (trig && f.m.stun && X.fairyLock) X.fairyLock(f);                      // Cerrojo Feérico: atrapa a los de dentro
           fields.splice(i, 1);
         }
@@ -1733,7 +1806,9 @@ G.Combat = (() => {
           G.FX.burst(f.x, f.y - 6, f.col, 12, 170);
           if (G.Camera.sees(f.x, f.y, 40)) { G.Audio.sfx('break'); G.Camera.kick(0.12); }
           if (f.fireDraw && X.lavaImpact) X.lavaImpact(f);                          // Erupción: impacto de lava
-          blast(f, f.r);
+          if (f.m && f.m.magnetDmg && X.magnetBlast) X.magnetBlast(f);             // Puño Meteoro: duele más si ya había imán
+          else blast(f, f.r);
+          if (f.m && f.m.crush && X.crush) X.crush(f);                             // evolucionado: aplasta y gasta 1 imán
           if ((f.m.weakAdd || f.m.shards) && X.moonImpact) X.moonImpact(f);       // Fuerza Lunar: Debilitado extra y esquirlas
           fields.splice(i, 1);
         }
@@ -1766,7 +1841,7 @@ G.Combat = (() => {
             if (f.hit.has(key)) continue;
             f.hit.add(key);
             const stk = m.stoke && X.isBurning ? X.isBurning(e) : false;      // Onda Ígnea: aviva a los que ya se queman
-            try { hit(pl, e, f.dmg, f.col, e.x - f.x, e.y - f.y, 0, m); if (stk) X.stoke(pl, e, m); }
+            try { hit(pl, e, f.dmg, f.col, e.x - f.x, e.y - f.y, 0, m); if (stk) X.stoke(pl, e, m); if (m.chain && e.dead && X.chainBoom) X.chainBoom(pl, f, e); }
             catch (err) { console.error('[Combat] pulse hit', err); }
           }
           for (const p of G.World.propsInCircle(f.x, f.y, front)) {
@@ -1801,7 +1876,11 @@ G.Combat = (() => {
       if (!G.Camera.sees(f.x, f.y, 60)) continue;
       if (sk <= 0) continue;
       ctx.save();
-      if (f.fireGround && X.drawFireGround) {
+      if (f.nDraw && X.drawNormalGround) {
+        X.drawNormalGround(ctx, f, now, sk);                                  // Normal: sombra del boneco
+      } else if (f.steelGround && X.drawSteelGround) {
+        X.drawSteelGround(ctx, f, now, sk);
+      } else if (f.fireGround && X.drawFireGround) {
         X.drawFireGround(ctx, f, now, sk);                                    // Onda Ígnea evolucionada: aire ardiendo
       } else if (f.kind === 'vortex' && f.vis && f.vis.whirl) {
         const a = Math.min(1, (f.life - f.t) * 2.2, f.t * 5);
@@ -1884,7 +1963,9 @@ G.Combat = (() => {
       const seeR = f.kind === 'sweep' ? ((f.len || 300) + 80) : 200;
       if (!G.Camera.sees(f.x, f.y, seeR)) continue;
       if (sk <= 0) continue;
-      if (f.fireDraw && X.drawFireAir) {
+      if (f.nDraw && X.drawNormalAir) {
+        X.drawNormalAir(ctx, f, now, sk);                                     // Normal: el boneco del Sustituto
+      } else if (f.fireDraw && X.drawFireAir) {
         X.drawFireAir(ctx, f, now, sk);                                       // anillo, antorcha y rocas del Fuego (combat-fire.js)
       } else if (f.kind === 'sweep' && f.owner && !f.owner.dead) {
         const o = sweepOrigin(f.owner, f.aim);
@@ -2160,6 +2241,7 @@ G.Combat = (() => {
         if (G.U.dist2(p.x, p.y, pl.x, pl.y) < (p.r + pl.r) * (p.r + pl.r)) {
           const was = pl.invuln;
           const wk = (p.owner && G.TypeStatus) ? G.TypeStatus.outgoingMul(p.owner) : 1;
+          if (was <= 0 && X.noteFoe) X.noteFoe(pl, p.owner);                 // Desquite: quién te golpea
           pl.hurt(p.dmg * wk, p.mtype, false, p.cat || p.mcat);
           if (p.slowPl) pl.slowT = Math.max(pl.slowT || 0, p.slowPl);
           if (p.onHitPl) p.onHitPl(p);
@@ -2179,8 +2261,8 @@ G.Combat = (() => {
       if (!p.orb) {
         const block = G.World.projectileBlock(p.x, p.y, p.r);
         if (block === 'wall' || (block && !block.destructible)) {
-          popBubble(p);
-          G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
+          if (p.explode && X.magnetBoom) X.magnetBoom(p.owner || pl, p);
+          else { popBubble(p); G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80); }
           projectiles.splice(i, 1);
           continue;
         }
@@ -2198,7 +2280,7 @@ G.Combat = (() => {
         }
         if (p.phits.has(prop.id)) continue;
         p.phits.add(prop.id);
-        if (!p.ghost) G.World.damageProp(prop, p.dmg, p.color);
+        if (!p.ghost && !(p.explode && !(p.dmg > 0))) G.World.damageProp(prop, p.dmg, p.color);
         // La hierba no frena; lo sólido sí gasta perforación.
         if (prop.solid) {
           if (p.pierce > 0) p.pierce--;
@@ -2206,8 +2288,8 @@ G.Combat = (() => {
         }
       }
       if (consumed) {
-        popBubble(p);
-        G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
+        if (p.explode && X.magnetBoom) X.magnetBoom(p.owner || pl, p);
+        else { popBubble(p); G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80); }
         projectiles.splice(i, 1);
         continue;
       }
@@ -2235,6 +2317,12 @@ G.Combat = (() => {
           p.hits.add(e.id);
         }
 
+        if (p.explode && X.magnetBoom) {          // Bomba Imán: estalla aquí; el viaje no daña (dmg 0 se redondearía a 1)
+          X.magnetBoom(p.owner || pl, p);
+          projectiles.splice(i, 1);
+          break;
+        }
+
         if (p.vis && p.vis.rise) G.FX.shadowRise(e.x, e.y, e.r || 12);   // Sombra Vil: sobe sob o inimigo
         if (p.flame) G.FX.hexFlame(e.x, e.y, e.r || 12, 0.05);             // Sombra Vil evolucionada: llama fantasma
         if (p.bone) G.FX.boneShatter(e.x, e.y - (e.bodyH || 20) * 0.45, Math.atan2(p.vy || 0, p.vx || 1), p.splinter ? SPLINTER_R : 50);
@@ -2243,9 +2331,11 @@ G.Combat = (() => {
         if (p.ghost) {
           G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
           if (rebound(p, e)) break;
+          if (p.src && p.src.shard && !(p.pierce > 0) && X.mirrorShard) X.mirrorShard(p.owner || pl, p, e);
           if (p.kissBack && !p.back && X.kissHit) { X.kissHit(pl, p, e); break; }    // Beso Drenaje: vuelve (sólo se ve)
           if (p.src && p.src.type === 'poison' && X.poisonHit) X.poisonHit(pl, p, e, 0);
           if (p.src && p.src.star && X.fireStar) X.fireStar(pl, p, e);                       // Ascuas evolucionada (sólo se ve)
+          if (p.tri != null && p.src && p.src.triSplit && !p.child && X.triSplit) X.triSplit(pl, p, e);   // Triataque evolucionado (sólo se ve)
           if (p.src && p.src.venomPierce && X.isPoisoned && X.isPoisoned(e)) continue;   // Púa Nociva: atraviesa a los ya envenenados
           if (p.pierce > 0) { p.pierce--; continue; }
           if (p.src && p.src.acidBurst && X.acidBurst) X.acidBurst(pl, p, e);
@@ -2287,11 +2377,15 @@ G.Combat = (() => {
         afterHit(pl, e, p.src);
         if (p.orb && p.src && p.src.hold && X.spinHold) X.spinHold(pl, p, e);            // Giro Fuego: la llama prende al enemigo
         if (p.src && p.src.unbalance && !e.dead) cancelFoe(e);
+        if (p.tri != null && X.triHit) X.triHit(pl, p, e, sk);                                // Triataque: quema, paraliza o congela
+        if (p.src && p.src.seekAttacker && G.FX.angerHit) G.FX.angerHit(e.x, e.y - (e.bodyH || 20) * 0.5);   // Desquite: la vena de rabia en el golpeado
+        if (p.src && p.src.carry && p.swiftSet && X.swiftCarry) X.swiftCarry(pl, p, e);       // Rapidez evolucionada: sigue al siguiente más lejano
         if (p.src && (p.src.flinch || p.src.crossCut || p.src.critSplit) && X.flyHit) X.flyHit(pl, p, e, crit, now);
         if (p.splinter) splinterHit(pl, p, e, src);
         if (p.flame && !e.dead) hit(pl, e, p.dmg * 0.6, p.color, 0, -1, 0, src);
         if (p.src && p.src.type === 'poison' && X.poisonHit) X.poisonHit(pl, p, e, sk);      // Veneno: salpicadura, corrosión, estallidos
         if (p.src && p.src.star && X.fireStar) X.fireStar(pl, p, e);                          // Ascuas evolucionada: estrella de fuego
+        if (p.src && p.src.seekFew && p.src.magnet && X.steelMark) X.steelMark(p.owner || pl, p.src, [e]);
 
         if (!p.orb && rebound(p, e)) break;
         if (p.kissBack && !p.back && X.kissHit) { X.kissHit(pl, p, e); break; }       // Beso Drenaje: vuelve a ti y la cura llega con él
@@ -2303,6 +2397,7 @@ G.Combat = (() => {
             G.FX.burst(p.x, p.y - G.LIFT, p.color, 4, 70);
             break;
           } else {
+            if (p.src && p.src.shard && X.mirrorShard) X.mirrorShard(p.owner || pl, p, e);   // Disparo Espejo evolucionado: el último salto estalla
             if (p.src && p.src.acidBurst && X.acidBurst) X.acidBurst(pl, p, e);            // Bomba Ácida evolucionada: último salto = lluvia ácida
             X.impactEnd(pl, p, e);
             popBubble(p);
@@ -2327,6 +2422,7 @@ G.Combat = (() => {
       e.strike(pl);
       const was = pl.invuln;
       const wk = G.TypeStatus ? G.TypeStatus.outgoingMul(e) : 1;
+      if (was <= 0 && X.noteFoe) X.noteFoe(pl, e);                           // Desquite: quién te golpea
       pl.hurt(e.dmg * wk, e.atkType, e.champ === 'pierce', e.cat);
       if (was <= 0) bounce(pl, e.dmg, e);
       if (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet')) {
@@ -2349,6 +2445,7 @@ G.Combat = (() => {
   /** Lo que necesitan los módulos combat-<tipo>.js (helpers del motor; `ghost` es de lectura, en vivo). */
   const ctx = {
     castLook, rad, wid, sz, foes, allFoes, hit, segDist2, payload, shots, fields, pending, cancelFoe, radMul, shotSpd, shotHome, reach, statusK, blast, spotFor,
+    launch, run, meleeStrike, inArc,
     get ghost() { return ghost; }
   };
   // `fieldTick: { kind: fn(f, dt) → true si el campo acaba }`: campos propios de un tipo (se suman, no se pisan).
@@ -2361,6 +2458,10 @@ G.Combat = (() => {
 
   return { tick, resolve, ghostCast, ghostOrbit, updateFields, drawGroundFields, drawAirFields, clearFields,
            jetReach, sweepLeft, ctx, register,
+           onHurt: (pl, d) => { if (X.hurtHook) X.hurtHook(pl, d); },                      // player.hurt: Revancha, prioridad, contragolpe (Normal)
+           gritAdd: (pl, n) => { if (X.gritAdd) X.gritAdd(pl, n); },                         // buffs.js: Tambor
+           decoyFor: (e, tgt) => (X.decoyFor ? X.decoyFor(e, tgt) : tgt),                    // enemy.js: a quién persigue
+           decoyFrom: (pl, x, y, life, lure) => { if (X.decoyFrom) X.decoyFrom(pl, x, y, life, lure); },   // net/coop.js: boneco de un invitado
            blazeDeath: e => { if (X.blazeDeath) X.blazeDeath(e); },                       // Enemy.die(): Incendio
            combustFrom: (pl, e, k, credit) => { if (X.combustNow) X.combustNow(pl, e, k, credit); },   // net/coop.js: Combustión pedida por un cliente
            get fieldCount() { return fields.length; } };

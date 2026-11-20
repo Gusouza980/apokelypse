@@ -965,8 +965,8 @@ G.VFX = (() => {
     'dragon-dance':  { buff: 'arrow' },
     'fairy-wind':    { proj: 'petal' },
     'dazzling-gleam': { aura: 'star' },
-    'metal-claw':    { melee: 'claw' },
-    'flash-cannon':  { beam: 'gem', proj: 'gem' },
+    'metal-claw':    { melee: 'steelclaw', pal: 'steel' },                 // FX.steelClaw (vfx-steel.js)
+    'flash-cannon':  { beam: 'steelbeam', proj: 'steelbeam', pal: 'steel' }, // BEAM_DRAW.steelbeam
     'bite':          { melee: 'jaws' },
     'dark-pulse':    { proj: 'eye' },
     'night-shade':   { aura: 'eye', rise: true },
@@ -978,15 +978,15 @@ G.VFX = (() => {
     'nasty-plot':    { buff: 'arrow', pal: 'dark' },
     'tailwind':      { buff: 'arrow', pal: 'flying' },
     'rock-polish':   { buff: 'arrow', pal: 'rock' },
-    'shift-gear':    { buff: 'arrow', pal: 'steel' },
-    'iron-defense':  { buff: 'arrow', pal: 'steel' },
+    'shift-gear':    { buff: 'gear', pal: 'steel' },                   // FX.shiftGear, não a seta
+    'iron-defense':  { buff: 'plate', pal: 'steel' },                 // FX.ironPlates, não a seta
     'acid-armor':    { buff: 'arrow', pal: 'poison' },
     'bonemerang':    { proj: 'bone' },
     'psycho-cut':    { proj: 'crescent' },
     'spikes':        { proj: 'star' },
     'toxic-spikes':  { proj: 'star' },
     'hail':          { proj: 'cube' },
-    'meteor-mash':   { proj: 'comet', trail: 'spark' },
+    'meteor-mash':   { proj: 'knuckle', trail: 'spark', pal: 'steel' }, // punho de aço, não o cometa
     'will-o-wisp':   { proj: 'wisp', shot: 'fire', trail: 'ember' },   // proj = corpo da torreta; shot = o que ela dispara
     'substitute':    { proj: 'star' },
     'aerial-ace':    { proj: 'wind' },
@@ -1036,8 +1036,11 @@ G.VFX = (() => {
     'draining-kiss': { proj: 'heart' },
     'play-rough':    { melee: 'impact' },
     'disarming-voice': { proj: 'note' },
-    'mirror-shot':   { proj: 'shard', trail: 'spark' },
-    'gyro-ball':     { melee: 'impact' },
+    'mirror-shot':   { proj: 'shard', trail: 'spark', pal: 'steel' },  // PROJ_DRAW: losango; shard segue sem Área
+    'gyro-ball':     { melee: 'gyroball', pal: 'steel' },             // FX.gyroBall
+    'steel-spikes':  { proj: 'spur', pal: 'steel' },                  // 4 pontas; spur não ganha Área
+    'iron-head':     { proj: 'helm', melee: 'ironhead', pal: 'steel' }, // bloco no traço; FX.ironHead
+    'magnet-bomb':   { proj: 'magnet', pal: 'steel' },                // PROJ_DRAW: esfera com U + limalha
     'sucker-punch':  { proj: 'crescent' },
     'night-slash':   { melee: 'cross' }
   };
@@ -1056,7 +1059,8 @@ G.VFX = (() => {
   /** Proyectiles pequeños: el golpe que se dibuja así no gana Área. */
   const NO_AREA_SHAPES = new Set([
     'bone', 'fire', 'drop', 'bubble', 'leaf', 'shard', 'bolt', 'rock',
-    'blob', 'needle', 'star', 'streak', 'shuriken', 'ghostbone', 'leafblade', 'bseed', 'nodraw'
+    'blob', 'needle', 'star', 'streak', 'shuriken', 'ghostbone', 'leafblade', 'bseed', 'nodraw',
+    'spur'
   ]);
 
   /** Forma del ataque en sí. Buffs no cuentan (son mejoras, no el golpe). */

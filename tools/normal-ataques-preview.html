@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de Normal — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#16130f; --card:#25201a; --line:#5a4f40; --txt:#eef3f8; --dim:#8c9caf;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#cad6e2}
+code{background:#243140;padding:1px 5px;border-radius:4px;color:#fff}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#243140;color:#cad6e2;text-transform:uppercase}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#1c2834;color:#e4ecf4;border:1px solid #4a6074}
+canvas{width:100%;height:auto;background:#12100c;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de Normal</h1>
+<p class="lead">
+  Eevee usa os golpes Normais, um cartão por movimento (7 reformulados + 6 novos + buffs/Revanche). Cada cartão alterna entre o golpe
+  <strong>base</strong> e a <strong>evolução do nv5</strong> (rótulo no canto).
+  Visual em <code>js/entities/vfx-normal.js</code> (ficha em <code>docs/ataques/normal-fichas.md</code>, alternativa A).
+  O preview não roda o combate: simula as posições. Com <code>#debug</code> na URL o loop congela e
+  <code>shot(id, tempo, x, y, w, h, zoom, evo)</code> amplia um quadro.
+  Outras páginas: <a href="tools/aco-ataques-preview.html">aço</a>, <a href="tools/fogo-ataques-preview.html">fogo</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Eevee…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/entities/vfx-normal.js"></script>
+<script src="js/data/moves/normal.js"></script>
+<script src="js/data/moves/fire.js"></script>
+<script src="js/data/moves/water.js"></script>
+<script src="js/data/moves/grass.js"></script>
+<script src="js/data/moves/electric.js"></script>
+<script src="js/data/moves/psychic.js"></script>
+<script src="js/data/moves/poison.js"></script>
+<script src="js/data/moves/ground.js"></script>
+<script src="js/data/moves/flying.js"></script>
+<script src="js/data/moves/bug.js"></script>
+<script src="js/data/moves/rock.js"></script>
+<script src="js/data/moves/ice.js"></script>
+<script src="js/data/moves/fighting.js"></script>
+<script src="js/data/moves/ghost.js"></script>
+<script src="js/data/moves/dragon.js"></script>
+<script src="js/data/moves/fairy.js"></script>
+<script src="js/data/moves/steel.js"></script>
+<script src="js/data/moves/dark.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+G.LIFT = G.LIFT || 18;
+const DEX = 133;
+const GROUND = 236;
+const MON = { x: 160, y: GROUND };
+const LIFT = 18;
+const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#1c1812';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#3a3226';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+function foe(ctx, x, y, hot, dx) {
+  x += dx || 0;
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath(); ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = hot ? '#f4ece0' : '#2a241c';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#d8c8b0' : '#4a4034';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#0c0a08';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+}
+function label(ctx, text, x, y, hot) {
+  ctx.save();
+  ctx.font = '11px Silkscreen,sans-serif';
+  ctx.fillStyle = hot ? '#ffffff' : '#a09280';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const TAG_PT = {
+  'Duración': 'Duração', 'Proyectil': 'Projétil', 'Multi-golpe': 'Multi-golpe', 'Área': 'Área',
+  'Contagio': 'Contágio', 'Órbita': 'Órbita', 'Mina': 'Mina', 'Meteoro': 'Meteoro',
+  'Torreta': 'Torreta', 'Cadena': 'Corrente', 'Embestida': 'Investida', 'Aura': 'Aura', 'Rastro': 'Rastro'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID && G.Moves.BY_ID[id];
+  if (!m || !G.Moves.tagsOf) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return chips ? `<span class="mech-tags">${chips}</span>` : '';
+}
+function stage(id, title, meta, badge) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${id}</code></div></div>
+      <span class="badge">${badge || 'normal'}</span>
+    </div>
+    ${tagHtml(id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${id}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id, cv, ctx, anim, t: 0, lap: -1, st: {}, fxs: null, flist: [], evoName: '' };
+}
+const scenes = [];
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#12100c';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+function lapReset(s) { s.st = {}; s.fxs = null; s.flist = []; }
+// o "dono" que os efeitos seguem
+const owner = (s, x, y) => { s.owner = s.owner || { x: x == null ? MON.x : x, y: y == null ? MON.y : y, bodyH: 36, dead: false, anim: s.anim }; if (x != null) { s.owner.x = x; s.owner.y = y == null ? MON.y : y; } return s.owner; };
+const mkFoe = (x, y) => ({ x, y: y == null ? GROUND : y, bodyH: 30, dead: false, cy() { return this.y - 16; } });
+const A = (s, x, y) => { s.anim.play('Attack'); };
+
+// ---------- Placaje ----------
+scenes.push(Object.assign(stage('tackle', 'Placaje',
+  'Base: toque, toque, Derribo (o 3º, maior: estrela grande, 4 nuvens, linhas de choque). Evolução: toque, Derribo (a cada dois) e onda de choque no chão à frente.'), {
+  period: 2.8, evoName: 'Derribo a cada dois + onda',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const hits = evo ? [0.3, 0.95, 1.6, 2.25] : [0.3, 0.9, 1.5];
+    const cx = MON.x, cy = MON.y - LIFT * 0.5;
+    const step = Math.max(0, hits.filter(h => lt > h).length);
+    const lunge = hits.some(h => lt > h && lt < h + 0.14) ? 6 : 0;
+    mon(s.anim, ctx, MON.x + lunge, MON.y);
+    foe(ctx, 262, GROUND, hits.some(h => lt > h && lt < h + 0.2));
+    foe(ctx, 330, GROUND, false);
+    hits.forEach((h, i) => {
+      if (lt > h && !st['h' + i]) {
+        st['h' + i] = true; s.anim.play('Attack');
+        const big = evo ? (i % 2 === 1) : (i === 2);
+        if (big) G.FX.takeDown(cx, cy, 0, 56, 1.7, { shock: evo });
+        else G.FX.tackleDust(cx, cy, 0, 56);
+      }
+    });
+    label(ctx, evo ? 'toque · DERRIBO + onda' : 'toque · toque · DERRIBO', 120, 40, lt > 0.3);
+  }
+}));
+
+// ---------- Ataque Rápido ----------
+scenes.push(Object.assign(stage('quick-attack', 'Ataque Rápido',
+  'Prioridade: um "!" de anime sobre o sprite quando o golpe sai na hora, traço azul-branco fino. Evolução: 3 imagens residuais do sprite ao longo do traço.'), {
+  period: 2.2, evoName: 'imagens residuais',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const x0 = MON.x, x1 = 470;
+    const k = c01((lt - 0.55) / 0.22);
+    const x = lerp(x0, x1, k) - (k >= 1 ? lerp(0, 60, c01((lt - 0.77) / 0.5)) : 0);
+    const ow = owner(s, x, MON.y);
+    if (lt > 0.2 && !st.pri) { st.pri = true; G.FX.priority(ow); }
+    if (lt > 0.55 && !st.dash) {
+      st.dash = true; s.anim.play('Attack');
+      if (evo) G.FX.afterimage(ow, x0, MON.y, x1, MON.y, 0.22);
+      for (let d = 0; d < x1 - x0; d += 22) G.FX.sp('qstreak', 'speed', x0 + d + 20, MON.y - 18, { life: 0.22, angle: 0, scale: 1.1 });
+    }
+    mon(s.anim, ctx, x, MON.y);
+    foe(ctx, 520, GROUND, k >= 1 && lt < 1.1);
+    label(ctx, 'levou um golpe: sai na hora', 120, 40, lt > 0.2);
+  }
+}));
+
+// ---------- Golpe Cuerpo ----------
+scenes.push(Object.assign(stage('body-slam', 'Golpe Cuerpo',
+  'Meia-lua de poeira e rachaduras. Poeira avermelhada com Revanche (esquerda: 0, direita: 6). Evolução: com Revanche cheia vira o Gigaimpacto, 360° roxo/laranja.'), {
+  period: 3.0, evoName: 'Gigaimpacto',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const cx = MON.x, cy = MON.y - LIFT * 0.5;
+    const ow = owner(s);
+    const hop = [0.4, 1.7].some(h => lt > h - 0.12 && lt < h) ? -4 : 0;
+    mon(s.anim, ctx, MON.x, MON.y + hop);
+    foe(ctx, 250, GROUND, lt > 0.4 && lt < 0.7);
+    foe(ctx, 310, GROUND, lt > 0.4 && lt < 0.7);
+    foe(ctx, 130, GROUND - 6, evo && lt > 1.7 && lt < 2);
+    if (lt > 0.4 && !st.a) { st.a = true; s.anim.play('Attack'); G.FX.bodySlam(cx, cy, 0, 52, 2.2, { grit: 0 }); }
+    if (lt > 1.7 && !st.b) {
+      st.b = true; s.anim.play('Attack');
+      if (evo) G.FX.gigaImpact(cx, cy, 82);
+      else G.FX.bodySlam(cx, cy, 0, 52, 2.2, { grit: 6 });
+    }
+    if (lt > 1.2) G.FX.grit(ow, 6, 0.3);
+    label(ctx, lt < 1.2 ? 'sem Revanche' : (evo ? 'Revanche 5+: GIGAIMPACTO' : 'Revanche 6'), 120, 40, lt > 1.2);
+  }
+}));
+
+// ---------- Vozarrón ----------
+scenes.push(Object.assign(stage('hyper-voice', 'Vozarrón',
+  'Arcos de onda sonora que afinam e ficam mais transparentes com a distância (3 arcos, 2, 1): a queda de dano visível. Notas soltas no meio. Evolução: mais notas.'), {
+  period: 2.0, evoName: '+4 notas',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    mon(s.anim, ctx, MON.x, MON.y);
+    foe(ctx, 230, GROUND, false); foe(ctx, 700, GROUND, false);
+    if (lt > 0.2 && !st.a) { st.a = true; s.anim.play('Shoot'); }
+    const n = evo ? 12 : 8;
+    const t = lt - 0.2;
+    if (t > 0 && t < 0.9) {
+      for (let i = 0; i < n; i++) {
+        const a = i / n * 6.2832;
+        const sp = 260;
+        const p = { x: MON.x + Math.cos(a) * sp * t, y: MON.y - 4 + Math.sin(a) * sp * t * 0.55, vx: Math.cos(a), vy: Math.sin(a) * 0.55, t, life: 0.9, id: i, r: 7, vis: { pal: 'voice' } };
+        G.VFX.PROJ_DRAW['hyper-voice'](ctx, p, 0, 1);
+      }
+    }
+    label(ctx, 'perto: cheio · longe: metade', 120, 40, true);
+  }
+}));
+
+// ---------- Sustituto ----------
+scenes.push(Object.assign(stage('substitute', 'Sustituto',
+  'Boneco isca: balança quando é "atacado", "?" nos atraídos, anel do alcance ao largar, pisca e incha no fim e estoura em algodão com estrelas. Evolução: dois bonecos, um de cada lado.'), {
+  period: 4.6, evoName: 'dois bonecos',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const pos = evo ? [{ x: 470, y: GROUND - 18 }, { x: 600, y: GROUND + 6 }] : [{ x: 540, y: GROUND }];
+    mon(s.anim, ctx, MON.x, MON.y);
+    if (!st.d) {
+      st.d = true; s.anim.play('Shoot');
+      st.dolls = pos.map(p => G.FX.doll(p.x, p.y, { dur: 3.4, R: 64, lure: 150 }));
+      st.foes = [mkFoe(360, GROUND - 8), mkFoe(380, GROUND + 6), mkFoe(300, GROUND)];
+    }
+    st.foes.forEach((f, i) => {
+      const tg = pos[i % pos.length];
+      const dx = tg.x - f.x;
+      f.x += Math.sign(dx) * Math.min(Math.abs(dx), 36 * dt) * (Math.abs(dx) > 40 ? 1 : 0);
+      foe(ctx, f.x, f.y, lt > 3.45 && lt < 3.65);
+      if (lt < 3.3) G.FX.lureMark(f, 0.3);
+      if (Math.abs(dx) <= 44 && ((s.t * 6) | 0) % 3 === i) st.dolls[i % st.dolls.length].hit();
+    });
+    label(ctx, lt < 3.4 ? 'isca: vão atrás do boneco' : 'estouro', 120, 40, lt > 3.3);
+  }
+}));
+
+// ---------- Hiperrayo ----------
+scenes.push(Object.assign(stage('hyper-beam', 'Hiperrayo',
+  'Carga com partículas sugadas, orbe e a seta da direção escolhida piscando no fim. Feixe laranja com núcleo branco; os alvos saem para os lados e a poeira sobe nas bordas. Evolução: no fim da linha o raio se abre em três feixes coloridos.'), {
+  period: 3.0, evoName: 'prisma (3 feixes)',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const ow = owner(s);
+    const ang = -0.12, len = 330, y = MON.y - LIFT;
+    const fired = lt > 1.05;
+    mon(s.anim, ctx, MON.x, MON.y);
+    if (lt > 0.2 && lt < 1.05) { if (!st.ch) { st.ch = true; s.anim.play('Charge'); } G.FX.hyperCharge(ow, 0.85, ang); }
+    if (fired && !st.f) {
+      st.f = true; s.anim.play('Shoot');
+      const x0 = MON.x + 28, y0 = y + 2;
+      G.FX.beam(x0, y0, ang, len, evo ? 54 : 44, '#ffa030', { pal: 'hyperbeam', beam: 'hyperBeam', life: 0.5, noImpact: false });
+      if (evo) G.FX.prismSplit(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len, ang, 120, 22);
+    }
+    const k = fired ? c01((lt - 1.05) / 0.25) : 0;
+    [[320, -1], [400, 1], [480, -1], [560, 1]].forEach(([fx, sd]) => foe(ctx, fx, GROUND - 6 + sd * k * 20 - 0.12 * (fx - MON.x) * 0.0 + 0, fired && lt < 1.6));
+  }
+}));
+
+// ---------- Giro Rápido ----------
+scenes.push(Object.assign(stage('rapid-spin', 'Giro Rápido',
+  'Anel/casco girando em volta do sprite, riscos de vento e poeira no chão. Evolução (Pião): o giro é maior e continua enquanto corre.'), {
+  period: 2.4, evoName: 'Pião',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const x = evo ? lerp(MON.x, 440, c01((lt - 0.3) / 1.3)) : MON.x + 120;
+    const ow = owner(s, x, MON.y);
+    mon(s.anim, ctx, x, MON.y);
+    foe(ctx, evo ? 520 : 300, GROUND, false); foe(ctx, evo ? 590 : 350, GROUND - 6, false);
+    if (lt > 0.3 && lt < (evo ? 1.7 : 1.3)) { if (!st.p) { st.p = true; s.anim.play('Attack'); } G.FX.shellSpin(ow, { R: evo ? 68 : 62, life: 0.3 }); }
+    label(ctx, evo ? 'correndo: +1 volta por tramo' : '3 voltas · solta armadilhas', 120, 40, true);
+  }
+}));
+
+// ---------- Superdiente ----------
+scenes.push(Object.assign(stage('super-fang', 'Superdiente',
+  'Dois incisivos grandes fecham no alvo mais vivo; um "−%" amarelo mostra o pedaço de vida. Evolução (Hipercolmillo): segunda mordida 0,2 s depois.'), {
+  period: 2.2, evoName: 'segunda mordida',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    mon(s.anim, ctx, MON.x, MON.y);
+    foe(ctx, 230, GROUND, lt > 0.5 && lt < 1.0);
+    if (lt > 0.4 && !st.a) { st.a = true; s.anim.play('Attack'); G.FX.fangBite(MON.x, MON.y - LIFT * 0.5, 0, 60, { pct: true }); }
+    if (evo && lt > 0.6 && !st.b) { st.b = true; G.FX.fangBite(MON.x, MON.y - LIFT * 0.5, 0, 60, { pct: true, second: true }); }
+  }
+}));
+
+// ---------- Rapidez ----------
+scenes.push(Object.assign(stage('swift', 'Rapidez',
+  'Estrelas de 5 pontas com rastro arco-íris, cada uma indo num inimigo diferente, do mais longe ao mais perto; um risco fino aponta o alvo no 1º quadro. Evolução: +2 estrelas.'), {
+  period: 2.4, evoName: '+2 estrelas',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    mon(s.anim, ctx, MON.x, MON.y);
+    const fs = [mkFoe(720, GROUND - 8), mkFoe(610, GROUND + 4), mkFoe(500, GROUND - 4), mkFoe(380, GROUND + 6), mkFoe(300, GROUND - 6)];
+    const n = evo ? 5 : 3;
+    const t = lt - 0.3;
+    fs.forEach((f, i) => foe(ctx, f.x, f.y, t > 0.65 + i * 0.01 && i < n && t < 1.0));
+    if (t > 0 && !st.a) { st.a = true; s.anim.play('Shoot'); }
+    if (t > 0) for (let i = 0; i < n; i++) {
+      const f = fs[i];
+      const k = c01(t / (0.55 + i * 0.03));
+      if (k >= 1) { if (!st['b' + i]) { st['b' + i] = true; G.FX.burst && G.FX.burst(f.x, f.y - 16, '#ffd21a', 8, 90); } continue; }
+      const x0 = MON.x + 24, y0 = MON.y - 24;
+      const arc = Math.sin(k * Math.PI) * -36;
+      const p = { x: lerp(x0, f.x, k), y: lerp(y0, f.y - 16, k) + arc, vx: f.x - x0, vy: f.y - y0 + 100 * Math.cos(k * Math.PI) * -0.3, t, r: 6, target: f, vis: { pal: 'swift' } };
+      G.VFX.PROJ_DRAW['swift'](ctx, p, 0, 1);
+    }
+  }
+}));
+
+// ---------- Triataque ----------
+scenes.push(Object.assign(stage('tri-attack', 'Triataque',
+  'Triângulo girando; vértices vermelho/amarelo/ciano e o miolo na cor do estado do disparo (queima, paralisa, gela). Evolução: no impacto parte-se em três pequenos, um por estado.'), {
+  period: 3.0, evoName: 'parte em três',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    mon(s.anim, ctx, MON.x, MON.y);
+    [0, 1, 2].forEach(i => {
+      const t0 = 0.2 + i * 0.8, y = GROUND - 22 - (i - 1) * 4;
+      const tx = 560, fy = GROUND + (i - 1) * 4;
+      foe(ctx, tx, fy, lt > t0 + 0.55 && lt < t0 + 0.9);
+      const k = c01((lt - t0) / 0.55);
+      if (lt > t0 && k < 1) {
+        if (!st['f' + i]) { st['f' + i] = true; s.anim.play('Shoot'); }
+        G.VFX.PROJ_DRAW['tri-attack'](ctx, { x: lerp(MON.x + 30, tx - 14, k), y: lerp(y, fy - 18, k), t: lt - t0, r: evo ? 10 : 8, triState: i, vis: { pal: 'normal' } }, 0, 1);
+      } else if (k >= 1 && !st['h' + i]) {
+        st['h' + i] = true;
+        G.FX.triSpark(tx - 14, fy - 18, i);
+        if (evo) st['sp' + i] = lt;
+      }
+      if (evo && st['sp' + i] != null) {
+        const tt = lt - st['sp' + i];
+        if (tt < 0.5) for (let j = 0; j < 3; j++) {
+          const a = (j - 1) * 0.65;
+          G.VFX.PROJ_DRAW['tri-attack'](ctx, { x: tx - 14 + Math.cos(a) * tt * 120, y: fy - 18 + Math.sin(a) * tt * 120, t: lt, r: 8, small: true, triState: j, vis: { pal: 'normal' } }, 0, 1);
+        }
+      }
+    });
+    label(ctx, 'fogo → raio → gelo', 120, 40, true);
+  }
+}));
+
+// ---------- Explosión ----------
+scenes.push(Object.assign(stage('explosion', 'Explosión',
+  'Aviso de 0,35 s (aura que incha e pisca), clarão branco-laranja cobrindo o raio, anéis de fumaça, brasas e tranco. Evolução: quem cai no estouro estoura também (mini-explosões).'), {
+  period: 3.2, evoName: 'reação em cadeia',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const ow = owner(s);
+    const foes = [[110, 8], [220, -4], [300, 10], [420, -8], [90, -10]];
+    const done = lt > 1.0;
+    mon(s.anim, ctx, MON.x, MON.y);
+    if (lt > 0.4 && !st.w) { st.w = true; s.anim.play('Charge'); G.FX.selfDestructWindup(ow, 0.35); }
+    if (lt > 0.75 && !st.b) {
+      st.b = true;
+      G.FX.explosion(MON.x, MON.y - 6, 120);
+    }
+    if (evo && lt > 0.95 && !st.c) { st.c = true; [[220, -4], [300, 10], [420, -8]].forEach(([fx, dy]) => G.FX.explosion(fx, GROUND + dy - 6, 40, { mini: true })); }
+    foes.forEach(([fx, dy]) => { if (!done || (!evo && Math.abs(fx - MON.x) > 40) || evo && lt < 1.2) foe(ctx, fx + 40, GROUND + dy, lt > 0.75 && lt < 1.0); });
+  }
+}));
+
+// ---------- Sorpresa ----------
+scenes.push(Object.assign(stage('fake-out', 'Sorpresa',
+  'Duas palmas batendo na frente do sprite, linhas de impacto radiais e um "!" sobre cada aturdido (vida cheia). Evolução (Emboscada): dispara sozinha quando 3 inimigos novos chegam.'), {
+  period: 2.4, evoName: 'Emboscada',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    mon(s.anim, ctx, MON.x, MON.y);
+    const fs = [mkFoe(230, GROUND - 8), mkFoe(250, GROUND + 6), mkFoe(300, GROUND - 2)];
+    const arrive = evo ? c01(lt / 0.8) : 1;
+    fs.forEach((f, i) => foe(ctx, lerp(520 + i * 40, f.x, arrive), f.y, lt > 0.85 && lt < 1.05));
+    if (lt > 0.85 && !st.a) {
+      st.a = true; s.anim.play('Attack');
+      G.FX.fakeOut(MON.x, MON.y - LIFT * 0.5, 0, 90, 1.8);
+      fs.forEach((f, i) => G.FX.stunMark(f, 0.45));
+    }
+    label(ctx, evo ? 'chegam 3: dispara sem recarga' : 'vida cheia: ×2,5 e aturde', 120, 40, lt > 0.85);
+  }
+}));
+
+// ---------- Desquite ----------
+scenes.push(Object.assign(stage('retaliate', 'Desquite',
+  'Veia de raiva pulsando na cabeça (Revanche). Punho branco com veia vermelha e rastro curto vai no agressor; a veia pisca nele no acerto. Evolução: cada golpe recebido solta um punho extra (menor).'), {
+  period: 3.0, evoName: 'contra-ataque',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const ow = owner(s);
+    mon(s.anim, ctx, MON.x, MON.y);
+    G.FX.grit(ow, lt < 0.6 ? 2 : 5, 0.3);
+    const fx0 = 520;
+    foe(ctx, fx0, GROUND, lt > 0.9 && lt < 1.2);
+    const shots = evo ? [0.8, 1.35, 1.8] : [0.8];
+    shots.forEach((t0, i) => {
+      const k = c01((lt - t0) / 0.32);
+      if (lt > t0 && k < 1) {
+        if (!st['s' + i]) { st['s' + i] = true; s.anim.play('Attack'); }
+        G.VFX.PROJ_DRAW['retaliate'](ctx, { x: lerp(MON.x + 30, fx0 - 18, k), y: lerp(MON.y - 12, GROUND - 20, k), vx: 1, vy: 0.1, t: lt - t0, counter: i > 0, vis: { pal: 'normal' } }, 0, 1);
+      } else if (k >= 1 && !st['h' + i]) { st['h' + i] = true; G.FX.angerHit(fx0, GROUND - 16); }
+    });
+    if (lt > 0.4 && !st.hurt) { st.hurt = true; G.FX.bang(ow, 0.3, '!'); }
+    label(ctx, 'Revanche 5 · punho no agressor', 120, 40, true);
+  }
+}));
+
+// ---------- Buffs e Revanche ----------
+scenes.push(Object.assign(stage('belly-drum', 'Tambor e Danza Espada',
+  'Tambor: batidas na barriga com anel vermelho (e +1 Revanche). Danza Espada: duas espadas girando em volta do sprite. Os buffs não evoluem.'), {
+  period: 2.4,
+  draw(s, dt, u) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    st.A = st.A || { x: 250, y: GROUND, bodyH: 36, dead: false };
+    st.B = st.B || { x: 620, y: GROUND, bodyH: 36, dead: false };
+    mon(s.anim, ctx, st.A.x, st.A.y);
+    mon(s.anim, ctx, st.B.x, st.B.y);
+    if (lt > 0.2 && !st.d) { st.d = true; G.FX.drum(st.A); }
+    G.FX.swordsDance(st.B, 3, 0.4);
+    label(ctx, 'Tambor', 220, 48, lt > 0.2);
+    label(ctx, 'Danza Espada', 560, 48, true);
+  }
+}));
+
+scenes.push(Object.assign(stage('grit', 'Revancha (veia de raiva)',
+  'A veia fica maior e pulsa mais rápido a cada acúmulo. Esquerda para direita: 1, 3, 5, 7. Some quando a Revanche acaba.'), {
+  period: 2.0,
+  draw(s, dt, u) {
+    const ctx = s.ctx, st = s.st;
+    st.m = st.m || [1, 3, 5, 7].map((n, i) => ({ n, x: 140 + i * 200, y: GROUND, bodyH: 36, dead: false }));
+    st.m.forEach(m => { mon(s.anim, ctx, m.x, m.y); G.FX.grit(m, m.n, 0.3); label(ctx, 'Revanche ' + m.n, m.x - 40, 60, m.n > 4); });
+  }
+}));
+
+function stepScene(s, dt) {
+  s.t += dt;
+  s.anim.update(dt);
+  const lap = Math.floor(s.t / s.period);
+  if (lap !== s.lap) { s.lap = lap; lapReset(s); s.owner = null; }
+  const evo = s.forceEvo != null ? s.forceEvo : (s.evoName ? lap % 2 === 1 : false);
+  const u = (s.t % s.period) / s.period;
+  frame(s);
+  const oldFx = G.FX.swapState(s.fxs), oldList = G.FX.normalSwap(s.flist);
+  try {
+    s.draw(s, dt, u, evo);
+    G.FX.update(dt);
+    G.FX.draw(s.ctx);
+  } finally {
+    s.fxs = G.FX.swapState(oldFx);
+    s.flist = G.FX.normalSwap(oldList);
+  }
+  if (s.evoName) {
+    s.ctx.save();
+    s.ctx.font = '12px Silkscreen,sans-serif';
+    s.ctx.fillStyle = evo ? '#ffffff' : '#a09280';
+    s.ctx.fillText(evo ? 'EVOLUÇÃO · ' + s.evoName : 'BASE', 14, 22);
+    s.ctx.restore();
+  }
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Eevee · dex 133 · golpes de Normal'
+      : 'Carregando o Eevee…';
+    for (const s of scenes) stepScene(s, dt);
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+G.FX.normalKeep = true;
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  window.simTo = (id, T, evo) => {
+    const s = scenes.find(x => x.id === id);
+    s.forceEvo = !!evo; s.t = 0; s.lap = -1;
+    const dt = 1 / 60;
+    for (let t = 0; t < T; t += dt) stepScene(s, dt);
+    return s;
+  };
+  window.shot = (id, T, x0, y0, w, h, k, evo) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = window.simTo(id, T, evo);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + (w * k) + 'px;height:' + (h * k) + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+  // vários quadros empilhados: strip(id, [[tempo, evo], ...], x, y, w, h, zoom)
+  window.strip = (id, items, x0, y0, w, h, k) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k * items.length;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + c.width + 'px;height:' + c.height + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    items.forEach(([T, evo], i) => { const s = window.simTo(id, T, evo); g.drawImage(s.cv, x0, y0, w, h, 0, i * h * k, w * k, h * k); });
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

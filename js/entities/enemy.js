@@ -163,6 +163,7 @@
       this.poison = 0; this.poisonT = 0; this.poisonTick = 0;
       this.badPoison = 0;        // Tóxico: «Gravemente envenenado» (0-8): +10 % por punto en el tic de veneno
       this.corrodeT = 0;         // Bomba Ácida: «Corroído» (s): ×1,5 en el tic de veneno
+      this.magnet = 0; this.magnetT = 0;   // Imán del Acero (cap 4, 5 s). No es Armadura rota.
       this.infestT = 0; this.infestGroup = 0; this.infestN = 0;
       if (G.TypeStatus) G.TypeStatus.init(this);
       this.lavaTick = 0;
@@ -414,6 +415,20 @@
     applyShatter(n) { this.applyType('shatter', n); }
     applyHealCut(n) { this.applyType('healCut', n); }
     applyBreak(n) { this.applyType('break', n); }
+    /** Imán (Acero): cap 4, dura 5 s y se renueva. `n` negativo gasta. La copia se lo pide al anfitrión (código 'n'). Un acero SÍ se imanta. */
+    applyMagnet(n = 1) {
+      if (this.dead || this.capturable) return;
+      const k = n | 0;
+      if (!k) return;
+      if (this.remote) { if (G.Coop) G.Coop.status(this, 'n', k); return; }
+      if (k < 0) {
+        this.magnet = Math.max(0, (this.magnet || 0) + k);
+        if (this.magnet <= 0) { this.magnet = 0; this.magnetT = 0; }
+        return;
+      }
+      this.magnet = Math.min(4, (this.magnet || 0) + k);
+      this.magnetT = 5;
+    }
     applyWeak(n) { this.applyType('weak', n); }
     hazard(h) {
       if (h && h.dmg && G.TypeStatus) h.dmg *= G.TypeStatus.outgoingMul(this);
@@ -608,6 +623,10 @@
           finally { this._credit = null; }
         }
         if (this.poisonT <= 0) this.poison = 0;
+      }
+      if (this.magnetT > 0) {
+        this.magnetT -= dt;
+        if (this.magnetT <= 0) { this.magnetT = 0; this.magnet = 0; }
       }
       if (this.poison <= 0 && this.badPoison) this.badPoison = 0;
       if (G.TypeStatus) G.TypeStatus.tick(this, dt, pl);
@@ -1433,7 +1452,10 @@
       rebuildGrid();
       for (const e of list) {
         if (e.remote) e.netUpdate(dt);
-        else e.update(dt, nearestPlayer(players, e.x, e.y) || pl);
+        else {
+          const tgt = nearestPlayer(players, e.x, e.y) || pl;
+          e.update(dt, G.Combat && G.Combat.decoyFor ? G.Combat.decoyFor(e, tgt) : tgt);      // Sustituto: el boneco atrae a los cercanos
+        }
       }
       if (!(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost)) separate(dt);
       for (let i = list.length - 1; i >= 0; i--) {
