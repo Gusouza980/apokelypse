@@ -1,7 +1,7 @@
 /* ============ ability-fx.js — qué hace cada habilidad en el juego ============
  * (20-10-2026, del PR #236 de TheAdro7, adaptado a este juego.)
  *
- * Los nombres están en data/abilities.js. Aquí, el efecto en PokéSurvivor de las
+ * Los nombres están en data/abilities.js. Aquí, el efecto en Apokelypse de las
  * que tienen sentido en un survivor; las demás dan una pasiva sencilla de su tipo
  * principal (+8 % de daño con sus movimientos), con su nombre de siempre.
  *

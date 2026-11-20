@@ -58,7 +58,7 @@ Si 8000 u 8080 ya están ocupados, cámbialos en `docker-compose.yml`
 (`"TU_PUERTO:80"` para el juego; si cambias 8080/9000/9099, cámbialos en los
 cuatro sitios: compose, `docker/firebase.json` y `docker/offline.emu.js`).
 
-## Qué no va igual que en pokesurvivor.com
+## Qué no va igual que en apokelypse.xyz
 
 - **Entrar con Google** abre el selector *falso* del emulador, no Google de
   verdad (no hay internet).

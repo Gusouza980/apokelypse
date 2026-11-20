@@ -1017,7 +1017,7 @@ G.DB = (() => {
    * con window.PS_FIREBASE_OVERRIDE (incluso null = forzar modo local, sin
    * tocar la CDN). En la web publicada esa variable no existe.
    */
-  const HOSTS = ['apokelypse.xyz', 'www.apokelypse.xyz', 'pokesurvivor.com', 'www.pokesurvivor.com', 'jpter78.github.io', 'localhost', '127.0.0.1']
+  const HOSTS = ['apokelypse.xyz', 'www.apokelypse.xyz', 'jpter78.github.io', 'localhost', '127.0.0.1']
     .concat(typeof window !== 'undefined' && Array.isArray(window.PS_ALLOWED_HOSTS) ? window.PS_ALLOWED_HOSTS : []);
 
   function cloudConfig() {

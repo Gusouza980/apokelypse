@@ -15,7 +15,7 @@
  * Título do embed: obrigatório (--title ou env DISCORD_PATCH_TITLE). Nunca se infere do changelog.
  *
  * Webhook: env DISCORD_PATCH_WEBHOOK ou o padrão do repo (canal de releases).
- * URL do jogo: env DISCORD_GAME_URL ou o fork EasyPanel (padrão no script).
+ * URL do jogo: env DISCORD_GAME_URL ou https://apokelypse.xyz/
  */
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +28,7 @@ const DEFAULT_WEBHOOK =
 
 const EMBED_COLOR = 0xffcc00; // amarelo Apokelypse
 const GAME_URL =
-  process.env.DISCORD_GAME_URL || 'https://pessoal-pokesurvivor.cml7ct.easypanel.host/';
+  process.env.DISCORD_GAME_URL || 'https://apokelypse.xyz/';
 const GAME_HOST = new URL(GAME_URL).host;
 const USERNAME = 'Apokelypse';
 const FIELD_ICONS = { new: '🆕', chg: '🔧', fix: '🐛' };

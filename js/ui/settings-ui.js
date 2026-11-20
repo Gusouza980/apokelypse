@@ -180,6 +180,7 @@ G.SettingsUI = (() => {
              <li><b>Fuente:</b> Silkscreen (OFL).</li>
            </ul>`
         + `<div class="row wrap" style="justify-content:center;gap:8px">
+             <a class="btn small gold" href="https://discord.gg/3GYyg66dYv" target="_blank" rel="noopener">Discord</a>
              <button class="btn small" data-legal>Aviso legal y privacidad</button>
            </div>`;
     }

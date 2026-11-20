@@ -6,6 +6,15 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-20', title: ['Discord', 'Discord'], new: [
+    ['En Ajustes, la pestaña Acerca de tiene un botón para entrar al Discord del juego.',
+     'In Settings, the About tab has a button to join the game’s Discord.']
+  ], chg: [
+    ['Al terminar la partida ya no aparece el aviso para donar.',
+     'The donation notice no longer appears at the end of a run.'],
+    ['La web oficial pasa a ser apokelypse.xyz.',
+     'The official website is now apokelypse.xyz.']
+  ] },
   { d: '2026-11-20', title: ['Ítems activos', 'Active items'], chg: [
     ["Ítems activos: las élites sueltan ítems con menos probabilidad que antes (la mitad). Con la bolsa llena, el ítem que sueltas o no coges se descarta y desaparece: ya no queda en el suelo para recogerlo luego.",
      "Active items: elites now drop items less often (half as likely as before). With a full bag, the item you drop or leave is discarded and disappears: it no longer stays on the ground to pick up later."]
@@ -1245,8 +1254,8 @@ G.CHANGELOG = [
   ], chg: [
     ['Las tablas de la semana y del mes del ranking empiezan de cero, como el histórico: ahora sólo cuentan partidas con la Sentencia de Arceus y todas las tablas cuadran entre sí.',
      'The weekly and monthly leaderboards start from scratch, like the all-time one: now only runs with the Judgment of Arceus count, and all boards match each other.'],
-    ['Aviso importante: la única web oficial de PokéSurvivor es pokesurvivor.com. El juego es y será gratis: si alguna otra web te pide pagar (por tickets, monedas o lo que sea), no somos nosotros. Lo verás también al entrar y en el Aviso legal.',
-     'Important: the only official PokéSurvivor website is pokesurvivor.com. The game is and always will be free: if any other website asks you to pay (for tickets, coins or anything else), it isn’t us. You will also see this when signing in and in the Legal notice.'],
+    ['Aviso importante: la única web oficial de Apokelypse es apokelypse.xyz. El juego es y será gratis: si alguna otra web te pide pagar (por tickets, monedas o lo que sea), no somos nosotros. Lo verás también al entrar y en el Aviso legal.',
+     'Important: the only official Apokelypse website is apokelypse.xyz. The game is and always will be free: if any other website asks you to pay (for tickets, coins or anything else), it isn’t us. You will also see this when signing in and in the Legal notice.'],
     ['El código del juego pasa a una licencia no comercial (PolyForm Noncommercial 1.0.0): se puede seguir estudiando y modificando, pero nadie puede cobrar por él.',
      'The game’s code moves to a non-commercial license (PolyForm Noncommercial 1.0.0): you can still study and modify it, but nobody may charge for it.']
   ], fix: [
@@ -1410,6 +1419,6 @@ G.CHANGELOG = [
     ['Cámara más lejos y enemigos que rodean los obstáculos.', 'Camera further out and enemies that walk around obstacles.']
   ] },
   { d: '2026-10-07', title: ['Primera versión', 'First version'], new: [
-    ['Primera versión pública de PokéSurvivor.', 'First public version of PokéSurvivor.']
+    ['Primera versión pública de Apokelypse.', 'First public version of Apokelypse.']
   ] }
 ];

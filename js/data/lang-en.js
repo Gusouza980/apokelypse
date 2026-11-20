@@ -309,7 +309,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '¡{x} te esperaba en la grieta!': '{x} was waiting in the rift!', '¡{x} shiny te esperaba en la grieta!': 'A shiny {x} was waiting in the rift!',
   '¡Has vencido a {x}! Recoge el premio…': 'You defeated {x}! Grab your reward…',
   'Criptomonedas': 'Cryptocurrencies', 'Web oficial': 'Official website',
-  'Esta no es la web oficial: la partida sólo se guarda en este navegador. El juego oficial y gratis está en pokesurvivor.com.': 'This is not the official website: your game is only saved in this browser. The official, free game is at pokesurvivor.com.',
+  'Esta no es la web oficial: la partida sólo se guarda en este navegador. El juego oficial y gratis está en apokelypse.xyz.': 'This is not the official website: your game is only saved in this browser. The official, free game is at apokelypse.xyz.',
   'Colocar los botones': 'Place the buttons', 'Colocar': 'Place',
   'Pon los ataques, la pausa y el joystick (fijo, si quieres) donde quieras de la pantalla.': 'Put the attacks, the pause button and the joystick (fixed, if you like) anywhere on the screen.',
   'Pon los ataques, la pausa y los joysticks donde quieras de la pantalla.': 'Put the attacks, the pause button and the joysticks wherever you want on the screen.',
@@ -318,15 +318,15 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Flotante: aparece donde pones el dedo. Fijo: siempre en el mismo sitio.': 'Floating: it appears where you put your finger. Fixed: always in the same place.',
   'Flotante: aparece donde pones el dedo. Fijo: siempre en el mismo sitio. El joystick cian es la mira (mira manual).': 'Floating: it appears where you put your finger. Fixed: always in the same place. The cyan stick is aim (manual aim).',
   'Restablecer': 'Reset', 'Guardar': 'Save', 'Botones colocados': 'Buttons placed',
-  'La única web oficial de PokéSurvivor es pokesurvivor.com. El juego es y será gratis: si alguien te pide pagar, no somos nosotros.':
-    "The only official PokéSurvivor website is pokesurvivor.com. The game is and always will be free: if anyone asks you to pay, it isn't us.",
-  'La única web oficial de Apokelypse es pokesurvivor.com. El juego es y será gratis: si alguien te pide pagar, no somos nosotros.':
-    "The only official Apokelypse website is pokesurvivor.com. The game is and always will be free: if anyone asks you to pay, it isn't us.",
+  'La única web oficial de Apokelypse es apokelypse.xyz. El juego es y será gratis: si alguien te pide pagar, no somos nosotros.':
+    "The only official Apokelypse website is apokelypse.xyz. The game is and always will be free: if anyone asks you to pay, it isn't us.",
+  'La única web oficial de Apokelypse es apokelypse.xyz. El juego es y será gratis: si alguien te pide pagar, no somos nosotros.':
+    "The only official Apokelypse website is apokelypse.xyz. The game is and always will be free: if anyone asks you to pay, it isn't us.",
   'Licencia del código: PolyForm Noncommercial 1.0.0 (se puede usar, estudiar y modificar, pero no para ganar dinero). Las versiones hasta el 14-10-2026 siguen bajo MIT.':
     'Code license: PolyForm Noncommercial 1.0.0 (you may use, study and modify it, but not to make money). Versions up to 14-10-2026 remain under MIT.',
-  'Web oficial: pokesurvivor.com · si alguien te pide pagar, no somos nosotros': 'Official website: pokesurvivor.com · if anyone asks you to pay, it isn\'t us',
-  'PokéSurvivor no tiene ninguna criptomoneda, token ni NFT oficial, y su autor no ha creado ninguno. Cualquier token que use el nombre del juego lo han creado terceros: no nos hacemos cargo de ninguna compra, venta o inversión que hagas con ellos, y nada de lo que hay aquí es una recomendación de inversión.':
-    "PokéSurvivor has no official cryptocurrency, token or NFT, and its author has not created any. Any token using the game's name was created by third parties: we take no responsibility for any purchase, sale or investment you make with them, and nothing here is investment advice.",
+  'Web oficial: apokelypse.xyz · si alguien te pide pagar, no somos nosotros': 'Official website: apokelypse.xyz · if anyone asks you to pay, it isn\'t us',
+  'Apokelypse no tiene ninguna criptomoneda, token ni NFT oficial, y su autor no ha creado ninguno. Cualquier token que use el nombre del juego lo han creado terceros: no nos hacemos cargo de ninguna compra, venta o inversión que hagas con ellos, y nada de lo que hay aquí es una recomendación de inversión.':
+    "Apokelypse has no official cryptocurrency, token or NFT, and its author has not created any. Any token using the game's name was created by third parties: we take no responsibility for any purchase, sale or investment you make with them, and nothing here is investment advice.",
   'Apokelypse no tiene ninguna criptomoneda, token ni NFT oficial, y su autor no ha creado ninguno. Cualquier token que use el nombre del juego lo han creado terceros: no nos hacemos cargo de ninguna compra, venta o inversión que hagas con ellos, y nada de lo que hay aquí es una recomendación de inversión.':
     "Apokelypse has no official cryptocurrency, token or NFT, and its author has not created any. Any token using the game's name was created by third parties: we take no responsibility for any purchase, sale or investment you make with them, and nothing here is investment advice.",
   '¡Vínculo!': 'Bond!', 'Vínculo': 'Bond', 'Atrás': 'Back', 'Más tarde': 'Later',
@@ -867,7 +867,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Créditos': 'Credits', 'Sprites:': 'Sprites:', 'PMD SpriteCollab y sus artistas (CC BY-NC 4.0).': 'PMD SpriteCollab and its artists (CC BY-NC 4.0).',
   'Datos de los Pokémon:': 'Pokémon data:', 'Música y sonidos:': 'Music and sounds:', 'originales, generados por el propio juego.': 'original, generated by the game itself.',
   'Fuente:': 'Font:', 'Guía y preguntas': 'Guide & FAQ', 'Pokédex': 'Pokédex', 'Contacto': 'Contact', 'Código (GitHub)': 'Code (GitHub)',
-  'Gira el móvil': 'Rotate your phone', 'PokéSurvivor se juega en horizontal.': 'PokéSurvivor is played in landscape.',
+  'Gira el móvil': 'Rotate your phone', 'Apokelypse se juega en horizontal.': 'Apokelypse is played in landscape.',
   'Apokelypse se juega en horizontal.': 'Apokelypse is played in landscape.',
   'No se pudo cargar todo el juego (¿se cortó la conexión?).': 'The game couldn\'t fully load (did the connection drop?).', 'Recargar': 'Reload',
 
@@ -889,19 +889,18 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'con el de tus compañeros (como en una videollamada), así que cada uno puede llegar a ver la dirección IP del otro. Juega en grupo sólo con gente que conozcas. Si la conexión directa no es posible, la partida pasa por los servidores de Firebase.': 'to your teammates\' browsers (like a video call), so each of you may be able to see the others\' IP address. Only play in a group with people you know. If a direct connection isn\'t possible, the game goes through Firebase\'s servers.',
   'Puedes borrar tu cuenta cuando quieras (se borran también tu apodo, tus amigos y tus marcas):': 'You can delete your account whenever you want (your nickname, friends and records are deleted too):',
   'Borrar mi cuenta y mi partida': 'Delete my account and my game',
-  'PokéSurvivor necesita JavaScript para funcionar. Actívalo para jugar.': 'PokéSurvivor needs JavaScript to work. Please enable it to play.',
   'Apokelypse necesita JavaScript para funcionar. Actívalo para jugar.': 'Apokelypse needs JavaScript to work. Please enable it to play.',
   'Fan game gratuito de supervivencia con 966 Pokémon de las 9 regiones: elige tu compañero, sobrevive a las hordas, evoluciona tus ataques, enfréntate a legendarios y juega en cooperativo con hasta 4 amigos.': 'A free survival fan game with 966 Pokémon from all 9 regions: choose your partner, survive the hordes, evolve your moves, take on legendaries and play co-op with up to 4 friends.',
   'Guía del juego': 'Game guide',
   // donaciones
   'Apoyar': 'Support', 'Apoyar el proyecto': 'Support the project', 'Donar en Ko-fi': 'Donate on Ko-fi', 'Más información': 'More info',
-  'PokéSurvivor es y será': 'PokéSurvivor is and will stay',
+  'Apokelypse es y será': 'Apokelypse is and will stay',
   'Apokelypse es y será': 'Apokelypse is and will stay', 'gratis': 'free',
   ', sin anuncios ni compras. Si quieres ayudar a que siga en línea, puedes hacer una': ', with no ads or purchases. If you\'d like to help keep it online, you can make a',
   'donación voluntaria': 'voluntary donation', ': todo el dinero se usa para los': ': all the money goes to the', 'servidores y el dominio': 'servers and the domain', ', nada más.': ', nothing else.',
   'Donar no da ninguna ventaja en el juego.': 'Donating gives no advantage in the game.', 'Lo que cuesta mantenerlo': 'What it costs to keep it running',
   'Servidores (partidas, cuentas, ranking y multijugador)': 'Servers (saves, accounts, leaderboards and multiplayer)',
-  'Según cuánta gente juegue': 'Depends on how many people play', 'Dominio pokesurvivor.com': 'Domain pokesurvivor.com', '≈12 € al año': '≈€12 per year',
+  'Según cuánta gente juegue': 'Depends on how many people play', 'Dominio apokelypse.xyz': 'Domain apokelypse.xyz', '≈12 € al año': '≈€12 per year',
   'Cuanta más gente juega, más cuestan los servidores. Lo que sobre se guarda para los gastos de los meses siguientes.': 'The more people play, the more the servers cost. Anything left over is saved for the following months\' costs.',
   'Juego de fans {x}: sin anuncios ni compras. Pokémon y sus personajes son propiedad de Nintendo, Creatures y GAME FREAK; este proyecto no está afiliado a ellos.': 'Fan game {x}: no ads or purchases. Pokémon and its characters are owned by Nintendo, Creatures and GAME FREAK; this project is not affiliated with them.',
   ': sin anuncios ni compras. Pokémon y sus personajes son propiedad de Nintendo, Creatures y GAME FREAK; este proyecto no está afiliado a ellos.': ': no ads or purchases. Pokémon and its characters are owned by Nintendo, Creatures and GAME FREAK; this project is not affiliated with them.',
@@ -986,7 +985,6 @@ if (G.I18n.lang === 'en') G.I18n.add({
   ' · repetido': ' · duplicate',
   ' · ¡nuevo!': ' · new!',
   'Marca · {x} m': 'Marker · {x} m',
-  '¿Te está gustando PokéSurvivor? Lo hago yo solo y los servidores cuestan dinero. Si quieres, puedes ayudarme a mantenerlo en línea.': "Enjoying PokéSurvivor? I make it on my own and the servers cost money. If you'd like, you can help keep it online.",
   '¿Te está gustando Apokelypse? Lo hago yo solo y los servidores cuestan dinero. Si quieres, puedes ayudarme a mantenerlo en línea.': "Enjoying Apokelypse? I make it on my own and the servers cost money. If you'd like, you can help keep it online.",
   'Apoyar en Ko-fi': 'Support on Ko-fi', 'Entrar con Google (si ya tienes cuenta)': 'Sign in with Google (if you already have an account)',
   'Este mes se han llenado las plazas de cuentas nuevas: vuelven el 1 de {x}. Si ya tienes cuenta, entra normal. Si no, juega como invitado.': "New accounts are full for this month: they reopen on {x} 1. If you already have an account, sign in as usual. If not, play as a guest.",
@@ -1077,7 +1075,6 @@ if (G.I18n.lang === 'en') G.I18n.add({
   ' y es tu misma cuenta, con todo lo tuyo.': ' and it is the same account, with everything that is yours.',
   'Vincular mi Gmail': 'Link my Gmail', 'Ahora no': 'Not now', 'No volver a preguntar': "Don't ask again",
   'Moderación': 'Moderation', 'Quitar marcas de más de 1 hora': 'Remove records longer than 1 hour',
-  'PokéSurvivor – Juego Pokémon gratis online estilo Survivor.io': 'PokéSurvivor – Free online Pokémon game in Survivor.io style',
   'Apokelypse – Juego Pokémon gratis online estilo Survivor.io': 'Apokelypse – Free online Pokémon game in Survivor.io style',
   '¡Gmail vinculado! Si olvidas la contraseña, entra con Google.': 'Gmail linked! If you forget your password, sign in with Google.',
   'Ese Gmail ya tiene su propia cuenta del juego. Usa otro Gmail.': 'That Gmail already has its own game account. Use another Gmail.',

@@ -47,9 +47,8 @@ Catálogo em `js/data/moves/<tipo>.js`; motor em `js/data/moves.js`; combate pr�
 - Firebase: projeto **pokesurvivor-c1c62** (fork, autenticação normal: contas grátis sem limite).
   **Nunca** ativar "Identity Platform" nem nada que o ative (funções de bloqueio, MFA,
   "Atualizar para habilitar"): cobra por usuário. Não usar o projeto pokesurvivor-free (é do jogo original).
-- Cloudflare: SÓ o domínio pokesurvivor.com (comprado lá, DNS grátis). O Worker e o TURN
-  (Cloudflare Realtime) saíram em 15-10-2026: o cooperativo vai só com conexão direta
-  (STUN grátis do Google). Não voltar a adicionar nada pago.
+- Site oficial: **apokelypse.xyz**. O Worker e o TURN da Cloudflare saíram em 15-10-2026:
+  o cooperativo vai só com conexão direta (STUN grátis do Google). Não voltar a adicionar nada pago.
 - Manutenção: `MAINTENANCE` em `js/main.js` (com `?dev` dá para entrar e testar).
 
 ## Servidor local (testes no navegador)

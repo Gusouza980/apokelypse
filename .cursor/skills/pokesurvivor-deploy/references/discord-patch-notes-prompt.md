@@ -39,10 +39,10 @@ cada bloco); no Discord vai só o delta do commit.
 | **Username** | `Apokelypse` |
 | **Cor da barra** | `#FFCC00` (amarelo do logo) |
 | **Título** | `Apokelypse · {título curto}` — definido pelo dono via `--title` (PT-BR), não pelo changelog |
-| **Descrição** | Versão `` `xxxxxxxx` `` + data **`dd/mm/YYYY`** (PT-BR); frase “Já disponível em produção”; menu **Novidades**; link [Jogar agora](https://pessoal-pokesurvivor.cml7ct.easypanel.host/) |
+| **Descrição** | Versão `` `xxxxxxxx` `` + data **`dd/mm/YYYY`** (PT-BR); frase “Já disponível em produção”; menu **Novidades**; link [Jogar agora](https://apokelypse.xyz/) |
 | **Campos** | Três seções, nesta ordem, só se houver itens: `🆕 Novidades`, `🔧 Ajustes`, `🐛 Correções` |
 | **Bullets** | Uma linha por item, prefixo `•`, texto em **português** (`G.I18n.t` sobre a coluna ES; ver `tools/discord_patch_notes.js`) |
-| **Rodapé** | `Apokelypse · pessoal-pokesurvivor.cml7ct.easypanel.host` |
+| **Rodapé** | `Apokelypse · apokelypse.xyz` |
 | **Timestamp** | Data do patch (`d` do changelog) |
 
 Não usar @everyone nem @here salvo pedido explícito do dono. Não anexar arquivos;

@@ -108,7 +108,7 @@ la fuente (OFL) y las marcas de Pokémon tienen sus propias condiciones: ver
 [LICENSE](LICENSE) y [CREDITS.md](CREDITS.md). Proyecto de fan sin ánimo de
 lucro.
 
-**La única web oficial es [pokesurvivor.com](https://pokesurvivor.com).** El
+**La única web oficial es [apokelypse.xyz](https://apokelypse.xyz).** El
 juego es y será gratis: si alguien te pide pagar, no somos nosotros.
 
 ## Estructura

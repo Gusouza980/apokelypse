@@ -1,6 +1,6 @@
 /* ============ tms.js — GENERADO, no editar a mano ============
  * G.TM_MOVES[movimiento]: los Pokémon que lo aprenden por MT en los juegos (sólo
- * los movimientos que hay en PokéSurvivor). G.TM_OF(dex): los de un Pokémon.
+ * los movimientos que hay en Apokelypse). G.TM_OF(dex): los de un Pokémon.
  * Sacado del PR #236 de TheAdro7 (datos de PokeAPI) el 20-10-2026; los nombres en
  * otros idiomas van en lang-en.js y lang-updates.js.
  */

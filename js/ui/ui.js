@@ -113,7 +113,7 @@ G.UI = (() => {
   function openLegal() {
     legalBack = SCREENS.find(s => isOpen(s)) || null;
     $('legal-mail').textContent = CONTACT;
-    $('legal-mail').href = 'mailto:' + CONTACT + '?subject=Pok%C3%A9Survivor';
+    $('legal-mail').href = 'mailto:' + CONTACT + '?subject=Apokelypse';
     $('legal-repo').textContent = REPO.replace('https://', '');
     $('legal-repo').href = REPO;
     const canDelete = G.DB.loggedIn && !G.DB.guest;
