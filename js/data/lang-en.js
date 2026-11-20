@@ -732,7 +732,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Vence a {x}': 'Defeat {x}', 'Derrota a {x} en una grieta.': 'Defeat {x} in a rift.',
   'Evolución': 'Evolution', 'Evolucionista': 'Evolutionist', 'Maestro de movimientos': 'Move master', 'Evoluciona un movimiento.': 'Evolve a move.',
   'Evoluciona 25 movimientos.': 'Evolve 25 moves.', 'Evoluciona los {x} movimientos distintos.': 'Evolve all {x} different moves.',
-  'Evoluciona los 47 movimientos distintos.': 'Evolve all 47 different moves.', 'Coleccionista de objetos': 'Item collector', 'Bolsa llena': 'Full bag',
+  'Evoluciona los 52 movimientos distintos.': 'Evolve all 52 different moves.', 'Coleccionista de objetos': 'Item collector', 'Bolsa llena': 'Full bag',
   'Encuentra 5 objetos distintos.': 'Find 5 different items.', 'Encuentra los 11 objetos.': 'Find all 11 items.',
   'Cumplidor': 'Reliable', 'Constante': 'Steady', 'Incansable': 'Tireless', 'Completa 10 misiones.': 'Complete 10 missions.',
   'Completa 50 misiones.': 'Complete 50 missions.', 'Completa 200 misiones.': 'Complete 200 missions.', 'En compañía': 'In good company',

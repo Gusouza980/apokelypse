@@ -961,8 +961,6 @@ G.VFX = (() => {
     'aura-sphere':   { proj: 'ball', pal: 'aura', trail: 'spark' },
     'lick':          { melee: 'tongue' },
     'shadow-ball':   { proj: 'shadow', trail: 'wisp' },
-    'dragon-rage':   { beam: 'comet', proj: 'comet' },
-    'dragon-dance':  { buff: 'arrow' },
     'fairy-wind':    { proj: 'petal' },
     'dazzling-gleam': { aura: 'star' },
     'metal-claw':    { melee: 'steelclaw', pal: 'steel' },                 // FX.steelClaw (vfx-steel.js)
@@ -974,7 +972,6 @@ G.VFX = (() => {
     'work-up':       { buff: 'arrow', pal: 'normal' },
     'defense-curl':  { buff: 'arrow', pal: 'steel' },
     'belly-drum':    { buff: 'arrow', pal: 'fighting' },
-    'dragon-dance':  { buff: 'arrow', pal: 'dragon' },
     'nasty-plot':    { buff: 'arrow', pal: 'dark' },
     'tailwind':      { buff: 'arrow', pal: 'flying' },
     'rock-polish':   { buff: 'arrow', pal: 'rock' },
@@ -1030,9 +1027,18 @@ G.VFX = (() => {
     'last-respects': { proj: 'shadow', melee: 'tongue' },
     'shadow-bone':   { proj: 'ghostbone', trail: 'wisp' },
     'spectral-thief': { proj: 'creep' },
-    'dragon-breath': { proj: 'fire', trail: 'ember' },
-    'dragon-claw':   { melee: 'cross' },
-    'outrage':       { melee: 'claw' },
+    // Dragão (vfx-dragon.js; sem `pal`: vale a do golpe/skin Éter)
+    'dragon-rage':   { beam: 'dragonflame', proj: 'scale' },                 // BEAM_DRAW.dragonflame; FX.dragonFork na evo
+    'dragon-breath': { proj: 'dbreath', trail: 'spark' },                    // forma dbreath; FX.dragonEmber na cortina
+    'dragon-claw':   { melee: 'dragonclaw' },                                 // FX.dragonClaw (vis.crit = branco + escamas)
+    'outrage':       { melee: 'rampage' },                                    // FX.rampage / dizzy / dragonRoar
+    'dragon-dance':  { buff: 'dflame' },                                      // espiral de chama + escamas (fx.sp 'dflame')
+    'clangorous-soul': { buff: 'sring' },                                     // anel de escamas (fx.sp 'sring')
+    'draco-meteor':  { proj: 'dracocomet', trail: 'spark' },                  // forma dracocomet; FX.dracoComet / dracoShard
+    'dragon-pulse':  { proj: 'dbreath', trail: 'spark' },                     // PROJ_DRAW['dragon-pulse']
+    'dragon-tail':   { melee: 'dragontail' },                                 // FX.dragonTail
+    'scale-shot':    { proj: 'scale', trail: 'spark' },                       // forma scale (gira)
+    'spacial-rend':  { proj: 'star' },                                        // FX.spaceRift desenha a fenda
     'draining-kiss': { proj: 'heart' },
     'play-rough':    { melee: 'impact' },
     'disarming-voice': { proj: 'note' },
@@ -1060,7 +1066,7 @@ G.VFX = (() => {
   const NO_AREA_SHAPES = new Set([
     'bone', 'fire', 'drop', 'bubble', 'leaf', 'shard', 'bolt', 'rock',
     'blob', 'needle', 'star', 'streak', 'shuriken', 'ghostbone', 'leafblade', 'bseed', 'nodraw',
-    'spur'
+    'spur', 'scale', 'dbreath'
   ]);
 
   /** Forma del ataque en sí. Buffs no cuentan (son mejoras, no el golpe). */

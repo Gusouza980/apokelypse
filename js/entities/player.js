@@ -50,6 +50,9 @@ G.Player = class Player {
     this.toxAdd = 0;
     this.blazeAdd = 0;
     this.nitroN = 0; this.nitroT = 0;
+    this.tireT = 0;                       // Dragón: cansancio del Enfado (−15 % de velocidad)
+    this.shedN = 0; this.shedT = 0;       // Dragón: Muda de la Ráfaga Escamas (+6 % velocidad, −5 % defensa por acumulación)
+    this.frenzyOn = false; this.frenzyN = 0; this.frenzyT = 0;   // Dragón: «Frenesí» (syn_frenzy)
     this.shotSpdMul = 1;
     this.allyLearnMoves = new Set();
     this.synMine = 1;
@@ -194,6 +197,7 @@ G.Player = class Player {
   get spd() {
     const ab = this.abil || {}, stuck = this.slowT > 0 && !ab.steady;
     const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (stuck ? 0.5 : 1) * (ab.speed ? ab.speed(this) : 1) * (this._megaMul || 1) * (this.nitroN > 0 ? 1 + 0.05 * this.nitroN : 1)
+      * (this.tireT > 0 ? 0.85 : 1) * (this.shedN > 0 ? 1 + 0.06 * this.shedN : 1) * (this.frenzyN > 0 ? 1 + 0.03 * this.frenzyN : 1)      // Dragón: cansancio, Muda, Frenesí
       * (this.extremeT > 0 ? 1.25 : 1) * (this.spinT > 0 ? 1 + (this.spinBoost || 0.15) : 1);       // Normal: Velocidad Extrema, Giro Rápido
     const w = G.Weather.speedFor(this.mon.types);
     const slow = this.inLiquid && !ab.steady ? G.World.liquidEffect(this.mon.types, this.x, this.y).slow || 1 : 1;
@@ -384,6 +388,7 @@ G.Player = class Player {
     if (!pure) {
       const k = this._megaMul || 1;
       amount *= G.Stats.taken({ df: this.df * k, sd: this.sd * k }, cat);
+      if (this.shedN > 0) amount *= 1 + 0.05 * this.shedN;          // Muda (Ráfaga Escamas): −5 % de defensa por acumulación
     }
     let eff = null;
     if (type) {

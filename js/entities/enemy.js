@@ -430,6 +430,8 @@
       this.magnetT = 5;
     }
     applyWeak(n) { this.applyType('weak', n); }
+    /** Dragão: «Herida» (4 s, no acumula): la regla del tipo cuenta +25 % de vida perdida. */
+    applyWound(n = 1) { this.applyType('wound', n); }
     hazard(h) {
       if (h && h.dmg && G.TypeStatus) h.dmg *= G.TypeStatus.outgoingMul(this);
       h.src = this;

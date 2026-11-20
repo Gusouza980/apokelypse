@@ -428,6 +428,31 @@
       { t: '+40% daño',                     m: { dmg: 1.40 } },
       { t: '+1 puño y +20% daño',           m: { count: 1, dmg: 1.20, spread: 1.3 } }
     ],
+    // Dragão (20-11-2026)
+    dbreath: [
+      { t: '+2 bocanadas',                  m: { count: 2 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+30% alcance',                  m: { life: 1.30 } },
+      { t: '+2 bocanadas y +25% daño',      m: { count: 2, dmg: 1.25 } }
+    ],
+    rampage: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% radio',                    m: { radius: 1.25 } },
+      { t: '+2 golpes en la furia',         m: { count: 2 } },
+      { t: '-20% recarga y +40% daño',      m: { cd: 0.80, dmg: 1.40 } }
+    ],
+    draco: [
+      { t: '+1 fragmento',                  m: { frags: 1 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '+25% radio',                    m: { radius: 1.25 } },
+      { t: '-20% recarga, +30% daño y +1 fragmento', m: { cd: 0.80, dmg: 1.30, frags: 1 } }
+    ],
+    dpulse: [
+      { t: '+1 salto',                      m: { leap: 1 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+1 pulso y +20% daño',          m: { count: 1, dmg: 1.20, spread: 1.3 } }
+    ],
     buff: [
       { t: '+1 acumulación máxima',         m: { stacks: 1 } },
       { t: '+40% potencia',                 m: { amount: 1.40 } },
@@ -532,7 +557,7 @@
 
   const MULT = ['dmg', 'cd', 'speed', 'radius', 'dur', 'amount', 'arc', 'width', 'spread', 'life', 'size', 'rate',
                 'pull', 'knock', 'stun', 'charge', 'lure'];
-  const ADD = ['count', 'pierce', 'stacks', 'bounce', 'crit', 'hitsMin', 'hitsMax'];
+  const ADD = ['count', 'pierce', 'stacks', 'bounce', 'crit', 'hitsMin', 'hitsMax', 'leap', 'frags'];
 
   function scaleMap(map, k) {
     if (!map) return;
@@ -593,7 +618,7 @@
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
                       rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada',
                       syn_orbit: 'Órbita extra', syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra', syn_dash: 'Embiste', syn_vortex: 'Remolino extra',
-                      syn_grit: 'Aguante', syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia', syn_blaze: 'Incendio' };
+                      syn_grit: 'Aguante', syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia', syn_blaze: 'Incendio', syn_frenzy: 'Frenesí' };
   // Un movimiento al nivel máximo evoluciona; cada js/data/moves/<tipo>.js trae su tabla `evo`.
   const EVO = {};
   for (const t of TYPES) Object.assign(EVO, DEFS[t].evo);
@@ -653,19 +678,19 @@
 
 
   const TAG_ORDER = ['duration', 'projectile', 'multihit', 'melee', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'vortex', 'chain', 'dash', 'aura', 'trail', 'burn', 'grit',
-    'soak', 'para', 'leech', 'cold', 'vuln', 'root', 'blind', 'conf', 'shatter', 'healcut', 'break', 'weak'];
+    'soak', 'para', 'leech', 'cold', 'vuln', 'root', 'blind', 'conf', 'shatter', 'healcut', 'break', 'weak', 'finisher'];
   const TAG_LABEL = {
     duration: 'Duración', projectile: 'Proyectil', multihit: 'Multi-golpe', melee: 'Cuerpo a cuerpo', area: 'Área', contagion: 'Contagio', infest: 'Infestación', orbit: 'Órbita',
     mine: 'Mina', meteor: 'Meteoro', turret: 'Torreta', vortex: 'Vórtice', chain: 'Cadena',
     dash: 'Embestida', aura: 'Aura', trail: 'Rastro', burn: 'Quemadura', grit: 'Revancha',
     soak: 'Encharcado', para: 'Parálisis', leech: 'Absorción', cold: 'Helado', vuln: 'Vulnerable',
     root: 'Anclado', blind: 'Desorientado', conf: 'Estado de confusión', shatter: 'Astillas',
-    healcut: 'Anticura', break: 'Armadura rota', weak: 'Debilitado'
+    healcut: 'Anticura', break: 'Armadura rota', weak: 'Debilitado', finisher: 'Remate'
   };
   const TYPE_TAG = {
     fire: 'burn', water: 'soak', electric: 'para', grass: 'leech', ice: 'cold', fighting: 'vuln',
     ground: 'root', flying: 'blind', psychic: 'conf', rock: 'shatter',
-    dark: 'healcut', steel: 'break', fairy: 'weak'
+    dark: 'healcut', steel: 'break', fairy: 'weak', dragon: 'finisher'
   };
   const KIND_TAGS = {
     projectile: ['projectile', 'area'], nova: ['projectile', 'area'], cone: ['projectile', 'area'],

@@ -358,7 +358,7 @@ if (G.I18n.lang === 'it') G.I18n.add({
   'Maestro de movimientos': 'Maestro delle mosse', 'Evoluciona un movimiento.': 'Fai evolvere una mossa.',
   'Evoluciona 25 movimientos.': 'Fai evolvere 25 mosse.',
   'Evoluciona los {x} movimientos distintos.': 'Fai evolvere tutte le {x} mosse diverse.',
-  'Evoluciona los 47 movimientos distintos.': 'Fai evolvere tutte le 47 mosse diverse.',
+  'Evoluciona los 52 movimientos distintos.': 'Fai evolvere tutte le 52 mosse diverse.',
   'Coleccionista de objetos': 'Collezionista di strumenti', 'Bolsa llena': 'Borsa piena',
   'Encuentra 5 objetos distintos.': 'Trova 5 strumenti diversi.', 'Encuentra los 11 objetos.': 'Trova tutti gli 11 strumenti.',
   'Cumplidor': 'Diligente', 'Constante': 'Costante', 'Incansable': 'Instancabile', 'Completa 10 misiones.': 'Completa 10 missioni.',

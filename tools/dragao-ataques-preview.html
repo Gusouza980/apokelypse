@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de dragão — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0f1020; --card:#1a1c34; --line:#3d3f6e; --txt:#eef0ff; --dim:#8f93c0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#c8ccf2}
+code{background:#26284a;padding:1px 5px;border-radius:4px;color:#fff}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#26284a;color:#c8ccf2;text-transform:uppercase}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#1f2140;color:#e4e6ff;border:1px solid #4a4d80}
+canvas{width:100%;height:auto;background:#0b0c1a;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+button{font:inherit;font-size:12px;background:#26284a;color:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Ataques de dragão</h1>
+<p class="lead">
+  Dratini usa os onze golpes de Dragão, um cartão por movimento. Cada cartão alterna entre o golpe
+  <strong>base</strong> e a <strong>evolução do nv5</strong> (rótulo no canto).
+  Visual em <code>js/entities/vfx-dragon.js</code> (ficha em <code>docs/ataques/dragao-fichas.md</code>, alternativa A).
+  O preview não roda o combate: simula as posições. Com <code>#debug</code> na URL o loop congela e
+  <code>shot(id, tempo, x, y, w, h, zoom, evo)</code> amplia um quadro.
+  <button id="skin">Skin Éter: desligada</button>
+  Outras páginas:
+  <a href="tools/aco-ataques-preview.html">aço</a>,
+  <a href="tools/fogo-ataques-preview.html">fogo</a>,
+  <a href="tools/veneno-ataques-preview.html">veneno</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Dratini…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/entities/vfx-dragon.js"></script>
+<script src="js/data/moves/normal.js"></script>
+<script src="js/data/moves/fire.js"></script>
+<script src="js/data/moves/water.js"></script>
+<script src="js/data/moves/grass.js"></script>
+<script src="js/data/moves/electric.js"></script>
+<script src="js/data/moves/psychic.js"></script>
+<script src="js/data/moves/poison.js"></script>
+<script src="js/data/moves/ground.js"></script>
+<script src="js/data/moves/flying.js"></script>
+<script src="js/data/moves/bug.js"></script>
+<script src="js/data/moves/rock.js"></script>
+<script src="js/data/moves/ice.js"></script>
+<script src="js/data/moves/fighting.js"></script>
+<script src="js/data/moves/ghost.js"></script>
+<script src="js/data/moves/dragon.js"></script>
+<script src="js/data/moves/fairy.js"></script>
+<script src="js/data/moves/steel.js"></script>
+<script src="js/data/moves/dark.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+G.LIFT = G.LIFT || 18;
+const DEX = 147;
+const GROUND = 236;
+const MON = { x: 160, y: GROUND };
+const LIFT = 18;
+const ETHER = ['#100818', '#483060', '#60e8ff', '#c8f8ff', '#f4ffff'];
+let PALARG = 'dragon';
+const PAL = () => G.VFX.colors(PALARG);
+const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const ease = u => 1 - Math.pow(1 - c01(u), 3);
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#12132a';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#2a2c52';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+// hot = acabou de levar o golpe; wound = com a Ferida (três riscos violeta)
+function foe(ctx, x, y, hot, wound, t) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = hot ? '#f2f0ff' : '#1a1c30';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#d4d0ff' : '#3a3e66';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#0c0e18';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+  if (wound && G.VFX.drawStatusWound) G.VFX.drawStatusWound(ctx, x, y, t || 0, { bodyH: 30, r: 13 });
+}
+
+function shadowGrow(ctx, x, y, k, r) {
+  ctx.save();
+  ctx.globalAlpha = 0.2 + k * 0.4;
+  ctx.fillStyle = '#05020c';
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * (0.3 + k * 0.7), r * 0.6 * (0.3 + k * 0.7), 0, 0, 6.2832);
+  ctx.fill();
+  ctx.restore();
+}
+
+function label(ctx, text, x, y, hot) {
+  ctx.save();
+  ctx.font = '11px Silkscreen,sans-serif';
+  ctx.fillStyle = hot ? '#ffffff' : '#8f93c0';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+const TAG_PT = {
+  'Duración': 'Duração', 'Proyectil': 'Projétil', 'Multi-golpe': 'Multi-golpe', 'Área': 'Área',
+  'Contagio': 'Contágio', 'Órbita': 'Órbita', 'Mina': 'Mina', 'Meteoro': 'Meteoro',
+  'Torreta': 'Torreta', 'Cadena': 'Corrente', 'Embestida': 'Investida', 'Aura': 'Aura', 'Rastro': 'Rastro'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID && G.Moves.BY_ID[id];
+  if (!m || !G.Moves.tagsOf) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return chips ? `<span class="mech-tags">${chips}</span>` : '';
+}
+
+function stage(id, title, meta, badge) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${id}</code></div></div>
+      <span class="badge">${badge || 'dragão'}</span>
+    </div>
+    ${tagHtml(id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${id}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id, cv, ctx, anim, t: 0, lap: -1, st: {}, fxs: null, flist: [], evoName: '' };
+}
+
+const scenes = [];
+const mkFoe = (x, y) => ({ x, y: y == null ? GROUND : y, bodyH: 30, r: 13, dead: false });
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0b0c1a';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+function lapReset(s) { s.st = {}; s.fxs = null; s.flist = []; }
+
+// ---------------- Furia Dragón ----------------
+scenes.push(Object.assign(stage(
+  'dragon-rage', 'Furia Dragón',
+  'Base: duas fitas de chama trançadas, escamas correndo até a ponta; quem já está ferido mostra os três riscos. Evolução: do raio saem dois ramos curvos para os dois mais feridos.'
+), {
+  period: 2.4, evoName: 'ramos aos feridos',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const len = evo ? 253 : 230, y = MON.y - LIFT;
+    const foes = [
+      { x: 330, y: GROUND, w: true }, { x: 430, y: GROUND, w: false },
+      { x: 360, y: GROUND - 62, w: true }, { x: 500, y: GROUND - 54, w: true }
+    ];
+    if (lt > 0.25 && !st.f) {
+      st.f = true; s.anim.play('Shoot');
+      G.FX.beam(MON.x + 28, y, 0, len, 34, PAL()[3], { pal: PALARG, beam: 'dragonflame', life: 0.34, noImpact: true });
+      if (evo) {
+        G.FX.dragonFork(360, y, 360, GROUND - 62 - 14, PALARG);
+        G.FX.dragonFork(500, y, 500, GROUND - 54 - 14, PALARG);
+      }
+    }
+    mon(s.anim, ctx, MON.x, MON.y);
+    foes.forEach((f, i) => foe(ctx, f.x, f.y, st.f && lt < 0.6 && lt > 0.35 && (i < 2 || evo), f.w, s.t));
+  }
+}));
+
+// ---------------- Dragoaliento ----------------
+scenes.push(Object.assign(stage(
+  'dragon-breath', 'Dragoaliento',
+  'Base: cinco baforadas gordas em leque curto, sem brasas; ao tocar, três riscos de Ferida. Evolução: sete baforadas, e as que chegam ao fim ficam paradas como brasas dracônicas.'
+), {
+  period: 2.8, evoName: 'brasas ficam',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const n = evo ? 7 : 5, arc = 0.9, reach = evo ? 175 : 135, life = 0.45;
+    const ox = MON.x + 30, oy = MON.y - LIFT;
+    mon(s.anim, ctx, MON.x, MON.y);
+    const foes = [{ x: ox + 110, y: GROUND - 8 }, { x: ox + 150, y: GROUND - 46 }, { x: ox + 100, y: GROUND + 6 }];
+    foes.forEach(f => foe(ctx, f.x, f.y, false, lt > 0.55 + (f.x - ox - 100) / 400, s.t));
+    if (lt > 0.3 && !st.f) { st.f = true; s.anim.play('Shoot'); }
+    if (st.f) {
+      const age = lt - 0.3;
+      for (let i = 0; i < n; i++) {
+        const a = (i / (n - 1) - 0.5) * arc;
+        const stag = (i % 2) * 0.05;
+        const k = c01((age - stag) / life);
+        if (age < stag) continue;
+        const sc = 1 + k * 0.35;
+        if (k < 1) {
+          const x = ox + Math.cos(a) * reach * ease(k * 1.05), y = oy + Math.sin(a) * reach * ease(k * 1.05);
+          G.VFX.draw(ctx, 'dbreath', PALARG, x, y, { scale: 1.25 * sc, frame: Math.min(2, (k * 3) | 0), alpha: 1 - k * 0.4 });
+          if (((s.t * 60) | 0) % 3 === 0) G.FX.trail('spark', PALARG, x, y, 100, 0);
+        } else if (evo && !st['e' + i] && i % 2 === 0) {
+          st['e' + i] = true;
+          G.FX.dragonEmber(ox + Math.cos(a) * reach, oy + Math.sin(a) * reach, 1.2, PALARG);
+        }
+      }
+    }
+  }
+}));
+
+// ---------------- Garra Dragón ----------------
+scenes.push(Object.assign(stage(
+  'dragon-claw', 'Garra Dragón',
+  'Base: três riscos paralelos curvos, violeta com borda clara. O segundo golpe é crítico contra ferido: riscos brancos e escamas. Evolução: o Pokémon dá o bote no mais ferido e rasga de novo lá.'
+), {
+  period: 2.8, evoName: 'bote',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const pounceT = 0.95;
+    let mx = MON.x;
+    if (evo && lt > pounceT) mx = MON.x + 110 * ease((lt - pounceT) / 0.15);
+    const f1 = { x: 270, y: GROUND, w: false }, f2 = { x: 270, y: GROUND, w: true };
+    const f3 = { x: 560, y: GROUND, w: true };
+    mon(s.anim, ctx, mx, MON.y);
+    foe(ctx, 270, GROUND, lt > 0.3 && lt < 0.7, false, s.t);
+    foe(ctx, 560, GROUND, (lt > 1.9 && lt < 2.3) || (evo && lt > 1.15 && lt < 1.5), true, s.t);
+    if (lt > 0.25 && !st.a) { st.a = true; s.anim.play('Attack'); G.FX.dragonClaw(MON.x, MON.y - LIFT, 0, 68, PALARG, {}); label(ctx, '', 0, 0); }
+    if (!evo) {
+      if (lt > 1.6 && !st.c) { st.c = true; s.anim.play('Attack'); G.FX.dragonClaw(MON.x, MON.y - LIFT, 0, 68, PALARG, { crit: true }); }
+      if (st.c) label(ctx, 'crítico contra ferido', MON.x + 40, 40, lt < 2.4);
+    } else {
+      if (lt > pounceT && !st.p) { st.p = true; }
+      if (lt > 1.1 && !st.c) { st.c = true; s.anim.play('Attack'); G.FX.dragonClaw(MON.x + 110, MON.y - LIFT, 0, 78, PALARG, { crit: true }); }
+      if (st.p) label(ctx, 'bote: rasga de novo', MON.x + 20, 40, true);
+    }
+  }
+}));
+
+// ---------------- Enfado ----------------
+scenes.push(Object.assign(stage(
+  'outrage', 'Enfado',
+  'Fúria de 2 s: oito golpes em volta, cada um mais grosso e vermelho; o Pokémon treme com contorno vermelho-violeta. Base: acaba tonto (3 estrelas). Evolução: sem cansaço, a fúria fecha com um rugido que abre os inimigos.'
+), {
+  period: 4.6, evoName: 'rugido',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const mx = 440;
+    st.owner = st.owner || { x: mx, y: GROUND, bodyH: 34, r: 14, dead: false };
+    const foes = [-150, -92, 92, 150];
+    mon(s.anim, ctx, mx, MON.y);
+    const fire = lt > 0.4 && lt < 2.4;
+    const hits = Math.floor((lt - 0.4) / 0.25);
+    foes.forEach(dx => foe(ctx, mx + dx, GROUND, fire && ((lt - 0.4) % 0.25) < 0.1, (evo && st.roar) , s.t));
+    if (fire && hits >= 0 && hits < 8 && st['h' + hits] == null) {
+      st['h' + hits] = true;
+      s.anim.play('Attack');
+      G.FX.rampage(st.owner, hits + 1, 0.4, PALARG);
+      G.FX.slash(mx, MON.y - LIFT * 0.5, hits * 2.2, evo ? 72 : 62, 3.6, PAL()[3], { melee: 'rampage', pal: PALARG, rampN: hits + 1 });
+    }
+    if (fire) label(ctx, 'golpe ' + Math.min(8, Math.max(1, hits + 1)) + '/8', mx - 30, 40, true);
+    if (lt > 2.45 && !st.end) {
+      st.end = true;
+      if (evo) { st.roar = true; G.FX.dragonRoar(mx, MON.y - 4, 96, PALARG); }
+      else G.FX.dizzy(st.owner, 1.0, PALARG);
+    }
+    if (st.end) label(ctx, evo ? 'rugido' : 'cansaço', mx - 24, 40, lt < 3.6);
+  }
+}));
+
+// ---------------- buffs ----------------
+function buffScene(id, title, meta, sp, ring) {
+  scenes.push(Object.assign(stage(id, title, meta, 'buff'), {
+    period: 2.2,
+    draw(s, dt, u) {
+      const lt = u * s.period, st = s.st, ctx = s.ctx;
+      const x = 440;
+      mon(s.anim, ctx, x, MON.y);
+      const casts = [0.2, 0.75, 1.3];
+      casts.forEach((c, i) => {
+        if (lt > c && !st['c' + i]) {
+          st['c' + i] = true;
+          G.FX.ring(x, MON.y - 10, 12, 54, PAL()[3], 0.28, 2.2);
+          for (let k = 0; k < 3; k++) {
+            G.FX.sp(sp, PALARG, x + G.U.rand(-20, 20), MON.y - G.U.rand(0, 26), { vy: -70, life: 0.6 });
+          }
+        }
+      });
+      label(ctx, 'acúmulos: ' + Math.min(3, casts.filter(c => lt > c).length), x - 50, 40, true);
+    }
+  }));
+}
+buffScene('dragon-dance', 'Danza Dragón',
+  'Espiral de chama dracônica com escamas subindo em volta do sprite (a dança), no lugar da seta. O buff não evolui.', 'dflame');
+buffScene('clangorous-soul', 'Clamor Escama',
+  'Anel de escamas que gira e se fecha no peito com um brilho, no lugar da seta. O custo de vida continua como hoje. O buff não evolui.', 'sring');
+
+// ---------------- Cometa Draco ----------------
+scenes.push(Object.assign(stage(
+  'draco-meteor', 'Cometa Draco',
+  'Sombra cresce 1 s sobre o grupo mais denso; cai um cometa grande com cauda longa; clarão, cratera e poeira. Os fragmentos voam até os mais feridos. Evolução: +2 fragmentos e cada um explode.'
+), {
+  period: 3.0, evoName: 'fragmentos explodem',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const tx = 560, fall = 1.0, t0 = 0.3;
+    const grp = [{ x: 540, y: GROUND, w: false }, { x: 580, y: GROUND - 10, w: false }, { x: 560, y: GROUND + 4, w: false }];
+    const hurt = [{ x: 370, y: GROUND - 6 }, { x: 440, y: GROUND - 56 }, { x: 700, y: GROUND - 40 }, { x: 790, y: GROUND - 4 }, { x: 650, y: GROUND + 4 }, { x: 740, y: GROUND - 70 }];
+    mon(s.anim, ctx, MON.x, MON.y);
+    const hit = lt > t0 + fall;
+    grp.forEach(f => foe(ctx, f.x, f.y, hit && lt < t0 + fall + 0.25, hit, s.t));
+    hurt.forEach((f, i) => foe(ctx, f.x, f.y, st.sh && lt > t0 + fall + 0.28 + i * 0.03 && lt < t0 + fall + 0.55 + i * 0.03, true, s.t));
+    if (lt > t0 && !st.c) {
+      st.c = true; s.anim.play('Charge');
+      G.FX.dracoComet(tx, GROUND, 68, fall, PALARG);
+    }
+    if (lt > t0 + fall && !st.sh) {
+      st.sh = true;
+      const n = evo ? 6 : 4;
+      for (let i = 0; i < n; i++) G.FX.dracoShard(tx, GROUND - 10, hurt[i].x, hurt[i].y - 16, PALARG, { blast: evo ? 32 : 0 });
+    }
+  }
+}));
+
+// ---------------- Pulso Dragón ----------------
+scenes.push(Object.assign(stage(
+  'dragon-pulse', 'Pulso Dragón',
+  'Cabeça de dragão de energia (dois chifres, olho, boca) com corpo que serpenteia. Ao remate, salta para o próximo mais ferido: a cabeça rosna e solta um anel. Evolução: maior, mais saltos.'
+), {
+  period: 3.4, evoName: 'dragão maior',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const pts = [{ x: MON.x + 40, y: GROUND - 24 }, { x: 400, y: GROUND - 14 }, { x: 560, y: GROUND - 70 }, { x: 720, y: GROUND - 20 }, { x: 830, y: GROUND - 60 }];
+    const hops = evo ? 4 : 2;
+    const segT = 0.55;
+    mon(s.anim, ctx, MON.x, MON.y);
+    const foes = pts.slice(1, hops + 1 + (evo ? 0 : 0));
+    const t0 = 0.3;
+    const seg = Math.floor((lt - t0) / segT);
+    foes.forEach((f, i) => foe(ctx, f.x, f.y + 20, false, true, s.t));
+    if (lt > t0 && seg >= 0 && seg < foes.length) {
+      const a = pts[seg], b = pts[seg + 1];
+      const k = c01(((lt - t0) - seg * segT) / (segT * 0.85));
+      if (seg > 0 && st.hopped !== seg) { st.hopped = seg; st.hopAt = s.t; G.FX.dragonRoar(a.x, a.y, 24, PALARG, { small: true }); }
+      if (seg === 0 && !st.sh) { st.sh = true; s.anim.play('Shoot'); }
+      const p = {
+        x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, vx: b.x - a.x, vy: b.y - a.y,
+        t: s.t, r: evo ? 12 : 9, src: { id: 'dragon-pulse' }, vis: { pal: PALARG }, hopAt: st.hopAt
+      };
+      G.VFX.PROJ_DRAW['dragon-pulse'](ctx, p, 0, 1);
+    }
+  }
+}));
+
+// ---------------- Cola Dragón ----------------
+scenes.push(Object.assign(stage(
+  'dragon-tail', 'Cola Dragón',
+  'Cauda escamada varre o arco ATRÁS do Pokémon (as costas), com poeira; os empurrados saem com dois riscos de velocidade e a Ferida. Evolução: a cauda volta pela frente, segundo golpe.'
+), {
+  period: 2.4, evoName: 'ida e volta',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const mx = 400;
+    const back = lt > 0.55;
+    const behind = [{ x: mx - 80, y: GROUND - 6 }, { x: mx - 60, y: GROUND + 8 }];
+    const ahead = { x: mx + 90, y: GROUND };
+    mon(s.anim, ctx, mx, MON.y);
+    const push = back ? c01((lt - 0.55) / 0.3) * 60 : 0;
+    behind.forEach((f, i) => foe(ctx, f.x - push, f.y, back && lt < 0.8, lt > 0.62, s.t));
+    foe(ctx, ahead.x, ahead.y, evo && lt > 0.95 && lt < 1.25, evo && lt > 1.0, s.t);
+    if (lt > 0.5 && !st.a) {
+      st.a = true; s.anim.play('Attack');
+      G.FX.slash(mx, MON.y - LIFT, Math.PI, 66, 2.9, PAL()[3], { melee: 'dragontail', pal: PALARG });
+      behind.forEach(f => G.FX.dragonPush(f.x, f.y - 14, Math.PI));
+    }
+    if (evo && lt > 0.7 && !st.b) {
+      st.b = true;
+      G.FX.slash(mx, MON.y - LIFT, 0, 66, 2.9, PAL()[3], { melee: 'dragontail', pal: PALARG, step: 1 });
+    }
+  }
+}));
+
+// ---------------- Ráfaga Escamas ----------------
+scenes.push(Object.assign(stage(
+  'scale-shot', 'Ráfaga Escamas',
+  'De 2 a 5 escamas giratórias em sequência; cada rajada solta escamas do sprite (a Muda). Evolução: +1 linha de disparo e, com a muda completa, as escamas atravessam (brilho branco).'
+), {
+  period: 2.6, evoName: 'muda completa',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const owner = st.owner = st.owner || { x: MON.x, y: GROUND, bodyH: 34, r: 14, dead: false };
+    mon(s.anim, ctx, MON.x, MON.y);
+    const lines = evo ? 2 : 1;
+    const volleys = [0.3, 1.1];
+    volleys.forEach((v, vi) => {
+      const cnt = vi ? 5 : 3;
+      for (let L = 0; L < lines; L++) {
+        const dy = (L - (lines - 1) / 2) * 16;
+        for (let i = 0; i < cnt; i++) {
+          const t = lt - v - i * 0.07;
+          if (t < 0) continue;
+          const x = MON.x + 34 + 380 * t / 0.9, y = MON.y - LIFT + dy;
+          if (x > 860) continue;
+          G.VFX.draw(ctx, 'scale', PALARG, x, y, { scale: evo && vi ? 1.2 : 1, angle: s.t * 14 + i, frame: (s.t * 12 | 0) + i });
+          if (evo && vi) G.FX.trail('spark', PALARG, x, y, 100, 0);
+        }
+      }
+      if (lt > v + cnt * 0.07 && !st['s' + vi]) { st['s' + vi] = true; G.FX.shed(owner, 3, PALARG); }
+    });
+    const foes = [{ x: 560, y: GROUND }, { x: 720, y: GROUND }];
+    foes.forEach(f => foe(ctx, f.x, f.y, (lt > 0.6 && lt < 0.8) || (lt > 1.45 && lt < 1.65), false, s.t));
+    label(ctx, lt < 1.1 ? 'rajada de 3' : 'rajada de 5', 340, 40, true);
+  }
+}));
+
+// ---------------- Corte Vacío ----------------
+scenes.push(Object.assign(stage(
+  'spacial-rend', 'Corte Vacío',
+  'Fenda preta de bordas perolado-lilás, perpendicular à mira: treme enquanto puxa a horda para a linha e fecha num corte branco. Evolução: duas fendas em X; o cruzamento corta duas vezes.'
+), {
+  period: 2.6, evoName: 'fenda em cruz',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const cx = 520, cy = GROUND - 56, dur = 1.0, t0 = 0.3;
+    const L = evo ? 86 : 75;
+    mon(s.anim, ctx, MON.x, MON.y);
+    if (lt > t0 && !st.r) {
+      st.r = true; s.anim.play('Charge');
+      if (evo) {
+        G.FX.spaceRift(cx - L * 0.7, cy - L * 0.7, cx + L * 0.7, cy + L * 0.7, dur, PALARG);
+        G.FX.spaceRift(cx - L * 0.7, cy + L * 0.7, cx + L * 0.7, cy - L * 0.7, dur, PALARG);
+      } else G.FX.spaceRift(cx, cy - L, cx, cy + L, dur, PALARG);
+    }
+    const pull = c01((lt - t0 - 0.1) / (dur - 0.1));
+    const starts = [[-96, -66], [-80, 20], [-110, 70], [92, -50], [84, 30], [110, 66], [-60, -90], [64, 86]];
+    const closed = lt > t0 + dur;
+    starts.forEach(([dx, dy], i) => {
+      const fx = cx + dx * (1 - pull * (evo ? 0.88 : 0.9));
+      foe(ctx, fx, cy + dy * (evo ? (1 - pull * 0.8) : 1) + 16, closed && lt < t0 + dur + 0.25, false, s.t);
+    });
+  }
+}));
+
+function stepScene(s, dt) {
+  s.t += dt;
+  s.anim.update(dt);
+  const lap = Math.floor(s.t / s.period);
+  if (lap !== s.lap) { s.lap = lap; lapReset(s); }
+  const evo = s.forceEvo != null ? s.forceEvo : (s.evoName ? lap % 2 === 1 : false);
+  const u = (s.t % s.period) / s.period;
+  frame(s);
+  const oldFx = G.FX.swapState(s.fxs), oldList = G.FX.dragonSwap(s.flist);
+  try {
+    s.draw(s, dt, u, evo);
+    G.FX.update(dt);
+    G.FX.draw(s.ctx);
+  } finally {
+    s.fxs = G.FX.swapState(oldFx);
+    s.flist = G.FX.dragonSwap(oldList);
+  }
+  if (s.evoName) {
+    s.ctx.save();
+    s.ctx.font = '12px Silkscreen,sans-serif';
+    s.ctx.fillStyle = evo ? '#ffffff' : '#8f93c0';
+    s.ctx.fillText(evo ? 'EVOLUÇÃO · ' + s.evoName : 'BASE', 14, 22);
+    s.ctx.restore();
+  }
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Dratini · dex 147 · onze golpes de Dragão'
+      : 'Carregando o Dratini…';
+    for (const s of scenes) stepScene(s, dt);
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+document.getElementById('skin').onclick = e => {
+  const eth = PALARG === 'dragon';
+  PALARG = eth ? ETHER : 'dragon';
+  e.target.textContent = 'Skin Éter: ' + (eth ? 'ligada' : 'desligada');
+};
+G.FX.dragonKeep = true;
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  window.setEther = on => { PALARG = on ? ETHER : 'dragon'; };
+  window.simTo = (id, T, evo) => {
+    const s = scenes.find(x => x.id === id);
+    s.forceEvo = !!evo; s.t = 0; s.lap = -1;
+    const dt = 1 / 60;
+    for (let t = 0; t < T; t += dt) stepScene(s, dt);
+    return s;
+  };
+  window.shot = (id, T, x0, y0, w, h, k, evo) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = window.simTo(id, T, evo);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + (w * k) + 'px;height:' + (h * k) + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

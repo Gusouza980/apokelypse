@@ -26,6 +26,7 @@ G.Combat = (() => {
   function tick(dt, pl, now) {
     if (pl.dead) return;
     if (X.normalTick) X.normalTick(dt, pl);                    // Normal: Revancha, velocidad de Velocidad Extrema / Giro Rápido, Emboscada
+    if (X.dragonTick) X.dragonTick(dt, pl);                    // Dragón: cansancio del Enfado, Muda, Frenesí, recarga del bote de la Garra
     if (G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer()) return;
     for (const m of pl.allMoves()) tickMove(dt, pl, m, now);
   }
@@ -211,14 +212,15 @@ G.Combat = (() => {
     if (m.type === 'ghost' && GHOST_PIERCE.has(m.kind)) return Math.max(base, 999);
     return base;
   }
-  function dressHit(e, m, dmg, col) {
+  function dressHit(e, m, dmg, col, pl) {
     if (!m || !e || !G.TypeStatus) return { dmg, col };
     if (m.type === 'electric') dmg *= G.TypeStatus.soakElectricMul(e);
     if (m.type === 'ghost') dmg *= G.TypeStatus.ghostDotMul(e);
     if (m.type === 'dragon') {
-      const dm = G.TypeStatus.dragonMul(e);
+      const dm = G.TypeStatus.dragonMul(e, m.woundK);     // Furia Dragón: la regla vale en doble (woundK)
       dmg *= dm;
       if (dm > 1.15) col = '#b06cff';
+      if (pl && !ghost && X.frenzyHit) dmg *= X.frenzyHit(pl, e);       // Frenesí (syn_frenzy): +daño por acumulación; sube al golpear a < 30 %
     }
     return { dmg, col };
   }
@@ -302,12 +304,15 @@ G.Combat = (() => {
     const n = shots(pl, m, 1);
     const spread = m.spread || 0;
     if (m.hitsMax > 0) {
+      let volley = 0;
       for (let i = 0; i < n; i++) {
         const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * n;
         const a = pl.aim + off + G.U.rand(-0.03, 0.03);
         const hits = rollHits(pl, m);
         for (let h = 0; h < hits; h++) pending.push({ t: h * 0.08, ghost, owner: pl, m, ang: a, kind: 'pin', col, vis });
+        volley = Math.max(volley, hits);
       }
+      if (m.shed && X.shedBurst) X.shedBurst(pl, m, volley * 0.08 + 0.02, col, vis);       // Ráfaga Escamas: la Muda llega al acabar la ráfaga
       G.FX.spark(pl.x + Math.cos(pl.aim) * pl.r, pl.y - G.LIFT + Math.sin(pl.aim) * pl.r,
                  col, Math.cos(pl.aim), Math.sin(pl.aim), 3);
       return;
@@ -318,6 +323,7 @@ G.Combat = (() => {
     const bomb = !!(m.seekMost && X.magnetAim);          // Bomba Imán: el daño es el estallido, no el viaje
     const far = m.seekFar && X.swiftTargets ? X.swiftTargets(pl, m, n) : null;           // Rapidez: una estrella a cada enemigo lejano
     const grudge = m.seekAttacker && X.retaliateTarget ? X.retaliateTarget(pl, m) : null;   // Desquite: el último que te golpeó
+    const hunt = m.prey && X.preyPick ? X.preyPick(pl, pl.x, pl.y, 300, n) : null;           // Pulso Dragón: el de menos vida
     const gritK = m.grit && X.gritMul ? X.gritMul(pl, m) : 1;
     for (let i = 0; i < n; i++) {
       const off = n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * n;
@@ -326,6 +332,7 @@ G.Combat = (() => {
       if (bomb) { const aim = X.magnetAim(pl, m); if (aim) { a = aim.ang; tg = aim.target; } }
       else if (far && far[i]) tg = far[i];
       else if (grudge) tg = grudge;
+      else if (hunt && hunt[i]) tg = hunt[i];
       if (tg && !bomb) a = Math.atan2(tg.y - pl.y, tg.x - pl.x);
       a += G.U.rand(-0.03, 0.03);
       const sp = shotSpd(pl, m.speed);
@@ -414,7 +421,7 @@ G.Combat = (() => {
       x: pl.x + Math.cos(a) * 3, y: pl.y + Math.sin(a) * 3,
       vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
       dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
-      pierce: pierceOf(m), color: item.col, homing: shotHome(pl, m),
+      pierce: pierceOf(m) + (m.shedPierce && (pl.shedN | 0) >= 3 ? m.shedPierce : 0), color: item.col, homing: shotHome(pl, m),   // Ráfaga Escamas evolucionada: con 3 de Muda atraviesa
       hits: new Set(), vis: item.vis, ghost: item.ghost, owner: pl
     };
     // Shuriken evolucionado: al llegar al alcance máximo (o al agotar la perforación) vuelve.
@@ -544,6 +551,7 @@ G.Combat = (() => {
     const { col, vis } = castLook(pl, m);
     // Lengüetazo evolucionado: tres latigazos rápidos seguidos. Ataque Ala: dos aletazos (`rapidGap`, `side`).
     for (let i = 1; i < (m.rapid | 0); i++) pending.push({ t: i * (m.rapidGap || 0.13), ghost, owner: pl, m, kind: 'melee', col, vis, step: i });
+    if (m.tailBack && X.tailReturn) X.tailReturn(pl, m, col, vis);               // Cola Dragón evolucionada: la cola vuelve por delante
     meleeStrike(pl, m, col, vis, 0);
   }
   /** `ov` (combat-normal.js): { dmg, knock, arc, arcSet, radius, stun, draw(aim, R, arc, col, vis) → true si dibujó } para un golpe distinto del normal. */
@@ -555,11 +563,12 @@ G.Combat = (() => {
     if (m.grit) vis.grit = pl.grit | 0;                                                    // el polvo se pone rojizo con Revancha
     // `side`: cada golpe del `rapid` sale desplazado a un lado (izquierda, derecha, izquierda...).
     // `scatter` (Carantoña): cada golpe sale en una dirección sorteada dentro de ±scatter rad.
-    const aim = pl.aim + (m.scatter ? G.U.rand(-m.scatter, m.scatter) : m.side ? m.side * (step % 2 ? 1 : -1) : 0);
+    const aim = pl.aim + (m.rear && !(ov && ov.front) ? Math.PI : 0) + (m.scatter ? G.U.rand(-m.scatter, m.scatter) : m.side ? m.side * (step % 2 ? 1 : -1) : 0);   // rear: Cola Dragón pega a la espalda
     if (m.brawl && G.FX.brawl) G.FX.brawl(pl.x, pl.y - G.LIFT * 0.5, aim, R, col, vis, step, m.rapid | 0);
     else if (m.xcut && G.FX.poisonX) G.FX.poisonX(pl.x, pl.y - G.LIFT * 0.5, aim, R, col, vis, step, m.rapid | 0);   // Veneno X
     else if (m.side && X.steelClaw && X.steelClaw(pl, m, aim, R, col, vis, step)) { /* Garra Metal: el dibujo propio */ }
     else if (ov && ov.draw && ov.draw(aim, R, half * 2, col, vis)) { /* Normal: Derribo, Gigaimpacto */ }
+    else if (m.rear && X.tailLook) { X.tailLook(vis, step); G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, aim, R, m.arc, col, vis); }   // Cola Dragón: vis.step (0 = atrás, 1 = vuelta por delante)
     else G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, aim, R, m.arc, col, vis);
     if (m.feathers && X.wingFeathers) X.wingFeathers(pl, m, aim, col, vis);
     if (m.rollCloud && X.rollCloud && step >= Math.max(0, (m.rapid | 0) - 1)) X.rollCloud(pl, m, pl.aim, col, vis);   // Carantoña evolucionada
@@ -568,13 +577,15 @@ G.Combat = (() => {
 
     for (const e of foes(pl,pl.x, pl.y, R)) {
       if (!inArc(pl.x, pl.y, e.x, e.y, aim, half)) continue;
-      hit(pl, e, m.dmg * pl.atkFor(m) * dmgK, col, e.x - pl.x, e.y - pl.y, (m.knock || 0) * (ov && ov.knock || 1), m);
+      const hr = hit(pl, e, m.dmg * pl.atkFor(m) * dmgK, col, e.x - pl.x, e.y - pl.y, (m.knock || 0) * (ov && ov.knock || 1), m);
+      if ((m.critVsWound || m.rear) && X.meleeFx) X.meleeFx(pl, m, e, hr, aim, R, col, vis);   // Garra Dragón: crítico visible · Cola Dragón: riscos de empuje
       if (m.torch && X.torchHit) X.torchHit(pl, m, e);                       // Puño Fuego: el enemigo se vuelve antorcha
       if (ov && ov.stun && X.stunFoe) X.stunFoe(e, ov.stun);                 // Gigaimpacto: aturde a quien no es jefe
     }
     for (const p of G.World.propsInCircle(pl.x, pl.y, R)) {
       if (inArc(pl.x, pl.y, p.x, p.y, aim, half)) G.World.damageProp(p, m.dmg * pl.atkFor(m) * dmgK, col);
     }
+    if (m.pounce && X.pounce && !(ov && ov.noPounce)) X.pounce(pl, m, aim, R, half, col, vis);   // Garra Dragón evolucionada: salta sobre el más herido
   }
 
   function beam(pl, m, o) {
@@ -600,6 +611,7 @@ G.Combat = (() => {
     if (ghost) {
       if (!o.tick && m.rail && X.steelRail) X.steelRail(pl, m, pl.x, pl.y, pl.x + ca * len, pl.y + sa * len, w, col, vis, true, null);
       if (!o.tick && m.prism && X.prism) X.prism(pl, m, pl.x + ca * len, pl.y + sa * len, pl.aim, 0, col, vis, len >= maxLen - 9, w);
+      if (!o.tick && m.fork && X.dragonFork) X.dragonFork(pl, m, pl.x, pl.y, pl.x + ca * len, pl.y + sa * len, col, vis);
       return;
     }
     if (!o.tick) G.Camera.kick(m.id === 'solar-beam' ? 0.2 : 0.08);
@@ -625,6 +637,7 @@ G.Combat = (() => {
       marked.push(e);
     }
     if (!o.tick && m.prism && X.prism) X.prism(pl, m, x1, y1, pl.aim, dmg, col, vis, len >= maxLen - 9, w);   // Hiperrayo evolucionado: se abre en tres
+    if (!o.tick && m.fork && X.dragonFork) X.dragonFork(pl, m, pl.x, pl.y, x1, y1, col, vis);              // Furia Dragón evolucionada: ramas a los más heridos
     if (m.magnet && X.steelBeam) X.steelBeam(pl, m, marked);                   // marca después del bono
     if (!o.tick && m.rail && X.steelRail) X.steelRail(pl, m, pl.x, pl.y, x1, y1, w, col, vis, false, marked);
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
@@ -863,6 +876,7 @@ G.Combat = (() => {
   /** Meteoros: caen del cielo sobre enemigos cercanos (la sombra avisa dónde). */
   function meteors(pl, m) {
     if (m.hpScale && X.eruption) { X.eruption(pl, m); return; }               // Erupción: rocas según tu vida
+    if (m.dense && X.dracoMeteor) { X.dracoMeteor(pl, m); return; }           // Cometa Draco: cae en el grupo más denso
     const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1), R = rad(pl, m);
     if (G.Settings.get('aim') === 'manual') {
@@ -1264,7 +1278,8 @@ G.Combat = (() => {
       G.Projectiles.spawn(Object.assign({
         x: pl.x + Math.cos(a) * 4, y: pl.y + Math.sin(a) * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life * G.U.rand(0.85, 1.05), pierce: pierceOf(m), color: col,
-        hits: new Set(), vis, ghost, owner: pl
+        hits: new Set(), vis, ghost, owner: pl,
+        onExpire: m.curtain && X.dragonEmber ? p => X.dragonEmber(pl, m, p, col, vis) : null      // Dragoaliento evolucionado: la bocanada que llega al final se queda
       }, payload(m)));
     }
     G.FX.spark(pl.x + Math.cos(pl.aim) * pl.r, pl.y - G.LIFT + Math.sin(pl.aim) * pl.r, col, Math.cos(pl.aim), Math.sin(pl.aim), 5);
@@ -1292,7 +1307,8 @@ G.Combat = (() => {
   function spin(pl, m) {
     const { col, vis } = castLook(pl, m);
     if (m.spinSpd && X.rapidSpin) X.rapidSpin(pl, m, ghost);                 // Giro Rápido: te suelta de las trampas y corres más
-    fields.push({ kind: 'spin', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, n: Math.max(1, m.count | 0), next: 0, a: pl.aim });
+    if (m.crescendo && fields.some(f => f.kind === 'spin' && f.owner === pl && f.m === m && !f.gone)) return;      // Enfado: una furia a la vez
+    fields.push({ kind: 'spin', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, n: Math.max(1, m.count | 0), tot: Math.max(1, m.count | 0), next: 0, a: pl.aim });
   }
 
   function quake(pl, m) {
@@ -1303,6 +1319,7 @@ G.Combat = (() => {
   }
 
   function vortex(pl, m) {
+    if (m.rift && X.spaceRift) { X.spaceRift(pl, m); return; }                 // Corte Vacío: grieta que atrae hacia una línea
     const { col, vis } = castLook(pl, m), tg = spotFor(pl, m);
     const x = tg ? tg.x : pl.x + Math.cos(pl.aim) * 120, y = tg ? tg.y : pl.y + Math.sin(pl.aim) * 100;
     const R = rad(pl, m);
@@ -1523,17 +1540,24 @@ G.Combat = (() => {
       if (m.roll && X.spinRoll && !f.ghost) X.spinRoll(f, pl, m);            // Giro Rápido evolucionado: +1 vuelta por tramo andado
       f.next -= dt;
       if (f.next > 0) return false;
-      f.next = 0.13;
+      f.next = m.gap || 0.13;                                                // Enfado: golpes cada 0,25 s
       let R = rad(pl, m), knock = 40, mul = 1;
+      if (m.crescendo) mul *= 1 + m.crescendo * (f.k | 0);                   // Enfado: cada golpe +8 % sobre el anterior
+      const kStep = f.k | 0;
+      f.k = kStep + 1;
       if (m.inertia && X.gyroMul) { const g = X.gyroMul(pl, m, f.n <= 1); mul = g.mul; R *= g.rad; knock = g.knock; }
-      if (!(m.inertia && X.gyroDraw && X.gyroDraw(pl, m, f, R))) G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, f.a, R, 3.6, f.col, f.vis);
+      if (m.inertia && X.gyroDraw && X.gyroDraw(pl, m, f, R)) { /* Acero: giro con lastro */ }
+      else if (m.crescendo && X.rampageFx && X.rampageFx(pl, m, f, R, kStep)) { /* Enfado: la fúria */ }
+      else G.FX.slash(pl.x, pl.y - G.LIFT * 0.5, f.a, R, 3.6, f.col, f.vis);
       f.a += 2.2;
       if (!f.ghost && !pl.dead) {
         const d = m.dmg * pl.atkFor(m) * mul;
         for (const e of foes(pl, pl.x, pl.y, R)) hit(pl, e, d, f.col, e.x - pl.x, e.y - pl.y, knock, m);
         for (const pr of G.World.propsInCircle(pl.x, pl.y, R)) G.World.damageProp(pr, d, f.col);
       }
-      return --f.n <= 0;
+      if (--f.n > 0) return false;
+      if (m.crescendo && X.outrageEnd) X.outrageEnd(f);                      // Enfado: cansancio o rugido al acabar la furia
+      return true;
     }
     if (f.kind === 'quake') {
       f.next -= dt;
@@ -1764,6 +1788,9 @@ G.Combat = (() => {
         if (!f.gone && f.owner && f.kind === 'vortex' && f.m && f.m.toss && X.vortexToss) {
           try { X.vortexToss(f); } catch (err) { console.error('[Combat] vortexToss', err); }
         }
+        if (!f.gone && f.owner && f.endFn && X[f.endFn]) {
+          try { X[f.endFn](f); } catch (err) { console.error('[Combat] endFn', f.endFn, err); }   // fin de un campo propio de un tipo (Corte Vacío: el corte)
+        }
         if (f.kind === 'thief') endThief(f);
         if (!f.gone && f.owner && f.m && f.kind === 'patch' && f.m.gasCloud && X.gasPuff) {
           try { X.gasPuff(f); } catch (err) { console.error('[Combat] gasPuff', err); }       // Tóxico evolucionado: el charco sube en gas
@@ -1810,6 +1837,7 @@ G.Combat = (() => {
           else blast(f, f.r);
           if (f.m && f.m.crush && X.crush) X.crush(f);                             // evolucionado: aplasta y gasta 1 imán
           if ((f.m.weakAdd || f.m.shards) && X.moonImpact) X.moonImpact(f);       // Fuerza Lunar: Debilitado extra y esquirlas
+          if (f.draco && X.cometShards) X.cometShards(f);                          // Cometa Draco: los fragmentos salen a los más heridos
           fields.splice(i, 1);
         }
       } else if (f.kind === 'turret') {
@@ -2162,6 +2190,7 @@ G.Combat = (() => {
     if (ghost) return false;
     let p = (pl.critChance || 0) + ((m && m.crit) || 0);
     if (m && m.critVsPoison && e && X.isPoisoned && X.isPoisoned(e)) p += m.critVsPoison;     // Veneno X
+    if (m && m.critVsWound && e && X.weakened && X.weakened(e)) p += m.critVsWound;           // Garra Dragón: contra quien tiene < 50 % de vida
     if (m && G.Mastery) p += G.Mastery.typed(pl, m.type, 'crit');
     return p > 0 && Math.random() < p;
   };
@@ -2185,7 +2214,7 @@ G.Combat = (() => {
     const k = typeK(m.type, e, pl) * defK * abilOut(pl, m, e);
     const crit = forceCrit && !ghost ? true : isCrit(pl, m, e);
     dmg *= k * (crit ? critMul(pl) : 1);
-    const dressed = dressHit(e, m, dmg, col);
+    const dressed = dressHit(e, m, dmg, col, pl);
     dmg = dressed.dmg; col = dressed.col;
     const infN = infestN(pl, m, sk);
     if (!ghost && infN && !e.dead && e.applyInfest) e.applyInfest(infN);
@@ -2208,6 +2237,7 @@ G.Combat = (() => {
     if (m.poison && sk && e.applyPoison) e.applyPoison(m.poison * sk + (pl.toxAdd | 0));
     if (!ghost && sk && G.TypeStatus) G.TypeStatus.onHit(pl, e, m, sk);
     if (m.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, m.slow * sk));
+    if (m.wound && !ghost && X.wound) X.wound(e);                                // Dragón: Herida (Cola Dragón, golpes con `wound`)
     if (m.drain) pl.heal(m.drain);
     afterHit(pl, e, m);
     return { crit };
@@ -2352,7 +2382,7 @@ G.Combat = (() => {
         // Carga Tóxica: ×venom contra envenenados (se lee ANTES de aplicar el veneno de este tiro); Púa Nociva: marca si ya lo estaba
         const pv = p.src && (p.src.venom || p.src.venomPierce) && X.venomPre ? X.venomPre(p, e) : 1;
         const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? critMul(pl) : 1) * abilOut(pl, p.src, e) * pv;
-        const dressed = dressHit(e, src, p.dmg * k, p.color);
+        const dressed = dressHit(e, src, p.dmg * k, p.color, p.owner || pl);
         if (e.uid) G.Coop.strikePlayer(e, dressed.dmg, p.mtype);
         else {
           const infN = infestN(pl, p, sk);
@@ -2372,6 +2402,7 @@ G.Combat = (() => {
         if (p.poison && sk && e.applyPoison) e.applyPoison(p.poison * sk + (pl.toxAdd | 0));
         if (!p.ghost && sk && G.TypeStatus && p.src) G.TypeStatus.onHit(pl, e, p.src, sk);
         if (p.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, p.slow * sk));
+        if (p.src && p.src.wound && X.wound) X.wound(e);                                   // Dragoaliento: Herida
         if (p.drain) pl.heal(p.drain);
         if (p.leech) pl.heal(dressed.dmg * p.leech);
         afterHit(pl, e, p.src);
@@ -2387,6 +2418,7 @@ G.Combat = (() => {
         if (p.src && p.src.star && X.fireStar) X.fireStar(pl, p, e);                          // Ascuas evolucionada: estrella de fuego
         if (p.src && p.src.seekFew && p.src.magnet && X.steelMark) X.steelMark(p.owner || pl, p.src, [e]);
 
+        if (p.src && p.src.leap && X.dragonLeap && X.dragonLeap(pl, p, e)) break;          // Pulso Dragón: salta al siguiente más herido
         if (!p.orb && rebound(p, e)) break;
         if (p.kissBack && !p.back && X.kissHit) { X.kissHit(pl, p, e); break; }       // Beso Drenaje: vuelve a ti y la cura llega con él
         if (p.src && p.src.venomPierce && p._wp) { p._wp = false; continue; }              // Púa Nociva: el enemigo ya estaba envenenado: no gasta perforación

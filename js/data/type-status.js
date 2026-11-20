@@ -6,7 +6,10 @@
  *
  * Códigos de rede (G.Coop.status): 
  *   k soak · l leech · q para · c cold · v vuln · o root
- *   w blind · x conf · h healCut · r break · y weak · g shatter
+ *   w blind · x conf · h healCut · r break · y weak · g shatter · d wound
+ *
+ * Dragão: «Herida» (wound, 4 s, não acumula). Só a aplicam os golpes com `wound` (combat-dragon.js); a regra do tipo
+ * (dragonMul) lê o alvo como se tivesse perdido +25 % de vida a mais. Não entra em BY_TYPE (não passa pelo onHit).
  */
 G.TypeStatus = (() => {
   const BY_TYPE = {
@@ -21,7 +24,7 @@ G.TypeStatus = (() => {
   };
   const NET = {
     soak: 'k', leech: 'l', para: 'q', cold: 'c', vuln: 'v', root: 'o',
-    blind: 'w', conf: 'x', healCut: 'h', break: 'r', weak: 'y', shatter: 'g'
+    blind: 'w', conf: 'x', healCut: 'h', break: 'r', weak: 'y', shatter: 'g', wound: 'd'
   };
   const FIELD = {
     soak:    { cap: 6, dur: 4,    half: ['grass'] },
@@ -35,12 +38,13 @@ G.TypeStatus = (() => {
     shatter: { cap: 6, dur: 5,    half: [] },
     healCut: { cap: 8, dur: 5,    half: ['dark'] },
     break:   { cap: 6, dur: 4,    immune: ['steel'] },
-    weak:    { cap: 6, dur: 4,    half: ['fairy'] }
+    weak:    { cap: 6, dur: 4,    half: ['fairy'] },
+    wound:   { cap: 1, dur: 4 }
   };
   const KEYS = Object.keys(FIELD);
   const BIT = {
     soak: 1, para: 2, leech: 4, cold: 8, vuln: 16, root: 32, blind: 64,
-    conf: 128, shatter: 256, healCut: 512, break: 1024, weak: 2048, freeze: 4096
+    conf: 128, shatter: 256, healCut: 512, break: 1024, weak: 2048, freeze: 4096, wound: 8192
   };
   // Ordem de desenho: os três primeiros que estiverem ativos.
   const DRAW = [
@@ -56,6 +60,7 @@ G.TypeStatus = (() => {
     { id: 'root', pri: 35, bit: BIT.root, field: 'root' },
     { id: 'soak', pri: 30, bit: BIT.soak, field: 'soak' },
     { id: 'break', pri: 25, bit: BIT.break, field: 'break' },
+    { id: 'wound', pri: 42, bit: BIT.wound, field: 'wound' },
     { id: 'weak', pri: 20, bit: BIT.weak, field: 'weak' }
   ];
   let burstDepth = 0;
@@ -126,10 +131,18 @@ G.TypeStatus = (() => {
     return !!(e && ((e.burn > 0) || (e.poison > 0) || (e.leech > 0)));
   }
   function ghostDotMul(e) { return hasDot(e) || (e && e.hexCurse > 0) ? 1.22 : 1; }
-  function dragonMul(e) {
+  /** ¿Tiene Herida? (en el cliente de coop llega sólo como bit del instantáneo) */
+  function isWounded(e) { return !!(e && (e.wound > 0 || (e.net && (e.net.st2 & BIT.wound)))); }
+  /** Vida perdida 0..1 para la regla del Dragão; la Herida suma +25 % (tope 1). También es el criterio de la mira `prey`. */
+  function dragonLost(e) {
+    if (!e || !(e.maxHp > 0)) return 0;
+    const lost = 1 - Math.max(0, e.hp) / e.maxHp;
+    return Math.max(0, Math.min(1, lost + (isWounded(e) ? 0.25 : 0)));
+  }
+  /** Dragão: daño × (1 + 0,75 × k × vida perdida). `k` (woundK del golpe) vale 2 en Furia Dragón. */
+  function dragonMul(e, k = 1) {
     if (!e || !(e.maxHp > 0)) return 1;
-    const hp = Math.max(0, e.hp);
-    return 1 + 0.75 * (1 - hp / e.maxHp);
+    return 1 + 0.75 * (k > 0 ? k : 1) * dragonLost(e);
   }
   function soakElectricMul(e) {
     if (!e || !(e.soak > 0)) return 1;
@@ -296,6 +309,7 @@ G.TypeStatus = (() => {
     if (e.healCut > 0) b |= BIT.healCut;
     if (e.break > 0) b |= BIT.break;
     if (e.weak > 0) b |= BIT.weak;
+    if (e.wound > 0) b |= BIT.wound;
     if (e.freezeT > 0) b |= BIT.freeze;
     return b;
   }
@@ -328,7 +342,7 @@ G.TypeStatus = (() => {
   return {
     BY_TYPE, NET, BIT, FIELD,
     init, clear: init, applyLocal, onHit, netCode, keyOfCode,
-    hasDot, ghostDotMul, dragonMul, soakElectricMul, atkRate, damageTakenMul,
+    hasDot, ghostDotMul, dragonMul, dragonLost, isWounded, soakElectricMul, atkRate, damageTakenMul,
     healMul, outgoingMul, knockMul, shieldAbsorbMul, shieldDurMul, slowAdd, confOff,
     noteDamage, tick, pack, drawOverlays
   };
