@@ -2973,6 +2973,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Perks de entrenador': 'Perks de treinador',
   'Nuevos Pokémon jugables con sprite del SpriteCollab: Rolycoly, Cufant y Bombirdier (gacha, colección y salvajes).':
     'Novos Pokémon jogáveis com sprite do SpriteCollab: Rolycoly, Cufant e Bombirdier (gacha, coleção e selvagens).',
+  'Cufant y Naclstack ya tienen sprite shiny de SpriteCollab: salen en el gacha, en la colección y como salvajes.':
+    'Cufant e Naclstack agora têm sprite shiny do SpriteCollab: aparecem no gacha, na coleção e como selvagens.',
+  'El sprite normal de Naclstack recortaba mal el reposo y la carga (el fotograma era más alto que la hoja). Vuelve a verse entero.':
+    'O sprite normal do Naclstack cortava mal o repouso e a carga (o quadro era mais alto que a folha). Ele volta a aparecer inteiro.',
   'Cada golpe contra un legendario de la grieta le quita como máximo un 1 % de su vida.':
     'Cada golpe num lendário da fenda tira no máximo 1% da vida dele.',
   'Los legendarios de la grieta luchan en tres fases (100–70 %, 70–35 %, 35–0 %); en cada una se vuelven más duros.':
@@ -3155,6 +3159,13 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Mewtwo más difícil, con furias': 'Mewtwo mais difícil, com fúrias',
   'Lugia, jefe final de Johto, tiene un repertorio nuevo y mucho más difícil: Aerochorro que vuelve a apuntar, Tijera de Viento giratoria, Hidrobomba que corre hacia ti, Remolino en anillo, Jaula de Géiseres, Marea Viva en franjas con un solo hueco libre, Chubasco, Poder Pasado en tablero, Ráfaga Cortante con puntería predictiva y Buceo con onda de choque.': 'O Lugia, chefe final de Johto, ganhou um repertório novo e bem mais difícil: Aeroblast que mira de novo, Tesoura de Vento giratória, Hydro Pump que corre até você, Redemoinho em anel, Gaiola de Gêiseres, Maré Viva em faixas com um único vão livre, Pancada de Chuva, Poder Antigo em tabuleiro, Rajada Cortante com mira preditiva e Mergulho com onda de choque.',
   'Lugia ahora se enfurece al perder 1/3 y 2/3 de su vida. Con cada furia sus ataques tienen más área, los avisos del suelo y sus ataques salen más rápido y sus proyectiles vuelan más deprisa.': 'O Lugia agora se enfurece ao perder 1/3 e 2/3 da vida. A cada fúria seus ataques têm mais área, os avisos no chão e os ataques saem mais rápido e os projéteis voam mais depressa.',
+  'Lugia mucho más duro': 'Lugia muito mais duro',
+  'Lugia tiene ataques nuevos: Ciclón Perseguidor (zonas que te siguen), Tornados que se cruzan, Aerochorro Giratorio, Pilares del Santuario en dos golpes, Investida que recorre la arena dejando géiseres, Marea Cruzada con dos paredes seguidas y, en la última furia, el Aeroblast Final que se vuelve a apuntar.':
+    'O Lugia ganhou ataques novos: Ciclone Perseguidor (zonas que seguem você), Tornados que se cruzam, Aeroblast Giratório, Pilares do Santuário em dois golpes, Investida que percorre a arena deixando gêiseres, Maré Cruzada com duas paredes seguidas e, na última fúria, o Aeroblast Final que mira de novo no último instante.',
+  'Las furias de Lugia (a 1/3 y 2/3 de vida perdida) son más fuertes: más área, avisos y ataques mucho más rápidos, proyectiles más veloces, Lugia se mueve y se teletransporta más y pega algo más fuerte.':
+    'As fúrias do Lugia (com 1/3 e 2/3 da vida perdida) estão mais fortes: mais área, avisos e ataques bem mais rápidos, projéteis mais velozes, o Lugia se move e se teletransporta mais e bate um pouco mais forte.',
+  'Lugia ya no se queda quieto durante todo el ataque: los ataques se solapan, el orden en furia es aleatorio y a veces encadena dos seguidos.':
+    'O Lugia não fica mais parado durante todo o ataque: os ataques se sobrepõem, a ordem na fúria é aleatória e às vezes ele encadeia dois seguidos.',
   'Lugia más difícil, con furias': 'Lugia mais difícil, com fúrias',
   'Nuevos ataques de Agua': 'Novos ataques de Água',
   'Estabilidad y rendimiento': 'Estabilidade e desempenho',

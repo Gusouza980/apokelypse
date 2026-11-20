@@ -12,7 +12,7 @@ description: >-
 Quem orquestra é a conversa principal. O corpo dos subagentes é o mesmo nos dois harnesses; só o `model` muda.
 
 - **Cursor:** `.cursor/agents/ataque-*.md` (prioridade sobre a pasta do Claude). Lançar **sem** nomear modelo — se a chamada passar um modelo, ele substitui o do arquivo.
-- **Claude Code:** `.claude/agents/ataque-*.md` (`opus` no designer, `sonnet` nos outros).
+- **Claude Code:** `.claude/agents/ataque-*.md` (`sonnet` em todos os agentes).
 
 Cada um tem um escopo pequeno de arquivos. **Nada de código antes do dono aprovar a ficha de cada ataque.**
 
@@ -35,7 +35,7 @@ Se o pedido não deixa claro o modo, **inferir e dizer em uma linha qual modo vo
 
 **Fase 0 — Briefing.** Rodar `node tools/balance/ataques_balance.js --type <tipo>` (estado atual), ler `js/data/moves/<tipo>.js`, o preview do tipo (`tools/<tipo>-ataques-preview.html`) e, se o tipo ainda tem código no `combat.js`, localizar o bloco (grep pelos ids). Resumir ao dono em poucas linhas: o que existe, o que está fora da curva, o que parece sem identidade.
 
-**Fase 1 — Design (ficha por ataque).** Agente `ataque-designer`. Para **cada** ataque, uma ficha (`references/ficha-ataque.md`) com 2–3 alternativas e uma recomendada. O dono aprova **cada ficha** (aprovar, trocar de alternativa ou corrigir). Sem ficha aprovada, a fase 2 e a 3 não começam.
+**Fase 1 — Design (ficha por ataque).** Agente `ataque-designer`. Para **cada** ataque, uma ficha (`references/ficha-ataque.md`) com 2–3 alternativas e uma recomendada. O dono aprova **cada ficha** (aprovar, trocar de alternativa ou corrigir). Sem ficha aprovada, a fase 2 e a 3 não começam. **Lote:** pedir as fichas de todos os ataques do tipo numa única chamada do designer (ele lê catálogo, `moves.js` e harness uma vez só), não uma chamada por ataque.
 
 **Fase 2 — Visual.** Agente `ataque-vfx`. Só `js/entities/vfx*.js`, `fx.js`, `projectile.js` e o preview do tipo. Estende o preview ANTES de ligar no jogo e confere por screenshot (`#debug` + `shot()` nos previews). Ao fechar, o dono vê o preview.
 

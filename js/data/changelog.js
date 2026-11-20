@@ -6,6 +6,22 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-20', title: ['Shinies', 'Shinies'], new: [
+    ['Cufant y Naclstack ya tienen sprite shiny de SpriteCollab: salen en el gacha, en la colección y como salvajes.',
+     'Cufant and Naclstack now have SpriteCollab shiny sprites: they show up in the gacha, in the collection and as wild Pokémon.']
+  ], fix: [
+    ['El sprite normal de Naclstack recortaba mal el reposo y la carga (el fotograma era más alto que la hoja). Vuelve a verse entero.',
+     'Naclstack’s normal sprite cropped idle and charge wrong (the frame was taller than the sheet). It shows in full again.']
+  ]},
+  { d: '2026-11-20', title: ['Lugia mucho más duro', 'A much tougher Lugia'], new: [
+    ['Lugia tiene ataques nuevos: Ciclón Perseguidor (zonas que te siguen), Tornados que se cruzan, Aerochorro Giratorio, Pilares del Santuario en dos golpes, Investida que recorre la arena dejando géiseres, Marea Cruzada con dos paredes seguidas y, en la última furia, el Aeroblast Final que se vuelve a apuntar.',
+     'Lugia has new attacks: Chasing Cyclone (zones that follow you), crossing Tornadoes, Spinning Aeroblast, two-hit Sanctuary Pillars, a Charge that sweeps the arena leaving geysers, Crossing Tide with two walls in a row and, in the last fury, a Final Aeroblast that re-aims at the last moment.']
+  ], chg: [
+    ['Las furias de Lugia (a 1/3 y 2/3 de vida perdida) son más fuertes: más área, avisos y ataques mucho más rápidos, proyectiles más veloces, Lugia se mueve y se teletransporta más y pega algo más fuerte.',
+     'Lugia\'s furies (at 1/3 and 2/3 of its life lost) are stronger: more area, much faster warnings and attacks, faster projectiles, Lugia moves and teleports more and hits a bit harder.'],
+    ['Lugia ya no se queda quieto durante todo el ataque: los ataques se solapan, el orden en furia es aleatorio y a veces encadena dos seguidos.',
+     'Lugia no longer stands still through a whole attack: attacks overlap, the order is random in fury and it sometimes chains two in a row.']
+  ]},
   { d: '2026-11-20', title: ['Discord', 'Discord'], new: [
     ['En Ajustes, la pestaña Acerca de tiene un botón para entrar al Discord del juego.',
      'In Settings, the About tab has a button to join the game’s Discord.']

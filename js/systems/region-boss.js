@@ -102,6 +102,12 @@ G.RegionBoss = (() => {
     { area: 1.18, speed: 1.25, shot: 1.2 },
     { area: 1.35, speed: 1.55, shot: 1.45 }
   ];
+  /* Lugia: fúrias mais duras que as do Mewtwo. `plus` soma ao dano (fração da vida) de cada golpe. */
+  const LUG_FURY = [
+    { area: 1,    speed: 1,    shot: 1,    plus: 0 },
+    { area: 1.25, speed: 1.35, shot: 1.35, plus: 0.02 },
+    { area: 1.5,  speed: 1.8,  shot: 1.75, plus: 0.04 }
+  ];
   let FU = FURY[0];
   const DIFF = [
     { hp: 0.75, ttk: 22, dmg: 0.80, size: 0.90, spd: 0.88, cd: 1.20, tp: 0.15, clone: 0 },
@@ -145,6 +151,7 @@ G.RegionBoss = (() => {
   function hasLake() { return spec().kit === 'lugia'; }
   /** Jefes con fúrias a 1/3 y 2/3 de vida (Mewtwo y Lugia). */
   function hasFury() { return hasLab() || hasLake(); }
+  const furyTab = () => hasLake() ? LUG_FURY : FURY;
   function hasSky() { return spec().kit === 'rayquaza'; }
   function hasSummit() { return spec().kit === 'arceus'; }
   function hasTao() { return spec().kit === 'unova'; }
@@ -748,6 +755,8 @@ G.RegionBoss = (() => {
     e.finaleLock = next === 3 ? 1.4 : 1.0;
     e.finaleCast = null;
     e.tp = null;
+    e.dash = null;
+    e.lugBag = null;
     e.q = [];
     e.finaleCd = 0.6;
     const sp = spec();
@@ -765,7 +774,7 @@ G.RegionBoss = (() => {
       musicName = sp.rage;
       G.Spawner.say(hasLake() ? 'Lugia desata la tormenta' : bossName() + ' pierde el control', 2.8, true);
       if (G.Hazards) G.Hazards.clear();
-      FU = FURY[hasFury() ? 2 : 0];
+      FU = furyTab()[hasFury() ? 2 : 0];
       G.Hazards.add({
         kind: 'zone', x: e.x, y: e.y, r: fa(200), delay: fw(0.9),
         type: kitType, color: sp.flash, pct: pct(0.26), dmg: 1, boss: true
@@ -813,7 +822,7 @@ G.RegionBoss = (() => {
   function drive(e, dt, pl) {
     if (!authority() || e.dead) return;
     D = diffOf();
-    FU = FURY[furyOf(e)];
+    FU = furyTab()[furyOf(e)];
     boss = e;
     if (e.finaleLock > 0) e.finaleLock -= dt;
     if (e.barrierT > 0) e.barrierT -= dt;
@@ -822,6 +831,7 @@ G.RegionBoss = (() => {
     if (hasFury()) { trackPath(e, tg, dt); tickQueue(e, dt, tg); }
 
     touch(e, tg, dt);
+    if (e.dash) { tickDash(e, dt); return; }
     if (e.tp) { tickTeleport(e, dt, tg); return; }
     if (e.finaleCast) { tickCast(e, dt, tg); return; }
 
@@ -834,7 +844,8 @@ G.RegionBoss = (() => {
     else if (e.finalePhase === 2) { chaseK = 1.0; }
     else { chaseK = 1.12; }
 
-    const spd = Math.max(70, (tg.spd || 100) * chaseK * D.spd) * (G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1);
+    const spd = Math.max(70, (tg.spd || 100) * chaseK * D.spd) * (G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1)
+      * (hasLake() ? 1 + furyOf(e) * 0.12 : 1);
     e.x += dx * spd * dt * (chaseK < 0 ? -1 : 1);
     e.y += dy * spd * dt * (chaseK < 0 ? -1 : 1);
     if (e.finalePhase === 1 && dist >= 180 && dist <= 260) {
@@ -879,7 +890,7 @@ G.RegionBoss = (() => {
     const tx = tg.x + Math.cos(a) * d, ty = tg.y + Math.sin(a) * d;
     const wind = windMin(((kind === 'behind' ? 0.4 : 0.6) + D.tp) / FU.speed);
     e.tp = { x: tx, y: ty, t: 0, wind, after: kind === 'behind' };
-    e.finaleTp = (kind === 'behind' ? 3.2 : 7) / FU.speed;
+    e.finaleTp = (kind === 'behind' ? 3.2 : hasLake() ? 5.5 : 7) / FU.speed;
     ringNet(tx, ty, 48, spec().main);
     e.anim.play('Charge', { speed: 1.1 });
   }
@@ -1114,21 +1125,23 @@ G.RegionBoss = (() => {
   }
 
   /* ============ Kit de Lugia ============
-   * Igual que Mewtwo: rotación por fúria y todo se crea con fa/fw/fs. Lugia mezcla
-   * rayos de viento, agua en zonas que corren o se cierran, y rocas del santuario. */
+   * Rotación por fúria (barajada desde la fúria I) y todo se crea con fa/fw/fs, así cada fúria
+   * agranda, acelera y endurece los ataques (tabla LUG_FURY). El jefe NO se queda quieto
+   * durante todo el aviso: los ataques se solapan y cada uno obliga a moverse distinto. */
   const LUG_ROT = [
     ['aero', 'tijera', 'hidro', 'chubasco', 'rafaga', 'poder'],
-    ['remolino', 'marea', 'aero', 'jaula', 'poder', 'buceo', 'tijera'],
-    ['marea', 'jaula', 'aero', 'remolino', 'buceo', 'chubasco', 'tijera', 'poder']
+    ['remolino', 'marea', 'giro', 'jaula', 'ciclon', 'tornados', 'investida', 'pilares', 'aero', 'tijera'],
+    ['cruzada', 'jaula', 'giro', 'ciclon', 'tornados', 'investida', 'pilares', 'aero', 'remolino', 'tijera', 'final', 'chubasco', 'marea']
   ];
-  const LUG_CD = [2.5, 2.1, 1.8];
-  /** Ataques cortos y sin bloqueo que la fúria II encadena (35 %) justo después del principal. */
-  const LUG_COMBO = ['rafaga', 'poder', 'chubasco'];
+  const LUG_CD = [2.3, 1.6, 1.15];
+  /** Ataques cortos que la fúria encadena justo después del principal (35 % en I, 70 % en II). */
+  const LUG_COMBO = [['rafaga', 'poder', 'chubasco'], ['rafaga', 'poder', 'chubasco'], ['rafaga', 'poder', 'chubasco', 'aero', 'ciclon']];
+  const LUG_HEAVY = ['final', 'investida', 'cruzada'];
 
   function lugBeam(x, y, ang, len, w, delay, pctN, type, col) {
     G.Hazards.add({
       kind: 'beam', x, y, angle: ang, len: fa(len), w: fa(w),
-      delay, type: type || 'flying', color: col || spec().flash, pct: pct(pctN), dmg: 1, boss: true
+      delay, type: type || 'flying', color: col || spec().flash, pct: pct(pctN + FU.plus), dmg: 1, boss: true
     });
   }
 
@@ -1138,20 +1151,26 @@ G.RegionBoss = (() => {
     if (d > m) { x = center.x + dx / d * m; y = center.y + dy / d * m; }
     G.Hazards.add({
       kind: 'zone', x, y, r: fa(r), delay, type: type || 'water', color: spec().main,
-      pct: pct(pctN), dmg: 1, vis, boss: true
+      pct: pct(pctN + FU.plus), dmg: 1, vis, boss: true
     });
   }
 
-  function lugShot(e, ang, spd, frac, type, slow) {
+  /** opts: { r, life } (radio base y vida base; la vida baja con la velocidad de la fúria). */
+  function lugShot(e, ang, spd, frac, type, slow, opts) {
     spd = fs(spd);
+    const o = opts || {};
     const shot = G.Projectiles.spawn({
       x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-      dmg: Math.round(boss_tgHp(e) * frac * D.dmg), r: 8 * FU.area * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.6,
+      dmg: Math.round(boss_tgHp(e) * (frac + FU.plus * 0.5) * D.dmg), r: (o.r || 8) * FU.area * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1),
+      life: (o.life || 2.6) / Math.sqrt(FU.shot),
       friendly: false, color: type === 'rock' ? '#c6b08a' : spec().main, mtype: type, cat: 'special',
       vis: G.VFX.forType(type), owner: e, slowPl: slow || 1.0
     });
     if (G.Coop.isHost) G.Coop.enemyShot(shot, type);
   }
+
+  /** Solo la animación de lanzar bloquea al jefe; en fúria los avisos ya sueltos se solapan con lo siguiente. */
+  function lugHold(e, secs) { holdCast(e, furyOf(e) ? Math.min(secs, 0.6) : secs); }
 
   /** Posición del objetivo dentro de t s, si sigue con la velocidad actual. */
   const lead = (t, s) => ({ x: t.x + (t.svx || 0) * s, y: t.y + (t.svy || 0) * s });
@@ -1159,7 +1178,7 @@ G.RegionBoss = (() => {
   /** Aerochorro: rayo ancho a por ti; el siguiente se vuelve a apuntar 0,6 s después. */
   function lugAero(e) {
     const rounds = 2 + (furyOf(e) >= 2 ? 1 : 0), gap = 0.6 / FU.speed, wind = fw(0.75);
-    holdCast(e, gap * (rounds - 1) + wind + 0.15);
+    lugHold(e, gap * (rounds - 1) + wind + 0.15);
     for (let k = 0; k < rounds; k++) {
       later(e, k * gap, (b, t) => {
         lugBeam(b.x, b.y, aimOf(b, t), 480, 90, wind, 0.24, 'flying');
@@ -1211,7 +1230,7 @@ G.RegionBoss = (() => {
 
   /** Jaula de Géiseres: cuatro géiseres te rodean; después cae uno en el centro. Hay que salir por las diagonales. */
   function lugJaula(e, tg) {
-    const a0 = Math.random() * 6.28, p = lead(tg, 0.2), R = 130;
+    const a0 = Math.random() * 6.28, p = lead(tg, 0.4), R = 130;
     for (let i = 0; i < 4; i++) {
       const a = a0 + i * Math.PI / 2;
       lugZone(p.x + Math.cos(a) * fa(R), p.y + Math.sin(a) * fa(R), 62, fw(0.85), 0.2, 'water', 'psy-pillar');
@@ -1220,22 +1239,38 @@ G.RegionBoss = (() => {
     e.anim.play('Shoot', { speed: 0.9 });
   }
 
-  /** Marea Viva: franjas anchas que golpean una tras otra; solo una (al azar) queda libre. */
-  function lugMarea(e, tg) {
-    const fury = furyOf(e), lanes = 5 + fury, half = (lanes - 1) / 2;
-    const ang = aimOf(e, tg) + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+  /** Pared de franjas paralelas centrada en `tg`; la franja `safe` queda libre y golpean en orden. */
+  function lugWall(tg, ang, lanes, safe, dir, t0, pctN) {
+    const half = (lanes - 1) / 2, W = fa(112), back = fa(520);
     const px = Math.cos(ang + Math.PI / 2), py = Math.sin(ang + Math.PI / 2);
-    const W = fa(112), back = fa(520), safe = Math.floor(Math.random() * lanes);
-    const dir = Math.random() < 0.5 ? 1 : -1;
     for (let i = 0; i < lanes; i++) {
       if (i === safe) continue;
       const off = (i - half) * W;
       const ox = tg.x + px * off - Math.cos(ang) * back, oy = tg.y + py * off - Math.sin(ang) * back;
       const order = dir > 0 ? i : lanes - 1 - i;
-      lugBeam(ox, oy, ang, 1040, 100, fw(1.0) + order * 0.3 / FU.speed, 0.2, 'water', spec().main);
+      lugBeam(ox, oy, ang, 1040, 100, t0 + order * 0.3 / FU.speed, pctN, 'water', spec().main);
     }
+  }
+
+  /** Marea Viva: franjas anchas que golpean una tras otra; solo una (al azar) queda libre. */
+  function lugMarea(e, tg) {
+    const lanes = 5 + furyOf(e);
+    const ang = aimOf(e, tg) + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+    lugWall(tg, ang, lanes, Math.floor(Math.random() * lanes), Math.random() < 0.5 ? 1 : -1, fw(1.0), 0.2);
     e.anim.play('Attack', { speed: 1.0 });
     holdCast(e, 0.6);
+  }
+
+  /** Marea Cruzada: dos paredes perpendiculares seguidas; el hueco de cada una está en otro sitio, hay que cambiar de lado. */
+  function lugCruzada(e, tg) {
+    const lanes = 5 + furyOf(e), ang = aimOf(e, tg) + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+    lugWall(tg, ang, lanes, Math.floor(Math.random() * lanes), Math.random() < 0.5 ? 1 : -1, fw(1.0), 0.2);
+    later(e, 0.8 / FU.speed, (b, t) => {
+      lugWall(t, ang + Math.PI / 2, lanes, Math.floor(Math.random() * lanes), Math.random() < 0.5 ? 1 : -1, fw(0.9), 0.2);
+      b.anim.play('Attack', { speed: 1.2 });
+    });
+    e.anim.play('Charge', { speed: 1.0 });
+    holdCast(e, 0.7);
   }
 
   /** Chubasco: tres oleadas de gotas; la primera cae sobre ti, las otras donde estés entonces. */
@@ -1243,7 +1278,7 @@ G.RegionBoss = (() => {
     const fury = furyOf(e), gap = 0.55 / FU.speed;
     for (let w = 0; w < 3; w++) {
       later(e, w * gap, (b, t) => {
-        const p = lead(t, 0.3), cnt = 5 + w * 2 + fury;
+        const p = lead(t, 0.45), cnt = 5 + w * 2 + fury;
         lugZone(p.x, p.y, 52, fw(0.95), 0.17, 'water');
         for (let i = 1; i < cnt; i++) {
           const a = Math.random() * 6.28, d = 40 + Math.random() * 190;
@@ -1253,7 +1288,7 @@ G.RegionBoss = (() => {
         b.anim.play('Shoot', { speed: 1.3 });
       });
     }
-    holdCast(e, gap * 2 + 0.3);
+    lugHold(e, gap * 2 + 0.3);
   }
 
   /** Poder Pasado: un anillo de rocas lentas y, medio paso girado, un segundo anillo (tablero con huecos). */
@@ -1267,7 +1302,7 @@ G.RegionBoss = (() => {
         b.anim.play('Charge', { speed: 1.3 });
       });
     }
-    holdCast(e, gap + 0.3);
+    lugHold(e, gap + 0.3);
   }
 
   /** Ráfaga Cortante: tres abanicos de plumas de viento rápidas con puntería predictiva. */
@@ -1282,35 +1317,138 @@ G.RegionBoss = (() => {
         b.anim.play('Shoot');
       });
     }
-    holdCast(e, gap * 2 + 0.3);
+    lugHold(e, gap * 2 + 0.3);
   }
 
-  /** Buceo: marca grande sobre ti; Lugia cae allí y suelta una onda de choque. */
-  function lugBuceo(e, tg) {
-    const p = lead(tg, 0.3), wind = fw(1.2);
-    lugZone(p.x, p.y, 120, wind, 0.26, 'water');
-    holdCast(e, wind + 0.9 / FU.speed);
+  /** Ciclón Perseguidor: una zona tras otra justo donde estás ahora; quedarse quieto es perder. */
+  function lugCiclon(e) {
+    const fury = furyOf(e), n = 5 + fury, gap = 0.45 / FU.speed;
+    for (let k = 0; k < n; k++) {
+      later(e, k * gap, (b, t) => {
+        const p = lead(t, 0.25);
+        lugZone(p.x, p.y, 54, k ? fw(0.6) : fw(0.8), 0.17, 'water');
+        if (fury >= 2 && k % 2) {
+          const a = Math.random() * 6.28;
+          lugZone(p.x + Math.cos(a) * 120, p.y + Math.sin(a) * 120, 54, fw(0.6), 0.17, 'water');
+        }
+        G.FX.ring(p.x, p.y, 8, 60, spec().main, 0.3, 3);
+        b.anim.play('Shoot', { speed: 1.3 });
+      });
+    }
+    lugHold(e, 0.5);
+  }
+
+  /** Tornados: oleadas de bolas de viento grandes y lentas con puntería predictiva; se cruzan y hay que tejer entre ellas. */
+  function lugTornados(e) {
+    const fury = furyOf(e), cnt = 2 + (fury >= 2 ? 1 : 0), gap = 0.7 / FU.speed;
+    for (let w = 0; w < 3; w++) {
+      later(e, w * gap, (b, t) => {
+        const d = G.U.dist(b.x, b.y, t.x, t.y), p = lead(t, G.U.clamp(d / fs(120), 0, 1.2));
+        const a0 = Math.atan2(p.y - b.y, p.x - b.x);
+        for (let i = 0; i < cnt; i++) lugShot(b, a0 + (i - (cnt - 1) / 2) * 0.5, 120, 0.13, 'flying', 0.75, { r: 20, life: 3.4 });
+        G.FX.ring(b.x, b.y, 8, 60, spec().main, 0.3, 3);
+        b.anim.play('Shoot', { speed: 1.1 });
+      });
+    }
+    lugHold(e, 0.5);
+  }
+
+  /** Aerochorro Giratorio: cruz de cuatro rayos que va girando; la cuña libre está entre los rayos. */
+  function lugGiro(e, tg) {
+    const fury = furyOf(e), pulses = 3 + (fury >= 2 ? 1 : 0), gap = 0.3 / FU.speed, step = fury >= 2 ? 0.3 : 0.36;
+    const dir = Math.random() < 0.5 ? 1 : -1, a0 = aimOf(e, tg);
+    holdCast(e, gap * pulses + 0.3);
+    for (let k = 0; k < pulses; k++) {
+      later(e, k * gap, b => {
+        const a = a0 + dir * k * step;
+        for (let i = 0; i < 4; i++) lugBeam(b.x, b.y, a + i * Math.PI / 2, 460, 56, fw(0.75), 0.2, 'flying');
+        b.anim.play('Charge', { speed: 1.2 });
+      });
+    }
+  }
+
+  /** Pilares del Santuario: anillo de pilares + uno sobre ti; luego el anillo vuelve a golpear, más grande. */
+  function lugPilares(e, tg) {
+    const n = 6 + furyOf(e), a0 = Math.random() * 6.28, p = lead(tg, 0.3), R = 190, wind = fw(1.0);
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = a0 + i * 6.2832 / n;
+      pts.push({ x: p.x + Math.cos(a) * fa(R), y: p.y + Math.sin(a) * fa(R) });
+    }
+    for (const q of pts) lugZone(q.x, q.y, 55, wind, 0.17, 'water', 'psy-pillar');
+    const c = lead(tg, 0.45);
+    lugZone(c.x, c.y, 55, wind, 0.2, 'water', 'psy-pillar');
+    for (const q of pts) lugZone(q.x, q.y, 85, wind + 0.55 / FU.speed, 0.15, 'water', 'psy-pillar');
+    e.anim.play('Charge', { speed: 1.0 });
+    lugHold(e, 0.6);
+  }
+
+  /** Investida: línea de aviso hasta ti y Lugia la recorre de verdad, dejando géiseres a su paso. */
+  function lugInvestida(e, tg) {
+    const ang = aimOf(e, tg), d = G.U.dist(e.x, e.y, tg.x, tg.y);
+    const len = G.U.clamp(d + 260, 420, 700), wind = fw(1.1);
+    lugBeam(e.x, e.y, ang, len, 110, wind, 0.24, 'water');
     e.anim.play('Charge', { speed: 0.9 });
+    e.finaleCast = { t: 0, wind };
     later(e, wind, b => {
+      b.dash = { x0: b.x, y0: b.y, ang, len: fa(len), t: 0, dur: 0.5 / FU.speed, trail: 0 };
+      b.anim.play('Attack', { speed: 1.3 });
       ringNet(b.x, b.y, 44, spec().main);
-      b.x = p.x; b.y = p.y;
-      ringNet(b.x, b.y, 48, spec().flash);
-      lugZone(b.x, b.y, 190, fw(1.0), 0.22, 'water');
-      b.anim.play('Attack', { speed: 1.2 });
+    });
+  }
+
+  function tickDash(e, dt) {
+    const d = e.dash;
+    d.t += G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt;
+    const u = Math.min(1, d.t / d.dur);
+    e.x = d.x0 + Math.cos(d.ang) * d.len * u;
+    e.y = d.y0 + Math.sin(d.ang) * d.len * u;
+    d.trail -= dt;
+    if (d.trail <= 0) { d.trail = 0.11; lugZone(e.x, e.y, 48, fw(0.75), 0.16, 'water'); }
+    if (u >= 1) { e.dash = null; ringNet(e.x, e.y, 50, spec().flash); }
+  }
+
+  /** Aeroblast Final (fúria II): un rayo fino marca la dirección y, al acabar, el rayo enorme se vuelve a apuntar donde estés. */
+  function lugFinal(e, tg) {
+    lugBeam(e.x, e.y, aimOf(e, tg), 900, 34, 0.85, 0.12, 'flying', spec().flash);
+    e.anim.play('Charge', { speed: 0.8 });
+    holdCast(e, 1.7);
+    later(e, 0.85, (b, t) => {
+      G.Hazards.add({
+        kind: 'beam', x: b.x, y: b.y, angle: aimOf(b, t), len: fa(900), w: sz(170),
+        delay: Math.max(0.6, fw(1.2)), type: 'flying', color: spec().flash, pct: pct(0.3 + FU.plus), dmg: 1, boss: true
+      });
+      b.anim.play('Attack', { speed: 1.1 });
+      ringNet(b.x, b.y, 50, spec().flash);
     });
   }
 
   const LUG_ATK = {
     aero: lugAero, tijera: lugTijera, hidro: lugHidro, remolino: lugRemolino, jaula: lugJaula,
-    marea: lugMarea, chubasco: lugChubasco, poder: lugPoder, rafaga: lugRafaga, buceo: lugBuceo
+    marea: lugMarea, cruzada: lugCruzada, chubasco: lugChubasco, poder: lugPoder, rafaga: lugRafaga,
+    ciclon: lugCiclon, tornados: lugTornados, giro: lugGiro, pilares: lugPilares,
+    investida: lugInvestida, final: lugFinal
   };
+
+  /** Fase 1: orden fijo (didáctico). Fúrias: bolsa barajada sin repetir el último ataque. */
+  function lugNext(e, fury, n) {
+    const rot = LUG_ROT[fury];
+    if (!fury) return rot[(n - 1) % rot.length];
+    if (e.lugBagF !== fury || !e.lugBag || !e.lugBag.length) {
+      const bag = rot.slice();
+      for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      if (bag[bag.length - 1] === e.lugLast) bag.unshift(bag.pop());
+      e.lugBag = bag; e.lugBagF = fury;
+    }
+    return (e.lugLast = e.lugBag.pop());
+  }
 
   function startLugia(e, tg, ph, n) {
     const fury = G.U.clamp(ph - 1, 0, 2);
-    const rot = LUG_ROT[fury];
-    LUG_ATK[rot[(n - 1) % rot.length]](e, tg);
-    if (fury >= 2 && Math.random() < 0.35) {
-      const pick = LUG_COMBO[Math.floor(Math.random() * LUG_COMBO.length)];
+    const key = lugNext(e, fury, n);
+    LUG_ATK[key](e, tg);
+    if (fury >= 1 && !LUG_HEAVY.includes(key) && Math.random() < (fury >= 2 ? 0.7 : 0.35)) {
+      const pool = LUG_COMBO[fury], pick = pool[Math.floor(Math.random() * pool.length)];
       later(e, 0.9 / FU.speed, (b, t) => LUG_ATK[pick](b, t));
     }
     e.finaleCd = LUG_CD[fury] * D.cd / FU.speed;
