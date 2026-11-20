@@ -16,7 +16,11 @@ G.Spawner = (() => {
   // experiencia), así la dificultad no baja.
   const BASE_CAP = 64, ELITE_FROM = 0.85;
   let capDev = 0;   // ?dev laboratorio de rendimiento: tope de prueba (0 = normal)
-  function cap() { if (capDev) return capDev; return Math.round(BASE_CAP * ((G.Tiers && G.Tiers.enemyCapMul) ? G.Tiers.enemyCapMul() : 1)); }
+  // Prueba con jugadores: el tope depende de la dificultad (id 0 Fácil, 1 Normal, 2 Difícil). Endless y el
+  // resto siguen con BASE_CAP. Hyper/Ultra multiplican este valor por 1,5 (enemyCapMul).
+  const CAP_BY_DIFF = { 0: 64, 1: 96, 2: 128 };
+  function baseCap() { const r = G.Tiers && G.Tiers.run; return (r && CAP_BY_DIFF[r.id]) || BASE_CAP; }
+  function cap() { if (capDev) return capDev; return Math.round(baseCap() * ((G.Tiers && G.Tiers.enemyCapMul) ? G.Tiers.enemyCapMul() : 1)); }
   // Menos Pokémon pero más fuertes (la pantalla no se satura): salen ~24% de
   // los de antes, cada uno con más vida, daño y experiencia.
   const DENSITY = 0.24, DMG_K = 2.4, XP_K = 5.6;

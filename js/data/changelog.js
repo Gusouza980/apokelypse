@@ -8,7 +8,9 @@
 G.CHANGELOG = [
   { d: '2026-11-20', title: ['Rendimiento de la partida', 'Run performance'], chg: [
     ["Menos tirones en las peleas con muchos enemigos y estados, y en la batalla contra Kyogre: los números de daño, los estados de los enemigos y el cielo de la tormenta se dibujan de forma más ligera.",
-     "Fewer hitches in fights with many enemies and status effects, and in the Kyogre battle: damage numbers, enemy status effects and the storm sky are now drawn more lightly."]
+     "Fewer hitches in fights with many enemies and status effects, and in the Kyogre battle: damage numbers, enemy status effects and the storm sky are now drawn more lightly."],
+    ["Prueba de más Pokémon salvajes a la vez según la dificultad: Fácil hasta 64, Normal hasta 96 y Difícil hasta 128.",
+     "Trial of more wild Pokémon at once depending on difficulty: Easy up to 64, Normal up to 96 and Hard up to 128."]
   ] },
   { d: '2026-11-20', title: ['Ítems activos', 'Active items'], new: [
     ["Ítems activos: consumibles que sueltan las élites, las invasiones y los legendarios de grieta (estos y las invasiones, mucho más a menudo). Los guardas en una bolsa de 3 huecos y los usas con las teclas 1, 2, 3… o con un toque en el móvil. Hay Caramelo Raro (sube un nivel de rareza a un ataque o potenciador), rocas que fuerzan un clima, Cebo Dorado (más capturas), Escudo Brillante (invulnerable 5 s), X Velocidad (menos recarga), Bomba Destello (aturde a los salvajes, no a los jefes), Superpoción, Superimán y la rarísima Master Ball: al vencer a un legendario de grieta puedes usarla para capturarlo al 100%.",
