@@ -566,7 +566,7 @@ if (G.I18n.lang === 'zh-Hans') G.I18n.add({
   "Evoluciona un movimiento.": "进化一个招式。",
   "Evoluciona 25 movimientos.": "进化 25 个招式。",
   "Evoluciona los {x} movimientos distintos.": "进化全部 {x} 种招式。",
-  "Evoluciona los 52 movimientos distintos.": "进化全部 52 种招式。",
+  "Evoluciona los 59 movimientos distintos.": "进化全部 59 种招式。",
   "Coleccionista de objetos": "道具收藏家",
   "Bolsa llena": "背包满满",
   "Encuentra 5 objetos distintos.": "找到 5 种不同道具。",

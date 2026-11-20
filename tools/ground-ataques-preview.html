@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de terra — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#140e06; --card:#22180c; --line:#56401f; --txt:#f6ecd4; --dim:#c8b48a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#e8c46a}
+code{background:#33240f;padding:1px 5px;border-radius:4px;color:#f6e2a8}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#33240f;color:#e8c46a;text-transform:uppercase}
+.badge.proposta{background:#4a3a10;color:#ffd84a}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#33240f;color:#f2dcaa;border:1px solid #7a5a28}
+canvas{width:100%;height:auto;background:#0e0904;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de terra</h1>
+<p class="lead">
+  Marowak usa os 16 golpes de Terra. Cada cartão alterna a cada volta entre <strong>base</strong> e <strong>evolução</strong>
+  (e, onde existe, a variação: Sacudida, tormenta de areia, Magnitude 4/7/10, 3.ª pisada).
+  Terrenos de lodo/areia, poço de areia e colapso, osso cravado, Escavar, Bomba Fangosa, Mil Flechas, Taladro e buffs.
+  Segue o espírito de <a href="tools/inseto-ataques-preview.html">tools/inseto-ataques-preview.html</a>.
+  <code>#debug</code> na URL congela o loop e expõe <code>shot(id, tempo, x, y, w, h, zoom)</code>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Marowak…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/entities/vfx-ground.js"></script>
+<script src="js/data/moves/normal.js"></script>
+<script src="js/data/moves/fire.js"></script>
+<script src="js/data/moves/water.js"></script>
+<script src="js/data/moves/grass.js"></script>
+<script src="js/data/moves/electric.js"></script>
+<script src="js/data/moves/psychic.js"></script>
+<script src="js/data/moves/poison.js"></script>
+<script src="js/data/moves/ground.js"></script>
+<script src="js/data/moves/flying.js"></script>
+<script src="js/data/moves/bug.js"></script>
+<script src="js/data/moves/rock.js"></script>
+<script src="js/data/moves/ice.js"></script>
+<script src="js/data/moves/fighting.js"></script>
+<script src="js/data/moves/ghost.js"></script>
+<script src="js/data/moves/dragon.js"></script>
+<script src="js/data/moves/fairy.js"></script>
+<script src="js/data/moves/steel.js"></script>
+<script src="js/data/moves/dark.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+const DEX = 105;
+const GROUND = 236;
+const MON = { x: 156, y: GROUND };
+const LIFT = 18;
+const PX = () => G.Sprites.PX;
+const snap = v => Math.round(v / PX()) * PX();
+const stepA = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+const P = () => G.VFX.PAL.ground;
+const MUD = ['#1e1206', '#3a250c', '#5a3a16', '#7a5424', '#a07a3a'];
+const FX = G.FX;
+const OWNER = { x: 156, y: 236 };               // dono estável (como o jogador no jogo)
+
+function foe(ctx, x, y, hot, anch) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath(); ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = hot ? '#fff4d8' : '#16100a';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#e8c46a' : '#7a6444';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#100a04';
+  ctx.fillRect(x - 7, y - 23, 4, 4); ctx.fillRect(x + 3, y - 23, 4, 4);
+  ctx.fillStyle = hot ? '#ffffff' : '#e8d4a8';
+  ctx.fillRect(x - 6, y - 22, 2, 2); ctx.fillRect(x + 4, y - 22, 2, 2);
+  if (anch) {                                         // marca de "Anclado": pontos marrons acima
+    ctx.fillStyle = '#a07a3a';
+    for (let i = 0; i < 3; i++) ctx.fillRect(x - 8 + i * 6, y - 38, 4, 3);
+  }
+}
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#1a1208';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#33240f';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+function stage(id, title, meta, variants) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${id}</code></div></div>
+      <span class="badge">${variants.join(' · ')}</span>
+    </div>
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${id}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle'); anim.dir = 2;
+  return { id, cv, ctx, anim, t: 0, lap: -1, v: 0, variants, base: {}, glist: [], fired: {} };
+}
+
+const scenes = [];
+/** dispara uma vez por volta quando o tempo da volta passa de `at` (s). */
+function once(s, key, at, fn) {
+  if (s.tt >= at && !s.fired[key]) { s.fired[key] = 1; fn(); }
+}
+const play = (s, a, o) => { if (!s.fired.anim) { s.fired.anim = 1; s.anim.play(a, o); } };
+const ease = u => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3);
+const fp = (x, y) => ({ x, y, vx: 1, vy: 0, t: 0, r: 8 });
+
+function add(id, title, meta, variants, period, draw) {
+  const s = stage(id, title, meta, variants);
+  s.period = period; s.drawFn = draw;
+  scenes.push(s);
+  return s;
+}
+
+// ---------------------------------------------------------------- Disparo Lodo
+add('mud-shot', 'Disparo Lodo', 'Nova: gotas de lodo marrom saem em leque com rastro de terra. Cada gota que acerta ancora; a que falha cai como mancha (splat). Evolução: mais gotas, e a que falha deixa terreno de lodo 2,5 s.', ['base', 'evolução'], 1.9, (s, dt) => {
+  const evo = s.v === 1, n = evo ? 9 : 7;
+  play(s, 'Shoot');
+  const ox = MON.x + 26, oy = MON.y - 26;
+  const hot = [];
+  for (let i = 0; i < n; i++) {
+    const ang = -0.9 + (i / (n - 1)) * 1.8 + 0.0;
+    const t0 = 0.12, T = s.tt - t0;
+    if (T < 0) continue;
+    const dist = 230, fly = 0.55;
+    // gotas a ~ meio-círculo; acertam as que passam perto de um inimigo
+    const k = T / fly;
+    const range = 120 + 30 * (i % 3);
+    const d = Math.min(1, k) * range + 12;
+    const x = ox + Math.cos(ang) * d, y = oy + Math.sin(ang) * d * 0.55 + (k > 0.6 ? (k - 0.6) * 40 : 0) + (ang > 0.2 ? (ang * 30) * Math.min(1, k) : 0);
+    if (k < 1) {
+      const p = { x, y: y + LIFT, vx: Math.cos(ang) * 200, vy: Math.sin(ang) * 120, t: T, r: 8 };
+      G.VFX.PROJ_DRAW['mud-shot'](s.ctx, p, LIFT, 1);
+      if (Math.random() < 0.5) FX.trail('dirt', 'ground', x, y, p.vx, p.vy);
+    } else {
+      const hits = i % 2 === 0 || i === 1;
+      once(s, 'sp' + i, t0 + fly, () => {
+        FX.mudSplat(x, GROUND - 6 + (i % 3) * 4, hits ? 5 : 3);
+        if (!hits && evo) FX.terrain(x, GROUND - 4 + (i % 3) * 3, 22, 2.5, { look: 'mud' });
+      });
+    }
+  }
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    const hot = s.tt > 0.6 && s.tt < 1.2;
+    foe(s.ctx, 330, GROUND, hot, s.tt > 0.62);
+    foe(s.ctx, 420, GROUND - 18, hot, s.tt > 0.62);
+  };
+});
+
+// ---------------------------------------------------------------- Terratemblor
+add('bulldoze', 'Terratemblor', 'Aura: dois pulsos de anel de poeira e, no 3.º, a Sacudida: anel duplo dourado, rachaduras, kick de câmera e empurrão. Evolução: a Sacudida solta 6 estilhaços que criam terrenos.', ['base', 'evolução'], 3.0, (s, dt) => {
+  const evo = s.v === 1;
+  const R = 80;
+  play(s, 'Attack');
+  once(s, 'p1', 0.05, () => FX.dustRing(MON.x, MON.y, R));
+  once(s, 'p2', 0.80, () => FX.dustRing(MON.x, MON.y, R));
+  once(s, 'p3', 1.55, () => {
+    FX.dustRing(MON.x, MON.y, R * 1.5, { big: true });
+    if (evo) {
+      FX.rockShards(MON.x, MON.y, 140, 6);
+      for (let i = 0; i < 2; i++) FX.terrain(MON.x + 80 + i * 70, GROUND - 4 + i * 6, 34, 3, { look: 'rock' });
+    }
+  });
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, MON.x + 70, GROUND, s.tt > 1.55 && s.tt < 1.8, s.tt > 1.6);
+    foe(s.ctx, MON.x + 130, GROUND - 14, s.tt > 1.6 && s.tt < 1.85, s.tt > 1.62);
+  };
+});
+
+// ---------------------------------------------------------------- Huesomerang
+add('bonemerang', 'Huesomerang', 'Boomerang: vai, crava no ponto mais longe (0,8 s, rachadura no chão, osso treme e é arrancado) e volta. Evolução: mais osso e, ao arrancar, 3 lascas em leque.', ['base', 'evolução'], 2.6, (s, dt) => {
+  const evo = s.v === 1;
+  play(s, 'Shoot');
+  const farX = 560, y = GROUND - 22;
+  const go = Math.max(0, Math.min(1, (s.tt - 0.1) / 0.55));
+  const back = Math.max(0, Math.min(1, (s.tt - 1.5) / 0.55));
+  const planted = s.tt >= 0.65 && s.tt < 1.5;
+  once(s, 'plant', 0.65, () => FX.boneStuck(farX, GROUND - 4, 0.85, -1.1));
+  once(s, 'pull', 1.5, () => { if (evo) FX.boneChips(farX, GROUND - 14, -0.4, 3, 0.5); FX.dustRing(farX, GROUND - 4, 30); });
+  const bones = evo ? [0, 26] : [0];
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, farX - 8, GROUND, planted || (back > 0 && back < 0.2), planted);
+    if (!planted && s.tt > 0.1 && s.tt < 2.1) {
+      const x = MON.x + 30 + (go - back) * (farX - MON.x - 30);
+      bones.forEach(off => G.VFX.draw(s.ctx, 'bone', 'ground', x - off * 0.4, y - off * 0.3, { angle: s.t * 14, scale: evo ? 1.5 : 1.3 }));
+    }
+  };
+});
+
+// ---------------------------------------------------------------- Púas
+add('spikes', 'Púas', 'Minas caem à frente da mira e esperam; ao detonar, púas de terra brotam e deixam terreno de rachaduras. Evolução (Fisura): rachaduras ligam as minas e a cadeia detona em sequência.', ['base', 'evolução (cadeia)'], 3.0, (s, dt) => {
+  const evo = s.v === 1;
+  play(s, 'Shoot');
+  const pos = [[330, GROUND - 6], [420, GROUND + 8], [510, GROUND - 4], [600, GROUND + 6]];
+  const drop = Math.min(1, s.tt / 0.35);
+  const mines = evo ? pos : pos.slice(0, 2);
+  once(s, 'links', 0.4, () => { if (evo) for (let i = 0; i < mines.length - 1; i++) FX.crackLink(mines[i][0], mines[i][1], mines[i + 1][0], mines[i + 1][1], 0.9); });
+  const det = evo ? mines.map((_, i) => 1.3 + i * 0.14) : [1.3];
+  mines.forEach((m, i) => once(s, 'det' + i, evo ? det[i] : (i === 0 ? 1.3 : 9), () => { FX.spikeBurst(m[0], m[1], 50, { chain: evo }); FX.terrain(m[0], m[1], 36, 2, { look: 'rock' }); }));
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    mines.forEach((m, i) => {
+      const gone = s.tt >= (evo ? det[i] : (i === 0 ? 1.3 : 9));
+      if (!gone) {
+        const yy = m[1] - (1 - drop) * 60;
+        s.ctx.globalAlpha = drop; G.VFX.draw(s.ctx, 'earthspike', 'ground', m[0], yy - 8, { scale: 0.9 }); s.ctx.globalAlpha = 1;
+      }
+    });
+    foe(s.ctx, 380, GROUND, s.tt > 1.25 && s.tt < 1.7, s.tt > 1.3);
+    if (evo) foe(s.ctx, 560, GROUND, s.tt > 1.5 && s.tt < 2, s.tt > 1.55);
+  };
+});
+
+// ---------------------------------------------------------------- Bucle Arena
+add('sand-tomb', 'Bucle Arena', 'Vortex: poço côncavo de areia girando e sugando poeira; ao fechar desaba (anel + coluna de areia). Evolução: dois poços (o 2.º 0,8 s depois) e o colapso deixa terreno de areia 3 s. Terceira volta: sob tormenta de areia (raio maior, grãos dourados).', ['base', 'evolução', 'tormenta'], 3.6, (s, dt) => {
+  const evo = s.v === 1, storm = s.v === 2;
+  const R = storm ? 88 : 70, dur = storm ? 3.4 : 2.6;
+  play(s, 'Charge');
+  const cx = 420, cy = GROUND - 2;
+  const x2 = 560, y2 = GROUND + 4;
+  once(s, 'pit', 0.1, () => FX.sandPit(cx, cy, R, dur, { storm }));
+  if (evo) once(s, 'pit2', 0.9, () => FX.sandPit(x2, y2, R * 0.9, dur - 0.8, {}));
+  once(s, 'col', 0.1 + dur, () => FX.sandCollapse(cx, cy, R, { terrain: evo ? 3 : 0 }));
+  if (evo) once(s, 'col2', 0.9 + dur - 0.8, () => FX.sandCollapse(x2, y2, R * 0.9, { terrain: 3 }));
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    const pull = Math.min(1, Math.max(0, (s.tt - 0.1) / 1.2));
+    foe(s.ctx, cx + 90 - 70 * pull + Math.sin(s.t * 20) * 1.5, GROUND, s.tt > 0.4 && s.tt < 2.7, s.tt > 0.5 && s.tt < 2.7);
+    foe(s.ctx, cx - 70 + 60 * pull, GROUND - 14, s.tt > 0.4 && s.tt < 2.7, s.tt > 0.5 && s.tt < 2.7);
+  };
+});
+
+// ---------------------------------------------------------------- Magnitud
+add('magnitude', 'Magnitud', 'Quake: ondas de rachadura em linha. A magnitude sorteada (4/7/10) muda tamanho e pedras; a 10 fica dourada e a câmera treme. Evolução (Magnitud 10): 2 linhas laterais menores em ±0,45 rad e lascas.', ['mag 4', 'mag 7', 'mag 10', 'evolução mag 10'], 3.0, (s, dt) => {
+  const mag = [4, 7, 10, 10][s.v], evo = s.v === 3;
+  play(s, 'Shoot');
+  const ox = MON.x + 40, oy = GROUND - 4;
+  const n = 6, r = 30, step = 52;
+  const lenK = 0.8 + (mag - 4) / 6 * 0.7;
+  const cnt = Math.max(3, Math.round(n * lenK * 0.9));
+  const line = (ang, cnt2, rr, lat) => {
+    for (let i = 1; i <= cnt2; i++) {
+      const T = 0.15 + i * 0.07;
+      once(s, 'q' + ang + i, T, () => FX.quakeStep(ox + Math.cos(ang) * i * step, oy + Math.sin(ang) * i * step * 0.45, rr, ang, mag, { lateral: lat }));
+    }
+  };
+  line(0, cnt, r, false);
+  if (evo) { line(0.45, Math.ceil(cnt * 0.6), r, true); line(-0.45, Math.ceil(cnt * 0.6), r, true); once(s, 'sh', 0.6, () => FX.quakeShard(ox + 3 * step, oy, -0.5)); }
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, ox + 3 * step, GROUND, s.tt > 0.4 && s.tt < 0.9, s.tt > 0.4);
+    foe(s.ctx, ox + 5 * step, GROUND - 12, s.tt > 0.6 && s.tt < 1.1, s.tt > 0.6);
+  };
+  s.label = 'Magnitud ' + mag;
+});
+
+// ---------------------------------------------------------------- Recogida
+add('shore-up', 'Recogida', 'Buff de regeneração: poeira subindo do chão. Com bônus acima de +12% (muitos inimigos ancorados) soltam folhas de areia. Primeira volta: bônus baixo; segunda: alto.', ['bônus baixo', 'bônus alto'], 3.0, (s, dt) => {
+  play(s, 'Charge');
+  const bonus = s.v ? 0.22 : 0.06;
+  FX.shoreUp(OWNER, bonus, 0.4);
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, MON.x + 110, GROUND, false, true); foe(s.ctx, MON.x + 160, GROUND + 6, false, true);
+  };
+});
+
+// ---------------------------------------------------------------- Chapoteo Lodo
+add('mud-sport', 'Chapoteo Lodo', 'Buff: halo de lama em volta dos pés; cresce com os acúmulos (1, 3, 5 pilhas).', ['1 pilha', '3 pilhas', '5 pilhas'], 3.0, (s, dt) => {
+  play(s, 'Charge');
+  const n = [1, 3, 5][s.v];
+  FX.mudHalo(OWNER, n, 0.4);
+  s.ents = () => mon(s.anim, s.ctx, MON.x, MON.y);
+});
+
+// ---------------------------------------------------------------- Excavar
+add('dig', 'Excavar', 'Dash com burrow: o Marowak afunda (buraco e terra subindo), um monte de terra corre sob o chão e ele sai no meio do grupo com estalo sísmico. Evolução: estalo também na entrada e 6 rochas na saída.', ['base', 'evolução'], 2.6, (s, dt) => {
+  const evo = s.v === 1;
+  const ex = 470, ey = GROUND;
+  once(s, 'dive', 0.25, () => { play(s, 'Attack'); FX.digDive(MON.x + 20, MON.y, { evo }); });
+  once(s, 'trail', 0.45, () => FX.digTrail(MON.x + 20, MON.y - 2, ex, ey - 2, 0.55));
+  once(s, 'out', 1.05, () => FX.digEmerge(ex, ey, 60, { evo }));
+  s.ents = () => {
+    const underground = s.tt > 0.4 && s.tt < 1.05;
+    if (s.tt < 0.4) mon(s.anim, s.ctx, MON.x, MON.y - (s.tt > 0.25 ? (s.tt - 0.25) / 0.15 * 20 : 0));
+    else if (s.tt >= 1.05) { const k = Math.min(1, (s.tt - 1.05) / 0.2); mon(s.anim, s.ctx, ex, ey - Math.sin(k * Math.PI) * 30); }
+    foe(s.ctx, ex - 20, GROUND, s.tt > 1.05 && s.tt < 1.4, s.tt > 1.08);
+    foe(s.ctx, ex + 40, GROUND - 10, s.tt > 1.08 && s.tt < 1.45, s.tt > 1.1);
+    foe(s.ctx, ex + 10, GROUND + 8, s.tt > 1.05 && s.tt < 1.4, s.tt > 1.08);
+  };
+});
+
+// ---------------------------------------------------------------- Bomba Fangosa
+add('mud-bomb', 'Bomba Fangosa', 'Bola de lodo que explode no impacto (domo e gotas) e deixa poça que prende. Evolução: bola maior, poça ×1,5 por 4 s e 4 grumos.', ['base', 'evolução'], 2.4, (s, dt) => {
+  const evo = s.v === 1;
+  play(s, 'Shoot');
+  const tx = 470, ty = GROUND - 2;
+  const T = Math.max(0, (s.tt - 0.12) / 0.5);
+  once(s, 'boom', 0.62, () => FX.mudBomb(tx, ty, evo ? 56 : 48, { puddle: evo ? 4 : 2.5, pr: evo ? 54 : 40, evo }));
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, tx - 10, GROUND, s.tt > 0.62 && s.tt < 0.95, s.tt > 0.62);
+    foe(s.ctx, tx + 40, GROUND + 8, s.tt > 0.62 && s.tt < 0.95, s.tt > 0.62);
+    if (T > 0 && T < 1) {
+      const x = MON.x + 30 + T * (tx - MON.x - 30), y = GROUND - 34 - Math.sin(T * Math.PI) * 28 + T * 30;
+      G.VFX.PROJ_DRAW['mud-bomb'](s.ctx, { x, y: y + LIFT, vx: 280, vy: 40, t: T, r: 10 }, LIFT, 1);
+      if (Math.random() < 0.7) FX.trail('dirt', 'ground', x, y, 280, 40);
+    }
+  };
+});
+
+// ---------------------------------------------------------------- Zona Arena
+add('sand-field', 'Zona Arena', 'Zona de areia movediça r96 no grupo mais denso: espiral girando, grãos subindo. Evolução: 2 zonas (uma segue o jogador) e, ao expirar, desaba.', ['base', 'evolução'], 4.0, (s, dt) => {
+  const evo = s.v === 1;
+  play(s, 'Charge');
+  const ow = OWNER;
+  once(s, 'z1', 0.15, () => FX.sandZone(480, GROUND - 4, 96, 3.2));
+  if (evo) once(s, 'z2', 0.15, () => FX.sandZone(MON.x, MON.y, 70, 3.2, { follow: ow }));
+  once(s, 'col', 3.4, () => { if (evo) FX.sandCollapse(480, GROUND - 4, 96); });
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, 450, GROUND, s.tt > 0.5 && s.tt < 3.3, s.tt > 0.6 && s.tt < 3.4);
+    foe(s.ctx, 520, GROUND + 5, s.tt > 0.5 && s.tt < 3.3, s.tt > 0.6 && s.tt < 3.4);
+  };
+});
+
+// ---------------------------------------------------------------- Hueso Palo
+add('bone-club', 'Hueso Palo', 'Melee pesado: o osso gira num arco e, na ponta, estala o chão (rachaduras, anel de poeira, faíscas douradas) e empurra. Evolução: martelada dupla (2.º golpe 0,2 s depois, no sentido contrário) e estalo de pedra.', ['base', 'evolução'], 1.9, (s, dt) => {
+  const evo = s.v === 1;
+  const aim = -0.05, R = 62;
+  play(s, 'Attack', { speed: 1.1 });
+  once(s, 'h1', 0.15, () => FX.slash(MON.x, MON.y - LIFT * 0.5, aim, R, 1.2, '#dcb66c', { melee: 'boneclub', evo }));
+  if (evo) once(s, 'h2', 0.38, () => FX.slash(MON.x, MON.y - LIFT * 0.5, aim, R, 1.2, '#dcb66c', { melee: 'boneclub', step: 1, evo }));
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    const sh = s.tt > 0.3 ? Math.min(14, (s.tt - 0.3) * 60) : 0;
+    foe(s.ctx, MON.x + 66 + sh, GROUND, s.tt > 0.3 && s.tt < 0.55, s.tt > 0.32);
+  };
+});
+
+// ---------------------------------------------------------------- Pataleta
+add('stomping-tantrum', 'Pataleta', 'Zona com aviso (borda piscando, pegada e rachaduras se formando 0,35 s) e pisão sísmico que ancora e aturde. 3.ª pisada ×1,6: dourada e com kick. Evolução: duas ondas (2.ª maior).', ['base', 'pisada 3', 'evolução'], 2.6, (s, dt) => {
+  const third = s.v === 1, evo = s.v === 2;
+  play(s, 'Attack');
+  const cx = 420, cy = GROUND - 2, r = third ? 82 : 70;
+  once(s, 'w', 0.15, () => FX.stompWarn(cx, cy, r, 0.35, { wave2: evo }));
+  once(s, 's', 0.5, () => FX.stomp(cx, cy, r, { third }));
+  if (evo) {
+    once(s, 'w2', 0.62, () => FX.stompWarn(cx, cy, r * 1.3, 0.3));
+    once(s, 's2', 0.92, () => FX.stomp(cx, cy, r * 1.3));
+  }
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, cx - 25, GROUND, s.tt > 0.5 && s.tt < 0.8, s.tt > 0.52);
+    foe(s.ctx, cx + 35, GROUND + 6, s.tt > 0.5 && s.tt < 0.8, s.tt > 0.52);
+  };
+});
+
+// ---------------------------------------------------------------- Mil Flechas
+add('thousand-arrows', 'Mil Flechas', 'Fileira de 5 estacas: sombra de aviso que cresce, estaca cai e crava com terra. Evolução: 2 fileiras e as estacas ficam cravadas 1,5 s.', ['base', 'evolução'], 3.0, (s, dt) => {
+  const evo = s.v === 1;
+  play(s, 'Shoot');
+  const rows = evo ? [GROUND - 14, GROUND + 14] : [GROUND];
+  rows.forEach((yy, ri) => {
+    for (let i = 0; i < 5; i++) {
+      const x = 270 + i * 66, y = yy - 2 + (i % 2) * 4;
+      once(s, 'st' + ri + '_' + i, 0.2 + i * 0.07 + ri * 0.15, () => FX.stakeRain(x, y, 26, 0.6, { stay: evo ? 1.5 : 0.25 }));
+    }
+  });
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    for (let i = 0; i < 5; i += 2) foe(s.ctx, 280 + i * 66, GROUND, s.tt > 0.85 && s.tt < 1.2, s.tt > 0.86);
+  };
+});
+
+// ---------------------------------------------------------------- Taladro
+add('drill-run', 'Taladro', 'Jato 0,9 s: broca cônica de espiral girando. Faíscas e lascas no alvo. Evolução: ao fim, estalo final com anel dourado e rochas.', ['base', 'evolução'], 2.0, (s, dt) => {
+  const evo = s.v === 1;
+  play(s, 'Attack');
+  const mouth = { x: MON.x + 30, y: MON.y - 22 };
+  const on = s.tt > 0.12 && s.tt < 1.02;
+  const fx0 = MON.x + 120;
+  if (on && Math.random() < 0.35) FX.drillHit(fx0 + 12, GROUND - 4, 0, 2);
+  once(s, 'fin', 1.02, () => { if (evo) FX.drillBurst(fx0 + 10, GROUND - 6, 46); });
+  s.ents = () => {
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, fx0, GROUND, on, on);
+    if (evo) foe(s.ctx, fx0 + 70, GROUND - 8, on, on);
+    if (on) {
+      const k = Math.min(1, (s.tt - 0.12) / 0.1) * (s.tt > 0.92 ? Math.max(0, (1.02 - s.tt) / 0.1) : 1);
+      const len = (evo ? 150 : 110) * Math.min(1, (s.tt - 0.12) / 0.08);
+      const b = { x: mouth.x, y: mouth.y, angle: 0, len, width: evo ? 26 : 22, seed: 3, shape: 'drill', pal: 'ground' };
+      s.ctx.save(); s.ctx.translate(b.x, b.y);
+      G.VFX.BEAM_DRAW.drill(s.ctx, b, G.VFX.colors('ground'), s.t, Math.max(0.2, k));
+      s.ctx.restore();
+    }
+  };
+});
+
+// ---------------------------------------------------------------- Tormenta Arena
+add('sandstorm', 'Tormenta Arena', 'Buff de clima: anel de vento de areia e fitas de grão girando em volta do Marowak ao lançar (o clima em si é do G.Weather).', ['única'], 2.4, (s, dt) => {
+  play(s, 'Charge');
+  once(s, 'c', 0.2, () => FX.sandstorm(MON.x, MON.y));
+  s.ents = () => mon(s.anim, s.ctx, MON.x, MON.y);
+});
+
+// ---------------------------------------------------------------- loop
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0e0904';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+
+function run(s, dt) {
+  s.t += dt;
+  s.anim.update(dt);
+  const lap = Math.floor(s.t / s.period);
+  if (lap !== s.lap) {
+    s.lap = lap; s.fired = {}; s.v = lap % s.variants.length;
+    s.base = {}; s.glist = [];
+  }
+  s.tt = s.t % s.period;
+  frame(s);
+  const pb = FX.swapState(s.base), pg = FX.groundSwap(s.glist);
+  s.ents = null;
+  s.drawFn(s, dt);
+  FX.update(dt);
+  FX.drawGround(s.ctx);
+  if (s.ents) s.ents();
+  FX.draw(s.ctx);
+  s.base = FX.swapState(pb);
+  FX.groundSwap(pg);
+  s.ctx.fillStyle = '#c8b48a';
+  s.ctx.font = '12px Silkscreen, monospace';
+  s.ctx.fillText(s.label || s.variants[s.v], 12, 22);
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Marowak · dex 105 · os 16 golpes de Terra' : 'Carregando o Marowak…';
+    for (const s of scenes) run(s, dt);
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+FX.groundKeep = true;
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  /** variante v (0..n-1) no tempo T (s) dentro da volta. */
+  window.renderAt = (id, v, T) => {
+    const s = scenes.find(x => x.id === id), dt = 1 / 60;
+    s.v = v; s.lap = 0; s.fired = {}; s.base = {}; s.glist = []; s.label = null;
+    s.t = 0;
+    for (let t = 0; t < T; t += dt) { s.t = t; run2(s, dt, t); }
+  };
+  function run2(s, dt, t) {
+    s.tt = t; s.anim.update(dt);
+    frame(s);
+    const pb = FX.swapState(s.base), pg = FX.groundSwap(s.glist);
+    s.ents = null;
+    s.drawFn(s, dt);
+    FX.update(dt);
+    FX.drawGround(s.ctx);
+    if (s.ents) s.ents();
+    FX.draw(s.ctx);
+    s.base = FX.swapState(pb);
+    FX.groundSwap(pg);
+  }
+  window.shot = (id, v, T, x0, y0, w, h, k) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = scenes.find(x => x.id === id);
+    window.renderAt(id, v, T);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + w * k + 'px;height:' + h * k + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

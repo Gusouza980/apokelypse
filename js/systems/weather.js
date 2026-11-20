@@ -185,6 +185,12 @@ G.Weather = (() => {
       start(kind, dur, !!(opts && opts.quiet));
       if (opts && opts.full && cur && cur.kind === kind) cur.t = 3;
     },
+    /** Tormenta Arena (Tierra): si ya hay ese clima lo alarga hasta `dur` s más; si no, lo pone. Devuelve true si lo puso nuevo. */
+    ensure(kind, dur, opts) {
+      if (cur && cur.kind === kind) { cur.dur = Math.max(cur.dur, cur.t + dur); return false; }
+      start(kind, dur, !!(opts && opts.quiet));
+      return true;
+    },
     /** Quita el clima de golpe (al salir de la arena). */
     clear() { cur = null; parts.length = 0; },
     debugStart(kind = 'rain', dur = 60) { start(kind, dur); if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['wx', kind, dur]); }

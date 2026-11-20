@@ -8,6 +8,8 @@
  *   k soak · l leech · q para · c cold · v vuln · o root
  *   w blind · x conf · h healCut · r break · y weak · g shatter · d wound
  *
+ * Terra: «Anclado» (root, cap 6, 4 s) alimenta la regla del tipo: groundMul = 1 + 0,05·k·acumulaciones (dressHit de combat.js).
+ *   `root: n` del golpe = acumulaciones por golpe; `seismK: 2` = golpe sísmico (la regla vale el doble).
  * Dragão: «Herida» (wound, 4 s, não acumula). Só a aplicam os golpes com `wound` (combat-dragon.js); a regra do tipo
  * (dragonMul) lê o alvo como se tivesse perdido +25 % de vida a mais. Não entra em BY_TYPE (não passa pelo onHit).
  */
@@ -118,7 +120,10 @@ G.TypeStatus = (() => {
     const key = BY_TYPE[m.type];
     if (!key || !(stacks > 0)) return;
     const fn = e[APPLY[key]];
-    if (fn) fn.call(e, stacks);
+    if (!fn) return;
+    // Tierra: `root: n` = acumulaciones de Anclado por golpe (por defecto 1); Chapoteo Lodo suma `rootAdd` por acumulación (combat-ground.js).
+    if (key === 'root') stacks = stacks * (m.root > 0 ? m.root : 1) + (pl && G.Combat && G.Combat.rootAdd ? G.Combat.rootAdd(pl, stacks) : 0);
+    fn.call(e, stacks);
   }
 
   function netCode(key) { return NET[key] || ''; }
@@ -143,6 +148,11 @@ G.TypeStatus = (() => {
   function dragonMul(e, k = 1) {
     if (!e || !(e.maxHp > 0)) return 1;
     return 1 + 0.75 * (k > 0 ? k : 1) * dragonLost(e);
+  }
+  /** Tierra: daño × (1 + 0,05 × k × acumulaciones de Anclado). `k` = seismK del golpe (1 normal, 2 sísmico: máx ×1,60 contra ×1,30). */
+  function groundMul(e, k = 1) {
+    if (!e || !(e.root > 0)) return 1;
+    return 1 + 0.05 * (k > 0 ? k : 1) * e.root;
   }
   function soakElectricMul(e) {
     if (!e || !(e.soak > 0)) return 1;
@@ -342,7 +352,7 @@ G.TypeStatus = (() => {
   return {
     BY_TYPE, NET, BIT, FIELD,
     init, clear: init, applyLocal, onHit, netCode, keyOfCode,
-    hasDot, ghostDotMul, dragonMul, dragonLost, isWounded, soakElectricMul, atkRate, damageTakenMul,
+    hasDot, ghostDotMul, dragonMul, groundMul, dragonLost, isWounded, soakElectricMul, atkRate, damageTakenMul,
     healMul, outgoingMul, knockMul, shieldAbsorbMul, shieldDurMul, slowAdd, confOff,
     noteDamage, tick, pack, drawOverlays
   };

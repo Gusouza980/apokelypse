@@ -453,6 +453,25 @@
       { t: '-20% recarga',                  m: { cd: 0.80 } },
       { t: '+1 pulso y +20% daño',          m: { count: 1, dmg: 1.20, spread: 1.3 } }
     ],
+    // Tierra (20-11-2026)
+    mudnova: [
+      { t: '+2 gotas',                      m: { count: 2 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+2 gotas',                      m: { count: 2 } }
+    ],
+    sandzone: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+25% radio',                    m: { radius: 1.25 } },
+      { t: '+40% duración',                 m: { dur: 1.40 } },
+      { t: '-20% recarga y +40% daño',      m: { cd: 0.80, dmg: 1.40 } }
+    ],
+    sandstorm: [
+      { t: '+25% duración',                 m: { dur: 1.25 } },
+      { t: '-10% recarga',                  m: { cd: 0.90 } },
+      { t: '+25% duración',                 m: { dur: 1.25 } },
+      { t: '-10% recarga',                  m: { cd: 0.90 } }
+    ],
     buff: [
       { t: '+1 acumulación máxima',         m: { stacks: 1 } },
       { t: '+40% potencia',                 m: { amount: 1.40 } },

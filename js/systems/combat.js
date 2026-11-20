@@ -27,6 +27,7 @@ G.Combat = (() => {
     if (pl.dead) return;
     if (X.normalTick) X.normalTick(dt, pl);                    // Normal: Revancha, velocidad de Velocidad Extrema / Giro Rápido, Emboscada
     if (X.dragonTick) X.dragonTick(dt, pl);                    // Dragón: cansancio del Enfado, Muda, Frenesí, recarga del bote de la Garra
+    if (X.groundTick) X.groundTick(dt, pl);                    // Tierra: Recogida (enemigos Anclados cerca), Tormenta Arena, Chapoteo Lodo
     if (G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer()) return;
     for (const m of pl.allMoves()) tickMove(dt, pl, m, now);
   }
@@ -166,7 +167,7 @@ G.Combat = (() => {
     if (m.kind === 'meteor') return 340;
     if (m.id === 'spectral-thief') return (m.dist || 190) + 10;
     if (m.id === 'trailblaze') return (m.dist || 175) + 10;
-    if (m.blast) return m.speed * m.life * (m.hop ? 1.4 : 1) + 24;
+    if (m.blast || m.mudBomb) return m.speed * m.life * (m.hop ? 1.4 : 1) + 24;
     if (m.id === 'razor-leaf' || m.id === 'leaf-tornado' || m.id === 'bullet-seed') return Math.min(520, m.speed * m.life * (m.boomerang ? 1 : 1) + 30);
     if (m.kind === 'dash') return r + 60;
     if (m.kind === 'cone') return m.speed * m.life + 30;
@@ -216,6 +217,11 @@ G.Combat = (() => {
     if (!m || !e || !G.TypeStatus) return { dmg, col };
     if (m.type === 'electric') dmg *= G.TypeStatus.soakElectricMul(e);
     if (m.type === 'ghost') dmg *= G.TypeStatus.ghostDotMul(e);
+    if (m.type === 'ground') {                                   // Tierra: daño ×(1 + 0,05·k·Anclado); k = seismK (2 en los golpes sísmicos)
+      const gm = G.TypeStatus.groundMul(e, m.seismK);
+      dmg *= gm;
+      if (gm > 1.15) col = '#b8864e';
+    }
     if (m.type === 'dragon') {
       const dm = G.TypeStatus.dragonMul(e, m.woundK);     // Furia Dragón: la regla vale en doble (woundK)
       dmg *= dm;
@@ -342,7 +348,7 @@ G.Combat = (() => {
         dmg: bomb ? 0 : m.dmg * pl.atkFor(m) * gritK, r: sz(pl, m), life: m.life,
         pierce: pierceOf(m), color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl,
-        onExpire: m.blast ? p => X.seedBlast(pl, m, p, col, null) : m.edgeBlast ? p => edgeBlast(pl, m, p, col) : bomb ? p => X.magnetBoom(pl, p) : null
+        onExpire: m.mudBomb && X.mudBomb ? p => X.mudBomb(pl, m, p, col, null) : m.blast ? p => X.seedBlast(pl, m, p, col, null) : m.edgeBlast ? p => edgeBlast(pl, m, p, col) : bomb ? p => X.magnetBoom(pl, p) : null
       };
       // Hoja Afilada evolucionada: las hojas vuelven al llegar al alcance máximo.
       if (m.boomerang) { o.boom = m.life; o.bsp = sp * 1.1; o.pierce0 = o.pierce; o.life = m.life * 4 + 1.5; }
@@ -359,6 +365,12 @@ G.Combat = (() => {
   }
 
   // Planta (seedBlast, energyImpact, impactEnd, vineWhip, tickVine, trailblaze): js/systems/combat-grass.js, vía X.
+
+  /** Fin de un disparo al impactar: Planta (X.impactEnd, combat-grass.js) y la Bomba Lodo de Tierra. */
+  function impactEnd(pl, p, e) {
+    if (p.src && p.src.mudBomb && X.mudBomb) X.mudBomb(pl, p.src, p, p.color, e);
+    X.impactEnd(pl, p, e);
+  }
 
   /** Cancela el golpe que el enemigo prepara (los jefes no). Ciclón de Hojas evolucionado, Tajo Aéreo. */
   function cancelFoe(e) {
@@ -485,7 +497,8 @@ G.Combat = (() => {
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: m.life,
         pierce: pierceOf(m), color: col, homing: shotHome(pl, m),
         hits: new Set(), vis, ghost, owner: pl, curl: m.curl || 0,
-        falloff: m.falloff || 0, frange: m.falloff ? shotSpd(pl, m.speed) * m.life : 0      // Vozarrón: el daño cae con la distancia (projectile.js)
+        falloff: m.falloff || 0, frange: m.falloff ? shotSpd(pl, m.speed) * m.life : 0,     // Vozarrón: el daño cae con la distancia (projectile.js)
+        onExpire: m.mudMiss && X.mudMiss ? p => X.mudMiss(pl, m, p, col, vis) : null         // Disparo Lodo: la gota que falla cae en una salpicadura
       }, payload(m)));
     }
     if (m.twinSpiral && X.twinSpiral) X.twinSpiral(pl, m, n, col, vis);      // Viento Feérico evolucionado
@@ -573,6 +586,7 @@ G.Combat = (() => {
     if (m.feathers && X.wingFeathers) X.wingFeathers(pl, m, aim, col, vis);
     if (m.rollCloud && X.rollCloud && step >= Math.max(0, (m.rapid | 0) - 1)) X.rollCloud(pl, m, pl.aim, col, vis);   // Carantoña evolucionada
     if (m.crossFly && X.crossFly && step >= Math.max(0, (m.rapid | 0) - 1)) X.crossFly(pl, m, pl.aim, col, vis);   // Veneno X evolucionado
+    if (m.tip && X.boneTip) X.boneTip(pl, m, aim, R, col, vis, step);                            // Hueso Palo: estallido sísmico en la punta (en ghost, sólo el dibujo)
     if (ghost) return;
 
     for (const e of foes(pl,pl.x, pl.y, R)) {
@@ -648,6 +662,7 @@ G.Combat = (() => {
   }
 
   function aura(pl, m) {
+    if (m.beat && X.bulldoze) { X.bulldoze(pl, m); return; }                  // Terratemblor: pulso, pulso, Sacudida
     const { col, vis } = castLook(pl, m);
     const R = rad(pl, m);
     if (m.id === 'discharge') {
@@ -689,6 +704,7 @@ G.Combat = (() => {
   }
 
   function buff(pl, m) {
+    if (m.weather && X.sandstorm) { X.sandstorm(pl, m); return; }               // Tormenta Arena: pone el clima
     if (G.Buffs) G.Buffs.cast(pl, m, { ghost });
     else pl.addBuff(m.stat, m.amount, m.dur, m.stacks | 0);
     const { col, vis } = castLook(pl, m);
@@ -696,7 +712,8 @@ G.Combat = (() => {
     if (m.id === 'grassy-terrain') G.FX.flowerPatch(pl.x, pl.y, 66, 5);
     G.FX.ring(pl.x, pl.y, Math.min(28, R * 0.12), R, col, 0.28, 2.2);
     if (vis.rain && G.FX.rainShower) G.FX.rainShower(pl, Math.min(420, R * 2.2), Math.min(240, R * 1.3));
-    if ((m.drag || m.id === 'shift-gear') && X.steelBuff) X.steelBuff(pl, m, col, vis);   // chapas / engranaje en lugar de la flecha
+    if ((m.rootAdd || m.anchorRegen) && X.groundBuff && X.groundBuff(pl, m, col, vis)) { /* Tierra: halo de lodo / polvo que sube */ }
+    else if ((m.drag || m.id === 'shift-gear') && X.steelBuff) X.steelBuff(pl, m, col, vis);   // chapas / engranaje en lugar de la flecha
     else for (let i = 0; i < 3; i++) {
       G.FX.sp(vis.buff || 'arrow', vis.pal, pl.x + G.U.rand(-pl.r * 1.4, pl.r * 1.4),
               pl.y - G.U.rand(0, pl.bodyH * 0.8), { vy: -70, life: 0.6 });
@@ -713,11 +730,12 @@ G.Combat = (() => {
     const out = rad(pl, m) / sp;                            // segundos de ida
     for (let i = 0; i < n; i++) {
       const a = pl.aim + (n === 1 ? 0 : (i / (n - 1) - 0.5) * spread * Math.min(n, 3));
-      G.Projectiles.spawn(Object.assign({
+      const bp = G.Projectiles.spawn(Object.assign({
         x: pl.x, y: pl.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         dmg: m.dmg * pl.atkFor(m), r: sz(pl, m), life: out * 4 + 1.5, pierce: 999, color: col,
         hits: new Set(), vis, ghost, owner: pl, boom: out, bsp: sp * 1.1
       }, payload(m)));
+      if (m.plant && X.bonePlant) X.bonePlant(pl, m, bp, col, vis);   // Huesomerang: se clava al final de la ida (projectile.js: plant/onPlant/onUproot)
     }
   }
 
@@ -863,8 +881,9 @@ G.Combat = (() => {
     const n = shots(pl, m, 1);
     const spike = m.lastroR && X.spikeRadius ? X.spikeRadius(pl, m) : 1;   // Púas de Acero: el lastro agranda el estallido
     for (let i = 0; i < n; i++) {
+      const ahead = m.ahead && X.spikeAhead ? X.spikeAhead(pl, m, i, n) : null;      // Púas: caen delante de la mira, en abanico
       const a = Math.random() * 6.2832, d = n === 1 ? 0 : G.U.rand(18, 46);
-      fields.push({ kind: 'mine', owner: pl, ghost, m, col, vis, x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d * 0.8,
+      fields.push({ kind: 'mine', owner: pl, ghost, m, col, vis, x: ahead ? ahead.x : pl.x + Math.cos(a) * d, y: ahead ? ahead.y : pl.y + Math.sin(a) * d * 0.8,
                     t: 0, arm: 0.35, life: m.dur || 7, r: rad(pl, m) * spike,
                     dmg: m.dmg * pl.atkFor(m) * (pl.synMineDmg || 1) });
     }
@@ -877,6 +896,7 @@ G.Combat = (() => {
   function meteors(pl, m) {
     if (m.hpScale && X.eruption) { X.eruption(pl, m); return; }               // Erupción: rocas según tu vida
     if (m.dense && X.dracoMeteor) { X.dracoMeteor(pl, m); return; }           // Cometa Draco: cae en el grupo más denso
+    if (m.line && X.arrowRain) { X.arrowRain(pl, m); return; }                 // Mil Flechas: una fila de estacas delante
     const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1), R = rad(pl, m);
     if (G.Settings.get('aim') === 'manual') {
@@ -930,6 +950,7 @@ G.Combat = (() => {
   function dash(pl, m) {
     if (m.id === 'spectral-thief') { thiefDash(pl, m); return; }
     if (m.id === 'trailblaze') { X.trailblaze(pl, m); return; }
+    if (m.burrow && X.dig) { X.dig(pl, m); return; }                          // Excavar: te hundes y sales entre los enemigos
     if ((m.sureCrit || m.redash || m.windup) && X.flyDash) { X.flyDash(pl, m); return; }   // Golpe Aéreo, Pájaro Osado
     const { col, vis } = castLook(pl, m);
     if (m.nitro && (pl.nitroN | 0) >= m.nitro && vis.pal === 'fire') vis.pal = 'blueflame';   // Nitro lleno: rastro azul
@@ -1121,7 +1142,8 @@ G.Combat = (() => {
       return Math.abs(-px * sa + py * ca) <= f.w / 2 + r;
     };
     const dmg = f.dmg;
-    for (const e of foes(pl, mx, my, len / 2 + f.w)) {
+    if (m.ramp && X.drillStrike) X.drillStrike(pl, f, len, mouth, ca, sa, onBeam, mx, my);       // Taladro: sólo los primeros del haz, el daño sube por tic
+    else for (const e of foes(pl, mx, my, len / 2 + f.w)) {
       if (!onBeam(e.x, e.y, e.r)) continue;
       hit(pl, e, m.heat && X.jetHeat ? X.jetHeat(f, e, dmg) : dmg, col, ca, sa, m.knock || 0, m);      // Lanzallamas: «Calor»
     }
@@ -1139,6 +1161,7 @@ G.Combat = (() => {
       f = { kind: 'jet', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, aim: pl.aim,
             t: 0, life: dur, tick: 0, tickEvery: m.rate || 0.085, len: jm.len, w: jm.width, scale: jm.scale,
             dmg: m.dmg * pl.atkFor(m), lenNow: jm.len, visT: 0 };
+      if (m.ramp) { f.ramp = new Map(); f.endFn = 'drillEnd'; }                    // Taladro: tabla de rampa por enemigo; al acabar, el remate
       fields.push(f);
     } else {
       f.t = 0;
@@ -1151,6 +1174,7 @@ G.Combat = (() => {
       f.ghost = ghost;
       f.visT = 0;
       f.m = m;
+      if (f.ramp) f.ramp.clear();
     }
     const mouth = jetMouth(pl, f.aim);
     const shape = vis.beam || vis.proj || 'flamejet';
@@ -1312,6 +1336,7 @@ G.Combat = (() => {
   }
 
   function quake(pl, m) {
+    if (m.magnitude && X.magnitude) { X.magnitude(pl, m); return; }            // Magnitud: sorteo 4–10
     const { col, vis } = castLook(pl, m);
     fields.push({ kind: 'quake', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, ca: Math.cos(pl.aim), sa: Math.sin(pl.aim),
                   i: 0, n: Math.max(1, m.count | 0), next: 0, dmg: m.dmg * pl.atkFor(m) });
@@ -1320,6 +1345,8 @@ G.Combat = (() => {
 
   function vortex(pl, m) {
     if (m.rift && X.spaceRift) { X.spaceRift(pl, m); return; }                 // Corte Vacío: grieta que atrae hacia una línea
+    if (m.zone && X.sandField) { X.sandField(pl, m); return; }                 // Zona Arena: terreno en el grupo más denso
+    if (m.collapse && X.sandTomb) { X.sandTomb(pl, m); return; }               // Arenas Movedizas: pozo que se desploma
     const { col, vis } = castLook(pl, m), tg = spotFor(pl, m);
     const x = tg ? tg.x : pl.x + Math.cos(pl.aim) * 120, y = tg ? tg.y : pl.y + Math.sin(pl.aim) * 100;
     const R = rad(pl, m);
@@ -1410,6 +1437,7 @@ G.Combat = (() => {
   }
 
   function stunZone(pl, m) {
+    if (m.stomp && X.stompZone) { X.stompZone(pl, m); return; }                // Pataleta: pisadas con aviso
     const { col, vis } = castLook(pl, m), tg = spotFor(pl, m);
     if (!tg) return;
     fields.push({ kind: 'stunzone', owner: pl, ghost, m, col, vis, x: tg.x, y: tg.y, t: 0, delay: 0.45, r: rad(pl, m), dmg: m.dmg * pl.atkFor(m) });
@@ -1608,7 +1636,8 @@ G.Combat = (() => {
       if (f.t < f.delay) return false;
       G.FX.ring(f.x, f.y, 4, f.r, f.col, 0.35, 4);
       G.FX.burst(f.x, f.y - 6, f.col, 12, 160);
-      if (G.Camera.sees(f.x, f.y, 40)) G.Audio.sfx('break');
+      if (G.Camera.sees(f.x, f.y, 40)) { G.Audio.sfx('break'); if (m.seismK) G.Camera.kick(f.big ? 0.14 : 0.09); }
+      if (m.stomp && X.stompFx) X.stompFx(f);                                   // Pataleta: dibujo del pisón
       if (!f.ghost) {
         for (const e of foes(pl, f.x, f.y, f.r)) {
           hit(pl, e, f.dmg, f.col, e.x - f.x, e.y - f.y, 0, m);
@@ -1815,14 +1844,14 @@ G.Combat = (() => {
       }
       if (f.kind === 'mine') {
         const armed = f.t >= f.arm;
-        const trig = armed && foes(f.owner, f.x, f.y, 14).length > 0;
+        const trig = (armed && foes(f.owner, f.x, f.y, 14).length > 0) || (f.fuse != null && (f.fuse -= dt) <= 0);   // fuse: Púas evolucionadas (cadena)
         if (trig || f.t >= f.life) {
           G.FX.ring(f.x, f.y, 4, f.r, f.col, 0.3, 4);
           G.FX.burst(f.x, f.y - 6, f.col, 10, 150);
           if (f.m && f.m.lastroR && X.spikeBurst) X.spikeBurst(f);
           if (G.Camera.sees(f.x, f.y, 40)) G.Audio.sfx('break');
           if (trig && f.m.lockPull && X.fairyLockPull) X.fairyLockPull(f);          // Cerrojo Feérico evolucionado: atrae antes de estallar
-          blast(f, f.r, trig ? 1 : 0.5);
+          if (f.m.ahead && X.minePop) X.minePop(f, trig); else blast(f, f.r, trig ? 1 : 0.5);   // Púas: Anclado + terreno + cadena (combat-ground.js)
           if (f.m.bed && X.steelBed) X.steelBed(f);                                 // Púas de Acero evolucionadas: el suelo queda sembrado
           if (trig && f.m.stun && X.fairyLock) X.fairyLock(f);                      // Cerrojo Feérico: atrapa a los de dentro
           fields.splice(i, 1);
@@ -1838,6 +1867,7 @@ G.Combat = (() => {
           if (f.m && f.m.crush && X.crush) X.crush(f);                             // evolucionado: aplasta y gasta 1 imán
           if ((f.m.weakAdd || f.m.shards) && X.moonImpact) X.moonImpact(f);       // Fuerza Lunar: Debilitado extra y esquirlas
           if (f.draco && X.cometShards) X.cometShards(f);                          // Cometa Draco: los fragmentos salen a los más heridos
+          if (f.arrow && X.arrowLand) X.arrowLand(f);                              // Mil Flechas: aturde, Anclado y (evo) la estaca se queda
           fields.splice(i, 1);
         }
       } else if (f.kind === 'turret') {
@@ -1910,6 +1940,8 @@ G.Combat = (() => {
         X.drawSteelGround(ctx, f, now, sk);
       } else if (f.fireGround && X.drawFireGround) {
         X.drawFireGround(ctx, f, now, sk);                                    // Onda Ígnea evolucionada: aire ardiendo
+      } else if (f.groundDraw && X.drawEarthGround) {
+        X.drawEarthGround(ctx, f, now, sk);                                   // Tierra: terrenos, pozo de Arenas Movedizas
       } else if (f.kind === 'vortex' && f.vis && f.vis.whirl) {
         const a = Math.min(1, (f.life - f.t) * 2.2, f.t * 5);
         G.VFX.drawWhirlpool(ctx, f.x, f.y, f.r, now, a * sk, f.t, f.vis.pal);
@@ -1980,6 +2012,7 @@ G.Combat = (() => {
       }
       ctx.restore();
     }
+    if (G.FX.drawGround) G.FX.drawGround(ctx);                                 // Tierra: grietas, avisos y sombras en el suelo (vfx-ground.js)
   }
 
   /** Lo de los campos que va por encima (meteoros cayendo, torretas). */
@@ -2005,7 +2038,7 @@ G.Combat = (() => {
         G.VFX.drawSignalBeam(ctx, o.bx, o.by,
           o.bx + Math.cos(f.aim) * len, o.by + Math.sin(f.aim) * len,
           f.visT, { grow, fade, width: f.w, alpha: sk, pal });
-      } else if (f.kind === 'meteor' && f.t > 0) {
+      } else if (f.kind === 'meteor' && f.t > 0 && !f.arrowFx) {
         const k = G.U.clamp(f.t / f.fall, 0, 1);
         G.VFX.draw(ctx, f.vis.proj, f.vis.pal, f.x + (1 - k) * 40, f.y - (1 - k) * 170 - 6,
                    { scale: 1.5, angle: Math.atan2(170, -40), frame: Math.floor(now * 12), alpha: sk });
@@ -2369,7 +2402,7 @@ G.Combat = (() => {
           if (p.src && p.src.venomPierce && X.isPoisoned && X.isPoisoned(e)) continue;   // Púa Nociva: atraviesa a los ya envenenados
           if (p.pierce > 0) { p.pierce--; continue; }
           if (p.src && p.src.acidBurst && X.acidBurst) X.acidBurst(pl, p, e);
-          X.impactEnd(pl, p, e);
+          impactEnd(pl, p, e);
           popBubble(p);
           G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
           projectiles.splice(i, 1);
@@ -2431,7 +2464,7 @@ G.Combat = (() => {
           } else {
             if (p.src && p.src.shard && X.mirrorShard) X.mirrorShard(p.owner || pl, p, e);   // Disparo Espejo evolucionado: el último salto estalla
             if (p.src && p.src.acidBurst && X.acidBurst) X.acidBurst(pl, p, e);            // Bomba Ácida evolucionada: último salto = lluvia ácida
-            X.impactEnd(pl, p, e);
+            impactEnd(pl, p, e);
             popBubble(p);
             G.FX.burst(p.x, p.y - G.LIFT, p.color, 5, 80);
             projectiles.splice(i, 1);
@@ -2477,7 +2510,7 @@ G.Combat = (() => {
   /** Lo que necesitan los módulos combat-<tipo>.js (helpers del motor; `ghost` es de lectura, en vivo). */
   const ctx = {
     castLook, rad, wid, sz, foes, allFoes, hit, segDist2, payload, shots, fields, pending, cancelFoe, radMul, shotSpd, shotHome, reach, statusK, blast, spotFor,
-    launch, run, meleeStrike, inArc,
+    launch, run, meleeStrike, inArc, QSTEP, pierceOf,
     get ghost() { return ghost; }
   };
   // `fieldTick: { kind: fn(f, dt) → true si el campo acaba }`: campos propios de un tipo (se suman, no se pisan).
@@ -2494,6 +2527,7 @@ G.Combat = (() => {
            gritAdd: (pl, n) => { if (X.gritAdd) X.gritAdd(pl, n); },                         // buffs.js: Tambor
            decoyFor: (e, tgt) => (X.decoyFor ? X.decoyFor(e, tgt) : tgt),                    // enemy.js: a quién persigue
            decoyFrom: (pl, x, y, life, lure) => { if (X.decoyFrom) X.decoyFrom(pl, x, y, life, lure); },   // net/coop.js: boneco de un invitado
+           rootAdd: (pl, sk) => (X.rootAdd ? X.rootAdd(pl, sk) : 0),                      // type-status.js: Chapoteo Lodo suma Anclado por golpe
            blazeDeath: e => { if (X.blazeDeath) X.blazeDeath(e); },                       // Enemy.die(): Incendio
            combustFrom: (pl, e, k, credit) => { if (X.combustNow) X.combustNow(pl, e, k, credit); },   // net/coop.js: Combustión pedida por un cliente
            get fieldCount() { return fields.length; } };

@@ -1066,7 +1066,7 @@ G.VFX = (() => {
   const NO_AREA_SHAPES = new Set([
     'bone', 'fire', 'drop', 'bubble', 'leaf', 'shard', 'bolt', 'rock',
     'blob', 'needle', 'star', 'streak', 'shuriken', 'ghostbone', 'leafblade', 'bseed', 'nodraw',
-    'spur', 'scale', 'dbreath'
+    'spur', 'scale', 'dbreath', 'earthspike', 'stake', 'grain'
   ]);
 
   /** Forma del ataque en sí. Buffs no cuentan (son mejoras, no el golpe). */

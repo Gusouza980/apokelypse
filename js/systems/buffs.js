@@ -117,7 +117,7 @@ G.Buffs = (() => {
       if (src.stats) {
         for (const stat in src.stats) {
           if (delayed && stat === 'regen') continue;
-          const amount = src.stats[stat] * wx;
+          const amount = src.stats[stat] * wx * (stat === 'regen' && src.anchorMul > 1 ? src.anchorMul : 1);   // Recogida: +4 % por enemigo Anclado cerca (combat-ground.js)
           const val = src.n * amount;
           const slot = out[stat];
           if (!slot) continue;

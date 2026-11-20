@@ -209,6 +209,14 @@ G.Player = class Player {
       const drag = def && def.drag;
       if (drag) out *= (1 - drag * Math.min(6, plates.n));
     }
+    // Chapoteo Lodo (Tierra): −2 % de andar por acumulación (mismo estilo, `drag` del golpe). Tormenta Arena: +10 % a Tierra/Roca/Acero (sandT).
+    const mud = this.buffSrc && this.buffSrc['mud-sport'];
+    if (mud && mud.n > 0) {
+      const def = G.Moves && G.Moves.BY_ID && G.Moves.BY_ID['mud-sport'];
+      const drag = def && def.drag;
+      if (drag) out *= (1 - drag * Math.min(6, mud.n));
+    }
+    if (this.sandT > 0) out *= 1.10;
     if (G.Judgment && G.Judgment.active && typeof G.Judgment.capSpd === 'function') out = G.Judgment.capSpd(out);
     return out;
   }
@@ -340,7 +348,7 @@ G.Player = class Player {
     if (this.hasItem('lifeorb') && m.kind !== 'orbit' && m.kind !== 'trail' && !this.remote) {
       this.hp = Math.max(1, this.hp - Math.max(1, this.maxHp * 0.01));
     }
-    const anim = m.windup ? 'Charge' : { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack', pulse: 'Attack',
+    const anim = m.windup || m.burrow ? 'Charge' : { melee: 'Attack', beam: 'Shoot', projectile: 'Shoot', nova: 'Attack', pulse: 'Attack',
                    aura: 'Charge', buff: 'Charge', orbit: 'Charge', boomerang: 'Shoot', chain: 'Shoot',
                    mine: 'Charge', meteor: 'Charge', turret: 'Charge', dash: 'Attack', trail: 'Walk', cone: 'Shoot', sweep: 'Shoot', gust: 'Attack', sting: 'Attack' }[m.kind] || 'Attack';
     // Las familias nuevas suenan como la parecida de las de siempre.

@@ -68,7 +68,18 @@ G.Projectiles = (() => {
       // golpear a los mismos) y vuelve a su dueño; al llegar, desaparece.
       if (p.boom) {
         const o = p.owner || player;
-        if (!p.back && p.t >= p.boom) { p.back = true; p.hits = new Set(); if (p.pierce0 != null) p.pierce = p.pierce0; }
+        if (!p.back && p.t >= p.boom) {
+          // Huesomerang (`plant` s): en el punto más lejano se clava y se queda quieto antes de volver (onPlant / onUproot los pone combat-ground.js).
+          if (p.plant > 0 && !p.planted) {
+            p.planted = true; p.plantT = p.plant; p.vx = 0; p.vy = 0;
+            if (p.onPlant) { try { p.onPlant(p); } catch (err) { console.error('[Projectiles] onPlant', err); } }
+          }
+          if (p.plantT > 0) p.plantT -= dt;
+          if (!(p.plantT > 0)) {
+            p.back = true; p.hits = new Set(); if (p.pierce0 != null) p.pierce = p.pierce0;
+            if (p.planted && p.onUproot) { try { p.onUproot(p); } catch (err) { console.error('[Projectiles] onUproot', err); } }
+          }
+        }
         if (p.back) {
           const [dx, dy] = G.U.norm(o.x - p.x, o.y - p.y);
           p.vx = G.U.damp(p.vx, dx * p.bsp, 7, dt);

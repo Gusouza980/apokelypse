@@ -887,7 +887,7 @@ if (G.I18n.lang === 'fr') G.I18n.add({
   "Evoluciona un movimiento.": "Fais évoluer une capacité.",
   "Evoluciona 25 movimientos.": "Fais évoluer 25 capacités.",
   "Evoluciona los {x} movimientos distintos.": "Fais évoluer les {x} capacités différentes.",
-  "Evoluciona los 52 movimientos distintos.": "Fais évoluer les 52 capacités différentes.",
+  "Evoluciona los 59 movimientos distintos.": "Fais évoluer les 59 capacités différentes.",
   "Coleccionista de objetos": "Collectionneur d'objets",
   "Bolsa llena": "Sac plein",
   "Encuentra 5 objetos distintos.": "Trouve 5 objets différents.",
