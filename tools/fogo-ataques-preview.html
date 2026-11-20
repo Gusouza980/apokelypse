@@ -36,16 +36,18 @@ canvas{width:100%;height:auto;background:#120806;border-radius:8px;image-renderi
 <body>
 <h1>Ataques de fogo</h1>
 <p class="lead">
-  Charmander usa os nove golpes de fogo equipáveis no jogo, um cartão por movimento.
-  Os que dão dano aplicam <strong>queimadura</strong> (brasa laranja no pé do alvo).
-  O <strong>Lanzallamas</strong> usa o mesmo cone de chamas do motor (<code>G.FX.beam</code>).
-  Formas soltas em <a href="tools/vfx-preview.html">tools/vfx-preview.html</a>;
-  outras páginas de tipo:
+  Charmander usa os dez golpes de fogo equipáveis, um cartão por movimento. Cada cartão alterna entre o golpe
+  <strong>base</strong> e a <strong>evolução do nv5</strong> (rótulo no canto do quadro). Os que dão dano aplicam
+  <strong>queimadura</strong>. Visual novo em <code>js/entities/vfx-fire.js</code> (ficha em <code>docs/ataques/fogo-fichas.md</code>);
+  o preview é autônomo: não roda o combate, simula as posições. Com <code>#debug</code> na URL o loop congela e
+  <code>shot(id, tempo, x, y, w, h, zoom, evo)</code> amplia um quadro.
+  Outras páginas de tipo:
   <a href="tools/raio-ataques-preview.html">raio</a>,
   <a href="tools/inseto-ataques-preview.html">inseto</a>,
   <a href="tools/agua-ataques-preview.html">água</a>,
   <a href="tools/vento-ataques-preview.html">vento</a>,
-  <a href="tools/planta-ataques-preview.html">planta</a>.
+  <a href="tools/planta-ataques-preview.html">planta</a>,
+  <a href="tools/fada-ataques-preview.html">fada</a>.
 </p>
 <div id="list"></div>
 <p class="meta" id="status">Carregando o Charmander…</p>
@@ -56,6 +58,7 @@ canvas{width:100%;height:auto;background:#120806;border-radius:8px;image-renderi
 <script src="js/core/sprites.js"></script>
 <script src="js/entities/vfx.js"></script>
 <script src="js/entities/fx.js"></script>
+<script src="js/entities/vfx-fire.js"></script>
 <script src="js/data/moves/normal.js"></script>
 <script src="js/data/moves/fire.js"></script>
 <script src="js/data/moves/water.js"></script>
@@ -86,7 +89,6 @@ const PAL = () => G.VFX.PAL.fire;
 const px = () => G.Sprites.PX;
 const snap = v => Math.round(v / px()) * px();
 const stepA = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
-const vis = id => G.VFX.forMove(G.Moves.BY_ID[id]);
 
 const JET_FLAME_SCALE = 3.41;
 const JET_PAD = 10;
@@ -181,39 +183,9 @@ function foe(ctx, x, y, hot, burn) {
   }
 }
 
-function burst(parts, x, y, n) {
-  const cols = PAL();
-  smoke(parts, x, y - 6, 4);
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * 6.28, s = 40 + Math.random() * 90;
-    parts.push({
-      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30,
-      t: 0, life: 0.28 + Math.random() * 0.2,
-      color: [cols[4], cols[3], cols[2]][i % 3]
-    });
-  }
-}
-
-function stepParts(parts, dt) {
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const p = parts[i];
-    p.t += dt;
-    if (p.t >= p.life) { parts.splice(i, 1); continue; }
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    if (!p.big) p.vy += 120 * dt;
-  }
-}
-
-function drawParts(ctx, parts) {
-  for (const p of parts) {
-    if (p.t >= p.life) continue;
-    const k = 1 - p.t / p.life;
-    ctx.globalAlpha = stepA(k);
-    ctx.fillStyle = p.color;
-    const sz = p.big ? px() * (1 + Math.floor((1 - k) * 2)) : px();
-    ctx.fillRect(snap(p.x), snap(p.y), sz, sz);
-  }
-  ctx.globalAlpha = 1;
+function burst(x, y, n) {
+  G.FX.burst(x, y, PAL()[4], n, 120);
+  G.FX.burst(x, y, PAL()[3], n, 90);
 }
 
 function drawRing(ctx, x, y, r0, r1, k, width) {
@@ -244,13 +216,13 @@ function tagHtml(id) {
   return chips ? `<span class="mech-tags">${chips}</span>` : '';
 }
 
-function stage(id, title, meta) {
+function stage(id, title, meta, badge) {
   const el = document.createElement('article');
   el.className = 'card';
   el.innerHTML = `
     <div class="head">
       <div><h3>${title}</h3><div class="id"><code>${id}</code></div></div>
-      <span class="badge">jogo</span>
+      <span class="badge">${badge || 'jogo'}</span>
     </div>
     ${tagHtml(id)}
     <p class="meta">${meta}</p>
@@ -261,232 +233,392 @@ function stage(id, title, meta) {
   const anim = new G.Sprites.Animator(DEX, 1);
   anim.loop('Idle');
   anim.dir = 2;
-  return { id, cv, ctx, anim, parts: [], t: 0, seed: 1, last: -1 };
+  const own = { x: MON.x, y: MON.y, dead: false, aim: 0, r: 12 };
+  return { id, cv, ctx, anim, t: 0, seed: 1, lap: -1, st: {}, fxs: null, flist: [], own, evoName: '' };
 }
 
 const scenes = [];
+// inimigo de mentira com os campos que o FX lê (x, y = pés, bodyH, r, dead)
+const mkFoe = (x, y, burn) => ({ x, y: y == null ? GROUND : y, bodyH: 30, r: 13, dead: false, burn: !!burn });
+const drawFoe = (s, f, hot) => foe(s.ctx, f.x, f.y, hot, f.burn);
+const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+function vis(id) {
+  const m = G.Moves.BY_ID[id] || { id, type: 'fire', kind: 'melee' };
+  return G.VFX.forMove(m);
+}
+// a cada volta do ciclo os estados do cartão voltam ao zero (o ciclo alterna base / evolução)
+function lapReset(s) {
+  s.st = {}; s.fxs = null; s.flist = [];
+  s.own.x = MON.x; s.own.y = MON.y; s.own.dead = false;
+}
 
+// ---------------------------------------------------------------- Ascuas
 scenes.push(Object.assign(stage(
   'ember', 'Ascuas',
-  'Bola de fogo no inimigo mais perto. Deixa um rastro de brasas no voo.'
+  'Base: a brasa <strong>cresce com a distância</strong> (até +50 % de dano e ×1,6 de tamanho aos 320 px). Evolução (Llamarada): ×1,4 dano, bola maior, cresce mais e, ao impactar, <strong>estoura numa estrela 大 de 5 braços</strong>.'
 ), {
-  period: 1.2,
-  draw(s, dt, u) {
-    const foeX = 640;
-    const fly = u < 0.78 ? (u / 0.78) : 1;
-    const x = MON.x + 32 + (foeX - MON.x - 48) * fly;
-    const y = MON.y - LIFT - 8 + Math.sin(fly * Math.PI) * -18;
-    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
-    mon(s.anim, s.ctx, MON.x, MON.y);
-    const hit = fly > 0.92;
-    foe(s.ctx, foeX, GROUND, hit && u < 0.96, hit);
-    if (u < 0.82) {
-      const ang = Math.atan2(-18 * Math.PI * Math.cos(fly * Math.PI) / 0.78, foeX - MON.x - 48);
-      glow(s.ctx, x, y, 38, 0.55, true);
-      G.VFX.draw(s.ctx, 'fire', 'fire', x, y, { angle: ang, scale: 1.6, frame: Math.floor(s.t * 14) });
-      if (Math.random() < 0.55) G.FX.trail('ember', 'fire', x, y, -Math.cos(ang) * 40, -Math.sin(ang) * 40, true);
+  period: 2.6, evoName: 'Llamarada',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const foeX = 760;
+    st.shots = st.shots || []; st.next = st.next || 0; st.foe = st.foe || mkFoe(foeX, GROUND);
+    mon(s.anim, ctx, MON.x, MON.y);
+    ctx.save(); ctx.fillStyle = '#6a4030'; ctx.font = '10px Silkscreen,sans-serif';       // régua de distância
+    for (const d of [0, 160, 320]) { ctx.fillRect(MON.x + 30 + d, GROUND + 6, 1, 8); ctx.fillText(d + ' px', MON.x + 18 + d, GROUND + 26); }
+    ctx.restore();
+    if (lt >= st.next && st.next < 1.4) { st.next += 0.46; s.anim.play('Shoot'); st.shots.push({ x: MON.x + 30, y: MON.y - 6, vx: 400, vy: 0, t: 0, r: evo ? 8.4 : 7, ox: MON.x + 30, oy: MON.y - 6, id: st.shots.length + s.lap * 9,
+                                                                        src: { grow: evo ? 0.75 : 0.5, star: evo ? 5 : 0 }, vis: { pal: 'fire' } }); }
+    for (let i = st.shots.length - 1; i >= 0; i--) {
+      const p = st.shots[i];
+      p.t += dt; p.x += p.vx * dt;
+      if (p.x >= foeX - 14) {
+        st.shots.splice(i, 1); st.hit = lt; st.foe.burn = true;
+        if (evo) G.FX.fireBlastStar(foeX - 10, GROUND - 22, 64); else { burst(foeX - 10, GROUND - 20, 14); G.FX.ring(foeX - 10, GROUND - 20, 6, 26, COL(), 0.22, 2); }
+        continue;
+      }
+      G.VFX.PROJ_DRAW.ember(ctx, p, G.LIFT, 1);
     }
-    if (hit && u < 0.99 && !s.boomed) { burst(s.parts, foeX - 6, GROUND - 18, 16); G.FX.ring(foeX - 6, GROUND - 18, 6, 26, COL(), 0.22, 2); s.boomed = true; }
-    if (hit && u < 0.9) glow(s.ctx, foeX - 6, GROUND - 18, 38 * (1 - (u - 0.92) * 4 > 0 ? 1 : 0.5), 0.5, true);
-    if (u < 0.05) s.boomed = false;
+    drawFoe(s, st.foe, st.hit != null && lt - st.hit < 0.3);
   }
 }));
 
+// ---------------------------------------------------------------- Lanzallamas
 scenes.push(Object.assign(stage(
   'flamethrower', 'Lanzallamas',
-  'Segura um lança-chamas largo na mira por um instante. O cone é o mesmo do jogo (sem projétil).'
+  'Base: «Calor» no mesmo alvo: o jato clareia (laranja → amarelo → branco) e o inimigo no máximo solta fumaça. Evolução (Llama azul): jato contínuo com <strong>núcleo azul</strong>. (No preview o jato dura mais que no jogo para mostrar a subida do calor.)'
 ), {
-  period: 1.35,
-  dur: 0.46,
-  draw(s, dt, u) {
-    const jm = jetMetrics();
-    const mouth = jetMouth(MON.x, MON.y, AIM);
-    const on = u > 0.08 && u < 0.08 + s.dur / s.period;
-    if (on) {
-      if (!s.firing) {
-        s.firing = true;
-        s.anim.play('Shoot');
-        G.FX.beam(mouth.bx, mouth.by, AIM, jm.len, jm.width, COL(), {
-          pal: 'fire', beam: 'flamejet', life: s.dur, shapeScale: jm.scale,
-          sustain: true, startPad: JET_PAD, shapeSingle: true, beamBody: false, noImpact: true
-        });
-      }
-    } else if (s.firing) s.firing = false;
-    mon(s.anim, s.ctx, MON.x, MON.y);
-    const foeX = 380;
-    foe(s.ctx, foeX, GROUND, on, on && u > 0.2);
-    if (on) glow(s.ctx, mouth.bx + 16, mouth.by, 30, 0.6, true);
-    if (on && Math.random() < dt * 28) {
-      const d = 40 + Math.random() * (jm.len - 60);
-      G.FX.trail('ember', 'fire', mouth.bx + Math.cos(AIM) * d, mouth.by, Math.cos(AIM) * 30, -20, true);
+  period: 3.0, evoName: 'Llama azul',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const jm = jetMetrics(), mouth = jetMouth(MON.x, MON.y, AIM), dur = evo ? 2.3 : 1.2;
+    st.foe = st.foe || mkFoe(MON.x + 170, GROUND);
+    if (!st.fired && lt > 0.2) {
+      st.fired = true; st.t0 = lt; s.anim.play('Shoot');
+      G.FX.beam(mouth.bx, mouth.by, AIM, jm.len, jm.width, COL(), {
+        pal: 'fire', beam: 'flamejet', life: dur, shapeScale: jm.scale, sustain: true, startPad: JET_PAD, shapeSingle: true,
+        beamBody: false, noImpact: true, heat: () => c01((s.t - st.s0) / 0.7), blue: evo
+      });
+      st.s0 = s.t;
     }
+    const on = st.fired && lt < st.t0 + dur;
+    const heat = on ? c01((lt - st.t0) / 0.7) : 0;
+    mon(s.anim, ctx, MON.x, MON.y);
+    drawFoe(s, st.foe, on && heat > 0.99);
+    if (on) glow(ctx, mouth.bx + 16, mouth.by, 30, 0.6, true);
+    if (on && heat >= 1 && (st.sc = (st.sc || 0) + dt) > 0.5) { st.sc = 0; G.FX.scorch(st.foe); }
+    if (on && Math.random() < dt * 24) { const d = 40 + Math.random() * (jm.len - 60); G.FX.trail('ember', evo ? 'blueflame' : 'fire', mouth.bx + Math.cos(AIM) * d, mouth.by, 30, -20, true); }
+    ctx.save(); ctx.fillStyle = '#d4a890'; ctx.font = '10px Silkscreen,sans-serif';
+    if (on) ctx.fillText('calor ' + Math.round(heat * 100) + ' %  (×' + (1 + (evo ? 1.5 : 1) * heat).toFixed(2) + ')', MON.x + 150, 60);
+    ctx.restore();
   }
 }));
 
+// ---------------------------------------------------------------- Giro Fuego
 scenes.push(Object.assign(stage(
   'fire-spin', 'Giro Fuego',
-  'Três arcos de chama giram ao redor do Pokémon (forma firearc).'
+  'Base: a chama que toca o inimigo o <strong>prende e arrasta</strong> (laço de chama + linha de brasas até a chama). Evolução (Fuego Sagrado): as chamas se fecham num <strong>anel contínuo dourado-branco</strong> que ninguém atravessa.'
 ), {
-  period: 2.2,
-  draw(s, dt, u) {
-    const R = 62;
-    const cy = MON.y - LIFT * 0.35;
-    const n = 3;
-    const spd = 2.4;
-    const ang0 = s.t * spd;
-    mon(s.anim, s.ctx, MON.x, MON.y);
-    for (let i = 0; i < n; i++) {
-      for (let k = 3; k >= 1; k--) {                                   // rastro: cópias atrás do arco
-        const ak = ang0 + (i / n) * 6.2832 - k * 0.17;
-        G.VFX.draw(s.ctx, 'firearc', 'fire', MON.x + Math.cos(ak) * R, cy + Math.sin(ak) * R * 0.85, {
-          angle: ak + Math.PI / 2, scale: 1.15 - k * 0.1, frame: Math.floor(s.t * 10 + k) % 3, alpha: 0.5 - k * 0.12
-        });
+  period: 3.2, evoName: 'Fuego Sagrado',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const R = evo ? 71 : 62, cx = MON.x, cy = MON.y - LIFT, n = 3, spd = 3.0, ang0 = s.t * spd;
+    const orb = a => ({ x: cx + Math.cos(a) * R, y: MON.y + Math.sin(a) * R * 0.7 });
+    mon(s.anim, ctx, MON.x, MON.y);
+    if (evo) {
+      G.FX.fireRing(s.own, R, 0.3);
+      if (!st.walker) { st.walker = mkFoe(110, GROUND - 6); }
+      const w = st.walker; w.x += 68 * dt;
+      if (!st.cross && Math.abs(w.x - cx) < R + 3 && Math.abs(w.x - cx) > R - 8) { st.cross = true; w.burn = true; G.FX.fireHold(w, 0.5); }
+      drawFoe(s, w, st.cross && lt < 2.4);
+      st.f2 = st.f2 || mkFoe(MON.x - 40, GROUND + 6, false);
+      drawFoe(s, st.f2, false);
+    } else {
+      if (!st.foe) { const p0 = orb((s.t - lt + 0.3) * spd); st.foe = mkFoe(p0.x, p0.y); }
+      const F = st.foe;
+      for (let i = 0; i < n; i++) {
+        const a = ang0 + (i / n) * 6.2832, o = orb(a);
+        for (let k = 3; k >= 1; k--) {
+          const ak = a - k * 0.17, ok = orb(ak);
+          G.VFX.draw(ctx, 'firearc', 'fire', ok.x, ok.y - G.LIFT, { angle: ak + Math.PI / 2, scale: 1.15 - k * 0.1, frame: Math.floor(s.t * 10 + k) % 3, alpha: 0.5 - k * 0.12 });
+        }
+        glow(ctx, o.x, o.y - G.LIFT, 22, 0.35);
+        G.VFX.draw(ctx, 'firearc', 'fire', o.x, o.y - G.LIFT, { angle: a + Math.PI / 2, scale: 1.15, frame: Math.floor(s.t * 10) % 3 });
       }
-      const a = ang0 + (i / n) * 6.2832;
-      const x = MON.x + Math.cos(a) * R;
-      const y = cy + Math.sin(a) * R * 0.85;
-      glow(s.ctx, x, y, 22, 0.35);
-      G.VFX.draw(s.ctx, 'firearc', 'fire', x, y, {
-        angle: a + Math.PI / 2, scale: 1.15, frame: Math.floor(s.t * 10) % 3
-      });
+      // o inimigo é preso pela chama 0 (a que passa por ele em lt = 0,3) e arrastado por 0,6 s
+      const cur = orb(ang0);                                         // posição atual da chama 0
+      if (lt < 0.3) { /* parado, esperando */ }
+      else if (lt < 0.9) {
+        if (!st.held) { st.held = true; F.burn = true; G.FX.fireHold(F, 0.6, st.orbRef = { x: cur.x, y: cur.y }); }
+        F.x = cur.x; F.y = cur.y; st.orbRef.x = cur.x; st.orbRef.y = cur.y;
+      } else if (lt < 1.3) { const dx = F.x - cx, dy = F.y - MON.y, l = Math.hypot(dx, dy) || 1; F.x += dx / l * 110 * dt; F.y += dy / l * 60 * dt; }
+      drawFoe(s, F, lt > 0.3 && lt < 0.9);
     }
-    const hit = Math.sin(s.t * spd * 2.1) > 0.15;
-    foe(s.ctx, 360, GROUND, hit, hit);
-    foe(s.ctx, 520, GROUND - 12, Math.sin(s.t * spd * 1.7 + 1) > 0.2, false);
   }
 }));
 
+// ---------------------------------------------------------------- Onda Ígnea
 scenes.push(Object.assign(stage(
   'heat-wave', 'Onda Ígnea',
-  'Pulso de fogo 360° que nasce no Charmander e abre até o alcance. Sem projétil.'
+  'Base: a onda <strong>aviva</strong> o fogo: crista branco-amarela com ar quente tremendo; quem já queima leva +3 queimaduras (labareda no corpo). Evolução (Miragem): raio maior e o ar fica <strong>ardendo 2,5 s</strong> no círculo (+1 por segundo).'
 ), {
-  period: 1.45,
-  draw(s, dt, u) {
-    const maxR = 110;
-    const life = 0.62;
-    const uwave = (u * s.period) % life / life;
-    if (uwave < 0.04 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.05 }); s.last = s.seed; }
-    const grow = pulseGrow(uwave);
-    const fade = uwave > 0.84 ? 1 - (uwave - 0.84) / 0.16 : 1;
-    const R = grow * maxR;
-    foe(s.ctx, MON.x + R * 0.7, GROUND, R > 90 && uwave < 0.75, R > 95 && uwave > 0.15);
-    foe(s.ctx, MON.x - R * 0.55, GROUND - 8, R > 70 && uwave < 0.8, false);
-    mon(s.anim, s.ctx, MON.x, MON.y);
-    if (uwave < 0.98 && fade > 0.02) {
-      s.ctx.save();
-      G.VFX.drawPulse(s.ctx, 'fire', MON.x, MON.y - LIFT * 0.5, grow, maxR, {
-        directGrow: true, fade, animT: uwave
-      });
-      s.ctx.restore();
+  period: 4.0, evoName: 'Miragem',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    const maxR = evo ? 109 : 95, life = 0.62, t0 = 0.3, ground = MON.y - LIFT * 0.5;
+    st.A = st.A || mkFoe(MON.x + 80, GROUND, true); st.B = st.B || mkFoe(MON.x - 70, GROUND - 8, false); st.C = st.C || mkFoe(MON.x + 40, GROUND + 10, false);
+    if (!st.cast && lt > t0) { st.cast = true; s.anim.play('Attack', { speed: 1.05 }); }
+    const uw = st.cast ? c01((lt - t0) / life) : 2;
+    if (uw <= 1) {
+      const grow = pulseGrow(uw), R = grow * maxR, fade = uw > 0.84 ? 1 - (uw - 0.84) / 0.16 : 1;
+      if (R > Math.abs(st.A.x - MON.x) && !st.sA) { st.sA = true; G.FX.stoke(st.A); G.FX.dmgText(st.A.x, st.A.y - 40, '+3', '#ffb22e', true); }
+      if (R > Math.abs(st.B.x - MON.x) && !st.sB) { st.sB = true; st.B.burn = true; G.FX.dmgText(st.B.x, st.B.y - 40, '+1', '#ffb22e', true); }
+      if (R > Math.abs(st.C.x - MON.x) && !st.sC) { st.sC = true; st.C.burn = true; G.FX.dmgText(st.C.x, st.C.y - 40, '+1', '#ffb22e', true); }
+      ctx.save();
+      G.VFX.drawPulse(ctx, 'fire', MON.x, MON.y - LIFT * 0.5, grow, maxR, { directGrow: true, fade, animT: uw * life });
+      ctx.restore();
     }
+    if (evo && st.cast && !st.haze && uw >= 1) { st.haze = true; st.hz0 = lt; G.FX.hazeZone(MON.x, GROUND - 6, maxR, 2.5); }
+    if (st.haze && lt - st.hz0 < 2.5) {
+      const k = Math.floor(lt - st.hz0 + 0.001);
+      if ((st.k || 0) < k) { st.k = k; for (const f of [st.A, st.B, st.C]) G.FX.dmgText(f.x, f.y - 40, '+1', '#ffb22e', false); }
+    }
+    mon(s.anim, ctx, MON.x, MON.y);
+    for (const f of [st.B, st.C, st.A]) drawFoe(s, f, st.sA && lt < 1.2 && f === st.A);
   }
 }));
 
+// ---------------------------------------------------------------- Fuego Fatuo
 scenes.push(Object.assign(stage(
   'will-o-wisp', 'Fuego Fatuo',
-  'Deixa uma chama flutuante que dispara sozinha bolas de fogo enquanto dura.'
+  'Base: <strong>lanterna errante</strong> azul-violeta que flutua até o grupo mais próximo e dispara chaminhas curtas. Evolução (lanterna enganadora): mais rápida e <strong>atrai devagar</strong> os inimigos num raio de 90 px (aura de pontos entrando).'
 ), {
-  period: 3.0,
-  wispX: 340,
-  draw(s, dt, u) {
-    const wx = s.wispX;
-    const wy = GROUND - 18 + Math.sin(s.t * 4 + wx) * 4;
-    if (u < 0.06 && s.last !== s.seed) { s.anim.play('Attack'); s.last = s.seed; }
-    mon(s.anim, s.ctx, MON.x, MON.y);
-    const bob = Math.sin(s.t * 5) * 3;
-    G.FX.ring(wx, wy, 8, 22, COL(), 0.25, 2);
-    glow(s.ctx, wx, wy - 14 + bob, 34, 0.5, true);
-    G.VFX.draw(s.ctx, 'wisp', 'fire', wx, wy - 14 + bob, {
-      scale: 1.5, frame: Math.floor(s.t * 8) % 3, alpha: 0.95
-    });
-    const foeX = 640;
-    const shots = Math.floor(u * 5);
-    for (let i = 0; i < shots; i++) {
-      const local = (u * 5 - i);
-      if (local < 0 || local > 0.85) continue;
-      const x = wx + (foeX - wx) * local;
-      const y = wy - 14 + (GROUND - 28 - wy) * local - Math.sin(local * Math.PI) * 22;
-      const ang = Math.atan2(GROUND - 28 - wy, foeX - wx);
-      glow(s.ctx, x, y, 22, 0.4);
-      G.VFX.draw(s.ctx, 'fire', 'fire', x, y, { scale: 1, angle: ang, frame: Math.floor(s.t * 14) });
+  period: 3.6, evoName: 'lanterna enganadora',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    if (!st.init) { st.init = true; st.f = [mkFoe(560, GROUND - 6), mkFoe(610, GROUND + 8), mkFoe(660, GROUND - 14)]; st.w = { x: 250, y: GROUND - 6 }; st.shots = []; st.next = 0.5; }
+    const w = st.w;
+    if (lt < 0.4) s.anim.play('Attack');
+    const tgt = 480;
+    if (w.x < tgt) w.x += 70 * dt;
+    const bob = Math.sin(s.t * 4) * 3, wy = w.y - 22 + bob;
+    mon(s.anim, ctx, MON.x, MON.y);
+    if (evo) {
+      for (const f of st.f) { const d = f.x - w.x; if (Math.abs(d) < 90 && d > 36) f.x -= 30 * dt; }
+      G.FX.wispLure(w, 90);
     }
-    const hot = u > 0.35 && Math.floor(u * 5) % 1 > 0.7;
-    foe(s.ctx, foeX, GROUND, hot, u > 0.25);
+    // sombra, anel frio e a lanterna
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(w.x, w.y, 11, 4.5, 0, 0, 6.2832); ctx.fill();
+    G.FX.ring(w.x, w.y, 6, 20, G.VFX.PAL.wisp[2], 0.5, 2);
+    glow(ctx, w.x, wy, 34, 0.55, true);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, w.x, wy, 26, 0.5); ctx.restore();
+    G.VFX.draw(ctx, 'wisp', 'wisp', w.x, wy, { scale: 1.5, frame: Math.floor(s.t * 8) % 3 });
+    G.FX.wispTrail(w.x, wy + 8);
+    // disparos: chaminhas azuis curtas (alcance 150)
+    const every = evo ? 0.34 : 0.45;
+    if (lt >= st.next && lt < s.period - 0.6) {
+      st.next += every;
+      const tg = st.f.filter(f => Math.hypot(f.x - w.x, f.y - w.y) < 150).sort((a, b) => a.x - b.x)[0];
+      if (tg) st.shots.push({ x: w.x, y: wy, tx: tg.x, ty: tg.y - 16, t: 0, f: tg });
+    }
+    for (let i = st.shots.length - 1; i >= 0; i--) {
+      const p = st.shots[i]; p.t += dt * 2.6;
+      if (p.t >= 1) { st.shots.splice(i, 1); p.f.burn = true; G.FX.burst(p.tx, p.ty, G.VFX.PAL.wisp[4], 6, 80); continue; }
+      const x = p.x + (p.tx - p.x) * p.t, y = p.y + (p.ty - p.y) * p.t, an = Math.atan2(p.ty - p.y, p.tx - p.x);
+      glow(ctx, x, y, 14, 0.4); G.VFX.draw(ctx, 'fire', 'wisp', x, y, { scale: 0.85, angle: an, frame: Math.floor(s.t * 14) });
+      if (Math.random() < 0.5) G.FX.trail('ember', 'wisp', x, y, -Math.cos(an) * 30, -Math.sin(an) * 30, true);
+    }
+    for (const f of st.f) drawFoe(s, f, false);
   }
 }));
 
+// ---------------------------------------------------------------- Rueda Fuego
 scenes.push(Object.assign(stage(
   'flame-wheel', 'Rueda Fuego',
-  'Corre envolto em fogo e deixa charcos de chama no chão (groundfire).'
+  'Base: <strong>embalo</strong>: correndo reto, a roda de chamas em volta do Pokémon cresce e acelera; no máximo as poças saem com núcleo branco. Evolução (círculo de fogo): <strong>fechar um laço</strong> com o rastro faz tudo dentro estourar.'
 ), {
-  period: 2.5,
-  draw(s, dt, u) {
-    const x0 = MON.x;
-    const x1 = 700;
-    const go = u < 0.08 ? 0 : Math.min(1, (u - 0.08) / 0.62);
-    const x = x0 + (x1 - x0) * go;
-    if (u < 0.05) s.patches = [];
-    if (!s.patches) s.patches = [];
-    const step = 44;
-    const n = Math.floor((x - x0) / step);
-    while (s.patches.length <= n && s.patches.length < 16) {
-      s.patches.push({ x: x0 + s.patches.length * step, age: 0 });
+  period: 3.8, evoName: 'círculo de fogo',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx, own = s.own;
+    st.patches = st.patches || []; st.nextP = st.nextP || 0.2;
+    const cx = 440, cy = 206, rx = 150, ry = 34;
+    let heat;
+    if (!evo) {
+      const go = c01((lt - 0.2) / 2.2); own.x = MON.x + (700 - MON.x) * go; own.y = MON.y; heat = c01((lt - 0.2) / 1.2) * (lt < 2.4 ? 1 : 0);
+      st.foe = st.foe || mkFoe(430, GROUND);
+    } else {
+      const th = Math.PI + 3.0 * (lt - 0.2); const on = lt > 0.2 && lt < 2.45;
+      own.x = on ? cx + Math.cos(th) * rx : cx - rx; own.y = on ? cy + Math.sin(th) * ry : cy; heat = c01((lt - 0.2) / 1.2) * (on ? 1 : 0);
+      st.foe = st.foe || mkFoe(cx, cy);
     }
-    for (const p of s.patches) {
+    const running = lt > 0.2 && lt < 2.45;
+    if (running && lt >= st.nextP) {
+      st.nextP += 0.14;
+      st.patches.push({ x: own.x, y: own.y, age: 0, hot: heat > 0.95, sc: 1.05 * (1 + 0.3 * heat) * (evo ? 1.15 : 1) });
+      if (!evo) { /* base */ } else if (!st.looped && lt > 0.2 + 2 * Math.PI / 3.0 - 0.05) {
+        st.looped = true; G.FX.loopBlaze(st.patches.map(p => ({ x: p.x, y: p.y })));
+        st.foe.burn = true; G.FX.dmgText(st.foe.x, st.foe.y - 44, '×3', '#ff9a3c', true);
+      }
+    }
+    if (u < 0.01) s.anim.play('Attack', { speed: 1.15 });
+    for (const p of st.patches) {
       p.age += dt;
-      const a = Math.min(1, p.age * 3, Math.max(0, 2.4 - p.age));
-      s.ctx.globalAlpha = 0.2 * a;
-      s.ctx.fillStyle = COL();
-      s.ctx.beginPath();
-      s.ctx.ellipse(p.x, GROUND, 26, 8, 0, 0, 6.2832);
-      s.ctx.fill();
-      s.ctx.globalAlpha = 1;
-      G.VFX.draw(s.ctx, 'groundfire', 'fire', p.x, GROUND - 4, {
-        scale: 1.05, frame: Math.floor(s.t * 8 + p.x) % 3, alpha: 0.85 * a
-      });
+      const a = Math.min(1, p.age * 3, Math.max(0, (evo ? 3.2 : 2.6) - p.age));
+      ctx.globalAlpha = 0.2 * a; ctx.fillStyle = p.hot ? '#ffe090' : COL();
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 26 * p.sc, 8 * p.sc, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+      G.VFX.draw(ctx, 'groundfire', p.hot ? 'hotfire' : 'fire', p.x, p.y - 4, { scale: p.sc, frame: Math.floor(s.t * 8 + p.x) % 3, alpha: 0.85 * a });
     }
-    if (u < 0.08 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.15 }); s.last = s.seed; }
-    foe(s.ctx, 420, GROUND, go > 0.35 && go < 0.55, go > 0.35);
-    G.VFX.draw(s.ctx, 'groundfire', 'fire', x, MON.y - LIFT * 0.4, {
-      scale: 0.9, frame: Math.floor(s.t * 12) % 3, alpha: 0.55 + go * 0.35
-    });
-    mon(s.anim, s.ctx, x, MON.y);
+    drawFoe(s, st.foe, evo && st.looped && lt < 3.1);
+    mon(s.anim, ctx, own.x, own.y);
+    if (running) G.FX.flameWheel(own, heat);
+    ctx.save(); ctx.fillStyle = '#d4a890'; ctx.font = '10px Silkscreen,sans-serif';
+    if (running) ctx.fillText('embalo ' + Math.round(heat * 100) + ' %', 20, 24);
+    ctx.restore();
   }
 }));
 
+// ---------------------------------------------------------------- Nitrocarga
 scenes.push(Object.assign(stage(
   'flame-charge', 'Nitrocarga',
-  'Investida envolta em chamas: estela de fogo e corte no fim do traçado.'
+  'Base: cada inimigo atravessado dá <strong>+1 Nitro</strong> (chamas nos pés crescem, pontinhos acima da cabeça; no máximo a chama e o rastro ficam azuis). Evolução (detonador): Nitro até 7 e <strong>Combustão</strong> em quem estava queimando.'
 ), {
-  period: 1.6,
-  draw(s, dt, u) {
-    const x0 = MON.x;
-    const x1 = 620;
-    const go = u < 0.1 ? 0 : Math.min(1, (u - 0.1) / 0.5);
-    const x = x0 + (x1 - x0) * go;
-    const ca = Math.cos(AIM), sa = Math.sin(AIM);
-    if (u < 0.06 && s.last !== s.seed) {
-      s.anim.play('Attack', { speed: 1.2 });
-      s.last = s.seed;
-      s.dashMarks = [];
+  period: 3.2, evoName: 'detonador',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx, own = s.own, max = evo ? 7 : 5;
+    const xs = [260, 330, 400, 470, 540, 610];
+    st.foes = st.foes || xs.map(x => mkFoe(x, GROUND - 2 + ((x / 70) | 0) % 2 * 8, evo));
+    st.marks = st.marks || []; st.n = st.n == null ? (evo ? 2 : 0) : st.n; st.hit = st.hit || [];
+    const go = c01((lt - 0.2) / 1.1);
+    own.x = MON.x + (700 - MON.x) * go; own.y = MON.y;
+    if (lt < 0.2) st.lastMark = 0;
+    if (lt > 0.2 && lt < 1.4) {
+      while (st.lastMark < go * 14) {
+        const d = st.lastMark * (700 - MON.x) / 14;
+        st.marks.push({ x: MON.x + d, y: MON.y - LIFT * 0.5, pal: st.n >= max ? 'blueflame' : 'fire', age: 0 });
+        st.lastMark++;
+      }
     }
-    if (!s.dashMarks) s.dashMarks = [];
-    const marks = Math.floor(go * 12);
-    while (s.dashMarks.length < marks) {
-      const d = s.dashMarks.length * 22;
-      const mx = x0 + ca * d;
-      const my = MON.y - LIFT * 0.5 + sa * d * 0.4;
-      s.dashMarks.push({ x: mx, y: my });
-      G.FX.sp('fire', 'fire', mx, my, { life: 0.35, angle: AIM, scale: 1 });
+    if (lt > 0.2 && u < 0.5 && !st.started) { st.started = true; s.anim.play('Attack', { speed: 1.2 }); }
+    st.foes.forEach((f, i) => {
+      if (!st.hit[i] && own.x > f.x - 14) {
+        st.hit[i] = true; st.n = Math.min(max, st.n + 1);
+        G.FX.sp('impact', 'fire', f.x, f.y - 16, { life: 0.16, scale: 1.2 });
+        if (evo) { G.FX.combust(f.x, f.y - 16, 180 + i * 12, { bodyH: 30 }); f.burn = false; } else f.burn = true;
+      }
+      drawFoe(s, f, st.hit[i] && lt < 1.6);
+    });
+    for (const m of st.marks) { m.age += dt; G.VFX.draw(ctx, 'fire', m.pal, m.x, m.y, { scale: 0.85, frame: 0, alpha: 0.7 * c01(1 - m.age / 0.6) }); }
+    mon(s.anim, ctx, own.x, own.y);
+    if (lt > 0.2 && lt < 2.7) G.FX.nitroFlames(own, st.n, max);
+    if (go >= 0.98 && lt < 1.7 && !st.slashed) { st.slashed = true; G.FX.slash(own.x, own.y - LIFT * 0.5, AIM, 34, 2.2, COL(), vis('flame-charge')); }
+  }
+}));
+
+// ---------------------------------------------------------------- Puño Fuego (novo)
+scenes.push(Object.assign(stage(
+  'fire-punch', 'Puño Fuego',
+  'Soco curto: o inimigo socado vira <strong>tocha</strong> (labareda no topo) e a cada 0,5 s acende quem está a 44 px (aro de contágio + faíscas). Evolução (tocha arremessada): o soco <strong>joga o inimigo no meio do grupo</strong> e ele explode ao cair.',
+  'novo'
+), {
+  period: 4.0, evoName: 'tocha arremessada',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    if (!st.init) {
+      st.init = true; st.F = mkFoe(MON.x + 54, GROUND);
+      st.N = evo ? [mkFoe(MON.x + 54 + 190, GROUND - 4), mkFoe(MON.x + 54 + 226, GROUND + 8), mkFoe(MON.x + 54 + 160, GROUND + 10)]
+                 : [mkFoe(MON.x + 54 + 36, GROUND - 6), mkFoe(MON.x + 54 + 58, GROUND + 6), mkFoe(MON.x + 54 + 24, GROUND + 12)];
     }
-    for (const m of s.dashMarks) {
-      G.VFX.draw(s.ctx, 'fire', 'fire', m.x, m.y, { scale: 0.85, frame: 0, alpha: 0.7 });
+    const F = st.F;
+    mon(s.anim, ctx, MON.x, MON.y);
+    if (!st.punched && lt > 0.4) {
+      st.punched = true; s.anim.play('Attack', { speed: 1.3 });
+      G.FX.slash(MON.x, MON.y - LIFT * 0.6, 0, 46, 1.2, COL(), vis('fire-punch'));
+      F.burn = true;
+      if (evo) { st.thr = 0; G.FX.torch(F, 4.5, { thrown: true }); } else { G.FX.torch(F, 3); F.x += 12; }
     }
-    foe(s.ctx, 380, GROUND, go > 0.4 && go < 0.65, go > 0.42);
-    mon(s.anim, s.ctx, x, MON.y);
-    if (go >= 0.98 && u < 0.75) {
-      G.FX.slash(x, MON.y - LIFT * 0.5, AIM, 34, 2.2, COL(), vis('flame-charge'));
+    if (evo && st.thr != null && st.thr < 1) {                      // arremesso em arco até o grupo
+      st.thr = Math.min(1, st.thr + dt / 0.55);
+      const x0 = MON.x + 54, x1 = MON.x + 54 + 190;
+      F.x = x0 + (x1 - x0) * st.thr; F.y = GROUND - Math.sin(Math.PI * st.thr) * 70;
+      if (st.thr >= 1) { F.y = GROUND; G.FX.fireBurst(F.x, F.y - 8, 44); st.landed = lt; st.tick = 0; }
     }
+    // tique de contágio a cada 0,5 s
+    const active = st.punched && (!evo || st.thr === 1);
+    if (active) {
+      st.tick = (st.tick || 0) + dt;
+      if (st.tick >= 0.5) { st.tick -= 0.5; for (const n of st.N) { if (Math.hypot(n.x - F.x, (n.y - F.y) * 1.6) < 62) { G.FX.torchSpark(F.x, F.y - 20, n.x, n.y - 18); n.burn = true; } } }
+    }
+    for (const n of st.N) drawFoe(s, n, false);
+    drawFoe(s, F, false);
+  }
+}));
+
+// ---------------------------------------------------------------- Erupción (novo)
+scenes.push(Object.assign(stage(
+  'eruption', 'Erupción',
+  'Com a vida cheia, <strong>4 rochas de lava</strong> saem do Pokémon num arco e caem nos inimigos (menos vida, menos rochas). Impacto: clarão laranja, mancha escura e estilhaços. Evolução (rocha gigante): além das 4, uma <strong>rocha gigante</strong> cai sobre o maior grupo.',
+  'novo'
+), {
+  period: 3.4, evoName: 'rocha gigante',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx, now = s.t;
+    if (!st.init) {
+      st.init = true;
+      st.foes = [mkFoe(350, GROUND - 4), mkFoe(430, GROUND + 8), mkFoe(530, GROUND - 6), mkFoe(610, GROUND + 6), mkFoe(700, GROUND), mkFoe(740, GROUND - 12), mkFoe(675, GROUND + 12)];
+      st.rocks = [];
+    }
+    mon(s.anim, ctx, MON.x, MON.y);
+    if (!st.cast && lt > 0.4) {
+      st.cast = true; s.anim.play('Attack');
+      G.FX.eruptionVent(MON.x, MON.y - LIFT - 12);
+      [0, 1, 2, 3].forEach(i => st.rocks.push({ ox: MON.x, oy: MON.y, x: st.foes[i].x, y: st.foes[i].y, t: -i * 0.15, fall: 0.7, r: 48, foe: st.foes[i], done: false }));
+      if (evo) st.rocks.push({ ox: MON.x, oy: MON.y, x: 700, y: GROUND, t: -0.55, fall: 0.9, r: 110, giant: true, foe: null, done: false });
+    }
+    for (const r of st.rocks) {
+      r.t += dt;
+      const k = c01(r.t / r.fall);
+      ctx.save();                                                        // marca no chão, como o campo meteor do jogo
+      ctx.globalAlpha = (0.2 + k * 0.3); ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r * (0.3 + k * 0.7) * (r.giant ? 0.5 : 0.5), r.r * 0.6 * (0.3 + k * 0.7) * 0.5, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+      if (r.done) continue;
+      if (r.t >= r.fall) {
+        r.done = true; G.FX.lavaImpact(r.x, r.y, r.giant ? 78 : 40, !!r.giant);
+        if (r.foe) r.foe.burn = true; else for (const f of st.foes.slice(4)) f.burn = true;
+        continue;
+      }
+      G.VFX.drawLavaRock(ctx, r, now, 1);
+    }
+    for (const f of st.foes) drawFoe(s, f, false);
+    ctx.save(); ctx.fillStyle = '#d4a890'; ctx.font = '10px Silkscreen,sans-serif'; ctx.fillText('vida cheia: ' + (evo ? '4 + gigante' : '4 rochas'), 20, 24); ctx.restore();
+  }
+}));
+
+// ---------------------------------------------------------------- Sofoco (novo)
+scenes.push(Object.assign(stage(
+  'overheat', 'Sofoco',
+  'Carga de 0,6 s (corpo brilha branco, partículas sendo sugadas, ar tremendo) e rajada curta e grossa: quem queimava leva <strong>Combustão</strong> (clarão + coluna + número). Evolução: a Combustão alcança <strong>todo queimado a 220 px</strong> (linhas de chama voam deles até o Pokémon antes da rajada).',
+  'novo'
+), {
+  period: 3.6, evoName: 'combustão em volta',
+  draw(s, dt, u, evo) {
+    const lt = u * s.period, st = s.st, ctx = s.ctx;
+    if (!st.init) {
+      st.init = true;
+      st.beam = [mkFoe(MON.x + 80, GROUND - 4, true), mkFoe(MON.x + 130, GROUND + 8, true), mkFoe(MON.x + 160, GROUND - 8, false)];
+      st.around = evo ? [mkFoe(MON.x - 110, GROUND, true), mkFoe(MON.x + 20, GROUND - 40, true), mkFoe(MON.x + 150, GROUND + 22, true)] : [];
+    }
+    const all = st.beam.concat(st.around);
+    if (!st.charging && lt > 0.2) { st.charging = true; s.anim.play('Charge'); G.FX.overheatCharge(s.own, 0.6); }
+    if (evo && !st.lines && lt > 0.35) { st.lines = true; for (const f of st.around.concat(st.beam.filter(b => b.burn))) G.FX.flameLine(f.x, f.y - 16, MON.x, MON.y - LIFT, 0.05 * Math.random()); }
+    const mouth = jetMouth(MON.x, MON.y, AIM), len = 170, wd = evo ? 67 : 56;
+    if (!st.fired && lt > 0.85) {
+      st.fired = true; s.anim.play('Shoot');
+      G.FX.beam(mouth.bx, mouth.by, AIM, len, wd, COL(), { pal: 'fire', beam: 'overheat', life: 0.38, noImpact: true });
+      for (const f of all) if (f.burn) { G.FX.combust(f.x, f.y - 16, 210 + ((f.x * 3) | 0) % 30, { bodyH: 30 }); f.burn = false; f.boom = lt; }
+      st.beam[2].burn = true;                                          // o limpo leva dano e 1 queimadura
+    }
+    mon(s.anim, ctx, MON.x, MON.y);
+    for (const f of all) drawFoe(s, f, f.boom != null && lt - f.boom < 0.25);
   }
 }));
 
@@ -515,7 +647,7 @@ function drawSunBuff(s, dt, u, regen) {
 
 scenes.push(Object.assign(stage(
   'sunny-day', 'Día Soleado',
-  'Buff de equipe: anel laranja e sóis subindo. Potencia golpes de Fogo.'
+  'Buff de equipe: anel laranja e sóis subindo. Potencia golpes de Fogo (sem mudança).'
 ), {
   period: 1.8,
   draw(s, dt, u) { drawSunBuff(s, dt, u, false); }
@@ -538,6 +670,33 @@ function frame(s) {
   ground(ctx, cv.width, cv.height);
 }
 
+// Um passo de um cartão. Cada cartão guarda as suas listas de FX (o FX do jogo é global).
+function stepScene(s, dt) {
+  s.t += dt;
+  s.anim.update(dt);
+  const lap = Math.floor(s.t / s.period);
+  if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; lapReset(s); }
+  const evo = s.forceEvo != null ? s.forceEvo : (s.evoName ? lap % 2 === 1 : false);
+  const u = (s.t % s.period) / s.period;
+  frame(s);
+  const oldFx = G.FX.swapState(s.fxs), oldList = G.FX.fireSwap(s.flist);
+  try {
+    s.draw(s, dt, u, evo);
+    G.FX.update(dt);
+    G.FX.draw(s.ctx);
+  } finally {
+    s.fxs = G.FX.swapState(oldFx);
+    s.flist = G.FX.fireSwap(oldList);
+  }
+  if (s.evoName) {
+    s.ctx.save();
+    s.ctx.font = '12px Silkscreen,sans-serif';
+    s.ctx.fillStyle = evo ? '#ffd060' : '#d4a890';
+    s.ctx.fillText(evo ? 'EVOLUÇÃO · ' + s.evoName : 'BASE', 14, 20);
+    s.ctx.restore();
+  }
+}
+
 let last = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
@@ -546,29 +705,40 @@ function tick(now) {
   try {
     const idle = G.Sprites.sheet(DEX, 'Idle');
     document.getElementById('status').textContent = idle && idle.ready
-      ? 'Charmander · dex 4 · nove golpes de Fogo'
+      ? 'Charmander · dex 4 · dez golpes de Fogo (base e evolução)'
       : 'Carregando o Charmander…';
-    for (const s of scenes) {
-      s.t += dt;
-      s.anim.update(dt);
-      const u = (s.t % s.period) / s.period;
-      const lap = Math.floor(s.t / s.period);
-      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
-      frame(s);
-      G.FX.clear();
-      s.draw(s, dt, u);
-      G.FX.update(dt);
-      G.FX.draw(s.ctx);
-      stepParts(s.parts, dt);
-      drawParts(s.ctx, s.parts);
-    }
+    for (const s of scenes) stepScene(s, dt);
   } catch (e) {
     document.getElementById('status').textContent = e.message;
     console.error(e);
   }
 }
 
+G.FX.fireKeep = true;
 G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  // simula o cartão desde o começo da volta até T (T < period), com passo fixo; evo = true força a evolução
+  window.simTo = (id, T, evo) => {
+    const s = scenes.find(x => x.id === id);
+    s.forceEvo = !!evo; s.t = 0; s.lap = -1;
+    const dt = 1 / 60;
+    for (let t = 0; t < T; t += dt) stepScene(s, dt);
+    return s;
+  };
+  window.shot = (id, T, x0, y0, w, h, k, evo) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = window.simTo(id, T, evo);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + w * k + 'px;height:' + h * k + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
 requestAnimationFrame(tick);
 </script>
 </body>

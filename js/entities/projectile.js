@@ -107,6 +107,13 @@ G.Projectiles = (() => {
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      if (p.grow) {                    // Ascuas: crece con la distancia recorrida (320 px): +grow de daño y hasta ×1,6 de tamaño
+        if (p.ox == null) { p.ox = p.px; p.oy = p.py; p.dmg0 = p.dmg; p.sc0 = p.drawScale != null ? p.drawScale : (p.r >= 8 ? 1.5 : 1); }
+        const u = Math.min(1, Math.hypot(p.x - p.ox, p.y - p.oy) / 320);
+        p.growU = u;
+        p.dmg = p.dmg0 * (1 + p.grow * u);
+        p.drawScale = p.sc0 * (1 + 0.6 * u);
+      }
 
       // Fuera de la vista con margen generoso -> se descarta.
       if (!G.Camera.sees(p.x, p.y, 260)) { list.splice(i, 1); continue; }

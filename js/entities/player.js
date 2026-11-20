@@ -48,6 +48,8 @@ G.Player = class Player {
     this.vortexAdd = 0;
     this.meteorAdd = 0;
     this.toxAdd = 0;
+    this.blazeAdd = 0;
+    this.nitroN = 0; this.nitroT = 0;
     this.shotSpdMul = 1;
     this.allyLearnMoves = new Set();
     this.synMine = 1;
@@ -189,7 +191,7 @@ G.Player = class Player {
   }
   get spd() {
     const ab = this.abil || {}, stuck = this.slowT > 0 && !ab.steady;
-    const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (stuck ? 0.5 : 1) * (ab.speed ? ab.speed(this) : 1) * (this._megaMul || 1);
+    const s = this.baseSpd * this.spdMul * (1 + this.buffs.spd.n * this.buffs.spd.amount) * (stuck ? 0.5 : 1) * (ab.speed ? ab.speed(this) : 1) * (this._megaMul || 1) * (this.nitroN > 0 ? 1 + 0.05 * this.nitroN : 1);
     const w = G.Weather.speedFor(this.mon.types);
     const slow = this.inLiquid && !ab.steady ? G.World.liquidEffect(this.mon.types, this.x, this.y).slow || 1 : 1;
     let out = s * slow * w;
@@ -256,7 +258,7 @@ G.Player = class Player {
     this.orbitAdd = b.orbitAdd || 0;
     this.shotSpdMul = b.shotSpdMul || 1;
     this.maxHp = b.maxHp; this.coinMul = b.coinMul;
-    this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0; this.turretAdd = 0; this.vortexAdd = 0; this.meteorAdd = 0; this.toxAdd = 0;
+    this.synMine = 1; this.synMineDmg = 1; this.synDash = false; this.synAura = 1; this.synCover = 0; this.turretAdd = 0; this.vortexAdd = 0; this.meteorAdd = 0; this.toxAdd = 0; this.blazeAdd = 0;
     this.multiAdd = this.multiBase || 0;
     this.hp = Math.min(hpNow, this.maxHp);
     for (const s of G.LevelUp.STATS) {
@@ -577,6 +579,7 @@ G.Player = class Player {
       }
     }
     if (this.slowT > 0) this.slowT -= dt;
+    if (this.nitroT > 0) { this.nitroT -= dt; if (this.nitroT <= 0) this.nitroN = 0; }      // Nitrocarga: +5 % de velocidad por Nitro
     if (this.bellHeal > 0) { const h = Math.min(this.bellHeal, 4 * dt); this.hp = Math.min(this.maxHp, this.hp + h); this.bellHeal -= h; }
     if (this.gemT > 0) { this.gemT -= dt; if (this.gemT <= 0) { this.gemT = 0; this.gemType = null; } }
     if (this.power && (this.power.t -= dt) <= 0) { this.power.def.off(this); this.power = null; }

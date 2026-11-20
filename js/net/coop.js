@@ -322,6 +322,8 @@ G.Coop = (() => {
           else if (ev[2] === 'p') e.applyPoison(ev[3]);
           else if (ev[2] === 'z' && e.applyBadPoison) e.applyBadPoison(ev[3]);
           else if (ev[2] === 'a' && e.applyCorrode) e.applyCorrode(ev[3]);
+          else if (ev[2] === 'u' && G.Combat.combustFrom) { const mt = mates.get(from); G.Combat.combustFrom(local, e, ev[3], mt && mt.pl); }   // Combustión del Fuego: la calcula el anfitrión (lee las quemaduras)
+          else if (ev[2] === 'e' && e.applyBlaze) e.applyBlaze(ev[3]);                              // Incendio: marca de quien tiene la mejora
           else if (ev[2] === 's') e.applySlow(ev[3]);
           else if (ev[2] === 't' && e.applyStun) e.applyStun(ev[3]);
           else if (ev[2] === 'i' && e.applyInfest) e.applyInfest(ev[3]);

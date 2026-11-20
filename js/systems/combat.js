@@ -194,7 +194,8 @@ G.Combat = (() => {
              bounce: m.bounce | 0, drain: m.kissBack ? 0 : m.drain || 0, kissBack: m.kissBack ? 1 : 0, leech: m.leech || 0, pop: m.id === 'bouncy-bubble',
              ethereal: m.type === 'ghost' ? 1 : 0,
              splinter: m.splinter | 0, flame: m.flame | 0, bone: m.id === 'shadow-bone' ? 1 : 0,
-             tick: m.tick || 0, tickLog: m.tick > 0 ? new Map() : null, arc: m.blast ? 12 : 0 };
+             tick: m.tick || 0, tickLog: m.tick > 0 ? new Map() : null, arc: m.blast ? 12 : 0,
+             grow: m.grow || 0 };      // Ascuas: el daño sube con la distancia (projectile.js)
   }
   const GHOST_PIERCE = new Set(['projectile', 'cone', 'jet', 'homing', 'bounce', 'boomerang', 'beam', 'charge', 'nova']);
   function pierceOf(m) {
@@ -466,6 +467,7 @@ G.Combat = (() => {
       x: pl.x, y: pl.y, t: 0, life: 0.62, r: R,
       dmg: m.dmg * pl.atkFor(m), hit: new Set()
     });
+    if (m.haze && X.hazeStart) X.hazeStart(pl, m, col, vis, ghost);          // Onda Ígnea evolucionada: el aire arde
   }
 
   function inArc(px, py, x, y, aim, half) {
@@ -532,6 +534,7 @@ G.Combat = (() => {
     for (const e of foes(pl,pl.x, pl.y, R)) {
       if (!inArc(pl.x, pl.y, e.x, e.y, aim, half)) continue;
       hit(pl, e, m.dmg * pl.atkFor(m), col, e.x - pl.x, e.y - pl.y, m.knock || 0, m);
+      if (m.torch && X.torchHit) X.torchHit(pl, m, e);                       // Puño Fuego: el enemigo se vuelve antorcha
     }
     for (const p of G.World.propsInCircle(pl.x, pl.y, R)) {
       if (inArc(pl.x, pl.y, p.x, p.y, aim, half)) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
@@ -571,7 +574,8 @@ G.Combat = (() => {
     const dmg = m.dmg * pl.atkFor(m) * (m.id === 'solar-beam' ? 0.45 : 1);
     for (const e of foes(pl, mx, my, len / 2 + w)) {
       if (!onBeam(e.x, e.y, e.r)) continue;
-      try { hit(pl, e, dmg, col, ca, sa, 0, m); }
+      const was = m.combust && X.isBurning ? X.isBurning(e) : false;          // Sofoco: se mira ANTES del golpe (el golpe también quema)
+      try { hit(pl, e, dmg, col, ca, sa, 0, m); if (was && !e.dead) X.combust(pl, e, m.combust); }
       catch (err) { console.error('[Combat] beam hit', err); }
     }
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
@@ -807,6 +811,7 @@ G.Combat = (() => {
 
   /** Meteoros: caen del cielo sobre enemigos cercanos (la sombra avisa dónde). */
   function meteors(pl, m) {
+    if (m.hpScale && X.eruption) { X.eruption(pl, m); return; }               // Erupción: rocas según tu vida
     const { col, vis } = castLook(pl, m);
     const n = shots(pl, m, 1), R = rad(pl, m);
     if (G.Settings.get('aim') === 'manual') {
@@ -860,6 +865,7 @@ G.Combat = (() => {
     if (m.id === 'trailblaze') { X.trailblaze(pl, m); return; }
     if ((m.sureCrit || m.redash || m.windup) && X.flyDash) { X.flyDash(pl, m); return; }   // Golpe Aéreo, Pájaro Osado
     const { col, vis } = castLook(pl, m);
+    if (m.nitro && (pl.nitroN | 0) >= m.nitro && vis.pal === 'fire') vis.pal = 'blueflame';   // Nitro lleno: rastro azul
     const ca = Math.cos(pl.aim), sa = Math.sin(pl.aim);
     const sx = pl.x, sy = pl.y;
     let len = 0;
@@ -878,12 +884,18 @@ G.Combat = (() => {
     const w = wid(pl, m) || 34;
     const mx = sx + ca * len / 2, my = sy + sa * len / 2;
     const struck = m.bowl || m.hitRun ? [] : null;       // Choque Anímico: enemigos cruzados, en orden
+    const nit = m.nitro && X.nitroMul ? X.nitroMul(pl, m) : 1;               // Nitrocarga: +8 % de daño por Nitro
+    let crossed = 0;
     for (const e of foes(pl,mx, my, len / 2 + w)) {
       if (segDist2(sx, sy, pl.x, pl.y, e.x, e.y) <= (w / 2 + e.r) ** 2) {
-        hit(pl, e, m.dmg * pl.atkFor(m) * (pl.synDash ? 1.2 : 1), col, ca, sa, struck ? 30 : m.knock || 0, m);
+        const was = m.combust && X.isBurning ? X.isBurning(e) : false;       // Nitrocarga evolucionada: Combustión en el quemado
+        hit(pl, e, m.dmg * pl.atkFor(m) * (pl.synDash ? 1.2 : 1) * nit, col, ca, sa, struck ? 30 : m.knock || 0, m);
+        if (was && !e.dead) X.combust(pl, e, m.combust);
         if (struck) struck.push(e);
+        crossed++;
       }
     }
+    if (m.nitro && X.nitro) X.nitro(pl, m, crossed);
     if (struck && X.spiritBreak) X.spiritBreak(pl, m, sx, sy, ca, sa, struck, col, vis);
     for (const p of G.World.propsInCircle(mx, my, len / 2 + w)) {
       if (segDist2(sx, sy, pl.x, pl.y, p.x, p.y) <= (w / 2 + p.r) ** 2) G.World.damageProp(p, m.dmg * pl.atkFor(m), col);
@@ -895,12 +907,15 @@ G.Combat = (() => {
   function trailPatch(pl, m) {
     const { col, vis } = castLook(pl, m);
     const pm = trailPatchMetrics(pl, m, vis);
+    const heat = m.rolling && X.rollHeat ? X.rollHeat(pl, m) : 0;            // Rueda Fuego: embalo de carrera
     // Parado no deja uno nuevo encima del anterior (sólo de vez en cuando).
     const last = pl.lastPatch;
     if (last && G.U.dist2(last.x, last.y, pl.x, pl.y) < (pm.patchR * 0.9) ** 2 && last.t < 1) return;
     const f = { kind: 'patch', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, life: m.dur || 3, r: pm.patchR,
                 vfxScale: pm.scale, tick: 0, dmg: m.dmg * pl.atkFor(m) };
+    if (m.rolling && X.rollPatch) X.rollPatch(pl, m, f, heat);
     fields.push(f);
+    if (m.loopBurst && X.rollLoop) X.rollLoop(pl, m, f);                     // Rueda Fuego evolucionada: el círculo cerrado estalla
     pl.lastPatch = f;
     const mine = fields.filter(o => o.kind === 'patch' && o.owner === pl && !o.gone);
     // 18 charcos por jugador; Veneno (Tóxico + charco de Bomba Lodo + foso de Onda Tóxica) tiene un límite mayor.
@@ -1037,10 +1052,10 @@ G.Combat = (() => {
     const dmg = f.dmg;
     for (const e of foes(pl, mx, my, len / 2 + f.w)) {
       if (!onBeam(e.x, e.y, e.r)) continue;
-      hit(pl, e, dmg, col, ca, sa, m.knock || 0, m);
+      hit(pl, e, m.heat && X.jetHeat ? X.jetHeat(f, e, dmg) : dmg, col, ca, sa, m.knock || 0, m);      // Lanzallamas: «Calor»
     }
     for (const p of G.World.propsInCircle(mx, my, len / 2 + f.w)) {
-      if (!onBeam(p.x, p.y, p.r)) G.World.damageProp(p, dmg, col);
+      if (onBeam(p.x, p.y, p.r)) G.World.damageProp(p, dmg, col);
     }
   }
 
@@ -1070,6 +1085,7 @@ G.Combat = (() => {
     const shape = vis.beam || vis.proj || 'flamejet';
     G.FX.beam(mouth.bx, mouth.by, f.aim, f.len, f.w, col, {
       pal: vis.pal, beam: shape, life: dur, shapeScale: f.scale, sustain: true,
+      heat: m.heat ? () => f.heatPeak || 0 : undefined, blue: m.heatMax > 2,      // Lanzallamas: color por el «Calor»
       startPad: JET_PAD, shapeSingle: true, beamBody: false, noImpact: true,
       track: () => {
         const p = f.owner;
@@ -1212,6 +1228,7 @@ G.Combat = (() => {
     fields.push({ kind: 'charge', owner: pl, ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, at });
     G.FX.ring(pl.x, pl.y - G.LIFT * 0.5, pl.r * 3.2, pl.r * 0.8, col, at, 2);
     if (m.id === 'solar-beam') G.FX.sunCharge(pl, at);
+    else if (m.combust && G.FX.overheatCharge) G.FX.overheatCharge(pl, at, vis.pal);   // Sofoco
   }
 
   function spin(pl, m) {
@@ -1426,7 +1443,7 @@ G.Combat = (() => {
       if (f.t < f.at) return false;
       if (pl.dead) return true;
       const g = ghost; ghost = f.ghost;
-      try { beam(pl, m); }
+      try { if (m.combustAll && X.combustAll) X.combustAll(pl, m); beam(pl, m); }      // Sofoco evolucionado: Combustión alrededor antes del rayo
       catch (err) { console.error('[Combat] charge beam', err); }
       finally { ghost = g; }
       if (m.id === 'solar-beam') { f.firing = true; f.fT = 0; f.nextTick = 0.12; return false; }
@@ -1715,11 +1732,13 @@ G.Combat = (() => {
           G.FX.ring(f.x, f.y, 4, f.r, f.col, 0.35, 4);
           G.FX.burst(f.x, f.y - 6, f.col, 12, 170);
           if (G.Camera.sees(f.x, f.y, 40)) { G.Audio.sfx('break'); G.Camera.kick(0.12); }
+          if (f.fireDraw && X.lavaImpact) X.lavaImpact(f);                          // Erupción: impacto de lava
           blast(f, f.r);
           if ((f.m.weakAdd || f.m.shards) && X.moonImpact) X.moonImpact(f);       // Fuerza Lunar: Debilitado extra y esquirlas
           fields.splice(i, 1);
         }
       } else if (f.kind === 'turret') {
+        if (f.m.roam && X.wispRoam) X.wispRoam(f, dt);                          // Fuego Fatuo: la linterna flota hacia el grupo
         f.shotT -= dt;
         if (f.shotT <= 0) {
           const m = f.m;
@@ -1746,7 +1765,8 @@ G.Combat = (() => {
             const key = e.uid != null ? 'u:' + e.uid : 'e:' + e.id;
             if (f.hit.has(key)) continue;
             f.hit.add(key);
-            try { hit(pl, e, f.dmg, f.col, e.x - f.x, e.y - f.y, 0, m); }
+            const stk = m.stoke && X.isBurning ? X.isBurning(e) : false;      // Onda Ígnea: aviva a los que ya se queman
+            try { hit(pl, e, f.dmg, f.col, e.x - f.x, e.y - f.y, 0, m); if (stk) X.stoke(pl, e, m); }
             catch (err) { console.error('[Combat] pulse hit', err); }
           }
           for (const p of G.World.propsInCircle(f.x, f.y, front)) {
@@ -1761,8 +1781,8 @@ G.Combat = (() => {
         f.tick -= dt;
         if (f.tick <= 0) { f.tick = 0.5; if (f.m.badPoison && X.toxicTick) X.toxicTick(f); else blast(f, f.r); }
         const pm = trailPatchMetrics(f.owner, f.m, f.vis);
-        f.r = pm.patchR;
-        f.vfxScale = pm.scale;
+        f.r = pm.patchR * (f.rk || 1);                                       // rk: embalo de la Rueda Fuego
+        f.vfxScale = pm.scale != null ? pm.scale * (f.rk || 1) : null;
         if (f.vis.aura && Math.random() < dt * 3 && G.Camera.sees(f.x, f.y, 20)) {
           G.FX.sp(f.vis.aura, f.vis.pal, f.x + G.U.rand(-f.r, f.r) * 0.6, f.y - 4, {
             vy: -40, life: 0.4, scale: f.vfxScale != null ? f.vfxScale * 0.45 : 1
@@ -1781,7 +1801,9 @@ G.Combat = (() => {
       if (!G.Camera.sees(f.x, f.y, 60)) continue;
       if (sk <= 0) continue;
       ctx.save();
-      if (f.kind === 'vortex' && f.vis && f.vis.whirl) {
+      if (f.fireGround && X.drawFireGround) {
+        X.drawFireGround(ctx, f, now, sk);                                    // Onda Ígnea evolucionada: aire ardiendo
+      } else if (f.kind === 'vortex' && f.vis && f.vis.whirl) {
         const a = Math.min(1, (f.life - f.t) * 2.2, f.t * 5);
         G.VFX.drawWhirlpool(ctx, f.x, f.y, f.r, now, a * sk, f.t, f.vis.pal);
       } else if (f.kind === 'vortex') {
@@ -1862,7 +1884,9 @@ G.Combat = (() => {
       const seeR = f.kind === 'sweep' ? ((f.len || 300) + 80) : 200;
       if (!G.Camera.sees(f.x, f.y, seeR)) continue;
       if (sk <= 0) continue;
-      if (f.kind === 'sweep' && f.owner && !f.owner.dead) {
+      if (f.fireDraw && X.drawFireAir) {
+        X.drawFireAir(ctx, f, now, sk);                                       // anillo, antorcha y rocas del Fuego (combat-fire.js)
+      } else if (f.kind === 'sweep' && f.owner && !f.owner.dead) {
         const o = sweepOrigin(f.owner, f.aim);
         const len = f.lenNow || f.len;
         const grow = Math.min(1, f.t / 0.1);
@@ -1949,6 +1973,12 @@ G.Combat = (() => {
 
   function orbit(pl, m, dt, now, isGhost = false) {
     const { col, vis } = castLook(pl, m);
+    if (m.ring && X.fireRing) {                                              // Giro Fuego evolucionado: anillo continuo (combat-fire.js)
+      X.fireRing(pl, m, dt, now, isGhost);
+      pl.orbCastT = (pl.orbCastT || 0) - dt;
+      if (pl.orbCastT <= 0) { pl.orbCastT = 1.6; pl.cast({ kind: 'orbit', cd: 1.6 }); }
+      return;
+    }
     const ring = vis.proj === 'firearc';
     const om = orbMetrics(pl, m, vis);
     const per = ring
@@ -2093,7 +2123,7 @@ G.Combat = (() => {
     if (!ghost && typeof pl.onDealt === 'function') pl.onDealt(dmg);
     pl.dmgDealt = (pl.dmgDealt || 0) + dmg;
     if (m) m.dealt = (m.dealt || 0) + dmg;
-    if (m.burn && sk && e.applyBurn) e.applyBurn(m.burn * sk + (pl.toxAdd | 0));          // Virulencia: +1 acumulación
+    if (m.burn && sk && e.applyBurn) { e.applyBurn(m.burn * sk + (pl.toxAdd | 0)); if (pl.blazeAdd && X.blazeMark) X.blazeMark(pl, e); }   // Virulencia: +1 acumulación · Incendio: marca
     if (m.poison && sk && e.applyPoison) e.applyPoison(m.poison * sk + (pl.toxAdd | 0));
     if (!ghost && sk && G.TypeStatus) G.TypeStatus.onHit(pl, e, m, sk);
     if (m.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, m.slow * sk));
@@ -2215,6 +2245,7 @@ G.Combat = (() => {
           if (rebound(p, e)) break;
           if (p.kissBack && !p.back && X.kissHit) { X.kissHit(pl, p, e); break; }    // Beso Drenaje: vuelve (sólo se ve)
           if (p.src && p.src.type === 'poison' && X.poisonHit) X.poisonHit(pl, p, e, 0);
+          if (p.src && p.src.star && X.fireStar) X.fireStar(pl, p, e);                       // Ascuas evolucionada (sólo se ve)
           if (p.src && p.src.venomPierce && X.isPoisoned && X.isPoisoned(e)) continue;   // Púa Nociva: atraviesa a los ya envenenados
           if (p.pierce > 0) { p.pierce--; continue; }
           if (p.src && p.src.acidBurst && X.acidBurst) X.acidBurst(pl, p, e);
@@ -2247,18 +2278,20 @@ G.Combat = (() => {
         pl.dmgDealt = (pl.dmgDealt || 0) + dressed.dmg;
         if (typeof pl.onDealt === 'function') pl.onDealt(dressed.dmg);
         if (p.src) p.src.dealt = (p.src.dealt || 0) + dressed.dmg;
-        if (p.burn && sk && e.applyBurn) e.applyBurn(p.burn * sk + (pl.toxAdd | 0));         // Virulencia: +1 acumulación
+        if (p.burn && sk && e.applyBurn) { e.applyBurn(p.burn * sk + (pl.toxAdd | 0)); if (pl.blazeAdd && X.blazeMark) X.blazeMark(pl, e); }   // Virulencia: +1 acumulación · Incendio: marca
         if (p.poison && sk && e.applyPoison) e.applyPoison(p.poison * sk + (pl.toxAdd | 0));
         if (!p.ghost && sk && G.TypeStatus && p.src) G.TypeStatus.onHit(pl, e, p.src, sk);
         if (p.slow && sk && e.applySlow) e.applySlow(Math.min(0.8, p.slow * sk));
         if (p.drain) pl.heal(p.drain);
         if (p.leech) pl.heal(dressed.dmg * p.leech);
         afterHit(pl, e, p.src);
+        if (p.orb && p.src && p.src.hold && X.spinHold) X.spinHold(pl, p, e);            // Giro Fuego: la llama prende al enemigo
         if (p.src && p.src.unbalance && !e.dead) cancelFoe(e);
         if (p.src && (p.src.flinch || p.src.crossCut || p.src.critSplit) && X.flyHit) X.flyHit(pl, p, e, crit, now);
         if (p.splinter) splinterHit(pl, p, e, src);
         if (p.flame && !e.dead) hit(pl, e, p.dmg * 0.6, p.color, 0, -1, 0, src);
         if (p.src && p.src.type === 'poison' && X.poisonHit) X.poisonHit(pl, p, e, sk);      // Veneno: salpicadura, corrosión, estallidos
+        if (p.src && p.src.star && X.fireStar) X.fireStar(pl, p, e);                          // Ascuas evolucionada: estrella de fuego
 
         if (!p.orb && rebound(p, e)) break;
         if (p.kissBack && !p.back && X.kissHit) { X.kissHit(pl, p, e); break; }       // Beso Drenaje: vuelve a ti y la cura llega con él
@@ -2328,5 +2361,7 @@ G.Combat = (() => {
 
   return { tick, resolve, ghostCast, ghostOrbit, updateFields, drawGroundFields, drawAirFields, clearFields,
            jetReach, sweepLeft, ctx, register,
+           blazeDeath: e => { if (X.blazeDeath) X.blazeDeath(e); },                       // Enemy.die(): Incendio
+           combustFrom: (pl, e, k, credit) => { if (X.combustNow) X.combustNow(pl, e, k, credit); },   // net/coop.js: Combustión pedida por un cliente
            get fieldCount() { return fields.length; } };
 })();

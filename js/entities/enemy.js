@@ -159,6 +159,7 @@
       this.flash = 0;
       this.slow = 0; this.slowT = 0;
       this.burn = 0; this.burnT = 0; this.burnTick = 0;
+      this.blaze = 0;            // Incendio (syn_blaze): al morir quemado pasa la mitad de sus quemaduras (0 = sin marca, n = mejoras del dueño)
       this.poison = 0; this.poisonT = 0; this.poisonTick = 0;
       this.badPoison = 0;        // Tóxico: «Gravemente envenenado» (0-8): +10 % por punto en el tic de veneno
       this.corrodeT = 0;         // Bomba Ácida: «Corroído» (s): ×1,5 en el tic de veneno
@@ -375,6 +376,11 @@
       if (this.remote) { G.Coop.status(this, 'b', stacks); return; }
       this.burn = Math.min(8, this.burn + stacks); this.burnT = 3;
     }
+    /** Incendio: marca al enemigo para que, si muere quemado, el fuego salte a los vecinos (`n` = nivel de la mejora). */
+    applyBlaze(n = 1) {
+      if (this.remote) { G.Coop.status(this, 'e', n); return; }
+      this.blaze = Math.max(this.blaze, n);
+    }
     applyPoison(stacks = 1) {
       if (this.remote) { G.Coop.status(this, 'p', stacks); return; }
       this.poison = Math.min(8, this.poison + stacks); this.poisonT = 4;
@@ -480,6 +486,7 @@
         if (this.shiny) { G.FX.burst(this.x, cy, '#ffe9a0', 30, 220); G.FX.ring(this.x, this.y, this.r, this.r * 7, '#9ae6ff', 0.7, 5); }
         return;
       }
+      if (this.blaze > 0 && this.burn > 0 && G.Combat && G.Combat.blazeDeath) G.Combat.blazeDeath(this);   // Incendio: el fuego salta a los vecinos
       // (Los legendarios de la Sentencia de Arceus sólo dan experiencia.)
       if (this.boss && !this.judge && !this.finale && !this.invasion) {
         G.Camera.kick(0.9);

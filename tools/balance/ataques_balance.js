@@ -98,7 +98,7 @@ function model(s) {
     case 'chain': targets = clampT(1 + n); conf = 'média'; break;
     case 'mine': hits = 1; targets = circle(R || 40) * Math.min(n, 3); conf = 'baixa'; break;
     case 'meteor': hits = 1; targets = circle(R || 40) * Math.min(n, 3); conf = 'baixa'; break;
-    case 'turret': hits = n * Math.max(1, dur / (s.rate || 0.6)); targets = pierceT; conf = 'média'; break;
+    case 'turret': hits = (cd / (s.rate || 0.6)) * Math.min(n, Math.max(1, dur / cd)); targets = pierceT; conf = 'média'; break;
     case 'trail': hits = n; targets = circle(R || 30); conf = 'baixa'; break;
     case 'quake': hits = 1; targets = clampT(n * circle(R || 40) * 0.5); conf = 'baixa'; break;
     case 'vortex': hits = Math.max(1, dur / 0.5); targets = circle(R); conf = 'baixa'; break;

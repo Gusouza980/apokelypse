@@ -117,6 +117,8 @@ G.FX = (() => {
     if (fx.melee === 'brawl' && G.FX.brawl) { G.FX.brawl(x, y, angle, radius, color, fx, 0, 1); return; }
     // Veneno (vfx-poison.js): corte em X (Veneno X); cada golpe do `rapid` é uma lâmina e a segunda fecha o X
     if (fx.melee === 'poisonx' && G.FX.poisonX) { G.FX.poisonX(x, y, angle, radius, color, fx); return; }
+    // Fogo (vfx-fire.js): soco de fogo (Puño Fuego), sem o corte genérico
+    if (fx.melee === 'firepunch' && G.FX.firePunch) { G.FX.firePunch(x, y, angle, radius, color, fx); return; }
     if (fx.melee === 'spirit' && G.FX.spiritHit) { G.FX.spiritHit(x + Math.cos(angle) * radius * 0.7, y + Math.sin(angle) * radius * 0.7, angle); return; }
     slashes.push({ x, y, angle, radius, arc, pal, t: 0, life: 0.22, team: teamFxActive() });
     const mx = x + Math.cos(angle) * radius * 0.7, my = y + Math.sin(angle) * radius * 0.7;
@@ -220,6 +222,8 @@ G.FX = (() => {
       sustain: !!fx.sustain,
       startPad: fx.startPad || 0,
       shapeSingle: !!fx.shapeSingle,
+      heat: fx.heat != null ? fx.heat : null,           // Lanzallamas: calor 0..1 (número ou função) clareia o jato
+      blue: !!fx.blue,                                  // Lanzallamas evoluído: núcleo azul
       beamBody: fx.beamBody !== false,
       track: fx.track || null,
       seed: Math.random() * 100, team: teamFxActive()
@@ -270,6 +274,7 @@ G.FX = (() => {
             } else if (u.x != null) {
               b.x = u.x; b.y = u.y; b.angle = u.angle; b.len = u.len; b.width = u.width;
               if (u.shapeScale != null) b.shapeScale = u.shapeScale;
+              if (u.heat != null) b.heat = u.heat;
             }
           }
         }
@@ -305,6 +310,8 @@ G.FX = (() => {
     const flow = now * PX * 30;                                     // velocidad con que corre la textura
     const tm = (now * 14) | 0;
     const span = len - pad;
+    const hv = typeof b.heat === 'function' ? b.heat() : b.heat;
+    const heat = hv > 0 ? (hv > 1 ? 1 : hv) : 0, blue = !!b.blue;      // calor: o miolo branco cresce; blue: núcleo azul
 
     if (q() > 0) {                                                   // halo de calor
       ctx.save();
@@ -345,8 +352,9 @@ G.FX = (() => {
         }
         if (t > 0.74 && core > 0.55 && n2 < 0.12 + (t - 0.74) * 1.6) continue;   // punta deshilachada
         const ct = core + (n2 - 0.5) * 0.2 + t * 0.22 - (1 - t) * 0.08;
-        if (ct < 0.3 && t < 0.62) ctx.fillStyle = P[4];
-        else if (ct < 0.52) ctx.fillStyle = P[3];
+        if (blue && ct < 0.34 && t < 0.85) ctx.fillStyle = ct < 0.1 ? '#f4fdff' : ct < 0.22 ? '#8fdcff' : '#3a9cff';
+        else if (ct < 0.3 + 0.3 * heat && t < 0.62 + 0.3 * heat) ctx.fillStyle = P[4];
+        else if (ct < 0.52 + 0.14 * heat) ctx.fillStyle = P[3];
         else if (ct < 0.82) ctx.fillStyle = P[2];
         else ctx.fillStyle = P[1];
         ctx.fillRect(sx, sy, stride, stride);

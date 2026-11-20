@@ -6,6 +6,24 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-19', title: ['Ataques de Fuego', 'Fire attacks'], new: [
+    ["Tres ataques de Fuego nuevos: Puño Fuego (un puñetazo que convierte al enemigo en una antorcha que quema a los de alrededor), Erupción (rocas de lava que caen sobre los enemigos; con la vida llena salen todas) y Sofoco (una llamarada enorme que hace estallar la quemadura de los enemigos que ya se queman). Cada uno con su evolución.",
+     "Three new Fire moves: Fire Punch (a punch that turns the enemy into a torch that burns those around it), Eruption (lava rocks that fall on enemies; at full health they all come out) and Overheat (a huge blast of flame that makes the burn of already burning enemies burst at once). Each one with its own evolution."],
+    ["Nueva mecánica «Combustión»: algunos ataques de Fuego consumen las quemaduras de un enemigo que ya se quema y las convierten en daño de golpe.",
+     "New \"Combustion\" mechanic: some Fire moves consume the burns of an enemy that is already burning and turn them into damage all at once."],
+    ["Nueva mejora «Incendio» (etiqueta Quemadura): los enemigos que mueren quemados pasan la mitad de sus quemaduras a los 2 enemigos más cercanos (+1 enemigo por mejora).",
+     "New upgrade \"Blaze\" (Burn tag): enemies that die burning pass half of their burns to the 2 nearest enemies (+1 enemy per upgrade)."]
+  ], chg: [
+    ["Ataques de Fuego rediseñados, todos con animaciones nuevas: Ascuas crece mientras vuela, Lanzallamas se calienta cuanto más tiempo quema al mismo enemigo, Giro Fuego atrapa a quien toca, Onda Ígnea aviva las quemaduras, Fuego Fatuo flota hacia el grupo más cercano, Rueda Fuego se calienta si corres en línea recta y Nitrocarga gana Nitro con cada enemigo atravesado.",
+     "Fire moves reworked, all with new animations: Ember grows as it flies, Flamethrower heats up the longer it burns the same enemy, Fire Spin traps whoever it touches, Heat Wave stokes burns, Will-O-Wisp floats toward the nearest group, Flame Wheel heats up if you run in a straight line and Flame Charge gains Nitro with every enemy it passes through."],
+    ["Evoluciones nuevas de Fuego: Ascuas (estalla en una estrella de fuego), Lanzallamas (el chorro no se apaga y el calor sube más), Giro Fuego (las llamas forman un anillo continuo), Onda Ígnea (deja el aire ardiendo), Fuego Fatuo (atrae a los enemigos), Rueda Fuego (cerrar un círculo con el rastro lo hace estallar), Nitrocarga (Combustión al atravesar), Puño Fuego (lanza al enemigo en llamas al grupo), Erupción (roca gigante con la vida casi llena) y Sofoco (la Combustión alcanza a todos los quemados cercanos).",
+     "New Fire evolutions: Ember (bursts into a star of fire), Flamethrower (the jet never goes out and the heat climbs higher), Fire Spin (the flames form a continuous ring), Heat Wave (leaves the air burning), Will-O-Wisp (draws enemies in), Flame Wheel (closing a circle with the trail makes it burst), Flame Charge (Combustion on pass-through), Fire Punch (throws the burning enemy into the group), Eruption (giant rock at near-full health) and Overheat (Combustion reaches all nearby burning enemies)."],
+    ["Fuego: ajustes de balance. Lanzallamas baja de 9 a 6 de daño por tic, pero el calor lo compensa si sigue sobre el mismo enemigo; Giro Fuego, Onda Ígnea, Rueda Fuego y Nitrocarga ajustan su daño y alcance; Fuego Fatuo dura menos y tiene menos alcance.",
+     "Fire: balance adjustments. Flamethrower drops from 9 to 6 damage per tick, but the heat makes up for it if it stays on the same enemy; Fire Spin, Heat Wave, Flame Wheel and Flame Charge adjust their damage and reach; Will-O-Wisp lasts less and has less range."]
+  ], fix: [
+    ["El chorro de Lanzallamas (y el de Rayo Burbuja) ahora rompe los objetos del escenario que quedan dentro del haz.",
+     "The Flamethrower jet (and Bubble Beam) now breaks the props of the scenery that fall inside the beam."]
+  ] },
   { d: '2026-11-19', title: ['Ataques de Veneno', 'Poison attacks'], new: [
     ["Tres ataques de Veneno nuevos: Carga Tóxica (una esfera que persigue a los enemigos envenenados y les pega mucho más fuerte), Onda Tóxica (una ola de lodo en todas direcciones que envenena mucho) y Veneno X (dos tajos en forma de X con más probabilidad de crítico contra envenenados). Cada uno con su evolución.",
      "Three new Poison moves: Venoshock (a sphere that chases poisoned enemies and hits them much harder), Sludge Wave (a wave of sludge in all directions that heavily poisons) and Cross Poison (two X-shaped slashes with a higher critical chance against poisoned enemies). Each one with its own evolution."],

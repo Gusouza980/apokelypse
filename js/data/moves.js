@@ -335,6 +335,43 @@
       { t: '+10% de probabilidad de crítico', m: { crit: 0.10 } },
       { t: '-25% recarga y +50% daño',      m: { cd: 0.75, dmg: 1.50 } }
     ],
+    // Fuego (19-11-2026)
+    ember: [
+      { t: '+1 proyectil',                  m: { count: 1, spread: 1.4 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+1 proyectil y las brasas crecen un 50% más', m: { count: 1, grow: 0.75, spread: 1.2 } }
+    ],
+    flame: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '+30% alcance y +15% grosor',    m: { radius: 1.30, width: 1.15 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+35% duración y +30% daño',     m: { dur: 1.35, dmg: 1.30 } }
+    ],
+    heatwave: [
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '+25% radio',                    m: { radius: 1.25 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+45% daño y aviva 1 quemadura más', m: { dmg: 1.45, stoke: 4 } }
+    ],
+    wisp: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: 'Dispara un 25% más rápido',     m: { rate: 0.75 } },
+      { t: '+1 a la vez y +50% duración',   m: { count: 1, dur: 1.50 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } }
+    ],
+    punch: [
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: 'La antorcha quema en un radio mayor', m: { torchR: 57 } },
+      { t: '-25% recarga',                  m: { cd: 0.75 } },
+      { t: '+1 s de antorcha y +40% daño',  m: { torch: 4, dmg: 1.40 } }
+    ],
+    eruption: [
+      { t: '+1 roca',                       m: { count: 1 } },
+      { t: '+45% daño',                     m: { dmg: 1.45 } },
+      { t: '+25% radio',                    m: { radius: 1.25 } },
+      { t: '+2 rocas y -20% recarga',       m: { count: 2, cd: 0.80 } }
+    ],
     buff: [
       { t: '+1 acumulación máxima',         m: { stacks: 1 } },
       { t: '+40% potencia',                 m: { amount: 1.40 } },
@@ -500,7 +537,7 @@
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
                       rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada',
                       syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra', syn_dash: 'Embiste', syn_vortex: 'Remolino extra',
-                      syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia' };
+                      syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia', syn_blaze: 'Incendio' };
   // Un movimiento al nivel máximo evoluciona; cada js/data/moves/<tipo>.js trae su tabla `evo`.
   const EVO = {};
   for (const t of TYPES) Object.assign(EVO, DEFS[t].evo);
@@ -559,18 +596,18 @@
   }
 
 
-  const TAG_ORDER = ['duration', 'projectile', 'multihit', 'melee', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'vortex', 'chain', 'dash', 'aura', 'trail',
+  const TAG_ORDER = ['duration', 'projectile', 'multihit', 'melee', 'area', 'contagion', 'infest', 'orbit', 'mine', 'meteor', 'turret', 'vortex', 'chain', 'dash', 'aura', 'trail', 'burn',
     'soak', 'para', 'leech', 'cold', 'vuln', 'root', 'blind', 'conf', 'shatter', 'healcut', 'break', 'weak'];
   const TAG_LABEL = {
     duration: 'Duración', projectile: 'Proyectil', multihit: 'Multi-golpe', melee: 'Cuerpo a cuerpo', area: 'Área', contagion: 'Contagio', infest: 'Infestación', orbit: 'Órbita',
     mine: 'Mina', meteor: 'Meteoro', turret: 'Torreta', vortex: 'Vórtice', chain: 'Cadena',
-    dash: 'Embestida', aura: 'Aura', trail: 'Rastro',
+    dash: 'Embestida', aura: 'Aura', trail: 'Rastro', burn: 'Quemadura',
     soak: 'Encharcado', para: 'Parálisis', leech: 'Absorción', cold: 'Helado', vuln: 'Vulnerable',
     root: 'Anclado', blind: 'Desorientado', conf: 'Estado de confusión', shatter: 'Astillas',
     healcut: 'Anticura', break: 'Armadura rota', weak: 'Debilitado'
   };
   const TYPE_TAG = {
-    water: 'soak', electric: 'para', grass: 'leech', ice: 'cold', fighting: 'vuln',
+    fire: 'burn', water: 'soak', electric: 'para', grass: 'leech', ice: 'cold', fighting: 'vuln',
     ground: 'root', flying: 'blind', psychic: 'conf', rock: 'shatter',
     dark: 'healcut', steel: 'break', fairy: 'weak'
   };
