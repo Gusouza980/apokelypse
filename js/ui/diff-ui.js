@@ -53,7 +53,8 @@ G.DiffUI = (() => {
     const sel = G.Tiers.picked;
     const invasionOn = !!(G.Tiers.wantInvasion && G.Tiers.isDev && G.Tiers.isDev());
     const spriteLabOn = !!(G.Tiers.wantSpriteLab && G.Tiers.isDev && G.Tiers.isDev());
-    const devModeOn = invasionOn || spriteLabOn;
+    const perfLabOn = !!(G.Tiers.wantPerfLab && G.Tiers.isDev && G.Tiers.isDev());
+    const devModeOn = invasionOn || spriteLabOn || perfLabOn;
     fillRegions($('diff-regions'), render);
     for (const d of G.Tiers.LIST) {
       const locked = !G.Tiers.isOpen(d.id);
@@ -63,7 +64,7 @@ G.DiffUI = (() => {
       el.disabled = locked;
       const dur = d.label || (d.cap ? G.U.mmss(d.cap) : 'Sin límite');
       el.innerHTML = `<b>${d.name}</b><small>${locked ? G.Icons.html('lock', 14) + ' ' : ''}${dur}</small>`;
-      el.onclick = () => { G.Tiers.setInvasion(false); G.Tiers.setSpriteLab(false); G.Tiers.pick(d.id); render(); };
+      el.onclick = () => { G.Tiers.setInvasion(false); G.Tiers.setSpriteLab(false); G.Tiers.setPerfLab(false); G.Tiers.pick(d.id); render(); };
       box.appendChild(el);
     }
     if (G.Tiers.isDev && G.Tiers.isDev()) {
@@ -72,19 +73,27 @@ G.DiffUI = (() => {
       el.className = 'diff-card' + (invasionOn ? ' on' : '');
       const blurb = G.T('Empiezas en el nivel 40. A los 10 s aparece un entrenador. No cuenta.');
       el.innerHTML = `<b>${G.T('Invasión')}</b><small>${blurb}</small>`;
-      el.onclick = () => { G.Tiers.setInvasion(true); G.Tiers.setSpriteLab(false); render(); };
+      el.onclick = () => { G.Tiers.setInvasion(true); G.Tiers.setSpriteLab(false); G.Tiers.setPerfLab(false); render(); };
       box.appendChild(el);
       const lab = document.createElement('button');
       lab.type = 'button';
       lab.className = 'diff-card' + (spriteLabOn ? ' on' : '');
       const labBlurb = G.T('Juegas con el prototipo del laboratorio en el mapa que elijas. Nivel 35 con cartas. No cuenta.');
       lab.innerHTML = `<b>${G.T('Laboratorio sprite')}</b><small>${labBlurb}</small>`;
-      lab.onclick = () => { G.Tiers.setSpriteLab(true); G.Tiers.setInvasion(false); render(); };
+      lab.onclick = () => { G.Tiers.setSpriteLab(true); G.Tiers.setInvasion(false); G.Tiers.setPerfLab(false); render(); };
       box.appendChild(lab);
+      const perf = document.createElement('button');
+      perf.type = 'button';
+      perf.className = 'diff-card' + (perfLabOn ? ' on' : '');
+      perf.innerHTML = `<b>${G.T('Laboratorio de rendimiento')}</b><small>${G.T('Panel con botones para generar hordas, ser invulnerable y medir los fotogramas. No cuenta.')}</small>`;
+      perf.onclick = () => { G.Tiers.setPerfLab(true); G.Tiers.setInvasion(false); G.Tiers.setSpriteLab(false); render(); };
+      box.appendChild(perf);
     }
     const d = G.Tiers.LIST[sel];
     $('diff-detail').innerHTML = invasionOn
       ? `<p>${G.T('Empiezas en el nivel 40. A los 10 s aparece un entrenador. No cuenta.')}</p>`
+      : perfLabOn
+        ? `<p>${G.T('Panel con botones para generar hordas, ser invulnerable y medir los fotogramas. No cuenta.')}</p>`
       : spriteLabOn
         ? `<p>${G.T('Juegas con el prototipo del laboratorio en el mapa que elijas. Nivel 35 con cartas. No cuenta.')}</p>`
         : (d ? `<p>${d.blurb}</p><ul>${d.perks.map(perkLi).join('')}</ul>` : '');

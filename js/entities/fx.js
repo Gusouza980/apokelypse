@@ -482,6 +482,8 @@ G.FX = (() => {
   }
 
   function draw(ctx) {
+    const PF = G.Perf && G.Perf.on();
+    const tPre = PF ? performance.now() : 0;
     const now = performance.now() / 1000;
     const frame = Math.floor(now * 18);
     for (const b of arcBolts) {
@@ -534,6 +536,11 @@ G.FX = (() => {
     }
     for (const r of rings) drawRing(ctx, r);
 
+    let tP = PF ? performance.now() : 0;
+    if (PF) {
+      G.Perf.add('fxPre', tP - tPre);
+      G.Perf.count('fxObj', arcBolts.length + pulses.length + beams.length + slashes.length + horns.length + gusts.length + stings.length + ghostFx.length + rings.length);
+    }
     for (const p of parts) {
       if (p.team && G.Settings.skillAlpha() <= 0) continue;
       ctx.globalAlpha = fa(step(1 - p.t / p.life), p.team);
@@ -541,6 +548,7 @@ G.FX = (() => {
       ctx.fillRect(snap(p.x), snap(p.y), p.s, p.s);
     }
     ctx.globalAlpha = 1;
+    if (PF) { const n = performance.now(); G.Perf.add('fxPart', n - tP); G.Perf.count('parts', parts.length); tP = n; }
 
     for (const s of sprites) {
       const k = 1 - s.t / s.life;
@@ -559,20 +567,28 @@ G.FX = (() => {
       if (u >= 0) G.VFX.drawLick(ctx, g.x, g.y, g.angle, u, g.reach, fa(1, g.team), g.arc);
     }
 
-    // Números de daño.
-    for (const t of texts) {
-      const k = 1 - t.t / t.life;
+    if (PF) { const n = performance.now(); G.Perf.add('fxSpr', n - tP); G.Perf.count('sprs', sprites.length); tP = n; }
+
+    // Números de daño. Estado de texto fijado una vez (un solo save/restore), la fuente sólo cambia
+    // entre normal y grande.
+    if (texts.length) {
       ctx.save();
-      ctx.globalAlpha = Math.min(1, k * 2.2);
-      ctx.font = G.font(t.big ? 700 : 700, t.big ? 20 : 13);
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,.75)';
-      ctx.strokeText(t.s, t.x, t.y);
-      ctx.fillStyle = t.color;
-      ctx.fillText(t.s, t.x, t.y);
+      let big = null;
+      for (const t of texts) {
+        const k = 1 - t.t / t.life;
+        ctx.globalAlpha = Math.min(1, k * 2.2);
+        const b = !!t.big;
+        if (b !== big) { big = b; ctx.font = G.font(700, b ? 20 : 13); }
+        ctx.strokeText(t.s, t.x, t.y);
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.s, t.x, t.y);
+      }
       ctx.restore();
     }
+    if (PF) { G.Perf.add('fxTxt', performance.now() - tP); G.Perf.count('texts', texts.length); }
   }
 
   return { clear, swapState, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, mandibles, buzz, hexFlame, hexSpread, shadowRise, boneShatter, thiefBurst, vortexBlast, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,

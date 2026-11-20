@@ -1260,36 +1260,74 @@ G.KyogreFX = (() => {
   /* ================= céu (tela) ================= */
   let cloudC = null, cloudD = null, cloudT = -9;
   const CW = 256, CH = 144;
+  // Tudo o que não depende do tempo é calculado uma vez (raio, ângulo-base, olho, matriz de Bayer).
+  // Antes cada reconstrução (14 vezes/s) refazia hypot/cos/sin/atan2 por pixel de uma vez só: picos de
+  // 8-10 ms que viravam engasgo durante toda a luta. Agora a imagem é refeita em fatias, com limite de
+  // tempo por quadro, usando os parâmetros (cover/spin/flash) fixados no começo de cada ciclo.
+  let skyS = null;                                   // { cr, sr, k1, nx, ny, r, eye, bay }
+  let skyRow = CH, skyCover = 0, skySpin = 0, skyFlash = 0;
+  const SKY_BUDGET_MS = 1.6, SKY_MIN_ROWS = 6;
+  function skyStatic() {
+    const n = CW * CH, asp = CW / CH;
+    const S = { cr: new Float64Array(n), sr: new Float64Array(n), k1: new Float64Array(n), nx: new Float64Array(n),
+                ny: new Float64Array(n), r: new Float64Array(n), eye: new Float64Array(n), bay: new Float64Array(n) };
+    for (let y = 0; y < CH; y++) {
+      const ny = y / CH - 0.46;
+      for (let x = 0; x < CW; x++) {
+        const i = y * CW + x, nx = (x / CW - 0.5) * asp, r = Math.hypot(nx, ny);
+        S.nx[i] = nx; S.ny[i] = ny; S.r[i] = r;
+        S.cr[i] = Math.cos(-r * 2.1); S.sr[i] = Math.sin(-r * 2.1);
+        S.k1[i] = 3 * Math.atan2(ny, nx) + r * 2.7;       // atan2(ry,rx)=atan2(ny,nx)+th, th=-spin-2.1r
+        S.eye[i] = smooth((r - 0.16) / 0.3);
+        S.bay[i] = bay(x, y);
+      }
+    }
+    return S;
+  }
+  function skyRows(d, y0, y1, cover, spin, flash) {
+    const S = skyS, cS = Math.cos(-spin), sS = Math.sin(-spin), spin3 = 3 * spin;
+    for (let y = y0; y < y1; y++) {
+      for (let x = 0; x < CW; x++) {
+        const i = y * CW + x;
+        const c = cS * S.cr[i] - sS * S.sr[i], sn = sS * S.cr[i] + cS * S.sr[i];
+        const nx = S.nx[i], ny = S.ny[i];
+        const rx = nx * c - ny * sn, ry = nx * sn + ny * c;
+        const f = vnoise(rx * 5.2 + 40, ry * 5.2 + 40, 71) * 0.6 + vnoise(rx * 11 + 7, ry * 11 + 7, 72) * 0.28 + vnoise(rx * 22, ry * 22, 73) * 0.12;
+        const arm = 0.5 + 0.5 * Math.sin(S.k1[i] - spin3);
+        const m = f * 0.62 + arm * 0.38;
+        let cv = cover * S.eye[i] * smooth((m - 0.22) / 0.5);
+        cv = clamp(cv, 0, 1);
+        const q = Math.floor(cv * 4.2 + S.bay[i] * 0.75 - 0.2);
+        if (q <= 0) { d[i] = 0; continue; }
+        const lv = clamp(m * 1.1 + flash * 0.5, 0, 1);
+        const rr = 18 + 56 * lv * lv + 130 * flash, gg = 30 + 70 * lv * lv + 140 * flash, bb = 46 + 86 * lv * lv + 150 * flash;
+        d[i] = pack(Math.min(255, rr), Math.min(255, gg), Math.min(255, bb), [0, 90, 160, 215, 250][clamp(q, 0, 4)]);
+      }
+    }
+  }
   /** Nuvens pesadas girando em torno de um olho. cover 0..1, spin (rad), flash 0..1. */
   function drawSky(ctx, w, h, cover, spin, flash, now, amax) {
     if (cover < 0.01) return;
-    if (!cloudC) { cloudC = mk(CW, CH); cloudD = cloudC.getContext('2d').createImageData(CW, CH); }
-    if (Math.abs(now - cloudT) > 0.07 || cloudT > now) {
-      cloudT = now;
-      const d = new Uint32Array(cloudD.data.buffer);
-      const asp = CW / CH;
-      for (let y = 0; y < CH; y++) {
-        const ny = y / CH - 0.46;
-        for (let x = 0; x < CW; x++) {
-          const nx = (x / CW - 0.5) * asp;
-          const r = Math.hypot(nx, ny);
-          const th = -spin - r * 2.1;
-          const c = Math.cos(th), s = Math.sin(th);
-          const rx = nx * c - ny * s, ry = nx * s + ny * c;
-          const f = vnoise(rx * 5.2 + 40, ry * 5.2 + 40, 71) * 0.6 + vnoise(rx * 11 + 7, ry * 11 + 7, 72) * 0.28 + vnoise(rx * 22, ry * 22, 73) * 0.12;
-          const arm = 0.5 + 0.5 * Math.sin(Math.atan2(ry, rx) * 3 + r * 9);
-          const m = f * 0.62 + arm * 0.38;
-          const eye = smooth((r - 0.16) / 0.3);
-          let cv = cover * eye * smooth((m - 0.22) / 0.5);
-          cv = clamp(cv, 0, 1);
-          const q = Math.floor(cv * 4.2 + bay(x, y) * 0.75 - 0.2);
-          if (q <= 0) { d[y * CW + x] = 0; continue; }
-          const lv = clamp(m * 1.1 + flash * 0.5, 0, 1);
-          const rr = 18 + 56 * lv * lv + 130 * flash, gg = 30 + 70 * lv * lv + 140 * flash, bb = 46 + 86 * lv * lv + 150 * flash;
-          d[y * CW + x] = pack(Math.min(255, rr), Math.min(255, gg), Math.min(255, bb), [0, 90, 160, 215, 250][clamp(q, 0, 4)]);
-        }
+    if (!cloudC) { cloudC = mk(CW, CH); cloudD = cloudC.getContext('2d').createImageData(CW, CH); skyS = skyStatic(); }
+    const d = new Uint32Array(cloudD.data.buffer);
+    if (cloudT > now) { cloudT = -9; skyRow = CH; }                  // o relógio voltou atrás
+    if (skyRow >= CH && Math.abs(now - cloudT) > 0.07) {            // começa um ciclo novo
+      skyCover = cover; skySpin = spin; skyFlash = flash;
+      skyRow = 0;
+      if (cloudT < -1) {                                            // primeira imagem: faz tudo de uma vez
+        skyRows(d, 0, CH, skyCover, skySpin, skyFlash);
+        skyRow = CH; cloudT = now;
+        cloudC.getContext('2d').putImageData(cloudD, 0, 0);
       }
-      cloudC.getContext('2d').putImageData(cloudD, 0, 0);
+    }
+    if (skyRow < CH) {                                              // continua o ciclo, dentro do orçamento
+      const t0 = performance.now();
+      do {
+        const y1 = Math.min(CH, skyRow + SKY_MIN_ROWS);
+        skyRows(d, skyRow, y1, skyCover, skySpin, skyFlash);
+        skyRow = y1;
+      } while (skyRow < CH && performance.now() - t0 < SKY_BUDGET_MS);
+      if (skyRow >= CH) { cloudT = now; cloudC.getContext('2d').putImageData(cloudD, 0, 0); }
     }
     ctx.save();
     ctx.imageSmoothingEnabled = false;

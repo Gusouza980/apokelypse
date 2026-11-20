@@ -1101,32 +1101,42 @@ G.VFX = (() => {
       }));
   }
 
+  // Células de pixel-art: Map de chave NUMÉRICA -> rank (antes: string "gx,gy", que alocava e
+  // fazia slice/parse por célula por quadro; com dezenas de inimigos com status era o maior custo
+  // do desenho). Mesmo resultado: cada célula é única, então a ordem de pintura não importa.
+  const CELL_H = 524288, CELL_M = 1048576;            // desloca para positivo; M = 2^20
+  const CELL_ADD = [];                                 // reutilizado pelo cellOutline
   function cellPut(cells, x, y, rank) {
-    const gx = Math.round(x / PX), gy = Math.round(y / PX);
-    const k = gx + ',' + gy;
+    const k = (Math.round(x / PX) + CELL_H) * CELL_M + (Math.round(y / PX) + CELL_H);
     if ((cells.get(k) || 0) < rank) cells.set(k, rank);
   }
   function cellOutline(cells) {
-    const add = [];
+    const add = CELL_ADD;
+    add.length = 0;
     for (const k of cells.keys()) {
-      const i = k.indexOf(',');
-      const x = +k.slice(0, i), y = +k.slice(i + 1);
-      if (!cells.has((x + 1) + ',' + y)) add.push((x + 1) + ',' + y);
-      if (!cells.has((x - 1) + ',' + y)) add.push((x - 1) + ',' + y);
-      if (!cells.has(x + ',' + (y + 1))) add.push(x + ',' + (y + 1));
-      if (!cells.has(x + ',' + (y - 1))) add.push(x + ',' + (y - 1));
+      if (!cells.has(k + CELL_M)) add.push(k + CELL_M);
+      if (!cells.has(k - CELL_M)) add.push(k - CELL_M);
+      if (!cells.has(k + 1)) add.push(k + 1);
+      if (!cells.has(k - 1)) add.push(k - 1);
     }
-    for (const n of add) if (!cells.has(n)) cells.set(n, 1);
+    for (let i = 0; i < add.length; i++) if (!cells.has(add[i])) cells.set(add[i], 1);
+    add.length = 0;
   }
   function paintCells(ctx, cells, alpha, pal) {
     const cols = pal || PAL.electric;
-    const rankCol = [null, cols[0], cols[1], cols[2], cols[3], cols[4]];
     ctx.save();
     if (alpha != null && alpha < 1) ctx.globalAlpha *= alpha;
-    for (const [k, rank] of cells) {
-      const i = k.indexOf(',');
-      ctx.fillStyle = rankCol[rank];
-      ctx.fillRect(+k.slice(0, i) * PX, +k.slice(i + 1) * PX, PX, PX);
+    // Uma passada por rank: o fillStyle só muda 5 vezes (antes, uma por célula).
+    // Cada rank vira um único caminho (rect*N + fill): bem menos chamadas ao canvas que um fillRect por célula.
+    for (let rank = 1; rank <= 5; rank++) {
+      let set = false;
+      for (const [k, r] of cells) {
+        if (r !== rank) continue;
+        if (!set) { ctx.fillStyle = cols[rank - 1]; ctx.beginPath(); set = true; }
+        const gx = Math.floor(k / CELL_M);
+        ctx.rect((gx - CELL_H) * PX, (k - gx * CELL_M - CELL_H) * PX, PX, PX);
+      }
+      if (set) ctx.fill();
     }
     ctx.restore();
   }

@@ -15,7 +15,8 @@ G.Spawner = (() => {
   // se llega al tope, los que siguen saliendo son "élite" (más vida, daño y
   // experiencia), así la dificultad no baja.
   const BASE_CAP = 64, ELITE_FROM = 0.85;
-  function cap() { return Math.round(BASE_CAP * ((G.Tiers && G.Tiers.enemyCapMul) ? G.Tiers.enemyCapMul() : 1)); }
+  let capDev = 0;   // ?dev laboratorio de rendimiento: tope de prueba (0 = normal)
+  function cap() { if (capDev) return capDev; return Math.round(BASE_CAP * ((G.Tiers && G.Tiers.enemyCapMul) ? G.Tiers.enemyCapMul() : 1)); }
   // Menos Pokémon pero más fuertes (la pantalla no se satura): salen ~24% de
   // los de antes, cada uno con más vida, daño y experiencia.
   const DENSITY = 0.24, DMG_K = 2.4, XP_K = 5.6;
@@ -301,6 +302,7 @@ G.Spawner = (() => {
   function tickBanner(dt) { if (announceT > 0) announceT -= dt; }
 
   return { reset, rollCast, update, ahead, burst, tickBanner, banner, say, rate, SHINY_RATE, get CAP() { return cap(); },
+    setCapDev(n) { n = Math.max(0, n | 0); if (!n) capDev = 0; else if (/[?&]dev\b/.test(location.search) && G.Tiers.perfLab && G.Tiers.perfLab()) capDev = n; },
            debugForceShiny(n = 1) { forceShiny = n; },
            debugChamp(id) { forceChamp = id || 'shield'; },
            debugWildRole(id) { forceRole = id || 'healer'; } };

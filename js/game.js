@@ -202,6 +202,16 @@ G.Game = (() => {
       G.DevSpriteLab.preparePlayer(pl);
       G.UI.toast(G.T('Modo laboratorio: Mega Giratina (prototipo) activo.'), 3200);
     }
+    perfNoSpawn = false; perfInvuln = false;
+    if (G.Tiers.perfLab && G.Tiers.perfLab()) {
+      // ?dev: laboratorio de rendimiento. Nivel 40 con cartas y el panel de pruebas.
+      pl.level = 40;
+      pl.xp = 0;
+      pl.xpNext = G.Player.xpFor(40);
+      if (G.InvasionData && G.InvasionData.grantTestBuild) G.InvasionData.grantTestBuild(pl);
+      if (G.DevPerfLab) G.DevPerfLab.open();
+      G.UI.toast(G.T('Modo laboratorio de rendimiento activo.'), 3200);
+    }
     const startCoins = (G.Trainer.run && G.Trainer.run.startCoins) || 0;
     if (startCoins) {
       pl.coins += startCoins;
@@ -441,7 +451,7 @@ G.Game = (() => {
   let runId = '', ckptMark = 0, ckptWarned = false, nanQuit = false, cineStuck = 0, cineForce = false;
 
   function devTestNow() {
-    return !!(G.Tiers.run && (G.Tiers.run.invasion || G.Tiers.run.spriteLab));
+    return !!(stressOn || (G.Tiers.run && (G.Tiers.run.invasion || G.Tiers.run.spriteLab || G.Tiers.run.perfLab)));
   }
 
   function snapshotRun() {
@@ -628,6 +638,7 @@ G.Game = (() => {
     tr('invasion', () => { if (G.Invasion) G.Invasion.reset(); });
     tr('tiersEnd', () => G.Tiers.end());
     tr('spriteLab', () => { if (G.DevSpriteLab) G.DevSpriteLab.uninstall(); });
+    tr('perfLab', () => { if (G.DevPerfLab) G.DevPerfLab.close(); });
     return committed;
   }
 
@@ -650,7 +661,7 @@ G.Game = (() => {
    *   - se han usado las funciones de pruebas (saltar el reloj...)
    * Si algo salta, esa partida no sube al ranking (sin avisar) y nada más.
    */
-  let runReal = 0, tampered = false;
+  let runReal = 0, tampered = false, stressOn = false;
   function clean() {
     if (tampered) return false;
     const tMul = G.Tiers && G.Tiers.timeMul ? G.Tiers.timeMul() : 1;
@@ -1039,6 +1050,8 @@ G.Game = (() => {
   let frameDt = 0, speedK = 1;
   let fpsShown = 60, fpsAcc = 0, fpsN = 0;
   // ?dev + FPS: milissegundos do último quadro (chão, inimigos, combate, tiros, efeitos, desenho).
+  let perfNoSpawn = false, perfInvuln = false;
+  let lastRenderTs = 0, perfShow = {}, perfShowN = 0;
   let profMap = 0, profEne = 0, profCmb = 0, profPrj = 0, profFx = 0, profDrw = 0;
   let vignetteGrad = null, vignetteW = 0, vignetteH = 0;
   // El siguiente fotograma se pide ANTES de nada: si algo falla a mitad, el
@@ -1265,7 +1278,11 @@ G.Game = (() => {
 
     const all = everyone();
     G.Diag.ph = 'spawn';
-    if (!coop || G.Coop.isHost) { G.Path.update(dt, all); G.Spawner.update(tdt, all, time); }
+    if (perfInvuln && pl && G.Tiers.perfLab()) { pl.invuln = Math.max(pl.invuln, 1); pl.hp = pl.maxHp; }
+    if (!coop || G.Coop.isHost) {
+      G.Path.update(dt, all);
+      if (!(perfNoSpawn && G.Tiers.perfLab())) G.Spawner.update(tdt, all, time);
+    }
     else G.Spawner.tickBanner(dt);
     let tProf = performance.now();
     G.Diag.ph = 'enemies';
@@ -1413,7 +1430,9 @@ G.Game = (() => {
       for (const d of G.RiftBoss.raikouDrawables()) items.push({ y: d.y, ent: d });
     }
     if (pl && state !== 'ui') for (const d of G.Events.drawables()) items.push({ y: d.y, ent: d });
+    const PY = G.Perf && G.Perf.on(), tSort = PY ? performance.now() : 0;
     items.sort((a, b) => a.y - b.y);
+    if (PY) { G.Perf.add('ysSort', performance.now() - tSort); G.Perf.count('items', items.length); }
     for (const it of items) {
       ctx.save();
       try {
@@ -1452,10 +1471,10 @@ G.Game = (() => {
       G.Camera.apply(ctx);
       const d0 = performance.now();
       G.Diag.ph = 'draw.scene';
-      drawScene(G.Camera, G.Coop.active ? [pl, ...G.Coop.puppets()] : [pl]);
-      layer('projectiles', () => G.Projectiles.draw(ctx));
+      G.Perf.time('ysort', () => drawScene(G.Camera, G.Coop.active ? [pl, ...G.Coop.puppets()] : [pl]));
+      G.Perf.time('prjD', () => layer('projectiles', () => G.Projectiles.draw(ctx)));
       layer('airfields', () => G.Combat.drawAirFields(ctx));
-      layer('fx', () => G.FX.draw(ctx));
+      G.Perf.time('fxD', () => layer('fx', () => G.FX.draw(ctx)));
       profDrw = performance.now() - d0 - profMap;
       if (G.MegaCine) layer('megacine', () => G.MegaCine.draw(ctx));
       layer('judgment.air', () => G.Judgment.drawAir(ctx));
@@ -1514,8 +1533,18 @@ G.Game = (() => {
         ctx.fillStyle = '#fff';
         const ms = (n) => (n || 0).toFixed(1);
         ctx.fillText('map ' + ms(profMap) + ' ene ' + ms(profEne) + ' cmb ' + ms(profCmb) + ' prj ' + ms(profPrj) + ' fx ' + ms(profFx) + ' drw ' + ms(profDrw), w - 10, h - 22);
+        if (++perfShowN % 30 === 1) perfShow = G.Perf.summary().med || {};
+        const pm = perfShow;
+        ctx.fillText('ysort ' + ms(pm.ysort) + ' prjD ' + ms(pm.prjD) + ' fxD ' + ms(pm.fxD) + ' (med)', w - 10, h - 36);
       }
       ctx.restore();
+    }
+    if (G.Perf.on()) {
+      const nowP = performance.now();
+      G.Perf.add('map', profMap); G.Perf.add('ene', profEne); G.Perf.add('cmb', profCmb);
+      G.Perf.add('prj', profPrj); G.Perf.add('fx', profFx);
+      G.Perf.endFrame(lastRenderTs ? nowP - lastRenderTs : 0);
+      lastRenderTs = nowP;
     }
     drawHurtEdge(ctx, w, h);
     if (flashT > 0) {
@@ -1753,6 +1782,34 @@ G.Game = (() => {
       if (!/\bdev\b/.test(location.search)) return;
       tampered = true;
       throwLeft = n | 0;
+    },
+    /**
+     * ?dev: enche a tela de Rattata de teste para medir custo (ver G.Perf.summary()).
+     * opts.ai falso (padrão): bonecos parados, só custo de desenho.
+     * opts.ai verdadeiro: Rattata reais (IA, separate, steer), vida alta, sem dano. Marca devTest.
+     */
+    debugStress(n, opts) {
+      if (!/\bdev\b/.test(location.search) || state !== 'playing' || !pl) return;
+      tampered = true; stressOn = true;
+      n = Math.max(1, Math.min(400, n | 0));
+      const ai = !!(opts && opts.ai);
+      G.EnemyMgr.clear();
+      const def = { dex: 19, name: 'Rattata', hp: 1e7, spd: ai ? 40 : 0, dmg: 0, xp: 0, behavior: 'chase' };
+      for (let i = 0; i < n; i++) {
+        const col = i % 16, row = Math.floor(i / 16);
+        const e = new G.Enemy(def, pl.x + (col - 7.5) * 36, pl.y + (row - 6) * 28, { hp: 1, spd: 1, dmg: 1 });
+        e.dmg = 0; e.xp = 0;
+        if (!ai) { e.spd = 0; e.stressDummy = true; }
+        G.EnemyMgr.add(e);
+      }
+      if (G.Perf) G.Perf.reset();
+    },
+    /** ?dev: ganchos do laboratório de desempenho (só com o modo ativo). */
+    perfLab: {
+      get noSpawn() { return perfNoSpawn; }, get invuln() { return perfInvuln; },
+      setNoSpawn(b) { if (G.Tiers.perfLab()) perfNoSpawn = !!b; },
+      setInvuln(b) { if (G.Tiers.perfLab()) perfInvuln = !!b; },
+      markStress() { tampered = true; stressOn = true; }
     },
     debugNan() {
       if (!/\bdev\b/.test(location.search) || !pl) return;

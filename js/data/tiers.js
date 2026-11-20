@@ -48,6 +48,7 @@ G.Tiers = (() => {
   let wantSprint = false;    // ?dev: run de 1 min (solo local)
   let wantInvasion = false;  // ?dev: nivel 40 y la invasión a los 10 s
   let wantSpriteLab = false; // ?dev: mapa normal con prototipo dex 9999 (folhas locais)
+  let wantPerfLab = false;   // ?dev: laboratorio de rendimiento (panel de pruebas, no cuenta)
   let run = null;            // { id, cap, judge, winArena, spdMul, …, heat, hyper, ultra, pvp }
 
   function isDev() { return /[?&]dev\b/.test(location.search); }
@@ -74,18 +75,23 @@ G.Tiers = (() => {
   }
   function setSprint(on) {
     wantSprint = !!on && isDev();
-    if (wantSprint) { wantInvasion = false; wantSpriteLab = false; }
+    if (wantSprint) { wantInvasion = false; wantSpriteLab = false; wantPerfLab = false; }
     return wantSprint;
   }
   function setInvasion(on) {
     wantInvasion = !!on && isDev();
-    if (wantInvasion) { wantSprint = false; wantSpriteLab = false; }
+    if (wantInvasion) { wantSprint = false; wantSpriteLab = false; wantPerfLab = false; }
     return wantInvasion;
   }
   function setSpriteLab(on) {
     wantSpriteLab = !!on && isDev();
-    if (wantSpriteLab) { wantSprint = false; wantInvasion = false; }
+    if (wantSpriteLab) { wantSprint = false; wantInvasion = false; wantPerfLab = false; }
     return wantSpriteLab;
+  }
+  function setPerfLab(on) {
+    wantPerfLab = !!on && isDev();
+    if (wantPerfLab) { wantSprint = false; wantInvasion = false; wantSpriteLab = false; }
+    return wantPerfLab;
   }
   function markEndless30() {
     const s = save();
@@ -118,7 +124,7 @@ G.Tiers = (() => {
     picked = G.U.clamp(id | 0, 0, 3);
     if (!isOpen(picked)) picked = unlocked();
     if (!canHyper(picked)) { wantHyper = false; wantUltra = false; }
-    if (!isDev()) { wantSprint = false; wantInvasion = false; wantSpriteLab = false; }
+    if (!isDev()) { wantSprint = false; wantInvasion = false; wantSpriteLab = false; wantPerfLab = false; }
     return picked;
   }
   function setHeat(id, lv) {
@@ -131,7 +137,7 @@ G.Tiers = (() => {
 
   function blank() {
     return { id: 0, key: 'easy', cap: 0, judge: false, winArena: 0, finaleAt: 0, region: 0,
-             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, hyper: false, ultra: false, sprint: false, invasion: false, spriteLab: false, pvp: false };
+             spdMul: 1, atkMul: 1, xpMul: 1, ticketMul: 1, heat: {}, hyper: false, ultra: false, sprint: false, invasion: false, spriteLab: false, perfLab: false, pvp: false };
   }
 
   function regionOf(id, region) {
@@ -149,19 +155,20 @@ G.Tiers = (() => {
   function begin(id, heat, hyper, region, ultra) {
     if (id < 0) { run = Object.assign(blank(), { id: -1, pvp: true, region: 0 }); return run; }
     const d = LIST[G.U.clamp(id | 0, 0, 3)] || LIST[0];
-    const spriteLabOn = isDev() && wantSpriteLab && hyper === undefined;
-    const invasionOn = isDev() && wantInvasion && hyper === undefined && !spriteLabOn;
-    const ultraOn = (invasionOn || spriteLabOn) ? false : (ultra != null ? !!ultra : wantUltra);
-    let hyperOn = (invasionOn || spriteLabOn) ? false : (hyper != null ? !!hyper : wantHyper);
+    const perfLabOn = isDev() && wantPerfLab && hyper === undefined;
+    const spriteLabOn = isDev() && wantSpriteLab && hyper === undefined && !perfLabOn;
+    const invasionOn = isDev() && wantInvasion && hyper === undefined && !spriteLabOn && !perfLabOn;
+    const ultraOn = (invasionOn || spriteLabOn || perfLabOn) ? false : (ultra != null ? !!ultra : wantUltra);
+    let hyperOn = (invasionOn || spriteLabOn || perfLabOn) ? false : (hyper != null ? !!hyper : wantHyper);
     if (ultraOn) hyperOn = false;
     // Sprint sólo en solitario con ?dev (en coop `hyper` y `ultra` llegan definidos).
-    const sprintOn = isDev() && wantSprint && hyper === undefined && ultra === undefined && !invasionOn && !spriteLabOn;
+    const sprintOn = isDev() && wantSprint && hyper === undefined && ultra === undefined && !invasionOn && !spriteLabOn && !perfLabOn;
     const reg = regionOf(d.id, region);
     run = {
       id: d.id, key: d.key, cap: d.cap, judge: d.judge, winArena: d.winArena || 0,
       finaleAt: sprintOn && d.finaleAt ? SPRINT_AT : (d.finaleAt || 0), region: reg,
       spdMul: d.spdMul, atkMul: d.atkMul, xpMul: d.xpMul * (sprintOn ? 15 : 1), ticketMul: d.ticketMul,
-      heat: d.id === 3 ? heatOf(heat) : {}, hyper: hyperOn, ultra: ultraOn, sprint: sprintOn, invasion: invasionOn, spriteLab: spriteLabOn, pvp: false
+      heat: d.id === 3 ? heatOf(heat) : {}, hyper: hyperOn, ultra: ultraOn, sprint: sprintOn, invasion: invasionOn, spriteLab: spriteLabOn, perfLab: perfLabOn, pvp: false
     };
     return run;
   }
@@ -203,7 +210,7 @@ G.Tiers = (() => {
   }
 
   function onWin() {
-    if (!run || run.pvp || run.id < 0 || run.invasion || run.spriteLab) return { unlocked: null, unlockedRegion: null, arceus: false, boss: null, cap: 60, capRaised: false };
+    if (!run || run.pvp || run.id < 0 || run.invasion || run.spriteLab || run.perfLab) return { unlocked: null, unlockedRegion: null, arceus: false, boss: null, cap: 60, capRaised: false };
     const s = save();
     const firstHard = (s.diff | 0) < 3;
     const next = run.id + 1;
@@ -249,7 +256,7 @@ G.Tiers = (() => {
 
   return {
     LIST, HEAT, MAX, TICKET_PCT, GOLD_PCT, SPRINT_AT,
-    unlocked, isOpen, canHyper, setHyper, setUltra, setSprint, setInvasion, setSpriteLab, isDev, markEndless30, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
+    unlocked, isOpen, canHyper, setHyper, setUltra, setSprint, setInvasion, setSpriteLab, setPerfLab, isDev, markEndless30, pick, setHeat, heatOf, heatLv, heatTotal, reward, begin, end, onWin,
     hyper, ultra, sprint, timeMul, enemyCapMul, ultraMoveMul, enemyAtkMul, attackAreaMul, paceDt, windMul,
     get picked() { return picked; },
     get wantHyper() { return wantHyper; },
@@ -257,8 +264,10 @@ G.Tiers = (() => {
     get wantSprint() { return wantSprint; },
     get wantInvasion() { return wantInvasion; },
     get wantSpriteLab() { return wantSpriteLab; },
+    get wantPerfLab() { return wantPerfLab; },
     invasion() { return !!(run && run.invasion); },
     spriteLab() { return !!(run && run.spriteLab); },
+    perfLab() { return !!(run && run.perfLab); },
     get run() { return run; },
     cap() { return run && run.cap ? run.cap : 0; },
     hasJudgment() { return !!(run && run.judge); },

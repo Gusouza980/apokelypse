@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-20', title: ['Rendimiento de la partida', 'Run performance'], chg: [
+    ["Menos tirones en las peleas con muchos enemigos y estados, y en la batalla contra Kyogre: los números de daño, los estados de los enemigos y el cielo de la tormenta se dibujan de forma más ligera.",
+     "Fewer hitches in fights with many enemies and status effects, and in the Kyogre battle: damage numbers, enemy status effects and the storm sky are now drawn more lightly."]
+  ] },
   { d: '2026-11-20', title: ['Ítems activos', 'Active items'], new: [
     ["Ítems activos: consumibles que sueltan las élites, las invasiones y los legendarios de grieta (estos y las invasiones, mucho más a menudo). Los guardas en una bolsa de 3 huecos y los usas con las teclas 1, 2, 3… o con un toque en el móvil. Hay Caramelo Raro (sube un nivel de rareza a un ataque o potenciador), rocas que fuerzan un clima, Cebo Dorado (más capturas), Escudo Brillante (invulnerable 5 s), X Velocidad (menos recarga), Bomba Destello (aturde a los salvajes, no a los jefes), Superpoción, Superimán y la rarísima Master Ball: al vencer a un legendario de grieta puedes usarla para capturarlo al 100%.",
      "Active items: consumables dropped by elites, invasions and rift legendaries (the latter two much more often). You keep them in a 3-slot bag and use them with the 1, 2, 3… keys or a tap on mobile. There is the Rare Candy (raises an attack or booster by one rarity tier), rocks that force a weather, the Golden Lure (more captures), the Shining Shield (invulnerable for 5 s), X Speed (shorter cooldowns), the Flash Bomb (stuns wild Pokémon, not bosses), Super Potion, Super Magnet and the very rare Master Ball: after beating a rift legendary you can use it to catch it with 100% chance."],

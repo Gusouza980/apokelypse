@@ -283,6 +283,7 @@
      *  @param echo  copia de Infestación: misma vida, sin volver a repartir */
     hurt(amount, color = '#fff', dirX = 0, dirY = 0, knock = 0, eff = null, echo = false) {
       if (this.dead || this.capturable) return 0;
+      if (this.stressDummy) return 0;        // ?dev debugStress: boneco de teste, ignora dano
       if (this.riftBossDex && G.RiftBoss && G.RiftBoss.introActive && G.RiftBoss.introActive()) return 0;
       if ((this.finale || this.riftBossDex) && G.Grace.on()) return 0;
       const d0 = Math.max(1, Math.round(amount));
@@ -582,6 +583,7 @@
     }
 
     update(dt, pl) {
+      if (this.stressDummy) { this.anim.update(dt); return; }        // ?dev debugStress (sem IA)
       // Fuera de pantalla no hace falta animar (sí moverse y pensar).
       const seen = G.Camera.sees(this.x, this.y, 120);
       if ((seen || this.dead || this.capturable) && !this.cineOwnAnim) this.anim.update(dt);
@@ -1453,6 +1455,7 @@
         p._px = p.x; p._py = p.y;
       }
       rebuildGrid();
+      const P = G.Perf && G.Perf.on(), tAi = P ? performance.now() : 0;
       for (const e of list) {
         if (e.remote) e.netUpdate(dt);
         else {
@@ -1460,7 +1463,10 @@
           e.update(dt, G.Combat && G.Combat.decoyFor ? G.Combat.decoyFor(e, tgt) : tgt);      // Sustituto: el boneco atrae a los cercanos
         }
       }
+      if (P) G.Perf.add('ai', performance.now() - tAi);
+      const tSep = P ? performance.now() : 0;
       if (!(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost)) separate(dt);
+      if (P) G.Perf.add('separate', performance.now() - tSep);
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         if (e.remote) continue;

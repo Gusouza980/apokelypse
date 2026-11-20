@@ -138,6 +138,7 @@ G.Sprites = (() => {
   let totalBytes = 0, lastByteEvict = 0;
   function dropSheet(k, s) {
     sheets.delete(k);
+    if (G.Perf) G.Perf.count('sheetDrop');       // ?dev: cuántas hojas se sueltan (si es mucho, hay ping-pong)
     if (!s || !s.img) return;
     totalBytes -= (s.bytes || 0) + (s.img._wb || 0);
     if (totalBytes < 0) totalBytes = 0;
