@@ -129,7 +129,7 @@ G.ActivesUI = (() => {
     if (!ok) G.Spawner.say(G.T('Ahora no puedes usarlo'), 1.8, true);
   }
 
-  /** Bolsa llena: cambia un hueco por el ítem nuevo o déjalo. cb(i) con i>=0 = hueco cambiado, -1 = dejarlo. */
+  /** Bolsa llena: cambia un hueco por el ítem nuevo o descártalo. cb(i) con i>=0 = hueco cambiado, -1 = descartado. */
   function bagFull(id, cb) {
     const pl = G.Game.player;
     const bag = G.Actives.bag(pl);
@@ -139,7 +139,7 @@ G.ActivesUI = (() => {
       onPick: () => cb(i)
     }));
     cards.push({ icon: G.Icons.html(G.ActiveItems.BY[id].icon, 36), evo: true,
-      name: `${G.T('Dejar')} ${nm(id)}`, desc: G.T('Se queda en el suelo: vuelve a por él cuando tengas hueco.'), color: rc(id),
+      name: `${G.T('Descartar')} ${nm(id)}`, desc: G.T('Se pierde: no se queda en el suelo.'), color: rc(id),
       onPick: () => cb(-1) });
     const ok = openScreen({
       title: G.T('¡Bolsa llena!'),

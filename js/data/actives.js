@@ -45,7 +45,7 @@ G.ActiveItems = (() => {
 
   /** Probabilidad de que caiga algo (se multiplica por la perk de olfato, tope 0,95). */
   const DROP = {
-    elite:    { chance: 0.012, extra: 0,    master: 0,     w: { common: 70, rare: 25, epic: 5 } },
+    elite:    { chance: 0.006, extra: 0,    master: 0,     w: { common: 70, rare: 25, epic: 5 } },
     invasion: { chance: 0.55,  extra: 0.15, master: 0.015, w: { common: 40, rare: 40, epic: 20 } },
     legend:   { chance: 0.70,  extra: 0.25, master: 0.04,  w: { common: 35, rare: 40, epic: 25 } }
   };

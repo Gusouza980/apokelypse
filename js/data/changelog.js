@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-20', title: ['Ítems activos', 'Active items'], chg: [
+    ["Ítems activos: las élites sueltan ítems con menos probabilidad que antes (la mitad). Con la bolsa llena, el ítem que sueltas o no coges se descarta y desaparece: ya no queda en el suelo para recogerlo luego.",
+     "Active items: elites now drop items less often (half as likely as before). With a full bag, the item you drop or leave is discarded and disappears: it no longer stays on the ground to pick up later."]
+  ] },
   { d: '2026-11-20', title: ['Rendimiento de la partida', 'Run performance'], chg: [
     ["Menos tirones en las peleas con muchos enemigos y estados, y en la batalla contra Kyogre: los números de daño, los estados de los enemigos y el cielo de la tormenta se dibujan de forma más ligera.",
      "Fewer hitches in fights with many enemies and status effects, and in the Kyogre battle: damage numbers, enemy status effects and the storm sky are now drawn more lightly."],

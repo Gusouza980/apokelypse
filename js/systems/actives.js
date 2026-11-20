@@ -221,12 +221,8 @@ G.Actives = (() => {
     }
     G.ActivesUI.bagFull(p.value, i => {
       if (i >= 0) {
-        const old = bag(pl)[i];
-        swap(pl, i, p.value);
-        if (old) G.Pickups.drop('active', pl.x, pl.y, old.id, { hold: true });
+        swap(pl, i, p.value);      // el ítem soltado se descarta: no queda en el suelo
         G.Audio.sfx('confirm');
-      } else {
-        G.Pickups.drop('active', pl.x, pl.y, p.value, { hold: true });
       }
     });
   }

@@ -1634,7 +1634,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Cancelar': 'Cancel',
   'Soltar': 'Drop',
   'Dejar': 'Leave',
-  'Se queda en el suelo: vuelve a por él cuando tengas hueco.': 'It stays on the ground: come back for it when you have room.',
+  'Se pierde: no se queda en el suelo.': 'It is lost: it does not stay on the ground.',
   '¡Bolsa llena!': 'Bag full!',
   '¡Has vencido a {x}!': 'You beat {x}!',
   'Ya lo tienes: capturarlo de nuevo te da un vínculo.': 'You already have it: catching it again gives you a bond.',
