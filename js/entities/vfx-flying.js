@@ -43,8 +43,15 @@
     const A = ctx.globalAlpha;
     ctx.globalAlpha = A * a; ctx.fillStyle = col;
     const rY = ry || r;
-    for (let j = -rY; j <= rY; j += PX) for (let i = -r; i <= r; i += PX) {
-      if ((i * i) / (r * r + 0.01) + (j * j) / (rY * rY + 0.01) <= 1) ctx.fillRect(snap(cx + i), snap(cy + j), PX, PX);
+    // Uma linha = um retângulo só (os passos de PX são contíguos após o snap): mesmo pixel, ~20x menos fillRect.
+    const r2 = r * r + 0.01, ry2 = rY * rY + 0.01;
+    for (let j = -rY; j <= rY; j += PX) {
+      const jj = (j * j) / ry2;
+      let first = NaN, last = NaN;
+      for (let i = -r; i <= r; i += PX) {
+        if ((i * i) / r2 + jj <= 1) { if (first !== first) first = i; last = i; }
+      }
+      if (first === first) { const x0 = snap(cx + first); ctx.fillRect(x0, snap(cy + j), snap(cx + last) - x0 + PX, PX); }
     }
     ctx.globalAlpha = A;
   }

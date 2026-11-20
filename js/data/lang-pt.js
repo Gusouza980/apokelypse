@@ -866,6 +866,7 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Laboratorio sprite': 'Laboratório de sprite',
   'Laboratorio de rendimiento': 'Laboratório de desempenho',
   "Prueba de más Pokémon salvajes a la vez según la dificultad: Fácil hasta 64, Normal hasta 96 y Difícil hasta 128.": "Mais Pokémon selvagens ao mesmo tempo conforme a dificuldade (teste): Fácil até 64, Normal até 96 e Difícil até 128.",
+  "Menos caídas de FPS con el ataque Vendaval: el huracán se dibuja con mucho menos trabajo, con el mismo aspecto.": "Menos quedas de FPS com o ataque Vendaval: o furacão é desenhado com bem menos trabalho, com o mesmo visual.",
   "Menos tirones en las peleas con muchos enemigos y estados, y en la batalla contra Kyogre: los números de daño, los estados de los enemigos y el cielo de la tormenta se dibujan de forma más ligera.": "Menos travadas em lutas com muitos inimigos e estados, e na batalha contra o Kyogre: os números de dano, os estados dos inimigos e o céu da tempestade são desenhados de forma mais leve.",
   'Panel con botones para generar hordas, ser invulnerable y medir los fotogramas. No cuenta.': 'Painel com botões para gerar hordas, ficar invulnerável e medir os quadros. Não conta.',
   'Modo laboratorio de rendimiento activo.': 'Modo laboratório de desempenho ativo.',

@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-20', title: ['Vendaval', 'Hurricane'], fix: [
+    ['Menos caídas de FPS con el ataque Vendaval: el huracán se dibuja con mucho menos trabajo, con el mismo aspecto.',
+     'Fewer FPS drops with the Hurricane attack: the tornado is drawn with far less work, looking exactly the same.']
+  ]},
   { d: '2026-11-20', title: ['Shinies', 'Shinies'], new: [
     ['Cufant y Naclstack ya tienen sprite shiny de SpriteCollab: salen en el gacha, en la colección y como salvajes.',
      'Cufant and Naclstack now have SpriteCollab shiny sprites: they show up in the gacha, in the collection and as wild Pokémon.']
