@@ -536,7 +536,7 @@
    */
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
                       rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada',
-                      syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra', syn_dash: 'Embiste', syn_vortex: 'Remolino extra',
+                      syn_orbit: 'Órbita extra', syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra', syn_dash: 'Embiste', syn_vortex: 'Remolino extra',
                       syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia', syn_blaze: 'Incendio' };
   // Un movimiento al nivel máximo evoluciona; cada js/data/moves/<tipo>.js trae su tabla `evo`.
   const EVO = {};
