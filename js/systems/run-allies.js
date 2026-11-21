@@ -178,70 +178,187 @@ G.RunAllies = (() => {
   }
 
   function T(s) { return G.T ? G.T(s) : s; }
+  function T_(s) { return T(s); }
   function Tf(s, ...vals) { return G.I18n && G.I18n.f ? G.I18n.f(s, ...vals) : s.replace(/\{x\}/g, () => vals.shift()); }
+
+  // ---- cinemática de la Pokébola (línea de tiempo en segundos) ----
+  const CT = { THROW: 0.7, SUCK: 1.55, DROP: 2.45, SH0: 2.75, SHAKE: 1.05, GROUND: 70, BALL_R: 20, SPR: 1.5 };
+  const RAR_COL = ['#9fb1c9', '#5fe08a', '#4fb4ff', '#ffcb3d'];
+
+  function cineK(sw, sh) { return Math.max(0.55, Math.min(sw / 640, sh / 400)); }
+  function cineShakes(C) { return C.success ? 3 : C.failAt; }
+  function cineResultAt(C) { return CT.SH0 + cineShakes(C) * CT.SHAKE + 0.15; }
+  function cineLeg(C) {
+    const allyLeg = !!(C.success && C.meta && C.meta.allyRarity && C.meta.allyRarity.r >= 3);
+    const traitLeg = !!(C.success && C.meta && G.AllyTraits && G.AllyTraits.hasLegendaryTrait(C.meta.allyTraits));
+    return { allyLeg, traitLeg };
+  }
+  function cineAccent(C) {
+    if (!C.success) return '#ff6a7a';
+    if (!C.meta) return '#7dffb0';
+    const L = cineLeg(C);
+    if (L.allyLeg || L.traitLeg) return '#ffd76a';
+    const r = C.meta.allyRarity ? (C.meta.allyRarity.r | 0) : 0;
+    return RAR_COL[Math.min(r, 3)];
+  }
+  function cineZoom(C) {
+    if (C.T < CT.THROW) return 1;
+    if (C.T < CT.SUCK) return 1 + 0.2 * G.CineKit.ease((C.T - CT.THROW) / (CT.SUCK - CT.THROW));
+    const tr = cineResultAt(C);
+    if (C.T < tr) return 1.2 + 0.1 * G.CineKit.ease(G.CineKit.clamp((C.T - CT.SH0) / 2, 0, 1));
+    return 1.3 - 0.25 * G.CineKit.ease(G.CineKit.clamp((C.T - tr) / 1.2, 0, 1));
+  }
+  function cineBall(C) {
+    const K = G.CineKit, gy = CT.GROUND - CT.BALL_R;
+    if (C.T < CT.THROW) {
+      const u = C.T / CT.THROW;
+      return { x: K.lerp(-280, 0, u), y: K.lerp(150, 6, u) - Math.sin(u * Math.PI) * 130, rot: u * 12.5 };
+    }
+    if (C.T < CT.SUCK) return { x: 0, y: 6, rot: 0 };
+    if (C.T < CT.DROP) {
+      const u = (C.T - CT.SUCK) / (CT.DROP - CT.SUCK);
+      let y;
+      if (u < 0.5) { const v = u / 0.5; y = K.lerp(6, gy, v * v); }
+      else if (u < 0.78) { const v = (u - 0.5) / 0.28; y = gy - Math.sin(v * Math.PI) * 38; }
+      else { const v = (u - 0.78) / 0.22; y = gy - Math.sin(v * Math.PI) * 12; }
+      return { x: 0, y, rot: 0 };
+    }
+    return { x: 0, y: gy, rot: 0 };
+  }
+  function cineDust(C) {
+    for (let i = 0; i < 14; i++) {
+      const dir = i < 7 ? -1 : 1;
+      C.parts.add({ x: dir * 6, y: CT.GROUND - 2, vx: dir * (30 + Math.random() * 80), vy: -Math.random() * 40, drag: 0.93, col: '#b8c0d8', size: 4 + (Math.random() * 3 | 0), life: 0.5, shrink: true });
+    }
+  }
+
+  function drawBall(ctx, x, y, rot, openAmt, blinkRed, glowCol, scale, crack) {
+    const r = CT.BALL_R;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale);
+    if (glowCol) { ctx.shadowColor = glowCol; ctx.shadowBlur = 24; }
+    ctx.fillStyle = '#f2f2f2'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.fill();
+    ctx.strokeStyle = '#1c1c26'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.save(); ctx.translate(-r, 0); ctx.rotate(-openAmt * 1.2); ctx.translate(r, 0);
+    ctx.fillStyle = '#e4403d'; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.fill();
+    ctx.shadowBlur = 0; ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-7, -9, 6, 3, -0.6, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#1c1c26';
+    { const by = -2.2 * (1 - Math.min(1, openAmt * 2)); ctx.fillRect(-r, by, r * 2, 2.2 - by); }
+    ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = blinkRed ? '#ff4040' : '#f2f2f2';
+    ctx.shadowColor = '#ff2020'; ctx.shadowBlur = blinkRed ? 14 : 0;
+    ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, 6.2832); ctx.fill();
+    ctx.shadowBlur = 0;
+    if (crack) {
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-4, -r); ctx.lineTo(2, -8); ctx.lineTo(-3, -1); ctx.lineTo(4, 8); ctx.lineTo(0, r); ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   function drawCine(ctx, sw, sh) {
     if (!cine || cine.phase === 'done') return;
     const C = cine;
     const e = C.enemy;
     if (!e) return;
-    let fade = 0.78;
-    if (C.phase === 'throw') fade = Math.min(0.78, (C.t / C.dur) * 0.78);
+    const K = G.CineKit;
+    const k = cineK(sw, sh);
+    const z = cineZoom(C);
+    const tr = cineResultAt(C);
+    const T = C.T;
+    const acc = cineAccent(C);
+    const L = cineLeg(C);
+    const cy0 = sh * 0.38;
+
     ctx.save();
-    ctx.fillStyle = `rgba(4,8,18,${fade.toFixed(3)})`;
+    ctx.fillStyle = `rgba(4,8,18,${(T < 0.4 ? T / 0.4 * 0.78 : 0.78).toFixed(3)})`;
     ctx.fillRect(0, 0, sw, sh);
 
-    const cx = sw / 2, cy = sh * 0.4;
-    const size = Math.max(72, Math.min(120, Math.floor(Math.min(sw, sh) * 0.2)));
-    ctx.save();
-    ctx.translate(cx, cy);
-    if (C.phase === 'throw') {
-      const u = Math.min(1, C.t / C.dur);
-      const k = 0.4 + u * 0.6;
-      ctx.translate(0, (1 - u) * 36);
-      ctx.scale(k, k);
+    const sx = (Math.random() - 0.5) * C.shakeAmt * 7, sy = (Math.random() - 0.5) * C.shakeAmt * 7;
+    ctx.translate(sw / 2 + sx, cy0 + sy);
+    ctx.scale(k * z, k * z);
+    ctx.imageSmoothingEnabled = false;
+
+    K.glow(ctx, 0, CT.GROUND - 40, 300, K.hexA(acc, 1), T > tr ? 0.5 : 0.1);
+    ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fillRect(-sw / k, CT.GROUND, sw / k * 2, sh / k);
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(0, CT.GROUND + 3, 50, 9, 0, 0, 6.2832); ctx.fill();
+
+    const bp = cineBall(C);
+    const S = C.S;
+    // Pokémon
+    if (T < CT.THROW) {
+      K.sprite(ctx, e.anim, 0, CT.GROUND, S, S);
+    } else if (T < CT.SUCK) {
+      const u = (T - CT.THROW) / (CT.SUCK - CT.THROW);
+      const col = u < 0.35 ? '#ffffff' : '#ff6a6a';
+      const f = 1 - K.easeOut(u);
+      const py = K.lerp(CT.GROUND, 14, K.easeOut(u));
+      K.tinted(ctx, e.anim, Math.sin(u * 30) * 3 * (1 - u), py, col, K.clamp(1.1 - u * 0.2, 0, 1), Math.max(0.01, f * 0.6) * S, Math.max(0.01, f * 1.15) * S);
+    } else if (!C.success && T >= tr) {
+      const u = T - tr;
+      const s = Math.max(0.01, K.clamp(K.easeOut(u / 0.4), 0, 1));
+      const hop = Math.max(0, Math.sin(K.clamp(u / 0.6, 0, 1) * Math.PI)) * 36;
+      K.sprite(ctx, e.anim, 0, CT.GROUND - hop, s * S, s * S);
+      K.tinted(ctx, e.anim, 0, CT.GROUND - hop, '#ff8080', K.clamp(1 - u / 0.5, 0, 1), s * S, s * S);
     }
-    if (C.phase === 'shake') {
-      const wobble = Math.sin(C.shakeT * 28) * (12 - C.shakesDone * 2);
-      ctx.rotate(wobble * 0.09);
-    }
-    const allyLeg = !!(C.success && C.meta && C.meta.allyRarity && C.meta.allyRarity.r >= 3);
-    const traitLeg = !!(C.success && C.meta && G.AllyTraits && G.AllyTraits.hasLegendaryTrait(C.meta.allyTraits));
-    if (C.phase === 'result' && C.success && allyLeg) {
-      const rot = performance.now() / 900;
-      ctx.save();
-      ctx.globalAlpha = 0.55;
-      ctx.strokeStyle = '#ffd76a';
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 10; i++) {
-        const a = rot + i * 0.6283;
-        const len = 34 + (i % 3) * 12;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * (size * 0.55), Math.sin(a) * (size * 0.55));
-        ctx.lineTo(Math.cos(a) * (size * 0.55 + len), Math.sin(a) * (size * 0.55 + len));
-        ctx.stroke();
+
+    // Pokébola
+    if (!(!C.success && T >= tr + 0.05)) {
+      let rot = bp.rot || 0, x = bp.x, y = bp.y, blink = false, open = 0, g = null, scale = 1;
+      if (T >= CT.THROW && T < CT.SUCK) {
+        const u = (T - CT.THROW) / (CT.SUCK - CT.THROW);
+        open = u < 0.2 ? K.easeOut(u / 0.2) : (u > 0.85 ? 1 - K.easeOut((u - 0.85) / 0.15) : 1);
+        g = '#ff8080';
+        K.glow(ctx, 0, 6, 90 + 30 * Math.sin(u * 20), '#ffffff', open * 0.9);
       }
-      ctx.restore();
+      if (T >= CT.SH0) {
+        const kk = (T - CT.SH0) / CT.SHAKE;
+        const i = Math.floor(kk), f = kk - i;
+        if (i < cineShakes(C)) {
+          const wv = f < 0.7 ? Math.sin(f / 0.7 * Math.PI * 2) * (0.5 - i * 0.08) * (1 - f / 0.7 * 0.3) : 0;
+          rot = wv; x += wv * 8;
+          blink = f > 0.05 && f < 0.7;
+        }
+      }
+      if (T >= tr && C.success) {
+        const u = T - tr;
+        g = acc;
+        y -= Math.sin(K.clamp(u / 0.35, 0, 1) * Math.PI) * 14;
+        scale = 1 + 0.25 * Math.exp(-6 * u) * Math.cos(18 * u);
+        if (L.allyLeg || L.traitLeg) K.rays(ctx, x, y, 12, 28, 80 + Math.sin(u * 4) * 10, u * 1.2, '#ffd76a', 0.5, 3);
+        K.glow(ctx, x, y, 80 + Math.sin(u * 6) * 8, acc, 0.8);
+      }
+      if (!C.success && T >= tr) g = '#ff6a7a';
+      drawBall(ctx, x, y, rot, open, blink, g, scale, !C.success && T >= tr);
     }
-    if (C.phase === 'result' && C.success) {
-      ctx.shadowColor = allyLeg || traitLeg ? '#ffd76a' : '#7dffb0';
-      ctx.shadowBlur = 18 + Math.sin(C.t * 6) * 6;
-    }
-    if (G.Icons && G.Icons.draw) G.Icons.draw(ctx, 'ball', -size / 2, -size / 2, size);
-    else {
-      ctx.fillStyle = '#ff4d4d';
-      ctx.beginPath();
-      ctx.arc(0, 0, size / 2, 0, 6.2832);
-      ctx.fill();
-    }
+
+    C.parts.drawRings(ctx, 10, 60, 3);
+    C.parts.draw(ctx);
     ctx.restore();
+
+    // Flash (golpe / clic / fallo)
+    if (T >= tr) {
+      const a = K.clamp(0.6 - (T - tr) * 1.2, 0, 0.6);
+      if (a > 0) { ctx.fillStyle = K.hexA(C.success ? '#ffffff' : '#ff8a96', a); ctx.fillRect(0, 0, sw, sh); }
+    } else if (T >= CT.THROW && T < CT.THROW + 0.2) {
+      ctx.fillStyle = `rgba(255,255,255,${K.clamp(0.8 - (T - CT.THROW) * 4, 0, 0.8)})`;
+      ctx.fillRect(0, 0, sw, sh);
+    }
 
     if (C.phase === 'result') {
       const ok = !!C.success;
+      const cx = sw / 2;
+      const u = C.t;
+      const a = K.clamp(u * 4, 0, 1);
+      const drop = (1 - K.easeOut(K.clamp(u / 0.35, 0, 1))) * -30;
+      ctx.save();
+      ctx.globalAlpha = a;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      let msgY = cy + size / 2 + 28;
-      ctx.fillStyle = ok ? (allyLeg || traitLeg ? '#ffe7a0' : '#7dffb0') : '#ff8a96';
+      let msgY = cy0 + (CT.GROUND + 40) * k * 1.1 + drop;
+      ctx.fillStyle = ok ? (L.allyLeg || L.traitLeg ? '#ffe7a0' : '#7dffb0') : '#ff8a96';
       const msg = ok
         ? (C.alreadyOwned ? Tf('¡{x} se une como ayudante!', e.name) : Tf('¡Has capturado a {x}!', e.name))
         : Tf('¡{x} se ha escapado!', e.name);
@@ -255,31 +372,30 @@ G.RunAllies = (() => {
       msgY += 22;
       if (ok && C.meta && G.AllyTraits && C.meta.allyRarity) {
         const rr = C.meta.allyRarity.r | 0;
-        const seal = Tf('Ayudante {x}', T(G.AllyTraits.rarityName(rr)));
-        const cols = ['#9fb1c9', '#5fe08a', '#4fb4ff', '#ffcb3d'];
         ctx.font = G.font(800, 14);
-        ctx.fillStyle = cols[Math.min(rr, 3)];
-        ctx.fillText(seal, cx, msgY);
+        ctx.fillStyle = RAR_COL[Math.min(rr, 3)];
+        ctx.fillText(Tf('Ayudante {x}', T_(G.AllyTraits.rarityName(rr))), cx, msgY);
         msgY += 18;
       }
-      if (ok && traitLeg) {
+      if (ok && L.traitLeg) {
         ctx.font = G.font(800, 13);
         ctx.fillStyle = '#ffe7a0';
-        ctx.fillText(T('¡Vínculo legendario!'), cx, msgY);
+        ctx.fillText(T_('¡Vínculo legendario!'), cx, msgY);
         msgY += 18;
       }
       if (ok && C.alreadyOwned) {
         ctx.font = G.font(600, 12);
         ctx.fillStyle = '#8fa3c4';
-        ctx.fillText(T('Podrás comparar IVs al acabar'), cx, msgY);
+        ctx.fillText(T_('Podrás comparar IVs al acabar'), cx, msgY);
         msgY += 16;
       }
+      ctx.globalAlpha = 1;
 
-      const label = ok ? T('¡Vamos!') : T('¡Qué pena!');
+      const label = ok ? T_('¡Vamos!') : T_('¡Qué pena!');
       ctx.font = G.font(800, 16);
       const btnW = Math.max(168, Math.ceil(ctx.measureText(label).width) + 48);
       const btnH = 42;
-      const bx = cx - btnW / 2, by = Math.max(cy + size / 2 + 70, msgY + 10);
+      const bx = cx - btnW / 2, by = msgY + 12;
       if (G.HUD && G.HUD.roundRect) G.HUD.roundRect(ctx, bx, by, btnW, btnH, 12);
       else { ctx.beginPath(); ctx.rect(bx, by, btnW, btnH); }
       ctx.fillStyle = ok ? '#1e6b45' : '#6b2430';
@@ -300,23 +416,30 @@ G.RunAllies = (() => {
     const pl = G.Game.player;
     if (!pl || pl.dead) return false;
     if (G.U.dist2(pl.x, pl.y, enemy.x, enemy.y) > (pl.r + enemy.r + 22) ** 2) return false;
+    const dex0 = enemy.dex || (enemy.def && enemy.def.dex);
+    const es = enemy.scale || 1;
     cine = {
       enemy,
       phase: 'throw',
-      t: 0,
-      dur: 0.4,
+      t: 0,          // tiempo de la fase actual (en 'result' sirve para el botón)
+      T: 0,          // tiempo total de la cinemática
+      dur: CT.THROW,
       success: Math.random() < Math.min(0.95, CAPTURE_CHANCE + ((G.Trainer.run && G.Trainer.run.allyCapture) || 0) + (G.Actives ? G.Actives.captureBonus() : 0)),
       failAt: cineFailShake(),
-      shakeN: 0,
-      shakeT: 0,
       shakesDone: 0,
-      alreadyOwned: false
+      alreadyOwned: false,
+      parts: G.CineKit.parts(),
+      flags: {},
+      slow: 0,
+      shakeAmt: 0,
+      S: CT.SPR * G.CineKit.fitScale(dex0, es) * es,
+      bodyH: G.CineKit.bodyH(dex0, es) * CT.SPR * G.CineKit.fitScale(dex0, es)
     };
+    if (enemy.anim) enemy.anim.dir = 0;
     enemy.captureHidden = true;
     G.Game.setCapture(true);
     G.Audio.sfx('ball');
-    const dex = enemy.dex || (enemy.def && enemy.def.dex);
-    if (dex && G.Sprites) G.Sprites.preload(G.Evo ? G.Evo.family(dex) : [dex], 4000, false);
+    if (dex0 && G.Sprites) G.Sprites.preload(G.Evo ? G.Evo.family(dex0) : [dex0], 4000, false);
     return true;
   }
 
@@ -324,46 +447,96 @@ G.RunAllies = (() => {
     return Math.random() < 0.34 ? 1 : Math.random() < 0.5 ? 2 : 3;
   }
 
-  function tickCine(dt) {
+  function tickCine(dtRaw) {
     const C = cine;
     if (!C) return;
-    C.t += dt;
+    const R = Math.random;
+    C.slow = Math.max(0, C.slow - dtRaw);
+    const dt = dtRaw * (C.slow > 0 ? 0.25 : 1);
+    C.T += dt; C.t += dt;
+    C.shakeAmt = Math.max(0, C.shakeAmt - dtRaw * 2);
     const e = C.enemy;
-    if (C.phase === 'throw') {
-      if (C.t >= C.dur) {
-        C.phase = 'shake';
-        C.t = 0;
-        C.shakeT = 0;
-        C.shakesDone = 0;
-        G.Audio.sfx('select');
+    if (e.anim) e.anim.update(dt);
+    const F = C.flags;
+    const T = C.T;
+
+    if (C.phase === 'throw' && T >= CT.THROW) {
+      C.phase = 'suck';
+      C.t = 0;
+      C.shakeAmt = 0.6;
+      G.Audio.sfx('select');
+      for (let i = 0; i < 30; i++) {
+        const an = R() * 6.2832, sp = 100 + R() * 260;
+        C.parts.add({ x: 0, y: 6, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, drag: 0.94, col: R() < 0.5 ? '#ffffff' : '#ffb0b0', size: 3 + (R() * 3 | 0), life: 0.6, shrink: true });
       }
-      return;
+    }
+    if (C.phase === 'suck') {
+      const u = G.CineKit.clamp((T - CT.THROW) / (CT.SUCK - CT.THROW), 0, 1);
+      const n = Math.floor(120 * dt + R());
+      const by = CT.GROUND - C.bodyH * (1 - u * 0.8);
+      for (let i = 0; i < n; i++) {
+        C.parts.add({ x: (R() - 0.5) * 70 * (1 - u), y: by + (R() - 0.5) * 70 * (1 - u), vx: 0, vy: 0, pull: 700, col: R() < 0.6 ? '#ff6a6a' : '#ffffff', size: 3 + (R() * 3 | 0), life: 0.7, shrink: true, drag: 0.97 });
+      }
+      if (T >= CT.SUCK) {
+        C.phase = 'drop';
+        C.t = 0;
+        C.shakeAmt = 0.4;
+        C.parts.add({ ring: true, x: 0, y: 6, life: 0.5, vx: 0, vy: 0, size: 0, col: '#ff6a6a' });
+      }
+    }
+    if (C.phase === 'drop') {
+      if (T >= CT.SUCK + (CT.DROP - CT.SUCK) * 0.5 && !F.d1) { F.d1 = 1; cineDust(C); C.shakeAmt = 0.35; G.Audio.sfx('ball'); }
+      if (T >= CT.SUCK + (CT.DROP - CT.SUCK) * 0.78 && !F.d2) { F.d2 = 1; cineDust(C); }
+      if (T >= CT.DROP) { C.phase = 'shake'; C.t = 0; }
     }
     if (C.phase === 'shake') {
-      C.shakeT += dt;
-      if (C.shakeT >= 0.55) {
-        C.shakeT = 0;
-        C.shakesDone++;
-        G.Audio.sfx('ball');
-        const failNow = !C.success && C.shakesDone >= C.failAt;
-        const winNow = C.success && C.shakesDone >= 3;
-        if (failNow || winNow) {
-          const dex = e.dex || (e.def && e.def.dex);
-          const root = G.Evo ? G.Evo.rootOf(+dex) : +dex;
-          C.alreadyOwned = !!(G.DB && G.DB.owns(root));
-          C.phase = 'result';
-          C.t = 0;
-          if (winNow) {
-            C.meta = metaFromEnemy(e);
-            const allyLeg = C.meta.allyRarity && C.meta.allyRarity.r >= 3;
-            const traitLeg = G.AllyTraits && G.AllyTraits.hasLegendaryTrait(C.meta.allyTraits);
-            G.Audio.sfx('confirm');
-            if (allyLeg || traitLeg) G.Audio.sfx('legend');
-          } else G.Audio.sfx('error');
+      for (let i = 0; i < cineShakes(C); i++) {
+        if (T >= CT.SH0 + i * CT.SHAKE + 0.35 && !F['s' + i]) {
+          F['s' + i] = 1;
+          C.shakesDone = i + 1;
+          C.shakeAmt = 0.25;
+          G.Audio.sfx('ball');
+          C.parts.add({ ring: true, x: 0, y: CT.GROUND - CT.BALL_R, life: 0.35, vx: 0, vy: 0, size: 0, col: '#ffd0d0' });
         }
       }
-      return;
+      if (T >= cineResultAt(C)) {
+        const dex = e.dex || (e.def && e.def.dex);
+        const root = G.Evo ? G.Evo.rootOf(+dex) : +dex;
+        C.alreadyOwned = !!(G.DB && G.DB.owns(root));
+        C.phase = 'result';
+        C.t = 0;
+        C.slow = 0.55;
+        C.shakeAmt = 1;
+        const y = CT.GROUND - CT.BALL_R;
+        if (C.success) {
+          C.meta = metaFromEnemy(e);
+          const allyLeg = C.meta.allyRarity && C.meta.allyRarity.r >= 3;
+          const traitLeg = G.AllyTraits && G.AllyTraits.hasLegendaryTrait(C.meta.allyTraits);
+          G.Audio.sfx('confirm');
+          if (allyLeg || traitLeg) G.Audio.sfx('legend');
+          const acc = cineAccent(C);
+          for (let i = 0; i < 44; i++) {
+            const an = R() * 6.2832, sp = 90 + R() * 260;
+            C.parts.add({ x: 0, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 80, g: 160, drag: 0.96, col: R() < 0.5 ? acc : '#ffffff', size: 4 + (R() * 4 | 0), life: 1.2, star: true });
+          }
+        } else {
+          G.Audio.sfx('error');
+          for (let i = 0; i < 40; i++) {
+            const an = R() * 6.2832, sp = 120 + R() * 320;
+            C.parts.add({ x: 0, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, drag: 0.95, col: R() < 0.5 ? '#ff6a7a' : '#fff0f0', size: 3 + (R() * 4 | 0), life: 0.9, shrink: true });
+          }
+        }
+      }
     }
+    // Tras el éxito: partículas que suben (más cuanto más rara).
+    if (C.phase === 'result' && C.success && C.t > 0.3 && C.t < 2.4) {
+      const rr = C.meta && C.meta.allyRarity ? (C.meta.allyRarity.r | 0) : 0;
+      if (R() < 0.4 + rr * 0.15) {
+        const acc = cineAccent(C);
+        C.parts.add({ x: (R() - 0.5) * 50, y: CT.GROUND - CT.BALL_R, vx: (R() - 0.5) * 20, vy: -60 - R() * 80, col: R() < 0.5 ? acc : '#ffffff', size: 3, life: 1.2, shrink: true, star: rr >= 2 });
+      }
+    }
+    C.parts.update(dt, { x: 0, y: 6 });
   }
 
   function confirmCapture() {

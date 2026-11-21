@@ -947,6 +947,12 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '{x} concentra su poder': '{x} concentra o poder',
   'Mewtwo pierde el control': 'Mewtwo perde o controle',
   '{x} pierde el control': '{x} perde o controle',
+  'Evolución y captura, mucho más vistosas':
+    'Evolução e captura, muito mais vistosas',
+  'La evolución tiene una animación nueva: la energía del tipo converge en tu Pokémon, su silueta blanca pulsa y cambia de forma, hay un flash con una pausa breve y el nuevo aparece con un rebote mientras su nombre se escribe letra a letra.':
+    'A evolução tem uma animação nova: a energia do tipo converge no seu Pokémon, a silhueta branca pulsa e muda de forma, há um flash com uma breve pausa e o novo aparece com um quique enquanto o nome é escrito letra por letra.',
+  'La captura con Pokébola tiene una animación nueva: la bola se lanza en arco, se abre y absorbe al Pokémon, rebota en el suelo, se sacude con tensión y se cierra con un clic. Si falla, la bola se rompe y el Pokémon sale de un salto. La luz y las estrellas del final cambian de color según la rareza del ayudante.':
+    'A captura com Pokébola tem uma animação nova: a bola é lançada em arco, abre e absorve o Pokémon, quica no chão, balança com tensão e fecha com um clique. Se falhar, a bola racha e o Pokémon sai com um salto. A luz e as estrelas do final mudam de cor conforme a raridade do ajudante.',
   'Rayquaza y Deoxys, mucho más difíciles':
     'Rayquaza e Deoxys, muito mais difíceis',
   'Rayquaza tiene un repertorio nuevo: hiperrayo en abanico, barrido giratorio, tornados en anillos con hueco, embestidas encadenadas, pilares que caen donde vas a estar, cometas y paredes de viento. Cada fase usa una rotación distinta y los golpes se encadenan.':

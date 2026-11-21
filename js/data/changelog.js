@@ -6,6 +6,12 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-21', title: ['Evolución y captura, mucho más vistosas', 'Evolution and capture, much flashier'], chg: [
+    ['La evolución tiene una animación nueva: la energía del tipo converge en tu Pokémon, su silueta blanca pulsa y cambia de forma, hay un flash con una pausa breve y el nuevo aparece con un rebote mientras su nombre se escribe letra a letra.',
+     'Evolution has a new animation: type energy converges on your Pokémon, its white silhouette pulses and changes shape, there is a flash with a brief freeze and the new Pokémon appears with a bounce while its name is typed out letter by letter.'],
+    ['La captura con Pokébola tiene una animación nueva: la bola se lanza en arco, se abre y absorbe al Pokémon, rebota en el suelo, se sacude con tensión y se cierra con un clic. Si falla, la bola se rompe y el Pokémon sale de un salto. La luz y las estrellas del final cambian de color según la rareza del ayudante.',
+     'Pokéball capture has a new animation: the ball is thrown in an arc, opens and absorbs the Pokémon, bounces on the ground, shakes with tension and closes with a click. If it fails, the ball cracks and the Pokémon jumps out. The light and stars at the end change color with the helper rarity.']
+  ]},
   { d: '2026-11-21', title: ['Rayquaza y Deoxys, mucho más difíciles', 'Rayquaza and Deoxys, much tougher'], new: [
     ['Rayquaza tiene un repertorio nuevo: hiperrayo en abanico, barrido giratorio, tornados en anillos con hueco, embestidas encadenadas, pilares que caen donde vas a estar, cometas y paredes de viento. Cada fase usa una rotación distinta y los golpes se encadenan.',
      'Rayquaza has a new moveset: fanned hyper beams, rotating sweeps, tornado rings with a gap, chained dives, pillars that land where you are going to be, comets and wind walls. Each phase uses a different rotation and attacks chain together.'],
