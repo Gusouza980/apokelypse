@@ -2331,15 +2331,575 @@ G.Audio = (() => {
     bye(dl, t0 + dur + 3); bye(fb, t0 + dur + 3); bye(wet, t0 + dur + 3); bye(dlp, t0 + dur + 3);
   }
 
+  /* ============ Groudon — "O Despertar da Terra" ============
+   * Cama de som: ronco grave de rocha (ruído filtrado + dois senos), chiado de calor (banda que sobe)
+   * e estalos secos de pedra. `pulse` faz o ronco "respirar" (período ~2,6 s). Os marcos são one-shots. */
+  let grdAirNodes = null;
+  function groudonAirStop() {
+    if (!grdAirNodes || !ctx) { grdAirNodes = null; return; }
+    const n = grdAirNodes;
+    grdAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.ug.gain.setTargetAtTime(0.0001, t, 0.25);
+      n.hg.gain.setTargetAtTime(0.0001, t, 0.25);
+      n.cg.gain.setTargetAtTime(0.0001, t, 0.25);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.s1.stop(); n.s2.stop(); n.s3.stop(); n.o1.stop(); n.o2.stop(); n.l1.stop(); n.l2.stop(); } catch (e2) { /* já parado */ }
+      try { [n.ug, n.ub, n.hg, n.hb, n.cg, n.cb, n.og, n.lg, n.cm].forEach(x => x.disconnect()); } catch (e3) { /* já solto */ }
+    }, 900);
+  }
+  /** rumble/heat/grit: ganhos; pulse 0..1: quanto o ronco respira. Qualquer < 0 corta. */
+  function groudonAir(rumble, heat, grit, pulse) {
+    if (!ctx) return;
+    if (rumble < 0 || heat < 0 || grit < 0) { groudonAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { groudonAirStop(); return; }
+    if (!grdAirNodes) {
+      if (rumble <= 0.0004 && heat <= 0.0004 && grit <= 0.0004) return;
+      const mkSrc = rate => {
+        const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; s.start();
+        return s;
+      };
+      const ug = ctx.createGain(); ug.gain.value = 0.0001; ug.connect(sfxBus);
+      const ub = ctx.createBiquadFilter(); ub.type = 'lowpass'; ub.frequency.value = 85; ub.Q.value = 1.1; ub.connect(ug);
+      const s1 = mkSrc(0.45); s1.connect(ub);
+      const og = ctx.createGain(); og.gain.value = 0.6; og.connect(ug);
+      const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 34; o1.connect(og); o1.start();
+      const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 51.5; o2.connect(og); o2.start();
+      const hg = ctx.createGain(); hg.gain.value = 0.0001; hg.connect(sfxBus);
+      const hb = ctx.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = 520; hb.Q.value = 0.5; hb.connect(hg);
+      const s2 = mkSrc(0.8); s2.connect(hb);
+      const cg = ctx.createGain(); cg.gain.value = 0.0001; cg.connect(sfxBus);
+      const cb = ctx.createBiquadFilter(); cb.type = 'highpass'; cb.frequency.value = 2600; cb.Q.value = 0.8; cb.connect(cg);
+      const cm = ctx.createGain(); cm.gain.value = 0.5; cm.connect(cb);
+      const s3 = mkSrc(1.3); s3.connect(cm);
+      // estalos: o ruído agudo é cortado por uma onda quadrada lenta e irregular
+      const l2 = ctx.createOscillator(); l2.type = 'square'; l2.frequency.value = 6.3;
+      const l2g = ctx.createGain(); l2g.gain.value = 0.5; l2.connect(l2g); l2g.connect(cm.gain); l2.start();
+      const l1 = ctx.createOscillator(); l1.frequency.value = 0.385;
+      const lg = ctx.createGain(); lg.gain.value = 0; l1.connect(lg); lg.connect(ug.gain); l1.start();
+      grdAirNodes = { ug, ub, og, o1, o2, s1, s2, s3, hg, hb, cg, cb, cm, l1, l2, lg, l2g };
+    }
+    const t = ctx.currentTime, n = grdAirNodes;
+    const p = Math.max(0, Math.min(1, pulse || 0));
+    n.ug.gain.setTargetAtTime(Math.max(0.0001, rumble), t, 0.45);
+    n.hg.gain.setTargetAtTime(Math.max(0.0001, heat), t, 0.6);
+    n.cg.gain.setTargetAtTime(Math.max(0.0001, grit), t, 0.3);
+    n.lg.gain.setTargetAtTime(rumble * 0.45 * p, t, 0.5);
+    n.hb.frequency.setTargetAtTime(420 + 900 * Math.min(1, heat * 14), t, 0.8);
+  }
+  /** Pedrinha rolando no basalto: cliques que se espaçam e perdem força; o último é seco e pára. */
+  function groudonPebble() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    let at = 0;
+    for (let i = 0; i < 17; i++) {
+      const k = 1 - i / 17;
+      const f = 1400 + ((i * 631) % 1100) - i * 40;
+      tone('triangle', f, f * 0.45, 0.035, 0.03 * (0.35 + k), at);
+      hiss(0.03, 0.025 * (0.3 + k), 'bandpass', 2400 + ((i * 337) % 1600), 900, at, 2);
+      at += 0.07 + i * 0.016 + ((i * 53) % 7) * 0.004;
+    }
+    tone('sine', 190, 120, 0.12, 0.03, at);
+    hiss(0.08, 0.03, 'lowpass', 1800, 400, at, 1);
+  }
+  /** Tremor no chão: ronco grave com estalos de poeira caindo (k 0.3–1.4). */
+  function groudonTremor(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.3, Math.min(1.5, k == null ? 1 : k));
+    tone('sine', 46, 27, 2.3, 0.13 * v);
+    tone('sine', 70, 38, 1.7, 0.06 * v, 0.06);
+    hiss(2.0, 0.09 * v, 'lowpass', 240, 46, 0, 1.2);
+    INST.kick(ctx.currentTime, 0.35 * v, sfxBus);
+    for (let i = 0; i < 7; i++) tone('triangle', 160 + i * 17, 70, 0.08, 0.016 * v, 0.1 + i * 0.19 + (i % 2) * 0.05);
+    hiss(1.6, 0.02 * v, 'highpass', 3600, 1800, 0.2, 0.7);
+  }
+  /** Estalo seco de pedra rachando (k 0.4–1). */
+  function groudonCrack(k, at = 0) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.3, Math.min(1.2, k == null ? 1 : k));
+    hiss(0.07, 0.11 * v, 'highpass', 3200, 1200, at, 0.9);
+    tone('square', 220, 55, 0.09, 0.035 * v, at + 0.01);
+    hiss(0.32, 0.07 * v, 'lowpass', 900, 90, at + 0.03, 1);
+  }
+  /** Placa de basalto raspando: grave longo e áspero. */
+  function groudonShift() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.4, 0.11, 'bandpass', 170, 110, 0, 1.8);
+    hiss(2.0, 0.05, 'bandpass', 700, 380, 0.1, 2.2);
+    tone('sawtooth', 52, 38, 2.2, 0.045);
+    tone('sine', 41, 30, 2.4, 0.08);
+    for (let i = 0; i < 5; i++) groudonCrack(0.4 + i * 0.08, 0.2 + i * 0.37 + (i % 2) * 0.1);
+  }
+  /** Clarão vermelho de baixo: sopro quente e um baque. */
+  function groudonFlash() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.8, 0.15, 'lowpass', 3400, 180, 0, 0.8);
+    hiss(2.6, 0.05, 'bandpass', 1100, 520, 0.05, 0.7);
+    tone('sine', 74, 26, 1.9, 0.2);
+    tone('sine', 930, 700, 1.4, 0.012, 0.03);
+    INST.kick(ctx.currentTime, 0.8, sfxBus);
+  }
+  /** Groudon sobe: pressão que cresce devagar, pedra raspando e água de calor. */
+  function groudonRise() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(5.4, 0.11, 'bandpass', 130, 250, 0, 0.9);
+    hiss(5.0, 0.05, 'bandpass', 900, 380, 0.4, 1.2);
+    tone('sine', 34, 62, 5.2, 0.15);
+    tone('sawtooth', 52, 80, 5.0, 0.03, 0.2);
+    tone('triangle', 104, 160, 4.6, 0.014, 0.6);
+  }
+  /** Pedras caindo ao redor (k 0.4–1). */
+  function groudonDebris(k, at = 0) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.3, Math.min(1.2, k == null ? 1 : k));
+    tone('sine', 120, 46, 0.3, 0.1 * v, at);
+    hiss(0.5, 0.1 * v, 'lowpass', 2200, 160, at, 0.9);
+    tone('triangle', 330, 120, 0.12, 0.03 * v, at + 0.05);
+    hiss(0.3, 0.03 * v, 'highpass', 3600, 1800, at + 0.04, 0.8);
+  }
+  /** O pisão: baque enorme, o chão inteiro responde. */
+  function groudonStomp() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 78, 22, 2.4, 0.3);
+    tone('sine', 150, 46, 1.0, 0.1);
+    INST.kick(ctx.currentTime, 1.0, sfxBus);
+    INST.kick(ctx.currentTime + 0.1, 0.7, sfxBus);
+    hiss(2.6, 0.24, 'lowpass', 2600, 70, 0, 0.8);
+    hiss(1.0, 0.06, 'bandpass', 1900, 520, 0.05, 0.8);
+    for (let i = 0; i < 6; i++) groudonDebris(0.35, 0.3 + i * 0.22 + (i % 2) * 0.07);
+  }
+  /** O rugido: serras desafinadas distorcidas, formante que abre, rosnado (AM ~28 Hz), sopro e eco curto. */
+  function groudonRoar(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.5, Math.min(1.25, k == null ? 1 : k));
+    const t0 = ctx.currentTime, dur = k != null && k < 0.7 ? 1.8 : 3.4;
+    const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
+    const dl = ctx.createDelay(1.0); dl.delayTime.value = 0.19;
+    const fb = ctx.createGain(); fb.gain.value = 0.36;
+    const wet = ctx.createGain(); wet.gain.value = 0.3;
+    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 700;
+    dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(sfxBus);
+    const curve = new Float32Array(512);
+    for (let i = 0; i < 512; i++) { const x = i / 256 - 1; curve[i] = Math.tanh(x * 3.2); }
+    const ws = ctx.createWaveShaper(); ws.curve = curve;
+    const body = ctx.createGain(); ws.connect(body); body.connect(out); body.connect(dl);
+    const fm = ctx.createBiquadFilter(); fm.type = 'bandpass'; fm.Q.value = 2.6; fm.connect(ws);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.2; lp.connect(ws);
+    fm.frequency.setValueAtTime(180, t0);
+    fm.frequency.exponentialRampToValueAtTime(620, t0 + 0.9);
+    fm.frequency.exponentialRampToValueAtTime(260, t0 + dur);
+    lp.frequency.setValueAtTime(240, t0);
+    lp.frequency.exponentialRampToValueAtTime(1100, t0 + 0.7);
+    lp.frequency.exponentialRampToValueAtTime(220, t0 + dur);
+    body.gain.setValueAtTime(0.0001, t0);
+    body.gain.linearRampToValueAtTime(0.14 * v, t0 + 0.45);
+    body.gain.setValueAtTime(0.14 * v, t0 + dur - 1.3);
+    body.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+    const gr = ctx.createOscillator(); gr.frequency.value = 27 + (v > 1 ? 2 : 0);   // rosnado
+    const mkV = (type, mul, det, tail, gl) => {
+      const o = ctx.createOscillator(); o.type = type;
+      o.frequency.setValueAtTime(48 * mul, t0);
+      o.frequency.exponentialRampToValueAtTime(96 * mul, t0 + 0.8);
+      o.frequency.exponentialRampToValueAtTime(tail * mul, t0 + dur);
+      o.detune.value = det;
+      const ag = ctx.createGain(); ag.gain.value = 0.7;
+      const gg = ctx.createGain(); gg.gain.value = gl; gr.connect(gg); gg.connect(ag.gain);
+      o.connect(ag); ag.connect(fm); ag.connect(lp);
+      o.start(t0); o.stop(t0 + dur + 0.1);
+      bye(ag, t0 + dur + 0.3); bye(gg, t0 + dur + 0.3);
+    };
+    mkV('sawtooth', 1, -9, 58, 0.28);
+    mkV('sawtooth', 1, 10, 58, 0.28);
+    mkV('square', 0.5, 0, 30, 0.2);
+    mkV('sawtooth', 1.5, 4, 88, 0.3);
+    gr.start(t0); gr.stop(t0 + dur + 0.1);
+    hiss(dur - 0.4, 0.06 * v, 'bandpass', 480, 200, 0.05, 1.1);
+    hiss(1.4, 0.09 * v, 'lowpass', 2000, 120, 0, 0.8);
+    tone('sine', 40, 28, dur, 0.1 * v);
+    INST.kick(t0, 0.55 * v, sfxBus);
+    for (const n of [out, body, fm, lp, dl, fb, wet, dlp, ws]) bye(n, t0 + dur + 3);
+    bye(gr, t0 + dur + 0.3);
+  }
+  /** O feixe de luz quente rompe as nuvens: acorde suave que abre e um sopro de ar. */
+  function groudonBeam() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [110, 165, 220, 277.2].forEach((f, i) => {
+      const t0 = ctx.currentTime + i * 0.25, dur = 4.6;
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t0 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.018 / (1 + i * 0.4), t0 + 2.4);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+      osc(i % 2 ? 'triangle' : 'sine', f, t0, t0 + dur, g);
+    });
+    hiss(4.0, 0.035, 'bandpass', 700, 1700, 0.2, 0.6);
+  }
+  /** Garra no chão: raspão + trilha de estalos que corre pelo anel (dura ~2 s). */
+  function groudonClaw() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.55, 0.14, 'bandpass', 800, 2600, 0, 1.4);
+    tone('sawtooth', 170, 48, 0.38, 0.06);
+    tone('sine', 70, 28, 1.3, 0.2, 0.06);
+    INST.kick(ctx.currentTime + 0.05, 0.8, sfxBus);
+    hiss(2.2, 0.08, 'bandpass', 900, 200, 0.2, 0.9);
+    for (let i = 0; i < 14; i++) groudonCrack(0.35 + 0.03 * (i % 4), 0.25 + i * 0.14);
+  }
+  /** Bloco que se solta da formação e cai (peso + poeira). */
+  function groudonChunk() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.4, 0.07, 'highpass', 3000, 1400, 0, 0.9);       // lasca
+    tone('sine', 96, 30, 0.9, 0.2, 0.5);
+    hiss(1.2, 0.14, 'lowpass', 2200, 100, 0.5, 0.9);
+    INST.kick(ctx.currentTime + 0.5, 0.7, sfxBus);
+    tone('triangle', 300, 100, 0.14, 0.03, 0.62);
+  }
+  /** Respiração fundo: expira grave e quente. */
+  function groudonBreath() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.9, 0.07, 'bandpass', 340, 150, 0, 0.9);
+    tone('sine', 58, 42, 1.9, 0.05);
+    hiss(1.2, 0.02, 'highpass', 2800, 1600, 0.2, 0.7);
+  }
+  /** Última onda de calor: chiado largo que sobe e o chão a vibrar. */
+  function groudonWave() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.6, 0.11, 'bandpass', 420, 1900, 0, 0.7);
+    hiss(2.2, 0.04, 'highpass', 4200, 6800, 0.3, 0.8);
+    tone('sine', 60, 96, 2.4, 0.09);
+  }
+  /** Percussão grave da luta que começa: taikos de pedra. */
+  function groudonDrums() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [0, 0.3, 0.6, 1.2].forEach((d, i) => {
+      INST.kick(ctx.currentTime + d, 1.2 - i * 0.1, sfxBus);
+      tone('sine', 98 - i * 6, 40, 0.5, 0.12, d);
+      hiss(0.25, 0.05, 'lowpass', 1400, 200, d, 0.9);
+    });
+  }
+
+  /* ============ Regirock — "O Guardião das Ruínas" ============
+   * Cama de som: ronco de rocha dentro das paredes, zumbido ressonante de pedra (três senos em quinta)
+   * e areia fina soprando. Os marcos são one-shots: grão de areia, glifos que acendem, rumor atrás das
+   * paredes, pedras que se encaixam, pedra raspando, o pisão e o rugido de rochas se atritando. */
+  let rgAirNodes = null;
+  function regirockAirStop() {
+    if (!rgAirNodes || !ctx) { rgAirNodes = null; return; }
+    const n = rgAirNodes;
+    rgAirNodes = null;
+    const t = ctx.currentTime;
+    try {
+      n.ug.gain.setTargetAtTime(0.0001, t, 0.25);
+      n.hg.gain.setTargetAtTime(0.0001, t, 0.25);
+      n.cg.gain.setTargetAtTime(0.0001, t, 0.25);
+    } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.s1.stop(); n.s3.stop(); n.o1.stop(); n.o2.stop(); n.h1.stop(); n.h2.stop(); n.h3.stop(); n.l1.stop(); n.l2.stop(); } catch (e2) { /* já parado */ }
+      try { [n.ug, n.ub, n.hg, n.cg, n.cb, n.og, n.lg, n.l2g, n.hm].forEach(x => x.disconnect()); } catch (e3) { /* já solto */ }
+    }, 900);
+  }
+  /** rumble/hum/grit: ganhos; pulse 0..1: quanto o ronco respira. Qualquer < 0 corta. */
+  function regirockAir(rumble, hum, grit, pulse) {
+    if (!ctx) return;
+    if (rumble < 0 || hum < 0 || grit < 0) { regirockAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { regirockAirStop(); return; }
+    if (!rgAirNodes) {
+      if (rumble <= 0.0004 && hum <= 0.0004 && grit <= 0.0004) return;
+      const mkSrc = rate => {
+        const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; s.start();
+        return s;
+      };
+      const ug = ctx.createGain(); ug.gain.value = 0.0001; ug.connect(sfxBus);
+      const ub = ctx.createBiquadFilter(); ub.type = 'lowpass'; ub.frequency.value = 95; ub.Q.value = 1.2; ub.connect(ug);
+      const s1 = mkSrc(0.4); s1.connect(ub);
+      const og = ctx.createGain(); og.gain.value = 0.55; og.connect(ug);
+      const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 36; o1.connect(og); o1.start();
+      const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 54.3; o2.connect(og); o2.start();
+      // zumbido de pedra: três parciais com tremolo lento
+      const hg = ctx.createGain(); hg.gain.value = 0.0001; hg.connect(sfxBus);
+      const hm = ctx.createGain(); hm.gain.value = 0.7; hm.connect(hg);
+      const mkH = f => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(hm); o.start(); return o; };
+      const h1 = mkH(98), h2 = mkH(147.3), h3 = mkH(196.4);
+      const l2 = ctx.createOscillator(); l2.frequency.value = 0.27;
+      const l2g = ctx.createGain(); l2g.gain.value = 0.35; l2.connect(l2g); l2g.connect(hm.gain); l2.start();
+      // areia fina soprando
+      const cg = ctx.createGain(); cg.gain.value = 0.0001; cg.connect(sfxBus);
+      const cb = ctx.createBiquadFilter(); cb.type = 'highpass'; cb.frequency.value = 3400; cb.Q.value = 0.7; cb.connect(cg);
+      const s3 = mkSrc(1.2); s3.connect(cb);
+      const l1 = ctx.createOscillator(); l1.frequency.value = 0.34;
+      const lg = ctx.createGain(); lg.gain.value = 0; l1.connect(lg); lg.connect(ug.gain); l1.start();
+      rgAirNodes = { ug, ub, og, o1, o2, s1, s3, hg, hm, h1, h2, h3, l1, l2, lg, l2g, cg, cb };
+    }
+    const t = ctx.currentTime, n = rgAirNodes;
+    const p = Math.max(0, Math.min(1, pulse || 0));
+    n.ug.gain.setTargetAtTime(Math.max(0.0001, rumble), t, 0.45);
+    n.hg.gain.setTargetAtTime(Math.max(0.0001, hum), t, 0.7);
+    n.cg.gain.setTargetAtTime(Math.max(0.0001, grit), t, 0.3);
+    n.lg.gain.setTargetAtTime(rumble * 0.45 * p, t, 0.5);
+    n.cb.frequency.setTargetAtTime(2600 + 1500 * Math.min(1, grit * 20), t, 0.8);
+  }
+  /** Grão de areia caindo no escuro: chiado fino que sobe e o clique seco no disco. */
+  function regirockSand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.8, 0.014, 'highpass', 6800, 3600, 0, 1.1);
+    tone('triangle', 2900, 1900, 0.05, 0.03, 0.8);
+    hiss(0.05, 0.03, 'bandpass', 3400, 2400, 0.8, 2);
+    tone('sine', 520, 380, 0.2, 0.02, 0.8);
+  }
+  /** O grão rola pelo sulco: cliques secos que se espaçam e perdem força; o último é o mais fraco. */
+  function regirockRoll() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    let at = 0;
+    for (let i = 0; i < 22; i++) {
+      const k = 1 - i / 22;
+      const f = 2100 + ((i * 487) % 1500) - i * 30;
+      tone('triangle', f, f * 0.55, 0.028, 0.026 * (0.35 + k), at);
+      hiss(0.03, 0.02 * (0.3 + k), 'bandpass', 3000 + ((i * 331) % 1400), 900, at, 2);
+      at += 0.055 + i * 0.012 + ((i * 53) % 7) * 0.003;
+    }
+    hiss(at, 0.01, 'bandpass', 1700, 800, 0, 1.2);
+  }
+  /** Um glifo acende: estalo de brasa e ressonância de pedra (k = grau da escala). */
+  function regirockGlyph(k, at = 0) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const sc = [1, 1.125, 1.25, 1.5, 1.667, 2][((k | 0) % 6 + 6) % 6];
+    const f = 392 * sc;
+    tone('sine', f, f, 1.1, 0.045, at);
+    tone('sine', f * 2.01, f * 2.01, 0.6, 0.016, at + 0.01);
+    tone('triangle', f * 0.5, f * 0.5, 0.9, 0.02, at);
+    hiss(0.3, 0.03, 'bandpass', 4200, 1800, at, 1.2);
+    hiss(0.7, 0.025, 'lowpass', 900, 160, at, 0.9);
+    for (let i = 0; i < 4; i++) tone('square', 1800 + i * 330, 900, 0.015, 0.008, at + 0.04 + i * 0.07 + (i % 2) * 0.03);
+  }
+  /** A luz percorre o anel externo: varredura lenta e zumbido que sobe (~4 s). */
+  function regirockSweep() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(4.2, 0.035, 'bandpass', 300, 1500, 0, 1.2);
+    hiss(3.8, 0.014, 'highpass', 3600, 6200, 0.2, 0.7);
+    [98, 147, 196, 247].forEach((f, i) => {
+      const t0 = ctx.currentTime + i * 0.45, dur = 3.8;
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t0 + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.02 / (1 + i * 0.35), t0 + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+      const o = osc(i % 2 ? 'triangle' : 'sine', f, t0, t0 + dur, g);
+      o.frequency.exponentialRampToValueAtTime(f * 1.12, t0 + dur);
+    });
+  }
+  /** Rumor grave atrás das paredes: um estrondo longe e o eco que volta duas vezes (k 0.4–1.2). */
+  function regirockRumble(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.3, Math.min(1.3, k == null ? 1 : k));
+    [[0, 1], [0.52, 0.5], [1.1, 0.26]].forEach(([d, m]) => {
+      tone('sine', 44, 26, 2.0, 0.17 * v * m, d);
+      tone('sine', 66, 38, 1.5, 0.06 * v * m, d + 0.05);
+      hiss(1.8, 0.1 * v * m, 'lowpass', 170, 44, d, 1.2);
+      if (d === 0) INST.kick(ctx.currentTime, 0.4 * v, sfxBus);
+    });
+    for (let i = 0; i < 9; i++) tone('triangle', 200 + i * 23, 90, 0.06, 0.012 * v, 0.2 + i * 0.21 + (i % 2) * 0.06);
+    hiss(2.0, 0.018 * v, 'highpass', 3800, 2000, 0.3, 0.7);
+  }
+  /** Pedrinha de nicho: cai da prateleira, bate e quica uma vez. */
+  function regirockPebble(k, at = 0) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.4, Math.min(1.2, k == null ? 1 : k));
+    const f = 1500 + (((k || 1) * 977) % 700);
+    tone('triangle', f, f * 0.45, 0.05, 0.05 * v, at + 0.52);
+    hiss(0.12, 0.05 * v, 'bandpass', 2600, 900, at + 0.52, 1.4);
+    tone('sine', 210, 120, 0.12, 0.05 * v, at + 0.53);
+    tone('triangle', f * 1.1, f * 0.5, 0.04, 0.026 * v, at + 0.82);
+    hiss(0.35, 0.02 * v, 'highpass', 3600, 1600, at + 0.56, 0.9);
+  }
+  /** Pedra raspando em pedra: grave áspero que gagueja (dur em segundos). */
+  function regirockGrind(dur, k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.3, Math.min(1.4, k == null ? 1 : k)), d = Math.max(0.4, dur || 2);
+    const t0 = ctx.currentTime;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.1 * v, t0 + Math.min(0.5, d * 0.3));
+    g.gain.setValueAtTime(0.1 * v, t0 + Math.max(0.1, d - 0.6)); g.gain.exponentialRampToValueAtTime(0.0005, t0 + d);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.2;
+    bp.frequency.setValueAtTime(150, t0); bp.frequency.exponentialRampToValueAtTime(260, t0 + d);
+    const am = ctx.createGain(); am.gain.value = 0.55;
+    const lf = ctx.createOscillator(); lf.type = 'square'; lf.frequency.value = 9 + 3 * v;
+    const lg = ctx.createGain(); lg.gain.value = 0.45; lf.connect(lg); lg.connect(am.gain); lf.start(t0); lf.stop(t0 + d + 0.1);
+    noise(t0, d, bp); bp.connect(am); am.connect(g); g.connect(sfxBus);
+    [lf, lg, am, bp, g].forEach(n => bye(n, t0 + d + 0.4));
+    tone('sawtooth', 52, 38, d, 0.03 * v);
+    tone('sine', 41, 30, d, 0.07 * v);
+    hiss(d, 0.02 * v, 'bandpass', 700, 380, 0.1, 2);
+    for (let i = 0; i < Math.floor(d * 2.2); i++) tone('triangle', 240 + (i * 53) % 130, 110, 0.05, 0.012 * v, 0.15 + i * (d / (d * 2.2)) + (i % 2) * 0.05);
+  }
+  /** Pedra que se encaixa: toque seco e curto (k varia o tom). */
+  function regirockFit(k, at = 0) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.3, Math.min(1.3, k == null ? 1 : k));
+    tone('sine', 190, 72, 0.16, 0.13 * v, at);
+    hiss(0.07, 0.08 * v, 'bandpass', 2300 + ((v * 977) % 700), 1100, at, 1.2);
+    tone('triangle', 540, 270, 0.05, 0.03 * v, at + 0.005);
+    hiss(0.2, 0.03 * v, 'lowpass', 1200, 200, at + 0.02, 0.9);
+  }
+  /** A fenda se abre: grinding longo, estrondo e o ar sendo puxado para dentro. */
+  function regirockOpen() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    regirockGrind(3.0, 1.2);
+    tone('sine', 40, 24, 2.4, 0.22);
+    INST.kick(ctx.currentTime + 0.05, 0.8, sfxBus);
+    hiss(2.6, 0.1, 'lowpass', 200, 1800, 0.1, 0.8);
+    hiss(1.4, 0.03, 'highpass', 3400, 1500, 0.2, 0.8);
+    for (let i = 0; i < 7; i++) regirockFit(0.6 + (i % 3) * 0.15, 0.3 + i * 0.33);
+  }
+  /** As peças sobem da fenda: pressão que cresce e pedrinhas batendo (~5 s). */
+  function regirockRise() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(5.6, 0.07, 'bandpass', 110, 260, 0, 0.9);
+    tone('sine', 36, 62, 5.4, 0.1);
+    tone('sawtooth', 52, 76, 5.0, 0.02, 0.2);
+    tone('triangle', 98, 147, 4.6, 0.012, 0.6);
+  }
+  /** Última pedra no ombro: encaixe maior e uma ressonância que dura. */
+  function regirockLock() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    regirockFit(1.25, 0);
+    clank(660, 1.3, 0.04, 0.02);
+    clank(990, 0.9, 0.02, 0.05);
+    tone('sine', 58, 30, 1.2, 0.13);
+    hiss(1.0, 0.04, 'lowpass', 1600, 160, 0.03, 0.9);
+  }
+  /** Um ponto do rosto pisca (i = 0..6, em ordem de acendimento). */
+  function regirockDot(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = 440 * [1, 1.125, 1.25, 1.5, 1.667, 1.875, 2][Math.max(0, Math.min(6, i | 0))];
+    tone('sine', f, f * 0.99, 0.26, 0.04);
+    tone('triangle', f * 2, f * 2, 0.12, 0.01, 0.01);
+    hiss(0.05, 0.015, 'highpass', 5000, 3000, 0, 1);
+  }
+  /** Todos os pontos acendem juntos: acorde quente e um pulso grave. */
+  function regirockEyes() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [262, 392, 523, 659].forEach((f, i) => tone(i % 2 ? 'triangle' : 'sine', f, f, 1.8, 0.03 / (1 + i * 0.25), i * 0.03));
+    tone('sine', 65, 55, 1.4, 0.12);
+    INST.kick(ctx.currentTime, 0.5, sfxBus);
+    hiss(1.2, 0.02, 'highpass', 4200, 2200, 0, 0.8);
+  }
+  /** O braço se conserta: lasca que solta, pedra que desliza e o encaixe com um brilho curto. */
+  function regirockSwap() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.2, 0.07, 'highpass', 3200, 1500, 0, 0.9);
+    tone('triangle', 360, 140, 0.1, 0.04, 0.02);
+    hiss(0.55, 0.05, 'bandpass', 900, 320, 0.25, 1.6);
+    tone('sine', 110, 90, 0.5, 0.03, 0.25);
+    regirockFit(1.0, 0.8);
+    tone('sine', 1320, 1300, 0.6, 0.024, 0.82);
+    tone('sine', 1980, 1960, 0.4, 0.01, 0.84);
+    tone('sine', 100, 50, 0.3, 0.06, 0.95);          // o antigo bate no chão
+    hiss(0.35, 0.04, 'lowpass', 2000, 300, 0.95, 0.9);
+  }
+  /** O pisão: baque enorme e os três anéis respondendo em sequência. */
+  function regirockStomp() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 74, 22, 2.3, 0.3);
+    tone('sine', 150, 46, 1.0, 0.1);
+    INST.kick(ctx.currentTime, 1.0, sfxBus);
+    INST.kick(ctx.currentTime + 0.1, 0.7, sfxBus);
+    hiss(2.4, 0.2, 'lowpass', 2400, 70, 0, 0.8);
+    hiss(1.0, 0.05, 'bandpass', 1900, 520, 0.05, 0.8);
+    [523, 659, 784].forEach((f, i) => { tone('sine', f, f * 0.995, 1.0, 0.035, 0.14 + i * 0.26); clank(f * 0.5, 0.8, 0.012, 0.14 + i * 0.26); });
+    hiss(2.6, 0.04, 'highpass', 3000, 1400, 0.5, 0.7);
+    for (let i = 0; i < 5; i++) regirockFit(0.4, 0.5 + i * 0.27 + (i % 2) * 0.06);
+  }
+  /** O rugido: rochas imensas se atritando; formante grave que abre, rosnado em grânulos e eco curto. */
+  function regirockRoar(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = Math.max(0.5, Math.min(1.25, k == null ? 1 : k));
+    const t0 = ctx.currentTime, dur = 3.1;
+    const out = ctx.createGain(); out.gain.value = 1; out.connect(sfxBus);
+    const dl = ctx.createDelay(1.0); dl.delayTime.value = 0.23;
+    const fb = ctx.createGain(); fb.gain.value = 0.34;
+    const wet = ctx.createGain(); wet.gain.value = 0.28;
+    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 600;
+    dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(wet); wet.connect(sfxBus);
+    const curve = new Float32Array(512);
+    for (let i = 0; i < 512; i++) { const x = i / 256 - 1; curve[i] = Math.tanh(x * 2.6); }
+    const ws = ctx.createWaveShaper(); ws.curve = curve;
+    const body = ctx.createGain(); ws.connect(body); body.connect(out); body.connect(dl);
+    const fm = ctx.createBiquadFilter(); fm.type = 'bandpass'; fm.Q.value = 2.2; fm.connect(ws);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.1; lp.connect(ws);
+    fm.frequency.setValueAtTime(140, t0); fm.frequency.exponentialRampToValueAtTime(420, t0 + 1.0); fm.frequency.exponentialRampToValueAtTime(190, t0 + dur);
+    lp.frequency.setValueAtTime(200, t0); lp.frequency.exponentialRampToValueAtTime(800, t0 + 0.8); lp.frequency.exponentialRampToValueAtTime(180, t0 + dur);
+    body.gain.setValueAtTime(0.0001, t0);
+    body.gain.linearRampToValueAtTime(0.14 * v, t0 + 0.5);
+    body.gain.setValueAtTime(0.14 * v, t0 + dur - 1.2);
+    body.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+    const gr = ctx.createOscillator(); gr.type = 'square'; gr.frequency.value = 21;           // rosnado granulado
+    const mkV = (type, mul, det, tail, gl) => {
+      const o = ctx.createOscillator(); o.type = type;
+      o.frequency.setValueAtTime(40 * mul, t0);
+      o.frequency.exponentialRampToValueAtTime(74 * mul, t0 + 0.9);
+      o.frequency.exponentialRampToValueAtTime(tail * mul, t0 + dur);
+      o.detune.value = det;
+      const ag = ctx.createGain(); ag.gain.value = 0.7;
+      const gg = ctx.createGain(); gg.gain.value = gl; gr.connect(gg); gg.connect(ag.gain);
+      o.connect(ag); ag.connect(fm); ag.connect(lp);
+      o.start(t0); o.stop(t0 + dur + 0.1);
+      bye(ag, t0 + dur + 0.3); bye(gg, t0 + dur + 0.3);
+    };
+    mkV('sawtooth', 1, -11, 46, 0.34);
+    mkV('sawtooth', 1, 13, 46, 0.34);
+    mkV('square', 0.5, 0, 24, 0.24);
+    mkV('triangle', 2, 5, 90, 0.3);
+    gr.start(t0); gr.stop(t0 + dur + 0.1);
+    hiss(dur - 0.3, 0.07 * v, 'bandpass', 300, 150, 0.05, 2.4);
+    hiss(1.5, 0.08 * v, 'lowpass', 1500, 100, 0, 0.8);
+    tone('sine', 36, 26, dur, 0.1 * v);
+    INST.kick(t0, 0.5 * v, sfxBus);
+    for (let i = 0; i < 10; i++) regirockFit(0.3 + (i % 3) * 0.12, 0.5 + i * 0.24 + (i % 2) * 0.07);
+    for (const n of [out, body, fm, lp, dl, fb, wet, dlp, ws]) bye(n, t0 + dur + 3);
+    bye(gr, t0 + dur + 0.3);
+  }
+  /** As inscrições se apagam: tom que desce e o sopro que esvazia. */
+  function regirockOut() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 880, 220, 2.4, 0.024);
+    tone('triangle', 440, 110, 2.4, 0.015, 0.1);
+    hiss(2.4, 0.03, 'lowpass', 3000, 200, 0, 0.8);
+  }
+  /** Poeira que cai: sopro longo e fino. */
+  function regirockDust() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.6, 0.035, 'highpass', 3000, 1500, 0, 0.8);
+    hiss(2.0, 0.02, 'bandpass', 1400, 700, 0.1, 0.9);
+  }
+  /** O passo pesado final. */
+  function regirockStep() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 82, 28, 0.9, 0.22);
+    INST.kick(ctx.currentTime, 0.9, sfxBus);
+    hiss(0.9, 0.12, 'lowpass', 1800, 90, 0, 0.8);
+    regirockFit(1.2, 0.04);
+  }
+  /** Percussão lenta da luta que começa, com pedra rangendo. */
+  function regirockDrums() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [0, 0.75, 1.5, 2.6].forEach((d, i) => {
+      INST.kick(ctx.currentTime + d, 1.2 - i * 0.1, sfxBus);
+      tone('sine', 92 - i * 6, 38, 0.6, 0.12, d);
+      hiss(0.35, 0.05, 'lowpass', 1300, 180, d, 0.9);
+    });
+    hiss(3.2, 0.03, 'bandpass', 220, 140, 0.2, 2);
+  }
+
   /** Corta todas las camas de ambiente de jefes (al acabar la run no deben seguir sonando en el menú). */
   function stopBeds() {
     for (const f of [mewAirStop, labAirStop, seaAirStop, celebiAirStop, enteiAirStop, raikouAirStop, suicuneAirStop,
-                     hoohAirStop, moltresAirStop, articunoAirStop, zapdosAirStop, kyogreAirStop]) {
+                     hoohAirStop, moltresAirStop, articunoAirStop, zapdosAirStop, kyogreAirStop, groudonAirStop, regirockAirStop]) {
       try { f(); } catch (e) { /* una cama rota no impide cortar las demás */ }
     }
   }
 
   return {
+    regirockAir, regirockSand, regirockRoll, regirockGlyph, regirockSweep, regirockRumble, regirockPebble, regirockGrind, regirockFit, regirockOpen, regirockRise, regirockLock, regirockDot, regirockEyes, regirockSwap, regirockStomp, regirockRoar, regirockOut, regirockDust, regirockStep, regirockDrums,
+    groudonAir, groudonPebble, groudonTremor, groudonCrack, groudonShift, groudonFlash, groudonRise, groudonDebris, groudonStomp, groudonRoar, groudonBeam, groudonClaw, groudonChunk, groudonBreath, groudonWave, groudonDrums,
     stopBeds, kyogreAir, kyogreHush, kyogreTremor, kyogreGlint, kyogreColumn, kyogreShadow, kyogreSplash, kyogreEmerge, kyogreSurge, kyogreThunder, kyogrePulse, kyogreArch, kyogreCall,
     zapdosAir, zapdosThunder, zapdosCrackle, zapdosStrike, zapdosFlap, zapdosPass, zapdosDive, zapdosLand, zapdosScreech, zapdosCall,
     music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, labAir, seaAir, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,

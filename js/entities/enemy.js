@@ -1308,7 +1308,7 @@
         e.legend = true;
         if (G.RiftBosses && G.RiftBosses.byDex(o.dex)) {
           e.riftBossDex = o.dex;
-          e.flying = o.dex !== 251 && o.dex !== 244 && o.dex !== 243 && o.dex !== 245;
+          e.flying = o.dex !== 251 && o.dex !== 244 && o.dex !== 243 && o.dex !== 245 && o.dex !== 382 && o.dex !== 383 && o.dex !== 377;
         }
       }
       if (o.summon) e.summon = true;

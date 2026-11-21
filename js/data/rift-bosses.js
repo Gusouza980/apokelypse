@@ -109,6 +109,22 @@ G.RiftBosses = (() => {
       attacks: [],
       intro: { dur: 38 }
     },
+    // Cratera de basalto. A entrada é própria; a luta segue a IA genérica.
+    383: {
+      dex: 383,
+      arenaKey: 'groudon',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 37.4 }
+    },
+    // Câmara de arenito sob o deserto. A entrada é própria; a luta segue a IA genérica.
+    377: {
+      dex: 377,
+      arenaKey: 'regirock',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 38.4 }
+    },
     // Altar do arco-íris. A entrada é própria; a luta segue a IA genérica.
     250: {
       dex: 250,

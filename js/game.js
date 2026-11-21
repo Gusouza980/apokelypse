@@ -1411,6 +1411,12 @@ G.Game = (() => {
     if (G.RiftBoss && G.RiftBoss.kyogreDrawables) {
       for (const d of G.RiftBoss.kyogreDrawables()) items.push({ y: d.y, ent: d });
     }
+    if (G.RiftBoss && G.RiftBoss.regirockDrawables) {
+      for (const d of G.RiftBoss.regirockDrawables()) items.push({ y: d.y, ent: d });
+    }
+    if (G.RiftBoss && G.RiftBoss.groudonDrawables) {
+      for (const d of G.RiftBoss.groudonDrawables()) items.push({ y: d.y, ent: d });
+    }
     if (G.RiftBoss && G.RiftBoss.suicuneDrawables) {
       for (const d of G.RiftBoss.suicuneDrawables()) items.push({ y: d.y, ent: d });
     }

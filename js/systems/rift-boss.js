@@ -14,6 +14,8 @@ G.RiftBoss = (() => {
   const SUICUNE = 245;
   const HOOH = 250;
   const KYOGRE = 382;
+  const GROUDON = 383;
+  const REGIROCK = 377;
   /** Relógio da entrada do Mew (ver o bloco MEW mais abaixo). */
   const MEW_T = {
     NOTE: 2.2, FREEZE: 3.0, FREEZE_END: 4.5, SPARK: 4.1, ORB: 5.5, SIL: 6.3, SHUT: 7.1, GONE: 7.8,
@@ -203,6 +205,8 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.suicuneAir) G.Audio.suicuneAir(-1, -1, 0);
     if (G.Audio && G.Audio.hoohAir) G.Audio.hoohAir(-1, -1, 0);
     if (G.Audio && G.Audio.kyogreAir) G.Audio.kyogreAir(-1, -1, -1, 0);
+    if (G.Audio && G.Audio.groudonAir) G.Audio.groudonAir(-1, -1, -1, 0);
+    if (G.Audio && G.Audio.regirockAir) G.Audio.regirockAir(-1, -1, -1, 0);
     if (G.Audio && G.Audio.moltresAir) G.Audio.moltresAir(-1, -1, 0);
     if (G.Audio && G.Audio.zapdosAir) G.Audio.zapdosAir(-1, -1, 0);
     if (G.Audio && G.Audio.articunoAir) G.Audio.articunoAir(-1, -1, 0);
@@ -212,7 +216,7 @@ G.RiftBoss = (() => {
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE && arena.dex !== GROUDON && arena.dex !== REGIROCK)) return;
     const sp = spec(arena.dex);
     let dur;
     if (arena.dex === ZAPDOS) dur = ZAPDOS_T.END;
@@ -220,6 +224,8 @@ G.RiftBoss = (() => {
     else if (arena.dex === MOLTRES) dur = MOLTRES_T.END;
     else if (arena.dex === SUICUNE) dur = SUICUNE_T.END;
     else if (arena.dex === KYOGRE) dur = KYOGRE_T.END;
+    else if (arena.dex === GROUDON) dur = GROUDON_T.END;
+    else if (arena.dex === REGIROCK) dur = REGIROCK_T.END;
     else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
     else if (arena.dex === ENTEI) dur = ENTEI_T.END;
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
@@ -266,6 +272,25 @@ G.RiftBoss = (() => {
       arena._kyogreDraw = null;
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([KYOGRE], 8000, !!arena.shiny, ['Idle', 'Attack', 'Charge']);
       if (G.KyogreFX) warmSteps([kyPlanOf, kyFloorOf]);
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === GROUDON) {
+      arena.cine = 'groudon';
+      arena._groudonDraw = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([GROUDON], 8000, !!arena.shiny, ['Idle', 'Attack', 'Charge']);
+      if (G.GroudonFX) warmSteps([gdPlanOf, gdFloorOf].concat(G.GroudonFX.bgSteps(tile())));
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === REGIROCK) {
+      arena.cine = 'regirock';
+      arena._regirockDraw = null;
+      rgLSt = -1;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([REGIROCK], 8000, !!arena.shiny, ['Idle', 'Attack', 'Charge']);
+      if (G.RegirockFX) warmSteps([rgPlanOf].concat(G.RegirockFX.floorSteps(tile()), G.RegirockFX.bgSteps(tile())));
       const pl = G.Game && G.Game.player;
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
@@ -332,6 +357,8 @@ G.RiftBoss = (() => {
     if (intro.dex === RAIKOU) { updateRaikouIntro(dt, arena); return; }
     if (intro.dex === SUICUNE) { updateSuicuneIntro(dt, arena); return; }
     if (intro.dex === KYOGRE) { updateKyogreIntro(dt, arena); return; }
+    if (intro.dex === GROUDON) { updateGroudonIntro(dt, arena); return; }
+    if (intro.dex === REGIROCK) { updateRegirockIntro(dt, arena); return; }
     if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
     if (intro.dex === MOLTRES) { updateMoltresIntro(dt, arena); return; }
     if (intro.dex === ZAPDOS) { updateZapdosIntro(dt, arena); return; }
@@ -527,8 +554,8 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
-    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE) {
-      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE)) {
+    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE || e.riftBossDex === GROUDON || e.riftBossDex === REGIROCK) {
+      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK)) {
         e.riftCine = true;
         e.touchCd = 0.6;
         e.cineOwnAnim = true;
@@ -815,6 +842,8 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === RAIKOU) drawRaikouAir(ctx);
     if (intro && !intro.done && intro.dex === SUICUNE) drawSuicuneAir(ctx);
     drawKyogreAir(ctx);
+    drawGroudonAir(ctx);
+    drawRegirockAir(ctx);
     if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
     if (intro && !intro.done && intro.dex === MOLTRES) drawMoltresAir(ctx);
     if (intro && !intro.done && intro.dex === ZAPDOS) drawZapdosAir(ctx);
@@ -961,6 +990,8 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === RAIKOU) { drawRaikouOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === SUICUNE) { drawSuicuneOverlay(ctx, w, h); return; }
     if (intro && intro.dex === KYOGRE && arenaOf() && arenaOf().dex === KYOGRE) { drawKyogreOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === GROUDON && arenaOf() && arenaOf().dex === GROUDON) { drawGroudonOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === REGIROCK && arenaOf() && arenaOf().dex === REGIROCK) { drawRegirockOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MOLTRES) { drawMoltresOverlay(ctx, w, h); return; }
     if (intro && intro.dex === ARTICUNO && G.ArticunoFX && arenaOf() && arenaOf().dex === ARTICUNO) { drawArticunoOverlay(ctx, w, h); return; }
@@ -3468,11 +3499,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function musicOverride() {
@@ -3482,6 +3513,8 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === RAIKOU && intro.t < RAIKOU_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === SUICUNE && intro.t < SUICUNE_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === KYOGRE && intro.t < KYOGRE_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === GROUDON && intro.t < GROUDON_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === REGIROCK && intro.t < REGIROCK_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === MOLTRES && intro.t < MOLTRES_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ZAPDOS && intro.t < ZAPDOS_T.FRAME) return null;
@@ -3531,6 +3564,8 @@ G.RiftBoss = (() => {
     drawRaikouFloor(ctx);
     drawSuicuneFloor(ctx);
     drawKyogreFloor(ctx);
+    drawGroudonFloor(ctx);
+    drawRegirockFloor(ctx);
     drawHoohFloor(ctx);
     drawMoltresFloor(ctx);
     drawArticunoFloor(ctx);
@@ -3573,6 +3608,18 @@ G.RiftBoss = (() => {
     }
     if (intro.dex === KYOGRE) {
       intro.t = G.U.clamp(+t || 0, 0, KYOGRE_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === REGIROCK) {
+      intro.t = G.U.clamp(+t || 0, 0, REGIROCK_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === GROUDON) {
+      intro.t = G.U.clamp(+t || 0, 0, GROUDON_T.END);
       intro.fired = {};
       intro.seeked = true;
       return;
@@ -5547,6 +5594,791 @@ G.RiftBoss = (() => {
       };
     });
     return a._kyogreDraw;
+  }
+
+  /* ====================== GROUDON ======================
+   * "O Despertar da Terra". Silêncio; uma pedrinha rola até o centro; o chão treme duas vezes (a segunda
+   * mais forte) e as rachaduras acendem fraco e apagam; o ar quente sobe, as rachaduras acendem em
+   * sequência numa espiral rumo ao centro e a poeira se solta do chão; uma placa se desloca e a luz
+   * vermelha aparece por baixo; as quatro placas se afastam, um clarão ilumina a arena de baixo para cima
+   * e a silhueta do Groudon aparece na lava; ele sobe devagar entre pedras que caem, pisa o chão (onda
+   * circular, as rachaduras se apagam, a fenda se fecha) e ruge: a fumaça distante se desfaz, as nuvens
+   * se abrem num feixe de luz quente e a cena vira cobre e vermelho; a garra bate o chão e uma fissura
+   * corre pelo anel, passa pelos quatro dentes de pedra e para antes do jogador; um bloco se solta de
+   * um dente; ele encara e abre os braços (o brilho respira), se agacha, última onda de calor, a música
+   * entra e a luta começa. Tudo sai de intro.t (debugSeek funciona). */
+  const GROUDON_T = {
+    PEBBLE0: 0.9, PEBBLE1: 3.6, Q1: 3.9, Q2: 6.5,
+    HEAT: 7.4, CRACK0: 7.7, CRACK1: 12.6, SLAB0: 11.6, SPLIT: 13.2, OPEN_FULL: 16.4,
+    FLASH: 14.4, DEB0: 14.8, DEB1: 18.8, RISE0: 15.0, RISE1: 19.5, STOMP: 20.5, CLOSE_END: 22.4,
+    ROAR1: 22.7, SMOKE: 23.2, CLOUDS: 23.4, GRADE0: 22.9, GRADE1: 28.0, BEAM: 24.8,
+    CLAW: 28.3, CLAW_DUR: 2.4, CHUNK: 29.7, ARMS: 30.9, CROUCH: 33.4, WAVE: 33.7,
+    FRAME: 34.8, ROAR2: 35.0, END: 37.4
+  };
+  /** Dentes de pedra 2×2 (canto noroeste, em tiles a partir do centro): um por diagonal, longe do corredor sul do jogador. */
+  const GROUDON_PILLARS = [[-8, -5], [7, -5], [-8, 3], [7, 3]];
+  function groudonPillars() { return GROUDON_PILLARS; }
+  const PX_GD = G.Sprites.PX;
+  const GD_FOOT = 0.3;             // tiles abaixo do centro onde ele pisa
+  let gdFloorCache = null;
+
+  function gdT() {
+    const M = GROUDON_T;
+    if (!intro || intro.dex !== GROUDON) return M.END + 6;
+    if (!intro.done) return intro.t;
+    return M.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  function gdBreath(t) {
+    const M = GROUDON_T;
+    if (t < M.ARMS - 0.5) return 0;
+    return mewSmooth((t - (M.ARMS - 0.5)) / 1.2) * (0.5 - 0.5 * Math.cos((t - M.ARMS) / 2.6 * TAU));
+  }
+  function gdPlanOf() {
+    if (!intro) return null;
+    if (!intro.plan) intro.plan = G.GroudonFX.makePlan(tile(), GROUDON_T);
+    return intro.plan;
+  }
+  function gdFloorOf() {
+    if (!gdFloorCache || gdFloorCache.ts !== tile()) gdFloorCache = G.GroudonFX.makeFloor(tile());
+    return gdFloorCache;
+  }
+  /** Brilho de cada faixa de rachaduras (0..1). */
+  function gdBands(t) {
+    const M = GROUDON_T, sm = mewSmooth, NB = G.GroudonFX.NB, out = [];
+    const pre = 0.22 * kyBump(t, M.Q1 + 0.55, 0.3) + 0.4 * kyBump(t, M.Q2 + 0.5, 0.35);
+    const f = G.U.clamp((t - M.CRACK0) / (M.CRACK1 - M.CRACK0), 0, 1) * (NB + 0.9);
+    const absorb = t >= M.STOMP ? 1 - sm((t - M.STOMP - 0.15) / 1.3) : 1;
+    const flash = 0.95 * kyBump(t, M.STOMP + 0.08, 0.14);
+    const br = 0.1 + 0.3 * gdBreath(t);
+    const breath = t >= M.ARMS - 0.5 ? sm((t - (M.ARMS - 0.5)) / 1.2) * br : 0;
+    for (let b = 0; b < NB; b++) {
+      const seq = t < M.CRACK0 ? 0 : sm((f - b) / 0.9);
+      out.push(Math.min(1, Math.max(pre, seq) * absorb + flash + breath + 0.35 * kyBump(t, M.CLAW + 0.1, 0.3)));
+    }
+    return out;
+  }
+  /** Placas centrais: afastamento de cada uma (tiles), abertura 0..1 e tremor. */
+  function gdSlab(t) {
+    const M = GROUDON_T, sm = mewSmooth, D = G.GroudonFX.SLAB_D;
+    const close = t < M.STOMP + 0.1 ? 1 : 1 - Math.pow(G.U.clamp((t - M.STOMP - 0.1) / (M.CLOSE_END - M.STOMP - 0.1), 0, 1), 1.7);
+    const d = [0, 0, 0, 0];
+    const first = 0.3 * sm((t - M.SLAB0) / 1.8);
+    for (let i = 0; i < 4; i++) {
+      const k = sm((t - M.SPLIT - ((i + 1) % 4) * 0.28) / (M.OPEN_FULL - M.SPLIT));
+      d[i] = (i === 3 ? first * (1 - k) + D * k : D * k) * close;
+    }
+    const open = G.U.clamp(sm((t - M.SLAB0) / 1.6) * 0.3 + sm((t - M.SPLIT) / (M.OPEN_FULL - M.SPLIT)) * 0.7, 0, 1) * close;
+    const shake = ((t >= M.SLAB0 && t < M.OPEN_FULL) || (t >= M.STOMP && t < M.CLOSE_END - 0.4)) ? 1 : 0;
+    return { d, open, shake };
+  }
+  function gdState(t) {
+    const M = GROUDON_T, sm = mewSmooth, S = {};
+    const post = t >= M.FRAME ? sm((t - M.FRAME) / 2.5) : 0;
+    S.dim = 1 - 0.82 * sm((t - M.GRADE0) / 3.5);
+    S.dark = 0.52 - 0.1 * sm((t - M.BEAM) / 3);
+    S.warm = (0.88 * sm((t - M.GRADE0) / (M.GRADE1 - M.GRADE0)) + 0.18 * kyBump(t, M.FLASH + 0.3, 0.5) * (1 - sm((t - M.GRADE0) / 2)) + 0.12 * kyBump(t, M.STOMP, 0.3)) * (1 - 0.28 * post);
+    S.cover = (0.66 + 0.12 * sm((t - 5) / 10)) * (1 - 0.4 * post);
+    S.hole = sm((t - M.CLOUDS) / 4.2);
+    S.beam = sm((t - M.BEAM) / 2.4);
+    S.smoke = sm((t - M.SMOKE) / 3.6);
+    S.flash = 0.75 * kyBump(t, M.FLASH + 0.25, 0.4) + 0.55 * kyBump(t, M.STOMP + 0.05, 0.16) + 0.25 * kyBump(t, M.SPLIT + 0.6, 0.5);
+    let heat = 0.6 * sm((t - M.HEAT) / 3.5) + 0.4 * sm((t - M.SPLIT) / 3);
+    heat *= 1 - 0.55 * sm((t - M.CLOUDS) / 3);
+    heat += 0.7 * kyBump(t, M.WAVE + 0.5, 0.7) + 0.5 * kyBump(t, M.STOMP + 0.2, 0.5);
+    S.heat = Math.min(1.2, heat) * (1 - sm((t - M.END - 0.4) / 1.6));
+    S.vein = 0.12 + 0.7 * sm((t - M.SPLIT) / 5);
+    S.glowK = Math.min(1, 0.9 * gdBreath(t) + 0.8 * kyBump(t, M.ROAR1 + 0.9, 0.7) + 0.7 * kyBump(t, M.CLAW + 0.3, 0.5) + 0.8 * kyBump(t, M.ROAR2 + 0.8, 0.7) + 0.5 * kyBump(t, M.STOMP + 0.1, 0.2));
+    S.post = post;
+    return S;
+  }
+  /** 0..1: o corpo se estica e treme enquanto ruge (dois rugidos). */
+  function gdRoar(t) {
+    const M = GROUDON_T, sm = mewSmooth;
+    return Math.max(sm((t - M.ROAR1) / 0.35) * (1 - sm((t - (M.ROAR1 + 2.6)) / 0.6)), 0.8 * sm((t - M.ROAR2) / 0.3) * (1 - sm((t - (M.ROAR2 + 1.5)) / 0.6)));
+  }
+  /** Altura abaixo do chão (depth, px), salto antes do pisão (z) e achatamento. */
+  function gdPose(t, bodyH) {
+    const M = GROUDON_T, sm = mewSmooth;
+    const H = bodyH + 34;
+    let depth = 0, z = 0, squash = 1;
+    if (t < M.RISE0) depth = H;
+    else if (t < M.RISE1) {
+      const u = (t - M.RISE0) / (M.RISE1 - M.RISE0);
+      depth = H * (1 - sm(u) * (0.35 + 0.65 * sm(u))) + Math.sin(t * 8.5) * 1.4 * (1 - u);
+    } else if (t < M.STOMP) {
+      const u = (t - M.RISE1) / (M.STOMP - M.RISE1);
+      z = 13 * Math.sin(Math.PI * Math.pow(u, 1.8));
+    }
+    if (t >= M.STOMP) squash = 1 - 0.06 * kyBump(t, M.STOMP + 0.1, 0.13);
+    const ro = gdRoar(t);
+    squash += 0.055 * ro;
+    z += 5 * ro;
+    if (t >= M.CROUCH) squash = Math.min(squash, 1 - 0.07 * sm((t - M.CROUCH) / 0.9) + 0.07 * sm((t - M.FRAME - 0.6) / 1.2));
+    return { depth: Math.max(0, depth), z, squash };
+  }
+  const GD_CAM = (() => {
+    const M = GROUDON_T;
+    return [
+      [0, 0, 1.6, 0.92], [M.Q1, 0, 0.8, 0.9], [M.CRACK0, 0, 0.2, 0.9], [M.SPLIT, 0, -0.2, 1.05], [M.RISE0, 0, -0.8, 1.2],
+      [M.RISE1, 0, -1.8, 1.25], [M.STOMP + 0.6, 0, -1.4, 1.15], [M.ROAR1 + 1.2, 0, -3.8, 0.95], [M.BEAM + 1.5, 0, -4.4, 0.85],
+      [M.CLAW - 0.4, 0, -1.4, 0.95], [M.CLAW + 1.6, 0, 0.6, 0.78], [M.ARMS, 0, -0.8, 0.95], [M.CROUCH, 0, -0.4, 1.0],
+      [M.FRAME, 0, 0.9, 0.95], [M.END, 0, 1.8, 1.0]
+    ];
+  })();
+  function gdCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < GD_CAM.length - 2 && t >= GD_CAM[i + 1][0]) i++;
+    const a = GD_CAM[i], b = GD_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.6 };
+  }
+  function gdOnce(key, mark, fn) {
+    if (intro.t < mark || intro.fired[key]) return;
+    intro.fired[key] = 1;
+    if (!intro.seeked) fn();
+  }
+
+  function updateGroudonIntro(dt, arena) {
+    const M = GROUDON_T, sm = mewSmooth;
+    gdPlanOf();
+    intro.mark = M;
+    const t = intro.t;
+    const ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const S = gdState(t);
+    const A = G.Audio, cam = G.Camera;
+    // cama de som: ronco de rocha que cresce, chiado de calor, estalos
+    if (A && A.groudonAir) {
+      if (t >= M.FRAME + 0.5) A.groudonAir(-1, -1, -1, 0);
+      else {
+        const rumble = 0.006 + 0.012 * sm((t - M.Q1) / 2) + 0.02 * sm((t - M.HEAT) / 4) + 0.04 * sm((t - M.SLAB0) / 3) * (1 - 0.45 * sm((t - M.STOMP) / 2));
+        const heat = 0.001 + 0.03 * sm((t - M.HEAT) / 4) + 0.025 * sm((t - M.SPLIT) / 3) + 0.02 * S.beam;
+        const grit = (t >= M.CRACK0 && t < M.STOMP + 1) ? 0.012 * sm((t - M.CRACK0) / 4) : 0.002;
+        A.groudonAir(rumble, heat, grit, t >= M.ARMS ? 0.9 : 0.15);
+      }
+    }
+    if (A) {
+      gdOnce('pebble', M.PEBBLE0, () => A.groudonPebble());
+      gdOnce('q1', M.Q1, () => { A.groudonTremor(0.5); if (cam) cam.kick(0.12); });
+      gdOnce('q1c', M.Q1 + 0.9, () => A.groudonCrack(0.4));
+      gdOnce('q2', M.Q2, () => { A.groudonTremor(1.0); if (cam) cam.kick(0.3); });
+      gdOnce('q2c', M.Q2 + 0.8, () => { A.groudonCrack(0.6, 0); A.groudonCrack(0.5, 0.35); });
+      for (let n = 0; n < 8; n++) gdOnce('ck' + n, M.CRACK0 + n * (M.CRACK1 - M.CRACK0) / 8 + 0.1, () => A.groudonCrack(0.45 + n * 0.07));
+      gdOnce('slab0', M.SLAB0, () => { A.groudonShift(); if (cam) cam.kick(0.15); });
+      gdOnce('split', M.SPLIT, () => { A.groudonShift(); A.groudonTremor(1.1); if (cam) cam.kick(0.5); });
+      gdOnce('flash', M.FLASH, () => { A.groudonFlash(); if (cam) cam.kick(0.55); });
+      gdOnce('rise', M.RISE0, () => A.groudonRise());
+      for (let n = 0; n < 9; n++) gdOnce('deb' + n, M.DEB0 + 0.55 + n * (M.DEB1 - M.DEB0) / 9, () => A.groudonDebris(0.5 + 0.07 * (n % 4)));
+      gdOnce('stomp', M.STOMP, () => { A.groudonStomp(); if (cam) cam.kick(1.0); });
+      gdOnce('roar1', M.ROAR1, () => A.groudonRoar(1));
+      gdOnce('roar1k', M.ROAR1 + 0.6, () => { if (cam) cam.kick(0.6); });
+      gdOnce('beam', M.BEAM, () => A.groudonBeam());
+      gdOnce('claw', M.CLAW, () => { A.groudonClaw(); if (cam) cam.kick(0.55); });
+      gdOnce('chunk', M.CHUNK, () => A.groudonChunk());
+      gdOnce('b1', M.ARMS, () => A.groudonBreath());
+      gdOnce('b2', M.ARMS + 2.6, () => A.groudonBreath());
+      gdOnce('wave', M.WAVE, () => { A.groudonWave(); if (cam) cam.kick(0.3); });
+      gdOnce('drums', M.FRAME, () => A.groudonDrums());
+      gdOnce('roar2', M.ROAR2, () => { A.groudonRoar(0.65); if (cam) cam.kick(0.6); });
+    }
+    if (t >= M.FRAME) gdOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Groudon ha despertado la tierra!', 2.4, true); });
+    // tremores contínuos
+    if (cam) {
+      if (t >= M.SPLIT && t < M.OPEN_FULL) cam.kick(dt * 0.35);
+      if (t >= M.RISE0 && t < M.RISE1) cam.kick(dt * 0.22);
+      if (t >= M.ROAR1 + 0.5 && t < M.ROAR1 + 2.6) cam.kick(dt * 0.5);
+      if (t >= M.ROAR2 + 0.4 && t < M.ROAR2 + 1.4) cam.kick(dt * 0.4);
+      if (t >= M.CLAW && t < M.CLAW + 1.8) cam.kick(dt * 0.25);
+    }
+
+    // Groudon
+    const e = bossEnt();
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.cineHide = true;
+      e.x = arena.x;
+      e.y = arena.y + GD_FOOT * ts;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      e.anim.once = false;
+      if (!e.anim.cur || intro.seeked) e.anim.loop('Idle', 0.5);
+      // o rugido e os braços abertos usam a pose de carga (peito para fora); a garra usa o golpe de Attack
+      gdOnce('a1', M.ROAR1 - 0.1, () => e.anim.loop('Charge', 0.5));
+      gdOnce('a1e', M.ROAR1 + 3.0, () => e.anim.loop('Idle', 0.5));
+      gdOnce('a2', M.CLAW - 0.15, () => { e.anim.loop('Idle', 0.5); e.anim.play('Attack', { speed: 0.55 }); });
+      gdOnce('a3', M.ARMS - 0.1, () => e.anim.loop('Charge', 0.35));
+      gdOnce('a3e', M.CROUCH - 0.1, () => e.anim.loop('Idle', 0.5));
+      gdOnce('a4', M.ROAR2 - 0.05, () => e.anim.loop('Charge', 0.6));
+      e.anim.update(dt);
+      e.cineXform = { rot: 0, alpha: 1, ground: e.y, shade: 0, core: 1, rim: 0 };
+    }
+    if (cam) {
+      const goal = gdCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y + GD_FOOT * ts;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.groudonAir) A.groudonAir(-1, -1, -1, 0);
+  }
+
+  function drawGroudonFloor(ctx) {
+    if (!intro || intro.dex !== GROUDON || !G.GroudonFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== GROUDON) return;
+    const FX = G.GroudonFX, M = GROUDON_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = gdPlanOf(), F = gdFloorOf();
+    const t = gdT(), now = performance.now() / 1000;
+    const S = gdState(t), Sl = gdSlab(t);
+    ctx.save();
+    FX.drawBackdrop(ctx, ax, ay, ts, { vein: S.vein, now });
+    FX.drawSmoke(ctx, plan, ax, ay, ts, now, S.smoke, 0.8 - 0.2 * S.warm);
+    FX.drawFloorBase(ctx, F, ax, ay);
+    FX.drawCracks(ctx, F, ax, ay, gdBands(t), now);
+    FX.drawClaw(ctx, plan, ax, ay, t, M, gdBreath(t));
+    FX.drawUnder(ctx, ax, ay, ts, Sl.open * (0.7 + 0.5 * S.flash), now);
+    const e = bossEnt();
+    const mid = (e && !intro.done && t >= M.FLASH - 0.3 && t < M.RISE0 + 4.4) ? c => {
+      const a = 0.9 * sm((t - (M.FLASH - 0.3)) / 0.8) * (1 - sm((t - (M.RISE0 + 1.2)) / 3));
+      c.save();
+      c.beginPath();
+      c.arc(ax, ay, FX.R_HOLE * ts * 0.92, 0, TAU);
+      c.clip();
+      FX.drawBody(c, e, { x: ax, y: ay + ts * 1.3, sil: 1, a });
+      c.restore();
+    } : null;
+    if (Sl.open > 0.004 || Sl.d[0] > 0.004) FX.drawHole(ctx, F, ax, ay, Sl.d, Sl.open, now, Sl.shake, mid);
+    FX.drawStones(ctx, plan, ax, ay, ts, t, M, false);
+    // onda do pisão e poeira dos pés
+    if (t >= M.STOMP && t < M.STOMP + 1.6) {
+      const age = t - M.STOMP;
+      FX.drawShock(ctx, ax, ay + GD_FOOT * ts, age * 360, Math.min(1, age * 5) * (1 - age / 1.6));
+      if (age > 0.22) FX.drawShock(ctx, ax, ay + GD_FOOT * ts, (age - 0.22) * 300, Math.min(1, (age - 0.22) * 5) * (1 - (age - 0.22) / 1.38) * 0.6);
+      for (let k = 0; k < 4; k++) FX.drawPuff(ctx, ax + (k - 1.5) * ts * 1.1, ay + GD_FOOT * ts + ts * 0.3, age / 1.5, 2.6, 30 + k, (1 - age / 1.5) * 0.8);
+    }
+    // a garra bate
+    if (t >= M.CLAW && t < M.CLAW + 1.6) {
+      const age = t - M.CLAW;
+      const cx = ax + FX.CLAW_P0[0] * ts, cy = ay + FX.CLAW_P0[1] * ts;
+      FX.drawShock(ctx, cx, cy, age * 220, Math.min(1, age * 6) * (1 - age / 1.6) * 0.8);
+      FX.drawPuff(ctx, cx, cy, age / 1.4, 2.2, 61, (1 - age / 1.4) * 0.8);
+    }
+    // última onda de calor
+    if (t >= M.WAVE && t < M.WAVE + 2.4) {
+      const age = t - M.WAVE;
+      FX.drawShock(ctx, ax, ay, age * 330, Math.min(1, age * 3) * (1 - age / 2.4) * 0.5);
+    }
+    ctx.restore();
+  }
+
+  function drawGroudonAir(ctx) {
+    if (!intro || intro.dex !== GROUDON || !G.GroudonFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== GROUDON) return;
+    const FX = G.GroudonFX, M = GROUDON_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = gdPlanOf();
+    const t = gdT(), now = performance.now() / 1000, done = intro.done;
+    const S = gdState(t), Sl = gdSlab(t);
+    ctx.save();
+    FX.drawStones(ctx, plan, ax, ay, ts, t, M, true);
+    const e = bossEnt();
+    if (e && !done && t >= M.RISE0) {
+      const P = gdPose(t, e.bodyH || 90);
+      const gy = ay + GD_FOOT * ts, by = gy + P.depth - P.z;
+      const rising = P.depth > 0.5;
+      const sil = G.U.clamp(0.92 * (1 - sm((t - M.RISE0 - 1.2) / 3.6)), 0, 1);
+      const underRise = 0.95 * (1 - sm((t - M.RISE1 - 0.4) / 2.2));
+      const under = Math.max(underRise, t > M.STOMP ? 0.1 + 0.16 * gdBreath(t) : 0) + 0.3 * S.flash;
+      FX.drawBodyShadow(ctx, ax, gy, 54 * e.anim.scale * (1 - P.depth / ((e.bodyH || 90) + 34)) + 4, 1 - P.depth / ((e.bodyH || 90) + 34));
+      // brilho das marcas por trás do corpo
+      if (S.glowK > 0.03) FX.glow(ctx, ax, by - (e.bodyH || 90) * 0.5, 150, 120, S.glowK * 0.3, 'rgba(255,110,50,0.75)', 'rgba(220,50,20,0.2)');
+      const ro = gdRoar(t);
+      const jx = ro > 0.05 ? Math.round(Math.sin(now * 61) * 1.3 * ro) * PX_GD : 0;
+      if (ro > 0.05) {
+        const age = t < M.ROAR2 - 1 ? t - M.ROAR1 : t - M.ROAR2;
+        FX.drawRoarWaves(ctx, ax, by - (e.bodyH || 90) * 0.78, age, ro);
+      }
+      FX.drawBody(ctx, e, {
+        x: ax + jx, y: by, wl: rising ? gy + ts * 0.45 : null, sil, under: Math.min(1, under),
+        bright: 1 + 0.18 * S.glowK, sat: 1 + 0.34 * S.glowK, squash: P.squash, a: 1
+      });
+    }
+    FX.drawEmbers(ctx, plan, ax, ay, ts, t, G.U.clamp(Sl.open * 1.1 + (t > M.STOMP ? 0.22 * (1 - sm((t - M.STOMP - 1) / 2)) : 0), 0, 1));
+    FX.drawMotes(ctx, plan, ax, ay, ts, t, 0.9 * sm((t - M.HEAT) / 3), S.beam);
+    FX.drawBeam(ctx, ax, ay, ts, S.beam, now);
+    ctx.restore();
+  }
+
+  function drawGroudonOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== GROUDON || !G.GroudonFX) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const FX = G.GroudonFX, M = GROUDON_T, ts = tile(), cam = G.Camera;
+    const t = gdT(), S = gdState(t), now = performance.now() / 1000;
+    const sx = (arena.x - cam.left()) * cam.scale, sy = (arena.y - cam.top()) * cam.scale;
+    FX.drawClouds(ctx, w, h, { cover: S.cover, hole: S.hole, hx: G.U.clamp(sx / w, 0.2, 0.8), hy: 0.1, warm: S.warm, now, amax: 0.52 - 0.12 * S.post });
+    FX.drawGrade(ctx, w, h, { dark: S.dark, dim: S.dim, warm: S.warm, flash: S.flash });
+    const R = ts * 11.5 * cam.scale;
+    FX.drawHeat(ctx, w, h, { x0: sx - R, x1: sx + R, y0: sy - R * 0.85, y1: sy + R * 0.95 }, S.heat, now);
+  }
+
+  /** Dentes de pedra: ordenados por y junto com os personagens. */
+  function groudonDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'groudon' || !G.GroudonFX) return [];
+    if (a._groudonDraw) return a._groudonDraw;
+    const ts = tile();
+    a._groudonDraw = GROUDON_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          if (!intro || intro.dex !== GROUDON) return;
+          const M = GROUDON_T, t = gdT(), now = performance.now() / 1000;
+          const bands = gdBands(t);
+          const lit = Math.min(1, Math.max(bands[2], bands[3], bands[4]) * 0.9 + 0.05);
+          const evs = [M.Q1, M.Q2, M.SPLIT, M.STOMP, M.CLAW + 0.4];
+          const dust = evs.filter(v => t >= v).map(v => t - v - i * 0.07);
+          let shake = 0;
+          for (const [a0, a1] of [[M.Q1, M.Q1 + 0.7], [M.Q2, M.Q2 + 1.1], [M.SLAB0, M.OPEN_FULL], [M.STOMP, M.STOMP + 1.2], [M.CLAW, M.CLAW + 1.3], [M.ROAR1 + 0.5, M.ROAR1 + 2.6], [M.ROAR2 + 0.4, M.ROAR2 + 1.5]]) {
+            if (t >= a0 && t < a1 && !intro.done) shake = a0 === M.ROAR1 + 0.5 || a0 === M.ROAR2 + 0.4 ? 0.5 : 1;
+          }
+          G.GroudonFX.drawTooth(ctx, cx, cy, ts, i, now, lit, shake, {
+            chipped: i === 1 && t >= M.CHUNK, chunkT: i === 1 ? t - M.CHUNK : null, dust
+          });
+        }
+      };
+    });
+    return a._groudonDraw;
+  }
+
+  /* ====================== REGIROCK ======================
+   * "O Guardião das Ruínas". Câmara circular de arenito, escura e em silêncio: um grão de areia cai no
+   * disco central e rola até um glifo, que acende; o do lado oposto responde e a luz percorre o anel
+   * externo; um rumor atrás das paredes faz as pedrinhas dos nichos tremer e cair; o disco se desloca,
+   * uma linha escura aparece entre as placas e as pedras soltas rolam para a fenda (cada encaixe faz as
+   * inscrições pulsarem); o disco se abre em cunhas e as peças do Regirock sobem, pairam e se encaixam
+   * (braços apoiados na borda, corpo, cabeça, e por fim a pedra do ombro); a fenda se fecha quase toda;
+   * os pontos do rosto piscam da esquerda para a direita e acendem juntos; ele inclina a cabeça, um
+   * fragmento do braço se solta e uma pedra do chão ocupa o lugar antes de ele tocar o piso; pisão
+   * (os anéis brilham em sequência, poeira cai do teto), braços erguidos e rugido de rochas; as
+   * inscrições se apagam uma a uma, sobram só os pontos do rosto, a música entra e ele dá um passo.
+   * Tudo sai de intro.t (debugSeek funciona). */
+  const REGIROCK_T = {
+    GRAIN0: 0.8, LAND: 1.5, ROLL1: 3.1, LIT1: 3.2, LIT2: 4.2,
+    SWEEP0: 4.5, SWEEP1: 8.2, RUMBLE: 5.6, NICHE: [6.2, 7.0, 7.8],
+    SHIFT: 8.4, LOOSE0: 8.9, LOOSE1: 12.6, R2: 9.9, R1: 11.0,
+    SPLIT: 12.8, OPEN_FULL: 14.6,
+    RISE0: 13.6, BODY: 17.9, ARMS_IN: 19.9, LAST: 20.8,
+    CLOSE0: 21.6, CLOSE1: 23.2,
+    DOTS0: 23.8, DOTS_ALL: 26.2,
+    TILT0: 26.8, TILT1: 28.1, FRAG: 28.5, FIT: 29.3,
+    STOMP: 30.4, ROAR: 31.7, ROAR_END: 34.2,
+    OUT0: 34.4, OUT1: 36.6, FRAME: 36.4, STEP: 36.9, END: 38.4
+  };
+  /** Colunas quebradas 2×2 (canto noroeste, em tiles a partir do centro): cobertura na luta. */
+  const RG_PILLARS = [[-7, -4], [6, -4], [-7, 3], [6, 3]];
+  function regirockPillars() { return RG_PILLARS; }
+  const PX_RG = G.Sprites.PX;
+  const RG_FOOT = 0.45;            // tiles abaixo do centro onde ele pisa
+  const RG_STEP = 12;              // px do passo final
+  const PIECE_IDS_RG = ['spikeL', 'spikeR', 'coilL', 'coilR', 'fistL', 'fistR', 'footL', 'footR', 'bellyL', 'bellyR', 'face', 'crown'];
+  let rgLS = null, rgLSt = -1;
+
+  function rgT() {
+    const M = REGIROCK_T;
+    if (!intro || intro.dex !== REGIROCK) return M.END + 6;
+    if (!intro.done) return intro.t;
+    return M.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  function rgPlanOf() {
+    if (!intro) return null;
+    if (!intro.plan) intro.plan = G.RegirockFX.makePlan(tile(), REGIROCK_T);
+    return intro.plan;
+  }
+  function rgFloorOf() { return G.RegirockFX.floorOf(tile()); }
+  function rgLight(t) {
+    const FX = G.RegirockFX;
+    if (!rgLS) rgLS = FX.newLight();
+    if (rgLSt !== t) { FX.lightState(t, REGIROCK_T, rgPlanOf(), rgLS); rgLSt = t; }
+    return rgLS;
+  }
+  function rgBodyOf(e) {
+    if (!intro) return null;
+    if (intro.body !== undefined && intro.body !== null) return intro.body || null;
+    const sh = G.Sprites.sheet(e.dex, 'Idle', !!(e.anim && e.anim.shiny));
+    const meta = G.Sprites.animMeta(e.dex, 'Idle', !!(e.anim && e.anim.shiny));
+    if (!sh || !meta || !G.Sprites.sheetOk(sh)) return null;
+    intro.body = G.RegirockFX.makeBody(sh, meta) || false;
+    return intro.body || null;
+  }
+  /** Estado de cena: escuridão, luz dourada, poeira, brilho dos sulcos da parede. */
+  function rgState(t) {
+    const M = REGIROCK_T, sm = mewSmooth, S = {};
+    const post = t >= M.FRAME ? sm((t - M.FRAME) / 2.5) : 0;
+    S.dark = 0.9 - 0.2 * sm((t - M.LIT1) / 2) - 0.14 * sm((t - M.R1) / 3) - 0.1 * sm((t - M.DOTS_ALL) / 2) - 0.1 * post;
+    S.dim = 1 - 0.55 * sm((t - M.LIT1) / 3) - 0.25 * sm((t - M.SPLIT) / 3) - 0.1 * post;
+    S.warm = 0.1 * sm((t - M.SPLIT) / 4) + 0.25 * bump_(t, M.STOMP, 0.3) + 0.2 * bump_(t, M.ROAR + 0.4, 0.8) + 0.12 * post;
+    S.haze = 0.9 * bump_(t, M.STOMP + 0.7, 1.1) + 0.7 * bump_(t, M.ROAR + 1.0, 1.3) + 0.5 * bump_(t, M.SPLIT + 1.0, 1.0);
+    S.flash = 0.35 * bump_(t, M.SPLIT + 0.1, 0.25) + 0.55 * bump_(t, M.STOMP + 0.05, 0.14) + 0.3 * bump_(t, M.ROAR + 0.25, 0.3) + 0.4 * bump_(t, M.DOTS_ALL + 0.1, 0.25) + 0.45 * bump_(t, M.LAST + 0.55, 0.15);
+    S.shaft = 0.34 + 0.3 * sm((t - M.SWEEP0) / 4) + 0.2 * bump_(t, M.STOMP + 0.5, 1.2) + 0.12 * sm((t - M.RISE0) / 5);
+    S.vein = 0.12 + 0.75 * sm((t - M.SWEEP0 - 1.5) / 5) * (1 - sm((t - M.OUT0) / (M.OUT1 - M.OUT0)));
+    S.fall = 0.18 * sm((t - M.RUMBLE) / 2) + 0.35 * bump_(t, M.RUMBLE + 1.0, 1.2) + 0.5 * bump_(t, M.SPLIT + 0.8, 1.2) + 0.95 * bump_(t, M.STOMP + 0.8, 1.5) + 0.7 * bump_(t, M.ROAR + 0.8, 1.6) + 0.12;
+    S.seam = sm((t - M.SHIFT) / 0.8) * (1 - sm((t - M.CLOSE1 + 0.5) / 1.2));
+    S.post = post;
+    return S;
+  }
+  function bump_(t, t0, w) { const d = (t - t0) / w; return Math.exp(-d * d); }
+  /** Fenda do disco: seis cunhas que se afastam, deslocamento prévio e fechamento quase total. */
+  function rgSlab(t) {
+    const M = REGIROCK_T, sm = mewSmooth, D = G.RegirockFX.SLAB_D;
+    const close = t < M.CLOSE0 ? 1 : 1 - 0.93 * sm((t - M.CLOSE0) / (M.CLOSE1 - M.CLOSE0));
+    const d = [];
+    for (let i = 0; i < 6; i++) d.push(D * sm((t - M.SPLIT - (i % 3) * 0.12) / (M.OPEN_FULL - M.SPLIT)) * close);
+    const open = sm((t - M.SPLIT) / 1.4) * (t < M.CLOSE0 ? 1 : 1 - 0.88 * sm((t - M.CLOSE0) / (M.CLOSE1 - M.CLOSE0)));
+    const pre = sm((t - M.SHIFT) / 0.9) * (1 - sm((t - M.SPLIT) / 0.6));
+    const shake = ((t >= M.SHIFT && t < M.SHIFT + 1.2) || (t >= M.SPLIT && t < M.CLOSE1 - 0.6)) ? 1 : 0;
+    return { d, open, seam: sm((t - M.SHIFT) / 0.8), sx: 3 * PX_RG * pre, sy: -2 * PX_RG * pre, shake };
+  }
+  const RG_CAM = (() => {
+    const M = REGIROCK_T;
+    return [
+      [0, 0, 0.6, 1.35], [M.GRAIN0, 0, -0.8, 1.3], [M.LIT1, 0.3, -1.6, 1.15], [M.SWEEP0, 0, 0, 1.0],
+      [M.SWEEP1, 0, -0.4, 0.92], [M.RUMBLE, 0, -2.6, 0.95], [M.NICHE[1] + 1.2, 0, -3.0, 0.95],
+      [M.SHIFT, 0, 0, 1.2], [M.LOOSE1 - 1.5, 0, 0, 1.1], [M.SPLIT, 0, 0, 1.25], [M.RISE0 + 2, 0, -0.4, 1.3],
+      [M.BODY, 0, -0.8, 1.35], [M.LAST + 0.6, 0, -0.8, 1.25], [M.DOTS0, 0, -1.0, 1.55], [M.DOTS_ALL, 0, -1.0, 1.6],
+      [M.TILT1, 0, -0.8, 1.45], [M.FRAG, -0.7, -0.2, 1.7], [M.FIT + 0.8, -0.3, -0.6, 1.45], [M.STOMP - 0.3, 0, 0, 1.2],
+      [M.STOMP + 0.7, 0, 0.2, 1.2], [M.ROAR, 0, -0.8, 1.35], [M.ROAR_END, 0, -0.2, 1.15], [M.FRAME, 0, 0.8, 1.0], [M.END, 0, 1.8, 1.0]
+    ];
+  })();
+  function rgCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < RG_CAM.length - 2 && t >= RG_CAM[i + 1][0]) i++;
+    const a = RG_CAM[i], b = RG_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.6 };
+  }
+  function rgOnce(key, mark, fn) {
+    if (intro.t < mark || intro.fired[key]) return;
+    intro.fired[key] = 1;
+    if (!intro.seeked) fn();
+  }
+
+  function updateRegirockIntro(dt, arena) {
+    const M = REGIROCK_T, sm = mewSmooth;
+    rgPlanOf();
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera, plan = intro.plan;
+    // cama de som: ronco de rocha, zumbido de pedra, areia fina
+    if (A && A.regirockAir) {
+      if (t >= M.FRAME + 0.5) A.regirockAir(-1, -1, -1, 0);
+      else {
+        const out = 1 - sm((t - M.OUT0) / (M.OUT1 - M.OUT0));
+        const rumble = 0.005 + 0.012 * sm((t - M.RUMBLE) / 3) + 0.03 * sm((t - M.SPLIT) / 3) * (1 - 0.5 * sm((t - M.CLOSE1) / 2)) + 0.012 * sm((t - M.ROAR) / 1);
+        const hum = (0.003 + 0.018 * sm((t - M.LIT1) / 2) + 0.02 * sm((t - M.SWEEP0) / 4) + 0.012 * sm((t - M.SPLIT) / 3)) * out;
+        const grit = 0.003 + 0.012 * sm((t - M.RUMBLE) / 3) + 0.014 * bump_(t, M.STOMP + 0.8, 1.4);
+        A.regirockAir(rumble, hum, grit, t >= M.RISE0 ? 0.9 : 0.15);
+      }
+    }
+    if (A && A.regirockSand) {
+      rgOnce('sand', M.GRAIN0, () => A.regirockSand());
+      rgOnce('roll', M.LAND, () => A.regirockRoll());
+      rgOnce('g1', M.LIT1, () => { A.regirockGlyph(0); if (cam) cam.kick(0.05); });
+      rgOnce('g2', M.LIT2, () => A.regirockGlyph(2));
+      rgOnce('sweep', M.SWEEP0, () => A.regirockSweep());
+      for (let n = 0; n < 9; n++) rgOnce('gs' + n, M.SWEEP0 + 0.7 + n * 0.38, () => A.regirockGlyph(n % 6, 0));
+      rgOnce('rumble', M.RUMBLE, () => { A.regirockRumble(1); if (cam) cam.kick(0.18); });
+      M.NICHE.forEach((tt, i) => rgOnce('peb' + i, tt, () => A.regirockPebble(0.8 + i * 0.15)));
+      rgOnce('shift', M.SHIFT, () => { A.regirockGrind(2.2, 0.9); if (cam) cam.kick(0.12); });
+      plan.loose.forEach((s, i) => rgOnce('l' + i, s.t1 - 0.04, () => A.regirockFit(0.5 + (i % 3) * 0.22)));
+      rgOnce('r2', M.R2, () => A.regirockGlyph(3));
+      rgOnce('r1', M.R1, () => A.regirockGlyph(4));
+      rgOnce('split', M.SPLIT, () => { A.regirockOpen(); if (cam) cam.kick(0.5); });
+      rgOnce('rise', M.RISE0, () => A.regirockRise());
+      PIECE_IDS_RG.forEach((id, i) => {
+        const s = plan.asm[id];
+        rgOnce('f' + id, s.s1, () => { if (id === 'spikeR') { A.regirockLock(); if (cam) cam.kick(0.3); } else A.regirockFit(0.7 + (i % 4) * 0.15); });
+      });
+      rgOnce('close', M.CLOSE0, () => A.regirockGrind(1.8, 0.7));
+      rgOnce('dust1', M.CLOSE0 + 0.4, () => A.regirockDust());
+      for (let n = 0; n < 7; n++) rgOnce('d' + n, M.DOTS0 + n * 0.28, () => A.regirockDot(n));
+      rgOnce('eyes', M.DOTS_ALL, () => { A.regirockEyes(); if (cam) cam.kick(0.2); });
+      rgOnce('swap', M.FRAG, () => A.regirockSwap());
+      rgOnce('stomp', M.STOMP, () => { A.regirockStomp(); if (cam) cam.kick(1.0); });
+      rgOnce('dust2', M.STOMP + 0.4, () => A.regirockDust());
+      rgOnce('roar', M.ROAR, () => { A.regirockRoar(1); if (cam) cam.kick(0.5); });
+      rgOnce('out', M.OUT0, () => A.regirockOut());
+      rgOnce('drums', M.FRAME, () => A.regirockDrums());
+      rgOnce('step', M.STEP + 0.45, () => { A.regirockStep(); if (cam) cam.kick(0.6); });
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Regirock ha despertado en las ruinas!', 2.4, true); });
+    // tremores contínuos
+    if (cam) {
+      if (t >= M.RUMBLE && t < M.RUMBLE + 2.2) cam.kick(dt * 0.18);
+      if (t >= M.SHIFT && t < M.SHIFT + 1.4) cam.kick(dt * 0.15);
+      if (t >= M.SPLIT && t < M.OPEN_FULL) cam.kick(dt * 0.3);
+      if (t >= M.RISE0 + 1 && t < M.LAST + 0.6) cam.kick(dt * 0.1);
+      if (t >= M.ROAR + 0.2 && t < M.ROAR + 2.6) cam.kick(dt * 0.45);
+    }
+
+    const e = bossEnt();
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.cineHide = true;
+      e.x = arena.x;
+      e.y = arena.y + RG_FOOT * ts;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      e.anim.once = false;
+      if (!e.anim.cur || intro.seeked) e.anim.loop('Idle', 0.5);
+      e.anim.update(dt);
+      e.cineXform = { rot: 0, alpha: 1, ground: e.y, shade: 0, core: 1, rim: 0 };
+    }
+    if (cam) {
+      const goal = rgCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y + RG_FOOT * ts + RG_STEP;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.regirockAir) A.regirockAir(-1, -1, -1, 0);
+  }
+
+  /** Poeira de impacto: pedras que caem, pedras que se encaixam, peças que travam. */
+  function rgPuffs(arena, ts) {
+    if (intro.puffs) return intro.puffs;
+    const M = REGIROCK_T, plan = intro.plan, L = [];
+    plan.loose.forEach(s => {
+      const a = s.a + s.sw;
+      L.push({ t: s.t1 - 0.1, x: arena.x + Math.cos(a) * 2.7 * ts, y: arena.y + Math.sin(a) * 2.7 * ts * 0.97, size: 0.8, seed: s.s, dur: 0.9 });
+    });
+    plan.niche.forEach(nc => {
+      for (const p of nc.peb) {
+        if (p.fall == null) continue;
+        const yEdge = -Math.sqrt(Math.max(0, 11.3 * 11.3 - nc.xc * nc.xc));
+        L.push({ t: p.fall + 0.52, x: arena.x + (nc.xc + p.dx) * ts + (p.dx > 0 ? 3 : -3), y: arena.y + yEdge * ts + ts * 0.18, size: 0.8, seed: p.s, dur: 1.0 });
+      }
+    });
+    L.push({ t: M.LAND, x: arena.x + plan.grain.land[0] * ts, y: arena.y + plan.grain.land[1] * ts, size: 0.35, seed: 1, dur: 0.6 });
+    intro.puffs = L;
+    return L;
+  }
+
+  function drawRegirockFloor(ctx) {
+    if (!intro || intro.dex !== REGIROCK || !G.RegirockFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== REGIROCK) return;
+    const FX = G.RegirockFX, M = REGIROCK_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = rgPlanOf(), F = rgFloorOf();
+    const t = rgT(), now = performance.now() / 1000;
+    const S = rgState(t), Sl = rgSlab(t), LS = rgLight(t);
+    ctx.save();
+    FX.drawBackdrop(ctx, ax, ay, ts, { vein: S.vein, now });
+    FX.drawFloorBase(ctx, F, ax, ay);
+    FX.drawShafts(ctx, plan, ax, ay, ts, S.shaft, now, 'pool');
+    FX.drawInscriptions(ctx, F, ax, ay, LS, now, null, 'main');
+    FX.drawHole(ctx, F, ax, ay, { d: Sl.d, open: Sl.open, seam: Sl.seam, sx: Sl.sx, sy: Sl.sy, shake: Sl.shake, now });
+    FX.drawInscriptions(ctx, F, ax, ay, LS, now, [Sl.sx, Sl.sy], 'emb');
+    FX.drawStones(ctx, plan, ax, ay, ts, t, M);
+    FX.drawGrain(ctx, plan, ax, ay, ts, t, M, now);
+    for (const p of rgPuffs(arena, ts)) {
+      const age = t - p.t;
+      if (age >= 0 && age < p.dur) FX.drawPuff(ctx, p.x, p.y, age / (p.dur * 0.9), p.size, p.seed, (1 - age / p.dur) * 0.8);
+    }
+    // a fenda solta poeira
+    if (t >= M.SPLIT && t < M.SPLIT + 1.8) {
+      const age = t - M.SPLIT;
+      FX.drawShock(ctx, ax, ay, age * 240, Math.min(1, age * 4) * (1 - age / 1.8) * 0.7);
+      for (let k = 0; k < 4; k++) FX.drawPuff(ctx, ax + (k - 1.5) * ts * 1.1, ay + ts * 0.4, age / 1.6, 2.2, 40 + k, (1 - age / 1.8) * 0.8);
+    }
+    ctx.restore();
+  }
+
+  function drawRegirockAir(ctx) {
+    if (!intro || intro.dex !== REGIROCK || !G.RegirockFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== REGIROCK) return;
+    const FX = G.RegirockFX, M = REGIROCK_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = rgPlanOf();
+    const t = rgT(), now = performance.now() / 1000, done = intro.done;
+    const S = rgState(t);
+    ctx.save();
+    const e = bossEnt();
+    if (e && !done && t >= M.RISE0) {
+      const B = rgBodyOf(e);
+      if (B) {
+        if (!intro.pose) intro.pose = {};
+        const P = FX.pose(t, M, plan, B, intro.pose);
+        const k = PX_RG * e.anim.scale;
+        const gy = ay + RG_FOOT * ts + P.stepY;
+        const wlOn = t < M.LAST + 0.7;
+        const pitK = 1 - sm((t - M.CLOSE0) / (M.CLOSE1 - M.CLOSE0)) * 0.6;
+        // brilho âmbar subindo do poço enquanto as peças emergem
+        if (t < M.BODY + 2.5) FX.glow(ctx, ax, ay - ts * 0.5, ts * 3.4, ts * 2.8, 0.45 * sm((t - M.RISE0) / 1.5) * pitK * (1 - sm((t - M.BODY - 1) / 1.5)), 'rgba(255,140,50,0.7)', 'rgba(210,80,20,0.2)');
+        const stand = sm((t - (M.BODY + 0.2)) / 0.6);
+        FX.drawBodyShadow(ctx, ax, gy + PX_RG * 2, 52 * e.anim.scale * (0.4 + 0.6 * stand), 0.4 + 0.6 * stand);
+        FX.drawBody(ctx, B, P, ax, gy, k, { wl: wlOn ? ay + RG_FOOT * ts + 4.5 * k : null, a: 1 });
+        // poeira dos encaixes
+        for (const id of FX.PIECE_IDS) {
+          if (id === 'frag') continue;
+          const s = plan.asm[id], pc = B.byId[id], age = t - s.s1;
+          if (!pc || age < 0 || age > 1.0) continue;
+          const wx = ax + (pc.cx - B.ax) * k, wy = gy + (pc.cy - B.ay) * k;
+          FX.drawPuff(ctx, wx, wy + 4, age / 0.9, id === 'spikeR' ? 1.2 : 0.8, 70 + pc.i, (1 - age) * (id === 'spikeR' ? 0.9 : 0.6));
+          if (id === 'spikeR' && age < 0.5) FX.glow(ctx, wx, wy, 56, 56, 0.7 * (1 - age / 0.5), 'rgba(255,200,120,0.9)', 'rgba(230,120,40,0.25)');
+        }
+        // pedra antiga bate no chão
+        const hit = M.FRAG + 0.2 + Math.sqrt(2 * (33 - (B.byId.frag ? B.byId.frag.cy : 28)) / 22);
+        if (t >= hit && t < hit + 1.1 && B.byId.frag) {
+          const age = t - hit, wx = ax + (B.byId.frag.cx - B.ax) * k - 3, wy = gy + 2.5 * k;
+          FX.drawPuff(ctx, wx, wy, age / 1.0, 0.9, 99, (1 - age / 1.1) * 0.8);
+          if (age < 0.7) for (let q = 0; q < 4; q++) FX.drawPuff(ctx, wx - 6 + q * 5, wy + 2, 0.15 + age * 0.4, 0.3, 100 + q, 0.7 * (1 - age / 0.7));
+        }
+        // pisão e rugido: ondas pelo chão
+        if (t >= M.STOMP && t < M.STOMP + 1.8) {
+          const age = t - M.STOMP;
+          FX.drawShock(ctx, ax, gy, age * 360, Math.min(1, age * 5) * (1 - age / 1.8));
+          if (age > 0.25) FX.drawShock(ctx, ax, gy, (age - 0.25) * 300, Math.min(1, (age - 0.25) * 5) * (1 - (age - 0.25) / 1.55) * 0.6);
+          for (let q = 0; q < 4; q++) FX.drawPuff(ctx, ax + (q - 1.5) * ts * 1.0, gy + ts * 0.25, age / 1.6, 2.4, 30 + q, (1 - age / 1.6) * 0.8);
+        }
+        for (let n = 0; n < 3; n++) {
+          const age = t - (M.ROAR + 0.35 + n * 0.6);
+          if (age >= 0 && age < 1.7) FX.drawShock(ctx, ax, gy, age * 250, Math.min(1, age * 4) * (1 - age / 1.7) * 0.5);
+        }
+        if (t >= M.STEP + 0.4 && t < M.STEP + 1.4) {
+          const age = t - (M.STEP + 0.4);
+          FX.drawShock(ctx, ax, gy, age * 220, Math.min(1, age * 6) * (1 - age / 1.0) * 0.5);
+          FX.drawPuff(ctx, ax - 14, gy + 4, age / 0.9, 1.1, 120, (1 - age) * 0.7);
+          FX.drawPuff(ctx, ax + 14, gy + 4, age / 0.9, 1.1, 121, (1 - age) * 0.7);
+        }
+      }
+    }
+    const Sl = rgSlab(t);
+    FX.drawSeamDust(ctx, plan, ax, ay, ts, now, S.seam * 0.9 + 0.7 * sm((t - M.SPLIT) / 1.5) * (1 - sm((t - M.CLOSE1) / 1.2)), 2.55);
+    FX.drawFalling(ctx, plan, ax, ay, ts, now, S.fall);
+    FX.drawShafts(ctx, plan, ax, ay, ts, S.shaft, now, 'beam');
+    ctx.restore();
+  }
+
+  function drawRegirockOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== REGIROCK || !G.RegirockFX) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const t = rgT(), S = rgState(t);
+    G.RegirockFX.drawGrade(ctx, w, h, { dark: S.dark * (1 - 0.0), dim: S.dim, warm: S.warm, haze: S.haze, flash: S.flash });
+  }
+
+  /** Colunas quebradas: ordenadas por y junto com os personagens. */
+  function regirockDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'regirock' || !G.RegirockFX) return [];
+    if (a._regirockDraw) return a._regirockDraw;
+    const ts = tile();
+    a._regirockDraw = RG_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          if (!intro || intro.dex !== REGIROCK) return;
+          const M = REGIROCK_T, t = rgT(), now = performance.now() / 1000;
+          const LS = rgLight(t);
+          const ang = Math.atan2(cy - a.y, cx - a.x), sec = G.U.clamp(Math.floor((ang + Math.PI) / TAU * G.RegirockFX.NSEC), 0, G.RegirockFX.NSEC - 1);
+          const lit = Math.min(1, LS.groove[2 * G.RegirockFX.NSEC + sec] * 0.6 + LS.groove[3 * G.RegirockFX.NSEC + sec] * 0.55);
+          const evs = [M.RUMBLE, M.SHIFT, M.SPLIT, M.STOMP, M.ROAR + 0.4];
+          const dust = evs.filter(v => t >= v).map(v => t - v - i * 0.07);
+          let shake = 0;
+          for (const [a0, a1, k] of [[M.RUMBLE, M.RUMBLE + 1.6, 0.5], [M.SHIFT, M.SHIFT + 1.2, 0.5], [M.SPLIT, M.CLOSE0, 1], [M.STOMP, M.STOMP + 1.2, 1], [M.ROAR + 0.4, M.ROAR + 2.4, 0.6]]) {
+            if (t >= a0 && t < a1 && !intro.done) shake = Math.max(shake, k);
+          }
+          G.RegirockFX.drawColumn(ctx, cx, cy, ts, i, now, lit, shake, { dust });
+        }
+      };
+    });
+    return a._regirockDraw;
   }
 
   /* ====================== HO-OH ======================
@@ -8945,7 +9777,7 @@ G.RiftBoss = (() => {
     articunoPillars, articunoDrawables, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, canSkipIntro, skipIntro, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, groudonPillars, groudonDrawables, regirockPillars, regirockDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
     ZAPDOS_PILLARS
   };

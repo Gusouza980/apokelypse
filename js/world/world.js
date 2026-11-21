@@ -188,6 +188,22 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Groudon: cratera de basalto e quatro dentes de pedra 2×2 nas diagonais.
+      if (th.layout === 'groudon' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.groudonPillars) ? G.RiftBoss.groudonPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
+      // Regirock: câmara de arenito e quatro colunas quebradas 2×2 de cobertura.
+      if (th.layout === 'regirock' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.regirockPillars) ? G.RiftBoss.regirockPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
       // Ho-Oh: altar liso e sete estelas-prisma 2×2 de cobertura.
       if (th.layout === 'hooh' && ad < arena.r - 0.5) {
         const pillars = (G.RiftBoss && G.RiftBoss.hoohPillars) ? G.RiftBoss.hoohPillars() : [];
@@ -636,6 +652,20 @@ G.World = (() => {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
         }
       }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'groudon' && G.RiftBoss && G.RiftBoss.groudonPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.groudonPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'regirock' && G.RiftBoss && G.RiftBoss.regirockPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.regirockPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
       if (t === WALL && arena && arena.th && arena.th.layout === 'hooh' && G.RiftBoss && G.RiftBoss.hoohPillars &&
           arenaDist(tx, ty) < arena.r - 0.5) {
         const lx = tx - arena.tx, ly = ty - arena.ty;
@@ -747,7 +777,7 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
-    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre'));
+    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre' || arena.th.layout === 'groudon' || arena.th.layout === 'regirock'));
     for (const [cx, cy] of visibleChunks(cam, 60)) {
       for (const p of chunkData(cx, cy).props) {
         if (!cam.sees(p.x, p.y, 96)) continue;

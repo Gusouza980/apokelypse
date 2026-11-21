@@ -167,6 +167,12 @@ G.Tiles = (() => {
                 pools: 0, pillars: 0, props: {}, weather: 'rain', clear: 0 },
     hooh:     { name: 'Altar del Arcoíris', layout: 'hooh', floor: '#6f655e', wall: '#2a2530', liquid: 'water', liq: '#4a6a8a', prop: 'rock',
                 leaf: '#7a7552', trunk: '#3a3029', flowers: ['#e8c25a', '#f0e0a0', '#c88a4a'], grass: '#6a6a58', rock: '#7e746b',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    groudon:  { name: 'Cráter del Despertar', layout: 'groudon', floor: '#2a1c17', wall: '#120b09', liquid: 'lava', liq: '#d4400e', foam: '#ffb04a', prop: 'rock',
+                leaf: '#3a2a22', trunk: '#241a15', flowers: ['#7a5238', '#a07048', '#57392b'], grass: '#3a2a22', rock: '#4b332a',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    regirock: { name: 'Cámara de las Ruinas', layout: 'regirock', floor: '#6a5535', wall: '#1a120b', liquid: 'water', liq: '#3a3022', prop: 'rock',
+                leaf: '#6e5a38', trunk: '#3a2c1c', flowers: ['#b69a64', '#d6bc84', '#917449'], grass: '#6e5a38', rock: '#7f6444',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
@@ -230,6 +236,8 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('suicune')].name = ARENA_THEMES.suicune.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('hooh')].name = ARENA_THEMES.hooh.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('kyogre')].name = ARENA_THEMES.kyogre.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('groudon')].name = ARENA_THEMES.groudon.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('regirock')].name = ARENA_THEMES.regirock.name;
 
   // ---------------- utilidades de color / píxel ----------------
 
