@@ -16,6 +16,8 @@ G.RiftBoss = (() => {
   const KYOGRE = 382;
   const GROUDON = 383;
   const REGIROCK = 377;
+  const REGICE = 378;
+  const REGISTEEL = 379;
   /** Relógio da entrada do Mew (ver o bloco MEW mais abaixo). */
   const MEW_T = {
     NOTE: 2.2, FREEZE: 3.0, FREEZE_END: 4.5, SPARK: 4.1, ORB: 5.5, SIL: 6.3, SHUT: 7.1, GONE: 7.8,
@@ -191,6 +193,11 @@ G.RiftBoss = (() => {
     const e = bossEnt();
     if (e) { e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; }
     if (intro && intro.dex === KYOGRE && intro.baseScale != null) { const e1 = bossEnt(); if (e1 && e1.anim) e1.anim.scale = intro.baseScale; }
+    if (intro && intro.dex === LATIOS) {
+      const e2 = entByDex(LATIAS);
+      if (e2) { e2.cineHide = false; e2.cineXform = null; e2.cineOwnAnim = false; e2.riftCine = false; e2.jumpLift = 0; }
+      if (e) e.jumpLift = 0;
+    }
     intro = null;
     strikes = [];
     veil = 0;
@@ -207,6 +214,9 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.kyogreAir) G.Audio.kyogreAir(-1, -1, -1, 0);
     if (G.Audio && G.Audio.groudonAir) G.Audio.groudonAir(-1, -1, -1, 0);
     if (G.Audio && G.Audio.regirockAir) G.Audio.regirockAir(-1, -1, -1, 0);
+    if (G.Audio && G.Audio.regiceAir) G.Audio.regiceAir(-1, -1, -1);
+    if (G.Audio && G.Audio.registeelAir) G.Audio.registeelAir(-1, -1, -1);
+    if (G.Audio && G.Audio.latiAir) G.Audio.latiAir(-1, -1, -1);
     if (G.Audio && G.Audio.moltresAir) G.Audio.moltresAir(-1, -1, 0);
     if (G.Audio && G.Audio.zapdosAir) G.Audio.zapdosAir(-1, -1, 0);
     if (G.Audio && G.Audio.articunoAir) G.Audio.articunoAir(-1, -1, 0);
@@ -216,7 +226,7 @@ G.RiftBoss = (() => {
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE && arena.dex !== GROUDON && arena.dex !== REGIROCK)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE && arena.dex !== GROUDON && arena.dex !== REGIROCK && arena.dex !== REGICE && arena.dex !== REGISTEEL && arena.dex !== LATIOS)) return;
     const sp = spec(arena.dex);
     let dur;
     if (arena.dex === ZAPDOS) dur = ZAPDOS_T.END;
@@ -226,6 +236,9 @@ G.RiftBoss = (() => {
     else if (arena.dex === KYOGRE) dur = KYOGRE_T.END;
     else if (arena.dex === GROUDON) dur = GROUDON_T.END;
     else if (arena.dex === REGIROCK) dur = REGIROCK_T.END;
+    else if (arena.dex === REGICE) dur = REGICE_T.END;
+    else if (arena.dex === REGISTEEL) dur = REGISTEEL_T.END;
+    else if (arena.dex === LATIOS) dur = LATI_T.END;
     else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
     else if (arena.dex === ENTEI) dur = ENTEI_T.END;
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
@@ -295,6 +308,34 @@ G.RiftBoss = (() => {
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
     }
+    if (arena.dex === REGICE) {
+      arena.cine = 'regice';
+      arena._regiceDraw = null;
+      rcCryT = -1;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([REGICE], 8000, !!arena.shiny, ['Idle', 'Attack', 'Charge']);
+      if (G.RegiceFX) warmSteps([].concat(G.RegiceFX.floorSteps(tile()), G.RegiceFX.bgSteps(tile())));
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === REGISTEEL) {
+      arena.cine = 'registeel';
+      arena._registeelDraw = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([REGISTEEL], 8000, !!arena.shiny, ['Idle', 'Attack', 'Charge']);
+      if (G.RegisteelFX) warmSteps([].concat(G.RegisteelFX.floorSteps(tile()), G.RegisteelFX.bgSteps(tile())));
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === LATIOS) {
+      arena.cine = 'lati';
+      arena._latiDraw = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([LATIOS, LATIAS], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
+      if (G.LatiFX) warmSteps([].concat(G.LatiFX.floorSteps(), G.LatiFX.bgSteps()));
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === SUICUNE) {
       arena.cine = 'suicune';
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([SUICUNE], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
@@ -359,6 +400,9 @@ G.RiftBoss = (() => {
     if (intro.dex === KYOGRE) { updateKyogreIntro(dt, arena); return; }
     if (intro.dex === GROUDON) { updateGroudonIntro(dt, arena); return; }
     if (intro.dex === REGIROCK) { updateRegirockIntro(dt, arena); return; }
+    if (intro.dex === REGICE) { updateRegiceIntro(dt, arena); return; }
+    if (intro.dex === REGISTEEL) { updateRegisteelIntro(dt, arena); return; }
+    if (intro.dex === LATIOS) { updateLatiIntro(dt, arena); return; }
     if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
     if (intro.dex === MOLTRES) { updateMoltresIntro(dt, arena); return; }
     if (intro.dex === ZAPDOS) { updateZapdosIntro(dt, arena); return; }
@@ -554,8 +598,8 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
-    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE || e.riftBossDex === GROUDON || e.riftBossDex === REGIROCK) {
-      if (introActive() && (intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK)) {
+    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE || e.riftBossDex === GROUDON || e.riftBossDex === REGIROCK || e.riftBossDex === REGICE || e.riftBossDex === REGISTEEL || e.riftBossDex === LATIOS || e.riftBossDex === LATIAS) {
+      if (introActive() && (intro.dex === LATIOS || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL)) {
         e.riftCine = true;
         e.touchCd = 0.6;
         e.cineOwnAnim = true;
@@ -844,6 +888,9 @@ G.RiftBoss = (() => {
     drawKyogreAir(ctx);
     drawGroudonAir(ctx);
     drawRegirockAir(ctx);
+    drawRegiceAir(ctx);
+    drawRegisteelAir(ctx);
+    drawLatiAir(ctx);
     if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
     if (intro && !intro.done && intro.dex === MOLTRES) drawMoltresAir(ctx);
     if (intro && !intro.done && intro.dex === ZAPDOS) drawZapdosAir(ctx);
@@ -992,6 +1039,9 @@ G.RiftBoss = (() => {
     if (intro && intro.dex === KYOGRE && arenaOf() && arenaOf().dex === KYOGRE) { drawKyogreOverlay(ctx, w, h); return; }
     if (intro && intro.dex === GROUDON && arenaOf() && arenaOf().dex === GROUDON) { drawGroudonOverlay(ctx, w, h); return; }
     if (intro && intro.dex === REGIROCK && arenaOf() && arenaOf().dex === REGIROCK) { drawRegirockOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === REGICE && arenaOf() && arenaOf().dex === REGICE) { drawRegiceOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === REGISTEEL && arenaOf() && arenaOf().dex === REGISTEEL) { drawRegisteelOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === LATIOS && arenaOf() && arenaOf().dex === LATIOS) { drawLatiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MOLTRES) { drawMoltresOverlay(ctx, w, h); return; }
     if (intro && intro.dex === ARTICUNO && G.ArticunoFX && arenaOf() && arenaOf().dex === ARTICUNO) { drawArticunoOverlay(ctx, w, h); return; }
@@ -3499,11 +3549,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function musicOverride() {
@@ -3515,6 +3565,9 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === KYOGRE && intro.t < KYOGRE_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === GROUDON && intro.t < GROUDON_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === REGIROCK && intro.t < REGIROCK_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === REGICE && intro.t < REGICE_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === REGISTEEL && intro.t < REGISTEEL_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === LATIOS && intro.t < LATI_T.FRAME - 0.4) return null;
     if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === MOLTRES && intro.t < MOLTRES_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ZAPDOS && intro.t < ZAPDOS_T.FRAME) return null;
@@ -3566,6 +3619,9 @@ G.RiftBoss = (() => {
     drawKyogreFloor(ctx);
     drawGroudonFloor(ctx);
     drawRegirockFloor(ctx);
+    drawRegiceFloor(ctx);
+    drawRegisteelFloor(ctx);
+    drawLatiFloor(ctx);
     drawHoohFloor(ctx);
     drawMoltresFloor(ctx);
     drawArticunoFloor(ctx);
@@ -3608,6 +3664,24 @@ G.RiftBoss = (() => {
     }
     if (intro.dex === KYOGRE) {
       intro.t = G.U.clamp(+t || 0, 0, KYOGRE_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === LATIOS) {
+      intro.t = G.U.clamp(+t || 0, 0, LATI_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === REGISTEEL) {
+      intro.t = G.U.clamp(+t || 0, 0, REGISTEEL_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === REGICE) {
+      intro.t = G.U.clamp(+t || 0, 0, REGICE_T.END);
       intro.fired = {};
       intro.seeked = true;
       return;
@@ -6379,6 +6453,828 @@ G.RiftBoss = (() => {
       };
     });
     return a._regirockDraw;
+  }
+
+  /* ====================== REGICE ======================
+   * "O Silêncio Congelado". Câmara circular de gelo numa ilha remota: o vento atravessa a fresta do muro,
+   * a respiração do jogador vira nuvem, flocos deslizam até o centro e os cristais baixos acendem um a um,
+   * fracos e breves; o vento morre e a câmara fica em silêncio. Uma linha fina cresce do disco até o muro,
+   * outras formam um desenho de sete pontas, a luz azul corre pelas rachaduras, cristais se soltam do muro,
+   * o piso vibra uma vez e a neve das bordas escorre revelando as inscrições. O disco clareia, uma
+   * silhueta angular aparece sob o gelo, um brilho a percorre e as sete cunhas deslizam; névoa baixa sobe
+   * do poço. Regice se ergue: cabeça, pontos do rosto em sequência, corpo e braços, lascas escorrendo;
+   * paira imóvel, a névoa se afasta em círculos, inclina a cabeça e os pontos piscam juntos. Um pulso
+   * atravessa o desenho e chega aos cristais, a geada cobre as bordas das placas, o vento volta com
+   * flocos que giram em volta dele, ergue os braços e os cristais soam como taças. Baixa os braços, a
+   * névoa se recolhe, a música entra e ele dá um leve impulso para a frente.
+   * Tudo sai de intro.t (debugSeek funciona). */
+  const REGICE_T = {
+    FLAKE0: 0.7, BREATH0: 1.1, CRY0: 2.0, CRY_STEP: 0.4, WIND_OUT0: 5.4, SILENT: 7.3,
+    LINE0: 7.9, LINE1: 10.2, SHARD_UP: 11.6, PULSE_A: 12.6, SHARD_FALL: 13.9, QUAKE: 14.2,
+    PILES: 14.4, PILES_END: 16.4, GLOW0: 16.2, SIL0: 17.0, SIL1: 18.4, SWEEP0: 18.4, SWEEP1: 19.6,
+    PLATES0: 19.8, PLATES1: 21.6, MIST0: 20.0, RISE0: 21.4, FACE_UP: 23.6,
+    DOTS0: 23.9, DOT_STEP: 0.3, BODY0: 26.3, BODY1: 29.0, AWAY0: 29.0, AWAY1: 32.0,
+    NOD0: 31.0, NOD1: 32.2, BLINK: 32.4, PULSE_B: 33.0, CRYS: 34.3, FROST0: 33.9, FROST1: 36.4,
+    WIND2: 33.9, ARMS0: 34.8, ARMS1: 36.4, CHIME: 35.2, LOWER: 38.0, FRAME: 38.9, STEP: 39.4, END: 40.8
+  };
+  /** Cristais grandes 2×2 (canto noroeste, tiles a partir do centro): cobertura na luta. */
+  const RC_PILLARS = [[-7, -3], [6, -3], [-6, 4], [5, 4]];
+  function regicePillars() { return RC_PILLARS; }
+  const PX_RC = G.Sprites.PX;
+  const RC_FOOT = 0.35;
+  const RC_STEP = 10;
+  const RC_SPD = 7.5;              // tiles/s do pulso de luz
+  let rcCryT = -1, rcCryV = null;
+
+  function rcT() {
+    const M = REGICE_T;
+    if (!intro || intro.dex !== REGICE) return M.END + 6;
+    if (!intro.done) return intro.t;
+    return M.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  function rcPlanOf() {
+    if (!intro) return null;
+    if (!intro.plan) intro.plan = G.RegiceFX.makePlan(tile(), REGICE_T);
+    return intro.plan;
+  }
+  /** Brilho (0..1) de cada cristal baixo do muro. */
+  function rcCry(t) {
+    const M = REGICE_T, N = G.RegiceFX.NWALLCRY;
+    if (rcCryT === t && rcCryV) return rcCryV;
+    const out = rcCryV || (rcCryV = new Array(N).fill(0));
+    for (let i = 0; i < N; i++) {
+      const u = t - (M.CRY0 + i * M.CRY_STEP);
+      let v = 0;
+      if (u >= 0 && u < 2.2) v = u < 0.09 ? u / 0.09 * 0.85 : 0.85 * Math.exp(-(u - 0.09) / 0.2);
+      const r = t - M.CRYS;
+      if (r >= 0) {
+        const hold = t < M.LOWER ? 0.34 + 0.08 * Math.sin(t * 2.1 + i) : 0.2 * (1 - 0.4 * mewSmooth((t - M.LOWER) / 2));
+        const peak = r < 0.18 ? r / 0.18 : 0.65 * Math.exp(-(r - 0.18) / 0.6) + 0.35 * Math.exp(-(r - 0.18) / 2.5);
+        v = Math.max(peak, hold);
+      }
+      out[i] = Math.min(1, v);
+    }
+    rcCryT = t;
+    return out;
+  }
+  function rcState(t) {
+    const M = REGICE_T, sm = mewSmooth, S = {};
+    const post = t >= M.FRAME ? sm((t - M.FRAME) / 2.5) : 0;
+    const wave = u => 1 - sm((t - u) / 1.2);
+    S.dark = 0.7 - 0.12 * sm((t - M.GLOW0) / 3) - 0.2 * sm((t - M.RISE0) / 3) - 0.1 * sm((t - M.PULSE_B) / 2) - 0.08 * post;
+    S.dim = 0.5 - 0.14 * sm((t - M.LINE0) / 4) - 0.14 * sm((t - M.GLOW0) / 3) - 0.12 * sm((t - M.RISE0) / 3) - 0.08 * sm((t - M.PULSE_B) / 2);
+    S.cool = 0.55 + 0.45 * sm((t - M.PULSE_B) / 3);
+    S.haze = 0.55 * bump_(t, M.PLATES0 + 0.9, 1.2) + 0.35 * bump_(t, M.CRYS + 0.4, 1.0) + 0.25 * bump_(t, M.QUAKE + 0.6, 0.9);
+    S.flash = 0.38 * bump_(t, M.QUAKE + 0.03, 0.16) + 0.3 * bump_(t, M.PLATES0 + 0.4, 0.3) + 0.4 * bump_(t, M.BLINK + 0.1, 0.18) + 0.55 * bump_(t, M.CRYS + 0.15, 0.22) + 0.3 * bump_(t, M.STEP + 0.45, 0.14);
+    S.rime = sm((t - M.FROST0) / (M.FROST1 - M.FROST0)) * 0.95;
+    S.shaft = 0.85 - 0.3 * sm((t - M.SILENT) / 2) + 0.25 * sm((t - M.PULSE_B) / 3) + 0.2 * bump_(t, M.CRYS + 0.3, 1.0);
+    S.vein = 0.1 + 0.8 * bump_(t, M.PULSE_A + 1.2, 0.5) + 0.95 * bump_(t, M.CRYS + 0.5, 0.9) + 0.25 * sm((t - M.CRYS) / 3);
+    S.fall = 0.25 + 0.55 * bump_(t, M.QUAKE + 0.7, 1.3) + 0.5 * bump_(t, M.PLATES0 + 0.5, 1.4) + 0.4 * bump_(t, M.CRYS + 0.8, 1.6);
+    S.lineBase = (t >= M.LINE0 ? 0.12 : 0) + 0.2 * sm((t - M.PULSE_A) / 2) + 0.28 * sm((t - M.PULSE_B) / 2) - 0.3 * sm((t - M.LOWER) / 3);
+    S.insc = 0.4 * sm((t - M.PILES - 1) / 2.5) + 0.6 * sm((t - M.PULSE_B - 0.8) / 1.5) - 0.65 * sm((t - M.LOWER) / 3);
+    S.cglow = sm((t - M.GLOW0) / 1.6) * (1 - 0.55 * sm((t - M.PLATES1) / 1.2)) * (1 - sm((t - M.BODY1) / 2.5));
+    S.dotsGlow = sm((t - M.SIL0 + 0.3) / 1.4) * (1 - sm((t - M.SWEEP1) / 1.0));
+    S.frost = sm((t - M.FROST0) / (M.FROST1 - M.FROST0));
+    S.wind = 0.034 * sm((t - 0.1) / 1.2) * (1 - sm((t - M.WIND_OUT0) / (M.SILENT - M.WIND_OUT0))) + 0.03 * sm((t - M.WIND2) / 1.5) * (1 - sm((t - M.LOWER) / 2.5));
+    S.drone = 0.0015 + 0.012 * sm((t - M.PLATES0) / 3) + 0.006 * sm((t - M.PULSE_B) / 3);
+    S.shim = 0.003 * sm((t - M.RISE0) / 4) + 0.009 * bump_(t, M.CHIME + 1.5, 1.8);
+    S.gust = sm((t - 0.15) / 1.0) * (1 - sm((t - M.WIND_OUT0) / 1.6)) + 0.25 * sm((t - M.WIND2) / 1.5);
+    S.swirl = sm((t - M.WIND2) / 1.8) * (1 - 0.45 * sm((t - M.LOWER) / 2.5));
+    S.post = post;
+    return S;
+  }
+  /** Abertura das cunhas do disco: 0 fechado → 1 aberto. */
+  function rcPlates(t) {
+    const M = REGICE_T, sm = mewSmooth;
+    const d = sm((t - M.PLATES0) / (M.PLATES1 - M.PLATES0));
+    const shake = (t >= M.QUAKE && t < M.QUAKE + 0.5) ? 1 : (t >= M.PLATES0 && t < M.PLATES1 - 0.4) ? 0.6 : 0;
+    // as placas ficam um pouco translúcidas quando a silhueta aparece por baixo
+    const alpha = 1 - 0.5 * sm((t - M.SIL0) / 1.2) * (1 - sm((t - M.PLATES0) / 0.8));
+    return { d, shake, alpha };
+  }
+  function rcDots(t) {
+    const M = REGICE_T, sm = mewSmooth, o = new Array(7);
+    for (let n = 0; n < 7; n++) {
+      let v = sm((t - (M.DOTS0 + n * M.DOT_STEP)) / 0.28) * (0.7 + 0.08 * Math.sin(t * 2.4 + n));
+      v *= 1 - 0.95 * bump_(t, M.BLINK - 0.13, 0.09);
+      v += 0.5 * bump_(t, M.BLINK + 0.1, 0.12);
+      v += 0.3 * sm((t - M.LOWER) / 0.8);
+      o[n] = clampN(v, 0, 1.2);
+    }
+    return o;
+  }
+  function clampN(v, a, b) { return v < a ? a : v > b ? b : v; }
+  const RC_CAM = (() => {
+    const M = REGICE_T;
+    return [
+      [0, 0.6, 2.4, 1.4], [2.0, 1.2, -1.2, 1.2], [4.2, 1.6, -6.0, 1.15], [6.2, 0.6, -3.0, 1.1], [M.SILENT, 0, -0.4, 1.2],
+      [M.LINE0, 0, 0.2, 1.45], [M.LINE1, 0, 0, 1.2], [M.SHARD_UP, 0, -1.4, 1.0], [M.QUAKE - 0.4, 0, 0, 1.15],
+      [M.PILES + 0.6, 0, 0.5, 1.0], [M.GLOW0 + 0.4, 0, 0, 1.25], [M.SIL0 + 0.5, 0, 0, 1.55],
+      [M.PLATES0, 0, 0, 1.6], [M.RISE0, 0, -0.4, 1.6], [M.FACE_UP, 0, -0.9, 1.75], [M.DOTS0 + 1.6, 0, -1.0, 1.85],
+      [M.BODY1, 0, -0.9, 1.55], [M.NOD0, 0, -0.7, 1.8], [M.BLINK, 0, -0.8, 1.85], [M.PULSE_B + 0.2, 0, 0.2, 1.2],
+      [M.CRYS, 0, -0.6, 1.0], [M.ARMS0 + 1.0, 0, -0.7, 1.3], [M.LOWER, 0, -0.5, 1.35], [M.FRAME, 0, 0.8, 1.0], [M.END, 0, 1.8, 1.0]
+    ];
+  })();
+  function rcCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < RC_CAM.length - 2 && t >= RC_CAM[i + 1][0]) i++;
+    const a = RC_CAM[i], b = RC_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.5 };
+  }
+
+  function updateRegiceIntro(dt, arena) {
+    const M = REGICE_T, sm = mewSmooth;
+    rcPlanOf();
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera;
+    const S = rcState(t);
+    if (A && A.regiceAir) {
+      if (t >= M.FRAME + 0.5) A.regiceAir(-1, -1, -1);
+      else A.regiceAir(S.wind, S.drone, S.shim);
+    }
+    if (A && A.regiceCrack) {
+      for (let n = 0; n < 16; n++) rgOnce('br' + n, M.BREATH0 + n * 2.6, () => A.regiceBreath());
+      for (let i = 0; i < G.RegiceFX.NWALLCRY; i++) rgOnce('cr' + i, M.CRY0 + i * M.CRY_STEP, () => A.regiceCrystal(i));
+      rgOnce('line0', M.LINE0, () => A.regiceCrack(M.LINE1 - M.LINE0 - 0.2, 0.55));
+      rgOnce('line1', M.LINE1, () => A.regiceCrack(2.9, 1));
+      rgOnce('pulseA', M.PULSE_A, () => A.regicePulse(0.8));
+      for (let n = 0; n < 7; n++) {
+        rgOnce('su' + n, M.SHARD_UP + n * 0.18, () => A.regiceShard(0, n));
+        rgOnce('sf' + n, M.SHARD_FALL + n * 0.1 + 0.62, () => A.regiceShard(1, n));
+      }
+      rgOnce('quake', M.QUAKE, () => { A.regiceQuake(); if (cam) cam.kick(0.7); });
+      rgOnce('slide', M.PILES, () => A.regiceSlide(2.0));
+      rgOnce('glow', M.GLOW0, () => A.regiceGlow());
+      rgOnce('sheen', M.SWEEP0, () => A.regiceSheen());
+      rgOnce('plates', M.PLATES0, () => { A.regicePlates(M.PLATES1 - M.PLATES0 + 0.5); if (cam) cam.kick(0.25); });
+      rgOnce('rise', M.RISE0, () => A.regiceRise(M.BODY1 - M.RISE0));
+      for (let n = 0; n < 7; n++) rgOnce('d' + n, M.DOTS0 + n * M.DOT_STEP, () => A.regiceDot(n));
+      for (let n = 0; n < 14; n++) rgOnce('tk' + n, M.RISE0 + 1.4 + n * 0.62 + (n % 3) * 0.11, () => A.regiceTinkle(0.5 + (n % 4) * 0.18));
+      rgOnce('blink', M.BLINK, () => { A.regiceBlink(); if (cam) cam.kick(0.15); });
+      rgOnce('pulseB', M.PULSE_B, () => { A.regicePulse(1.3); if (cam) cam.kick(0.2); });
+      rgOnce('crys', M.CRYS, () => { A.regiceCrystals(); if (cam) cam.kick(0.2); });
+      rgOnce('frost', M.FROST0, () => A.regiceFrost(M.FROST1 - M.FROST0));
+      rgOnce('chime', M.CHIME, () => A.regiceChime());
+      rgOnce('lower', M.LOWER, () => A.regiceLower());
+      rgOnce('start', M.FRAME, () => A.regiceStart());
+      rgOnce('step', M.STEP + 0.4, () => { A.regiceStep(); if (cam) cam.kick(0.35); });
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Regice ha despertado bajo el hielo!', 2.4, true); });
+    if (cam) {
+      if (t >= M.QUAKE && t < M.QUAKE + 0.9) cam.kick(dt * 0.5);
+      if (t >= M.PLATES0 && t < M.PLATES1) cam.kick(dt * 0.12);
+      if (t >= M.CHIME && t < M.CHIME + 2.4) cam.kick(dt * 0.06);
+    }
+
+    const e = bossEnt();
+    const stepY = sm((t - M.STEP) / (M.END - M.STEP)) * RC_STEP;
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.cineHide = true;
+      e.x = arena.x;
+      e.y = arena.y + RC_FOOT * ts + stepY;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      e.anim.once = false;
+      if (!e.anim.cur || intro.seeked) e.anim.loop('Idle', 0.5);
+      // imóvel: o quadro congela enquanto paira
+      if (t >= M.BODY0 && t < M.BLINK + 0.4) { e.anim.frame = 0; e.anim.t = 0; } else e.anim.update(dt);
+      e.cineXform = { rot: 0, alpha: 1, ground: e.y, shade: 0, core: 1, rim: 0 };
+    }
+    if (cam) {
+      const goal = rcCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y + RC_FOOT * ts + RC_STEP;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.regiceAir) A.regiceAir(-1, -1, -1);
+  }
+
+  function drawRegiceFloor(ctx) {
+    if (!intro || intro.dex !== REGICE || !G.RegiceFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== REGICE) return;
+    const FX = G.RegiceFX, M = REGICE_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = rcPlanOf(), F = FX.floorOf(ts);
+    const t = rcT(), now = performance.now() / 1000;
+    const S = rcState(t), Pl = rcPlates(t);
+    ctx.save();
+    FX.drawBackdrop(ctx, ax, ay, ts, { vein: S.vein, now });
+    FX.drawFloorBase(ctx, F, ax, ay);
+    FX.drawShaft(ctx, ax, ay, ts, S.shaft, now);
+    FX.drawWallCrystals(ctx, ax, ay, ts, rcCry(t), now);
+    FX.drawInscriptions(ctx, F, ax, ay, S.insc, now);
+    // silhueta sob o gelo (antes das cunhas, que ficam translúcidas)
+    const e = bossEnt();
+    if (e && !intro.done && t >= M.SIL0 - 0.2 && t < M.RISE0 + 0.5) {
+      const a = sm((t - M.SIL0) / 1.4) * (1 - sm((t - M.RISE0 - 0.1) / 0.4));
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(ax, ay, M_R(F, ts), M_R(F, ts) * 0.99, 0, 0, Math.PI * 2);
+      ctx.clip();
+      const R0 = M_R(F, ts), lk = sm((t - M.SIL0 + 0.2) / 1.4) * (1 - sm((t - M.RISE0) / 0.5));
+      const gp = ctx.createRadialGradient(ax, ay, 2, ax, ay, R0);
+      gp.addColorStop(0, `rgba(150,205,255,${(0.95 * lk).toFixed(3)})`);
+      gp.addColorStop(0.7, `rgba(80,135,215,${(0.85 * lk).toFixed(3)})`);
+      gp.addColorStop(1, `rgba(40,75,150,${(0.8 * lk).toFixed(3)})`);
+      ctx.fillStyle = gp;
+      ctx.fillRect(ax - R0, ay - R0, R0 * 2, R0 * 2);
+      FX.drawBody(ctx, e, { x: ax, y: ay + ts * 0.9, sil: 1, bright: 1, sheen: t >= M.SWEEP0 ? (t - M.SWEEP0) / (M.SWEEP1 - M.SWEEP0) : -1, squash: 0.62, a: a * 0.85, sockets: true });
+      ctx.restore();
+    }
+    FX.drawPlates(ctx, F, ax, ay, { d: Pl.d, shake: Pl.shake, now, glow: S.cglow, dotsGlow: S.dotsGlow, alpha: Pl.alpha });
+    FX.drawLines(ctx, ax, ay, M, {
+      t, now, base: Math.max(0, S.lineBase),
+      pulses: [{ t0: M.PULSE_A, speed: RC_SPD * 0.8, w: 0.7, k: 1.1 }, { t0: M.PULSE_B, speed: RC_SPD, w: 0.9, k: 1.3 }, { t0: M.STEP + 0.3, speed: 4, w: 0.7, k: 0.5 }]
+    });
+    FX.drawFrost(ctx, F, ax, ay, S.frost);
+    FX.drawPiles(ctx, ax, ay, ts, sm((t - M.PILES) / (M.PILES_END - M.PILES)), now);
+    FX.drawSlideFlakes(ctx, plan, ax, ay, ts, t, 1 - sm((t - M.QUAKE) / 0.45), now);
+    // neblina fria que sobe do poço, atrás do corpo
+    FX.drawMist(ctx, plan, ax, ay, ts, rcMist(t, true));
+    // ondas: tremor, pulso da câmara
+    if (t >= M.QUAKE && t < M.QUAKE + 1.6) { const age = t - M.QUAKE; FX.drawShock(ctx, ax, ay, age * 330, Math.min(1, age * 5) * (1 - age / 1.6) * 0.7); }
+    if (t >= M.PULSE_B && t < M.PULSE_B + 1.6) {
+      const r = (t - M.PULSE_B) * RC_SPD * ts, a = (1 - (t - M.PULSE_B) / 1.6) * 0.8;
+      if (r < ts * 10.6) FX.drawShock(ctx, ax, ay, r, a, 'rgba(150,230,255,0.6)');
+    }
+    if (t >= M.ARMS0 + 0.7 && t < M.ARMS0 + 2.6) { const age = t - M.ARMS0 - 0.7; FX.drawShock(ctx, ax, ay + ts * RC_FOOT, age * 200, Math.min(1, age * 4) * (1 - age / 1.9) * 0.4); }
+    if (t >= M.STEP + 0.4 && t < M.STEP + 1.4) { const age = t - M.STEP - 0.4; FX.drawShock(ctx, ax, ay + ts * RC_FOOT + RC_STEP, age * 220, Math.min(1, age * 6) * (1 - age / 1.0) * 0.5); }
+    ctx.restore();
+  }
+  function M_R(F, ts) { return F.pitR - 2; }
+  function rcMist(t, back) {
+    const M = REGICE_T, sm = mewSmooth;
+    const rise = sm((t - M.MIST0) / 2.6);
+    const away = sm((t - M.AWAY0) / (M.AWAY1 - M.AWAY0));
+    const back2 = sm((t - M.LOWER) / 1.6);
+    return {
+      amt: rise * (1 - 0.6 * away + 0.1 * back2), spread: 0.15 + 0.85 * away + 0.6 * back2, hole: (t < M.AWAY0 ? 0 : 1.9) * away + 0.4 * back2,
+      t, back, lift: tile() * 0.05, spin: 1 + 1.4 * bump_(t, M.AWAY0 + 1.6, 1.4)
+    };
+  }
+
+  function drawRegiceAir(ctx) {
+    if (!intro || intro.dex !== REGICE || !G.RegiceFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== REGICE) return;
+    const FX = G.RegiceFX, M = REGICE_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = rcPlanOf();
+    const t = rcT(), now = performance.now() / 1000, done = intro.done;
+    const S = rcState(t);
+    ctx.save();
+    // rajadas e neve fina
+    FX.drawGusts(ctx, plan, ax, ay, ts, t, S.gust, now);
+    // respiração do jogador
+    const pl = G.Game && G.Game.player;
+    if (pl && !done && t < M.FRAME) {
+      for (let n = 0; n < 16; n++) {
+        const age = (t - (M.BREATH0 + n * 2.6)) / 1.6;
+        if (age >= 0 && age <= 1) FX.drawBreath(ctx, pl.x + 3, pl.y - 30, age, 0.8, 0.35 + 0.3 * S.wind * 12);
+      }
+    }
+    FX.drawShards(ctx, ax, ay, ts, t, M, now);
+    FX.drawSwirl(ctx, plan, ax, ay, ts, t, M.WIND2, S.swirl, now, true);
+    const e = bossEnt();
+    if (e && t >= M.RISE0) {
+      const k = PX_RC * e.anim.scale, H = 30 * k;
+      const gy = ay + RC_FOOT * ts;
+      if (!done) {
+        const D0 = H + 8, D1 = H * 0.4;
+        let depth;
+        if (t < M.BODY0) depth = lerp(D0, D1, sm((t - M.RISE0) / (M.FACE_UP - M.RISE0)));
+        else depth = D1 * (1 - sm((t - M.BODY0) / (M.BODY1 - M.BODY0)));
+        depth = Math.max(0, depth) + (depth > 0 ? Math.sin(now * 38) * 0.8 * sm((t - M.RISE0) / 0.5) : 0);
+        const lift = 8 * sm((t - M.BODY1) / 1.0) * (1 - sm((t - M.LOWER) / 1.0));
+        const stepY = sm((t - M.STEP) / (M.END - M.STEP)) * RC_STEP;
+        const stand = sm((t - (M.BODY0 + 0.4)) / 1.6);
+        const feetY = gy + stepY - lift + depth;
+        // luz azul subindo do poço enquanto ele emerge
+        if (t < M.BODY1 + 1) FX.glow(ctx, ax, ay - ts * 0.3, ts * 2.8, ts * 1.9, 0.5 * sm((t - M.RISE0) / 1.5) * (1 - sm((t - M.BODY1) / 1.2)), 'rgba(150,225,255,0.55)', 'rgba(60,130,230,0.2)');
+        FX.glow(ctx, ax, gy + stepY - lift - H * 0.42, ts * 1.9, ts * 1.6, 0.34 * sm((t - M.FACE_UP) / 1.5), 'rgba(160,215,255,0.5)', 'rgba(70,130,230,0.16)');
+        FX.drawBodyShadow(ctx, ax, gy + stepY + PX_RC * 2, 46 * e.anim.scale * (0.35 + 0.65 * stand), 0.25 + 0.75 * stand);
+        const armsUp = sm((t - M.ARMS0) / (M.ARMS1 - M.ARMS0)) * (1 - sm((t - M.LOWER) / 1.0));
+        const nu = clampN((t - M.NOD0) / (M.NOD1 - M.NOD0), 0, 1);
+        const headDy = 1.5 * Math.sin(nu * Math.PI);
+        const bri = 1.22 + 0.18 * bump_(t, M.CRYS + 0.5, 0.9) + 0.1 * bump_(t, M.BLINK + 0.1, 0.2);
+        FX.drawBody(ctx, e, {
+          x: ax, y: feetY, wl: depth > 0.6 ? gy : null, sil: 0, bright: bri, sheen: -1, dots: rcDots(t), sockets: true,
+          armsUp, headDy, a: 1, frost: 0.5 * (1 - sm((t - M.BODY1) / 3)) + 0.3 * S.frost
+        });
+        // lascas de gelo que escorrem do corpo
+        FX.drawIceFall(ctx, plan, e, ax, gy + stepY - lift, t, M.BODY0 - 0.3, M.BODY1 + 2.6, Math.max(0, H - depth), k);
+        // pó de gelo quando as pontas tocam o chão e a descida final
+        if (t >= M.LOWER && t < M.LOWER + 1.6) {
+          const age = t - M.LOWER - 0.8;
+          if (age >= 0) FX.drawPuff(ctx, ax - 14, gy + 4, age / 0.9, 1.0, 140, (1 - age / 0.9) * 0.6), FX.drawPuff(ctx, ax + 14, gy + 4, age / 0.9, 1.0, 141, (1 - age / 0.9) * 0.6);
+        }
+      } else if (e && !e.dead) {
+        // a luta: os pontos do rosto seguem acesos por cima do sprite
+        FX.drawDots(ctx, k, e.x, e.y, rcDots(t));
+      }
+    }
+    FX.drawMist(ctx, plan, ax, ay, ts, rcMist(t, false));
+    FX.drawSwirl(ctx, plan, ax, ay, ts, t, M.WIND2, S.swirl, now, false);
+    FX.drawSnowfall(ctx, plan, ax, ay, ts, now, S.fall);
+    ctx.restore();
+  }
+
+  function drawRegiceOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== REGICE || !G.RegiceFX) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const t = rcT(), S = rcState(t);
+    G.RegiceFX.drawGrade(ctx, w, h, { dark: S.dark, dim: S.dim, cool: S.cool, haze: S.haze, flash: S.flash, rime: S.rime });
+  }
+
+  /** Cristais grandes: ordenados por y junto com os personagens. */
+  function regiceDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'regice' || !G.RegiceFX) return [];
+    if (a._regiceDraw) return a._regiceDraw;
+    const ts = tile();
+    a._regiceDraw = RC_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          if (!intro || intro.dex !== REGICE) return;
+          const M = REGICE_T, t = rcT(), now = performance.now() / 1000;
+          const S = rcState(t);
+          const lit = clampN(0.75 * bump_(t, M.PULSE_A + (Math.hypot(p[0], p[1]) - 2.6) / (RC_SPD * 0.8) + 0.1, 0.4) + 1.0 * bump_(t, M.PULSE_B + Math.hypot(p[0], p[1]) / RC_SPD, 0.35) + 0.5 * bump_(t, M.CRYS + 0.2, 0.6), 0, 1);
+          const evs = [M.QUAKE, M.PLATES0, M.PULSE_B + 1.0, M.STEP + 0.4];
+          const dust = evs.filter(v => t >= v).map(v => t - v - i * 0.07);
+          let shake = 0;
+          if (!intro.done) {
+            if (t >= M.QUAKE && t < M.QUAKE + 0.9) shake = 1;
+            else if (t >= M.CHIME && t < M.CHIME + 2.4) shake = 0.5;
+          }
+          G.RegiceFX.drawColumn(ctx, cx, cy, ts, i, now, lit, shake, { dust, rest: 0.12 + 0.18 * S.frost });
+        }
+      };
+    });
+    return a._regiceDraw;
+  }
+
+  /* ====================== REGISTEEL ======================
+   * "O Despertar da Tumba". Câmara circular de aço e pedra, escura e parada: um feixe cinza do teto, poeira
+   * suspensa. Um som grave sob o chão faz a poeira vibrar e a sucata junto ao muro deslizar para o centro.
+   * As marcas dos dois anéis acendem em sequência, verde-azuladas, e a luz escorre pelos sulcos até a
+   * plataforma. A plataforma afunda, estalos secos, uma linha de luz racha o selo e se ramifica em oito;
+   * a íris de oito cunhas se abre sobre o poço, o chão treme uma vez e a poeira corre rente ao piso.
+   * Registeel sobe devagar (cabeça, ombros, braços; pontos apagados), um reflexo desliza pelo metal, paira,
+   * a íris se fecha sob ele e ele pousa: pulso pelos anéis e anel de poeira. Os pontos do rosto acendem um
+   * a um e as marcas respondem; inclina a cabeça, estica um braço e o recolhe; ergue os braços e as placas
+   * do muro soam num gongo; fecha os punhos e bate: tremor, peças que saltam, pontos mais fortes. As marcas
+   * se apagam das bordas até os pés dele, a música entra e ele dá um passo à frente.
+   * Tudo sai de intro.t (debugSeek funciona). */
+  const REGISTEEL_T = {
+    HUM0: 2.2, SLIDE0: 3.0, SLIDE1: 11.0,
+    MARK0: 3.6, MARK_STEP: 0.2, MARKB0: 6.6, MARKB_STEP: 0.26,
+    RAD0: 8.4, RAD1: 9.8, EDGE0: 9.4,
+    SINK0: 10.2, SINK1: 11.1, CRACK: 11.1,
+    SEAM0: 12.0, SEAM_STEP: 0.2, SEAM_LEN: 0.9,
+    OPEN0: 14.0, OPEN1: 16.6, QUAKE: 15.4,
+    RISE0: 16.6, BODY1: 21.2,
+    SHEEN0: 21.6, SHEEN1: 23.2,
+    CLOSE0: 23.5, CLOSE1: 24.15, LAND: 24.3, IMPACT: 24.65,
+    DOTS0: 25.6, DOT_STEP: 0.3, HANDS0: 27.7, WAVE_A: 28.3,
+    TILT0: 28.8, TILT1: 30.4, FLEX0: 30.4, FLEX1: 32.0,
+    ARMS0: 32.3, ARMS1: 33.6, GONG: 33.6,
+    SLAM0: 35.0, SLAM: 35.4,
+    OUT0: 36.7, OUT1: 38.3, FRAME: 38.3, STEP: 38.9, END: 40.2
+  };
+  /** Pedestais baixos 2×2 (canto noroeste, tiles a partir do centro): cobertura na luta. */
+  const RS_PILLARS = [[-7, -3], [6, -3], [-6, 4], [5, 4]];
+  function registeelPillars() { return RS_PILLARS; }
+  const PX_RS = G.Sprites.PX;
+  const RS_FOOT = 0.35;
+  const RS_STEP = 10;
+  const RS_SPD = 6.5;                 // tiles/s dos pulsos de luz
+  const RS_ORDER = [0, 4, 2, 6, 1, 5, 3, 7];
+  const RS_LIFT = 11;                 // px que ele paira acima da plataforma
+  let rsMk = null;
+
+  function rsT() {
+    const M = REGISTEEL_T;
+    if (!intro || intro.dex !== REGISTEEL) return M.END + 6;
+    if (!intro.done) return intro.t;
+    return M.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  function rsPlanOf() {
+    if (!intro) return null;
+    if (!intro.plan) intro.plan = G.RegisteelFX.makePlan(tile());
+    return intro.plan;
+  }
+  /** Brilho de uma marca/sulco a r tiles do centro, ligada em tOn. */
+  function rsLevel(t, tOn, r, i) {
+    const M = REGISTEEL_T, sm = mewSmooth, u = t - tOn;
+    if (u < 0) return 0;
+    let v = u < 0.08 ? u / 0.08 : 0.5 + 0.5 * Math.exp(-(u - 0.08) / 0.45);
+    // depois do primeiro brilho a luz assenta; respostas aos pulsos da câmara
+    const base = 1 - 0.3 * sm((t - (M.WAVE_A + r / RS_SPD)) / 0.8) + 0.32 * sm((t - (M.SLAM + r / RS_SPD * 0.8)) / 0.6);
+    v = u < 0.5 ? v : (0.5 * base) * (0.92 + 0.08 * Math.sin(t * 2.3 + i * 0.9)) + Math.max(0, v - 0.5);
+    v += 0.62 * bump_(t, M.IMPACT + r / RS_SPD, 0.22) + 0.4 * bump_(t, M.WAVE_A + r / RS_SPD, 0.25) + 0.75 * bump_(t, M.SLAM + r / RS_SPD * 0.8, 0.22);
+    // apagam das bordas para o centro
+    const tOff = M.OUT0 + clampN((8 - r) / 8, 0, 1) * (M.OUT1 - M.OUT0) * 0.7;
+    v *= 1 - sm((t - tOff) / 0.5);
+    return clampN(v, 0, 1);
+  }
+  function rsMarks(t) {
+    const M = REGISTEEL_T, FX = G.RegisteelFX, sm = mewSmooth;
+    if (!rsMk) rsMk = { a: new Array(FX.NA).fill(0), b: new Array(FX.NB).fill(0), plaq: new Array(FX.NPLAQ).fill(0), seam: new Array(8).fill(0), ringA: {}, ringB: {}, ringL: {}, rad: {} };
+    const o = rsMk;
+    for (let i = 0; i < FX.NA; i++) o.a[i] = rsLevel(t, M.MARK0 + i * M.MARK_STEP, 8, i);
+    for (let i = 0; i < FX.NB; i++) o.b[i] = rsLevel(t, M.MARKB0 + i * M.MARKB_STEP, 5.7, i);
+    o.ringA.p = sm((t - M.MARK0) / (FX.NA * M.MARK_STEP + 0.4)); o.ringA.v = rsLevel(t, M.MARK0, 8, 3) * 0.8;
+    o.ringB.p = sm((t - M.MARKB0) / (FX.NB * M.MARKB_STEP + 0.4)); o.ringB.v = rsLevel(t, M.MARKB0, 5.7, 5) * 0.8;
+    o.rad.p = sm((t - M.RAD0) / (M.RAD1 - M.RAD0)); o.rad.v = rsLevel(t, M.RAD0, 6.2, 1) * 0.85;
+    o.ringL.p = sm((t - M.EDGE0) / 1.0); o.ringL.v = rsLevel(t, M.EDGE0, 3.45, 2) * 0.85;
+    for (let k = 0; k < 8; k++) o.seam[k] = clampN((t - (M.SEAM0 + RS_ORDER.indexOf(k) * M.SEAM_STEP)) / M.SEAM_LEN, 0, 1);
+    return o;
+  }
+  function rsState(t) {
+    const M = REGISTEEL_T, sm = mewSmooth, S = {};
+    const post = t >= M.FRAME ? sm((t - M.FRAME) / 2.2) : 0;
+    S.dark = 0.74 - 0.1 * sm((t - M.MARK0) / 4) - 0.1 * sm((t - M.OPEN0) / 3) - 0.1 * sm((t - M.DOTS0) / 3) + 0.06 * sm((t - M.OUT0) / 1.5) - 0.04 * post;
+    S.dim = 0.48 - 0.1 * sm((t - M.MARK0) / 4) - 0.1 * sm((t - M.OPEN0) / 3) - 0.08 * sm((t - M.RISE0) / 3);
+    S.cool = 0.15 + 0.5 * sm((t - M.MARK0) / 5) + 0.2 * sm((t - M.OPEN0) / 3) - 0.4 * sm((t - M.OUT0) / 2);
+    S.haze = 0.4 * bump_(t, M.QUAKE + 0.6, 1.0) + 0.35 * bump_(t, M.IMPACT + 0.6, 1.0) + 0.3 * bump_(t, M.SLAM + 0.6, 1.0) + 0.25 * bump_(t, M.SINK0 + 0.8, 0.8);
+    S.flash = 0.3 * bump_(t, M.IMPACT + 0.03, 0.14) + 0.34 * bump_(t, M.SLAM + 0.02, 0.16) + 0.2 * bump_(t, M.QUAKE + 0.03, 0.14) + 0.2 * bump_(t, M.OPEN0 + 0.9, 0.5);
+    S.warm = sm((t - M.DOTS0) / 2.5) * (0.7 + 0.3 * bump_(t, M.SLAM + 0.3, 0.8));
+    S.shaft = 0.62 + 0.22 * sm((t - 0.2) / 1.6) + 0.14 * sm((t - M.RISE0) / 3) + 0.2 * bump_(t, M.SHEEN0 + 0.6, 1.2) - 0.14 * sm((t - M.OUT0) / 1.5);
+    S.focus = sm((t - M.ARMS0) / 1.4) * (1 - sm((t - M.SLAM - 0.8) / 1.6));
+    S.vib = 0.12 * sm((t - M.HUM0) / 2) + 0.4 * sm((t - M.MARK0) / 4) + 0.2 * sm((t - M.SINK0) / 1.5) + 0.6 * bump_(t, M.QUAKE + 0.3, 0.7) + 0.7 * bump_(t, M.SINK0 + 0.1, 0.5) +
+      0.5 * bump_(t, M.IMPACT + 0.2, 0.6) + 0.7 * bump_(t, M.SLAM + 0.2, 0.6) + 0.35 * bump_(t, M.OPEN0 + 1.2, 1.6);
+    S.vib *= 1 - 0.85 * sm((t - M.WAVE_A) / 1.0) * (1 - sm((t - M.SLAM + 0.1) / 0.2)) - 0.6 * sm((t - M.SLAM - 1.0) / 1.0);
+    S.vib = clampN(S.vib, 0, 1);
+    S.shake = (t >= M.QUAKE && t < M.QUAKE + 0.9 ? 1 : 0) + (t >= M.GONG && t < M.GONG + 2.4 ? 0.8 : 0) + (t >= M.SLAM && t < M.SLAM + 0.7 ? 1 : 0) + (t >= M.SINK0 && t < M.SINK0 + 0.5 ? 0.6 : 0);
+    S.fall = 0.2 + 0.2 * sm((t - M.TILT0 + 1) / 2) + 0.5 * bump_(t, M.QUAKE + 0.8, 1.4) + 0.5 * bump_(t, M.IMPACT + 0.8, 1.6) + 0.6 * bump_(t, M.SLAM + 0.8, 1.6);
+    S.rumble = 0.0006 + 0.012 * sm((t - M.HUM0) / 3) + 0.012 * sm((t - M.SINK0) / 2) + 0.01 * sm((t - M.OPEN0) / 2) - 0.026 * sm((t - M.TILT0 + 0.6) / 0.8) * (1 - sm((t - M.ARMS0) / 1.2)) + 0.012 * sm((t - M.ARMS0) / 1.2) - 0.03 * sm((t - M.SLAM + 0.3) / 1.4);
+    S.metal = 0.002 + 0.007 * sm((t - M.MARK0) / 3) + 0.006 * sm((t - M.OPEN0) / 3) - 0.013 * sm((t - M.TILT0 + 0.6) / 0.8) * (1 - sm((t - M.ARMS0) / 1.2)) + 0.007 * sm((t - M.ARMS0) / 1.2) - 0.012 * sm((t - M.SLAM + 0.3) / 1.4);
+    S.dust = 0.002 + 0.006 * sm((t - M.HUM0) / 2) * (1 - sm((t - M.WAVE_A) / 2));
+    S.pulse = sm((t - M.HUM0) / 3) * (1 - sm((t - M.TILT0) / 1));
+    S.shaft -= 0.3 * post;
+    S.post = post;
+    S.rumble = Math.max(0, S.rumble); S.metal = Math.max(0, S.metal);
+    return S;
+  }
+  /** Abertura da íris: 0 fechada → 1 aberta; sink: quanto a plataforma afunda. */
+  function rsIris(t) {
+    const M = REGISTEEL_T, sm = mewSmooth;
+    const open = sm((t - M.OPEN0) / (M.OPEN1 - M.OPEN0));
+    const close = sm((t - M.CLOSE0) / (M.CLOSE1 - M.CLOSE0));
+    const sink = sm((t - M.SINK0) / (M.SINK1 - M.SINK0)) * (1 - sm((t - M.OPEN0 - 0.2) / 0.9));
+    const shake = (t >= M.QUAKE && t < M.QUAKE + 0.5) ? 1 : (t >= M.SINK0 && t < M.SINK0 + 0.35) ? 0.7 : (t >= M.OPEN0 && t < M.OPEN1 - 0.5) ? 0.35 : 0;
+    return { d: open * (1 - close), sink, shake };
+  }
+  function rsDots(t) {
+    const M = REGISTEEL_T, sm = mewSmooth, o = new Array(13);
+    const out = 0.12 * sm((t - M.OUT0) / 1.5);
+    for (let n = 0; n < 13; n++) {
+      const s = n < 7 ? M.DOTS0 + n * M.DOT_STEP : M.HANDS0 + (n - 7) * 0.1;
+      let v = sm((t - s) / 0.28) * (0.72 + 0.08 * Math.sin(t * 2.4 + n));
+      v += 0.45 * bump_(t, M.SLAM + 0.1, 0.45) + 0.12 * bump_(t, M.IMPACT + 0.6, 0.5) + 0.18 * bump_(t, M.WAVE_A + 0.15, 0.3);
+      v += 0.2 * sm((t - M.TILT1) / 1.0);
+      o[n] = clampN(v - out, 0, 1.2);
+    }
+    return o;
+  }
+  const RS_CAM = (() => {
+    const M = REGISTEEL_T;
+    return [
+      [0, 0, 1.4, 1.5], [2.4, 0, 0.8, 1.35], [4.2, 0, 0.4, 1.15], [M.MARK0 + 2.2, 0, 0, 1.05], [M.MARKB0 + 2.2, 0, 0, 1.0],
+      [M.SINK0 - 0.3, 0, 0.2, 1.3], [M.SEAM0, 0, 0.2, 1.5], [M.OPEN0, 0, 0, 1.6], [M.RISE0 + 0.5, 0, -0.3, 1.6],
+      [M.BODY1 - 1.2, 0, -0.9, 1.75], [M.SHEEN0, 0, -0.8, 1.7], [M.CLOSE0, 0, -0.3, 1.5], [M.IMPACT + 0.3, 0, 0, 1.3],
+      [M.DOTS0 + 0.6, 0, -0.9, 1.85], [M.WAVE_A, 0, 0, 1.25], [M.TILT0, 0, -0.8, 1.85], [M.FLEX0 + 0.6, 0, -0.7, 1.7],
+      [M.ARMS0, 0, -0.6, 1.5], [M.ARMS1, 0, -0.7, 1.35], [M.SLAM - 0.2, 0, -0.5, 1.45], [M.SLAM + 0.7, 0, 0, 1.2],
+      [M.OUT0, 0, -0.3, 1.15], [M.FRAME, 0, 0.8, 1.0], [M.END, 0, 1.8, 1.0]
+    ];
+  })();
+  function rsCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < RS_CAM.length - 2 && t >= RS_CAM[i + 1][0]) i++;
+    const a = RS_CAM[i], b = RS_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.5 };
+  }
+  /** Pose do corpo no instante t (px de tela e ângulos). */
+  function rsPose(t, e) {
+    const M = REGISTEEL_T, sm = mewSmooth, ts = tile();
+    const k = PX_RS * e.anim.scale, H = 26 * k;
+    const wlOff = ts * 1.35;                         // linha da borda sul do poço, em relação ao chão da plataforma
+    const D0 = wlOff + H + 10;
+    let depth = D0 * (1 - sm((t - M.RISE0) / (M.BODY1 - M.RISE0)));
+    if (t < M.RISE0) depth = D0;
+    depth = Math.max(0, depth);
+    const hover = sm((t - M.BODY1) / 1.4);
+    let lift = RS_LIFT * hover + 1.4 * Math.sin(t * 2.0) * hover;
+    if (t >= M.LAND) lift = RS_LIFT * (1 - Math.pow(clampN((t - M.LAND) / (M.IMPACT - M.LAND), 0, 1), 2));
+    if (t >= M.IMPACT) lift = 0;
+    const nu = clampN((t - M.TILT0) / (M.TILT1 - M.TILT0), 0, 1), tl = Math.sin(nu * Math.PI);
+    const fu = clampN((t - M.FLEX0) / (M.FLEX1 - M.FLEX0), 0, 1), fl = Math.sin(fu * Math.PI);
+    const up = sm((t - M.ARMS0) / (M.ARMS1 - M.ARMS0)) * (1 - Math.pow(clampN((t - M.SLAM0) / (M.SLAM - M.SLAM0), 0, 1), 2));
+    // rebote curto dos braços ao bater
+    const kick = bump_(t, M.SLAM + 0.12, 0.1) * -0.12;
+    return {
+      depth, lift, wlOff, H, k,
+      headDy: 1.4 * tl + 0.5 * bump_(t, M.SLAM + 0.05, 0.12), headDx: -0.7 * tl,
+      armL: -0.06 * fl + 1.7 * up + kick, armR: 0.42 * fl + 1.7 * up + kick,
+      stand: sm((t - M.BODY1) / 1.4)
+    };
+  }
+
+  function updateRegisteelIntro(dt, arena) {
+    const M = REGISTEEL_T, sm = mewSmooth;
+    rsPlanOf();
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera;
+    const S = rsState(t);
+    if (A && A.registeelAir) {
+      if (t >= M.FRAME + 0.5) A.registeelAir(-1, -1, -1);
+      else A.registeelAir(S.rumble, S.metal, S.dust, S.pulse);
+    }
+    if (A && A.registeelMark) {
+      for (let i = 0; i < 16; i++) rgOnce('ma' + i, M.MARK0 + i * M.MARK_STEP, () => A.registeelMark(i));
+      for (let i = 0; i < 8; i++) rgOnce('mb' + i, M.MARKB0 + i * M.MARKB_STEP, () => A.registeelMark(i + 3));
+      rgOnce('slide', M.SLIDE0, () => A.registeelSlide(M.SLIDE1 - M.SLIDE0 - 1));
+      rgOnce('flow', M.RAD0, () => A.registeelFlow(M.RAD1 - M.RAD0 + 0.6));
+      rgOnce('flowL', M.EDGE0, () => A.registeelFlow(1.0));
+      rgOnce('sink', M.SINK0, () => { A.registeelSink(); if (cam) cam.kick(0.4); });
+      rgOnce('crack', M.CRACK, () => A.registeelCrack());
+      rgOnce('seam', M.SEAM0, () => A.registeelSeam());
+      rgOnce('open', M.OPEN0, () => A.registeelOpen(M.OPEN1 - M.OPEN0 + 0.4));
+      rgOnce('quake', M.QUAKE, () => { A.registeelQuake(); A.registeelRattle(1.0); if (cam) cam.kick(0.8); });
+      rgOnce('rise', M.RISE0, () => A.registeelRise(M.BODY1 - M.RISE0));
+      rgOnce('gl1', M.SHEEN0, () => A.registeelGlint());
+      rgOnce('gl2', M.SHEEN0 + 1.0, () => A.registeelGlint());
+      rgOnce('clack', M.CLOSE0, () => { A.registeelClack(); if (cam) cam.kick(0.2); });
+      rgOnce('land', M.IMPACT, () => { A.registeelLand(); A.registeelRattle(0.8); if (cam) cam.kick(0.9); });
+      for (let n = 0; n < 7; n++) rgOnce('d' + n, M.DOTS0 + n * M.DOT_STEP, () => A.registeelDot(n));
+      rgOnce('hands', M.HANDS0, () => A.registeelDot(2));
+      rgOnce('waveA', M.WAVE_A, () => A.registeelPulse(0.9));
+      rgOnce('tilt', M.TILT0, () => A.registeelFlex());
+      rgOnce('flex', M.FLEX0, () => A.registeelFlex());
+      rgOnce('arms', M.ARMS0, () => A.registeelFlex());
+      rgOnce('gong', M.GONG, () => { A.registeelGong(); if (cam) cam.kick(0.3); });
+      rgOnce('slam', M.SLAM, () => { A.registeelSlam(); A.registeelEyes(); if (cam) cam.kick(0.85); });
+      rgOnce('out', M.OUT0, () => A.registeelOut());
+      rgOnce('start', M.FRAME, () => A.registeelStart());
+      rgOnce('step', M.STEP + 0.4, () => { A.registeelStep(); if (cam) cam.kick(0.35); });
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Registeel ha despertado en su tumba!', 2.4, true); });
+    if (cam) {
+      if (t >= M.QUAKE && t < M.QUAKE + 0.9) cam.kick(dt * 0.5);
+      if (t >= M.SINK0 && t < M.SINK0 + 0.5) cam.kick(dt * 0.25);
+      if (t >= M.OPEN0 && t < M.OPEN1) cam.kick(dt * 0.1);
+      if (t >= M.GONG && t < M.GONG + 2.4) cam.kick(dt * 0.07);
+      if (t >= M.SLAM && t < M.SLAM + 0.7) cam.kick(dt * 0.4);
+    }
+
+    const e = bossEnt();
+    const stepY = sm((t - M.STEP) / (M.END - M.STEP)) * RS_STEP;
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.cineHide = true;
+      e.x = arena.x;
+      e.y = arena.y + RS_FOOT * ts + stepY;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      e.anim.once = false;
+      if (!e.anim.cur || intro.seeked) e.anim.loop('Idle', 0.5);
+      // imóvel: o quadro congela durante a cena
+      if (t >= M.RISE0 && t < M.OUT1) { e.anim.frame = 0; e.anim.t = 0; } else e.anim.update(dt);
+      e.cineXform = { rot: 0, alpha: 1, ground: e.y, shade: 0, core: 1, rim: 0 };
+    }
+    if (cam) {
+      const goal = rsCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false;
+      e.cineXform = null;
+      e.cineOwnAnim = false;
+      e.riftCine = false;
+      e.flying = false;
+      e.jumpLift = 0;
+      e.x = arena.x;
+      e.y = arena.y + RS_FOOT * ts + RS_STEP;
+      e.anim.once = false;
+      e.anim.loop('Idle', 1);
+      e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.registeelAir) A.registeelAir(-1, -1, -1);
+  }
+
+  function rsPlaq(t, S) {
+    const M = REGISTEEL_T, FX = G.RegisteelFX, sm = mewSmooth;
+    const lit = new Array(FX.NPLAQ);
+    for (let k = 0; k < FX.NPLAQ; k++) {
+      const x = (k - (FX.NPLAQ - 1) / 2) * 2.3;
+      lit[k] = clampN(0.7 * bump_(t, M.GONG + 0.1, 0.5) + 0.35 * bump_(t, M.GONG + 1.6, 1.1) + 0.3 * bump_(t, M.WAVE_A + Math.abs(x) / RS_SPD + 0.8, 0.3) +
+        0.6 * bump_(t, M.SLAM + 0.15, 0.3) + 0.3 * bump_(t, M.IMPACT + 1.4, 0.25), 0, 1);
+    }
+    return lit;
+  }
+  function drawRegisteelFloor(ctx) {
+    if (!intro || intro.dex !== REGISTEEL || !G.RegisteelFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== REGISTEEL) return;
+    const FX = G.RegisteelFX, M = REGISTEEL_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = rsPlanOf(), F = FX.floorOf(ts);
+    const t = rsT(), now = performance.now() / 1000;
+    const S = rsState(t), Mk = rsMarks(t), Ir = rsIris(t);
+    ctx.save();
+    FX.drawBackdrop(ctx, ax, ay, ts);
+    FX.drawPlaques(ctx, ax, ay, ts, { lit: rsPlaq(t, S), shake: clampN(S.shake, 0, 1), glint: t >= M.SHEEN0 && t < M.SHEEN1 ? (t - M.SHEEN0) / (M.SHEEN1 - M.SHEEN0) : -1, now });
+    FX.drawFloorBase(ctx, F, ax, ay);
+    FX.drawMarks(ctx, F, ax, ay, { a: Mk.a, b: Mk.b, ringA: Mk.ringA, ringB: Mk.ringB, ringL: Mk.ringL, rad: Mk.rad, now });
+    FX.drawScrap(ctx, plan, ax, ay, ts, { slide: sm((t - M.SLIDE0) / (M.SLIDE1 - M.SLIDE0)), shake: clampN(S.vib * 0.8, 0, 1), events: [M.QUAKE, M.IMPACT, M.SLAM, M.SINK0], t, now });
+    const glowK = sm((t - M.OPEN0 - 0.4) / 1.6) * (1 - sm((t - M.CLOSE0) / 0.7));
+    FX.drawPit(ctx, F, ax, ay, { glow: glowK, now });
+    FX.drawWedges(ctx, F, ax, ay, { d: Ir.d, sink: Ir.sink, shake: Ir.shake, now });
+    FX.drawLip(ctx, F, ax, ay, {});
+    const sv = (1 - sm((t - M.OPEN0) / (M.OPEN1 - M.OPEN0))) * 0.95;
+    FX.drawSeams(ctx, F, ax, ay, { p: Mk.seam, v: sv, edge: rsLevel(t, M.SEAM0, 2.4, 7) * (1 - sm((t - M.CLOSE0) / 0.8)) });
+    FX.drawSpecks(ctx, plan, ax, ay, ts, now, S.vib);
+    // poeira: onda do tremor, afundar da plataforma, pouso e batida
+    if (t >= M.SINK0 + 0.5 && t < M.SINK0 + 2.4) { const age = t - M.SINK0 - 0.5; FX.drawDustRing(ctx, ax, ay, ts * R_RS_C + age * 110, (1 - age / 1.9) * Math.min(1, age * 4) * 0.7, 11); }
+    if (t >= M.QUAKE && t < M.QUAKE + 2.8) { const age = t - M.QUAKE; FX.drawDustRing(ctx, ax, ay, ts * 1.2 + age * 190, (1 - age / 2.8) * Math.min(1, age * 5) * 0.85, 12); }
+    if (t >= M.IMPACT && t < M.IMPACT + 2.8) { const age = t - M.IMPACT; FX.drawDustRing(ctx, ax, ay + ts * RS_FOOT, ts * 0.8 + age * 210, (1 - age / 2.8) * Math.min(1, age * 6) * 0.95, 13); }
+    if (t >= M.SLAM && t < M.SLAM + 2.4) { const age = t - M.SLAM; FX.drawDustRing(ctx, ax, ay + ts * RS_FOOT, ts * 0.9 + age * 180, (1 - age / 2.4) * Math.min(1, age * 6) * 0.8, 14); }
+    if (t >= M.IMPACT && t < M.IMPACT + 1.9) { const age = t - M.IMPACT, r = age * RS_SPD * ts, a = (1 - age / 1.9) * 0.75; if (r < ts * 11) FX.drawShock(ctx, ax, ay + ts * RS_FOOT, r, a); }
+    if (t >= M.WAVE_A && t < M.WAVE_A + 1.9) { const age = t - M.WAVE_A, r = age * RS_SPD * ts, a = (1 - age / 1.9) * 0.55; if (r < ts * 9.6) FX.drawShock(ctx, ax, ay + ts * RS_FOOT, r, a * (1 - sm((r / ts - 8.2) / 1.4))); }
+    if (t >= M.SLAM && t < M.SLAM + 1.7) { const age = t - M.SLAM, r = age * RS_SPD * 1.25 * ts, a = (1 - age / 1.7) * 0.8; if (r < ts * 10.6) FX.drawShock(ctx, ax, ay + ts * RS_FOOT, r, a); }
+    ctx.restore();
+  }
+  const R_RS_C = 2.4;
+
+  function drawRegisteelAir(ctx) {
+    if (!intro || intro.dex !== REGISTEEL || !G.RegisteelFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== REGISTEEL) return;
+    const FX = G.RegisteelFX, M = REGISTEEL_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const plan = rsPlanOf();
+    const t = rsT(), now = performance.now() / 1000, done = intro.done;
+    const S = rsState(t);
+    ctx.save();
+    FX.drawFallDust(ctx, plan, ax, ay, ts, now, S.fall);
+    const e = bossEnt();
+    if (e && t >= M.RISE0 && !done) {
+      const P = rsPose(t, e), k = P.k;
+      const gy = ay + RS_FOOT * ts;
+      const stepY = sm((t - M.STEP) / (M.END - M.STEP)) * RS_STEP;
+      const wlLine = gy + P.wlOff;
+      const anchorY = gy + stepY - P.lift + P.depth;
+      const feetY = anchorY + 1.5 * k;
+      const hidden = feetY > wlLine;
+      // luz verde-azulada que sobe do poço enquanto ele emerge
+      const rl = sm((t - M.RISE0) / 1.5) * (1 - sm((t - M.BODY1 - 0.4) / 1.4)) * (1 - sm((t - M.CLOSE0) / 0.7));
+      if (rl > 0.01) FX.glow(ctx, ax, ay - ts * 0.3, ts * 2.8, ts * 1.9, 0.5 * rl, 'rgba(140,255,220,0.5)', 'rgba(30,170,150,0.2)');
+      if (t < M.CLOSE0 + 0.4) FX.drawSparks(ctx, ax, ay + ts * 0.3, ts, now, rl, 3);
+      // sombra no piso: cresce quando ele desce
+      const shadowA = (0.25 + 0.75 * P.stand) * (1 - 0.55 * clampN(P.lift / RS_LIFT, 0, 1)) * sm((t - M.RISE0 - 2.5) / 2);
+      FX.drawBodyShadow(ctx, ax, gy + stepY + PX_RS * 2, 44 * e.anim.scale * (0.5 + 0.5 * P.stand) * (1 + 0.15 * P.lift / RS_LIFT), shadowA);
+      const bri = 0.78 + 0.22 * sm((t - M.DOTS0) / 2.5) + 0.12 * bump_(t, M.SHEEN0 + 0.7, 1.0) + 0.1 * bump_(t, M.SLAM + 0.1, 0.4);
+      const sheen = t >= M.SHEEN0 && t < M.SHEEN1 ? (t - M.SHEEN0) / (M.SHEEN1 - M.SHEEN0) * 1.1 : -1;
+      FX.drawBody(ctx, e, {
+        x: ax, y: anchorY, wl: hidden ? wlLine : null, sil: 0.55 * (1 - sm((t - M.RISE0 - 1.4) / 2.2)), bright: bri, sheen, dots: rsDots(t), sockets: true,
+        armL: P.armL, armR: P.armR, headDy: P.headDy, headDx: P.headDx, a: 1, frost: 0.4 * (1 - sm((t - M.BODY1) / 3))
+      });
+      // brasas dos pontos iluminam o piso e o próprio corpo
+      const dv = rsDots(t);
+      let warm = 0;
+      for (let n = 0; n < 7; n++) warm += dv[n];
+      FX.glow(ctx, ax, anchorY - 13 * k, ts * 1.2, ts * 1.0, clampN(warm / 7, 0, 1) * 0.3, 'rgba(255,150,90,0.55)', 'rgba(210,80,40,0.16)');
+      FX.glow(ctx, ax, gy + stepY + ts * 0.15, ts * 2.0, ts * 0.8, clampN(warm / 7, 0, 1) * 0.2, 'rgba(255,150,90,0.4)', 'rgba(210,80,40,0.12)');
+      // pó que cai do corpo quando o pé toca a plataforma
+      if (t >= M.IMPACT && t < M.IMPACT + 1.2) {
+        const age = (t - M.IMPACT) / 1.0;
+        FX.drawPuff(ctx, ax - 18, gy + 4, age, 1.0, 140, (1 - age) * 0.6);
+        FX.drawPuff(ctx, ax + 18, gy + 4, age, 1.0, 141, (1 - age) * 0.6);
+      }
+    }
+    // feixe de luz do teto sobre o centro
+    FX.drawShaft(ctx, ax, ay, ts, S.shaft, now, S.focus);
+    FX.drawMotes(ctx, plan, ax, ay, ts, now, S.shaft * 0.9, S.focus, S.vib);
+    ctx.restore();
+  }
+
+  function drawRegisteelOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== REGISTEEL || !G.RegisteelFX) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const t = rsT(), S = rsState(t);
+    G.RegisteelFX.drawGrade(ctx, w, h, { dark: S.dark, dim: S.dim, cool: S.cool, haze: S.haze, flash: S.flash, warm: S.warm });
+  }
+
+  /** Pedestais baixos: ordenados por y junto com os personagens. */
+  function registeelDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'registeel' || !G.RegisteelFX) return [];
+    if (a._registeelDraw) return a._registeelDraw;
+    const ts = tile();
+    a._registeelDraw = RS_PILLARS.map((p, i) => {
+      const cx = a.x + (p[0] + 0.5) * ts, cy = a.y + (p[1] + 0.5) * ts;
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          if (!intro || intro.dex !== REGISTEEL) return;
+          const M = REGISTEEL_T, t = rsT(), now = performance.now() / 1000;
+          const dist = Math.hypot(p[0], p[1]);
+          const lit = clampN(0.7 * bump_(t, M.IMPACT + dist / RS_SPD, 0.3) + 0.45 * bump_(t, M.WAVE_A + dist / RS_SPD, 0.3) + 0.8 * bump_(t, M.SLAM + dist / RS_SPD * 0.8, 0.3) + 0.45 * bump_(t, M.GONG + 0.2, 0.6), 0, 1);
+          const evs = [M.QUAKE, M.IMPACT, M.SLAM];
+          const dust = evs.filter(v => t >= v).map(v => t - v - i * 0.07);
+          let shake = 0;
+          if (!intro.done) {
+            if (t >= M.QUAKE && t < M.QUAKE + 0.9) shake = 1;
+            else if (t >= M.SINK0 && t < M.SINK0 + 0.5) shake = 0.5;
+            else if (t >= M.GONG && t < M.GONG + 2.4) shake = 0.5;
+            else if (t >= M.SLAM && t < M.SLAM + 0.7) shake = 0.9;
+          }
+          G.RegisteelFX.drawColumn(ctx, cx, cy, ts, i, now, lit, shake, { dust, rest: t >= M.OUT0 ? 0 : 0.14 });
+        }
+      };
+    });
+    return a._registeelDraw;
   }
 
   /* ====================== HO-OH ======================
@@ -9772,12 +10668,628 @@ G.RiftBoss = (() => {
     return a._mewDraw;
   }
 
+  /* ====================== LATIOS E LATIAS ======================
+   * "Os Guardiões de Altomare". Praça circular de pedra clara no meio de uma cidade de canais, no fim da
+   * tarde (céu coral e lilás). A câmera percorre a praça e o canal; uma gôndola diminui a velocidade ao
+   * passar e a esfera da fonte pulsa uma vez. A água do canal passa a correr contra a corrente, os
+   * reflexos das fachadas se alongam e uma sombra cruza a praça sem dono. Latias surge primeiro como
+   * reflexo na água da fonte, inclina a cabeça e depois aparece de verdade no ar, no mesmo ponto;
+   * a luz das lanternas escorre pelo corpo dela. Vento: uma faixa azul cruza o céu e Latios corta a
+   * cidade, dá uma curva fechada em torno da arena e freia diante dela deixando um único rastro azul.
+   * Latias toca a asa dele, a esfera responde com uma luz suave, os dois fazem uma única órbita em volta
+   * da fonte e se separam: o reflexo dela fica na água e se divide em dois pontos rosados; Latios cruza
+   * o lado oposto e deixa uma corrente de vento nos sulcos. Param em lados opostos, a água entre eles
+   * fica azul e rosa. Ela inclina o corpo e as ilusões tremulam; ele recolhe as patas. Último pulso da
+   * fonte, as lanternas acendem juntas, entra a música e Latios avança um pouco.
+   * Tudo sai de intro.t (debugSeek funciona). Dois chefes: Latios (381) lidera, Latias (380) é a parceira.
+   * Ao fim cada um pode ser capturado (rift.js). */
+  const LATIOS = 381, LATIAS = 380;
+  const LATI_T = {
+    GOND_SLOW0: 3.2, GOND_SLOW1: 5.4, GOND_GO: 7.2,
+    BELL0: 1.2, BELL1: 3.0, ORB0: 5.0, REV0: 5.8, REV1: 9.2, SHAD0: 7.3, SHAD1: 9.0,
+    REFL0: 8.8, TILT0: 10.4, TILT1: 11.6, EMERGE0: 11.0, EMERGE1: 12.6,
+    LOOK0: 12.6, SCAN0: 14.0, SCAN1: 16.0,
+    WIND0: 15.4, STREAK0: 16.2, STREAK1: 17.2, FLY0: 17.0, BRAKE0: 19.8, STOP: 21.2,
+    APPROACH0: 21.6, TOUCH: 23.0, GLOW0: 23.4, GLOW1: 25.0,
+    ORBIT0: 25.4, ORBIT1: 30.4,
+    CROSS0: 30.4, CROSS1: 31.8, RSPLIT0: 31.0, RSPLIT1: 36.4,
+    WINDG0: 31.4, WINDG1: 33.4, LINK0: 33.4, LINK1: 35.0,
+    LEAN0: 35.2, TUCK0: 36.4, LAST: 38.2, FRAME: 38.8, ADV0: 39.2, ADV1: 40.8, END: 41.4
+  };
+  /** Bases de pedra 2×2 (canto noroeste, tiles a partir do centro): cobertura na luta. */
+  const LT_PLINTHS = [[-6, -5], [5, -5], [-6, 4], [5, 4]];
+  function latiPillars() { return LT_PLINTHS; }
+  const LT_SW = 2.3 + TAU;
+  const LT_TS = -0.30 - LT_SW;                              // ângulo de partida da espiral
+  const LT_E = [5.4, -1.0];                                 // Latias, posição final
+  const LT_W0 = [-5.4, -1.0];                               // Latios, depois de cruzar
+  const LT_WF = [-4.4, -0.2];                               // Latios, posição de luta
+  const LT_STOP = [Math.cos(-0.30) * 5.4, Math.sin(-0.30) * 5.4];
+  const LT_TOUCH = [2.3, -0.55];
+  const LT_TH_L = Math.atan2(LT_TOUCH[1], LT_TOUCH[0]), LT_R_L = Math.hypot(LT_TOUCH[0], LT_TOUCH[1]);
+  const LT_FOOT = 9;                                        // px do ponto de apoio ao centro do corpo (para fitas e brilhos)
+
+  function ltT() {
+    const M = LATI_T;
+    if (!intro || intro.dex !== LATIOS) return M.END + 6;
+    if (!intro.done) return intro.t;
+    return M.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  const ltEase5 = u => { u = G.U.clamp(u, 0, 1); return u * u * u * (u * (6 * u - 15) + 10); };
+  const ltPolar = (th, r) => [Math.cos(th) * r, Math.sin(th) * r];
+  function entByDex(dex) {
+    const a = arenaOf();
+    if (!a || !G.EnemyMgr) return null;
+    const id = dex === LATIAS ? a.bossId2 : a.bossId;
+    if (id) { const e = G.EnemyMgr.get(id); if (e && !e.dead) return e; }
+    for (const e of G.EnemyMgr.all()) if (!e.dead && e.dex === dex) return e;
+    return null;
+  }
+  const ltDirOf = ang => G.Sprites.dirFromAngle(ang);
+
+  /** Latios (tiles; z em px acima do chão). */
+  function ltLatiosAt(t) {
+    const M = LATI_T;
+    const base = { x: 0, y: 0, z: 0, dir: 1, ang: 0, anim: 'Walk', spd: 1.8, alpha: 1, rot: 0, hide: false, v: 0 };
+    if (t < M.FLY0) return Object.assign(base, { x: -18.9, y: -11.3, z: 120, hide: true, ang: -0.4, dir: 2 });
+    if (t < M.STOP) {
+      const f = tt => {
+        const u = G.U.clamp((tt - M.FLY0) / (M.STOP - M.FLY0), 0, 1), e = 1 - Math.pow(1 - u, 1.6);
+        const th = LT_TS + LT_SW * e, rho = 5.4 + 16.6 * Math.pow(1 - e, 1.15);
+        return [Math.cos(th) * rho, Math.sin(th) * rho, 26 + 94 * Math.pow(1 - e, 1.5), th, e];
+      };
+      const p = f(t), q = f(t + 0.03);
+      const ang = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      const v = Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.03;
+      const turn = G.U.clamp(v / 24, 0, 1);
+      // freia: levanta o focinho e fica de frente para ela
+      const br = ltEase5((t - M.BRAKE0) / (M.STOP - M.BRAKE0));
+      return Object.assign(base, { x: p[0], y: p[1], z: p[2], ang, dir: ltDirOf(br > 0.6 ? Math.PI : ang), rot: 0.28 * turn * (1 - br), v, spd: 1.3 + 1.2 * turn, alpha: 1 });
+    }
+    if (t < M.ORBIT0) {
+      const bob = Math.sin(t * 2.4) * 2;
+      return Object.assign(base, { x: LT_STOP[0], y: LT_STOP[1], z: 26 + bob, ang: Math.PI, dir: 6, anim: 'Idle', spd: 1 });
+    }
+    if (t < M.ORBIT1) {
+      const u = (t - M.ORBIT0) / (M.ORBIT1 - M.ORBIT0), e = ltEase5(u);
+      const lag = 0.0653 + 0.5 * ltEase5((t - M.ORBIT0) / 1.2);
+      const th = LT_TH_L + TAU * e - lag, rho = 5.4 + 1.5 * ltEase5((t - M.ORBIT0) / 1.2);
+      const du = 0.02, e2 = ltEase5((u + du / (M.ORBIT1 - M.ORBIT0)));
+      const w = (e2 - e) * TAU / du;                   // rad/s
+      const p = ltPolar(th, rho);
+      const ang = th + Math.PI / 2;
+      return Object.assign(base, { x: p[0], y: p[1], z: 26, ang, dir: ltDirOf(ang), v: Math.abs(w) * rho, rot: 0.2 * G.U.clamp(Math.abs(w) / 2.2, 0, 1), spd: 1.2 + Math.abs(w) });
+    }
+    if (t < M.CROSS1) {
+      const th0 = LT_TH_L + TAU - (0.0653 + 0.5), r0 = 6.9;
+      const P0 = ltPolar(th0, r0);
+      const u = G.U.clamp((t - M.CROSS0) / (M.CROSS1 - M.CROSS0), 0, 1), e = ltEase5(u);
+      const ang = Math.atan2(LT_W0[1] - P0[1], LT_W0[0] - P0[0]);
+      return Object.assign(base, { x: lerp(P0[0], LT_W0[0], e), y: lerp(P0[1], LT_W0[1], e), z: 26 + 5 * Math.sin(u * Math.PI), ang, dir: ltDirOf(ang), v: 8 * Math.sin(u * Math.PI), spd: 1.9, rot: -0.2 * Math.sin(u * Math.PI) });
+    }
+    // parado em seu lado: pronto para avançar
+    const out = Object.assign(base, { x: LT_W0[0], y: LT_W0[1], z: 26 + Math.sin(t * 2.6) * 2, anim: 'Idle', spd: 1, dir: 1, ang: 0.9 });
+    const tuck = mewSmooth((t - M.TUCK0) / 0.9);
+    if (t >= M.TUCK0) { out.anim = 'Charge'; out.rot = 0.12 * tuck; out.z -= 4 * tuck; out.spd = 1; }
+    if (t >= M.ADV0) {
+      const k = mewSmooth((t - M.ADV0) / (M.ADV1 - M.ADV0));
+      out.x = lerp(LT_W0[0], LT_WF[0], k); out.y = lerp(LT_W0[1], LT_WF[1], k);
+    }
+    out.z *= 1 - mewSmooth((t - (M.LAST + 0.4)) / 2.4);
+    return out;
+  }
+
+  /** Latias. */
+  function ltLatiasAt(t) {
+    const M = LATI_T, sm = mewSmooth;
+    const out = { x: 0, y: 0, z: 0, dir: 0, ang: Math.PI / 2, anim: 'Idle', spd: 1, alpha: 1, rot: 0, hide: false, v: 0 };
+    const hov = 22 + Math.sin(t * 2.2) * 3;
+    if (t < M.EMERGE0) { out.hide = true; out.alpha = 0; return out; }
+    out.alpha = sm((t - M.EMERGE0) / 0.9);
+    out.z = hov * sm((t - M.EMERGE0) / 1.5);
+    if (t < M.LOOK0) return out;
+    if (t < M.APPROACH0) {
+      let dir = 0;
+      if (t >= M.SCAN0 && t < M.SCAN1 - 0.6) {
+        const seq = [0, 7, 6, 6, 7, 0, 1, 2, 2, 1, 0];
+        dir = seq[Math.min(seq.length - 1, Math.floor((t - M.SCAN0) / (M.SCAN1 - 0.6 - M.SCAN0) * seq.length))];
+      } else if (t >= M.SCAN1 - 0.6) {
+        // olha para onde vem o vento e depois para Latios
+        const L = ltLatiosAt(t);
+        dir = (t < M.FLY0 + 0.6) ? 4 : ltDirOf(Math.atan2(L.y * 0.6 - out.y, L.x * 0.6 - out.x));
+      }
+      out.dir = dir;
+      return out;
+    }
+    if (t < M.TOUCH + 0.2) {
+      const u = ltEase5((t - M.APPROACH0) / (M.TOUCH - M.APPROACH0));
+      out.x = lerp(0, LT_TOUCH[0], u); out.y = lerp(0, LT_TOUCH[1], u);
+      out.z = hov;
+      out.ang = Math.atan2(LT_STOP[1] - out.y, LT_STOP[0] - out.x);
+      out.dir = ltDirOf(out.ang);
+      out.anim = u > 0.05 && u < 0.95 ? 'Walk' : 'Idle';
+      out.v = 3 * Math.sin(u * Math.PI);
+      return out;
+    }
+    if (t < M.ORBIT0) { out.x = LT_TOUCH[0]; out.y = LT_TOUCH[1]; out.z = hov; out.dir = 6; out.ang = Math.PI; return out; }
+    if (t < M.ORBIT1) {
+      const u = (t - M.ORBIT0) / (M.ORBIT1 - M.ORBIT0), e = ltEase5(u);
+      const th = LT_TH_L + TAU * e, rho = lerp(LT_R_L, 5.0, ltEase5((t - M.ORBIT0) / 1.2));
+      const e2 = ltEase5(u + 0.02 / (M.ORBIT1 - M.ORBIT0)), w = (e2 - e) * TAU / 0.02;
+      const p = ltPolar(th, rho);
+      out.x = p[0]; out.y = p[1]; out.z = hov;
+      out.ang = th + Math.PI / 2; out.dir = ltDirOf(out.ang);
+      out.anim = 'Walk'; out.spd = 0.9 + Math.abs(w) * 0.6; out.v = Math.abs(w) * rho;
+      return out;
+    }
+    // separa-se para o leste e fica de olho em você
+    const p0 = ltPolar(LT_TH_L + TAU, 5.0);
+    const k = sm((t - M.ORBIT1) / 1.5);
+    out.x = lerp(p0[0], LT_E[0], k); out.y = lerp(p0[1], LT_E[1], k);
+    out.z = hov * (1 - sm((t - (M.LAST + 0.4)) / 2.4));
+    out.dir = 7; out.ang = 2.2;
+    if (t >= M.LEAN0) {
+      const a = sm((t - M.LEAN0) / 1.0);
+      out.anim = 'Charge';
+      out.rot = 0.14 * a * (1 + 0.15 * Math.sin(t * 9));
+    }
+    return out;
+  }
+
+  /** Pontos rosados em que o reflexo se divide (i = 0, 1). */
+  function ltDot(i, t) {
+    const M = LATI_T, sm = mewSmooth, s = t - M.RSPLIT0;
+    const ca = Math.PI / 4 + i * Math.PI;
+    let r, ang = ca;
+    const R1 = G.LatiFX ? G.LatiFX.R_CAN0 : 9.95;
+    if (s < 2.3) r = 0.9 + (R1 + 0.7 - 0.9) * sm(s / 2.3);
+    else { r = 10.75; ang = ca + 0.42 * (s - 2.3); }
+    const a = sm(s / 0.5) * (1 - sm((t - M.RSPLIT1) / 1.2));
+    return { x: Math.cos(ang) * r, y: Math.sin(ang) * r, a };
+  }
+
+  function ltPlanOf() {
+    if (!intro) return null;
+    if (intro.plan) return intro.plan;
+    const M = LATI_T, P = { flow: [], gond: [], sway: [], rip: [] };
+    // fase do fluxo do canal: devagar, depois contra a corrente
+    let f = 0, g = -2.9;
+    const DT = 0.05, N = 2400;
+    for (let i = 0; i <= N; i++) {
+      const t = i * DT;
+      P.flow.push(f); P.gond.push(g);
+      const sm = mewSmooth;
+      const w = 0.05 * (1 - sm((t - M.REV0) / 1.2)) - 0.5 * sm((t - M.REV0) / 1.2) * (1 - sm((t - M.REV1) / 1.6)) - 0.12 * sm((t - M.REV1) / 1.6);
+      f += w * DT;
+      const slow = sm((t - M.GOND_SLOW0) / (M.GOND_SLOW1 - M.GOND_SLOW0)) * (1 - sm((t - M.GOND_GO) / 2.2));
+      g += 0.28 * (1 - 0.93 * slow) * DT;
+    }
+    // balanço das lanternas e ondas na água: onde Latios passa
+    const FX = G.LatiFX, np = FX.NPOST, pl = FX.makePlan().post;
+    for (let k = 0; k < np; k++) P.sway.push([]);
+    const prevD = new Array(np).fill(99), prev2 = new Array(np).fill(99);
+    let lastRip = -9;
+    for (let t = M.FLY0; t < M.STOP + 0.5; t += 0.03) {
+      const L = ltLatiosAt(t);
+      for (let k = 0; k < np; k++) {
+        const d = Math.hypot(L.x - pl[k].x, L.y - pl[k].y);
+        if (prevD[k] < prev2[k] && prevD[k] < d && prevD[k] < 7) P.sway[k].push({ t0: t - 0.03, amp: 10 * G.U.clamp(1 - prevD[k] / 7, 0, 1) * (k & 1 ? -1 : 1) });
+        prev2[k] = prevD[k]; prevD[k] = d;
+      }
+      const r = Math.hypot(L.x, L.y);
+      if (r > FX.R_CAN0 && r < FX.R_CAN1 + 0.6 && t - lastRip > 0.13) { lastRip = t; P.rip.push({ t0: t, x: L.x, y: L.y }); }
+    }
+    intro.plan = P;
+    return P;
+  }
+  const ltTab = (tab, t, dt, ext) => {
+    const i = t / dt, a = Math.floor(i);
+    if (a >= tab.length - 1) return tab[tab.length - 1] + ext * (t - (tab.length - 1) * dt);
+    if (a < 0) return tab[0];
+    return lerp(tab[a], tab[a + 1], i - a);
+  };
+  function ltSway(k, t) {
+    const P = ltPlanOf(), M = LATI_T;
+    let s = 0;
+    for (const im of P.sway[k]) {
+      const d = t - im.t0;
+      if (d > 0 && d < 9) s += im.amp * Math.exp(-d * 0.8) * Math.sin(d * 5.2 + k);
+    }
+    s += 3.2 * bump_(t, M.WIND0 + 1.2, 1.0) + 2.4 * bump_(t, M.SHAD0 + 0.9, 0.55) * (k & 1 ? 1 : -1) + 3.0 * bump_(t, M.CROSS0 + 0.9, 0.8) * (k < 6 ? 1 : -1);
+    return s;
+  }
+
+  function ltState(t) {
+    const M = LATI_T, sm = mewSmooth, S = {};
+    const post = t >= M.FRAME ? sm((t - M.FRAME) / 2.5) : 0;
+    S.dark = 0.08 + 0.2 * sm(t / 36) + 0.12 * bump_(t, M.SHAD0 + 0.9, 0.7) + 0.06 * bump_(t, M.WIND0 + 1.4, 1.0);
+    S.warm = 0.95 - 0.3 * sm(t / 38);
+    S.lit = 0.78 + 0.1 * sm(t / 20) + 0.22 * sm((t - M.GLOW0) / 1.4) * (1 - 0.45 * sm((t - M.ORBIT1) / 3)) + 0.55 * bump_(t, M.LAST + 0.35, 0.8) + 0.18 * sm((t - M.LAST) / 3);
+    S.winLit = 0.7 + 0.3 * sm(t / 20);
+    S.orbB = 0.08 + 0.95 * bump_(t, M.ORB0 + 0.3, 0.4) + 0.7 * sm((t - M.GLOW0) / 1.2) * (1 - 0.5 * sm((t - M.ORBIT0) / 2.5)) + 1.0 * bump_(t, M.LAST + 0.2, 0.5);
+    S.flow = ltTab(ltPlanOf().flow, t, 0.05, -0.12);
+    S.distort = 0.9 * sm((t - M.REV0) / 2.5) * (1 - 0.65 * sm((t - M.EMERGE1) / 3)) + 0.3 * bump_(t, M.GLOW0 + 0.6, 0.9) + 0.4 * bump_(t, M.LAST + 0.3, 0.8);
+    S.refl = 0.5 + 0.35 * sm((t - M.GLOW0) / 2);
+    S.back = t >= M.REV0 && t < M.EMERGE1;
+    S.flash = 0.45 * bump_(t, M.TOUCH + 0.12, 0.2) + 0.28 * bump_(t, M.GLOW0 + 0.5, 0.6) + 0.5 * bump_(t, M.LAST + 0.3, 0.35) + 0.2 * bump_(t, M.EMERGE0 + 0.1, 0.25);
+    S.wind = 0.9 * bump_(t, M.SHAD0 + 0.9, 0.8) + 0.9 * bump_(t, M.WIND0 + 1.5, 1.3) + 0.8 * bump_(t, M.CROSS0 + 1.2, 1.0);
+    S.windDir = t < M.FLY0 ? 0.35 : t < M.CROSS0 ? 0.2 : Math.PI - 0.2;
+    S.air = { water: 0.02 * (1 - 0.7 * sm((t - M.BELL1) / 1.5)) + 0.011 * sm((t - M.REV0) / 2), wind: 0.006 + 0.03 * S.wind + 0.012 * sm((t - M.GLOW0) / 3), shim: 0.002 + 0.01 * sm((t - M.REFL0) / 3) + 0.014 * bump_(t, M.GLOW0 + 0.6, 1.4) + 0.012 * bump_(t, M.LAST + 0.3, 1.6) };
+    S.post = post;
+    return S;
+  }
+
+  const LT_CAM = (() => {
+    const M = LATI_T;
+    return [
+      [0, -7, -3.0, 0.8], [3.4, -1.5, -2.6, 0.8], [6.0, 2.0, -1.8, 0.84], [8.2, 0.4, -0.8, 0.95], [10.4, 0, 0.1, 1.18],
+      [12.8, 0, -0.4, 1.28], [14.4, 0, -0.6, 1.1], [M.STREAK0 - 0.5, 0, -5.4, 0.8], [M.STREAK1, 0, -5.0, 0.8], [M.FLY0 + 0.5, 0, -2.4, 0.78], [M.FLY0 + 1.5, 0, -1.2, 0.78], [M.BRAKE0, 1.2, -1.0, 0.82],
+      [M.STOP + 0.2, 2.8, -1.2, 1.22], [M.TOUCH + 0.4, 2.8, -1.0, 1.3], [M.GLOW0 + 1.4, 0.8, -0.8, 1.0], [M.ORBIT0 + 0.6, 0, -0.6, 0.84],
+      [M.ORBIT1, 0, -0.4, 0.84], [M.CROSS1, 0, -0.6, 0.88], [M.LINK0, 0, -0.4, 0.92], [M.LEAN0, 0, 0.3, 1.0],
+      [M.TUCK0 + 0.8, 0, 0.8, 1.06], [M.LAST, 0, 0.9, 1.08], [M.FRAME, 0, 1.4, 1.0], [M.END, 0, 1.8, 1.0]
+    ];
+  })();
+  function ltCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < LT_CAM.length - 2 && t >= LT_CAM[i + 1][0]) i++;
+    const a = LT_CAM[i], b = LT_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.7 };
+  }
+
+  function ltApply(e, P, arena, ts, dt) {
+    if (!e) return;
+    e.cineOwnAnim = true;
+    e.riftCine = true;
+    e.flying = false;
+    e.touchCd = 0.6;
+    e.cineHide = !!P.hide;
+    e.x = arena.x + P.x * ts;
+    e.y = arena.y + P.y * ts;
+    e.jumpLift = P.z;
+    e.anim.once = false;
+    e.anim.dir = P.dir;
+    if (e.anim.base !== P.anim || intro.seeked) e.anim.loop(P.anim, P.spd);
+    else e.anim.speed = P.spd;
+    e.anim.update(dt);
+    e.cineXform = { rot: P.rot || 0, alpha: P.alpha, ground: e.y, shade: 0, core: 1, rim: 0 };
+  }
+
+  function updateLatiIntro(dt, arena) {
+    const M = LATI_T, sm = mewSmooth;
+    ltPlanOf();
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera;
+    const S = ltState(t);
+    if (A && A.latiAir) {
+      if (t >= M.FRAME + 0.5) A.latiAir(-1, -1, -1);
+      else A.latiAir(S.air.water, S.air.wind, S.air.shim);
+    }
+    if (A && A.latiBell) {
+      rgOnce('bell0', M.BELL0, () => A.latiBell(0));
+      rgOnce('bell1', M.BELL0 + 1.1, () => A.latiBell(1));
+      rgOnce('bell2', M.BELL1, () => A.latiBell(2));
+      rgOnce('gond0', 0.6, () => A.latiGondola());
+      rgOnce('gond1', 2.4, () => A.latiGondola());
+      rgOnce('gond2', M.GOND_GO + 0.4, () => A.latiGondola());
+      rgOnce('orb0', M.ORB0, () => A.latiOrb(0.7));
+      rgOnce('rev', M.REV0, () => A.latiReverse(3.4));
+      rgOnce('shadow', M.SHAD0, () => A.latiShadow());
+      rgOnce('refl', M.REFL0, () => A.latiReflect());
+      rgOnce('tilt', M.TILT0, () => A.latiTilt());
+      rgOnce('emerge', M.EMERGE0, () => { A.latiEmerge(); if (cam) cam.kick(0.12); });
+      rgOnce('cryL', M.EMERGE1 - 0.2, () => A.latiCry(1, 0.8));
+      rgOnce('look', M.LOOK0 + 0.3, () => A.latiLook());
+      rgOnce('wind0', M.WIND0, () => A.latiGust(1.9));
+      rgOnce('streak', M.STREAK0, () => A.latiStreak());
+      rgOnce('fly', M.FLY0, () => { A.latiFly(M.STOP - M.FLY0); if (cam) cam.kick(0.3); });
+      rgOnce('brake', M.BRAKE0, () => A.latiBrake());
+      rgOnce('cryS', M.STOP - 0.4, () => A.latiCry(0, 0.8));
+      rgOnce('approach', M.APPROACH0, () => A.latiApproach());
+      rgOnce('touch', M.TOUCH, () => { A.latiTouch(); if (cam) cam.kick(0.18); });
+      rgOnce('glow', M.GLOW0, () => { A.latiGlow(); A.latiOrb(1.1); });
+      rgOnce('orbit', M.ORBIT0, () => A.latiOrbit(M.ORBIT1 - M.ORBIT0));
+      rgOnce('split', M.RSPLIT0 - 0.2, () => A.latiSplit());
+      rgOnce('cross', M.CROSS0, () => { A.latiCross(); if (cam) cam.kick(0.22); });
+      rgOnce('grooves', M.WINDG0, () => A.latiGrooves(M.WINDG1 - M.WINDG0));
+      rgOnce('link', M.LINK0, () => A.latiLink());
+      rgOnce('lean', M.LEAN0, () => A.latiLean());
+      rgOnce('tuck', M.TUCK0, () => A.latiTuck());
+      rgOnce('last', M.LAST, () => { A.latiPulse(1.3); A.latiOrb(1.4); if (cam) cam.kick(0.28); });
+      rgOnce('start', M.FRAME - 0.4, () => A.latiStart());
+      rgOnce('cryB0', M.FRAME + 0.2, () => A.latiCry(0, 1));
+      rgOnce('cryB1', M.FRAME + 0.7, () => A.latiCry(1, 1));
+      for (let i = 0; i < 4; i++) rgOnce('drop' + i, M.REFL0 + 0.6 + i * 0.5, () => A.latiRipple(i));
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Latios y Latias protegen Altomare!', 2.4, true); });
+
+    const eS = bossEnt(), eA = entByDex(LATIAS);
+    ltApply(eS, ltLatiosAt(t), arena, ts, dt);
+    ltApply(eA, ltLatiasAt(t), arena, ts, dt);
+
+    if (cam) {
+      const goal = ltCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    const fin = (e, x, y) => {
+      if (!e) return;
+      e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; e.flying = false; e.jumpLift = 0;
+      e.x = arena.x + x * ts; e.y = arena.y + y * ts;
+      e.anim.once = false; e.anim.loop('Idle', 1); e.anim.dir = x < 0 ? 1 : 7;
+    };
+    fin(eS, LT_WF[0], LT_WF[1]);
+    fin(eA, LT_E[0], LT_E[1]);
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.latiAir) A.latiAir(-1, -1, -1);
+  }
+
+  /* ---- desenho ---- */
+  const ltPx = (arena, ts, P) => [arena.x + P.x * ts, arena.y + P.y * ts - P.z];
+  function ltGradFor(t, gx) {
+    const k = 0.5 + 0.5 * Math.sin(t * 1.3);
+    return [[0, `rgba(255,170,150,${0.55 + 0.2 * k})`], [0.35, `rgba(255,255,255,0.35)`], [0.65, `rgba(170,150,255,${0.5 + 0.2 * (1 - k)})`], [1, 'rgba(255,200,120,0.5)']];
+  }
+
+  function drawLatiFloor(ctx) {
+    if (!intro || intro.dex !== LATIOS || !G.LatiFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== LATIOS) return;
+    const FX = G.LatiFX, M = LATI_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const t = ltT(), now = performance.now() / 1000, done = intro.done;
+    const S = ltState(t), P = ltPlanOf();
+    ctx.save();
+    FX.drawBackdrop(ctx, ax, ay, ts, { now, lit: S.winLit });
+    FX.drawFloorBase(ctx, ax, ay);
+    // água: correnteza, reflexos, brilhos e lavagem azul/rosa
+    const Ls = ltLatiosAt(t), La = ltLatiasAt(t);
+    const lPx = [ax + Ls.x * ts, ay + Ls.y * ts], aPx = [ax + La.x * ts, ay + La.y * ts];
+    const blue = done ? 0.35 : (sm((t - M.FLY0) / 0.6) * (1 - sm((t - M.STOP) / 1.6)) * 0.9 + 0.5 * bump_(t, M.TOUCH + 0.4, 0.9) + 0.3 * sm((t - M.CROSS1) / 1.5));
+    const pink = done ? 0.35 : (sm((t - M.EMERGE0) / 1.5) * 0.5 + 0.5 * bump_(t, M.TOUCH + 0.4, 0.9) + 0.25 * sm((t - M.CROSS1) / 1.5));
+    FX.drawWater(ctx, ax, ay, ts, t, now, {
+      flow: S.flow, distort: S.distort, refl: S.refl, lit: S.lit, back: S.back,
+      blue, pink, mix: done ? 0.7 : sm((t - M.LINK0) / (M.LINK1 - M.LINK0)),
+      bluePos: lPx, pinkPos: aPx
+    });
+    FX.drawLanternReflections(ctx, ax, ay, ts, now, { lit: S.lit, sway: P.sway.map((_, k) => ltSway(k, t)) });
+    // luz da esfera que se espalha pela praça e pelo canal
+    const pulses = [[M.ORB0, 0.6, '#cfe8ff'], [M.GLOW0, 1.0, '#e6dcff'], [M.LAST, 1.3, '#d8ecff']];
+    const bat = new FX.Batch();
+    for (const [p0, k, col] of pulses) {
+      const age = t - p0;
+      if (age < 0 || age > 2.6) continue;
+      const r = age * 7.2 * ts, a = (1 - age / 2.6) * 0.7 * k;
+      if (r > (FX.R_CAN1 + 0.2) * ts) continue;
+      for (let j = 0; j < 3; j++) FX.ringCells(bat, ax, ay, r - j * 2, col, a * (1 - j * 0.3), 1);
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    bat.flush(ctx);
+    ctx.globalCompositeOperation = 'source-over';
+    // gôndolas
+    const gw = ltTab(P.gond, t, 0.05, 0.28);
+    const RG = 10.75 * ts;
+    for (const [ga, gr] of [[0.9, 11.12], [2.45, 11.1], [1.7, 11.14]]) FX.drawGondola(ctx, ax + Math.cos(ga) * gr * ts, ay + Math.sin(ga) * gr * ts, ga + Math.PI / 2, now);
+    FX.drawGondola(ctx, ax + Math.cos(gw) * RG, ay + Math.sin(gw) * RG, gw + Math.PI / 2, now);
+    // ondas deixadas por Latios sobre o canal
+    for (const r of P.rip) FX.ripple(ctx, ax + r.x * ts, ay + r.y * ts, t - r.t0, 42, 56, 0.7, '#cfe8ff');
+    if (!done) {
+      // reflexos de Latias na fonte: acompanha o corpo e depois fica como lembrança
+      const eA = entByDex(LATIAS), eS = bossEnt();
+      if (eA && t >= M.REFL0) {
+        const inA = sm((t - M.REFL0) / 1.4), tilt = Math.sin(sm((t - M.TILT0) / (M.TILT1 - M.TILT0)) * Math.PI) * 0.16;
+        const memory = sm((t - (M.APPROACH0 + 0.3)) / 0.6);
+        const follow = 1 - memory;
+        const away = 1 - sm((Math.hypot(La.x, La.y) - 1.0) / 1.6);
+        const splitFade = 1 - sm((t - M.RSPLIT0) / 0.6);
+        const surfY = ay, hz = La.hide ? 0 : La.z;
+        const wob = Math.sin(now * 3.1) * 0.02;
+        const alpha = 0.78 * inA * (follow * away + memory * 0.72) * splitFade * (0.92 + 0.08 * Math.sin(now * 5));
+        if (alpha > 0.01) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(ax, ay, FX.R_WATER * ts - 3, 0, TAU);
+          ctx.arc(ax, ay, FX.R_FOUNT * 0 + 0.85 * ts, 0, TAU, true);
+          ctx.clip('evenodd');
+          const dir0 = eA.anim.dir;
+          eA.anim.dir = 0;
+          const fx = La.hide || memory > 0.5 ? ax : ax + La.x * ts;
+          const fz = memory > 0.5 ? 18 : (La.hide ? 14 : hz);
+          FX.silhouette(ctx, eA, fx, surfY + fz + 2, { flipY: true, rot: tilt + wob, grad: [[0, 'rgba(255,196,228,0.95)'], [0.5, 'rgba(255,150,205,0.85)'], [1, 'rgba(190,140,240,0.8)']], alpha });
+          eA.anim.dir = dir0;
+          ctx.restore();
+        }
+      }
+      // pontos rosados que deslizam pela água
+      if (t >= M.RSPLIT0 && t < M.RSPLIT1 + 1.4) {
+        for (let i = 0; i < 2; i++) {
+          const d = ltDot(i, t);
+          if (d.a <= 0.01) continue;
+          const pts = [];
+          for (let k = 0; k < 18; k++) { const q = ltDot(i, t - k * 0.06); pts.push({ x: ax + q.x * ts, y: ay + q.y * ts }); }
+          FX.drawRibbon(ctx, pts, { w: 1.8, a: d.a * 0.8, cols: ['#fff5fb', '#ffb4dc', '#e56aa6'] });
+          const dx = ax + d.x * ts, dy = ay + d.y * ts;
+          FX.glow(ctx, dx, dy, 26, 14, 0.6 * d.a, 'rgba(255,200,230,0.9)', 'rgba(255,110,190,0.25)');
+          ctx.fillStyle = '#ffffff'; ctx.globalAlpha = d.a;
+          ctx.fillRect(Math.round(dx / 2) * 2 - 2, Math.round(dy / 2) * 2 - 2, 4, 4);
+          ctx.globalAlpha = 1;
+          if (((t * 4) | 0) !== (((t - 0.06) * 4) | 0)) { /* a cada 0,25 s nasce uma onda */ }
+          FX.ripple(ctx, dx, dy, (t * 2.4) % 1.2 / 2.4 * 1.0, 40, 30, 0.5 * d.a, '#ffd0ea');
+        }
+      }
+      // reflexo azul de Latios sobre o canal (quando voa perto da água)
+      if (eS && t >= M.FLY0 && t < M.CROSS1 + 0.6 && !Ls.hide) {
+        const rr = Math.hypot(Ls.x, Ls.y);
+        if (rr > FX.R_CAN0 - 0.8 && rr < FX.R_CAN1 + 0.8) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(ax, ay, FX.R_CAN1 * ts, 0, TAU);
+          ctx.arc(ax, ay, FX.R_CAN0 * ts, 0, TAU, true);
+          ctx.clip('evenodd');
+          FX.silhouette(ctx, eS, ax + Ls.x * ts, ay + Ls.y * ts + Ls.z + 2, { flipY: true, color: '#6fb6ff', alpha: 0.5 * G.U.clamp(1 - Math.abs(rr - 10.75) / 1.6, 0, 1) });
+          ctx.restore();
+        }
+      }
+      // sombra que cruza a praça sem dono
+      if (t >= M.SHAD0 && t < M.SHAD1 + 0.3) {
+        const u = G.U.clamp((t - M.SHAD0) / (M.SHAD1 - M.SHAD0), 0, 1);
+        FX.drawShadowPass(ctx, ax + lerp(8.5, -8.5, u) * ts, ay + lerp(-3.5, 4.5, u) * ts, Math.sin(u * Math.PI), 0.38);
+      }
+    }
+    // correnteza de vento nos sulcos do piso
+    if (t >= M.WINDG0 && t < M.WINDG1 + 1.2) {
+      const u = (t - M.WINDG0) / 1.9;
+      FX.drawGrooveWind(ctx, ax, ay, ts, u, 0.9 * (1 - sm((t - M.WINDG1) / 1.2)), '#b8e4ff');
+      if (u > 0.25) FX.drawGrooveWind(ctx, ax, ay, ts, u - 0.25, 0.6 * (1 - sm((t - M.WINDG1) / 1.2)), '#ffd6ec');
+    }
+    ctx.restore();
+  }
+
+  function ltTrailPts(fn, t, dur, n, ax, ay, ts) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const P = fn(t - i * dur / n);
+      pts.push({ x: ax + P.x * ts, y: ay + P.y * ts - P.z - LT_FOOT });
+    }
+    return pts;
+  }
+
+  function drawLatiAir(ctx) {
+    if (!intro || intro.dex !== LATIOS || !G.LatiFX) return;
+    const arena = arenaOf();
+    if (!arena || arena.dex !== LATIOS) return;
+    const FX = G.LatiFX, M = LATI_T, ts = tile(), sm = mewSmooth;
+    const ax = arena.x, ay = arena.y;
+    const t = ltT(), now = performance.now() / 1000, done = intro.done;
+    const S = ltState(t), P = ltPlanOf();
+    const cam = G.Camera;
+    ctx.save();
+    const Ls = ltLatiosAt(t), La = ltLatiasAt(t);
+    if (!done) {
+      // pétalas e folhas levadas pelo vento
+      FX.drawPetals(ctx, ax, ay, ts, now, S.wind, S.windDir);
+      // faixa azul no céu entre os telhados
+      if (t >= M.STREAK0 - 0.1 && t < M.STREAK1 + 0.8) {
+        const u = (t - M.STREAK0) / (M.STREAK1 - M.STREAK0);
+        FX.drawSkyStreak(ctx, ax - 24 * ts, ay - 14.6 * ts, ax + 24 * ts, ay - 15.6 * ts, G.U.clamp(u, 0, 1.25), 0.34, 1 - sm((t - M.STREAK1) / 0.8), now);
+      }
+      // rastro azul de Latios (uma única fita contínua)
+      const eS = bossEnt(), eA = entByDex(LATIAS);
+      if (eS && t >= M.FLY0) {
+        const spd = G.U.clamp(Ls.v / 5, 0, 1);
+        const a = t < M.STOP ? 1 : (t < M.ORBIT0 ? 1 - sm((t - M.STOP) / 1.1) : spd);
+        const dur = t < M.STOP ? 1.1 : 0.85;
+        if (a > 0.02) {
+          const pts = ltTrailPts(ltLatiosAt, t, dur, 44, ax, ay, ts);
+          FX.drawRibbon(ctx, pts, { w: t < M.STOP ? 9 : 6.5, a: a * (t < M.STOP ? 1 : 0.9), spark: true, cols: ['#f4ffff', '#74d4ff', '#2f7cff'] });
+          FX.drawRibbon(ctx, pts.slice(0, 30), { w: 3.2, a: a, cols: ['#ffffff', '#f4ffff', '#bfeaff'] });
+          for (let i = 0; i < pts.length; i += 7) FX.glow(ctx, pts[i].x, pts[i].y, 30 - i * 0.4, 16, a * 0.28 * (1 - i / pts.length), 'rgba(170,225,255,0.8)', 'rgba(70,140,255,0.2)');
+        }
+        FX.aura(ctx, ax + Ls.x * ts, ay + Ls.y * ts - Ls.z - LT_FOOT, 50 + 26 * (t >= M.TUCK0 ? sm((t - M.TUCK0) / 1.4) : 0) + 14 * bump_(t, M.LAST + 0.3, 0.8), 0.38 + 0.4 * (t >= M.TUCK0 ? sm((t - M.TUCK0) / 1.4) : 0) + 0.3 * bump_(t, M.LAST + 0.3, 0.8), 'blue');
+      }
+      // véu rosado de Latias na órbita e ao se separar
+      if (eA && t >= M.APPROACH0 && t < M.ORBIT1 + 2.4) {
+        const a = sm((t - M.ORBIT0 + 0.4) / 0.8) * (1 - sm((t - M.ORBIT1 - 0.4) / 1.8));
+        if (a > 0.02) FX.drawVeil(ctx, ltTrailPts(ltLatiasAt, t, 1.7, 46, ax, ay, ts), a, now);
+      }
+      if (eA && t >= M.EMERGE0) {
+        const [px, py] = ltPx(arena, ts, La);
+        // brilho de entrada e luz que desliza pelo corpo (a silhueta refrata o ambiente)
+        const emerge = bump_(t, M.EMERGE0 + 0.5, 0.5);
+        if (emerge > 0.03) {
+          FX.silhouette(ctx, eA, px, py, { color: '#ffe6f4', alpha: emerge * 0.85, add: true, rot: La.rot });
+          FX.ripple(ctx, ax, ay, t - M.EMERGE0, 56, 70, 0.8, '#ffd8ee');
+          FX.ripple(ctx, ax, ay, t - M.EMERGE0 - 0.35, 56, 70, 0.6, '#cfe8ff');
+        }
+        FX.silhouette(ctx, eA, px, py, { grad: ltGradFor(t), alpha: 0.4 * La.alpha, rot: La.rot, gx: Math.sin(now * 1.1) * 60 });
+        const lean = t >= M.LEAN0 ? sm((t - M.LEAN0) / 1.0) : 0;
+        FX.aura(ctx, px, py - LT_FOOT, 46 + 14 * lean, (0.22 + 0.3 * lean + 0.35 * bump_(t, M.TOUCH + 0.3, 0.7)) * La.alpha, 'pink');
+        if (t >= M.LEAN0) FX.drawIllusionDots(ctx, px, py - LT_FOOT, now, lean * (1 - sm((t - M.FRAME - 0.8) / 1.6)), 34, 40, 14);
+        else if (t >= M.REFL0 && t < M.LOOK0 + 1) FX.drawIllusionDots(ctx, px, py - LT_FOOT, now, 0.5 * La.alpha, 30, 34, 8);
+      }
+      // luz azul + rosa onde elas se tocam
+      if (t >= M.TOUCH) {
+        const cx = ax + lerp(LT_TOUCH[0], LT_STOP[0], 0.55) * ts, cy = ay + lerp(LT_TOUCH[1], LT_STOP[1], 0.55) * ts - 26 - LT_FOOT * 0.8;
+        FX.drawContact(ctx, cx, cy, t - M.TOUCH, 1);
+      }
+    }
+    // lanternas penduradas
+    FX.drawLanternsAir(ctx, ax, ay, ts, now, { lit: S.lit, sway: P.sway.map((_, k) => ltSway(k, t)) });
+    ctx.restore();
+  }
+
+  function drawLatiOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== LATIOS || !G.LatiFX) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const t = ltT(), S = ltState(t);
+    const M = LATI_T;
+    const dim = intro.done ? 0 : 0.5 * bump_(t, M.FLY0 + 0.6, 0.5) * (t < M.STOP ? 1 : 0);
+    G.LatiFX.drawGrade(ctx, w, h, { dark: S.dark + dim * 0.1, warm: S.warm, flash: S.flash, blue: t >= M.FLY0 ? 0.35 * mewSmooth((t - M.FLY0) / 2) : 0, pink: t >= M.EMERGE0 ? 0.3 * mewSmooth((t - M.EMERGE0) / 2) : 0 });
+  }
+
+  /** Bases de pedra com lanterna e a esfera da fonte: ordenadas por y com os personagens. */
+  function latiDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'lati' || !G.LatiFX) return [];
+    if (a._latiDraw) return a._latiDraw;
+    const ts = tile();
+    const out = LT_PLINTHS.map((p, i) => {
+      const cx = a.x + (p[0] + 1) * ts, cy = a.y + (p[1] + 1) * ts;
+      return {
+        y: cy + ts * 0.9,
+        draw(ctx) {
+          if (!intro || intro.dex !== LATIOS) return;
+          const S = ltState(ltT());
+          G.LatiFX.drawPlinth(ctx, cx, cy, ts, performance.now() / 1000, S.lit, i);
+        }
+      };
+    });
+    out.push({
+      y: a.y + ts * 0.7,
+      draw(ctx) {
+        if (!intro || intro.dex !== LATIOS) return;
+        const S = ltState(ltT());
+        G.LatiFX.drawOrb(ctx, a.x, a.y, performance.now() / 1000, { bright: S.orbB * 0.6, pulse: S.orbB * 0.4 });
+      }
+    });
+    a._latiDraw = out;
+    return out;
+  }
+
+
   return {
     spec, pillarTiles, isZapdosDry, moltresPillars, moltresCell, moltresSector,
     articunoPillars, articunoDrawables, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, canSkipIntro, skipIntro, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, groudonPillars, groudonDrawables, regirockPillars, regirockDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, groudonPillars, groudonDrawables, regirockPillars, regirockDrawables, regicePillars, regiceDrawables, latiPillars, latiDrawables, registeelPillars, registeelDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
     ZAPDOS_PILLARS
   };

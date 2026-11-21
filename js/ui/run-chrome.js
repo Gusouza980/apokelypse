@@ -137,7 +137,9 @@ G.RunChrome = (() => {
     const allBoss = [];
     if (G.EnemyMgr) for (const e of G.EnemyMgr.all()) if (e.boss && !e.dead && !e.cineHide && !e.cineXform) allBoss.push(e);
     const finales = allBoss.filter(e => e.finale);
-    const shown = finales.length >= 2 ? finales : (allBoss[0] ? [allBoss[0]] : []);
+    // Luta dupla da fenda (Latios e Latias): uma barra para cada um.
+    const duo = allBoss.filter(e => e.legend && e.riftBossDex);
+    const shown = finales.length >= 2 ? finales : duo.length >= 2 ? duo.slice(0, 2) : (allBoss[0] ? [allBoss[0]] : []);
     if (bossWrap) {
       if (!shown.length) {
         bossWrap.classList.add('hidden');

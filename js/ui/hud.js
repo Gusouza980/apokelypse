@@ -650,9 +650,14 @@ G.HUD = (() => {
         ctx.fillText(String(nm).toUpperCase(), w / 2, y + 10);
         ctx.restore();
       };
+      // Luta dupla da fenda (Latios e Latias): uma barra para cada um.
+      const duo = G.EnemyMgr.all().filter(en => en.boss && en.legend && en.riftBossDex && !en.dead && !en.cineHide && !en.cineXform);
       if (finales.length >= 2) {
         finales.forEach((ent, i) => paintBoss(ent, 70 + i * 16));
         boss = finales[0];
+      } else if (duo.length >= 2) {
+        duo.forEach((ent, i) => paintBoss(ent, 70 + i * 16));
+        boss = duo[0];
       } else {
         boss = G.EnemyMgr.all().find(en => en.boss && !en.dead && !en.cineHide && !en.cineXform);
         if (boss) paintBoss(boss, 70);

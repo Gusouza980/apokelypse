@@ -40,7 +40,18 @@ G.Rift = (() => {
       const bossDex = (G.Regions.current() && G.Regions.current().boss) || 0;
       pool = pool.filter(p => p.gen === gen && p.dex !== bossDex);
     }
+    // Latias no sale sola: viene con Latios (luta dupla).
+    if (G.RiftBosses && G.RiftBosses.isPartner) pool = pool.filter(p => !G.RiftBosses.isPartner(p.dex));
     return pool;
+  }
+  /** Luta dupla: añade al cfg la pareja del legendario (y su propio sorteo de shiny). */
+  function withPartner(cfg) {
+    const pd = G.RiftBosses && G.RiftBosses.partnerOf ? G.RiftBosses.partnerOf(cfg.dex) : 0;
+    if (pd) {
+      cfg.dex2 = pd;
+      cfg.shiny2 = G.Sprites.hasShiny(pd) && Math.random() < 1 / 512;
+    }
+    return cfg;
   }
   const LEG_CAPTURE = 0.10;
   let debugForceCapture = false;
@@ -67,6 +78,8 @@ G.Rift = (() => {
     if (!legCine) return;
     if (!force && (legCine.phase !== 'result' || legCine.t < 0.22)) return;
     legCine = null;
+    // Luta dupla: ahora el turno de captura del otro.
+    if (arena && captureStep(arena)) return;
     if (arena) arena.endT = 0.35;
   }
 
@@ -320,6 +333,7 @@ G.Rift = (() => {
       type: typePick,
       arenaKey
     };
+    withPartner(cfg);
     if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['arena', cfg]);
     begin(cfg);
     spawnLegend();
@@ -348,6 +362,7 @@ G.Rift = (() => {
       arenaKey: bossDef ? bossDef.arenaKey : typePick,
       uid, exclusive: 1
     };
+    withPartner(cfg);
     if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['arena', cfg]);
     begin(cfg);
     spawnLegend();
@@ -498,30 +513,35 @@ G.Rift = (() => {
     return amount;
   }
 
-  function spawnLegend() {
-    const mon = G.DEX_BY[arena.dex];
+  /** Crea un legendario de la arena. idx 0 = el que lidera; idx 1 = la pareja de la luta dupla. */
+  function spawnOne(dex, idx, duo) {
+    const mon = G.DEX_BY[dex];
     const t = G.Game.st.time;
     const n = arena.exclusive ? 1 : G.Game.everyone().length;
     const ts = TS();
+    const hpK = duo ? 0.62 : 1, dmgK = duo ? 0.82 : 1;     // dos a la vez: cada uno con menos vida y menos golpe
     const def = {
       dex: mon.dex, name: mon.name,
-      hp: Math.round((3200 + t * 18) * G.Coop.scaleHp(n) * (n > 1 ? 1.4 : 1)),
+      hp: Math.round((3200 + t * 18) * G.Coop.scaleHp(n) * (n > 1 ? 1.4 : 1) * hpK),
       spd: Math.round(G.U.clamp(48 + (mon.spd - 78) * 0.6, 48, 105)),
-      dmg: Math.round(36 + t / 20), xp: Math.round(500 + t * 1.2),
+      dmg: Math.round((36 + t / 20) * dmgK), xp: Math.round((500 + t * 1.2) * (duo ? 0.6 : 1)),
       behavior: mon.types.some(x => ['psychic', 'electric', 'ghost', 'fairy', 'fire', 'water', 'ice', 'dragon'].includes(x)) ? 'ranged' : 'charger',
-      shotDmg: Math.round(18 + t / 40), shotCd: 0.9, range: 300
+      shotDmg: Math.round((18 + t / 40) * dmgK), shotCd: 0.9, range: 300
     };
-    const e = new G.Enemy(def, arena.x, arena.y - ts * 3.5, { hp: 1, spd: 1, dmg: 1 }, true);
+    if (duo && idx === 0) def.behavior = 'charger';       // Latios embiste; Latias se queda a distancia
+    const ox = duo ? (idx ? 1 : -1) * ts * 1.6 : 0;
+    const e = new G.Enemy(def, arena.x + ox, arena.y - ts * 3.5, { hp: 1, spd: 1, dmg: 1 }, true);
     e.legend = true;
     e.legendPhase = 1;
     e.legendLock = 0;
     e.gates = LEG_GATES.slice();
     e.legendDmgMul = 1;
     e._legendDmg0 = e.dmg;
-    const bossDef = G.RiftBosses && G.RiftBosses.byDex(arena.dex);
+    if (idx > 0) e.noTicket = true;
+    const bossDef = G.RiftBosses && G.RiftBosses.byDex(dex);
     if (bossDef) {
-      e.riftBossDex = arena.dex;
-      e.flying = arena.dex !== 251 && arena.dex !== 244 && arena.dex !== 243 && arena.dex !== 245 && arena.dex !== 382 && arena.dex !== 383 && arena.dex !== 377;
+      e.riftBossDex = dex;
+      e.flying = !G.RiftBosses.isGrounded(dex);
       if (G.RiftBoss && G.RiftBoss.introActive && G.RiftBoss.introActive()) {
         e.y = arena.y - ts * 18;
         e.riftCine = true;
@@ -531,15 +551,34 @@ G.Rift = (() => {
       // rocas, tus disparos no podrían alcanzarle (bug de Celebi).
       e.flying = false;
     }
-    if (arena.shiny) e.makeShiny();
+    if (idx === 0 ? arena.shiny : arena.shiny2) e.makeShiny();
     G.EnemyMgr.add(e);
-    arena.bossId = e.id;
+    if (idx === 0) arena.bossId = e.id; else arena.bossId2 = e.id;
+    return e;
+  }
+
+  function spawnLegend() {
+    const duo = !!arena.dex2;
+    const e = spawnOne(arena.dex, 0, duo);
+    if (duo) spawnOne(arena.dex2, 1, true);
     const quiet = G.RiftBoss && G.RiftBoss.holdsPlayer && G.RiftBoss.holdsPlayer();
     if (!quiet) {
-      G.Spawner.say('¡' + e.name + (e.shiny ? ' shiny' : '') + ' te esperaba en la grieta!', 3.2);
+      G.Spawner.say(duo ? '¡Latios y Latias te esperaban en la grieta!' : '¡' + e.name + (e.shiny ? ' shiny' : '') + ' te esperaba en la grieta!', 3.2);
       G.Camera.kick(1.1);
       G.Audio.sfx('boss');
     }
+  }
+
+  /** ¿Cayeron todos los legendarios de la arena? (luta dupla: los dos) */
+  function bossesDown() {
+    const b1 = G.EnemyMgr.get(arena.bossId);
+    if (b1 && !b1.dead) return false;
+    if (arena.dex2) {
+      if (!arena.bossId2) return false;
+      const b2 = G.EnemyMgr.get(arena.bossId2);
+      if (b2 && !b2.dead) return false;
+    }
+    return true;
   }
 
   /** Nadie sale del círculo de la arena (por si algo empuja demasiado). */
@@ -577,15 +616,13 @@ G.Rift = (() => {
       if (!authority()) return;
       keepInside();
       if (arena.exclusive) {
-        const boss = G.EnemyMgr.get(arena.bossId);
         const occ = occupantOf(arena.uid);
-        if (!boss || boss.dead) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['aw']); won(); return; }
+        if (bossesDown()) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['aw']); won(); return; }
         downT = (occ && occ.dead) ? downT + dt : 0;
         if (downT > 1.4 || arena.t > ARENA_TIME) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['al']); lost(); }
         return;
       }
-      const boss = G.EnemyMgr.get(arena.bossId);
-      if (!boss || boss.dead) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['aw']); won(); return; }
+      if (bossesDown()) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['aw']); won(); return; }
       const allDown = G.Game.everyone().every(p => p.dead);
       downT = allDown ? downT + dt : 0;
       if (downT > 1.4 || arena.t > ARENA_TIME) { (G.Coop.isHost || (G.Watch && G.Watch.hosting)) && G.Coop.broadcast(['al']); lost(); }
@@ -644,17 +681,15 @@ G.Rift = (() => {
     return true;
   }
 
-  function won() {
-    if (!arena || arena.phase !== 'fight') return;
-    const a = arena;
-    arena.phase = 'won'; arena.endT = 5;
-    G.Progress.event('rift', { type: a.type });
-    G.Pickups.pullAll();
-    const monName = G.DEX_BY[a.dex].name;
-    let rolledCine = false;
-    // Tira la captura (con `guaranteed` = Master Ball) y arranca la cinemática.
+  /**
+   * Captura de un legendario de la arena: tira el dado (con `guaranteed` = Master Ball) y arranca la
+   * cinemática. Devuelve true si algo (cinemática o pregunta de Master Ball) quedó en marcha.
+   */
+  function captureOne(a, dex) {
+    const monName = G.DEX_BY[dex].name;
+    const shiny = dex === a.dex ? a.shiny : a.shiny2;
     const rollCapture = guaranteed => {
-      const cap = tryCapture(G.DB.save, a.dex, { from: 'rift', shiny: a.shiny, guaranteed });
+      const cap = tryCapture(G.DB.save, dex, { from: 'rift', shiny, guaranteed });
       if (cap && (cap.captured || cap.captured === false)) {
         const traitName = cap.traitId && !cap.traitDup && G.Traits ? G.Traits.name(cap.traitId) : '';
         const celebrate = !!(cap.captured && cap.traitId && !cap.traitDup
@@ -669,22 +704,45 @@ G.Rift = (() => {
       }
       return false;
     };
+    const pl0 = G.Game.player;
+    if (G.Actives && G.ActivesUI && !G.Coop.active && pl0 && G.Actives.has(pl0, 'masterball')) {
+      // Master Ball: el jugador elige antes de la tirada. Mientras decide, la arena espera.
+      const root = G.Evo ? G.Evo.rootOf(+dex) : +dex;
+      a.mbPrompt = true;
+      G.ActivesUI.masterBallPrompt({ name: monName, owned: !!(G.DB.save.owned && G.DB.save.owned[root]) }, use => {
+        if (use) G.Actives.consume(pl0, 'masterball');
+        if (arena) arena.mbPrompt = false;
+        if (!rollCapture(!!use)) {
+          G.Spawner.say(Tf('¡Has vencido a {x}! Recoge el premio…', monName), 3.8, true);
+          G.Audio.sfx('legend');
+          if (arena && !captureStep(arena)) arena.endT = Math.max(arena.endT, 2);
+        }
+      });
+      return true;
+    }
+    return rollCapture(false);
+  }
+
+  /** Luta dupla: pasa al siguiente legendario de la cola de capturas. true si algo quedó en marcha. */
+  function captureStep(a) {
+    while (a.capQueue && a.capQueue.length) {
+      if (captureOne(a, a.capQueue.shift())) return true;
+    }
+    return false;
+  }
+
+  function won() {
+    if (!arena || arena.phase !== 'fight') return;
+    const a = arena;
+    arena.phase = 'won'; arena.endT = 5;
+    G.Progress.event('rift', { type: a.type });
+    G.Pickups.pullAll();
+    const monName = a.dex2 ? G.DEX_BY[a.dex].name + ' / ' + G.DEX_BY[a.dex2].name : G.DEX_BY[a.dex].name;
+    let rolledCine = false;
+    // Cada legendario (Latios y Latias, uno tras otro) tiene su propia captura.
     if (shouldRollCapture(a)) {
-      const pl0 = G.Game.player;
-      if (G.Actives && G.ActivesUI && !G.Coop.active && pl0 && G.Actives.has(pl0, 'masterball')) {
-        // Master Ball: el jugador elige antes de la tirada. Mientras decide, la arena espera.
-        const root = G.Evo ? G.Evo.rootOf(+a.dex) : +a.dex;
-        arena.mbPrompt = true;
-        G.ActivesUI.masterBallPrompt({ name: monName, owned: !!(G.DB.save.owned && G.DB.save.owned[root]) }, use => {
-          if (use) G.Actives.consume(pl0, 'masterball');
-          if (arena) arena.mbPrompt = false;
-          if (!rollCapture(!!use)) {
-            G.Spawner.say(Tf('¡Has vencido a {x}! Recoge el premio…', monName), 3.8, true);
-            G.Audio.sfx('legend');
-          }
-        });
-        rolledCine = true;
-      } else rolledCine = rollCapture(false);
+      a.capQueue = [a.dex].concat(a.dex2 ? [a.dex2] : []);
+      rolledCine = captureStep(a);
     }
     if (!rolledCine) {
       G.Spawner.say(Tf('¡Has vencido a {x}! Recoge el premio…', monName), 3.8, true);
@@ -713,8 +771,10 @@ G.Rift = (() => {
     if (a.exclusive) {
       G.World.setArena(null);
       if (authority()) {
-        const boss = a.bossId && G.EnemyMgr.get(a.bossId);
-        if (boss) { G.EnemyMgr.removeRemote(boss.id, false); if (G.Coop.isHost) G.Coop.enemyGone(boss, false); }
+        for (const bid of [a.bossId, a.bossId2]) {
+          const boss = bid && G.EnemyMgr.get(bid);
+          if (boss) { G.EnemyMgr.removeRemote(boss.id, false); if (G.Coop.isHost) G.Coop.enemyGone(boss, false); }
+        }
       }
       const occ = occupantOf(a.uid);
       if (occ) { occ.x = a.back.x; occ.y = a.back.y; }
@@ -802,6 +862,7 @@ G.Rift = (() => {
     /** Pruebas: arena del lendario por dex (p. ej. 145 Zapdos). */
     debugArenaDex(dex) {
       if (arena) return;
+      if (G.RiftBosses && G.RiftBosses.isPartner(dex)) dex = G.RiftBosses.byDex(dex).lead;   // Latias → Latios (luta dupla)
       const mon = G.DEX_BY[dex];
       if (!mon || !mon.leg) return;
       const bossDef = G.RiftBosses && G.RiftBosses.byDex(dex);
@@ -810,6 +871,8 @@ G.Rift = (() => {
         tx: 5000 + Math.floor(Math.random() * 3000), ty: 5000 + Math.floor(Math.random() * 3000), r: ARENA_R,
         dex: +dex, shiny: false, type: typePick, arenaKey: bossDef ? bossDef.arenaKey : typePick
       };
+      withPartner(cfg);
+      cfg.shiny2 = false;
       if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['arena', cfg]);
       begin(cfg);
       if (authority()) spawnLegend();

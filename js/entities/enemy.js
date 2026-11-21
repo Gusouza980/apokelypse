@@ -524,7 +524,7 @@
       if (this.legend) {
         // El legendario de la grieta: un ticket suelto y monedas (el ×10
         // sale en dropXp, 1 de cada 12).
-        G.Pickups.drop('ticket', this.x + G.U.rand(-30, 30), this.y + G.U.rand(-20, 20), 1);
+        if (!this.noTicket) G.Pickups.drop('ticket', this.x + G.U.rand(-30, 30), this.y + G.U.rand(-20, 20), 1);   // luta dupla: um ticket só
         for (let i = 0; i < 10; i++) G.Pickups.drop('coin', this.x + G.U.rand(-50, 50), this.y + G.U.rand(-35, 35), 8);
       }
       if (this.champ === 'boom' && G.Hazards) {
@@ -1308,7 +1308,7 @@
         e.legend = true;
         if (G.RiftBosses && G.RiftBosses.byDex(o.dex)) {
           e.riftBossDex = o.dex;
-          e.flying = o.dex !== 251 && o.dex !== 244 && o.dex !== 243 && o.dex !== 245 && o.dex !== 382 && o.dex !== 383 && o.dex !== 377;
+          e.flying = !G.RiftBosses.isGrounded(o.dex);
         }
       }
       if (o.summon) e.summon = true;

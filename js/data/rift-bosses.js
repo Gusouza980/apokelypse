@@ -125,6 +125,22 @@ G.RiftBosses = (() => {
       attacks: [],
       intro: { dur: 38.4 }
     },
+    // Câmara de gelo numa ilha remota. A entrada é própria; a luta segue a IA genérica.
+    378: {
+      dex: 378,
+      arenaKey: 'regice',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 40.8 }
+    },
+    // Tumba de aço e pedra. A entrada é própria; a luta segue a IA genérica.
+    379: {
+      dex: 379,
+      arenaKey: 'registeel',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 38.8 }
+    },
     // Altar do arco-íris. A entrada é própria; a luta segue a IA genérica.
     250: {
       dex: 250,
@@ -132,6 +148,24 @@ G.RiftBosses = (() => {
       music: 'rift',
       attacks: [],
       intro: { dur: 30.4 }
+    },
+    // Praça de canais de Altomare. Luta dupla: Latios (381) lidera e traz Latias (380) como parceira;
+    // a entrada é uma só e a luta segue a IA genérica nos dois. Os dois podem ser capturados no fim.
+    381: {
+      dex: 381,
+      arenaKey: 'lati',
+      music: 'rift',
+      partner: 380,
+      attacks: [],
+      intro: { dur: 38.4 }
+    },
+    380: {
+      dex: 380,
+      arenaKey: 'lati',
+      music: 'rift',
+      lead: 381,
+      attacks: [],
+      intro: { dur: 38.4 }
     },
     // Clareira de pedra. A entrada é própria; a luta segue a IA genérica.
     251: {
@@ -150,5 +184,13 @@ G.RiftBosses = (() => {
     return b.attacks.filter(a => a.minPhase <= (phase || 1));
   }
 
-  return { byDex, attacksForPhase, BY_DEX };
+  /** Parceira de luta dupla (Latios → Latias) ou 0. */
+  function partnerOf(dex) { const b = byDex(dex); return (b && b.partner) || 0; }
+  /** A que não lidera a arena: não entra no sorteio da fenda (Latias vem junto com Latios). */
+  function isPartner(dex) { const b = byDex(dex); return !!(b && b.lead); }
+  /** Sem voar (colide com paredes e coberturas, os tiros os alcançam). */
+  const GROUNDED = [251, 244, 243, 245, 382, 383, 377, 378, 379, 380, 381];
+  function isGrounded(dex) { return GROUNDED.indexOf(+dex) >= 0; }
+
+  return { byDex, attacksForPhase, BY_DEX, partnerOf, isPartner, isGrounded };
 })();

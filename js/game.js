@@ -1414,6 +1414,12 @@ G.Game = (() => {
     if (G.RiftBoss && G.RiftBoss.regirockDrawables) {
       for (const d of G.RiftBoss.regirockDrawables()) items.push({ y: d.y, ent: d });
     }
+    if (G.RiftBoss && G.RiftBoss.registeelDrawables) {
+      for (const d of G.RiftBoss.registeelDrawables()) items.push({ y: d.y, ent: d });
+    }
+    if (G.RiftBoss && G.RiftBoss.regiceDrawables) {
+      for (const d of G.RiftBoss.regiceDrawables()) items.push({ y: d.y, ent: d });
+    }
     if (G.RiftBoss && G.RiftBoss.groudonDrawables) {
       for (const d of G.RiftBoss.groudonDrawables()) items.push({ y: d.y, ent: d });
     }
@@ -1428,6 +1434,9 @@ G.Game = (() => {
     }
     if (G.RiftBoss && G.RiftBoss.zapdosDrawables) {
       for (const d of G.RiftBoss.zapdosDrawables()) items.push({ y: d.y, ent: d });
+    }
+    if (G.RiftBoss && G.RiftBoss.latiDrawables) {
+      for (const d of G.RiftBoss.latiDrawables()) items.push({ y: d.y, ent: d });
     }
     if (G.RiftBoss && G.RiftBoss.hoohDrawables) {
       for (const d of G.RiftBoss.hoohDrawables()) items.push({ y: d.y, ent: d });

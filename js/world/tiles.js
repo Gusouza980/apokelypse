@@ -173,6 +173,15 @@ G.Tiles = (() => {
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     regirock: { name: 'Cámara de las Ruinas', layout: 'regirock', floor: '#6a5535', wall: '#1a120b', liquid: 'water', liq: '#3a3022', prop: 'rock',
                 leaf: '#6e5a38', trunk: '#3a2c1c', flowers: ['#b69a64', '#d6bc84', '#917449'], grass: '#6e5a38', rock: '#7f6444',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    regice:   { name: 'Cámara Helada', layout: 'regice', floor: '#7ea0c8', wall: '#0d1830', liquid: 'water', liq: '#2a4a7a', prop: 'rock',
+                leaf: '#8fb2d6', trunk: '#223e6a', flowers: ['#c2dcef', '#e3f1fa', '#9ac0e0'], grass: '#8fb2d6', rock: '#709fcb',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    registeel: { name: 'Tumba del Despertar', layout: 'registeel', floor: '#3a4653', wall: '#0b0d10', liquid: 'water', liq: '#161c23', prop: 'rock',
+                leaf: '#4d5b69', trunk: '#1f2730', flowers: ['#657584', '#8394a3', '#413a31'], grass: '#4d5b69', rock: '#3a4653',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    lati:     { name: 'Plaza de las Dos Corrientes', layout: 'lati', floor: '#cdbfb1', wall: '#2a2240', liquid: 'water', liq: '#2f6c9b', foam: '#d6f0f4', prop: 'rock',
+                leaf: '#8a9a70', trunk: '#4a3a3a', flowers: ['#e978b4', '#7fb6ff', '#fff0f4'], grass: '#8a9a70', rock: '#bcaea3',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
@@ -238,6 +247,9 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('kyogre')].name = ARENA_THEMES.kyogre.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('groudon')].name = ARENA_THEMES.groudon.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('regirock')].name = ARENA_THEMES.regirock.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('regice')].name = ARENA_THEMES.regice.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('registeel')].name = ARENA_THEMES.registeel.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('lati')].name = ARENA_THEMES.lati.name;
 
   // ---------------- utilidades de color / píxel ----------------
 
