@@ -319,6 +319,49 @@ G.MUSIC.rayquazaRage = {
   drums: { kick: 'X.x.X.x.X.x.X.xx', snare: '....X...X...X..X', hat: 'xoxoxoxoxoxoxoxo' }
 };
 
+/* ---------------- Jefe de Hoenn, vencedor Deoxys: sintético, grave e frio ---------------- */
+G.MUSIC.deoxys = {
+  bpm: 148,
+  chords: ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'C', 'A',
+           'Dm', 'Bb', 'Gm', 'A', 'Bb', 'C', 'A', 'A'],
+  melody: [{ inst: 'lead', vel: 0.9, bars: [
+    'D5:2 -:2 F5:2 A5:2 D6:4 C6:2 A5:2', 'Bb5:4 A5:2 F5:2 D5:4 F5:4',
+    'G5:2 Bb5:2 D6:4 C6:4 Bb5:4', 'A5:6 C#6:2 E6:4 -:4',
+    'D6:2 C6:2 A5:2 F5:2 D5:4 E5:2 F5:2', 'Bb5:2 D6:2 F6:4 E6:2 D6:2 C6:4',
+    'C6:4 E6:4 G6:4 E6:4', 'E6:4 C#6:4 A5:4 C#6:4',
+    'D6:3 D6:1 F6:4 A6:4 F6:4', 'D6:4 Bb5:4 F6:4 D6:4',
+    'G6:4 Bb6:4 D7:4 C7:2 Bb6:2', 'A6:8 E6:4 C#6:4',
+    'F6:4 D6:4 Bb5:4 D6:4', 'G6:4 E6:4 C6:4 E6:4',
+    'E6:4 A6:4 C#7:4 A6:4', 'A6:12 -:4'] }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 1, pattern: 'R.R.R.R.R.R.R.RF' },
+    { inst: 'pluck', octave: 4, vel: 0.5, pattern: '0.1.2.1.0.1.2.3.' },
+    { inst: 'pad', octave: 3, vel: 0.6, pattern: 'C---------------' }
+  ],
+  drums: { kick: 'X...X...X...X...', snare: '....X.......X...', hat: 'x.x.x.x.x.x.x.x.' }
+};
+
+G.MUSIC.deoxysRage = {
+  bpm: 168,
+  chords: ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'C', 'A',
+           'Dm', 'Bb', 'Gm', 'A', 'Bb', 'C', 'A', 'A'],
+  melody: [{ inst: 'lead', vel: 1, bars: [
+    'D6:2 F6:2 A6:4 D7:4 C7:4', 'Bb6:2 A6:2 F6:4 D6:4 F6:4',
+    'G6:2 Bb6:2 D7:4 C7:2 Bb6:2 G6:4', 'A6:4 C#7:2 E7:2 A6:4 E6:4',
+    'D7:2 C7:2 A6:2 F6:2 D6:4 F6:2 A6:2', 'Bb6:2 D7:2 F7:4 E7:2 D7:2 C7:4',
+    'C7:4 E7:2 G7:2 E7:4 C7:4', 'E7:4 C#7:4 A6:4 C#7:4',
+    'D7:2 D7:2 F7:4 A7:4 F7:4', 'D7:4 Bb6:2 D7:2 F7:4 D7:4',
+    'G7:2 Bb6:2 D7:4 C7:2 Bb6:2 G6:4', 'A6:8 E7:4 C#7:4',
+    'F7:4 D7:2 Bb6:2 D7:4 F7:4', 'G7:4 E7:4 C7:4 E7:4',
+    'E7:4 A6:2 C#7:2 E7:4 A7:4', 'A7:12 -:4'] }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 1, pattern: 'RRRRRRRRRRRRRRRF' },
+    { inst: 'pluck', octave: 4, vel: 0.6, pattern: '0.1.2.1.0.1.2.3.' },
+    { inst: 'pad', octave: 3, vel: 0.7, pattern: 'C-------C-------' }
+  ],
+  drums: { kick: 'X.x.X.x.X.x.X.xx', snare: '....X...X...X..X', hat: 'xoxoxoxoxoxoxoxo' }
+};
+
 /* ---------------- Jefe de Teselia: Reshiram, Zekrom y Kyurem ---------------- */
 G.MUSIC.unova = {
   bpm: 140,

@@ -222,11 +222,13 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.articunoAir) G.Audio.articunoAir(-1, -1, 0);
     if (intro && intro.dex === HOOH && intro.baseScale != null) { const e0 = bossEnt(); if (e0 && e0.anim) e0.anim.scale = intro.baseScale; }
     celebiKept = null;
+    jrCache = null;
+    if (G.Audio && G.Audio.jirachiAir) G.Audio.jirachiAir(-1, -1, -1, -1);
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE && arena.dex !== GROUDON && arena.dex !== REGIROCK && arena.dex !== REGICE && arena.dex !== REGISTEEL && arena.dex !== LATIOS)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE && arena.dex !== GROUDON && arena.dex !== REGIROCK && arena.dex !== REGICE && arena.dex !== REGISTEEL && arena.dex !== LATIOS && arena.dex !== JIRACHI)) return;
     const sp = spec(arena.dex);
     let dur;
     if (arena.dex === ZAPDOS) dur = ZAPDOS_T.END;
@@ -239,6 +241,7 @@ G.RiftBoss = (() => {
     else if (arena.dex === REGICE) dur = REGICE_T.END;
     else if (arena.dex === REGISTEEL) dur = REGISTEEL_T.END;
     else if (arena.dex === LATIOS) dur = LATI_T.END;
+    else if (arena.dex === JIRACHI) dur = JR_T.END;
     else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
     else if (arena.dex === ENTEI) dur = ENTEI_T.END;
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
@@ -327,6 +330,16 @@ G.RiftBoss = (() => {
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
     }
+    if (arena.dex === JIRACHI) {
+      arena.cine = 'jirachi';
+      arena._jrDraw = null;
+      jrCache = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([JIRACHI], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
+      if (G.JirachiFX) warmSteps([].concat(G.JirachiFX.floorSteps(), G.JirachiFX.bgSteps()));
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === LATIOS) {
       arena.cine = 'lati';
       arena._latiDraw = null;
@@ -403,6 +416,7 @@ G.RiftBoss = (() => {
     if (intro.dex === REGICE) { updateRegiceIntro(dt, arena); return; }
     if (intro.dex === REGISTEEL) { updateRegisteelIntro(dt, arena); return; }
     if (intro.dex === LATIOS) { updateLatiIntro(dt, arena); return; }
+    if (intro.dex === JIRACHI) { updateJirachiIntro(dt, arena); return; }
     if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
     if (intro.dex === MOLTRES) { updateMoltresIntro(dt, arena); return; }
     if (intro.dex === ZAPDOS) { updateZapdosIntro(dt, arena); return; }
@@ -598,8 +612,8 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
-    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE || e.riftBossDex === GROUDON || e.riftBossDex === REGIROCK || e.riftBossDex === REGICE || e.riftBossDex === REGISTEEL || e.riftBossDex === LATIOS || e.riftBossDex === LATIAS) {
-      if (introActive() && (intro.dex === LATIOS || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL)) {
+    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE || e.riftBossDex === GROUDON || e.riftBossDex === REGIROCK || e.riftBossDex === REGICE || e.riftBossDex === REGISTEEL || e.riftBossDex === LATIOS || e.riftBossDex === LATIAS || e.riftBossDex === JIRACHI) {
+      if (introActive() && (intro.dex === JIRACHI || intro.dex === LATIOS || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL)) {
         e.riftCine = true;
         e.touchCd = 0.6;
         e.cineOwnAnim = true;
@@ -891,6 +905,7 @@ G.RiftBoss = (() => {
     drawRegiceAir(ctx);
     drawRegisteelAir(ctx);
     drawLatiAir(ctx);
+    drawJirachiAir(ctx);
     if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
     if (intro && !intro.done && intro.dex === MOLTRES) drawMoltresAir(ctx);
     if (intro && !intro.done && intro.dex === ZAPDOS) drawZapdosAir(ctx);
@@ -1042,6 +1057,7 @@ G.RiftBoss = (() => {
     if (intro && intro.dex === REGICE && arenaOf() && arenaOf().dex === REGICE) { drawRegiceOverlay(ctx, w, h); return; }
     if (intro && intro.dex === REGISTEEL && arenaOf() && arenaOf().dex === REGISTEEL) { drawRegisteelOverlay(ctx, w, h); return; }
     if (intro && intro.dex === LATIOS && arenaOf() && arenaOf().dex === LATIOS) { drawLatiOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === JIRACHI && arenaOf() && arenaOf().dex === JIRACHI) { drawJirachiOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MOLTRES) { drawMoltresOverlay(ctx, w, h); return; }
     if (intro && intro.dex === ARTICUNO && G.ArticunoFX && arenaOf() && arenaOf().dex === ARTICUNO) { drawArticunoOverlay(ctx, w, h); return; }
@@ -3549,11 +3565,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function musicOverride() {
@@ -3568,6 +3584,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === REGICE && intro.t < REGICE_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === REGISTEEL && intro.t < REGISTEEL_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === LATIOS && intro.t < LATI_T.FRAME - 0.4) return null;
+    if (intro && !intro.done && intro.dex === JIRACHI && intro.t < JR_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === MOLTRES && intro.t < MOLTRES_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ZAPDOS && intro.t < ZAPDOS_T.FRAME) return null;
@@ -3622,6 +3639,7 @@ G.RiftBoss = (() => {
     drawRegiceFloor(ctx);
     drawRegisteelFloor(ctx);
     drawLatiFloor(ctx);
+    drawJirachiFloor(ctx);
     drawHoohFloor(ctx);
     drawMoltresFloor(ctx);
     drawArticunoFloor(ctx);
@@ -3664,6 +3682,12 @@ G.RiftBoss = (() => {
     }
     if (intro.dex === KYOGRE) {
       intro.t = G.U.clamp(+t || 0, 0, KYOGRE_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === JIRACHI) {
+      intro.t = G.U.clamp(+t || 0, 0, JR_T.END);
       intro.fired = {};
       intro.seeked = true;
       return;
@@ -11284,12 +11308,586 @@ G.RiftBoss = (() => {
   }
 
 
+  /* ====================== JIRACHI ======================
+   * "O Desejo que Não Dorme". Palco de festival, de noite: flauta e sinos ao longe, lanternas balançam e os bilhetes
+   * de desejo tremulam. A música para no meio de uma nota, o vento morre e as lanternas se apagam uma a uma (as
+   * distantes primeiro); uma faixa azul do cometa cresce no céu e os bilhetes seguem mexendo sozinhos. No centro,
+   * sobre a almofada dourada, o casulo de cristal pulsa e abre as cinco camadas (cada uma acende uma lanterna com
+   * uma estrela). Jirachi sobe de olhos fechados, as fitas se desenrolam, ele boceja e gira uma vez; o azul do
+   * tapete e o dourado das lanternas se refletem nele. Os bilhetes se soltam dos fios em grupos, orbitam e mostram
+   * desenhos de luz (estrela, flor, casa, silhueta) que viram pontinhos. Ele abre um olho e fecha. Quando o
+   * jogador dá um passo, os bilhetes param, as fitas apontam para ele, as lanternas se apagam de uma vez, as
+   * marcas da testa acendem e os papéis formam uma estrela de cinco pontas. Jirachi inclina a cabeça, a estrela
+   * vira cinco fitas de luz, a música volta grave e espaçada, o vento volta de lados diferentes. As fitas viram
+   * pontos que correm pela borda do palco, as lanternas acendem em azul, branco e dourado; Jirachi flutua para o
+   * lado oposto, um sino toca uma vez e a música de luta entra. Tudo sai de intro.t (debugSeek funciona). */
+  const JIRACHI = 385;
+  const JR_T = {
+    FEST_STOP: 3.2, OUT0: 3.6, OUT1: 7.4, BAND0: 3.8, BAND1: 7.2, PULSE0: 7.6,
+    OPEN: [9.0, 10.2, 11.4, 12.6, 13.8], OPEN_DUR: 1.7,
+    RISE0: 13.8, RISE1: 17.6, RIB0: 14.6,
+    YAWN0: 17.9, YAWN1: 19.1, SPIN0: 19.4, SPIN1: 21.0, SETTLE1: 22.6,
+    WISH0: 22.6, WISH_STEP: 0.5, ICON_LAG: 1.5,
+    EYE0: 27.8, EYE1: 29.4, STEP0: 29.9, STEP1: 30.9,
+    ALERT: 30.9, STAR0: 31.1, STAR1: 32.7, DEF0: 34.5, DEF1: 36.1,
+    RING0: 37.4, RING1: 40.2, RELIGHT0: 38.0, RELIGHT1: 40.6, MOVE0: 38.0, MOVE1: 40.8,
+    BELL: 41.2, FRAME: 41.6, ADV0: 41.6, END: 43.2
+  };
+  const JR_PILLARS = [[-7, -5], [5, -5], [-7, 4], [5, 4]];
+  const JR_FIGHT = [0, -4.4];
+  const JR_STAR_LIGHT = [1, 15, 6, 20, 10];       // lanternas internas que acendem com as pétalas
+  function jirachiPillars() { return JR_PILLARS; }
+
+  function jrT() {
+    if (!intro || intro.dex !== JIRACHI) return JR_T.END + 6;
+    if (!intro.done) return intro.t;
+    return JR_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+
+  let jrOrd = null;
+  function jrOrder() {
+    if (jrOrd) return jrOrd;
+    const FX = G.JirachiFX, P = FX.makePlan(), M = JR_T, n = P.lanterns.length;
+    const out = new Array(n), relight = new Array(n), outer = [], inner = [];
+    P.lanterns.forEach((l, i) => (l.grp ? inner : outer).push(i));
+    const byHash = (arr, s) => arr.slice().sort((a, b) => FX.hash(a, 3, s) - FX.hash(b, 3, s));
+    byHash(outer, 11).forEach((i, r) => { out[i] = M.OUT0 + r * (2.7 / outer.length); });
+    byHash(inner, 12).forEach((i, r) => { out[i] = M.OUT0 + 2.7 + r * ((M.OUT1 - M.OUT0 - 2.7) / inner.length); });
+    const ang = i => { const a = P.lanterns[i].ang + Math.PI / 2; return ((a % TAU) + TAU) % TAU; };
+    P.lanterns.map((_, i) => i).sort((a, b) => ang(a) - ang(b)).forEach((i, r) => { relight[i] = M.RELIGHT0 + r * ((M.RELIGHT1 - M.RELIGHT0 - 0.4) / n); });
+    const star = {};
+    JR_STAR_LIGHT.forEach((k, layer) => { star[inner[k % inner.length]] = layer; });
+    jrOrd = { out, relight, star, inner, outer };
+    return jrOrd;
+  }
+
+  /** Pose do Jirachi (tiles; lift em px acima do chão). Função pura de t. */
+  function jrPose(t) {
+    const M = JR_T, sm = mewSmooth;
+    const o = { show: false, gx: 0, gy: 0, lift: 0, dir: 0, rot: 0, alpha: 0, spd: 1.2 };
+    o.alpha = sm((t - (M.OPEN[4] + 0.4)) / 1.0);
+    o.show = o.alpha > 0.01;
+    const bob = Math.sin(t * 2.0) * 1.8;
+    let lift = lerp(8, 56, sm((t - M.RISE0) / (M.RISE1 - M.RISE0)));
+    let rot = 0;
+    if (t >= M.YAWN0 && t < M.YAWN1) {
+      const u = (t - M.YAWN0) / (M.YAWN1 - M.YAWN0);
+      rot = -0.17 * Math.sin(Math.PI * u);
+      lift += 4 * Math.sin(Math.PI * u);
+    }
+    if (t >= M.SPIN0 && t < M.SPIN1) {
+      const u = (t - M.SPIN0) / (M.SPIN1 - M.SPIN0);
+      o.dir = Math.floor(sm(u) * 8) % 8;
+      lift += 10 * Math.sin(Math.PI * u);
+    }
+    lift = lerp(lift, 34, sm((t - M.SPIN1) / (M.SETTLE1 - M.SPIN1)));
+    lift += bob;
+    if (t >= M.ALERT) lift += 3 * sm((t - M.ALERT) / 0.4);
+    rot += 0.15 * sm((t - M.DEF0) / 0.8);
+    const mv = sm((t - M.MOVE0) / (M.MOVE1 - M.MOVE0));
+    rot *= 1 - 0.7 * mv;
+    o.gy = lerp(0, JR_FIGHT[1], mv);
+    lift = lerp(lift, 30 + bob, mv);
+    if (t >= M.ADV0) {
+      lift = lerp(30 + bob, 0, sm((t - M.ADV0) / (M.END - 0.25 - M.ADV0)));
+      rot += 0.14 * Math.sin(Math.PI * G.U.clamp((t - M.ADV0) / (M.END - M.ADV0), 0, 1));
+    }
+    o.lift = Math.max(0, lift);
+    o.rot = rot;
+    o.spd = t < M.RISE0 + 1 ? 0.8 : 1.1;
+    return o;
+  }
+
+  function jrCenter(t, ax, ay, ts) {
+    const p = jrPose(t);
+    return { x: ax + p.gx * ts, y: ay + p.gy * ts - p.lift - 24 };
+  }
+
+  const JR_STAR_R = 2.35;
+  /** Centro da estrela de bilhetes: em volta do corpo, voltada para o jogador. */
+  function jrStarC(t, ax, ay, ts) { const c = jrCenter(t, ax, ay, ts); return { x: c.x, y: c.y + 8 }; }
+  /** Bilhetes: soltura, órbita, congelamento e estrela. */
+  function jrNotes(t, S, ax, ay, ts, now) {
+    const FX = G.JirachiFX, P = FX.makePlan(), M = JR_T, sm = mewSmooth;
+    const out = [];
+    if (t > M.DEF0 + 0.9) return out;
+    const N = P.notes.length;
+    const tf = Math.min(t, M.ALERT);
+    const calm = 1 - sm((t - M.ALERT) / 0.25);        // depois do alerta: nada mais balança
+    const cj = jrCenter(tf, ax, ay, ts);
+    const starC = jrStarC(t, ax, ay, ts);
+    const alpha = 1 - sm((t - M.DEF0) / 0.4);
+    const Rs = JR_STAR_R * ts, alpha0 = -(Math.PI / 2) + (t - M.STAR0) * 0.32;
+    const V = m => { const a = -Math.PI / 2 + m * TAU / 5; return [Math.cos(a), Math.sin(a)]; };
+    for (let j = 0; j < N; j++) {
+      const n = P.notes[j];
+      const tr = M.WISH0 + n.grp * M.WISH_STEP + n.delay;
+      const rec = { n, ci: n.col, a: alpha, front: true, light: 0, rot: 0, wsc: 1, thread: null, icon: null, x: 0, y: 0 };
+      const flut = Math.sin(now * 2.1 + n.ph) * 0.22 * calm;
+      const wsc = 0.72 + 0.28 * Math.cos(now * 1.4 + n.ph * 2);
+      const tied = tt => {
+        if (n.src === 's') {
+          const q = FX.stringPt(1, n.span, n.u, ax, ay, ts, tt, S.wind);
+          return { x: q.x + Math.sin(tt * 1.6 + n.ph) * 1.1 * calm, y: q.y + n.len, ax: q.x, ay: q.y };
+        }
+        const r = (FX.R_STAGE - 0.14) * ts;
+        return { x: ax + Math.cos(n.ang) * r, y: ay + Math.sin(n.ang) * r - 12, ax: null, ay: null };
+      };
+      if (t < tr) {
+        const p = tied(now);
+        rec.x = p.x; rec.y = p.y; rec.rot = flut; rec.wsc = wsc;
+        if (p.ax != null) rec.thread = [p.ax, p.ay];
+        rec.front = n.src === 's' || Math.sin(n.ang) > -0.2;
+        out.push(rec);
+        continue;
+      }
+      // órbita (ângulo em função do tempo congelado em ALERT)
+      const th = n.th0 + n.w * (tf - tr);
+      const flyU = G.U.clamp((tf - tr) / 1.7, 0, 1), fe = sm(flyU);
+      const R = n.orbR * ts;
+      const ox = Math.cos(th) * R, oy = Math.sin(th) * R * 0.5;
+      const orb = { x: cj.x + ox, y: cj.y + oy - (n.zOff - 16) };
+      const s0 = tied(tr + (n.src === 's' ? 0 : 0));
+      const p0 = { x: s0.x, y: s0.y };
+      let x = lerp(p0.x, orb.x, fe), y = lerp(p0.y, orb.y, fe) - 26 * Math.sin(Math.PI * flyU);
+      rec.front = Math.sin(th) > 0 || flyU < 0.5;
+      rec.rot = Math.sin(now * 2.3 + n.ph) * 0.35 * calm + Math.cos(th) * 0.15;
+      rec.wsc = calm > 0.01 ? wsc * calm + (1 - calm) : 1;
+      rec.light = 0.16 * fe * calm;
+      // desenho de luz sobre o bilhete
+      const ti0 = tr + M.ICON_LAG;
+      const ia = sm((t - ti0) / 0.4) * (t < M.ALERT ? 1 : 0.0);
+      const d = sm((t - (ti0 + 1.3)) / 1.1);
+      if (t >= ti0 && d < 0.999 && t < M.ALERT) rec.icon = { id: n.icon, a: ia, d, ph: n.ph };
+      // estrela de cinco pontas
+      if (t >= M.STAR0) {
+        const rank = j, st = rank / N * 0.5;
+        const e = sm((t - M.STAR0 - st) / (M.STAR1 - M.STAR0 - 0.5));
+        const sIdx = (rank + 0.5) / N * 5, seg = Math.floor(sIdx), f = sIdx - seg;
+        const va = V((seg * 2) % 5), vb = V(((seg + 1) * 2) % 5);
+        let lx = lerp(va[0], vb[0], f) * Rs, ly = lerp(va[1], vb[1], f) * Rs;
+        const ca = Math.cos(alpha0 + Math.PI / 2), sa = Math.sin(alpha0 + Math.PI / 2);
+        const tx = starC.x + lx * ca - ly * sa, ty = starC.y + lx * sa + ly * ca;
+        x = lerp(x, tx, e); y = lerp(y, ty, e);
+        rec.front = true;
+        rec.rot = lerp(rec.rot, Math.atan2(vb[1] - va[1], vb[0] - va[0]) + alpha0 + Math.PI / 2 - Math.PI / 2, e);
+        rec.light = lerp(rec.light, 0.2, e);
+        rec.icon = null;
+      }
+      rec.x = x; rec.y = y;
+      out.push(rec);
+    }
+    return out;
+  }
+
+  /** Pontinhos que correm pelo friso do palco (no chão). */
+  function jrDots(t, ax, ay, ts) {
+    const M = JR_T, sm = mewSmooth, out = [];
+    if (t < M.RING0 || t > M.RING1 + 1.6) return out;
+    const c0 = jrCenter(M.RING0, ax, ay, ts);
+    const NR = 5, ND = 12;
+    for (let r = 0; r < NR; r++) {
+      for (let d = 0; d < ND; d++) {
+        const id = r * ND + d, ang0 = (id / (NR * ND)) * TAU + 0.3, t0 = M.RING0 + d * 0.05 + r * 0.04;
+        const R = 9.55 * ts;
+        const fl = sm((t - t0) / 1.25);
+        const c = jrCenter(Math.max(M.RING0, Math.min(t, M.MOVE1)), ax, ay, ts);
+        const run = Math.max(0, t - t0 - 1.0) * 1.35;
+        const th = ang0 + run;
+        const px = lerp(c.x, ax + Math.cos(th) * R, fl) + Math.sin(fl * Math.PI) * Math.cos(ang0) * 22;
+        const py = lerp(c.y, ay + Math.sin(th) * R, fl) - Math.sin(fl * Math.PI) * 30;
+        const fade = (1 - sm((t - M.RING1) / 1.5)) * sm((t - t0) / 0.2);
+        const col = r % 3 === 0 ? '#ffffff' : r % 3 === 1 ? '#9fd0ff' : '#ffe08a';
+        out.push({ x: px, y: py, a: fade, c: col });
+        for (let k = 1; k <= 3; k++) {
+          const thk = th - k * 0.045;
+          if (fl > 0.99) out.push({ x: ax + Math.cos(thk) * R, y: ay + Math.sin(thk) * R, a: fade * (1 - k * 0.28), c: col });
+        }
+      }
+    }
+    return out;
+  }
+
+  let jrCache = null;
+  function jrS(t) {
+    const done = !!(intro && intro.done);
+    if (jrCache && jrCache.t === t && jrCache.done === done) return jrCache;
+    const FX = G.JirachiFX, P = FX.makePlan(), M = JR_T, sm = mewSmooth, ORD = jrOrder();
+    const a = arenaOf();
+    const S = { t, done };
+    const n = P.lanterns.length;
+    S.lit = new Array(n); S.mode = new Array(n);
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      let lit = 1, mode = 0;
+      const sl = ORD.star[i];
+      if (t >= ORD.relight[i]) { lit = sm((t - ORD.relight[i]) / 0.35); mode = [1, 3, 2][i % 3]; }
+      else if (t >= M.ALERT) lit = sl != null && t < M.ALERT + 0.12 ? 1 - sm((t - M.ALERT) / 0.12) : 0;
+      else if (sl != null && t >= M.OPEN[sl] + 0.5) { lit = sm((t - M.OPEN[sl] - 0.5) / 0.5); mode = 1; }
+      else if (t >= ORD.out[i]) lit = 1 - sm((t - ORD.out[i]) / 0.3);
+      S.lit[i] = lit; S.mode[i] = mode;
+      sum += lit;
+    }
+    S.crate = [0, 1, 2, 3].map(k => {
+      const off = M.OUT0 + 3.6 + k * 0.3, rl = M.RELIGHT0 + 1.0 + k * 0.35;
+      if (t >= rl) return { lit: sm((t - rl) / 0.35), mode: [1, 2, 3, 1][k] };
+      if (t >= off) return { lit: 0, mode: 0 };
+      return { lit: 1 - sm((t - off) / 0.3), mode: 0 };
+    });
+    S.amb = 0.2 + 0.8 * (sum / n);
+    S.wind = t < M.FEST_STOP ? 1 : t >= M.DEF0 + 0.3 ? sm((t - M.DEF0 - 0.3) / 0.8) : 1 - sm((t - M.FEST_STOP) / 0.5);
+    S.windMode = t >= M.DEF0 + 0.3 ? 'mixed' : 'calm';
+    S.band = t < M.BAND0 ? 0.05 : t >= M.RELIGHT1 ? lerp(1, 0.55, sm((t - M.RELIGHT1) / 3)) : sm((t - M.BAND0) / (M.BAND1 - M.BAND0));
+    S.open = M.OPEN.map(o => G.U.clamp((t - o) / M.OPEN_DUR, 0, 1));
+    const mo = (S.open[0] + S.open[1] + S.open[2] + S.open[3] + S.open[4]) / 5;
+    S.core = 0.22 * sm((t - M.PULSE0) / 1.2) + 0.62 * mo + 0.1 * (t >= M.RISE0 ? 1 : 0);
+    if (t >= M.ALERT) S.core = Math.max(S.core, 0.7);
+    if (t >= M.FRAME) S.core = lerp(S.core, 0.6, sm((t - M.FRAME) / 1.5));
+    S.pulse = t >= M.PULSE0 && t < M.OPEN[0] + 0.5 ? 1 : 0.25;
+    S.waves = [];
+    M.OPEN.forEach(o => {
+      const u = (t - o - 0.3) / 1.7;
+      if (u > 0 && u < 1.2) S.waves.push({ r0: Math.max(0, u * 9.5 - 2.6), r1: u * 9.5 + 0.2, k: 0.8 * (1 - u / 1.2) });
+    });
+    const wu = (t - M.ALERT - 0.05) / 1.0;
+    if (wu > 0 && wu < 1.4) S.waves.push({ r0: Math.max(0, wu * 10.5 - 3.5), r1: wu * 10.5 + 0.2, k: 0.95 * (1 - wu / 1.4) });
+    S.stitch = 0.06 + 0.16 * S.core + (t >= M.DEF0 ? 0.3 * sm((t - M.DEF0) / 1.0) * (1 - sm((t - M.RELIGHT1) / 2.5)) * (0.8 + 0.2 * Math.sin(t * 2.4)) : 0);
+    S.flash = 0;
+    for (const [m, k, w] of [[M.ALERT + 0.03, 0.8, 0.14], [M.DEF0, 0.35, 0.2], [M.BELL, 0.5, 0.25], [M.EYE0 + 0.6, 0.12, 0.4], [M.RISE0 + 0.5, 0.22, 0.4], [M.SPIN0 + 0.4, 0.1, 0.4]]) S.flash += k * FX.bump(t, m, w);
+    for (const o of M.OPEN) S.flash += 0.1 * FX.bump(t, o + 0.25, 0.2);
+    S.flash = Math.min(1, S.flash);
+    S.dark = 0.42 * (1 - S.amb) + (t >= M.ALERT && t < M.DEF1 ? 0.12 : 0);
+    S.blueG = 0.35 * sm((t - M.BAND0) / 4) * (1 - sm((t - M.RELIGHT0) / 2.5));
+    S.goldG = t >= M.RELIGHT0 ? 0.5 * sm((t - M.RELIGHT0) / 1.5) * (1 - sm((t - M.FRAME) / 2)) : 0;
+    S.pose = jrPose(t);
+    S.eye = sm((t - M.EYE0) / 0.5) * (1 - sm((t - M.EYE1 + 0.5) / 0.5));
+    const yu = (t - M.YAWN0) / (M.YAWN1 - M.YAWN0);
+    S.mouth = yu > 0 && yu < 1 ? Math.sin(Math.PI * yu) : 0;
+    S.marks = sm((t - M.ALERT) / 0.3) * (1 - sm((t - M.DEF1) / 1.4));
+    S.unroll = sm((t - M.RIB0) / 1.8);
+    S.taut = sm((t - M.ALERT) / 0.35) * (1 - sm((t - M.DEF0) / 0.8));
+    S.ribA = 1 - sm((t - (M.FRAME + 0.2)) / 1.2);
+    S.lrib = sm((t - M.DEF0) / (M.DEF1 - M.DEF0)) * (1 - sm((t - M.RING0) / 0.5));
+    S.refl = sm((t - (M.SPIN1 - 0.4)) / 1.2) * (1 - sm((t - M.ALERT) / 0.3));
+    if (a) {
+      const ts = tile();
+      S.notes = jrNotes(t, S, a.x, a.y, ts, performance.now() / 1000);
+    } else S.notes = [];
+    S.air = {
+      night: t < M.OUT0 ? 0.0034 : t < M.OUT1 ? lerp(0.0034, 0.0006, sm((t - M.OUT0) / (M.OUT1 - M.OUT0))) : t >= M.ALERT ? 0.0003 : 0.0006,
+      wind: 0.0042 * (t < M.FEST_STOP ? 1 : 0) + 0.011 * S.wind * (t >= M.DEF0 ? 1 : 0),
+      shim: 0.0015 + 0.011 * S.core * sm((t - M.PULSE0) / 2) + 0.008 * S.band * (t < M.RELIGHT1 ? 1 : 0.4),
+      pad: t >= M.DEF0 ? 0.013 * sm((t - M.DEF0) / 1.5) * (1 - sm((t - M.RING1) / 1.5)) : 0
+    };
+    jrCache = S;
+    return S;
+  }
+
+  const JR_CAM = [
+    [0, 0, -1.5, 0.84], [3.2, 0, -2.4, 0.86], [4.8, 0, -9.6, 0.78], [8.0, 0, -9.0, 0.8],
+    [9.0, 0, -1.2, 0.95], [9.6, 0, -0.9, 1.2], [13.8, 0, -1.2, 1.42], [17.6, 0, -1.7, 1.3],
+    [19.4, 0, -1.5, 1.42], [22.0, 0, -0.9, 1.2], [22.8, 0, -0.5, 1.0], [27.2, 0, -0.5, 0.96],
+    [28.0, 0, -1.7, 1.85], [29.4, 0, -1.7, 1.85], [30.4, 0, 1.6, 1.0], [31.6, 0, 1.2, 1.12], [34.2, 0, 0.8, 1.2],
+    [35.0, 0, -0.7, 1.5], [37.0, 0, -0.6, 1.3], [38.6, 0, 0.1, 0.86], [41.0, 0, -0.8, 0.9],
+    [41.6, 0, 0.7, 1.0], [43.2, 0, 2.2, 1.0]
+  ];
+  function jrCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < JR_CAM.length - 2 && t >= JR_CAM[i + 1][0]) i++;
+    const a = JR_CAM[i], b = JR_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.7 };
+  }
+
+  function updateJirachiIntro(dt, arena) {
+    const M = JR_T, sm = mewSmooth;
+    jrOrder();
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = (t >= M.STEP0 && t < M.STEP1) ? 'Walk' : 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * (6 - 0.9 * sm((t - M.STEP0) / (M.STEP1 - M.STEP0)));
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera;
+    const S = jrS(t);
+    if (A && A.jirachiAir) {
+      if (t >= M.FRAME + 0.5) A.jirachiAir(-1, -1, -1, -1);
+      else A.jirachiAir(S.air.night, S.air.wind, S.air.shim, S.air.pad);
+    }
+    if (A && A.jirachiFestival) {
+      rgOnce('fest', 0.05, () => A.jirachiFestival());
+      rgOnce('windstop', M.FEST_STOP, () => A.jirachiHush());
+      const ORD = jrOrder();
+      // lanternas que se apagam: um sopro por grupo de três
+      const outs = ORD.out.map((o, i) => [o, i]).sort((x, y) => x[0] - y[0]);
+      outs.forEach(([o, i], r) => { if (r % 2 === 0) rgOnce('puff' + i, o, () => A.jirachiPuff(r)); });
+      rgOnce('band', M.BAND0, () => A.jirachiBand());
+      rgOnce('pulse0', M.PULSE0, () => A.jirachiPulse(0));
+      rgOnce('pulse1', M.PULSE0 + 0.95, () => A.jirachiPulse(1));
+      rgOnce('pulse2', M.PULSE0 + 1.7, () => A.jirachiPulse(2));
+      M.OPEN.forEach((o, i) => {
+        rgOnce('open' + i, o, () => { A.jirachiPetal(i); if (cam) cam.kick(0.1); });
+        rgOnce('star' + i, o + 0.5, () => A.jirachiLight(i));
+      });
+      rgOnce('rise', M.RISE0, () => A.jirachiRise());
+      rgOnce('ribbon', M.RIB0, () => A.jirachiRibbon());
+      rgOnce('yawn', M.YAWN0, () => A.jirachiYawn());
+      rgOnce('spin', M.SPIN0, () => A.jirachiSpin());
+      for (let g = 0; g < 6; g++) rgOnce('rel' + g, M.WISH0 + g * M.WISH_STEP, () => A.jirachiRelease(g));
+      for (let g = 0; g < 6; g++) rgOnce('icon' + g, M.WISH0 + g * M.WISH_STEP + M.ICON_LAG + 0.1, () => A.jirachiIcon(g));
+      rgOnce('motes', M.WISH0 + 2.9 + M.ICON_LAG, () => A.jirachiMotes());
+      rgOnce('eye', M.EYE0, () => A.jirachiEye());
+      rgOnce('step', M.STEP0 + 0.1, () => A.jirachiStep());
+      rgOnce('step2', M.STEP0 + 0.55, () => A.jirachiStep());
+      rgOnce('alert', M.ALERT, () => { A.jirachiAlert(); if (cam) cam.kick(0.22); });
+      rgOnce('starform', M.STAR0, () => A.jirachiStar());
+      rgOnce('defend', M.DEF0, () => { A.jirachiDefend(); if (cam) cam.kick(0.15); });
+      rgOnce('music', M.DEF0 + 0.3, () => A.jirachiMusicBack());
+      rgOnce('ring', M.RING0, () => A.jirachiRing());
+      for (let i = 0; i < 6; i++) rgOnce('relight' + i, M.RELIGHT0 + i * 0.4, () => A.jirachiLight(i + 1));
+      rgOnce('bell', M.BELL, () => A.jirachiBell());
+      rgOnce('start', M.FRAME - 0.05, () => A.jirachiStart());
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Jirachi lucha sin despertar!', 2.6, true); });
+
+    const e = bossEnt();
+    if (e) {
+      const P = S.pose;
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + P.gx * ts;
+      e.y = arena.y + P.gy * ts;
+      e.jumpLift = P.lift;
+      e.anim.once = false;
+      e.anim.dir = P.dir;
+      if (e.anim.base !== 'Idle' || intro.seeked) e.anim.loop('Idle', P.spd);
+      else e.anim.speed = P.spd;
+      e.anim.update(dt);
+      e.cineHide = !P.show;
+      e.cineXform = P.show ? { rot: P.rot, flip: false, alpha: P.alpha, ground: e.y, shade: 0, core: 1, rim: 0 } : null;
+    }
+    if (cam) {
+      const goal = jrCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; e.flying = false; e.jumpLift = 0;
+      e.x = arena.x + JR_FIGHT[0] * ts; e.y = arena.y + JR_FIGHT[1] * ts;
+      e.anim.once = false; e.anim.loop('Idle', 1); e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.jirachiAir) A.jirachiAir(-1, -1, -1, -1);
+  }
+
+  /* ---- desenho ---- */
+  function jrArena() {
+    if (!intro || intro.dex !== JIRACHI || !G.JirachiFX) return null;
+    const a = arenaOf();
+    return a && a.dex === JIRACHI ? a : null;
+  }
+  const jrDrawNow = () => performance.now() / 1000;
+
+  function drawJirachiFloor(ctx) {
+    const arena = jrArena();
+    if (!arena) return;
+    const FX = G.JirachiFX, M = JR_T, ts = tile(), sm = mewSmooth, cam = G.Camera;
+    const ax = arena.x, ay = arena.y, t = jrT(), now = jrDrawNow(), done = intro.done;
+    const S = jrS(t), P = FX.makePlan();
+    ctx.save();
+    FX.drawBackdrop(ctx, ax, ay, ts, { now, band: S.band, fairy: 0.35 + 0.65 * S.amb });
+    FX.drawFloorBase(ctx, ax, ay);
+    // escuridão sobre o chão e o fundo (o céu fica de fora): some quando as lanternas acendem
+    {
+      const x0 = Math.floor((cam.left() - 96) / 2) * 2, w = cam.w + 192, y0 = ay - 17 * ts, y1 = cam.top() + cam.h + 96;
+      const g = ctx.createLinearGradient(0, y0, 0, ay - 11.5 * ts);
+      const dk = 0.62 * (1 - S.amb);
+      g.addColorStop(0, 'rgba(3,6,24,0)');
+      g.addColorStop(1, `rgba(3,6,24,${dk.toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x0, y0, w, ay - 11.5 * ts - y0);
+      ctx.fillStyle = `rgba(3,6,24,${dk.toFixed(3)})`;
+      ctx.fillRect(x0, ay - 11.5 * ts, w, y1 - (ay - 11.5 * ts));
+    }
+    // poças de luz das lanternas no chão
+    P.lanterns.forEach((l, i) => {
+      const lit = S.lit[i];
+      if (lit < 0.03) return;
+      const q = FX.lanternAt(l, ax, ay, ts, now, S.wind);
+      if (!cam.sees(q.gx, q.gy, 120)) return;
+      const gl = S.mode[i] === 0 ? ['rgba(255,208,130,0.9)', 'rgba(255,140,60,0.25)'] : S.mode[i] === 1 ? ['rgba(170,215,255,0.9)', 'rgba(70,130,255,0.25)'] : S.mode[i] === 2 ? ['rgba(255,230,150,0.9)', 'rgba(255,180,50,0.25)'] : ['rgba(235,240,255,0.9)', 'rgba(150,170,255,0.25)'];
+      FX.glow(ctx, q.gx, q.gy + 6, 96 * l.sc, 58 * l.sc, lit * (l.grp ? 0.3 : 0.2) * (0.94 + 0.06 * Math.sin(now * 5 + l.ph)), gl[0], gl[1]);
+    });
+    // onda de luz pelo bordado (cada camada que abre; o alerta)
+    for (const w of S.waves) FX.drawStitchGlow(ctx, ax, ay, ts, w.k, w.r0, w.r1);
+    FX.drawStitchGlow(ctx, ax, ay, ts, S.stitch * (0.85 + 0.15 * Math.sin(now * 2.2)));
+    // brilho do casulo no tapete
+    if (S.core > 0.02) FX.glow(ctx, ax, ay, 190, 130, S.core * 0.55 * (0.9 + 0.1 * Math.sin(now * 3)), 'rgba(205,230,255,0.9)', 'rgba(90,140,255,0.28)');
+    if (!done) {
+      // bilhetes atrás de Jirachi
+      for (const r of S.notes) {
+        if (r.front || r.a <= 0.02) continue;
+        FX.drawNote(ctx, r.x, r.y, r.rot, r.wsc, r.ci, r.a * 0.92, r.light, 0.5 + 0.5 * S.amb);
+      }
+      // pontos que correm pelo friso e cometem luz
+      const dots = jrDots(t, ax, ay, ts);
+      if (dots.length) FX.drawDots(ctx, dots, true);
+      if (t >= M.RING0 && t < M.RING1 + 1.5) FX.glow(ctx, ax, ay, 9.6 * ts, 9.6 * ts * 0.98, 0.07 * sm((t - M.RING0) / 1) * (1 - sm((t - M.RING1) / 1.5)), 'rgba(0,0,0,0)', 'rgba(140,190,255,0.5)');
+    }
+    ctx.restore();
+  }
+
+  function drawJirachiAir(ctx) {
+    const arena = jrArena();
+    if (!arena) return;
+    const FX = G.JirachiFX, M = JR_T, ts = tile(), sm = mewSmooth, cam = G.Camera;
+    const ax = arena.x, ay = arena.y, t = jrT(), now = jrDrawNow(), done = intro.done;
+    const S = jrS(t), P = FX.makePlan();
+    ctx.save();
+    // postes, fios e bandeirolas
+    FX.drawRig(ctx, ax, ay, ts, { now, amb: S.amb, wind: S.wind, windMode: S.windMode });
+    // lanternas penduradas no fio
+    const tb = new FX.Batch();
+    P.lanterns.forEach((l, i) => {
+      const q = FX.lanternAt(l, ax, ay, ts, now, S.wind);
+      if (!cam.sees(q.x, q.y, 50)) return;
+      for (let k = 0; k < l.hang; k += 2) tb.add('#d8c8a0', 0.8, q.x, q.y + k, 1);
+      FX.drawLantern(ctx, q.x, q.y + l.hang, { kind: l.kind, mode: S.mode[i], lit: S.lit[i], sc: l.sc, flick: now * 5 + l.ph });
+    });
+    tb.flush(ctx);
+    if (!done) {
+      const e = bossEnt();
+      // bilhetes à frente (presos nos fios, no friso e em órbita)
+      const th = new FX.Batch(), ib = new FX.Batch();
+      for (const r of S.notes) {
+        if (!r.front || r.a <= 0.02) continue;
+        if (r.thread) for (let k = 0; k < r.n.len; k += 2) th.add('#d8c8a0', 0.8, r.thread[0], r.thread[1] + k, 1);
+        FX.drawNote(ctx, r.x, r.y, r.rot, r.wsc, r.ci, r.a, r.light, 0.5 + 0.5 * S.amb);
+        if (r.icon) FX.drawIcon(ib, r.x, r.y - 6, r.icon.id, r.icon.a, r.icon.d, r.icon.ph);
+      }
+      th.flush(ctx);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ib.flush(ctx); ctx.restore();
+      // iluminação dos desenhos: brilho suave por trás de cada um
+      for (const r of S.notes) if (r.icon && r.icon.a > 0.05 && r.icon.d < 0.6) FX.glow(ctx, r.x, r.y - 6, 22, 22, r.icon.a * (1 - r.icon.d) * 0.22, 'rgba(255,240,190,0.9)', 'rgba(140,190,255,0.25)');
+      // linhas de luz da estrela
+      if (t >= M.STAR0 && t < M.DEF0 + 0.9) {
+        const k = sm((t - M.STAR0 - 0.6) / 1.4) * (1 - sm((t - M.DEF0) / 0.4));
+        if (k > 0.02) {
+          const Rs = JR_STAR_R * ts, c0 = jrStarC(t, ax, ay, ts);
+          const al = -(Math.PI / 2) + (t - M.STAR0) * 0.32 + Math.PI / 2;
+          const lb = new FX.Batch();
+          const V = m => { const a = -Math.PI / 2 + m * TAU / 5; const x = Math.cos(a) * Rs, y = Math.sin(a) * Rs; return [c0.x + x * Math.cos(al) - y * Math.sin(al), c0.y + x * Math.sin(al) + y * Math.cos(al)]; };
+          for (let s = 0; s < 5; s++) {
+            const va = V((s * 2) % 5), vb = V(((s + 1) * 2) % 5), n = Math.ceil(Math.hypot(vb[0] - va[0], vb[1] - va[1]) / 2);
+            for (let i = 0; i <= n; i++) lb.add(i % 5 === 0 ? '#ffffff' : '#a8d0ff', k * 0.55, lerp(va[0], vb[0], i / n), lerp(va[1], vb[1], i / n), 1);
+          }
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; lb.flush(ctx); ctx.restore();
+          FX.glow(ctx, c0.x, c0.y, Rs * 1.3, Rs * 1.3, k * 0.12, 'rgba(235,245,255,0.9)', 'rgba(110,160,255,0.25)');
+        }
+      }
+      if (e && S.pose.show) {
+        const k = G.Sprites.PX * ((e.anim && e.anim.scale) || 1);
+        const fx = e.x, fy = e.y - (e.jumpLift || 0);
+        const cy = fy - (e.bodyH || 40) * 0.42;
+        // luz do cometa e das lanternas sobre o corpo
+        if (S.refl > 0.02 && S.pose.alpha > 0.5) {
+          FX.silhouette(ctx, e, fx, fy, { color: '#ffffff', alpha: 0.12 * S.refl, add: true, rot: S.pose.rot, pv: (e.bodyH || 40) * 0.42 });
+          FX.silhouette(ctx, e, fx, fy, { grad: [[0, 'rgba(255,255,255,0)'], [0.5, 'rgba(120,160,255,0)'], [1, 'rgba(60,100,240,1)']], alpha: 0.5 * S.refl, rot: S.pose.rot, pv: (e.bodyH || 40) * 0.42 });
+        }
+        // aura suave
+        FX.glow(ctx, fx, cy, 54, 54, (0.12 + 0.22 * S.core) * S.pose.alpha, 'rgba(235,245,255,0.8)', 'rgba(130,170,255,0.2)');
+        if (t < M.RISE1 + 1.4) FX.drawRise(ctx, fx, fy + 6, 40, 60, now, 26, 0.9 * sm((t - M.OPEN[4]) / 0.6) * (1 - sm((t - M.RISE1) / 1.4)));
+        // rosto: pálpebras, olho, bocejo, marcas
+        if (S.pose.dir === 0 || S.pose.dir === 4) FX.drawFace(ctx, fx, fy, k, { lids: false, eye: S.eye, mouth: S.mouth, marks: S.marks });
+        else if (S.marks > 0.02) FX.drawFace(ctx, fx, fy, k, { lids: false, eye: 0, mouth: 0, marks: S.marks });
+        // fitas de tecido
+        FX.drawHeadRibbons(ctx, { x: fx, y: fy, k, unroll: S.unroll, taut: S.taut, tang: Math.PI / 2, now, a: S.ribA * S.pose.alpha });
+        // cinco fitas de luz em volta
+        if (S.lrib > 0.02) {
+          const cc = { x: fx, y: cy };
+          for (let r = 0; r < 5; r++) {
+            const pts = [];
+            const len = 40 * S.lrib;
+            for (let i = 0; i < len; i++) {
+              const a = now * 0.62 * (r & 1 ? -1 : 1) + r * TAU / 5 - i * 0.075;
+              const R = (1.75 + 0.35 * Math.sin(r * 2.1 + now * 0.4)) * ts;
+              const tilt = r * 0.63;
+              const ex = Math.cos(a) * R, ey = Math.sin(a) * R * 0.62;
+              pts.push({ x: cc.x + ex * Math.cos(tilt) - ey * Math.sin(tilt) * 0.6, y: cc.y + ex * Math.sin(tilt) * 0.45 + ey * Math.cos(tilt) });
+            }
+            FX.drawStrip(ctx, pts, { w: 3.4, cols: ['#ffffff', r & 1 ? '#a8d0ff' : '#ffe9a0', r & 1 ? '#4f86e8' : '#e0a83a'], a: S.lrib, add: true, spark: true, taper: 0.5, fadeEnd: 0.55 });
+          }
+          FX.glow(ctx, cc.x, cc.y, 70, 70, S.lrib * 0.3, 'rgba(240,248,255,0.9)', 'rgba(130,170,255,0.25)');
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawJirachiOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== JIRACHI || !G.JirachiFX) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const S = jrS(jrT());
+    G.JirachiFX.drawGrade(ctx, w, h, { dark: S.dark, blue: S.blueG, gold: S.goldG, flash: S.flash, warm: 0 });
+  }
+
+  /** Casulo e pilhas de caixas: ordenados por y junto aos personagens. */
+  function jirachiDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'jirachi' || !G.JirachiFX) return [];
+    if (a._jrDraw) return a._jrDraw;
+    const ts = tile();
+    const out = JR_PILLARS.map((p, i) => ({
+      y: a.y + (p[1] + 1.5) * ts,
+      draw(ctx) {
+        if (!intro || intro.dex !== JIRACHI) return;
+        const S = jrS(jrT());
+        G.JirachiFX.drawCrate(ctx, a.x + (p[0] + 0.5) * ts, a.y + (p[1] + 1.5) * ts - 2, performance.now() / 1000, { kind: i % 4, mode: S.crate[i].mode, lit: S.crate[i].lit });
+      }
+    }));
+    out.push({
+      y: a.y - 6,
+      draw(ctx) {
+        if (!intro || intro.dex !== JIRACHI) return;
+        const S = jrS(jrT());
+        G.JirachiFX.drawCocoon(ctx, a.x, a.y - 4, performance.now() / 1000, { open: S.open, core: S.core, pulse: S.pulse });
+      }
+    });
+    a._jrDraw = out;
+    return out;
+  }
+
+
   return {
     spec, pillarTiles, isZapdosDry, moltresPillars, moltresCell, moltresSector,
     articunoPillars, articunoDrawables, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, canSkipIntro, skipIntro, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, groudonPillars, groudonDrawables, regirockPillars, regirockDrawables, regicePillars, regiceDrawables, latiPillars, latiDrawables, registeelPillars, registeelDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, groudonPillars, groudonDrawables, regirockPillars, regirockDrawables, regicePillars, regiceDrawables, latiPillars, latiDrawables, registeelPillars, registeelDrawables, jirachiPillars, jirachiDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
     tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
     ZAPDOS_PILLARS
   };

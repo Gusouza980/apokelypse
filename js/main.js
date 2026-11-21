@@ -47,11 +47,25 @@
     // Con tope de 3 s: una fuente que no llega no debe dejar el juego en "Cargando…".
     Promise.race([ready, new Promise(r => setTimeout(r, 3000))]).catch(() => {}).then(() => G.Flow.boot());
   }
+  const nativeApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot);
   else boot();
 
   // Instalable como app (PWA). Sólo con http(s): abierto con doble clic (file://) no hace falta.
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // En el APK (Capacitor) el service worker no se registra: interceptaba la apertura.
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !nativeApp()) {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('[PWA]', e.message)));
+  }
+
+  // Botón atrás de Android: durante la run no cierra el proceso.
+  if (nativeApp()) {
+    const App = window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (App && App.addListener) {
+      App.addListener('backButton', () => {
+        if (typeof G !== 'undefined' && G.Game && G.Game.state !== 'ui') return;
+        App.exitApp();
+      });
+    }
   }
 })();

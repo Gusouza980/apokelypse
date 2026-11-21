@@ -1221,7 +1221,8 @@ G.Game = (() => {
       if (coop) for (const p of G.Coop.puppets()) p.netUpdate(dt);
       G.World.update(dt, G.Camera);
       G.FX.update(dt);
-      G.Camera.follow(pl.x, pl.y, dt);
+      const mf = G.MegaCine.focus || pl;
+      G.Camera.follow(mf.x, mf.y, dt);
       return;
     }
     // Tras caer, deja que se vea la animación de Faint antes del resumen.
@@ -1437,6 +1438,9 @@ G.Game = (() => {
     }
     if (G.RiftBoss && G.RiftBoss.latiDrawables) {
       for (const d of G.RiftBoss.latiDrawables()) items.push({ y: d.y, ent: d });
+    }
+    if (G.RiftBoss && G.RiftBoss.jirachiDrawables) {
+      for (const d of G.RiftBoss.jirachiDrawables()) items.push({ y: d.y, ent: d });
     }
     if (G.RiftBoss && G.RiftBoss.hoohDrawables) {
       for (const d of G.RiftBoss.hoohDrawables()) items.push({ y: d.y, ent: d });

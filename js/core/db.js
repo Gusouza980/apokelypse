@@ -31,6 +31,8 @@ G.DB = (() => {
   const START_COINS = 500;
   const SDK = 'https://www.gstatic.com/firebasejs/13.0.0/';
   const NAME_DOMAIN = 'jugadores.pokesurvivor.net';   // sólo para el email interno
+  const nativeApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const NATIVE_GOOGLE = 'En la app, entra con tu nombre y contraseña. Entrar con Google sigue en el navegador, en apokelypse.xyz.';
 
   let mode = 'local';       // 'cloud' | 'local'
   let localReason = '';     // por qué no hay nube: 'file' | 'config' | 'host' | 'error'
@@ -1037,7 +1039,7 @@ G.DB = (() => {
     if (!/^https?:$/.test(location.protocol)) { localReason = 'file'; return false; }
     if (cfg && !cfg.emulator && !HOSTS.includes(location.hostname)) { localReason = 'host'; return false; }
     if (!cfg || !cfg.apiKey || !cfg.projectId) { localReason = 'config'; return false; }
-    const sdk = (cfg.sdkBase || SDK).replace(/\/?$/, '/');
+    const sdk = (nativeApp() ? 'vendor/firebase/' : (cfg.sdkBase || SDK)).replace(/\/?$/, '/');
     await loadScript(sdk + 'firebase-app-compat.js');
     await loadScript(sdk + 'firebase-auth-compat.js');
     await loadScript(sdk + 'firebase-firestore-compat.js');
@@ -1333,6 +1335,7 @@ G.DB = (() => {
   }
 
   async function loginWithGoogle() {
+    if (nativeApp()) return { ok: false, error: NATIVE_GOOGLE };
     if (mode !== 'cloud') return { ok: false, error: 'Entrar con Google necesita la versión publicada del juego.' };
     try {
       const cred = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
@@ -1418,6 +1421,7 @@ G.DB = (() => {
     return !!(u && u.providerData.some(p => p.providerId === 'google.com'));
   }
   async function linkGoogle() {
+    if (nativeApp()) return { ok: false, error: NATIVE_GOOGLE };
     if (!auth || !auth.currentUser) return { ok: false, error: 'Inicia sesión primero.' };
     try {
       await auth.currentUser.linkWithPopup(new firebase.auth.GoogleAuthProvider());
@@ -1455,6 +1459,7 @@ G.DB = (() => {
         if (!pass) return { ok: false, error: 'Escribe tu contraseña.' };
         await cu.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cu.email, pass));
       } else {
+        if (nativeApp()) return { ok: false, error: NATIVE_GOOGLE };
         await cu.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
       }
       clearTimeout(pushT); clearTimeout(retryT); pending = false;

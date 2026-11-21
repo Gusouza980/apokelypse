@@ -182,6 +182,14 @@ G.Tiles = (() => {
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     lati:     { name: 'Plaza de las Dos Corrientes', layout: 'lati', floor: '#cdbfb1', wall: '#2a2240', liquid: 'water', liq: '#2f6c9b', foam: '#d6f0f4', prop: 'rock',
                 leaf: '#8a9a70', trunk: '#4a3a3a', flowers: ['#e978b4', '#7fb6ff', '#fff0f4'], grass: '#8a9a70', rock: '#bcaea3',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    jirachi:  { name: 'Escenario de los Mil Deseos', layout: 'jirachi', floor: '#2d2132', wall: '#05070e', liquid: 'water', liq: '#121c30', prop: 'rock',
+                leaf: '#173246', trunk: '#231c20', flowers: ['#f2c85a', '#8fc4ff', '#fff0c0'], grass: '#172a30', rock: '#3a2c40',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    // Observatório da Estratosfera (Rayquaza vs. Deoxys): o desenho (radar, antena, nuvens, aurora)
+    // vem de systems/sky-fx.js; aqui só as cores de fundo e o layout.
+    stratos:  { name: 'Observatorio de la Estratosfera', layout: 'sky', floor: '#0f192b', wall: '#05080f', liquid: 'water', liq: '#0a1020', prop: 'rock',
+                leaf: '#2a3a5a', trunk: '#0f192b', flowers: ['#1b7488', '#2aa6bb', '#7be8f7'], grass: '#101a2e', rock: '#25395a',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
@@ -250,6 +258,8 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('regice')].name = ARENA_THEMES.regice.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('registeel')].name = ARENA_THEMES.registeel.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('lati')].name = ARENA_THEMES.lati.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('jirachi')].name = ARENA_THEMES.jirachi.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('stratos')].name = ARENA_THEMES.stratos.name;
 
   // ---------------- utilidades de color / píxel ----------------
 

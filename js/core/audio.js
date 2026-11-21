@@ -560,6 +560,109 @@ G.Audio = (() => {
       tone('sine', f, f, 0.9, 0.045);
       tone('sine', f * 2, f * 2, 0.5, 0.015, 0.01);
     },
+
+    // Observatório da Estratosfera (entrada de Rayquaza vs. Deoxys, systems/sky-fx.js e sky-fx2.js).
+    radarOn() { arp('square', [330, 440, 660], 0.07, 0.1, 0.03); tone('sine', 110, 220, 0.7, 0.06); hiss(0.6, 0.03, 'highpass', 3000, 6000); },
+    radarPing(o) {
+      const k = (o && o.k) || 1;
+      tone('sine', 1480, 1470, 0.55, 0.05 * k); tone('sine', 1480, 1470, 0.5, 0.025 * k, 0.2); tone('sine', 740, 735, 0.7, 0.02 * k, 0.02);
+      hiss(0.05, 0.03, 'highpass', 5000);
+    },
+    radarBeep(o) {
+      const i = (o && o.i) | 0, f = [988, 740, 494][i % 3];
+      tone('square', f, f, 0.2, 0.05); tone('sine', f / 2, f / 2, 0.3, 0.07);
+      tone('sine', 62 - i * 8, 50 - i * 6, 0.35, 0.1);
+    },
+    lightsFlicker() {
+      for (let i = 0; i < 7; i++) { tone('sawtooth', 130 - i * 6, 80, 0.045, 0.045, i * 0.085 + (i % 2) * 0.02); hiss(0.04, 0.05, 'bandpass', 2500, 900, i * 0.085, 2); }
+      tone('sine', 55, 40, 0.7, 0.07, 0.1);
+    },
+    dualSignal() {
+      tone('sine', 300, 300, 1.2, 0.05); tone('sine', 307, 307, 1.2, 0.05);
+      tone('triangle', 220, 990, 1.0, 0.045); tone('sine', 1980, 330, 1.0, 0.025, 0.1);
+      hiss(1.0, 0.03, 'bandpass', 600, 3200, 0, 2);
+    },
+    beamRise() {
+      tone('sine', 180, 920, 1.5, 0.05); tone('sine', 183, 930, 1.5, 0.04);
+      hiss(1.5, 0.05, 'bandpass', 400, 4200, 0, 1.6);
+      arp('sine', [1319, 1760, 2349, 3136], 0.12, 0.4, 0.02);
+    },
+    antennaStall() {
+      tone('sawtooth', 170, 38, 1.0, 0.1); clank(210, 0.7, 0.07); tone('sine', 58, 34, 0.9, 0.16);
+      hiss(0.7, 0.06, 'lowpass', 1200, 80);
+    },
+    lightsOut() {
+      for (let i = 0; i < 12; i++) { tone('square', 900 - i * 52, 500 - i * 20, 0.05, 0.03, i * 0.118); tone('sine', 120 - i * 5, 90, 0.09, 0.04, i * 0.118); }
+      tone('sine', 52, 30, 1.0, 0.14, 1.35);
+    },
+    formShift(o) {
+      const f = (o && o.f) || 'normal';
+      if (f === 'attack') { tone('sawtooth', 300, 900, 0.12, 0.05); hiss(0.12, 0.06, 'bandpass', 800, 3000, 0, 2); }
+      else if (f === 'defense') { clank(520, 0.4, 0.05); tone('sine', 160, 120, 0.2, 0.06); }
+      else if (f === 'speed') { tone('sine', 1100, 2600, 0.09, 0.05); hiss(0.1, 0.05, 'highpass', 3500, 8000); }
+      else { tone('sine', 520, 390, 0.2, 0.045); tone('sine', 260, 195, 0.25, 0.035); }
+    },
+    foldAngle() { arp('square', [620, 470, 740, 560], 0.05, 0.05, 0.03); tone('sine', 150, 300, 0.4, 0.05); },
+    deoxysBloom() {
+      tone('sine', 392, 392, 1.0, 0.06); tone('sine', 395, 395, 1.0, 0.05); tone('sawtooth', 98, 110, 0.9, 0.04);
+      hiss(0.9, 0.05, 'bandpass', 900, 2800, 0, 2.2);
+      arp('sine', [1568, 2093, 2637, 3136], 0.08, 0.5, 0.018);
+      tone('sine', 70, 45, 0.7, 0.12);
+    },
+    crystalPulse() {
+      tone('sine', 880, 440, 0.9, 0.06); tone('sine', 1320, 660, 0.8, 0.03, 0.02);
+      tone('sine', 64, 46, 0.55, 0.14); hiss(0.4, 0.03, 'bandpass', 2400, 900, 0, 3);
+    },
+    hopStep() { hiss(0.14, 0.09, 'highpass', 2500, 7000); tone('sine', 1500, 280, 0.12, 0.05); tone('sine', 400, 3200, 0.05, 0.03, 0.12); },
+    skyDark() { tone('sine', 58, 40, 2.0, 0.09); hiss(1.8, 0.05, 'lowpass', 700, 80); },
+    windRise() { hiss(3.2, 0.08, 'bandpass', 300, 1400, 0, 0.8); tone('sine', 70, 95, 3, 0.04); },
+    rayDischarge() {
+      hiss(0.3, 0.2, 'highpass', 3200, 900); tone('sawtooth', 2200, 180, 0.22, 0.06);
+      hiss(2.0, 0.2, 'lowpass', 500, 40, 0.12); tone('sine', 62, 30, 1.6, 0.24, 0.1);
+    },
+    rayPass(o) {
+      const k = (o && o.k) || 1;
+      hiss(0.7, 0.14 * k, 'bandpass', 300, 1500, 0, 0.9); hiss(0.9, 0.12 * k, 'bandpass', 1500, 240, 0.55, 0.9);
+      tone('sine', 120, 70, 1.3, 0.1 * k); tone('sawtooth', 90, 60, 1.2, 0.04 * k);
+    },
+    rayHover() { tone('sine', 82, 74, 1.7, 0.1); hiss(1.5, 0.06, 'lowpass', 700, 180); },
+    rayDive() { hiss(0.75, 0.16, 'bandpass', 2600, 280, 0, 1.1); tone('sawtooth', 620, 110, 0.65, 0.05); tone('sine', 90, 45, 0.7, 0.12, 0.15); },
+    deoxysDash() { tone('sine', 300, 3000, 0.1, 0.05); tone('sine', 3000, 220, 0.2, 0.045, 0.08); clank(1400, 0.2, 0.025, 0.1); hiss(0.2, 0.06, 'highpass', 3000, 9000); },
+    radarWarp() { arp('square', [440, 554, 659, 880, 659, 554, 740, 988], 0.06, 0.05, 0.025); tone('sine', 220, 440, 0.6, 0.04); },
+    shieldUp() { arp('triangle', [880, 1319, 1760], 0.045, 0.14, 0.05); hiss(0.3, 0.05, 'highpass', 3500, 8000); tone('sine', 180, 260, 0.25, 0.05); },
+    shieldBreak() {
+      hiss(0.5, 0.2, 'highpass', 3000, 700); clank(1250, 0.55, 0.09); clank(830, 0.5, 0.06, 0.03);
+      tone('sine', 72, 38, 0.5, 0.2); arp('triangle', [2093, 1760, 1319, 988], 0.05, 0.3, 0.03, 0.05);
+    },
+    psyCharge() { tone('sine', 200, 1600, 0.85, 0.05); tone('triangle', 100, 800, 0.85, 0.04); hiss(0.85, 0.05, 'bandpass', 600, 4800, 0, 1.8); },
+    psyBeam() { tone('sawtooth', 180, 162, 1.0, 0.08); tone('sine', 90, 80, 1.1, 0.14); hiss(1.0, 0.1, 'bandpass', 1300, 1300, 0, 3); hiss(0.3, 0.12, 'highpass', 2000, 800); },
+    psyBolt() { tone('sawtooth', 700, 120, 0.3, 0.06); hiss(0.3, 0.1, 'bandpass', 2400, 600, 0, 2); tone('sine', 110, 60, 0.3, 0.1); },
+    skyShock() {
+      tone('sine', 66, 26, 1.1, 0.3); hiss(1.0, 0.22, 'lowpass', 1800, 60); hiss(0.4, 0.12, 'highpass', 2500, 600);
+      clank(130, 0.7, 0.1); arp('sine', [1175, 1568, 2093], 0.06, 0.5, 0.02, 0.1);
+    },
+    rayRise() { hiss(1.6, 0.13, 'bandpass', 200, 2600, 0, 0.9); tone('sine', 120, 260, 1.4, 0.08); },
+    formStorm() {
+      for (let i = 0; i < 12; i++) tone('triangle', [660, 880, 523, 1047][i % 4] * (i > 7 ? 1.5 : 1), 0, 0.09, 0.035, i * 0.16);
+      hiss(2.0, 0.04, 'highpass', 2000, 6000); tone('sine', 70, 90, 2.0, 0.07);
+    },
+    orbMeet() {
+      tone('sine', 100, 1400, 0.6, 0.1); hiss(0.6, 0.14, 'bandpass', 500, 5000, 0, 1.2);
+      tone('sine', 60, 24, 1.3, 0.34, 0.5); hiss(1.2, 0.26, 'lowpass', 2400, 60, 0.5);
+    },
+    hushBack() { tone('sine', 58, 38, 1.5, 0.06); hiss(1.2, 0.05, 'lowpass', 500, 90); },
+    gustDown() { hiss(0.9, 0.15, 'lowpass', 900, 150); tone('sine', 80, 50, 0.8, 0.1); },
+    rayRoar(o) {
+      const k = (o && o.k) || 1;
+      tone('sawtooth', 72, 54, 1.7, 0.09 * k); tone('square', 144, 92, 1.5, 0.04 * k); tone('sine', 36, 30, 1.8, 0.2 * k);
+      hiss(1.6, 0.1 * k, 'bandpass', 420, 200, 0, 1.5); hiss(1.0, 0.05 * k, 'bandpass', 1800, 900, 0.05, 2.5);
+      tone('sine', 216, 150, 1.3, 0.04 * k, 0.05);
+    },
+    violetExit() { tone('sine', 300, 1800, 1.3, 0.05); hiss(1.3, 0.06, 'highpass', 1500, 8000); arp('sine', [1319, 1760, 2349, 3136], 0.1, 0.4, 0.018); },
+    psyPulse() { tone('sine', 150, 60, 0.7, 0.22); tone('triangle', 440, 880, 0.5, 0.05); hiss(0.5, 0.1, 'bandpass', 500, 3000, 0, 1.5); },
+    raySlide() { hiss(0.8, 0.12, 'lowpass', 1400, 150); tone('sawtooth', 300, 90, 0.7, 0.05); },
+    heavyHit() { hiss(0.5, 0.3, 'highpass', 4000, 600); tone('sine', 90, 30, 0.8, 0.35); clank(160, 0.7, 0.14); hiss(0.9, 0.2, 'lowpass', 2000, 60); tone('sawtooth', 900, 80, 0.3, 0.08); },
+    rayFall() { hiss(1.4, 0.1, 'bandpass', 1500, 200, 0, 1); tone('sine', 200, 60, 1.4, 0.08); },
     seaRhythm() { hiss(1.4, 0.09, 'lowpass', 900, 150, 0, 0.7); tone('sine', 60, 45, 0.8, 0.1); },
     labShutdown() {
       hiss(0.6, 0.22, 'lowpass', 3200, 60);
@@ -840,6 +943,49 @@ G.Audio = (() => {
     n.lfo.frequency.setTargetAtTime(rate || 0.17, t, 0.5);
     n.rn.g.gain.setTargetAtTime(Math.max(0.0001, rain * 0.03), t, 0.4);
     n.dg.gain.setTargetAtTime(Math.max(0.0001, drone * 0.06), t, 0.6);
+  }
+
+
+  // Cama da entrada de Rayquaza vs. Deoxys: vento de altitude, zumbido eletrônico e um grave psíquico. wind < 0 corta.
+  let skyNodes = null;
+  function skyAirStop() {
+    if (!skyNodes || !ctx) { skyNodes = null; return; }
+    const n = skyNodes;
+    skyNodes = null;
+    const t = ctx.currentTime;
+    try { for (const g of n.gains) g.gain.setTargetAtTime(0.0001, t, 0.15); } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      for (const o of n.srcs) { try { o.stop(); } catch (e2) { /* já parado */ } }
+      for (const x of n.all) { try { x.disconnect(); } catch (e3) { /* já solto */ } }
+    }, 900);
+  }
+  function skyAir(wind, hum, psy) {
+    if (!ctx) return;
+    if (wind < 0) { skyAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { skyAirStop(); return; }
+    if (!skyNodes) {
+      const srcs = [], all = [], gains = [];
+      const wb = ctx.createBufferSource(); wb.buffer = noiseBuf; wb.loop = true;
+      const wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 520; wf.Q.value = 0.5;
+      const wg = ctx.createGain(); wg.gain.value = 0.0001;
+      wb.connect(wf); wf.connect(wg); wg.connect(sfxBus); wb.start(); srcs.push(wb); all.push(wb, wf, wg); gains.push(wg);
+      const hg = ctx.createGain(); hg.gain.value = 0.0001; hg.connect(sfxBus); all.push(hg); gains.push(hg);
+      const pg = ctx.createGain(); pg.gain.value = 0.0001; pg.connect(sfxBus); all.push(pg); gains.push(pg);
+      const mkO = (type, f, dest) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(dest); o.start(); srcs.push(o); all.push(o); return o; };
+      mkO('sine', 110, hg); mkO('sine', 110.9, hg); mkO('triangle', 220.4, hg);
+      const pl = ctx.createBiquadFilter(); pl.type = 'lowpass'; pl.frequency.value = 260; pl.connect(pg); all.push(pl);
+      mkO('sawtooth', 55, pl); mkO('sawtooth', 55.7, pl); mkO('sine', 165.3, pg);
+      const lfo = mkO('sine', 0.35, ctx.createGain());
+      const lg = ctx.createGain(); lg.gain.value = 0; all.push(lg);
+      lfo.disconnect(); lfo.connect(lg); lg.connect(pg.gain);
+      skyNodes = { wf, wg, hg, pg, lg, srcs, all, gains };
+    }
+    const t = ctx.currentTime, n = skyNodes;
+    n.wg.gain.setTargetAtTime(Math.max(0.0001, wind * 0.05), t, 0.3);
+    n.wf.frequency.setTargetAtTime(380 + wind * 520, t, 0.4);
+    n.hg.gain.setTargetAtTime(Math.max(0.0001, hum * 0.03), t, 0.3);
+    n.pg.gain.setTargetAtTime(Math.max(0.0001, psy * 0.06), t, 0.3);
+    n.lg.gain.setTargetAtTime(psy * 0.02, t, 0.3);
   }
 
   // Cama da entrada do Celebi: folha + pulso. rustle/pulse < 0 corta.
@@ -3773,15 +3919,267 @@ G.Audio = (() => {
     });
   }
 
+
+  /* ====================== JIRACHI: O Desejo que Não Dorme ======================
+   * Cama: grilos e brisa da noite, vento, brilho do cometa e um acorde grave de defesa. Pontuais: flauta e sinos de
+   * festival ao longe (a música para no meio de uma nota), sopros das lanternas, pulso do casulo, pétalas de
+   * cristal, lanternas que acendem com estrela, subida, fitas, bocejo, giro, bilhetes soltando, desenhos de luz,
+   * olho que abre, passo do jogador, alerta, estrela, defesa, música grave que volta, pontos pelo friso e sino. */
+  const JR_PENT = [587.3, 659.3, 740, 880, 987.8, 1174.7];
+  let jrAirNodes = null;
+  function jirachiAirStop() {
+    if (!jrAirNodes || !ctx) { jrAirNodes = null; return; }
+    const n = jrAirNodes;
+    jrAirNodes = null;
+    const t = ctx.currentTime;
+    try { [n.cg, n.wg, n.sg, n.pg].forEach(g => g.gain.setTargetAtTime(0.0001, t, 0.3)); } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.s1.stop(); n.s2.stop(); n.l1.stop(); n.l2.stop(); n.l3.stop(); n.h.forEach(o => o.stop()); n.p.forEach(o => o.stop()); } catch (e2) { /* já parado */ }
+      try { [n.cg, n.am, n.wg, n.sg, n.pg, n.cb, n.nb, n.lg, n.l2g, n.sm, n.pm].forEach(x => x.disconnect()); } catch (e3) { /* já solto */ }
+    }, 1000);
+  }
+  /** night: grilos · wind: brisa · shim: brilho do cometa · pad: acorde grave. Qualquer < 0 corta. */
+  function jirachiAir(night, wind, shim, pad) {
+    if (!ctx) return;
+    if (night < 0 || wind < 0 || shim < 0 || pad < 0) { jirachiAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { jirachiAirStop(); return; }
+    if (!jrAirNodes) {
+      if (night <= 0.0004 && wind <= 0.0004 && shim <= 0.0004 && pad <= 0.0004) return;
+      const mkSrc = rate => { const s2 = ctx.createBufferSource(); s2.buffer = noiseBuf; s2.loop = true; s2.playbackRate.value = rate; s2.start(); return s2; };
+      // grilos: ruído estreito em 5 kHz cortado por um pulso rápido
+      const cg = ctx.createGain(); cg.gain.value = 0.0001; cg.connect(sfxBus);
+      const am = ctx.createGain(); am.gain.value = 0.5; am.connect(cg);
+      const cb = ctx.createBiquadFilter(); cb.type = 'bandpass'; cb.frequency.value = 5100; cb.Q.value = 14; cb.connect(am);
+      const s1 = mkSrc(1.0); s1.connect(cb);
+      const l1 = ctx.createOscillator(); l1.type = 'square'; l1.frequency.value = 13.5;
+      const lg = ctx.createGain(); lg.gain.value = 0.5; l1.connect(lg); lg.connect(am.gain); l1.start();
+      // brisa
+      const wg = ctx.createGain(); wg.gain.value = 0.0001; wg.connect(sfxBus);
+      const nb = ctx.createBiquadFilter(); nb.type = 'bandpass'; nb.frequency.value = 620; nb.Q.value = 0.9; nb.connect(wg);
+      const s2 = mkSrc(0.85); s2.connect(nb);
+      const l2 = ctx.createOscillator(); l2.frequency.value = 0.19;
+      const l2g = ctx.createGain(); l2g.gain.value = 240; l2.connect(l2g); l2g.connect(nb.frequency); l2.start();
+      // brilho do cometa
+      const sg = ctx.createGain(); sg.gain.value = 0.0001; sg.connect(sfxBus);
+      const sm = ctx.createGain(); sm.gain.value = 0.7; sm.connect(sg);
+      const l3 = ctx.createOscillator(); l3.frequency.value = 0.27;
+      const l3g = ctx.createGain(); l3g.gain.value = 0.25; l3.connect(l3g); l3g.connect(sm.gain); l3.start();
+      const h = [1319, 1976, 2637].map(f => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(sm); o.start(); return o; });
+      // acorde grave
+      const pg = ctx.createGain(); pg.gain.value = 0.0001; pg.connect(sfxBus);
+      const pm = ctx.createBiquadFilter(); pm.type = 'lowpass'; pm.frequency.value = 700; pm.connect(pg);
+      const p = [110, 164.8, 220, 261.6].map((f, i) => { const o = ctx.createOscillator(); o.type = i ? 'triangle' : 'sine'; o.frequency.value = f * (1 + i * 0.0006); o.connect(pm); o.start(); return o; });
+      jrAirNodes = { cg, am, cb, s1, l1, lg, wg, nb, s2, l2, l2g, sg, sm, l3, h, pg, pm, p };
+    }
+    const t = ctx.currentTime, n = jrAirNodes;
+    n.cg.gain.setTargetAtTime(Math.max(0.0001, night), t, 0.5);
+    n.wg.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.45);
+    n.sg.gain.setTargetAtTime(Math.max(0.0001, shim), t, 0.5);
+    n.pg.gain.setTargetAtTime(Math.max(0.0001, pad), t, 0.6);
+    n.nb.frequency.setTargetAtTime(500 + Math.min(1, wind * 40) * 700, t, 0.5);
+  }
+  /** Nota de flauta ao longe: soprada, com vibrato leve e passada por um passa-baixa. cut = momento do corte seco. */
+  function jrFlute(f, at, dur, vol, cut) {
+    const t = ctx.currentTime + at;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.connect(sfxBus);
+    const g = ctx.createGain(); g.connect(lp);
+    bye(g, t + dur + 0.4); bye(lp, t + dur + 0.4);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.05);
+    g.gain.setTargetAtTime(vol * 0.78, t + 0.05, 0.12);
+    if (cut) { g.gain.setValueAtTime(vol * 0.78, t + cut - 0.01); g.gain.linearRampToValueAtTime(0.0001, t + cut); }
+    else g.gain.setTargetAtTime(0.0001, t + dur, 0.07);
+    const end = t + (cut || dur) + 0.3;
+    const o1 = osc('triangle', f, t, end, g), o2 = osc('sine', f * 2, t, end, g);
+    const vib = ctx.createOscillator(); vib.frequency.value = 5.4;
+    const vg = ctx.createGain(); vg.gain.value = f * 0.006;
+    vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency);
+    vib.start(t + 0.15); vib.stop(end + 0.05);
+    bye(vib, end + 0.1);
+    // sopro
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 3; bp.Q.value = 1.6;
+    const bg = ctx.createGain(); bg.gain.setValueAtTime(vol * 0.35, t); bg.gain.exponentialRampToValueAtTime(0.0005, t + 0.3);
+    bp.connect(bg); bg.connect(lp);
+    bye(bp, t + 0.5); bye(bg, t + 0.5);
+    noise(t, 0.3, bp);
+  }
+  /** Festival ao longe: frase de flauta, sinos e um tambor surdo; a última nota é cortada no meio. */
+  function jirachiFestival() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const notes = [[587.3, 0.2, 0.34], [740, 0.52, 0.34], [880, 0.84, 0.46], [740, 1.32, 0.3], [659.3, 1.64, 0.34], [587.3, 2.0, 0.46], [659.3, 2.5, 0.3], [880, 2.82, 0.9]];
+    notes.forEach(([f, at, d], i) => jrFlute(f, at, d, 0.016, i === notes.length - 1 ? 0.32 : 0));
+    [[1174.7, 0.2], [1760, 0.84], [1480, 1.64], [1174.7, 2.5]].forEach(([f, at]) => glass(f, 1.6, 0.007, at));
+    [0.2, 0.98, 1.76, 2.54].forEach(at => { tone('sine', 98, 62, 0.22, 0.012, at); hiss(0.06, 0.006, 'lowpass', 500, 300, at, 1); });
+    [0.5, 1.3, 2.1, 2.9].forEach(at => hiss(0.05, 0.005, 'highpass', 6000, 5000, at, 0.8));
+  }
+  /** A música corta: um sopro de ar e o silêncio. */
+  function jirachiHush() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.7, 0.012, 'bandpass', 1100, 420, 0, 0.9);
+    tone('sine', 110, 74, 0.5, 0.012);
+  }
+  /** Uma lanterna de papel se apaga: sopro curto. */
+  function jirachiPuff(r) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.2, 0.012, 'bandpass', 1500 + (r % 5) * 220, 650, 0, 0.9);
+    tone('sine', 520 - (r % 6) * 28, 300, 0.14, 0.005);
+  }
+  /** Faixa do cometa crescendo no céu: varredura fina que sobe. */
+  function jirachiBand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(3.6, 0.01, 'highpass', 1800, 7200, 0, 0.7);
+    tone('sine', 880, 1760, 3.4, 0.006);
+    tone('sine', 1319, 2637, 3.6, 0.004, 0.3);
+  }
+  /** Batida do casulo: pulso grave com brilho. */
+  function jirachiPulse(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 72, 46, 0.6, 0.05);
+    hiss(0.4, 0.008, 'lowpass', 420, 180, 0, 1);
+    glass(1046.5 * (1 + k * 0.125), 1.6, 0.01, 0.04);
+  }
+  /** Camada do casulo se abrindo: cristal que range, papel que dobra e uma nota. */
+  function jirachiPetal(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.1, 0.014, 'bandpass', 900 + i * 260, 2500 + i * 200, 0, 4);
+    tone('triangle', 400 + i * 70, 900 + i * 120, 1.3, 0.011);
+    glass(JR_PENT[i % 6] * 1.0, 2.2, 0.014, 0.1);
+    for (let k = 0; k < 5; k++) hiss(0.05, 0.008, 'highpass', 4000 + k * 400, 3000, 0.15 + k * 0.17, 1.2);
+  }
+  /** Uma lanterna acende (com estrela): risco, vidro e nota quente. */
+  function jirachiLight(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.25, 0.02, 'highpass', 3000, 6200, 0, 0.9);
+    glass(JR_PENT[i % 6] * 1.0, 1.6, 0.012, 0.03);
+    const f = 523.3 * [1, 1.125, 1.25, 1.5, 1.667][i % 5];
+    tone('sine', f, f * 1.003, 1.0, 0.016, 0.02);
+  }
+  /** Jirachi sobe do casulo: harpa em escala ascendente e um sopro de luz. */
+  function jirachiRise() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [392, 523.3, 659.3, 784, 1046.5, 1318.5, 1568].forEach((f, i) => glass(f, 2.2, 0.011, i * 0.12));
+    tone('sine', 261.6, 392, 2.8, 0.02);
+    tone('triangle', 130.8, 196, 2.8, 0.012);
+    hiss(1.8, 0.016, 'bandpass', 700, 3200, 0, 0.8);
+  }
+  /** As fitas se desenrolam: três deslizes de seda. */
+  function jirachiRibbon() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    for (let i = 0; i < 3; i++) hiss(0.9, 0.012, 'bandpass', 1800 + i * 250, 4600, i * 0.2, 1.4);
+    tone('sine', 1568, 2093, 0.9, 0.005, 0.1);
+  }
+  /** Bocejo: sopro longo e um piadinho fino. */
+  function jirachiYawn() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.1, 0.03, 'bandpass', 900, 520, 0, 1.2);
+    tone('sine', 280, 220, 0.6, 0.01, 0.15);
+    tone('sine', 1400, 900, 0.24, 0.012, 0.75);
+  }
+  /** Giro no ar: vento que sobe e um trinado de sinos. */
+  function jirachiSpin() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.5, 0.028, 'bandpass', 500, 3200, 0, 1.1);
+    [1318.5, 1568, 1976, 2349, 1976, 1568, 1318.5, 1568].forEach((f, i) => tone('sine', f, f, 0.5, 0.007, 0.06 + i * 0.09));
+  }
+  /** Um grupo de bilhetes se solta dos fios: papel que bate e um sino. */
+  function jirachiRelease(g) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    for (let k = 0; k < 6; k++) hiss(0.05, 0.013, 'highpass', 3500 + k * 300, 2500, k * 0.05, 1.5);
+    glass(JR_PENT[g % 6] * 1.5, 1.6, 0.009, 0.05);
+  }
+  /** Desenho de luz aparecendo num bilhete. */
+  function jirachiIcon(g) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    glass([1568, 1760, 2093, 2349, 1976, 2637][g % 6], 1.0, 0.009);
+    tone('sine', [784, 880, 1046.5, 1175, 988, 1319][g % 6], 0, 0.7, 0.006);
+  }
+  /** Os desenhos viram pontinhos e somem: cintilar em cascata. */
+  function jirachiMotes() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    for (let i = 0; i < 16; i++) { const f = 2000 + ((i * 7919) % 3100); tone('sine', f, f * 0.98, 0.14, 0.004, i * 0.09); }
+    hiss(1.6, 0.01, 'highpass', 4800, 8000, 0, 0.8);
+  }
+  /** Jirachi abre um olho: vidro agudo e um zumbido manso. */
+  function jirachiEye() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    glass(1760, 2.6, 0.014);
+    tone('sine', 220, 233, 2.2, 0.012);
+    tone('sine', 330, 349, 2.0, 0.008, 0.1);
+    hiss(0.7, 0.01, 'highpass', 5000, 8000, 0, 0.9);
+  }
+  /** Passo do jogador no palco. */
+  function jirachiStep() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 130, 85, 0.13, 0.03);
+    hiss(0.09, 0.02, 'lowpass', 520, 250, 0, 1);
+  }
+  /** O sonho é interrompido: queda grave, silêncio de lanternas e um fio de som esticado. */
+  function jirachiAlert() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 120, 38, 1.3, 0.07);
+    hiss(0.5, 0.05, 'lowpass', 1300, 100, 0, 1);
+    tone('sine', 1500, 2400, 0.9, 0.012);
+    tone('sine', 2000, 3200, 0.9, 0.008, 0.05);
+  }
+  /** Bilhetes formando a estrela: cinco notas subindo. */
+  function jirachiStar() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => glass(f, 1.8, 0.012, i * 0.3));
+    hiss(1.6, 0.012, 'highpass', 3000, 7000, 0, 0.8);
+  }
+  /** A estrela vira cinco fitas de luz. */
+  function jirachiDefend() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.6, 0.03, 'bandpass', 600, 5200, 0, 0.9);
+    [220, 329.6, 392, 523.3].forEach((f, i) => glass(f, 3.2, 0.012, 0.05 + i * 0.07));
+    tone('sine', 110, 98, 2.6, 0.03);
+  }
+  /** A música do festival volta: grave, espaçada, com sinos baixos e um bumbo surdo. */
+  function jirachiMusicBack() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [[293.7, 0, 1.3], [370, 1.3, 1.3], [440, 2.6, 1.7], [370, 4.3, 1.4], [329.6, 5.6, 2.0]].forEach(([f, at, d]) => jrFlute(f, at, d, 0.02, 0));
+    [[146.8, 0], [185, 1.3], [220, 2.6], [185, 4.3], [164.8, 5.6]].forEach(([f, at]) => glass(f, 2.8, 0.01, at + 0.02));
+    for (let i = 0; i < 6; i++) { tone('sine', 62, 44, 0.4, 0.028, i * 1.3 + 0.1); }
+  }
+  /** Fitas viram pontos que correm pelo friso: cintilar circular. */
+  function jirachiRing() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    for (let i = 0; i < 12; i++) tone('sine', 1800 + i * 170, 1800 + i * 170, 0.24, 0.006, i * 0.2);
+    hiss(2.6, 0.012, 'highpass', 3500, 7500, 0, 0.8);
+  }
+  /** Sino de festa, uma única vez. */
+  function jirachiBell() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = 174.6, t = ctx.currentTime;
+    [[1, 1], [2.0, 0.6], [2.76, 0.45], [5.4, 0.2], [8.9, 0.08]].forEach(([r, m], k) => {
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t + 6);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.05 * m, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 4.6 / (1 + k * 0.45));
+      osc('sine', f * r, t, t + 5, g);
+    });
+    glass(1396.9, 2.4, 0.012, 0.01);
+  }
+  /** A música de luta entra: batida surda e luz subindo. */
+  function jirachiStart() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    INST.kick(ctx.currentTime, 0.9, sfxBus);
+    tone('sine', 65, 45, 0.6, 0.04);
+    hiss(0.9, 0.03, 'bandpass', 400, 3000, 0, 0.9);
+    glass(880, 2.0, 0.012, 0.05);
+  }
+
   /** Corta todas las camas de ambiente de jefes (al acabar la run no deben seguir sonando en el menú). */
   function stopBeds() {
-    for (const f of [mewAirStop, labAirStop, seaAirStop, celebiAirStop, enteiAirStop, raikouAirStop, suicuneAirStop,
-                     hoohAirStop, moltresAirStop, articunoAirStop, zapdosAirStop, kyogreAirStop, groudonAirStop, regirockAirStop, regiceAirStop, registeelAirStop, latiAirStop]) {
+    for (const f of [mewAirStop, labAirStop, seaAirStop, skyAirStop, celebiAirStop, enteiAirStop, raikouAirStop, suicuneAirStop,
+                     hoohAirStop, moltresAirStop, articunoAirStop, zapdosAirStop, kyogreAirStop, groudonAirStop, regirockAirStop, regiceAirStop, registeelAirStop, latiAirStop, jirachiAirStop]) {
       try { f(); } catch (e) { /* una cama rota no impide cortar las demás */ }
     }
   }
 
   return {
+    jirachiAir, jirachiFestival, jirachiHush, jirachiPuff, jirachiBand, jirachiPulse, jirachiPetal, jirachiLight, jirachiRise, jirachiRibbon, jirachiYawn, jirachiSpin, jirachiRelease, jirachiIcon, jirachiMotes, jirachiEye, jirachiStep, jirachiAlert, jirachiStar, jirachiDefend, jirachiMusicBack, jirachiRing, jirachiBell, jirachiStart,
     latiAir, latiBell, latiGondola, latiOrb, latiReverse, latiShadow, latiReflect, latiTilt, latiEmerge, latiCry, latiLook, latiGust, latiStreak, latiFly, latiBrake, latiApproach, latiTouch, latiGlow, latiOrbit, latiSplit, latiCross, latiGrooves, latiLink, latiLean, latiTuck, latiPulse, latiRipple, latiStart,
     registeelAir, registeelMark, registeelFlow, registeelSink, registeelCrack, registeelSeam, registeelOpen, registeelQuake, registeelRise, registeelGlint, registeelClack, registeelLand, registeelDot, registeelPulse, registeelFlex, registeelGong, registeelRattle, registeelSlide, registeelSlam, registeelEyes, registeelOut, registeelStart, registeelStep,
     regiceAir, regiceBreath, regiceCrystal, regiceCrack, regicePulse, regiceShard, regiceQuake, regiceSlide, regiceGlow, regiceSheen, regicePlates, regiceRise, regiceDot, regiceTinkle, regiceBlink, regiceCrystals, regiceFrost, regiceChime, regiceLower, regiceStart, regiceStep,
@@ -3789,7 +4187,7 @@ G.Audio = (() => {
     groudonAir, groudonPebble, groudonTremor, groudonCrack, groudonShift, groudonFlash, groudonRise, groudonDebris, groudonStomp, groudonRoar, groudonBeam, groudonClaw, groudonChunk, groudonBreath, groudonWave, groudonDrums,
     stopBeds, kyogreAir, kyogreHush, kyogreTremor, kyogreGlint, kyogreColumn, kyogreShadow, kyogreSplash, kyogreEmerge, kyogreSurge, kyogreThunder, kyogrePulse, kyogreArch, kyogreCall,
     zapdosAir, zapdosThunder, zapdosCrackle, zapdosStrike, zapdosFlap, zapdosPass, zapdosDive, zapdosLand, zapdosScreech, zapdosCall,
-    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, labAir, seaAir, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
+    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream, labAir, seaAir, skyAir, mewAir, mewNote, mewSpark, mewOrb, mewClose, mewAppear, mewWhoosh, mewEcho, mewBlink, mewPulse, mewOpen, mewGlow, mewStep, celebiAir, celebiChirp, celebiBird, celebiTick, celebiRewind, celebiShimmer, celebiPortal, celebiOut, celebiBloom, celebiEra, celebiWave, celebiRing, celebiDust,
     enteiAir, enteiThud, enteiPop, enteiRoar, enteiBeat, enteiChime, enteiStep, enteiShatter, enteiSnort,
     raikouAir, raikouThunder, raikouZap, raikouThump, raikouRoar, raikouDash, raikouSkid,
     suicuneAir, suicuneChime, suicuneStep, suicuneSpread, suicunePurify, suicuneLand, suicuneDrip, suicuneCall,

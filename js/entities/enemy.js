@@ -1136,6 +1136,7 @@
     }
 
     draw(ctx) {
+    if (G.MegaCine && G.MegaCine.hides && G.MegaCine.hides(this)) return;
       if (this.captureHidden || this.cineHide) return;
       const alpha = this.dead ? G.U.clamp(this.fade / 0.5, 0, 1) : 1;
       if (alpha <= 0) return;

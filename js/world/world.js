@@ -138,6 +138,11 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Rayquaza vs. Deoxys: plataforma circular do observatório; anel de metal na borda, resto liso (G.SkyFX desenha).
+      if (th.layout === 'sky' && ad < arena.r - 0.5) {
+        if (ad >= arena.r - 1.5) return WALL;
+        return FLOOR;
+      }
       // Mewtwo: laboratório de piso liso; o desenho vem de G.LabFX.
       if (th.layout === 'lab' && ad < arena.r - 0.5) return FLOOR;
       // Mew: chão limpo, quatro pilares e cristais fixos. A fase 2 dispara dos cristais; a fase 3 corta a onda neles.
@@ -223,6 +228,14 @@ G.World = (() => {
       // Latios e Latias: praça de pedra e quatro bases com lanterna 2×2 de cobertura (a fonte é baixa e se pisa).
       if (th.layout === 'lati' && ad < arena.r - 0.5) {
         const pillars = (G.RiftBoss && G.RiftBoss.latiPillars) ? G.RiftBoss.latiPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
+      // Jirachi: palco de festival e quatro pilhas de caixas 2×2 de cobertura.
+      if (th.layout === 'jirachi' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.jirachiPillars) ? G.RiftBoss.jirachiPillars() : [];
         for (const [px, py] of pillars) {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
         }
@@ -711,6 +724,13 @@ G.World = (() => {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
         }
       }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'jirachi' && G.RiftBoss && G.RiftBoss.jirachiPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.jirachiPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
       if (t === WALL && arena && arena.th && arena.th.layout === 'hooh' && G.RiftBoss && G.RiftBoss.hoohPillars &&
           arenaDist(tx, ty) < arena.r - 0.5) {
         const lx = tx - arena.tx, ly = ty - arena.ty;
@@ -822,7 +842,7 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
-    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre' || arena.th.layout === 'groudon' || arena.th.layout === 'regirock' || arena.th.layout === 'regice' || arena.th.layout === 'registeel' || arena.th.layout === 'lati'));
+    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre' || arena.th.layout === 'groudon' || arena.th.layout === 'regirock' || arena.th.layout === 'regice' || arena.th.layout === 'registeel' || arena.th.layout === 'lati' || arena.th.layout === 'jirachi'));
     for (const [cx, cy] of visibleChunks(cam, 60)) {
       for (const p of chunkData(cx, cy).props) {
         if (!cam.sees(p.x, p.y, 96)) continue;

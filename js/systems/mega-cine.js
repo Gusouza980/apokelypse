@@ -412,6 +412,7 @@ G.MegaCine = (() => {
   /* ---------- Cinemática no jogo ---------- */
   let busy = false, ct = 0, pl = null, fromName = '', toName = '';
   let burstDone = false;
+  let bossOpts = null;        // cinemática do chefe (Rayquaza): `pl` é o inimigo e opts.apply() faz a troca
 
   function zoomAt(t) {
     if (t < T.ENERGY) return 1 + (ZOOM - 1) * clamp(t / T.ENERGY, 0, 1);
@@ -430,6 +431,13 @@ G.MegaCine = (() => {
   function applyMega() {
     if (!pl || burstDone) return;
     burstDone = true;
+    if (bossOpts) {
+      bossOpts.apply();
+      G.Game.flash('#fff8dc', 0.35);
+      G.Camera.kick(1.4);
+      G.Audio.sfx('legend');
+      return;
+    }
     pl.form = 'mega';
     const dir = pl.anim ? pl.anim.dir : 0;
     const md = pl.megaStone ? pl.megaStone.dex : pl.dex;
@@ -459,6 +467,19 @@ G.MegaCine = (() => {
     G.Audio.sfx('evolve');
   }
 
+  /** Mesma cinemática, mas sobre um chefe. o: { dex, fromName, toName, apply() }. Devolve false se não deu para iniciar. */
+  function startBoss(e, o) {
+    if (busy || !e || !o) return false;
+    pl = e; bossOpts = o;
+    fromName = o.fromName; toName = o.toName;
+    busy = true; ct = 0; burstDone = false;
+    fx.reset();
+    applyZoom();
+    G.Sprites.preload([o.dex], 5000, !!e.shiny, G.Sprites.ANIMS, 'mega');
+    G.Audio.sfx('evolve');
+    return true;
+  }
+
   function skip() {
     if (!busy || ct < 0.4 || ct >= T.TITLE) return;
     if (ct < T.BURST) applyMega();
@@ -485,7 +506,7 @@ G.MegaCine = (() => {
   function finish() {
     if (!busy) return;
     const a = fromName, b = toName;
-    busy = false; ct = 0; pl = null; burstDone = false;
+    busy = false; ct = 0; pl = null; burstDone = false; bossOpts = null;
     clearZoom();
     G.Spawner.say(G.I18n.f('¡{x} megaevolucionó a {y}!', a, b), 3.4, true);
     G.UI.toast(G.I18n.f('¡{x} megaevolucionó a {y}!', a, b), 3200);
@@ -494,6 +515,16 @@ G.MegaCine = (() => {
   function draw(ctx) {
     if (!busy || !pl) return;
     const bh = pl.bodyH || 20;
+    if (bossOpts) {
+      // O chefe é bem maior que um jogador: a esfera e os raios crescem com ele.
+      const k = clamp(bh / 56, 1, 2.2);
+      ctx.save();
+      ctx.translate(pl.x, pl.y - bh * 0.45);
+      ctx.scale(k, k);
+      fx.world(ctx, 0, 0, ct);
+      ctx.restore();
+      return;
+    }
     fx.world(ctx, pl.x, pl.y - bh * 0.45, ct);
   }
 
@@ -503,9 +534,13 @@ G.MegaCine = (() => {
   }
 
   return {
-    start, tick, skip, draw, drawOverlay, T, fx,
+    start, startBoss, tick, skip, draw, drawOverlay, T, fx,
     get busy() { return busy; },
     get cinematic() { return busy; },
-    get hidePlayer() { return busy && ct >= T.CLOSED && ct < T.BURST; }
+    get hidePlayer() { return busy && !bossOpts && ct >= T.CLOSED && ct < T.BURST; },
+    /** ¿Este inimigo está dentro da esfera (cinemática de chefe)? */
+    hides(e) { return busy && !!bossOpts && e === pl && ct >= T.CLOSED && ct < T.BURST; },
+    /** Entidade que a câmera deve seguir durante a cinemática de chefe. */
+    get focus() { return busy && bossOpts ? pl : null; }
   };
 })();
