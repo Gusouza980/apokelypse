@@ -6,6 +6,12 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-22', title: ['Mega Lugia', 'Mega Lugia'], new: [
+    ['Lugia puede megaevolucionar con la megapiedra Lugianita. Sprite y animaciones propias en partida, con versión shiny dorada.',
+     'Lugia can mega evolve with the Lugianite mega stone. Custom sprite and animations in runs, with a golden shiny version.'],
+    ['La Lugianita cae al vencer a Lugia: 30 % si es un jefe y 0,2 % en un encuentro normal (más con Suerte de megapiedra). En la ficha se equipa la piedra.',
+     'Lugianite drops when you beat Lugia: 30% from a boss and 0.2% from a normal encounter (higher with Mega stone luck). The stone is equipped on the profile screen.']
+  ]},
   { d: '2026-11-21', title: ['Evolución y captura, mucho más vistosas', 'Evolution and capture, much flashier'], chg: [
     ['La evolución tiene una animación nueva: la energía del tipo converge en tu Pokémon, su silueta blanca pulsa y cambia de forma, hay un flash con una pausa breve y el nuevo aparece con un rebote mientras su nombre se escribe letra a letra.',
      'Evolution has a new animation: type energy converges on your Pokémon, its white silhouette pulses and changes shape, there is a flash with a brief freeze and the new Pokémon appears with a bounce while its name is typed out letter by letter.'],

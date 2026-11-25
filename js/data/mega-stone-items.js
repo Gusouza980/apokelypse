@@ -9,6 +9,7 @@ G.MEGA_STONE_ITEM = {
   "208": "steelixite",
   "229": "houndoominite",
   "248": "tyranitarite",
+  "249": "lugianite",
   "282": "gardevoirite",
   "302": "sablenite",
   "303": "mawilite",

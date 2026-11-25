@@ -881,6 +881,10 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Modo laboratorio: Mega Giratina (prototipo) activo.': 'Modo laboratório: Mega Giratina (protótipo) ativo.',
   'El Mega Giratina shiny usa la paleta Inferno: carbón, alas en llamas blancas y dorado fundido.':
     'O Mega Giratina shiny usa a paleta Inferno: carvão, asas em chamas brancas e ouro fundido.',
+  'Lugia puede megaevolucionar con la megapiedra Lugianita. Sprite y animaciones propias en partida, con versión shiny dorada.':
+    'Lugia pode mega evoluir com a megapedra Lugianita. Sprite e animações próprias na partida, com versão shiny dourada.',
+  'La Lugianita cae al vencer a Lugia: 30 % si es un jefe y 0,2 % en un encuentro normal (más con Suerte de megapiedra). En la ficha se equipa la piedra.':
+    'A Lugianita cai ao vencer o Lugia: 30% se for um chefe e 0,2% em um encontro normal (mais com Sorte de megapedra). Na ficha você equipa a pedra.',
   'Giratina puede megaevolucionar con la megapiedra Giratinita. Sprite y animaciones propias en partida.':
     'Giratina pode mega evoluir com a megapedra Giratinita. Sprite e animações próprias na partida.',
   'La Giratinita cae al vencer a Giratina (0,2 %; más con Suerte de megapiedra). En la ficha se equipa la piedra.':

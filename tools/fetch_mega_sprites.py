@@ -194,6 +194,18 @@ def download_set(url_base, out_dir, anims, geometry_from=None):
     return meta
 
 
+def stamp_local_shiny(meta, out_dir):
+    """Recolor shiny feito à mão em mega/s/ não vem do SpriteCollab.
+    O cache antigo não tinha `sh` e um fetch novo apagava a flag no JS."""
+    if not meta or meta.get('sh'):
+        return False
+    shiny_dir = os.path.join(out_dir, 's')
+    if all(os.path.isfile(os.path.join(shiny_dir, a + '.png')) for a in REQUIRED):
+        meta['sh'] = 1
+        return True
+    return False
+
+
 def do_mega(job):
     out_dex, collab_dex, sub, _suf = job
     cache_file = os.path.join(CACHE, f'{out_dex}.json')
@@ -203,6 +215,9 @@ def do_mega(job):
         if REQUIRED <= set(meta.get('a', {})) and all(
             os.path.exists(os.path.join(out_dir, a + '.png')) for a in REQUIRED
         ):
+            if stamp_local_shiny(meta, out_dir):
+                with open(cache_file, 'w', encoding='utf-8') as f:
+                    json.dump(meta, f, separators=(',', ':'))
             return out_dex, meta
 
     tag = f'{collab_dex:04d}'
@@ -230,8 +245,7 @@ def do_mega(job):
         missing_s = [k for k in normal if k not in shiny]
         if missing_s:
             meta['sm'] = missing_s
-    elif all(os.path.isfile(os.path.join(out_dir, 's', a + '.png')) for a in REQUIRED):
-        meta['sh'] = 1
+    stamp_local_shiny(meta, out_dir)
 
     os.makedirs(CACHE, exist_ok=True)
     with open(cache_file, 'w', encoding='utf-8') as f:
@@ -275,6 +289,9 @@ def main():
                 continue
             metas[dex] = pack
             print(f'  fan {dex} (tools/mega_fan_packs.json)')
+
+    for dex, meta in metas.items():
+        stamp_local_shiny(meta, os.path.join(OUT_ASSETS, str(dex), 'mega'))
 
     lines = [
         '/* ============ mega-sprites.js — GENERADO, no editar a mano ============',
