@@ -388,30 +388,81 @@
   // =====================================================================
   //  PROJÉTEIS
   // =====================================================================
+  // Cache em canvas offscreen: corpo (disco em camadas), brilho e discos do rastro são estáticos
+  // por raio; só os arcos/faíscas/folha giram ao vivo. Evita ~500 fillRect + 1 gradiente por bola/frame.
+  const EB_CACHE = new Map();
+  function ebCanvas(w, h) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
+  }
+  function ebBody(r, P) {
+    const key = 'b' + r + P[1];
+    let e = EB_CACHE.get(key);
+    if (e) return e;
+    const half = Math.ceil((r + PX * 2) / PX) * PX + PX, cv = ebCanvas(half * 2, half * 2), c = cv.getContext('2d');
+    disk(c, half, half, r + PX, P[0], 1);
+    disk(c, half, half, r, P[1], 1);
+    disk(c, half, half, r * 0.82, P[2], 1);
+    disk(c, half - PX, half - PX, r * 0.6, P[3], 1);
+    disk(c, half - PX * 1.5, half - PX * 1.5, r * 0.32, '#ffffff', 1);
+    e = { cv, half }; EB_CACHE.set(key, e); return e;
+  }
+  function ebGlow(R) {
+    const key = 'g' + R;
+    let e = EB_CACHE.get(key);
+    if (e) return e;
+    const half = R + 1, cv = ebCanvas(half * 2, half * 2), c = cv.getContext('2d');
+    const g = c.createRadialGradient(half, half, 1, half, half, R);
+    g.addColorStop(0, 'rgba(234,255,208,0.4)');
+    g.addColorStop(0.5, 'rgba(69,178,60,0.16)');
+    g.addColorStop(1, 'rgba(20,64,15,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(half, half, R, 0, 6.2832); c.fill();
+    e = { cv, half }; EB_CACHE.set(key, e); return e;
+  }
+  function ebDot(r, col) {
+    const key = 'd' + r + col;
+    let e = EB_CACHE.get(key);
+    if (e) return e;
+    const half = Math.ceil(r / PX) * PX + PX, cv = ebCanvas(half * 2, half * 2), c = cv.getContext('2d');
+    disk(c, half, half, r, col, 1);
+    e = { cv, half }; EB_CACHE.set(key, e); return e;
+  }
+
   function drawEnergyBall(ctx, p, L, alpha) {
     const now = p.t, x = p.x, y = p.y - L, P = G.VFX.colors('grass');
-    const r = Math.max(11, p.r * 1.5) + Math.sin(now * 16) * 0.9;
+    const low = lowFx();
+    const r = Math.max(11, Math.round(Math.max(11, p.r * 1.5) + Math.sin(now * 16) * 0.9));
+    const sx = snap(x), sy = snap(y);
     ctx.save(); ctx.globalAlpha = alpha;
-    glow(ctx, x, y, r * 2.4, 0.4);
-    disk(ctx, x, y, r + PX, P[0], 1);
-    disk(ctx, x, y, r, P[1], 1);
-    disk(ctx, x, y, r * 0.82, P[2], 1);
-    disk(ctx, x - PX, y - PX, r * 0.6, P[3], 1);
-    disk(ctx, x - PX * 1.5, y - PX * 1.5, r * 0.32, '#ffffff', 1);
+    if (!low) {
+      const gl = ebGlow(Math.round(r * 2.4));
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(gl.cv, sx - gl.half, sy - gl.half);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    const body = ebBody(r, P);
+    ctx.drawImage(body.cv, sx - body.half, sy - body.half);
     // arcos de energia girando na casca
-    for (let k = 0; k < 3; k++) {
+    const arcs = low ? 1 : 3;
+    for (let k = 0; k < arcs; k++) {
       const a0 = now * 7 + k * 2.09;
       for (let i = 0; i < 6; i++) { const a = a0 + i * 0.16; blk(ctx, x + Math.cos(a) * (r * 0.9), y + Math.sin(a) * (r * 0.9), i < 3 ? '#eaffd0' : P[3], 1 - i * 0.13); }
     }
     // faíscas e folhinhas em órbita
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < (low ? 2 : 4); i++) {
       const a = -now * 5 + i * 1.57, rr = r + PX * (3 + 2 * Math.sin(now * 9 + i));
       blk(ctx, x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.85, i % 2 ? '#fff59a' : '#eaffd0', 1);
     }
-    G.VFX.draw(ctx, 'leaf', 'grass', x + Math.cos(now * 6) * (r + 7), y + Math.sin(now * 6) * (r + 7) * 0.8, { angle: now * 8, scale: 0.6 });
-    // rastro afunilado
+    if (!low) G.VFX.draw(ctx, 'leaf', 'grass', x + Math.cos(now * 6) * (r + 7), y + Math.sin(now * 6) * (r + 7) * 0.8, { angle: now * 8, scale: 0.6 });
+    // rastro afunilado (discos em cache)
     const sp = Math.hypot(p.vx, p.vy) || 1, bx = -p.vx / sp, by = -p.vy / sp;
-    for (let i = 1; i <= 6; i++) { const rr = r * (1 - i * 0.14); if (rr > 1) disk(ctx, x + bx * i * 5, y + by * i * 5, rr, i < 3 ? P[3] : P[2], 0.5 - i * 0.07); }
+    const nt = low ? 3 : 6, A0 = ctx.globalAlpha;
+    for (let i = 1; i <= nt; i++) {
+      const rr = Math.round(r * (1 - i * 0.14));
+      if (rr <= 1) continue;
+      const d = ebDot(rr, i < 3 ? P[3] : P[2]);
+      ctx.globalAlpha = A0 * (0.5 - i * 0.07);
+      ctx.drawImage(d.cv, snap(x + bx * i * 5) - d.half, snap(y + by * i * 5) - d.half);
+    }
     ctx.restore();
   }
 

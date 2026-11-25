@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-25', title: ['Menos lag con Planta', 'Less lag with Grass'], fix: [
+    ['Energibola: se corrige la caída de FPS cuando había muchas esferas en pantalla. Ahora se dibujan mucho más rápido y, con gráficos bajos, de forma más simple.',
+     'Energy Ball: fixed the FPS drop when many orbs were on screen. They now draw much faster and, on low graphics, in a simpler way.']
+  ]},
   { d: '2026-11-22', title: ['Mega Lugia', 'Mega Lugia'], new: [
     ['Lugia puede megaevolucionar con la megapiedra Lugianita. Sprite y animaciones propias en partida, con versión shiny dorada.',
      'Lugia can mega evolve with the Lugianite mega stone. Custom sprite and animations in runs, with a golden shiny version.'],

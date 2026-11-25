@@ -94,7 +94,11 @@ G.Projectiles = (() => {
       // Teledirigido: se pega a un objetivo y, si cae, busca otro.
       if (p.homing > 0 && p.friendly) {
         const hunt = huntList(enemies, p.owner || player);
-        if (!p.target || p.target.dead || p.target.eliminated) p.target = nearest(hunt, p.x, p.y, 340);
+        if (!p.target || p.target.dead || p.target.eliminated) {
+          p.seekT = (p.seekT || 0) - dt;                     // sem alvo: busca a cada 0,1 s, não a cada frame
+          if (p.seekT <= 0) { p.seekT = 0.1; p.target = nearest(hunt, p.x, p.y, 340); }
+          else p.target = null;
+        }
         const tg = p.target;
         if (tg) {
           const [dx, dy] = G.U.norm(tg.x - p.x, tg.cy() - p.y);

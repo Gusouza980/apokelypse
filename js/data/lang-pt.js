@@ -881,6 +881,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Modo laboratorio: Mega Giratina (prototipo) activo.': 'Modo laboratório: Mega Giratina (protótipo) ativo.',
   'El Mega Giratina shiny usa la paleta Inferno: carbón, alas en llamas blancas y dorado fundido.':
     'O Mega Giratina shiny usa a paleta Inferno: carvão, asas em chamas brancas e ouro fundido.',
+  'Energibola: se corrige la caída de FPS cuando había muchas esferas en pantalla. Ahora se dibujan mucho más rápido y, con gráficos bajos, de forma más simple.':
+    'Energibola: corrigida a queda de FPS quando havia muitas esferas na tela. Agora elas são desenhadas bem mais rápido e, com gráficos baixos, de forma mais simples.',
   'Lugia puede megaevolucionar con la megapiedra Lugianita. Sprite y animaciones propias en partida, con versión shiny dorada.':
     'Lugia pode mega evoluir com a megapedra Lugianita. Sprite e animações próprias na partida, com versão shiny dourada.',
   'La Lugianita cae al vencer a Lugia: 30 % si es un jefe y 0,2 % en un encuentro normal (más con Suerte de megapiedra). En la ficha se equipa la piedra.':
@@ -951,6 +953,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   '{x} concentra su poder': '{x} concentra o poder',
   'Mewtwo pierde el control': 'Mewtwo perde o controle',
   '{x} pierde el control': '{x} perde o controle',
+  'Menos lag con Planta':
+    'Menos lag com Planta',
   'Evolución y captura, mucho más vistosas':
     'Evolução e captura, muito mais vistosas',
   'La evolución tiene una animación nueva: la energía del tipo converge en tu Pokémon, su silueta blanca pulsa y cambia de forma, hay un flash con una pausa breve y el nuevo aparece con un rebote mientras su nombre se escribe letra a letra.':
