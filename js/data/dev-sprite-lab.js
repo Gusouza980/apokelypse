@@ -1,11 +1,11 @@
 /* dev-sprite-lab.js — protótipo jogável só com ?dev (dex 9999, não está na Pokédex global).
- * Folhas: assets/pokemon/9999/ · stats/moves clonados de Giratina (487).
- * Sincronize folhas e PACK com tools/sync_dev_sprite_lab.py (fonte: assets/pokemon/487/mega/).
+ * Folhas: assets/pokemon/9999/ · stats/moves clonados de Moltres (146) · folhas do Mega Moltres (outputs/mega-moltres/).
+ * Para voltar a um mega fan: tools/sync_dev_sprite_lab.py --dex N (fonte: assets/pokemon/N/mega/).
  */
 G.DevSpriteLab = (() => {
   const DEX = 9999;
-  const CLONE = 487;
-  const PACK = {"s":2,"hv":1,"vs":0.62,"a":{"Idle":{"w":162,"h":88,"n":8,"ax":81,"ay":78,"d":[9,9,9,9,9,9,9,9],"r":8},"Walk":{"w":140,"h":86,"n":8,"ax":70,"ay":75,"d":[5,5,5,5,5,5,5,5],"r":8},"Attack":{"w":174,"h":108,"n":12,"ax":87,"ay":87,"d":[6,5,4,3,3,3,3,4,4,5,5,8],"r":8},"Shoot":{"w":174,"h":90,"n":11,"ax":87,"ay":80,"d":[8,6,4,4,4,4,4,4,4,6,8],"r":8},"Charge":{"w":146,"h":84,"n":10,"ax":73,"ay":75,"d":[6,6,6,6,6,6,6,6,6,6],"r":8},"Hurt":{"w":180,"h":104,"n":2,"ax":90,"ay":83,"d":[6,10],"r":8},"Faint":{"w":168,"h":84,"n":6,"ax":84,"ay":69,"d":[8,8,8,8,10,60],"r":8}}};
+  const CLONE = 146;
+  const PACK = {"s":2,"hv":1,"vs":0.7,"a":{"Idle":{"w":164,"h":134,"n":8,"ax":82,"ay":130,"d":[9,9,9,9,9,9,9,9],"r":8},"Walk":{"w":172,"h":130,"n":8,"ax":86,"ay":115,"d":[5,5,5,5,5,5,5,5],"r":8},"Attack":{"w":174,"h":158,"n":12,"ax":87,"ay":154,"d":[6,5,4,3,3,3,3,4,4,5,5,8],"r":8},"Shoot":{"w":182,"h":142,"n":11,"ax":91,"ay":138,"d":[8,6,4,4,4,4,4,4,4,6,8],"r":8},"Charge":{"w":158,"h":132,"n":10,"ax":79,"ay":127,"d":[6,6,6,6,6,6,6,6,6,6],"r":8},"Hurt":{"w":152,"h":130,"n":2,"ax":76,"ay":126,"d":[6,10],"r":8},"Faint":{"w":208,"h":142,"n":6,"ax":104,"ay":129,"d":[8,8,8,8,10,60],"r":8}}};
 
   let installed = false;
 
