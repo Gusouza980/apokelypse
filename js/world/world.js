@@ -290,6 +290,14 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Giratina: plataforma de obsidiana e quatro colunas quebradas 2×2 de cobertura (céu, ruínas e cópia invertida são só visuais).
+      if (th.layout === 'giratina' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.giratinaPillars) ? G.RiftBoss.giratinaPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
       // Ho-Oh: altar liso e sete estelas-prisma 2×2 de cobertura.
       if (th.layout === 'hooh' && ad < arena.r - 0.5) {
         const pillars = (G.RiftBoss && G.RiftBoss.hoohPillars) ? G.RiftBoss.hoohPillars() : [];
@@ -815,6 +823,13 @@ G.World = (() => {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
         }
       }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'giratina' && G.RiftBoss && G.RiftBoss.giratinaPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.giratinaPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
       if (t === WALL && arena && arena.th && arena.th.layout === 'hooh' && G.RiftBoss && G.RiftBoss.hoohPillars &&
           arenaDist(tx, ty) < arena.r - 0.5) {
         const lx = tx - arena.tx, ly = ty - arena.ty;
@@ -926,7 +941,7 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
-    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre' || arena.th.layout === 'groudon' || arena.th.layout === 'regirock' || arena.th.layout === 'regice' || arena.th.layout === 'registeel' || arena.th.layout === 'lati' || arena.th.layout === 'jirachi' || arena.th.layout === 'xerneas' || arena.th.layout === 'yveltal' || arena.th.layout === 'dialga' || arena.th.layout === 'palkia' || arena.th.layout === 'regigigas'));
+    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre' || arena.th.layout === 'groudon' || arena.th.layout === 'regirock' || arena.th.layout === 'regice' || arena.th.layout === 'registeel' || arena.th.layout === 'lati' || arena.th.layout === 'jirachi' || arena.th.layout === 'xerneas' || arena.th.layout === 'yveltal' || arena.th.layout === 'dialga' || arena.th.layout === 'palkia' || arena.th.layout === 'regigigas' || arena.th.layout === 'giratina'));
     for (const [cx, cy] of visibleChunks(cam, 60)) {
       for (const p of chunkData(cx, cy).props) {
         if (!cam.sees(p.x, p.y, 96)) continue;

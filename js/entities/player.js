@@ -770,7 +770,7 @@ G.Player = class Player {
       ctx.restore();
     }
     const shadowForm = this.form === 'mega' ? 'mega' : (this.skin || '');
-    G.Sprites.drawShadow(ctx, this.dex, this.x, this.y, 1, shadowForm);
+    if (!this.cineNoShadow) G.Sprites.drawShadow(ctx, this.dex, this.x, this.y, 1, shadowForm);
     // Poder de altar: aro de su color latiendo bajo los pies.
     if (this.power && !this.dead) {
       ctx.save();

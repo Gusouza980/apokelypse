@@ -234,11 +234,14 @@ G.RiftBoss = (() => {
     if (G.Audio && G.Audio.palkiaAir) G.Audio.palkiaAir(-1, -1, -1);
     rxCache = null; rxAn = null; rxBase = 1;
     if (G.Audio && G.Audio.regigigasAir) G.Audio.regigigasAir(-1, -1, -1, 0);
+    gtCache = null; gtAn = null; gtBase = 1; gtDim = null; gtShards = null;
+    if (G.Audio && G.Audio.giratinaAir) G.Audio.giratinaAir(-1, -1, -1, 0);
+    { const pl0 = G.Game && G.Game.player; if (pl0) pl0.cineNoShadow = false; }
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE && arena.dex !== GROUDON && arena.dex !== REGIROCK && arena.dex !== REGICE && arena.dex !== REGISTEEL && arena.dex !== LATIOS && arena.dex !== JIRACHI && arena.dex !== XERNEAS && arena.dex !== YVELTAL && arena.dex !== DIALGA && arena.dex !== PALKIA && arena.dex !== REGIGIGAS)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE && arena.dex !== GROUDON && arena.dex !== REGIROCK && arena.dex !== REGICE && arena.dex !== REGISTEEL && arena.dex !== LATIOS && arena.dex !== JIRACHI && arena.dex !== XERNEAS && arena.dex !== YVELTAL && arena.dex !== DIALGA && arena.dex !== PALKIA && arena.dex !== REGIGIGAS && arena.dex !== GIRATINA)) return;
     const sp = spec(arena.dex);
     let dur;
     if (arena.dex === ZAPDOS) dur = ZAPDOS_T.END;
@@ -257,6 +260,7 @@ G.RiftBoss = (() => {
     else if (arena.dex === DIALGA) dur = DG_T.END;
     else if (arena.dex === PALKIA) dur = PK_T.END;
     else if (arena.dex === REGIGIGAS) dur = RX_T.END;
+    else if (arena.dex === GIRATINA) dur = GT_T.END;
     else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
     else if (arena.dex === ENTEI) dur = ENTEI_T.END;
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
@@ -385,6 +389,16 @@ G.RiftBoss = (() => {
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
     }
+    if (arena.dex === GIRATINA) {
+      arena.cine = 'giratina';
+      arena._gtDraw = null;
+      gtCache = null; gtAn = null; gtBase = 1; gtDim = null; gtShards = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([GIRATINA], 8000, !!arena.shiny, ['Idle', 'Walk', 'Attack']);
+      if (G.GiratinaFX) warmSteps(G.GiratinaFX.sceneSteps());
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
     if (arena.dex === XERNEAS) {
       arena.cine = 'xerneas';
       arena._xrDraw = null;
@@ -487,6 +501,7 @@ G.RiftBoss = (() => {
     if (intro.dex === DIALGA) { updateDialgaIntro(dt, arena); return; }
     if (intro.dex === PALKIA) { updatePalkiaIntro(dt, arena); return; }
     if (intro.dex === REGIGIGAS) { updateRegigigasIntro(dt, arena); return; }
+    if (intro.dex === GIRATINA) { updateGiratinaIntro(dt, arena); return; }
     if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
     if (intro.dex === MOLTRES) { updateMoltresIntro(dt, arena); return; }
     if (intro.dex === ZAPDOS) { updateZapdosIntro(dt, arena); return; }
@@ -682,8 +697,8 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
-    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE || e.riftBossDex === GROUDON || e.riftBossDex === REGIROCK || e.riftBossDex === REGICE || e.riftBossDex === REGISTEEL || e.riftBossDex === LATIOS || e.riftBossDex === LATIAS || e.riftBossDex === JIRACHI || e.riftBossDex === XERNEAS || e.riftBossDex === YVELTAL || e.riftBossDex === DIALGA || e.riftBossDex === PALKIA || e.riftBossDex === REGIGIGAS) {
-      if (introActive() && (intro.dex === XERNEAS || intro.dex === YVELTAL || intro.dex === DIALGA || intro.dex === PALKIA || intro.dex === REGIGIGAS || intro.dex === JIRACHI || intro.dex === LATIOS || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL)) {
+    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE || e.riftBossDex === GROUDON || e.riftBossDex === REGIROCK || e.riftBossDex === REGICE || e.riftBossDex === REGISTEEL || e.riftBossDex === LATIOS || e.riftBossDex === LATIAS || e.riftBossDex === JIRACHI || e.riftBossDex === XERNEAS || e.riftBossDex === YVELTAL || e.riftBossDex === DIALGA || e.riftBossDex === PALKIA || e.riftBossDex === REGIGIGAS || e.riftBossDex === GIRATINA) {
+      if (introActive() && (intro.dex === XERNEAS || intro.dex === YVELTAL || intro.dex === DIALGA || intro.dex === PALKIA || intro.dex === REGIGIGAS || intro.dex === GIRATINA || intro.dex === JIRACHI || intro.dex === LATIOS || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL)) {
         e.riftCine = true;
         e.touchCd = 0.6;
         e.cineOwnAnim = true;
@@ -981,6 +996,7 @@ G.RiftBoss = (() => {
     drawDialgaAir(ctx);
     drawPalkiaAir(ctx);
     drawRegigigasAir(ctx);
+    drawGiratinaAir(ctx);
     if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
     if (intro && !intro.done && intro.dex === MOLTRES) drawMoltresAir(ctx);
     if (intro && !intro.done && intro.dex === ZAPDOS) drawZapdosAir(ctx);
@@ -1138,6 +1154,7 @@ G.RiftBoss = (() => {
     if (intro && intro.dex === DIALGA && arenaOf() && arenaOf().dex === DIALGA) { drawDialgaOverlay(ctx, w, h); return; }
     if (intro && intro.dex === PALKIA && arenaOf() && arenaOf().dex === PALKIA) { drawPalkiaOverlay(ctx, w, h); return; }
     if (intro && intro.dex === REGIGIGAS && arenaOf() && arenaOf().dex === REGIGIGAS) { drawRegigigasOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === GIRATINA && arenaOf() && arenaOf().dex === GIRATINA) { drawGiratinaOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MOLTRES) { drawMoltresOverlay(ctx, w, h); return; }
     if (intro && intro.dex === ARTICUNO && G.ArticunoFX && arenaOf() && arenaOf().dex === ARTICUNO) { drawArticunoOverlay(ctx, w, h); return; }
@@ -3645,11 +3662,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === XERNEAS || intro.dex === YVELTAL || intro.dex === DIALGA || intro.dex === PALKIA || intro.dex === REGIGIGAS || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === XERNEAS || intro.dex === YVELTAL || intro.dex === DIALGA || intro.dex === PALKIA || intro.dex === REGIGIGAS || intro.dex === GIRATINA || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === XERNEAS || intro.dex === YVELTAL || intro.dex === DIALGA || intro.dex === PALKIA || intro.dex === REGIGIGAS || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === XERNEAS || intro.dex === YVELTAL || intro.dex === DIALGA || intro.dex === PALKIA || intro.dex === REGIGIGAS || intro.dex === GIRATINA || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function musicOverride() {
@@ -3670,6 +3687,7 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === DIALGA && intro.t < DG_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === PALKIA && intro.t < PK_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === REGIGIGAS && intro.t < RX_T.FRAME + 1.4) return null;
+    if (intro && !intro.done && intro.dex === GIRATINA && intro.t < GT_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === MOLTRES && intro.t < MOLTRES_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ZAPDOS && intro.t < ZAPDOS_T.FRAME) return null;
@@ -3730,6 +3748,7 @@ G.RiftBoss = (() => {
     drawDialgaFloor(ctx);
     drawPalkiaFloor(ctx);
     drawRegigigasFloor(ctx);
+    drawGiratinaFloor(ctx);
     drawHoohFloor(ctx);
     drawMoltresFloor(ctx);
     drawArticunoFloor(ctx);
@@ -3772,6 +3791,12 @@ G.RiftBoss = (() => {
     }
     if (intro.dex === KYOGRE) {
       intro.t = G.U.clamp(+t || 0, 0, KYOGRE_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === GIRATINA) {
+      intro.t = G.U.clamp(+t || 0, 0, GT_T.END);
       intro.fired = {};
       intro.seeked = true;
       return;
@@ -14161,14 +14186,489 @@ G.RiftBoss = (() => {
     return out;
   }
 
+  /* ====================== GIRATINA ======================
+   * "O Avesso do Mundo" no Círculo do Avesso: a arena não é destruída, é virada do avesso. A sombra do jogador se move sozinha, as
+   * nuvens param, uma onda escura passa pelo piso e ele vira um espelho negro que reflete o céu e as ruínas fora do lugar.
+   * As linhas do piso se abrem em camadas e uma cópia invertida da arena sobe, deixando duas arenas sobrepostas (a câmera
+   * pende um pouco). Na cópia surge uma silhueta (seis formas alongadas, dois pontos vermelhos) que cresce como se viesse por
+   * trás do vidro, uma costura se abre e ela atravessa a fronteira de cima para baixo, tira a tira, soltando estilhaços.
+   * Giratina paira imóvel sobre o centro, uma pulsação roxa e as marcas vermelhas acendem da cabeça às pontas, os olhos
+   * clareiam e as ruínas giram. Inclina a cabeça (a sombra no chão, um instante antes), abre as asas, uma onda escura apaga o
+   * espelho de uma vez, as nuvens voltam e ele desce até perto do chão. A sombra do jogador anda sozinha por um instante e se
+   * encaixa. Tudo sai de intro.t (debugSeek funciona). */
+  const GIRATINA = 487;
+  const GT_T = {
+    SH0: 3.2, SH1: 6.0, CL0: 4.4, CL1: 7.2, W0: 8.0, W1: 12.0, OP0: 12.8, OP1: 19.0, LF0: 14.0, LF1: 19.4, SW0: 16.8, SW1: 18.6,
+    TL0: 14.0, TL1: 21.0, BL0: 20.6, BL1: 24.0, AP0: 21.5, AP1: 28.4, EY0: 24.0, RP0: 24.5, SM0: 27.8, CR0: 28.4, CR1: 32.4,
+    CF0: 32.0, CF1: 35.0, PR0: 32.6, PU0: 33.6, MK0: 35.0, MK1: 37.6, EF: 37.8, SP0: 37.8, TH: 39.6, WG: 41.4, W20: 41.6, W21: 42.8,
+    DS0: 41.8, FRAME: 43.8, SNAP: 45.2, END: 46.2
+  };
+  const GT_PILLARS = [[3, -7], [-4, -7], [3, 6], [-4, 6]];
+  const GT_B = [0, -0.9];             // pés na luta
+  const GT_P = [0, 3.4];              // jogador
+  const GT_H0 = 2.4;                  // altura do pairar (tiles)
+  const GT_L = 8.6;                   // quanto a cópia sobe (tiles)
+  const GT_BIG = 1.38;                // o corpo é maior na entrada e volta ao tamanho normal ao descer
+  const GT_SPIN_K = 0.24;             // velocidade máxima de giro das ruínas (rad/s)
+  function giratinaPillars() { return GT_PILLARS; }
+
+  function gtT() {
+    if (!intro || intro.dex !== GIRATINA) return GT_T.END + 6;
+    if (!intro.done) return intro.t;
+    return GT_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  let gtCache = null, gtAn = null, gtBase = 1, gtDim = null, gtTab = null, gtShards = null;
+  function gtAnim(e) {
+    const sh = !!(e && e.anim && e.anim.shiny), fm = e && e.anim ? e.anim.form : '';
+    if (e && e.anim && e.anim.scale && !intro.gtBaseSet) { gtBase = e.anim.scale; intro.gtBaseSet = true; gtDim = null; }
+    if (!gtAn || gtAn.shiny !== sh) gtAn = { dex: GIRATINA, shiny: sh, form: fm };
+    return gtAn;
+  }
+  const gtSm = u => mewSmooth(u);
+  const gtSm5 = u => { u = G.U.clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+  const gtBump = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
+
+  /** Velocidade das nuvens (1 = normal): param, ficam imóveis e voltam depois da onda final. */
+  const gtCloudV = t => 1 - gtSm((t - GT_T.CL0) / (GT_T.CL1 - GT_T.CL0)) + gtSm((t - GT_T.W20 - 0.9) / 2.2);
+  const gtSpinV = t => (t < GT_T.W20 ? 0.012 : 0) + GT_SPIN_K * gtSm((t - GT_T.SP0) / 1.6) * (1 - gtSm((t - GT_T.W20) / 0.5));
+  /** Integrais em tabela de 1/30 s (para o giro e as nuvens serem função pura de t). */
+  function gtIntegrals() {
+    if (gtTab) return gtTab;
+    const n = Math.ceil((GT_T.END + 14) * 30), cl = new Float32Array(n + 1), sp = new Float32Array(n + 1);
+    for (let i = 1; i <= n; i++) { cl[i] = cl[i - 1] + gtCloudV(i / 30) / 30; sp[i] = sp[i - 1] + gtSpinV(i / 30) / 30; }
+    gtTab = { cl, sp };
+    return gtTab;
+  }
+  function gtInt(arr, t) {
+    const x = Math.max(0, t) * 30, i = Math.min(arr.length - 2, Math.floor(x));
+    return lerp(arr[i], arr[i + 1], x - i);
+  }
+  const GT_CLOUD_DIR = [1, -1, 1, -1], GT_CLOUD_SPD = [0.5, 0.9, 0.7, 0.45];
+
+  /** Quadro do corpo: Idle até a cabeça inclinar; asas abertas depois. */
+  function gtPose(t) {
+    const M = GT_T;
+    if (t >= M.WG + 0.22) return ['Attack', 2];
+    if (t >= M.WG) return ['Attack', 1];
+    if (t >= M.TH + 0.5) return ['Attack', 5];
+    if (t >= M.TH + 0.25) return ['Attack', 4];
+    if (t >= M.TH) return ['Attack', 3];
+    return ['Idle', Math.floor(t / 1.3) & 1];
+  }
+
+  /** Estado puro de t. */
+  function gtS(t) {
+    const done = !!(intro && intro.done);
+    if (gtCache && gtCache.t === t && gtCache.done === done) return gtCache;
+    const M = GT_T, sm = gtSm, bump = gtBump, cl = G.U.clamp;
+    const S = { t, done };
+    const I = gtIntegrals();
+    S.cloud = [0, 1, 2, 3].map(k => GT_CLOUD_DIR[k] * GT_CLOUD_SPD[k] * gtInt(I.cl, t));
+    S.cloudSpeed = gtCloudV(t);
+    S.spin = gtInt(I.sp, t);
+    // ---- ondas e espelho
+    const w1 = sm((t - M.W0) / (M.W1 - M.W0));
+    S.wave1 = { r: w1 * 12.8, a: t >= M.W0 && t < M.W1 + 0.5 ? 1 - sm((t - M.W1 + 0.3) / 0.8) : 0 };
+    const w2 = sm((t - M.W20) / (M.W21 - M.W20));
+    S.wave2 = { r: w2 * 14, a: t >= M.W20 && t < M.W21 + 0.4 ? 1 : 0 };
+    if (t < M.W0) S.mir = { r0: 0, r1: 0, a: 0 };
+    else if (t < M.W20) S.mir = { r0: 0, r1: Math.min(11.2, S.wave1.r), a: 1 };
+    else S.mir = { r0: S.wave2.r, r1: 11.2, a: S.wave2.r < 11.2 ? 1 : 0 };
+    S.mirA = 0.6 * (t < M.W20 ? 1 : 1);
+    // ---- linhas do piso
+    S.open = sm((t - M.OP0) / (M.OP1 - M.OP0)) * (1 - sm((t - M.W20 - 0.4) / 0.9));
+    S.pulse = 0.9 * bump(t, M.W0 + 0.35, 0.3) + 0.5 * bump(t, M.W0 + 1.5, 0.3) + 0.9 * bump(t, M.CR0 + 1.7, 0.3) + 0.8 * bump(t, M.PU0 + 1.1, 0.5) +
+      0.8 * bump(t, M.EF, 0.25) + 0.9 * bump(t, M.W20 + 0.1, 0.3);
+    // ---- cópia elevada
+    S.copy = { lift: GT_L * sm((t - M.LF0) / (M.LF1 - M.LF0)), a: 0.66 * sm((t - M.LF0) / 1.8) * (1 - sm((t - M.CF0) / (M.CF1 - M.CF0))) };
+    S.tilt = sm((t - M.TL0) / 3.0) * (1 - sm((t - M.TL1) / 2.5));
+    // ---- céu
+    S.skyDim = 0.1 * sm((t - M.W0) / 3) * (1 - sm((t - M.W20) / 1.5)) + 0.05 * bump(t, M.CR0 + 1.5, 0.8);
+    // ---- silhueta, travessia e corpo
+    S.blades = { a: sm((t - M.BL0) / 1.0) * (1 - sm((t - M.AP0 - 3.2) / 1.4)), open: sm((t - M.BL0) / (M.BL1 - M.BL0)) };
+    S.silA = sm((t - M.AP0 - 1.2) / 1.8);
+    S.scale = t < M.AP1 ? lerp(0.24, 1.0, gtSm5((t - M.AP0) / (M.AP1 - M.AP0))) : 1;
+    if (t < M.AP0) S.scale = 0.24;
+    S.cross = gtSm5((t - M.CR0) / (M.CR1 - M.CR0));
+    S.real = t >= M.CR1 ? 1 : 0;
+    S.show = t >= M.BL0 - 0.2;
+    S.lift = t < M.CR1 ? GT_H0 : GT_H0 * (1 - Math.pow(1 - cl((t - M.DS0) / (M.END - M.DS0), 0, 1), 2.2) * (t >= M.DS0 ? 1 : 0));
+    if (t < M.DS0) S.lift = GT_H0;
+    S.big = 1 + (GT_BIG - 1) * (1 - gtSm((t - M.DS0) / (M.END - M.DS0)) * (t >= M.DS0 ? 1 : 0));
+    S.pose = gtPose(t);
+    S.poseLead = gtPose(t + 0.32);
+    S.seam = { a: sm((t - M.SM0) / 0.5) * (1 - sm((t - M.CR1 + 0.2) / 0.9)), len: sm((t - M.SM0) / 0.9) };
+    S.ripple = sm((t - M.RP0) / 1.5) * (1 - sm((t - M.CR1 + 0.4) / 0.8));
+    // ---- marcas, olhos, pulsação
+    S.lit = [];
+    for (let i = 0; i < G.GiratinaFX2.REDB; i++) {
+      const t0 = M.MK0 + i * 0.28;
+      S.lit.push(t < t0 ? 0 : sm((t - t0) / 0.35) * (0.5 + 0.7 * bump(t, t0 + 0.3, 0.3)) * (1 - sm((t - M.FRAME - 0.4) / 1.0)));
+    }
+    S.eye = { a: sm((t - M.EY0) / 0.35) * (1 - 0.35 * Math.max(0, Math.sin(t * 5.1)) * (t < M.CR0 ? 1 : 0)) * (1 - sm((t - M.FRAME - 0.4) / 1.0)),
+      flare: 0.95 * bump(t, M.EF + 0.05, 0.2) + 0.4 * bump(t, M.WG + 0.1, 0.3) + 0.3 * bump(t, M.CR0 + 1.7, 0.25) };
+    S.pulseBody = { a: bump(t, M.PU0 + 0.9, 0.7), u: sm((t - M.PU0) / 1.8) };
+    // ---- sombra do jogador (independente, fora do lugar) e a de Giratina
+    const sh = sm((t - M.SH0) / (M.SH1 - M.SH0)), lead = sm((t - (M.SH0 + 1.4)) / 0.35), snap = sm((t - M.SNAP) / 0.35);
+    let ang = 2.8 + 0.06 * Math.sin(t * 0.9), len = 0.95 * sh * (1 - 0.35 * sm((t - M.SH1) / 1.2));
+    let ox = -(14 * lead + 4 * sh), oy = -(5 * lead + 2 * sh);
+    // a onda passa pelo jogador e a sombra gira para o centro
+    const turn = sm((t - (M.W0 + 1.2)) / 0.5) * (1 - sm((t - (M.W0 + 3.4)) / 1.2));
+    ang -= turn * 1.3;
+    // sempre um pouco fora do lugar; ao fim ela "volta a andar" e encaixa
+    const wander = sm((t - M.FRAME) / 0.5) * (1 - snap);
+    ang += wander * (3.4 + 0.6 * Math.sin((t - M.FRAME) * 5));
+    ox += wander * 18 * Math.sin((t - M.FRAME) * 4.2); oy += wander * -4;
+    S.pshadow = { ang, len: len * (1 - snap), ox: ox * (1 - snap), oy: oy * (1 - snap), a: 0.42 };
+    S.bshadow = { a: 0.72 * sm((t - M.CR1 + 0.4) / 1.2) };
+    // ---- gradação e clarões
+    S.vign = 0.18 + 0.14 * sm((t - M.W0) / 4) * (1 - sm((t - M.W20) / 1.4)) + 0.1 * sm((t - M.AP0) / 4) * (1 - sm((t - M.PU0) / 3));
+    S.cold = 0.05 * sm(t / 4) + 0.06 * sm((t - M.W0) / 3) * (1 - sm((t - M.W20) / 1.5));
+    S.flash = Math.min(1, 0.22 * bump(t, M.W0 + 0.1, 0.2) + 0.6 * bump(t, M.CR0 + 1.7, 0.16) + 0.4 * bump(t, M.EF, 0.14) + 0.3 * bump(t, M.W20 + 0.1, 0.16) + 0.18 * bump(t, M.SW1, 0.12));
+    S.flashCol = t > M.EF - 0.3 && t < M.EF + 0.5 ? '#7a1626' : t > M.CR0 + 1 && t < M.CR0 + 2.4 ? '#8a6ac0' : '#4a2a6a';
+    // ---- som
+    const quiet = 1 - 0.9 * sm((t - M.CL0) / 1.5) * (1 - sm((t - M.W0 - 0.3) / 0.6));
+    const fin = 1 - sm((t - M.FRAME - 0.3) / 0.5);
+    S.air = {
+      mu: 0.0072 * sm(t / 3) * quiet * fin * (1 - 0.7 * sm((t - M.W20) / 1.5)),
+      sw: 0.0036 * sm((t - M.W0) / 3) * (1 - sm((t - M.W20) / 1.2)) * fin * (0.6 + 0.9 * sm((t - M.AP0) / 5)),
+      dr: 0.0052 * sm((t - M.LF0) / 4) * fin * (0.6 + 0.8 * sm((t - M.PR0) / 2)),
+      pitch: sm((t - M.AP0) / (M.CR0 - M.AP0)) * (t < M.CR0 + 0.5 ? 1 : 0)
+    };
+    gtCache = S;
+    return S;
+  }
+
+  const GT_CAM = [
+    [0, 0, -1.2, 0.92], [3.0, 0, -1.0, 0.95], [7.5, 0, 0.3, 1.02], [10.0, 0, 0.6, 0.98], [13.5, 0, -1.5, 0.9], [16.0, 0, -4.0, 0.76],
+    [20.0, 0, -5.4, 0.7], [24.0, 0, -5.8, 0.72], [28.0, 0, -5.6, 0.78], [30.5, 0, -5.4, 0.84], [33.0, 0, -4.0, 0.95], [35.5, 0, -3.6, 1.05],
+    [38.5, 0, -3.4, 1.15], [40.5, 0, -2.8, 1.1], [42.5, 0, -2.0, 1.0], [44.5, 0, -0.8, 0.96], [46.2, 0, 0.8, 1.0]
+  ];
+  function gtCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < GT_CAM.length - 2 && t >= GT_CAM[i + 1][0]) i++;
+    const a = GT_CAM[i], b = GT_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    const S = gtS(t);
+    return { x: arena.x + (lerp(a[1], b[1], u) + 0.9 * Math.sin(S.tilt * Math.PI) * 0.0) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.7 };
+  }
+
+  function updateGiratinaIntro(dt, arena) {
+    const M = GT_T;
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.cineNoShadow = true;
+      pl.x = arena.x + GT_P[0] * ts;
+      pl.y = arena.y + GT_P[1] * ts;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera, e = bossEnt();
+    gtAnim(e);
+    const S = gtS(t);
+    if (A && A.giratinaAir) {
+      if (t >= M.FRAME + 1.6) A.giratinaAir(-1, -1, -1, 0);
+      else A.giratinaAir(S.air.mu, S.air.sw, S.air.dr, S.air.pitch);
+    }
+    if (A && A.giratinaShadow) {
+      const o = rgOnce, K = (v, f) => { if (cam) cam.kick(v); if (f) f(); };
+      o('sh0', M.SH0, () => A.giratinaShadow(0));
+      o('sh1', M.SH0 + 1.4, () => A.giratinaShadow(1));
+      o('cl', M.CL0 + 0.6, () => A.giratinaClouds());
+      o('w0', M.W0, () => { A.giratinaWave(); K(0.25); });
+      o('mir', M.W0 + 1.0, () => A.giratinaMirror(0));
+      o('mir2', M.W0 + 2.6, () => A.giratinaMirror(1));
+      o('mir3', M.W0 + 3.9, () => A.giratinaMirror(2));
+      for (let i = 0; i < 3; i++) o('op' + i, M.OP0 + 0.4 + i * 1.5, () => A.giratinaOpen(i));
+      o('lf', M.LF0, () => A.giratinaLift());
+      o('lf2', M.LF1 - 1.6, () => A.giratinaLift2());
+      o('sw0', M.SW0, () => A.giratinaSwap(0));
+      o('sw1', M.SW1, () => A.giratinaSwap(1));
+      o('bl', M.BL0, () => A.giratinaBlades());
+      o('ey', M.EY0, () => A.giratinaEyeOn());
+      for (let i = 0; i < 4; i++) o('rp' + i, M.RP0 + i * 0.9, () => A.giratinaRipple(i));
+      o('sm', M.SM0, () => A.giratinaSeam());
+      o('rise', M.CR0 - 0.9, () => A.giratinaRise());
+      o('cr', M.CR0 + 1.7, () => { A.giratinaCross(); K(1.0); });
+      for (let i = 0; i < 9; i++) o('fr' + i, M.CR0 + 1.0 + i * 0.35, () => A.giratinaFrag(i));
+      o('pr', M.PR0, () => A.giratinaSettle());
+      o('pu', M.PU0, () => A.giratinaPulse());
+      for (let i = 0; i < 9; i++) o('mk' + i, M.MK0 + i * 0.28, () => A.giratinaMark(i));
+      o('ef', M.EF, () => { A.giratinaEyeFlash(); K(0.5); });
+      o('sp', M.SP0, () => A.giratinaSpin());
+      o('th0', M.TH - 0.32, () => A.giratinaShadow(2));
+      o('th', M.TH, () => A.giratinaHead());
+      o('wg', M.WG, () => { A.giratinaWings(); K(0.7); });
+      o('w2', M.W20, () => { A.giratinaWave2(); K(0.6); });
+      o('ds', M.DS0 + 0.4, () => A.giratinaDescend());
+      o('sh2', M.FRAME, () => A.giratinaShadow(3));
+      o('snap', M.SNAP, () => A.giratinaSnap());
+      o('start', M.FRAME - 0.05, () => A.giratinaStart());
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Giratina, el Pokémon Rebelde, te desafía!', 2.6, true); });
+
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + GT_B[0] * ts;
+      e.y = arena.y + GT_B[1] * ts;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      e.cineHide = true;
+      e.cineXform = null;
+    }
+    if (cam) {
+      const goal = gtCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; e.flying = false; e.jumpLift = 0;
+      e.x = arena.x + GT_B[0] * ts; e.y = arena.y + GT_B[1] * ts;
+      e.anim.once = false; e.anim.loop('Idle', 1); e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; pl.cineNoShadow = false; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (G.Audio && G.Audio.giratinaAir) G.Audio.giratinaAir(-1, -1, -1, 0);
+  }
+
+  /* ---- desenho ---- */
+  function gtArena() {
+    if (!intro || intro.dex !== GIRATINA || !G.GiratinaFX || !G.GiratinaFX2) return null;
+    const a = arenaOf();
+    return a && a.dex === GIRATINA ? a : null;
+  }
+  /** Medidas do corpo (px) no quadro Idle: quanto sobe e desce da âncora. */
+  function gtDims() {
+    if (gtDim) return gtDim;
+    const k = G.Sprites.PX * gtBase, info = gtAn ? G.GiratinaFX2.bodyInfo(gtAn, 'Idle', 0, 0) : null;
+    if (!info) return { top: 36 * k, bot: 7 * k, bw: 55 * k, ok: false };
+    gtDim = { top: (info.ay - info.y0) * k, bot: (info.y1 - info.ay) * k, bw: info.bw * k, ok: true };
+    return gtDim;
+  }
+  /** Onde está o corpo (px do mundo) e as medidas de escala/fronteira. */
+  function gtBody(S, arena, ts) {
+    const D0 = gtDims(), ax = arena.x, ay = arena.y;
+    const D = { top: D0.top * GT_BIG, bot: D0.bot * GT_BIG, bw: D0.bw * GT_BIG, ok: D0.ok };
+    const yHover = ay + GT_B[1] * ts - GT_H0 * ts;
+    const plane = yHover - D.top - 0.55 * ts;
+    const yStart = plane - 0.35 * ts - D.bot;
+    let y;
+    if (S.t < GT_T.CR1) y = lerp(yStart, yHover, S.cross);
+    else y = ay + GT_B[1] * ts - S.lift * ts + (S.t < GT_T.DS0 ? Math.sin(performance.now() / 1000 * 1.3) * 0.06 * ts : 0);
+    return { x: ax + GT_B[0] * ts, y, plane, yStart, yHover, D, k: gtBase * S.scale * S.big };
+  }
+  /** Cada ruína no instante t: plano (tiles), elevação (tiles), de cabeça para baixo?, opacidade. */
+  function gtRuin(f, S, now) {
+    const M = GT_T, FXs = G.GiratinaFX, t = S.t;
+    let x = f.x, y = f.y, el = f.el, inv = f.inv, a = 1;
+    if (f.grp === 1) { const th = f.th + S.spin; x = Math.cos(th) * FXs.ORB_RX; y = Math.sin(th) * FXs.ORB_RY; }
+    else { const sw = 0.35 * gtBump(t, (M.SP0 + M.W20) / 2, 1.6); x += Math.cos(now * 0.6 + f.ph) * (0.1 + sw); y += Math.sin(now * 0.6 + f.ph) * (0.06 + sw * 0.6); }
+    const amp = 1.2 + 1.6 * FXs.hash(f.i, 5, 1200);
+    el += amp * gtSm((t - M.LF0) / (M.LF1 - M.LF0)) * (1 - gtSm((t - M.CF0 - 0.5) / 2.2));
+    el += 0.12 * Math.sin(now * 0.8 + f.ph);
+    if (f.swap) {
+      if (t >= M.SW1) inv = true;
+      if (t >= M.SW0 && t < M.SW1) a = 0;
+      else if (t >= M.SW1 && t < M.SW1 + 0.5) a = (Math.floor(t * 30) & 1) ? 0.4 : 1;
+      else if (t >= M.SW0 - 0.4 && t < M.SW0) a = (Math.floor(t * 30) & 1) ? 0.3 : 1;
+    }
+    return { x, y, el, inv, a };
+  }
+  function drawGiratinaFloor(ctx) {
+    const arena = gtArena();
+    if (!arena) return;
+    const FXs = G.GiratinaFX, X2 = G.GiratinaFX2, M = GT_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = gtT(), now = performance.now() / 1000;
+    const S = gtS(t), PXs = G.Sprites.PX;
+    if (!FXs.sceneReady()) { ctx.fillStyle = '#07040e'; ctx.fillRect(ax - 34 * ts, ay - 30 * ts, 68 * ts, 60 * ts); return; }
+    ctx.save();
+    FXs.drawSky(ctx, ax, ay, ts, { cloud: S.cloud, shear: S.tilt * 8, dim: S.skyDim });
+    FXs.drawPlat(ctx, ax, ay, ts);
+    // sombras das vigas e colunas que pairam sobre a plataforma
+    for (const f of FXs.FRAGS) {
+      if (f.grp !== 0) continue;
+      const R = gtRuin(f, S, now), T = FXs.sprOf(f.k);
+      if (!T || R.a < 0.05) continue;
+      ctx.save(); ctx.globalAlpha = 0.2 * R.a * (1 - Math.min(0.6, R.el * 0.07)); ctx.fillStyle = '#02010a';
+      ctx.beginPath(); ctx.ellipse(ax + R.x * ts, ay + R.y * ts + 3, T.W * PXs * f.sc * 0.36, T.W * PXs * f.sc * 0.1, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    X2.drawLines(ctx, ax, ay, ts, { a: 1, open: S.open, pulse: S.pulse, now });
+    // ---- espelho: reflexo do céu, das ruínas e das colunas, fora do lugar
+    if (S.mir.a > 0.01) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ax, ay, S.mir.r1 * ts, 0, TAU);
+      if (S.mir.r0 > 0.05) { ctx.moveTo(ax + S.mir.r0 * ts, ay); ctx.arc(ax, ay, S.mir.r0 * ts, 0, TAU, true); }
+      ctx.clip('evenodd');
+      X2.drawReflSky(ctx, ax, ay, ts, 10.8 * ts, S.mirA * S.mir.a, { cloud: S.cloud, now, shear: -S.tilt * 5 });
+      ctx.globalAlpha = 1;
+      // colunas de cobertura (mesmas posições invertidas e deslocadas 1,1 tile)
+      GT_PILLARS.forEach((p, i) => {
+        const fx = ax + (-(p[0] + 0.5) + 1.1) * ts, fy = ay + ((p[1] + 1.5) * 0.92 + 0.5) * ts;
+        FXs.drawSprite(ctx, i < 2 ? 'pillar0' : 'pillar1', fx, fy, { refl: true, a: 0.55 * S.mir.a });
+      });
+      // ruínas: a de cima aparece embaixo, a da esquerda surge à direita
+      for (const f of FXs.FRAGS) {
+        const R = gtRuin(f, S, now);
+        if (R.a < 0.05) continue;
+        const rx = ax + (-0.64 * R.x + 0.9) * ts, ry = ay + (0.62 * R.y + 0.3 + 0.8 * R.el) * ts;
+        FXs.drawSprite(ctx, f.k, rx, ry, { refl: true, a: 0.5 * S.mir.a * R.a, sc: f.sc * 0.8 });
+      }
+      // reflexo do corpo que paira
+      if (S.show && gtAn && t >= M.CR1 - 0.4 && t < M.W20 + 0.9) {
+        const B = gtBody(S, arena, ts), fy = ay + GT_B[1] * ts, dyl = fy - B.y;
+        X2.drawBodyRefl(ctx, B.x, fy + dyl * 0.95, { an: gtAn, name: S.pose[0], frame: S.pose[1], dir: 0, scale: gtBase * S.big, a: 0.28 * S.mir.a * gtSm((t - M.CR1 + 0.4) / 1.0) });
+      }
+      ctx.restore();
+    }
+    if (S.wave1.a > 0.01) X2.drawWave(ctx, ax, ay, S.wave1.r * ts, S.wave1.a, now, 5);
+    if (S.wave2.a > 0.01) X2.drawWave(ctx, ax, ay, S.wave2.r * ts, S.wave2.a, now, 6);
+    // ---- sombras no chão: a do jogador (independente) e a de Giratina (alinhada com ele)
+    const pl = G.Game && G.Game.player;
+    if (pl && pl.anim && !intro.done) {
+      const P = S.pshadow;
+      X2.drawPlayerShadow(ctx, pl, pl.x, pl.y, { a: P.a, ang: P.ang, len: P.len, ox: P.ox, oy: P.oy });
+    }
+    if (S.bshadow.a > 0.01 && S.show && gtAn && !intro.done) {
+      const B = gtBody(S, arena, ts), P2 = S.poseLead;
+      X2.drawBodyShadow(ctx, B.x, ay + GT_B[1] * ts + 6, { an: gtAn, name: P2[0], frame: P2[1], dir: 0, scale: gtBase * S.big, a: S.bshadow.a, sq: 0.3 });
+    }
+    // ---- cópia elevada (a arena do avesso) e a silhueta atrás do vidro
+    if (S.copy.a > 0.01) {
+      const lift = S.copy.lift * ts;
+      FXs.drawCopy(ctx, ax, ay, ts, lift, S.copy.a);
+      ctx.save();
+      ctx.translate(0, 2 * ay - lift);
+      ctx.scale(1, -1);
+      X2.drawLines(ctx, ax, ay, ts, { a: S.copy.a * 0.9, open: S.open * 0.7, pulse: S.pulse * 0.6, now });
+      ctx.restore();
+      // aro aceso na borda da cópia
+      const b = new G.GiratinaFX.Batch();
+      X2.ringCells(b, '#c4244a', S.copy.a * 0.55, ax, ay - lift, (FXs.R_P - 0.4) * ts, 1, 0.6, now, 2);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; b.flush(ctx); ctx.restore();
+      // a silhueta do outro lado do vidro: escura, com a borda acesa (vista através da cópia)
+      if (S.show && gtAn && !intro.done) {
+        const B = gtBody(S, arena, ts);
+        const cy0 = B.y - B.D.top * S.scale * 0.5;
+        const hr = Math.max(60, B.D.bw * S.scale * 1.3);
+        if (S.blades.a > 0.01 || S.silA > 0.01) { const g = ctx.createRadialGradient(B.x, cy0, 0, B.x, cy0, hr); g.addColorStop(0, 'rgba(6,1,14,0.55)'); g.addColorStop(1, 'rgba(6,1,14,0)'); ctx.save(); ctx.globalAlpha = Math.max(S.blades.a, S.silA); ctx.fillStyle = g; ctx.fillRect(B.x - hr, cy0 - hr, hr * 2, hr * 2); ctx.restore(); }
+        if (S.blades.a > 0.01) X2.drawBlades(ctx, B.x, B.y - (B.D.top * S.scale) * 0.55, { open: S.blades.open, scale: B.k * 0.62, a: S.blades.a * 0.95 });
+        if (S.silA > 0.01 || S.t >= M.CR0) X2.drawBodyCross(ctx, B.x, B.y, { an: gtAn, name: 'Idle', frame: 0, dir: 0, scale: B.k, plane: t < M.CR0 ? 1e9 : B.plane, band: 0.8 * ts, real: S.real, sil: S.silA, jit: 1, now, part: 'sil' });
+      }
+      // ondas quadradas ao redor da silhueta e a costura
+      if (S.show && gtAn && !intro.done) {
+        const B = gtBody(S, arena, ts);
+        if (S.ripple > 0.01) X2.drawSquareRipples(ctx, B.x, B.y - B.D.top * S.scale * 0.5, { a: S.ripple * 0.8, t: now, r0: 20, r1: 150 * Math.max(0.5, S.scale), n: 5, speed: 0.4, flat: 0.8 });
+        if (S.seam.a > 0.01) {
+          const cc = ay - lift, dy = (B.plane - cc) / ts, half = Math.sqrt(Math.max(0, (FXs.R_P - 0.4) * (FXs.R_P - 0.4) - dy * dy)) * ts;
+          X2.drawSeam(ctx, ax, B.plane, half, { a: S.seam.a, t: now, len: S.seam.len });
+        }
+      }
+    }
+    // ---- ruínas do norte (de cabeça para baixo), atrás de tudo o que se move
+    for (const f of FXs.FRAGS) {
+      const R = gtRuin(f, S, now);
+      if (R.a < 0.05 || R.y >= -0.5) continue;
+      FXs.drawSprite(ctx, f.k, ax + R.x * ts, ay + R.y * ts - R.el * ts, { inv: R.inv, sc: f.sc, a: R.a });
+    }
+    ctx.restore();
+  }
+
+  function drawGiratinaAir(ctx) {
+    const arena = gtArena();
+    if (!arena || !G.GiratinaFX.sceneReady()) return;
+    const FXs = G.GiratinaFX, X2 = G.GiratinaFX2, M = GT_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = gtT(), now = performance.now() / 1000;
+    const S = gtS(t);
+    ctx.save();
+    // ruínas do sul
+    for (const f of FXs.FRAGS) {
+      const R = gtRuin(f, S, now);
+      if (R.a < 0.05 || R.y < -0.5) continue;
+      FXs.drawSprite(ctx, f.k, ax + R.x * ts, ay + R.y * ts - R.el * ts, { inv: R.inv, sc: f.sc, a: R.a });
+    }
+    X2.drawMotes(ctx, ax, ay, ts, { a: 0.55, dens: 1, now, mov: S.cloudSpeed });
+    if (S.show && gtAn && !intro.done) {
+      const B = gtBody(S, arena, ts);
+      // a parte real do corpo (abaixo da fronteira), depois marcas, pulsação e olhos
+      X2.drawBodyCross(ctx, B.x, B.y, { an: gtAn, name: S.pose[0], frame: S.pose[1], dir: 0, scale: B.k, plane: t < M.CR0 ? 1e9 : B.plane, band: 0.8 * ts, real: S.real, sil: 0, jit: 1, now, part: 'real' });
+      if (t >= M.CR1 - 0.05) {
+        const o = { an: gtAn, name: S.pose[0], frame: S.pose[1], dir: 0, scale: B.k };
+        X2.drawPulse(ctx, B.x, B.y, Object.assign({ a: S.pulseBody.a, u: S.pulseBody.u }, o));
+        X2.drawMarks(ctx, B.x, B.y, Object.assign({ lit: S.lit }, o));
+      }
+      if (S.eye.a > 0.01 || S.eye.flare > 0.02) {
+        const isIdle = t < M.TH;
+        X2.drawEyes(ctx, B.x, B.y, { an: gtAn, name: isIdle ? 'Idle' : S.pose[0], frame: isIdle ? 0 : S.pose[1], dir: 0, scale: B.k, a: Math.min(1, S.eye.a + S.eye.flare * 0.5), flare: S.eye.flare });
+      }
+      // estilhaços do reflexo
+      if (t >= M.CR0 && t < M.CR1 + 3) {
+        if (!gtShards) gtShards = X2.shardList(70, 5, M.CR0 + 0.8, M.CR1 - 0.4);
+        X2.drawShards(ctx, gtShards, t, () => ({ x: B.x, y: B.plane, w: B.D.bw * 0.9, h: 0.9 * ts }));
+      }
+      X2.drawSparks(ctx, B.x, B.plane, { age: t - (M.CR0 + 1.7), life: 1.4, n: 60, v: 200, g: 60, flat: 0.5, seed: 41 });
+      X2.drawSparks(ctx, B.x, B.y - B.D.top * 0.4, { age: t - M.EF, life: 1.2, n: 50, v: 170, g: 0, flat: 0.5, seed: 42, col: '#ff4a6a', col2: '#ffd0d8' });
+    }
+    ctx.restore();
+  }
+
+  function drawGiratinaOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== GIRATINA || !G.GiratinaFX2) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const S = gtS(gtT());
+    G.GiratinaFX2.drawGrade(ctx, w, h, { cold: S.cold, vign: S.vign, flash: intro.done ? 0 : S.flash, flashCol: S.flashCol });
+  }
+
+  /** Colunas de cobertura (com sombra e reflexo próprios) ordenadas por y. */
+  function giratinaDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'giratina' || !G.GiratinaFX || !G.GiratinaFX2) return [];
+    if (a._gtDraw) return a._gtDraw;
+    const ts = tile(), FXs = G.GiratinaFX;
+    const live = () => !!(intro && intro.dex === GIRATINA) && FXs.sceneReady();
+    const out = [];
+    GT_PILLARS.forEach((p, i) => out.push({
+      y: a.y + (p[1] + 1.5) * ts,
+      draw(ctx) {
+        if (!live()) return;
+        FXs.drawSprite(ctx, i < 2 ? 'pillar0' : 'pillar1', a.x + (p[0] + 0.5) * ts, a.y + (p[1] + 1.5) * ts - 2, {});
+      }
+    }));
+    a._gtDraw = out;
+    return out;
+  }
+
 
   return {
     spec, pillarTiles, isZapdosDry, moltresPillars, moltresCell, moltresSector,
     articunoPillars, articunoDrawables, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, canSkipIntro, skipIntro, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, groudonPillars, groudonDrawables, regirockPillars, regirockDrawables, regicePillars, regiceDrawables, latiPillars, latiDrawables, registeelPillars, registeelDrawables, jirachiPillars, jirachiDrawables, xerneasPillars, xerneasDrawables, yveltalPillars, yveltalDrawables, dialgaPillars, dialgaDrawables, palkiaPillars, palkiaDrawables, regigigasPillars, regigigasDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
-    tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro, debugDialga: () => ({ S: dgS(dgT()), base: dgBase, scale: dgScale }), debugPalkia: () => ({ S: pkS(pkT()), base: pkBase, scale: pkScale }), debugRegigigas: () => ({ S: rxS(rxT()), base: rxBase }),
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, groudonPillars, groudonDrawables, regirockPillars, regirockDrawables, regicePillars, regiceDrawables, latiPillars, latiDrawables, registeelPillars, registeelDrawables, jirachiPillars, jirachiDrawables, xerneasPillars, xerneasDrawables, yveltalPillars, yveltalDrawables, dialgaPillars, dialgaDrawables, palkiaPillars, palkiaDrawables, regigigasPillars, regigigasDrawables, giratinaPillars, giratinaDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
+    tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro, debugDialga: () => ({ S: dgS(dgT()), base: dgBase, scale: dgScale }), debugPalkia: () => ({ S: pkS(pkT()), base: pkBase, scale: pkScale }), debugRegigigas: () => ({ S: rxS(rxT()), base: rxBase }), debugGiratina: () => ({ S: gtS(gtT()), base: gtBase, dim: gtDim, an: gtAn }),
     ZAPDOS_PILLARS
   };
 })();

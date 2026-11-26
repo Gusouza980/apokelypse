@@ -215,6 +215,14 @@ G.RiftBosses = (() => {
       attacks: [],
       intro: { dur: 53 }
     },
+    // Círculo do Avesso: plataforma de obsidiana-espelho num céu roxo dobrado ao meio. A entrada é própria; a luta segue a IA genérica.
+    487: {
+      dex: 487,
+      arenaKey: 'giratina',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 46.2 }
+    },
     // Clareira de pedra. A entrada é própria; a luta segue a IA genérica.
     251: {
       dex: 251,
@@ -237,7 +245,7 @@ G.RiftBosses = (() => {
   /** A que não lidera a arena: não entra no sorteio da fenda (Latias vem junto com Latios). */
   function isPartner(dex) { const b = byDex(dex); return !!(b && b.lead); }
   /** Sem voar (colide com paredes e coberturas, os tiros os alcançam). */
-  const GROUNDED = [251, 244, 243, 245, 382, 383, 377, 378, 379, 380, 381, 385, 716, 717, 483, 484, 486];
+  const GROUNDED = [251, 244, 243, 245, 382, 383, 377, 378, 379, 380, 381, 385, 716, 717, 483, 484, 486, 487];
   function isGrounded(dex) { return GROUNDED.indexOf(+dex) >= 0; }
 
   return { byDex, attacksForPhase, BY_DEX, partnerOf, isPartner, isGrounded };

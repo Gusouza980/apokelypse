@@ -1462,6 +1462,9 @@ G.Game = (() => {
     if (G.RiftBoss && G.RiftBoss.palkiaDrawables) {
       for (const d of G.RiftBoss.palkiaDrawables()) items.push({ y: d.y, ent: d });
     }
+    if (G.RiftBoss && G.RiftBoss.giratinaDrawables) {
+      for (const d of G.RiftBoss.giratinaDrawables()) items.push({ y: d.y, ent: d });
+    }
     if (G.RiftBoss && G.RiftBoss.regigigasDrawables) {
       for (const d of G.RiftBoss.regigigasDrawables()) items.push({ y: d.y, ent: d });
     }

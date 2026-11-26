@@ -201,6 +201,9 @@ G.Tiles = (() => {
     regigigas: { name: 'Salón de las Tres Anclas', layout: 'regigigas', floor: '#1b1d2b', wall: '#05050c', liquid: 'water', liq: '#0a0a1c', prop: 'rock',
                 leaf: '#2a2a4a', trunk: '#12121e', flowers: ['#ffb445', '#7fd8ff', '#e6f2ff'], grass: '#1b1d2b', rock: '#3a3e56',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    giratina: { name: 'Círculo del Revés', layout: 'giratina', floor: '#0c0716', wall: '#04020a', liquid: 'water', liq: '#0a0614', prop: 'rock',
+                leaf: '#2a1a4a', trunk: '#12081e', flowers: ['#c4244a', '#8a5ae0', '#aca0dc'], grass: '#0c0716', rock: '#312753',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     // Observatório da Estratosfera (Rayquaza vs. Deoxys): o desenho (radar, antena, nuvens, aurora)
     // vem de systems/sky-fx.js; aqui só as cores de fundo e o layout.
     stratos:  { name: 'Observatorio de la Estratosfera', layout: 'sky', floor: '#0f192b', wall: '#05080f', liquid: 'water', liq: '#0a1020', prop: 'rock',
@@ -284,6 +287,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('dialga')].name = ARENA_THEMES.dialga.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('palkia')].name = ARENA_THEMES.palkia.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('regigigas')].name = ARENA_THEMES.regigigas.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('giratina')].name = ARENA_THEMES.giratina.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('stratos')].name = ARENA_THEMES.stratos.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('cresselia')].name = ARENA_THEMES.cresselia.name;
 
