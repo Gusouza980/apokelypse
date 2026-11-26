@@ -1941,3 +1941,23 @@
   border-radius: 12px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
 }
+
+/* ---------- Personalización ---------- */
+#scr-custom .custom-tabs { flex-shrink: 0; margin: 0 0 12px; }
+#scr-custom .custom-tabs .tab { flex: 0 0 auto; padding: 8px 16px; }
+.custom-hint { margin: 0 0 12px; font-family: var(--shell-font-ui); font-size: var(--shell-fs-ui); color: var(--shell-text-muted); max-width: 640px; }
+.custom-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.custom-card {
+  position: relative; display: flex; flex-direction: column;
+  background: var(--shell-elev-1); border: 2px solid var(--shell-border-strong); border-radius: 12px; overflow: hidden;
+}
+.custom-card.on { border-color: #ffd23f; box-shadow: 0 0 0 1px rgba(255, 210, 63, .35); }
+.custom-card canvas { display: block; width: 100%; height: 190px; background: radial-gradient(ellipse at 50% 85%, #1e3466 0%, #0a1226 70%); }
+.custom-card.lock canvas { filter: saturate(.55) brightness(.8); }
+.custom-card .cc-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.custom-card .cc-body b { font-size: 15px; }
+.custom-card .cc-desc { font-family: var(--shell-font-ui); font-size: var(--shell-fs-small); color: var(--shell-text-muted); flex: 1; }
+.custom-card .cc-btn { align-self: stretch; }
+.custom-card .cc-tag { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: rgba(0, 0, 0, .55); color: #fff; }
+.custom-card.on .cc-tag { background: #ffd23f; color: #1a1400; }
+.custom-card.lock .cc-tag { background: rgba(0, 0, 0, .65); color: #ffd23f; }

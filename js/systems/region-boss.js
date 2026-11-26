@@ -1,7 +1,7 @@
 /* ============ region-boss.js — jefe final de la región ============
  *
  * A los 15:00 de una run regional, el jefe lleva al grupo a su arena.
- * Kanto: Mewtwo. Johto: Lugia. Hoenn: Rayquaza o Deoxys (se sortea al empezar la entrada). Sinnoh: Arceus.
+ * Kanto: Mewtwo. Johto: Lugia. Hoenn: Rayquaza o Deoxys (se sortea al empezar la entrada). Sinnoh: Arceus (Círculo del Origen).
  * Tres fases (100–70 %, 70–35 %, 35–0 %). Victoria al derrotarlo.
  *
  * Cooperativo: lo decide el anfitrión. Mensajes (ver coop.js):
@@ -20,7 +20,7 @@ G.RegionBoss = (() => {
          title: 'RAYQUAZA · DEOXYS', place: 'Observatorio de la Estratosfera',
          main: '#7dce4a', shadow: '#142818', flash: '#eaffc8', kit: 'rayquaza' },
     4: { dex: 493, clone: 443, arena: 'arceus', music: 'arceus', rage: 'arceusRage',
-         title: 'ARCEUS', place: 'Monte Corona',
+         title: 'ARCEUS', place: 'Círculo del Origen',
          main: '#ffd25e', shadow: '#3a2a10', flash: '#fff3c8', kit: 'arceus' },
     5: { dex: 646, clone: 621, arena: 'unova', music: 'unova', rage: 'unovaRage',
          title: 'RESHIRAM · ZEKROM', place: 'Torre Espiral',
@@ -48,13 +48,8 @@ G.RegionBoss = (() => {
   const T_SKY = G.SkyFX.marks(3.5);
   /* Cresselia (evento): a linha do tempo mora em systems/cresselia-fx.js (G.CresseliaFX.M). */
   const T_MOON = G.CresseliaFX.marks(3.5);
-  /* Após o teleporte (3,5 s): mesma sequência do protótipo tools/arceus-intro-preview.html. */
-  const T_ARCEUS = {
-    TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
-    FREEZE: 4.40, MARKS: 5.00, SKYFLASH: 6.10, STONES: 6.70,
-    DESC: 7.30, ALIGN: 9.70, LAND: 11.10, WAVE: 11.80,
-    CAM: 12.90, PULSE: 13.60, BACK: 14.50, END: 15.20
-  };
+  /* Arceus: a linha do tempo mora em systems/genesis-fx.js (G.GenesisFX.M, em segundos após o teletransporte). */
+  const T_ARCEUS = G.GenesisFX.marks(3.5);
   /* Relógio do protótipo tools/unova-intro-preview.html + 3,5 s de teleporte. */
   const T_UNOVA = {
     TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
@@ -76,23 +71,6 @@ G.RegionBoss = (() => {
   };
   const SHORE_TILES = 4.9;
   const STRIP_SOUTH = 210;
-  const SUMMIT_DEF = [
-    { dex: 436, x: -220, y: -70, hover: 10 },
-    { dex: 433, x: 220, y: -70, hover: 0 },
-    { dex: 403, x: -240, y: 50, hover: 0 },
-    { dex: 459, x: 240, y: 50, hover: 0 },
-    { dex: 404, x: -120, y: -170, hover: 0 },
-    { dex: 431, x: 120, y: -170, hover: 0 }
-  ];
-  const SUMMIT_DEX = SUMMIT_DEF.map(a => a.dex);
-  const SUMMIT_FLEE = 420;
-  const SUMMIT_STONES = [
-    { ang: 0.12, r: 158, h: 32 }, { ang: 0.92, r: 186, h: 48 },
-    { ang: 1.68, r: 172, h: 38 }, { ang: 2.48, r: 204, h: 62 },
-    { ang: 3.28, r: 154, h: 28 }, { ang: 4.04, r: 198, h: 54 },
-    { ang: 4.84, r: 166, h: 42 }, { ang: 5.62, r: 190, h: 70 }
-  ];
-  const GOLD_GEMS = ['#ff6b4d', '#4fa8ff', '#5fe08a', '#ffe14d', '#b37bff', '#c9d2de'];
   const LIFT0 = 720, PL_TO = 210;
   const GATES = [0.70, 0.35];
   /* Mewtwo: fúrias al perder 1/3 y 2/3 de la vida. Cada fúria agranda el área de los ataques,
@@ -115,6 +93,12 @@ G.RegionBoss = (() => {
     { area: 1,    speed: 1,    shot: 1,    plus: 0 },
     { area: 1.25, speed: 1.4,  shot: 1.4,  plus: 0.02 },
     { area: 1.45, speed: 1.7,  shot: 1.7,  plus: 0.03 }
+  ];
+  /* Arceus: fúrias a 1/3 y 2/3. Cada una agranda la área, acorta avisos/cooldowns y acelera los proyectiles. */
+  const ARC_FURY = [
+    { area: 1,    speed: 1,   shot: 1,   plus: 0 },
+    { area: 1.25, speed: 1.4, shot: 1.4, plus: 0 },
+    { area: 1.5,  speed: 1.8, shot: 1.8, plus: 0 }
   ];
   /* Mega Rayquaza (último tercio): recibe menos daño y golpea más fuerte. */
   const MEGA_TAKEN = 0.6, MEGA_DMG = 1.15;
@@ -161,7 +145,7 @@ G.RegionBoss = (() => {
   let cineAnim = null, cam = null, boss = null, D = DIFF[1];
   let seenPhase = 1, winArmed = false, winT = 0, shinyFinale = false;
   let hits = new Map(), hitT = 0, samples = [];
-  let T = T_DEFAULT, summit = [], cineLift = 0, skyFrom = LIFT0;
+  let T = T_DEFAULT;
   let evt = false;                    // entrada do evento (Cresselia): startEvent() ou cfg.ev
   let pick = 0;                       // Hoenn: 0 Rayquaza vence · 1 Deoxys vence (sorteado en start, viaja en cfg.v)
   let armyPreloaded = false;
@@ -171,8 +155,8 @@ G.RegionBoss = (() => {
   function hasLake() { return spec().kit === 'lugia'; }
   function hasMoon() { return spec().kit === 'cresselia'; }
   /** Jefes con fúrias a 1/3 y 2/3 de vida (Mewtwo y Lugia). */
-  function hasFury() { return hasLab() || hasLake() || hasSky() || hasMoon(); }
-  const furyTab = () => (hasLake() || hasMoon()) ? LUG_FURY : hasSky() ? HOENN_FURY : FURY;
+  function hasFury() { return hasLab() || hasLake() || hasSky() || hasMoon() || hasSummit(); }
+  const furyTab = () => hasSummit() ? ARC_FURY : (hasLake() || hasMoon()) ? LUG_FURY : hasSky() ? HOENN_FURY : FURY;
   function hasRay() { return spec().kit === 'rayquaza'; }
   function hasSky() { return spec().kit === 'rayquaza' || spec().kit === 'deoxys'; }
   function hasDeoxys() { return spec().kit === 'deoxys'; }
@@ -182,7 +166,8 @@ G.RegionBoss = (() => {
   function spawnOffY() {
     if (hasLake()) return shoreY();
     if (hasMoon()) return TS() * 6.5;
-    if (hasSky() || hasSummit()) return STRIP_SOUTH;
+    if (hasSummit()) return TS() * 5.5;
+    if (hasSky()) return STRIP_SOUTH;
     return TS() * 3;
   }
   function smooth(u) {
@@ -199,12 +184,13 @@ G.RegionBoss = (() => {
     cineAnim = null; cam = null; boss = null; D = DIFF[1];
     seenPhase = 1; winArmed = false; winT = 0; shinyFinale = false;
     hits = new Map(); hitT = 0; samples = [];
-    T = T_DEFAULT; summit = []; cineLift = 0; skyFrom = LIFT0;
+    T = T_DEFAULT;
     armyPreloaded = false;
     if (G.LabFX) G.LabFX.stop();
     if (G.SeaFX) G.SeaFX.stop();
     if (G.SkyFX) G.SkyFX.stop();
     if (G.CresseliaFX) G.CresseliaFX.stop();
+    if (G.GenesisFX) G.GenesisFX.stop();
     act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
     if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
   }
@@ -249,7 +235,6 @@ G.RegionBoss = (() => {
     const sp = spec();
     act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
     T = hasLab() ? T_MEWTWO : hasLake() ? T_LUGIA : hasMoon() ? T_MOON : hasSky() ? T_SKY : hasSummit() ? T_ARCEUS : hasTao() ? T_UNOVA : T_DEFAULT;
-    summit = []; cineLift = hasSummit() ? LIFT0 : 0; skyFrom = LIFT0;
     armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
     if (hasLab()) G.LabFX.prepare();
@@ -260,7 +245,7 @@ G.RegionBoss = (() => {
       if (hasRay()) G.Sprites.preload([384], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt'], 'mega');
       G.SkyFX.prepare();
     }
-    if (hasSummit()) G.Sprites.preload(SUMMIT_DEX, 12000, false, ['Idle', 'Walk']);
+    if (hasSummit()) G.GenesisFX.prepare();
     if (hasTao()) {
       G.Sprites.preload([643, 644, 646, 621], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
       if (G.KYUREM_FORM && G.KYUREM_FORM.white) G.Sprites.preload([646], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'], 'white');
@@ -268,7 +253,7 @@ G.RegionBoss = (() => {
       setupEntryCine();
     }
     const bossSkin = halloweenBoss(sp.dex);
-    cineAnim = new G.Sprites.Animator(sp.dex, hasSummit() ? 1.5 : 1, false, bossSkin);
+    cineAnim = new G.Sprites.Animator(sp.dex, 1, false, bossSkin);
     if (bossSkin) G.Sprites.preload([sp.dex], 12000, false, null, bossSkin);
     G.Touch.reset();
     G.Audio.music(null);
@@ -282,8 +267,6 @@ G.RegionBoss = (() => {
   function doSkip() {
     if (phase !== 'cine') return;
     if (!ported) port({ quiet: true });
-    clearSummit();
-    cineLift = 0;
     if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
     land(true);
     snapPlayers(spawnOffY());
@@ -348,7 +331,13 @@ G.RegionBoss = (() => {
       if (G.Camera.setZoom) G.Camera.setZoom(c0.zoom); else G.Camera.zoom = c0.zoom;
       if (opts.quiet) G.SkyFX.setLocal(G.SkyFX.M.BACK);
     }
-    if (hasSummit() && !opts.quiet) spawnSummit();
+    if (hasSummit()) {
+      G.GenesisFX.start(center);
+      const c0 = G.GenesisFX.camTarget(0);
+      G.Camera.x = c0.x; G.Camera.y = c0.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c0.zoom); else G.Camera.zoom = c0.zoom;
+      if (opts.quiet) G.GenesisFX.setLocal(G.GenesisFX.M.BACK);
+    }
   }
 
   function land(quiet = false) {
@@ -435,14 +424,13 @@ G.RegionBoss = (() => {
     phase = 'fight';
     taoPair = null;
     fuseActor = null;
-    cineLift = 0;
     if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
     if (!fusing) {
       if (!ported) port({ quiet: true });
-      clearSummit();
       if (hasLab()) G.LabFX.final();
       if (hasLake()) G.SeaFX.final();
       if (hasMoon()) G.CresseliaFX.final();
+      if (hasSummit()) G.GenesisFX.final();
       if (hasSky()) G.SkyFX.final();
       land(true);
       snapPlayers(spawnOffY());
@@ -465,46 +453,6 @@ G.RegionBoss = (() => {
     }
   }
 
-  function lookCenter(x, y) {
-    return G.Sprites.dirFromAngle(Math.atan2(-y, -x));
-  }
-  function lookAway(x, y) {
-    return G.Sprites.dirFromAngle(Math.atan2(y, x));
-  }
-  function spawnSummit() {
-    summit = SUMMIT_DEF.map(d => {
-      const anim = new G.Sprites.Animator(d.dex, 1);
-      anim.dir = lookCenter(d.x, d.y);
-      anim.loop('Idle');
-      return {
-        dex: d.dex, homeX: center.x + d.x, homeY: center.y + d.y,
-        x: center.x + d.x, y: center.y + d.y,
-        hover: d.hover || 0, gone: false, partT: 0, anim
-      };
-    });
-    if (cineAnim) { cineAnim.dir = 0; cineAnim.loop('Idle'); }
-    cineLift = LIFT0;
-  }
-  function clearSummit() { summit = []; }
-
-  function spriteBox(m) {
-    const meta = G.Sprites.animMeta(m.dex, m.anim.cur);
-    if (!meta) return { l: m.x - 16, t: m.y - 32, r: m.x + 16, b: m.y + 8 };
-    const k = G.Sprites.PX * m.anim.scale;
-    const dx = m.x - meta.ax * k, dy = m.y - meta.ay * k;
-    return { l: dx, t: dy, r: dx + meta.w * k, b: dy + meta.h * k };
-  }
-  function isGone(box) {
-    const cam = G.Camera, pad = 80;
-    return box.r < cam.left() - pad || box.l > cam.left() + cam.w + pad ||
-           box.b < cam.top() - pad || box.t > cam.top() + cam.h + pad;
-  }
-
-  function skyLiftNow() {
-    if (!center) return 280;
-    return Math.max(280, center.y - G.Camera.top() + 80);
-  }
-
   let dbgHold = null;
   function cineTick(dt) {
     const prev = ct;
@@ -524,52 +472,10 @@ G.RegionBoss = (() => {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
       G.SkyFX.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
     }
-    if (hasSummit() && ported && ct < T.BACK) {
-      snapPlayers(STRIP_SOUTH);
+    if (hasSummit() && ported) {
+      snapPlayers(spawnOffY());
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
-      if (at(T.MARKS)) G.Audio.sfx('shimmer');
-      if (at(T.SKYFLASH)) { G.Audio.sfx('thunder'); G.Game.flash(spec().flash, 0.18); }
-      if (at(T.DESC)) {
-        skyFrom = skyLiftNow();
-        cineLift = skyFrom;
-        if (cineAnim) { cineAnim.dir = 0; cineAnim.loop('Idle'); }
-      }
-      if (ct >= T.DESC && ct < T.LAND) cineLift = skyFrom * (1 - smooth((ct - T.DESC) / (T.LAND - T.DESC)));
-      if (ct >= T.LAND) cineLift = 0;
-      if (at(T.DESC + 1.1)) G.FX.ring(center.x, center.y, 20, 220, spec().main, 0.7, 5);
-      if (at(T.WAVE)) {
-        G.Audio.sfx('whoosh');
-        G.FX.ring(center.x, center.y, 20, 460, spec().main, 0.55, 6);
-        G.FX.ring(center.x, center.y, 36, 440, spec().flash, 0.45, 5);
-        for (const m of summit) {
-          m.anim.dir = lookAway(m.homeX - center.x, m.homeY - center.y);
-          m.anim.loop('Walk');
-        }
-      }
-      if (at(T.PULSE)) {
-        G.Audio.sfx('pulse');
-        G.Game.flash(spec().flash, 0.28);
-        G.FX.ring(center.x, center.y, 18, 160, spec().main, 0.35, 4);
-      }
-      const off = ct < T.WAVE ? 0 : SUMMIT_FLEE * (ct - T.WAVE);
-      for (const m of summit) {
-        if (ct < T.FREEZE) m.anim.update(dt);
-        else if (ct < T.WAVE) { m.anim.loop('Idle'); m.anim.frame = 0; m.anim.t = 0; }
-        else m.anim.update(dt);
-        if (G.Sprites && G.Sprites.sheet) G.Sprites.sheet(m.dex, m.anim.cur);
-        const dx = m.homeX - center.x, dy = m.homeY - center.y;
-        const len = Math.hypot(dx, dy) || 1;
-        m.x = m.homeX + dx / len * off;
-        m.y = m.homeY + dy / len * off;
-        if (ct >= T.WAVE && !m.gone) {
-          m.partT += dt;
-          while (m.partT >= 0.04) {
-            m.partT -= 0.04;
-            G.FX.px(m.x, m.y - 18 - m.hover, '#d8c8a0', { vx: G.U.rand(-40, 40), vy: G.U.rand(-50, 12), life: 0.35, drag: 1 });
-          }
-          if (isGone(spriteBox(m))) m.gone = true;
-        }
-      }
+      G.GenesisFX.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
     }
     if (hasLab() && ported) {
       snapPlayers(PL_TO);
@@ -588,12 +494,8 @@ G.RegionBoss = (() => {
     }
     if (hasTao() && ported && ct < T.BACK) tickTao(dt, at);
     if (ported && !landed) {
-      if (hasSummit() && at(T.LAND)) { cineLift = 0; land(true); }
-      else if ((hasLab() || hasLake() || hasSky() || hasMoon()) && at(T.LAND)) landed = true;
-      else if (!hasSky() && !hasSummit() && !hasTao() && at(T.LAND)) {
-        cineLift = 0;
-        land();
-      }
+      if ((hasLab() || hasLake() || hasSky() || hasMoon() || hasSummit()) && at(T.LAND)) landed = true;
+      else if (!hasSky() && !hasSummit() && !hasTao() && at(T.LAND)) land();
     }
     let tx = pl.x, ty = pl.y;
     if (ported && ct < T.BACK) {
@@ -601,14 +503,7 @@ G.RegionBoss = (() => {
         tx = fuseAt.x;
         ty = fuseAt.y - 28;
       } else tx = center.x;
-      if (!(hasTao() && act === 'fuse' && fuseAt) && hasSummit()) {
-        let u = 0;
-        if (ct >= T.CAM && ct < T.BACK) u = smooth((ct - T.CAM) / (T.BACK - T.CAM));
-        else if (ct >= T.BACK) u = 1 - smooth((ct - T.BACK) / Math.max(0.001, T.END - T.BACK));
-        ty = center.y + 40 + (-20 - 40) * u;
-        if (G.Camera && G.Camera.setZoom) G.Camera.setZoom(1 + 0.28 * u);
-        else if (G.Camera) G.Camera.zoom = 1 + 0.28 * u;
-      } else if (!(hasTao() && act === 'fuse' && fuseAt)) {
+      if (!(hasTao() && act === 'fuse' && fuseAt)) {
         ty = center.y - 40;
       }
     }
@@ -627,13 +522,18 @@ G.RegionBoss = (() => {
       tx = c.x; ty = c.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
     }
+    if (hasSummit() && ported) {
+      const c = G.GenesisFX.camTarget(ct - T.PORT);
+      tx = c.x; ty = c.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
+    }
     if (hasSky() && ported) {
       const c = G.SkyFX.camTarget(ct - T.PORT);
       tx = c.x; ty = c.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
     }
     if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
-    const follow = (hasTao() && act === 'fuse') ? 6 : (hasLab() || hasLake() || hasSky() || hasMoon()) ? 4.5 : 2.2;
+    const follow = (hasTao() && act === 'fuse') ? 6 : (hasLab() || hasLake() || hasSky() || hasMoon() || hasSummit()) ? 4.5 : 2.2;
     cam.x = G.U.damp(cam.x, tx, follow, dt); cam.y = G.U.damp(cam.y, ty, follow, dt);
     G.Camera.follow(cam.x, cam.y, dt);
     if (ct >= T.END) { cam = null; fight(); }
@@ -669,7 +569,7 @@ G.RegionBoss = (() => {
           if (hasRay()) G.Sprites.preload([384], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt'], 'mega');
           warm(G.SkyFX);
         }
-        if (hasSummit()) G.Sprites.preload([spec().dex, spec().clone, ...SUMMIT_DEX], 20000, false, ['Idle', 'Walk']);
+        if (hasSummit()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.GenesisFX); }
         if (hasTao()) G.Sprites.preload([643, 644, 646, 621], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
       }
       if (at && authority() && time >= at && !(G.Rift && G.Rift.inArena)) start();
@@ -765,10 +665,10 @@ G.RegionBoss = (() => {
     const who = (e.tao && TAO[e.tao]) ? TAO[e.tao].name : bossName();
     if (next === 2) {
       if (!dragon) e.barrierT = 4;
-      G.Spawner.say(hasLake() ? 'El mar se agita alrededor de Lugia' : hasMoon() ? 'El lago se enciende de luz lunar' : who + ' concentra su poder', 2.6, true);
+      G.Spawner.say(hasLake() ? 'El mar se agita alrededor de Lugia' : hasMoon() ? 'El lago se enciende de luz lunar' : hasSummit() ? 'Arceus invoca las Placas' : who + ' concentra su poder', 2.6, true);
     } else if (next === 3 && !dragon) {
       musicName = sp.rage;
-      if (!hasRay()) G.Spawner.say(hasLake() ? 'Lugia desata la tormenta' : bossName() + ' pierde el control', 2.8, true);
+      if (!hasRay()) G.Spawner.say(hasLake() ? 'Lugia desata la tormenta' : hasSummit() ? 'Arceus rompe el Primer Trazo' : bossName() + ' pierde el control', 2.8, true);
       if (G.Hazards) G.Hazards.clear();
       FU = furyTab()[hasFury() ? 2 : 0];
       if (hasRay()) { e.finaleLock = 2.4; startMegaCine(e); return; }
@@ -844,7 +744,7 @@ G.RegionBoss = (() => {
     else { chaseK = 1.12; }
 
     const spd = Math.max(70, (tg.spd || 100) * chaseK * D.spd) * (G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1)
-      * (hasLake() || hasSky() || hasMoon() ? 1 + furyOf(e) * 0.12 : 1);
+      * (hasLake() || hasSky() || hasMoon() || hasSummit() ? 1 + furyOf(e) * 0.12 : 1);
     e.x += dx * spd * dt * (chaseK < 0 ? -1 : 1);
     e.y += dy * spd * dt * (chaseK < 0 ? -1 : 1);
     if (e.finalePhase === 1 && dist >= 180 && dist <= 260) {
@@ -1660,7 +1560,7 @@ G.RegionBoss = (() => {
     e.x = d.x0 + Math.cos(d.ang) * d.len * u;
     e.y = d.y0 + Math.sin(d.ang) * d.len * u;
     d.trail -= dt;
-    if (d.trail <= 0) { d.trail = 0.11; lugZone(e.x, e.y, 48, fw(0.75), 0.16, hasDeoxys() ? 'psychic' : hasRay() ? 'dragon' : 'water'); }
+    if (d.trail <= 0) { d.trail = 0.11; lugZone(e.x, e.y, 48, fw(0.75), 0.16, hasSummit() ? 'normal' : hasDeoxys() ? 'psychic' : hasRay() ? 'dragon' : 'water'); }
     if (u >= 1) { e.dash = null; ringNet(e.x, e.y, 50, spec().flash); }
   }
 
@@ -1913,25 +1813,185 @@ G.RegionBoss = (() => {
     e.cdPlus = 0;
   }
 
-  function startArceus(e, tg, ph, n) {
-    const sp = spec();
-    if (ph === 1) {
-      if (n % 3 === 0) sphere(e, tg, 0.14, 'normal', sp.main, 1.5, 90);
-      else goldCut(e, tg);
-      e.finaleCd = 3.2 * D.cd;
-    } else if (ph === 2) {
-      const step = n % 4;
-      if (step === 1 || step === 3) goldPillars(e, tg);
-      else if (step === 2) { sphere(e, tg, 0.16, 'normal', sp.main, 1.2, 160); sphere(e, tg, 0.16, 'normal', sp.flash, 1.2, 160); }
-      else { startTeleport(e, tg, 'flank'); sphere(e, tg, 0.14, 'normal', sp.main, 1.5, 90); }
-      e.finaleCd = 2.4 * D.cd;
-    } else {
-      const step = n % 3;
-      if (step === 1) goldCross(e);
-      else if (step === 2) startTeleport(e, tg, 'behind');
-      else goldWave(e);
-      e.finaleCd = 2.0 * D.cd;
+  /* ============ Kit de Arceus (Círculo del Origen) ============
+   * Dez golpes com «Placas» (só a cor muda; o dano é sempre 'normal').
+   * Fase 1 ordem fixa; fúrias (1/3 e 2/3 de vida perdida) = bolsa embaralhada + combos curtos.
+   * TUDO nasce por fa/fw/fs (área, aviso, projétil) e os atrasos dividem por FU.speed. Ficha: docs/ataques/ficha-arceus.md. */
+  const ARC_COL = ['#ffd25e', '#ff8a5c', '#6fb8ff', '#7fe08a', '#c9a6ff', '#9ff0ff', '#ff9ad0', '#fff3c8'];
+  const arcCol = i => ARC_COL[((i % ARC_COL.length) + ARC_COL.length) % ARC_COL.length];
+  const ARC_ROT = [
+    ['veloz', 'esferas', 'hiper', 'juicio'],
+    ['veloz', 'roda', 'esferas', 'rasgo', 'juicio', 'chuva', 'hiper'],
+    ['roda', 'varredura', 'rasgo', 'espiral', 'chuva', 'veloz', 'tiempo', 'hiper', 'esferas', 'juicio']
+  ];
+  const ARC_CD = [2.4, 1.7, 1.25];
+  const ARC_COMBO = [[], ['esferas', 'chuva', 'juicio'], ['esferas', 'chuva', 'hiper', 'juicio']];
+  const ARC_HEAVY = ['tiempo', 'varredura', 'espiral', 'roda'];
+
+  function arcBeam(x, y, ang, len, w, delay, pctN, col) {
+    G.Hazards.add({
+      kind: 'beam', x, y, angle: ang, len: fa(len), w: fa(w),
+      delay, type: 'normal', color: col || spec().flash, pct: pct(pctN), dmg: 1, boss: true
+    });
+  }
+  function arcZone(x, y, r, delay, pctN, col, vis) {
+    const m = ARENA_R * TS() - 20;
+    const dx = x - center.x, dy = y - center.y, d = Math.hypot(dx, dy);
+    if (d > m) { x = center.x + dx / d * m; y = center.y + dy / d * m; }
+    G.Hazards.add({
+      kind: 'zone', x, y, r: fa(r), delay, type: 'normal', color: col || spec().main,
+      pct: pct(pctN), dmg: 1, vis, boss: true
+    });
+  }
+  function arcShot(e, ang, spd, frac, col, o) {
+    spd = fs(spd);
+    o = o || {};
+    const shot = G.Projectiles.spawn({
+      x: e.x, y: e.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      dmg: Math.round(boss_tgHp(e) * frac * D.dmg), r: (o.r || 8) * FU.area * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1),
+      life: (o.life || 2.6) / Math.sqrt(FU.shot),
+      friendly: false, color: col || spec().main, mtype: 'normal', cat: 'special',
+      vis: G.VFX.forType('normal'), owner: e, slowPl: o.slow || 0
+    });
+    if (G.Coop.isHost) G.Coop.enemyShot(shot, 'normal');
+  }
+
+  /** Velocidade Extrema: avisa a linha e a percorre de verdade, deixando zonas no rastro. */
+  function arcVeloz(e, tg) {
+    const ang = aimOf(e, tg), d = G.U.dist(e.x, e.y, tg.x, tg.y);
+    const len = G.U.clamp(d + 200, 360, 620), wind = fw(0.9);
+    arcBeam(e.x, e.y, ang, len, 70, wind, 0.18, spec().flash);
+    e.anim.play('Charge', { speed: 1.1 });
+    e.finaleCast = { t: 0, wind };
+    later(e, wind, b => {
+      b.dash = { x0: b.x, y0: b.y, ang, len: fa(len), t: 0, dur: 0.34 / FU.speed, trail: 0 };
+      b.anim.play('Attack', { speed: 1.4 });
+      ringNet(b.x, b.y, 44, spec().main);
+    });
+  }
+  /** Esferas da Origem: leque em duas velocidades (chegam em ondas) e uma rajada para onde você vai. */
+  function arcEsferas(e, tg) {
+    const fury = furyOf(e), n = 5 + fury * 2, a0 = aimOf(e, tg);
+    for (let i = -(n >> 1); i <= (n >> 1); i++) arcShot(e, a0 + i * 0.24, Math.abs(i) % 2 ? 210 : 300, 0.10, arcCol(i + 3));
+    later(e, 0.5 / FU.speed, (b, t) => {
+      const p = lead(t, 0.5), a = Math.atan2(p.y - b.y, p.x - b.x);
+      for (let i = -1; i <= 1; i++) arcShot(b, a + i * 0.08, 320, 0.11, spec().flash);
+      b.anim.play('Shoot', { speed: 1.2 });
+    });
+    e.anim.play('Shoot', { speed: 1.1 });
+    holdCast(e, 0.7);
+  }
+  /** Hiper-Raio: raio grosso (3 na fúria) e outro reapontado para onde você irá. */
+  function arcHiper(e, tg) {
+    const fury = furyOf(e), n = fury ? 3 : 1, a0 = aimOf(e, tg), step = 0.34 - fury * 0.06, wind = fw(0.9);
+    for (let k = -(n >> 1); k <= (n >> 1); k++) arcBeam(e.x, e.y, a0 + k * step, 540, 64, wind + Math.abs(k) * 0.1 / FU.speed, 0.2, spec().flash);
+    later(e, 0.55 / FU.speed, (b, t) => {
+      const p = lead(t, 0.5);
+      arcBeam(b.x, b.y, Math.atan2(p.y - b.y, p.x - b.x), 540, 64, fw(0.7), 0.18, spec().main);
+      b.anim.play('Attack', { speed: 1.2 });
+    });
+    e.anim.play('Charge', { speed: 1.0 });
+    holdCast(e, 0.7);
+  }
+  /** Julgamento: fileira de pilares de luz que marcha do chefe até você (duas fileiras na fúria). */
+  function arcJuicio(e, tg) {
+    const fury = furyOf(e), a0 = aimOf(e, tg), lines = fury ? 2 : 1;
+    for (let l = 0; l < lines; l++) {
+      const a = a0 + (l ? 0.42 * (Math.random() < 0.5 ? 1 : -1) : 0);
+      for (let i = 0; i < 5; i++) {
+        const d = 90 + i * 115;
+        arcZone(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, 62, fw(0.8) + i * 0.3 / FU.speed, 0.18, arcCol(i + l * 3), 'pillar');
+      }
     }
+    e.anim.play('Shoot', { speed: 0.9 });
+    holdCast(e, 0.6);
+  }
+  /** Roda das Placas: anéis de zonas em volta dele, cada um com o buraco em outro lugar. */
+  function arcRoda(e) {
+    ringWaves(e, { type: 'normal', radii: [130, 220, 310], gap: 0.45, r: 56, pctN: 0.18, base: 0.95, step: 0.32, twist: 1.1 });
+    e.anim.play('Charge', { speed: 1.0 });
+    lugHold(e, 0.8);
+  }
+  /** Rasgo Espacial: um X de raios sobre você e, logo depois, outro a 45° — o centro nunca é seguro. */
+  function arcX(cx, cy, a0, delay, col) {
+    const L = 760;
+    for (let k = 0; k < 2; k++) {
+      const a = a0 + k * Math.PI / 2, len = fa(L);
+      arcBeam(cx - Math.cos(a) * len / 2, cy - Math.sin(a) * len / 2, a, L, 46, delay, 0.17, col);
+    }
+  }
+  function arcRasgo(e, tg) {
+    const a0 = aimOf(e, tg) + Math.PI / 4;
+    arcX(tg.x, tg.y, a0, fw(0.95), spec().flash);
+    later(e, 0.6 / FU.speed, (b, t) => {
+      const p = lead(t, 0.4);
+      arcX(p.x, p.y, a0 + Math.PI / 4, fw(0.9), spec().main);
+      b.anim.play('Attack', { speed: 1.2 });
+    });
+    e.anim.play('Charge', { speed: 1.0 });
+    holdCast(e, 0.6);
+  }
+  /** Chuva de Placas: zonas ao redor de você, com atraso escalonado. */
+  function arcChuva(e, tg) {
+    const n = 8 + furyOf(e) * 2;
+    for (let i = 0; i < n; i++) {
+      const p = i < 2 ? lead(tg, 0.5 + i * 0.3) : tg;
+      const a = Math.random() * 6.2832, d = i < 2 ? 0 : G.U.rand(40, 230);
+      arcZone(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 60, fw(0.85) + i * 0.14 / FU.speed, 0.16, arcCol(i));
+    }
+    e.anim.play('Shoot', { speed: 1.0 });
+    holdCast(e, 0.6);
+  }
+  /** Varredura: um raio longo gira ~110° (relógio). Corra contra o giro. */
+  function arcVarredura(e, tg) {
+    const fury = furyOf(e), n = 9 + fury * 2, step = 0.28, dir = Math.random() < 0.5 ? 1 : -1;
+    const a0 = aimOf(e, tg) - dir * step * 2;
+    for (let i = 0; i < n; i++) arcBeam(e.x, e.y, a0 + dir * step * i, 560, 54, fw(0.7) + i * 0.14 / FU.speed, 0.17, arcCol(i));
+    e.anim.play('Charge', { speed: 1.0 });
+    holdCast(e, 0.5);
+  }
+  /** Espiral do Início: três braços de projéteis em espiral por ~1,8 s. */
+  function arcEspiral(e) {
+    const fury = furyOf(e), steps = 14 + fury * 3, base = Math.random() * 6.2832, dir = Math.random() < 0.5 ? 1 : -1;
+    for (let k = 0; k < steps; k++) {
+      later(e, k * 0.12 / FU.speed, b => {
+        for (let arm = 0; arm < 3; arm++) arcShot(b, base + dir * (k * 0.36 + arm * 2.0944), 230, 0.07, arcCol(arm * 2 + k));
+        if (k % 4 === 0) b.anim.play('Shoot', { speed: 1.2 });
+      });
+    }
+    e.anim.play('Charge', { speed: 1.0 });
+    holdCast(e, steps * 0.12 / FU.speed);
+  }
+  /** Rugido do Tempo (pesado): raio fino marca a direção; depois o raio enorme é reapontado, com dois diagonais. Fica exausto. */
+  function arcTiempo(e, tg) {
+    arcBeam(e.x, e.y, aimOf(e, tg), 900, 34, 0.85, 0.12, spec().flash);
+    e.anim.play('Charge', { speed: 0.8 });
+    holdCast(e, 1.7);
+    later(e, 0.85, (b, t) => {
+      const a = aimOf(b, t), wind = Math.max(0.6, fw(1.2));
+      arcBeam(b.x, b.y, a, 900, 170, wind, 0.3, spec().flash);
+      arcBeam(b.x, b.y, a + 0.55, 900, 80, wind + 0.15 / FU.speed, 0.2, spec().main);
+      arcBeam(b.x, b.y, a - 0.55, 900, 80, wind + 0.15 / FU.speed, 0.2, spec().main);
+      b.anim.play('Attack', { speed: 1.1 });
+      ringNet(b.x, b.y, 50, spec().flash);
+    });
+    e.cdPlus = 1.0;
+  }
+  const ARC_ATK = {
+    veloz: arcVeloz, esferas: arcEsferas, hiper: arcHiper, juicio: arcJuicio, roda: arcRoda,
+    rasgo: arcRasgo, chuva: arcChuva, varredura: arcVarredura, espiral: arcEspiral, tiempo: arcTiempo
+  };
+
+  function startArceus(e, tg, ph, n) {
+    const fury = G.U.clamp(ph - 1, 0, 2);
+    const key = bagPick(e, 'arc', ARC_ROT[fury], fury, n);
+    ARC_ATK[key](e, tg);
+    if (fury >= 1 && !ARC_HEAVY.includes(key) && Math.random() < (fury >= 2 ? 0.5 : 0.3)) {
+      const pool = ARC_COMBO[fury], cmb = pool[Math.floor(Math.random() * pool.length)];
+      later(e, 0.9 / FU.speed, (b, t) => ARC_ATK[cmb](b, t));
+    }
+    e.finaleCd = ARC_CD[fury] * D.cd / FU.speed + (e.cdPlus || 0);
+    e.cdPlus = 0;
   }
 
   /* ============ Kit de Deoxys ============
@@ -2114,18 +2174,6 @@ G.RegionBoss = (() => {
     else G.FX.beam(e.x, e.y - G.LIFT, ang, sz(180), sz(28), col, G.VFX.forType('dragon'));
   }
 
-  function sphere(e, tg, frac, type, col, slow, spd) {
-    const [dx, dy] = G.U.norm(tg.x - e.x, tg.y - e.y);
-    const shot = G.Projectiles.spawn({
-      x: e.x, y: e.y, vx: dx * spd, vy: dy * spd,
-      dmg: Math.round(tg.maxHp * frac * D.dmg), r: 8 * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: 2.4,
-      friendly: false, color: col, mtype: type, cat: 'special',
-      vis: G.VFX.forType(type), owner: e, slowPl: slow
-    });
-    if (G.Coop.isHost) G.Coop.enemyShot(shot, type);
-    e.anim.play('Shoot');
-  }
-
   function shadowBall(e, tg, spread) {
     shadowAt(e, Math.atan2(tg.y - e.y, tg.x - e.x) + (spread || 0), 160, 0.16);
   }
@@ -2240,46 +2288,11 @@ G.RegionBoss = (() => {
   function goldCut(e, tg) {
     const col = spec().main;
     const ang = Math.atan2(tg.y - e.y, tg.x - e.x);
-    G.Hazards.add({
-      kind: 'beam', x: e.x, y: e.y, angle: ang, len: sz(220), w: sz(70),
-      delay: windMin(0.7), type: 'normal', color: col, pct: pct(0.18), dmg: 1, boss: true
-    });
+    arcBeam(e.x, e.y, ang, 220, 70, fw(0.7), 0.18, col);
     e.anim.play('Attack');
-    if (G.FX.slash) G.FX.slash(e.x, e.y - G.LIFT, ang, sz(90), 1.1, col, { pal: 'normal', melee: 'claw' });
-    else G.FX.beam(e.x, e.y - G.LIFT, ang, sz(180), sz(28), col, G.VFX.forType('normal'));
+    if (G.FX.slash) G.FX.slash(e.x, e.y - G.LIFT, ang, fa(90), 1.1, col, { pal: 'normal', melee: 'claw' });
+    else G.FX.beam(e.x, e.y - G.LIFT, ang, fa(180), fa(28), col, G.VFX.forType('normal'));
   }
-  function goldPillars(e, tg) {
-    const col = spec().main;
-    for (let i = 0; i < 3; i++) {
-      const ox = i ? G.U.rand(-70, 70) : 0, oy = i ? G.U.rand(-55, 55) : 0;
-      G.Hazards.add({
-        kind: 'zone', x: tg.x + ox, y: tg.y + oy, r: sz(90),
-        delay: windMin(0.85) + i * 0.35, type: 'normal', color: col,
-        pct: pct(0.22), dmg: 1, vis: 'psy-pillar', boss: true
-      });
-    }
-    e.anim.play('Shoot', { speed: 0.9 });
-  }
-  function goldCross(e) {
-    const a0 = e.anim.dir != null ? e.anim.dir * Math.PI / 4 : 0;
-    const col = spec().flash;
-    for (let i = 0; i < 2; i++) {
-      G.Hazards.add({
-        kind: 'beam', x: e.x, y: e.y, angle: a0 + i * Math.PI / 2,
-        len: sz(420), w: sz(36), delay: windMin(0.75),
-        type: 'normal', color: col, pct: pct(0.24), dmg: 1, boss: true
-      });
-    }
-    e.anim.play('Charge', { speed: 0.9 });
-  }
-  function goldWave(e) {
-    G.Hazards.add({
-      kind: 'zone', x: e.x, y: e.y, r: sz(200), delay: windMin(0.8),
-      type: 'normal', color: spec().main, pct: pct(0.20), dmg: 1, boss: true
-    });
-    e.anim.play('Attack', { speed: 1.1 });
-  }
-
   function spawnClones(e, tg) {
     if (!D.clone) return;
     const sp = spec();
@@ -2354,12 +2367,12 @@ G.RegionBoss = (() => {
         G.Game.flash(want === 3 ? sp.flash : sp.main, 0.35);
         if (want === 2) {
           if (!dragon) e.barrierT = 4;
-          G.Spawner.say(who + ' concentra su poder', 2.4, true);
+          G.Spawner.say(hasSummit() ? 'Arceus invoca las Placas' : who + ' concentra su poder', 2.4, true);
         }
         if (want === 3 && !dragon) {
           musicName = sp.rage;
           if (hasRay()) startMegaCine(e);
-          else G.Spawner.say(who + ' pierde el control', 2.6, true);
+          else G.Spawner.say(hasSummit() ? 'Arceus rompe el Primer Trazo' : who + ' pierde el control', 2.6, true);
         }
       }
     }
@@ -2411,19 +2424,6 @@ G.RegionBoss = (() => {
       ctx.fillStyle = sp.main;
       ctx.fillText(G.T ? G.T(sp.place) : sp.place, cx, cy + 28);
     }
-    if (hasSummit() && ported) {
-      ctx.save();
-      ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
-      ctx.scale(G.Camera.scale, G.Camera.scale);
-      G.Camera.apply(ctx);
-      drawSummitCircle(ctx);
-      drawSummitPillar(ctx);
-      drawSummitStones(ctx);
-      drawSummitScene(ctx);
-      drawSummitRings(ctx);
-      ctx.restore();
-    }
     if (hasLab() && ported) {
       const bars = G.LabFX.bars(t - T.PORT);
       if (bars > 0) {
@@ -2461,52 +2461,7 @@ G.RegionBoss = (() => {
       }
     }
     if (hasSummit() && ported) {
-      const local = t - T.PORT;
-      let freezeA = 0;
-      if (t >= T.FREEZE && t < T.WAVE) freezeA = 0.18;
-      else if (t >= T.WAVE) freezeA = 0.18 * (1 - G.U.clamp((t - T.WAVE) / 0.55, 0, 1));
-      if (freezeA > 0.002) {
-        ctx.globalAlpha = freezeA;
-        ctx.fillStyle = '#c8d4e8';
-        ctx.fillRect(0, 0, w, h);
-      }
-      const spaceK = t < T.SKYFLASH ? 0 : G.U.clamp((t - T.SKYFLASH) / 0.4, 0, 1);
-      if (spaceK > 0 && t < T.BACK) {
-        ctx.globalAlpha = spaceK * 0.55;
-        ctx.fillStyle = '#05060e';
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#fff8e0';
-        for (let i = 0; i < 70; i++) {
-          const sx = G.U.hash(i, 1, 11) * w;
-          const sy = G.U.hash(i, 2, 11) * h * 0.52;
-          ctx.globalAlpha = spaceK * (0.35 + G.U.hash(i, 3, 11) * 0.55);
-          const szs = 0.8 + G.U.hash(i, 4, 11) * 1.4;
-          ctx.fillRect(sx, sy, szs, szs);
-        }
-      }
-      if (local < T.FREEZE - T.PORT + 0.25) {
-        const wa = local < T.FREEZE - T.PORT ? 0.4 : 0.4 * (1 - G.U.clamp((t - T.FREEZE) / 0.25, 0, 1));
-        if (wa > 0.01) {
-          ctx.globalAlpha = wa;
-          ctx.strokeStyle = '#d8e4f0';
-          ctx.lineWidth = 1.4;
-          const tMove = Math.min(t - T.PORT, T.FREEZE - T.PORT);
-          for (let i = 0; i < 24; i++) {
-            const y = 8 + G.U.hash(i, 5, 21) * h * 0.38;
-            const x0 = G.U.hash(i, 6, 21) * w;
-            const len = 28 + G.U.hash(i, 7, 21) * 40;
-            const spd = 140 + G.U.hash(i, 8, 21) * 120;
-            const x = ((x0 - spd * tMove) % (w + 80) + (w + 80)) % (w + 80) - 40;
-            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
-          }
-        }
-      }
-    }
-    if (hasSummit() && t >= T.CAM) {
-      const inn = G.U.clamp((t - T.CAM) / 0.35, 0, 1);
-      const fadeStart = T.END - 0.7;
-      const out = t >= fadeStart ? 1 - G.U.clamp((t - fadeStart) / 0.7, 0, 1) : 1;
-      const bars = inn * out;
+      const bars = G.GenesisFX.bars(t - T.PORT);
       if (bars > 0) {
         const bh = Math.round(h * 0.11);
         ctx.globalAlpha = bars;
@@ -2610,8 +2565,8 @@ G.RegionBoss = (() => {
     ctx.restore();
   }
 
-  /* Laboratório (Mewtwo) e Santuário das Correntes (Lugia): piso, objetos e luz vêm do G.LabFX / G.SeaFX, na cena e na luta. */
-  const fxOf = () => (hasLab() ? G.LabFX : hasLake() ? G.SeaFX : hasMoon() ? G.CresseliaFX : hasSky() ? G.SkyFX : null);
+  /* Laboratório (Mewtwo), Santuário das Correntes (Lugia), Estratosfera, Lago da Lua e Círculo da Origem (Arceus): piso, objetos e luz vêm do G.*FX, na cena e na luta. */
+  const fxOf = () => (hasLab() ? G.LabFX : hasLake() ? G.SeaFX : hasMoon() ? G.CresseliaFX : hasSky() ? G.SkyFX : hasSummit() ? G.GenesisFX : null);
   const fxOn = () => { const f = fxOf(); return !!phase && !!f && ported && f.active; };
   function drawables() { return fxOn() ? fxOf().drawables() : []; }
   function drawFloor(ctx) { if (fxOn()) { fxOf().drawFloor(ctx); if (hasMoon()) drawShrines(ctx); } }
@@ -2619,204 +2574,6 @@ G.RegionBoss = (() => {
 
   function drawAir(/* ctx */) {
     /* A coluna de luz também vai no overlay, com o resto da cine. */
-  }
-
-  function drawSummitCircle(ctx) {
-    if (!center || ct < T.MARKS) return;
-    const a = 0.55 * smooth(G.U.clamp((ct - T.MARKS) / 1.2, 0, 1));
-    const R = 168;
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.strokeStyle = spec().main;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(center.x, center.y, R, R * 0.42, 0, 0, 6.2832);
-    ctx.stroke();
-    ctx.restore();
-    for (let i = 0; i < 12; i++) {
-      const appear = T.MARKS + i * 0.08;
-      let ma = 0;
-      if (ct >= appear) ma = 0.45 * G.U.clamp((ct - appear) / 0.2, 0, 1);
-      const lightT = T.ALIGN + i * ((T.LAND - T.ALIGN) / 12);
-      if (ct >= lightT) ma = Math.max(ma, G.U.clamp((ct - lightT) / 0.12, 0, 1));
-      if (ma <= 0) continue;
-      const ang = -Math.PI / 2 + i * Math.PI * 2 / 12;
-      const x = center.x + Math.cos(ang) * R;
-      const y = center.y + Math.sin(ang) * R * 0.42;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.globalAlpha = ma;
-      ctx.fillStyle = spec().main;
-      ctx.beginPath();
-      ctx.moveTo(0, -7); ctx.lineTo(5, 0); ctx.lineTo(0, 7); ctx.lineTo(-5, 0);
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  function drawSummitPillar(ctx) {
-    if (!center || ct < T.DESC) return;
-    let a = G.U.clamp((ct - T.DESC) / 0.6, 0, 1);
-    if (ct >= T.LAND) a *= 1 - G.U.clamp((ct - T.LAND) / 0.4, 0, 1);
-    if (a <= 0) return;
-    const near = G.U.clamp(1 - cineLift / Math.max(skyFrom, 1), 0, 1);
-    const wcol = 40 + near * 40 + Math.sin(ct * 9) * 6;
-    const top = G.Camera.top() - 40, bot = center.y + 6;
-    const g = ctx.createLinearGradient(center.x - wcol, 0, center.x + wcol, 0);
-    g.addColorStop(0, 'rgba(255,210,94,0)');
-    g.addColorStop(0.5, 'rgba(255,248,220,0.7)');
-    g.addColorStop(1, 'rgba(255,210,94,0)');
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.fillStyle = g;
-    ctx.fillRect(center.x - wcol, top, wcol * 2, Math.max(0, bot - top));
-    ctx.globalAlpha = a * (0.35 + near * 0.55);
-    ctx.translate(center.x, center.y); ctx.scale(1, 0.36);
-    const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, wcol * 1.5);
-    rg.addColorStop(0, 'rgba(255,243,200,0.9)');
-    rg.addColorStop(0.5, 'rgba(255,210,94,0.35)');
-    rg.addColorStop(1, 'rgba(255,210,94,0)');
-    ctx.fillStyle = rg;
-    ctx.beginPath(); ctx.arc(0, 0, wcol * 1.5, 0, 6.2832); ctx.fill();
-    ctx.restore();
-  }
-
-  function stonePos(i) {
-    const s = SUMMIT_STONES[i];
-    const alA = i * Math.PI * 2 / 8;
-    const rise = ct < T.STONES ? 0 : smooth((ct - T.STONES) / 0.8);
-    const k = ct < T.ALIGN ? 0 : smooth((ct - T.ALIGN) / (T.LAND - T.ALIGN));
-    const r = s.r + (200 - s.r) * k;
-    const a = s.ang + (alA - s.ang) * k;
-    const h = (s.h + (36 - s.h) * k) * rise;
-    const bob = rise >= 1 ? Math.sin(ct * 1.4 + i) * 4 : 0;
-    return {
-      x: center.x + Math.cos(a) * r,
-      y: center.y + Math.sin(a) * r * 0.55,
-      z: h + bob
-    };
-  }
-
-  function drawSummitStones(ctx) {
-    if (!center || ct < T.STONES) return;
-    for (let i = 0; i < 8; i++) {
-      const p = stonePos(i);
-      if (p.z <= 0.4) continue;
-      ctx.save();
-      ctx.globalAlpha = 0.22;
-      ctx.fillStyle = '#000';
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y, 6 + p.z * 0.08, (6 + p.z * 0.08) * 0.42, 0, 0, 6.2832);
-      ctx.fill();
-      ctx.restore();
-      const s = 8 + (i % 3) * 2;
-      ctx.save();
-      ctx.translate(p.x, p.y - p.z);
-      ctx.fillStyle = '#6a6560';
-      ctx.strokeStyle = '#4a4642';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(s, 0);
-      ctx.lineTo(s * 0.4, s * 0.7);
-      ctx.lineTo(-s * 0.6, s * 0.4);
-      ctx.lineTo(-s * 0.5, -s * 0.5);
-      ctx.lineTo(s * 0.3, -s * 0.7);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  function drawWheel(ctx, x, y, R, rot, alpha) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = spec().main; ctx.lineWidth = Math.max(2, R * 0.07);
-    ctx.shadowColor = '#ffcf4a'; ctx.shadowBlur = R * 0.3;
-    ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.2832); ctx.stroke();
-    ctx.lineWidth = Math.max(1, R * 0.025);
-    ctx.beginPath(); ctx.arc(0, 0, R * 0.82, 0, 6.2832); ctx.stroke();
-    for (let i = 0; i < 12; i++) {
-      const a = i * 6.2832 / 12;
-      ctx.save();
-      ctx.rotate(a);
-      ctx.fillStyle = GOLD_GEMS[i % GOLD_GEMS.length];
-      ctx.beginPath();
-      ctx.moveTo(R * 1.02, 0);
-      ctx.lineTo(R * 0.91, -R * 0.07);
-      ctx.lineTo(R * 0.8, 0);
-      ctx.lineTo(R * 0.91, R * 0.07);
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawSummitBoss(ctx) {
-    if (!cineAnim || !center || ct < T.DESC) return;
-    const a = G.U.clamp((ct - T.DESC) / 0.35, 0, 1);
-    if (a <= 0) return;
-    const lift = cineLift;
-    const near = G.U.clamp(1 - lift / Math.max(skyFrom, 1), 0, 1);
-    ctx.save();
-    ctx.globalAlpha = (0.15 + near * 0.30) * a;
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.ellipse(center.x, center.y, 16 + 36 * near, (16 + 36 * near) * 0.42, 0, 0, 6.2832);
-    ctx.fill();
-    ctx.restore();
-    const bodyH = (G.Sprites.animMeta(493, 'Idle') && G.Sprites.animMeta(493, 'Idle').ay || 47.5) * G.Sprites.PX * cineAnim.scale;
-    const aprox = 1 - lift / Math.max(skyFrom, 1);
-    const spin = ct * (0.6 + aprox * 2.2);
-    ctx.save();
-    ctx.globalAlpha = a;
-    drawWheel(ctx, center.x, center.y - lift - bodyH * 0.55, bodyH * 0.62, spin, a * 0.9);
-    ctx.restore();
-    const prev = ctx.globalAlpha;
-    ctx.globalAlpha = prev * a;
-    cineAnim.draw(ctx, center.x, center.y - lift);
-    ctx.globalAlpha = prev;
-  }
-
-  function drawSummitScene(ctx) {
-    const items = [];
-    for (const m of summit) {
-      if (!m.gone) items.push({ y: m.y, kind: 'wild', m });
-    }
-    if (ct >= T.DESC) items.push({ y: center.y - cineLift, kind: 'arc' });
-    items.sort((a, b) => a.y - b.y);
-    for (const it of items) {
-      if (it.kind === 'wild') {
-        const m = it.m;
-        G.Sprites.drawShadow(ctx, m.dex, m.x, m.y, m.anim.scale);
-        m.anim.draw(ctx, m.x, m.y - m.hover);
-      } else {
-        drawSummitBoss(ctx);
-      }
-    }
-  }
-
-  function drawSummitRings(ctx) {
-    if (!center) return;
-    const drawSet = (born, dur, r0, r1, rings) => {
-      if (ct < born || ct > born + dur) return;
-      const u = (ct - born) / dur;
-      for (let i = 0; i < rings; i++) {
-        const r = r0 + i * 16 + (r1 - r0 - i * 8) * u;
-        ctx.save();
-        ctx.globalAlpha = (1 - u) * 0.85;
-        ctx.strokeStyle = i % 2 ? spec().flash : spec().main;
-        ctx.lineWidth = 3 - i * 0.5;
-        ctx.beginPath();
-        ctx.ellipse(center.x, center.y, r, r * 0.38, 0, 0, 6.2832);
-        ctx.stroke();
-        ctx.restore();
-      }
-    };
-    drawSet(T.DESC + 1.1, 0.7, 20, 220, 1);
-    drawSet(T.WAVE, 0.55, 20, 460, 2);
-    drawSet(T.PULSE, 0.35, 18, 160, 1);
   }
 
   function formSheet(form) {
@@ -3185,7 +2942,7 @@ G.RegionBoss = (() => {
     get music() {
       if (phase !== 'cine') return musicName;
       if (hasTao()) return ct < (act === 'fuse' ? T.LAND : T.LOOK) ? null : musicName;
-      return ct < (hasSummit() ? T.WAVE : T.LAND) ? null : musicName;
+      return ct < T.LAND ? null : musicName;
     },
     get arenaT() { return arenaT; },
     get bossName() { return bossName(); },

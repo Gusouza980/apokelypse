@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Preview — sprite custom (7 animações)</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0a1020;--card:#141c30;--line:#2a3858;--txt:#e8eefc;--dim:#9aa8cc;--acc:#6a8ad8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:16px 18px 40px;max-width:1200px;margin:0 auto}
+h1{font-size:17px;margin:0 0 6px}
+p{color:var(--dim);font-size:12px;margin:0 0 12px;max-width:80ch}
+#status{color:#e8c44a;font-size:12px;min-height:1.2em;margin-bottom:8px}
+.layout{display:grid;grid-template-columns:1fr 280px;gap:14px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.stage-wrap{background:#070910;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stage{position:relative;height:min(70vh,620px)}
+.stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.panel h2{font-size:12px;margin:0 0 8px;color:var(--dim);font-weight:normal;text-transform:uppercase;letter-spacing:.06em}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.btns button,.btns label.btn{
+  background:#1a2850;color:var(--txt);border:1px solid var(--line);
+  font:11px Silkscreen,system-ui,sans-serif;padding:7px 10px;border-radius:8px;cursor:pointer
+}
+.btns button:hover{background:#243868}
+.btns button.on{background:#2a4a90;border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:11px;color:var(--dim)}
+.row input[type=range]{flex:1;min-width:80px}
+.dirs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:200px}
+.dirs button{padding:8px 4px;font-size:10px}
+.thumbs{margin-top:14px}
+.thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.thumb{
+  background:#070910;border:1px solid var(--line);border-radius:8px;padding:6px;cursor:pointer
+}
+.thumb:hover{border-color:var(--acc)}
+.thumb.on{border-color:#e8c44a}
+.thumb canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+.thumb span{display:block;font-size:10px;color:var(--dim);margin-top:4px;text-align:center}
+.info{font-size:10px;color:var(--dim);margin-top:8px;line-height:1.5}
+code{font-size:10px;color:#b8c8e8}
+</style>
+</head>
+<body>
+<h1>Preview — monstro custom</h1>
+<p>Folhas em <code>tools/out/custom-sprite-preview/</code> + <code>meta.json</code>. Lógica de quadros igual ao <code>js/core/sprites.js</code> (60 FPS, âncora <code>ax/ay</code>, 8 direções).</p>
+<p id="status">Carregando…</p>
+<div class="layout">
+  <div>
+    <div class="stage-wrap">
+      <div class="stage"><canvas id="cv"></canvas></div>
+    </div>
+    <div class="thumbs">
+      <h2 style="font-size:12px;color:var(--dim);margin:0 0 8px">Todas as folhas (dir. atual)</h2>
+      <div class="thumb-grid" id="thumbs"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Animação</h2>
+    <div class="btns" id="anim-btns"></div>
+    <h2>Direção</h2>
+    <div class="dirs" id="dir-btns"></div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" id="btn-spin">Girar demo</button>
+      <button type="button" id="btn-all">Tour (todas)</button>
+    </div>
+    <h2>Visual</h2>
+    <div class="row"><label>Escala</label><input type="range" id="rng-scale" min="2" max="6" step="0.5" value="3.5"></div>
+    <div class="row"><label>Velocidade</label><input type="range" id="rng-speed" min="0.25" max="2" step="0.25" value="1"></div>
+    <label class="row"><input type="checkbox" id="chk-grid"> Grade do chão</label>
+    <div class="info" id="meta-line"></div>
+  </div>
+</div>
+
+<script>
+const PX = 2;
+const BASE = './out/custom-sprite-preview';
+const DIR_LABELS = ['Baixo','Baixo-dir.','Direita','Cima-dir.','Cima','Cima-esq.','Esquerda','Baixo-esq.'];
+const ONCE = new Set(['Attack', 'Shoot', 'Hurt', 'Faint']);
+const HOLD = new Set(['Faint']);
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+const metaLine = document.getElementById('meta-line');
+
+let meta = null;
+const sheets = new Map();
+let cssW = 0, cssH = 0, dpr = 1;
+
+const state = {
+  dir: 0,
+  scale: 3.5,
+  speedMul: 1,
+  spin: false,
+  tour: false,
+  tourI: 0,
+  tourUntil: 0,
+  showGrid: true,
+  curAnim: 'Idle',
+  baseAnim: 'Idle',
+  frame: 0,
+  t: 0,
+  once: false,
+  hold: false,
+  done: false,
+};
+
+function shadowRx(s) {
+  const map = { small: 0, medium: 1, large: 2 };
+  const k = map[(s || 'medium').toLowerCase()] ?? 1;
+  return [5, 8, 12][k];
+}
+
+function animMeta(name) {
+  if (!meta || !meta.animations[name]) return null;
+  const a = meta.animations[name];
+  return { w: a.w, h: a.h, n: a.n, r: 8, d: a.d, ax: a.ax, ay: a.ay };
+}
+
+function loadSheet(name) {
+  const file = meta.animations[name].file || (name + '.png');
+  if (sheets.has(name)) return sheets.get(name);
+  const s = { ready: false, failed: false, img: new Image() };
+  s.img.onload = () => { s.ready = true; checkReady(); };
+  s.img.onerror = () => { s.failed = true; checkReady(); };
+  s.img.src = `${BASE}/${file}?t=${Date.now()}`;
+  sheets.set(name, s);
+  return s;
+}
+
+function checkReady() {
+  const names = Object.keys(meta.animations);
+  const ok = names.every(n => {
+    const s = sheets.get(n);
+    return s && (s.ready || s.failed);
+  });
+  if (!ok) return;
+  const bad = names.filter(n => sheets.get(n).failed);
+  statusEl.textContent = bad.length ? 'Falha ao carregar: ' + bad.join(', ') : '';
+  buildUI();
+  startAnim('Idle', false);
+  resize();
+  requestAnimationFrame(loop);
+}
+
+function startAnim(anim, once) {
+  state.curAnim = anim;
+  state.baseAnim = once ? state.baseAnim : anim;
+  state.frame = 0;
+  state.t = 0;
+  state.once = once;
+  state.hold = HOLD.has(anim);
+  state.done = false;
+  document.querySelectorAll('#anim-btns button').forEach(b => {
+    b.classList.toggle('on', b.dataset.anim === anim);
+  });
+  updateMetaLine();
+}
+
+function updateMetaLine() {
+  const a = meta.animations[state.curAnim];
+  if (!a) return;
+  metaLine.innerHTML =
+    `<strong>${state.curAnim}</strong> · ${a.w}×${a.h} · ${a.n} quadros<br>` +
+    `âncora (${a.ax}, ${a.ay}) · dir. ${DIR_LABELS[state.dir]}`;
+}
+
+function update(dt) {
+  const m = animMeta(state.curAnim);
+  if (!m || state.done) return;
+  const spd = state.speedMul;
+  state.t += dt * 60 * spd;
+  while (state.t >= m.d[state.frame]) {
+    state.t -= m.d[state.frame];
+    state.frame++;
+    if (state.frame >= m.n) {
+      if (state.once) {
+        if (state.hold) {
+          state.frame = m.n - 1;
+          state.done = true;
+          if (state.tour) scheduleTourNext();
+          return;
+        }
+        startAnim(state.baseAnim, false);
+        if (state.tour) scheduleTourNext();
+        return;
+      }
+      state.frame = 0;
+    }
+  }
+}
+
+function scheduleTourNext() {
+  const names = Object.keys(meta.animations);
+  state.tourI = (state.tourI + 1) % names.length;
+  const next = names[state.tourI];
+  setTimeout(() => {
+    if (!state.tour) return;
+    startAnim(next, ONCE.has(next));
+  }, 400);
+}
+
+function drawShadow(x, y) {
+  const rx = shadowRx(meta.shadowSize) * PX * state.scale;
+  ctx.fillStyle = 'rgba(0,0,0,.34)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, rx * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawSprite(x, y, anim, frame, dir) {
+  const m = animMeta(anim);
+  const s = sheets.get(anim);
+  if (!m || !s || !s.ready) return false;
+  const k = PX * state.scale;
+  const row = Math.min(dir, 7);
+  const fr = Math.min(frame, m.n - 1);
+  const sx = fr * m.w, sy = row * m.h;
+  const dx = Math.round(x - m.ax * k), dy = Math.round(y - m.ay * k);
+  ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+  return true;
+}
+
+function drawGrid(w, h, ox, oy) {
+  if (!state.showGrid) return;
+  const step = 32 * state.scale;
+  ctx.strokeStyle = 'rgba(255,255,255,.06)';
+  ctx.lineWidth = 1;
+  const x0 = ox % step, y0 = oy % step;
+  for (let x = x0; x < w; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = y0; y < h; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+}
+
+function draw() {
+  const w = cssW, h = cssH;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0d1424';
+  ctx.fillRect(0, 0, w, h);
+  const gx = Math.floor(w * 0.5), gy = Math.floor(h * 0.58);
+  drawGrid(w, h, gx, gy);
+  drawShadow(gx, gy);
+  if (!drawSprite(gx, gy, state.curAnim, state.frame, state.dir)) {
+    ctx.fillStyle = '#6b7a94';
+    ctx.beginPath();
+    ctx.arc(gx, gy - 12 * PX * state.scale, 10 * PX * state.scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (state.spin) {
+    ctx.fillStyle = 'rgba(232,196,74,.85)';
+    ctx.font = '11px Silkscreen,system-ui,sans-serif';
+    ctx.fillText(DIR_LABELS[state.dir], 12, h - 12);
+  }
+}
+
+let lastTs = 0;
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  let dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (state.spin) {
+    state.tour = false;
+    const m = animMeta(state.curAnim);
+    if (m) {
+      const total = m.d.reduce((a, b) => a + b, 0) / 60;
+      state.spinAcc = (state.spinAcc || 0) + dt;
+      if (state.spinAcc > Math.max(0.8, total)) {
+        state.spinAcc = 0;
+        state.dir = (state.dir + 1) % 8;
+        updateMetaLine();
+        refreshThumbs();
+      }
+    }
+  }
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function resize() {
+  const rect = cv.parentElement.getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cssW = Math.floor(rect.width);
+  cssH = Math.floor(rect.height);
+  cv.width = Math.floor(cssW * dpr);
+  cv.height = Math.floor(cssH * dpr);
+  cv.style.width = cssW + 'px';
+  cv.style.height = cssH + 'px';
+}
+
+function buildUI() {
+  const animNames = Object.keys(meta.animations);
+  const ab = document.getElementById('anim-btns');
+  ab.innerHTML = '';
+  animNames.forEach(name => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.anim = name;
+    b.textContent = name;
+    b.addEventListener('click', () => {
+      state.tour = false;
+      state.spin = false;
+      startAnim(name, ONCE.has(name));
+    });
+    ab.appendChild(b);
+  });
+  const db = document.getElementById('dir-btns');
+  const pad = [
+    [7, 0, 1],
+    [6, -1, 2],
+    [5, 4, 3],
+  ];
+  pad.flat().forEach(d => {
+    if (d < 0) {
+      const s = document.createElement('span');
+      db.appendChild(s);
+      return;
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = String(d);
+    b.title = DIR_LABELS[d];
+    b.addEventListener('click', () => setDir(d));
+    db.appendChild(b);
+  });
+  buildThumbs();
+}
+
+function setDir(d) {
+  state.dir = d;
+  updateMetaLine();
+  refreshThumbs();
+}
+
+function buildThumbs() {
+  const wrap = document.getElementById('thumbs');
+  wrap.innerHTML = '';
+  Object.keys(meta.animations).forEach(name => {
+    const el = document.createElement('div');
+    el.className = 'thumb';
+    el.dataset.anim = name;
+    const c = document.createElement('canvas');
+    const span = document.createElement('span');
+    span.textContent = name;
+    el.appendChild(c);
+    el.appendChild(span);
+    el.addEventListener('click', () => {
+      state.tour = false;
+      startAnim(name, ONCE.has(name));
+    });
+    wrap.appendChild(el);
+  });
+  refreshThumbs();
+}
+
+function refreshThumbs() {
+  document.querySelectorAll('.thumb').forEach(el => {
+    const name = el.dataset.anim;
+    el.classList.toggle('on', name === state.curAnim);
+    const c = el.querySelector('canvas');
+    const m = animMeta(name);
+    const s = sheets.get(name);
+    if (!m || !s || !s.ready) return;
+    const row = state.dir;
+    const scale = 2;
+    c.width = m.w * m.n * scale;
+    c.height = m.h * scale;
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.clearRect(0, 0, c.width, c.height);
+    const sy = row * m.h;
+    x.drawImage(s.img, 0, sy, m.w * m.n, m.h, 0, 0, c.width, c.height);
+  });
+}
+
+document.getElementById('rng-scale').addEventListener('input', e => {
+  state.scale = +e.target.value;
+});
+document.getElementById('rng-speed').addEventListener('input', e => {
+  state.speedMul = +e.target.value;
+});
+document.getElementById('chk-grid').addEventListener('change', e => {
+  state.showGrid = e.target.checked;
+});
+document.getElementById('btn-spin').addEventListener('click', () => {
+  state.spin = !state.spin;
+  state.spinAcc = 0;
+  state.tour = false;
+});
+document.getElementById('btn-all').addEventListener('click', () => {
+  state.tour = true;
+  state.spin = false;
+  state.tourI = 0;
+  const first = Object.keys(meta.animations)[0];
+  startAnim(first, ONCE.has(first));
+});
+
+window.addEventListener('resize', resize);
+
+fetch(`${BASE}/meta.json`)
+  .then(r => {
+    if (!r.ok) throw new Error(r.statusText);
+    return r.json();
+  })
+  .then(j => {
+    meta = j;
+    Object.keys(meta.animations).forEach(loadSheet);
+  })
+  .catch(err => {
+    statusEl.textContent = 'Erro ao ler meta.json — suba o servidor: bash tools/dev_server.sh e abra esta URL com /tools/custom-sprite-preview.html';
+    console.error(err);
+  });
+</script>
+</body>
+</html>

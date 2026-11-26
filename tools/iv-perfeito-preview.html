@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>IV 100% — aura na silhueta</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{--bg:#070b14;--card:#121a2e;--line:#2a3858;--txt:#e8eefc;--dim:#9aa8cc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:16px 18px 48px;max-width:1180px;margin:0 auto}
+h1{font-size:17px;margin:0 0 6px;font-weight:400}
+.lead{color:var(--dim);font-family:system-ui,sans-serif;font-size:14px;max-width:76ch;margin:0 0 12px;line-height:1.5}
+.layout{display:grid;grid-template-columns:248px 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.panel h2{font-size:11px;margin:12px 0 8px;color:var(--dim);font-weight:normal;text-transform:uppercase;letter-spacing:.06em}
+.panel h2:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:11px;color:var(--dim)}
+.row select, .row button, .modes button{
+  background:#1a2850;color:var(--txt);border:1px solid var(--line);
+  font:11px Silkscreen,system-ui,sans-serif;padding:7px 10px;border-radius:8px;cursor:pointer;width:100%
+}
+.row button:hover, .modes button:hover{background:#243868}
+.modes{display:flex;flex-direction:column;gap:6px}
+.modes button{text-align:left;line-height:1.35}
+.modes button.on{background:#2a4a90;border-color:#8ec8ff}
+.modes button small{display:block;font-family:system-ui,sans-serif;color:var(--dim);font-size:10px;margin-top:3px}
+.row input[type=range]{flex:1;min-width:60px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:11px;margin-bottom:8px;cursor:pointer;color:#c5d0ea}
+.stage-wrap{background:#050810;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stage{height:min(54vh,440px)}
+.stage canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}
+.card.on{border-color:#8ec8ff}
+.card h3{margin:0;padding:8px 10px;font-size:11px;font-weight:400;border-bottom:1px solid var(--line)}
+.card p{margin:0;padding:0 10px 8px;font-size:10px;color:var(--dim);font-family:system-ui,sans-serif;line-height:1.35}
+.card canvas{display:block;width:100%;aspect-ratio:1.05;background:#030508}
+#status{color:#e8c44a;font-size:11px;min-height:1.2em;margin-bottom:8px}
+</style>
+</head>
+<body>
+<h1>IV 100% — aura na silhueta</h1>
+<p class="lead">
+  Brilho colado ao contorno do sprite (não anéis no chão nem faíscas soltas). A silhueta é recolorida e
+  “inflada” em volta do Pokémon; o sprite original fica por cima. Compare modos e ajuste espessura / pulso.
+  Candidato guardado: modo <strong>Casca</strong> (ver <code>docs/plans/2026-11-15-iv-100-aura.md</code>).
+  Alternativa em teste: <a href="iv-chamas-ssj-preview.html">chamas estilo SSJ</a>.
+</p>
+<p id="status">Carregando sprites…</p>
+<div class="layout">
+  <aside class="panel">
+    <h2>Pokémon</h2>
+    <div class="row"><select id="sel-mon"></select></div>
+    <h2>Modo de aura</h2>
+    <div class="modes" id="modes"></div>
+    <h2>Ajustes</h2>
+    <div class="row"><span>Espessura</span><input type="range" id="rng-thick" min="1" max="6" step="1" value="3"></div>
+    <div class="row"><span>Intensidade</span><input type="range" id="rng-int" min="20" max="100" step="5" value="100"></div>
+    <div class="row"><span>Pulso</span><input type="range" id="rng-pulse" min="0" max="30" step="2" value="30"></div>
+    <div class="row"><span>Escala</span><input type="range" id="rng-scale" min="2" max="5" step="0.5" value="5"></div>
+    <h2>Paleta</h2>
+    <div class="row"><select id="sel-pal">
+      <option value="iv">IV — branco + ciano</option>
+      <option value="master">Master — lilás + rosa</option>
+      <option value="holy">Sagrada — branco puro</option>
+    </select></div>
+    <label class="chk"><input type="checkbox" id="chk-walk" checked> Animação Walk</label>
+    <label class="chk"><input type="checkbox" id="chk-dark"> Fundo escuro (sem grama)</label>
+    <label class="chk"><input type="checkbox" id="chk-split"> Lado a lado: sem aura | com aura</label>
+  </aside>
+  <div>
+    <div class="stage-wrap"><div class="stage"><canvas id="cv-main"></canvas></div></div>
+    <h2 style="font-size:11px;color:var(--dim);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.06em">Comparar técnicas (clique para usar no palco)</h2>
+    <div class="grid" id="cards"></div>
+  </div>
+</div>
+<script>
+const MODES = [
+  { id: 'hybrid', name: 'Híbrido (sugerido)', desc: 'Dilatação + casca escalada. Contorno forte e leitura à distância.' },
+  { id: 'dilate', name: 'Dilatação', desc: 'Só expandir a silhueta em pixel — mais fiel ao sprite.' },
+  { id: 'shell', name: 'Casca', desc: 'Cópias maiores da silhueta — aura macia, tipo bloom pixel.' },
+  { id: 'blur', name: 'Bloom suave', desc: 'Silhueta com blur (menos “pixel”, mais glow).' },
+];
+
+const PALETTES = {
+  iv: { core: '#ffffff', mid: '#b8f4ff', outer: '#4fd4ff' },
+  master: { core: '#fff8ff', mid: '#e8a8ff', outer: '#9b5cff' },
+  holy: { core: '#ffffff', mid: '#ffffff', outer: '#e8f4ff' },
+};
+
+const MONS = [
+  { id: 25, name: 'Pikachu', idle: { w: 40, h: 56, n: 6, d: [40, 2, 3, 3, 3, 2], ax: 19.5, ay: 31.5 },
+    walk: { w: 32, h: 40, n: 4, d: [8, 10, 8, 10], ax: 15.5, ay: 23.5 } },
+  { id: 448, name: 'Lucario', idle: { w: 32, h: 56, n: 6, d: [40, 2, 2, 4, 2, 2], ax: 15.5, ay: 31.5 },
+    walk: { w: 32, h: 48, n: 4, d: [6, 6, 6, 6], ax: 15.5, ay: 27.5 } },
+  { id: 94, name: 'Gengar', idle: { w: 32, h: 40, n: 8, d: [40, 4, 3, 3, 3, 3, 3, 4], ax: 15.5, ay: 23.5 },
+    walk: { w: 32, h: 40, n: 4, d: [8, 10, 8, 10], ax: 15.5, ay: 23.5 } },
+  { id: 150, name: 'Mewtwo', idle: { w: 32, h: 64, n: 8, d: [40, 2, 4, 6, 8, 6, 4, 2], ax: 15.5, ay: 35.5 },
+    walk: { w: 48, h: 56, n: 6, d: [12, 6, 6, 12, 6, 6], ax: 23.5, ay: 31.5 } },
+  { id: 6, name: 'Charizard', idle: { w: 40, h: 48, n: 4, d: [15, 15, 15, 15], ax: 19.5, ay: 27.5 },
+    walk: { w: 40, h: 48, n: 4, d: [8, 10, 8, 10], ax: 19.5, ay: 27.5 } },
+  { id: 130, name: 'Gyarados', idle: { w: 72, h: 128, n: 4, d: [18, 8, 18, 8], ax: 35.5, ay: 67.5 },
+    walk: { w: 88, h: 128, n: 4, d: [10, 14, 10, 14], ax: 43.5, ay: 67.5 } },
+];
+
+const state = {
+  mon: MONS[0],
+  mode: 'hybrid',
+  thick: 3,
+  intensity: 1,
+  pulse: 0.30,
+  scale: 5,
+  pal: 'iv',
+  walk: true,
+  dark: false,
+  split: false,
+  imgs: {},
+};
+
+const silCache = new Map();
+
+function frameOf(spec, t) {
+  const total = spec.d.reduce((a, b) => a + b, 0);
+  let tick = Math.floor(t * 60) % total;
+  for (let i = 0; i < spec.d.length; i++) {
+    if (tick < spec.d[i]) return i;
+    tick -= spec.d[i];
+  }
+  return 0;
+}
+
+const frameCut = new Map();
+
+function cutFrame(img, spec, frame) {
+  const k = img.src + ':' + frame;
+  let c = frameCut.get(k);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = spec.w;
+  c.height = spec.h;
+  c.getContext('2d').drawImage(img, frame * spec.w, 0, spec.w, spec.h, 0, 0, spec.w, spec.h);
+  frameCut.set(k, c);
+  return c;
+}
+
+function place(spec, feetX, feetY, scale) {
+  const dw = spec.w * scale, dh = spec.h * scale;
+  return {
+    dw, dh,
+    left: Math.round(feetX - spec.ax * scale),
+    top: Math.round(feetY - spec.ay * scale),
+    cx: feetX + 0, cy: feetY - dh * 0.46,
+    feetX, feetY,
+  };
+}
+
+function coloredSilhouette(sprite, color, cacheKey) {
+  const k = cacheKey + ':' + color;
+  let c = silCache.get(k);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = sprite.width;
+  c.height = sprite.height;
+  const x = c.getContext('2d');
+  x.imageSmoothingEnabled = false;
+  x.drawImage(sprite, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = color;
+  x.fillRect(0, 0, c.width, c.height);
+  silCache.set(k, c);
+  return c;
+}
+
+const DIRS_CACHE = new Map();
+
+function offsetDirs(thick, samples) {
+  const key = thick + ':' + samples;
+  if (DIRS_CACHE.has(key)) return DIRS_CACHE.get(key);
+  const set = new Set();
+  const out = [];
+  for (let r = 1; r <= thick; r++) {
+    for (let i = 0; i < samples; i++) {
+      const a = (i / samples) * Math.PI * 2;
+      const ox = Math.round(Math.cos(a) * r);
+      const oy = Math.round(Math.sin(a) * r);
+      const id = ox + ',' + oy;
+      if (!set.has(id)) { set.add(id); out.push([ox, oy]); }
+    }
+  }
+  DIRS_CACHE.set(key, out);
+  return out;
+}
+
+function auraDilate(ctx, sil, left, top, dw, dh, thick, alpha, pulse) {
+  const dirs = offsetDirs(thick, thick < 3 ? 12 : 16);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha * pulse;
+  for (const [ox, oy] of dirs) {
+    ctx.drawImage(sil, left + ox, top + oy, dw, dh);
+  }
+  ctx.restore();
+}
+
+function auraShell(ctx, sil, left, top, dw, dh, thick, alpha, pulse) {
+  const cx = left + dw / 2, cy = top + dh / 2;
+  const scales = [1.04 + thick * 0.02, 1.08 + thick * 0.025, 1.12 + thick * 0.03];
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < scales.length; i++) {
+    ctx.globalAlpha = alpha * pulse * (0.35 - i * 0.08);
+    const s = scales[i] * (0.98 + pulse * 0.04);
+    ctx.translate(cx, cy);
+    ctx.scale(s, s);
+    ctx.translate(-cx, -cy);
+    ctx.drawImage(sil, left, top, dw, dh);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  ctx.restore();
+}
+
+const blurCache = new Map();
+
+function auraBlur(ctx, sil, left, top, dw, dh, thick, alpha, pulse, silKey) {
+  const pad = thick * 2;
+  const bk = silKey + ':b' + thick;
+  let layer = blurCache.get(bk);
+  if (!layer) {
+    layer = document.createElement('canvas');
+    layer.width = sil.width + pad * 2;
+    layer.height = sil.height + pad * 2;
+    const lx = layer.getContext('2d');
+    lx.filter = 'blur(' + (thick * 1.2) + 'px)';
+    lx.drawImage(sil, pad, pad);
+    lx.filter = 'none';
+    blurCache.set(bk, layer);
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha * pulse * 1.1;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(layer, left - pad, top - pad, dw + pad * 2, dh + pad * 2);
+  ctx.restore();
+}
+
+function drawSilhouetteAura(ctx, spriteFrame, p, t, mode, palKey, thick, intensity, pulseAmt, silKey) {
+  const pal = PALETTES[palKey] || PALETTES.iv;
+  const pulse = 1 + Math.sin(t * 3.2) * pulseAmt;
+  const dw = p.dw, dh = p.dh, left = p.left, top = p.top;
+  const silCore = coloredSilhouette(spriteFrame, pal.core, silKey);
+  const silMid = coloredSilhouette(spriteFrame, pal.mid, silKey);
+  const silOut = coloredSilhouette(spriteFrame, pal.outer, silKey);
+
+  const aOut = intensity * 0.55;
+  const aMid = intensity * 0.75;
+  const aCore = intensity * 0.45;
+
+  function pass(sil, a, fn) {
+    fn(ctx, sil, left, top, dw, dh, thick, a, pulse, silKey);
+  }
+
+  if (mode === 'blur') {
+    pass(silOut, aOut, auraBlur);
+    pass(silMid, aMid * 0.6, (c, s, l, t0, w, h, th, al, pu) => auraBlur(c, s, l, t0, w, h, th, al, pu, silKey + ':m'));
+  } else if (mode === 'shell') {
+    pass(silOut, aOut, auraShell);
+    pass(silMid, aMid, auraShell);
+    pass(silCore, aCore, auraShell);
+  } else if (mode === 'dilate') {
+    pass(silOut, aOut, auraDilate);
+    pass(silMid, aMid, auraDilate);
+    pass(silCore, aCore, (c, s, l, t0, w, h, th, al, pu, sk) => auraDilate(c, s, l, t0, w, h, Math.max(1, th - 1), al, pu));
+  } else {
+    pass(silOut, aOut, auraShell);
+    pass(silMid, aMid, auraDilate);
+    pass(silCore, aCore, (c, s, l, t0, w, h, th, al, pu, sk) => auraDilate(c, s, l, t0, w, h, Math.max(1, Math.ceil(th * 0.6)), al * 0.8, pu));
+  }
+}
+
+function grass(ctx, w, h) {
+  const colors = ['#3e7a39', '#44813d', '#397134', '#356832'];
+  for (let y = 0; y < h; y += 16) {
+    for (let x = 0; x < w; x += 16) {
+      ctx.fillStyle = colors[(x * 3 + y * 5) % 4];
+      ctx.fillRect(x, y, 16, 16);
+    }
+  }
+}
+
+function shadow(ctx, x, y, scale) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.34)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 14 * scale * 0.55, 6 * scale * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMon(ctx, w, h, t, opts) {
+  const { feetX, feetY, scale, withAura, modeOverride } = opts;
+  const mon = state.mon;
+  const spec = state.walk ? mon.walk : mon.idle;
+  const kind = state.walk ? 'walk' : 'idle';
+  const img = state.imgs[mon.id + ':' + kind];
+  if (!img) return;
+  const fi = frameOf(spec, t);
+  const fr = cutFrame(img, spec, fi);
+  const p = place(spec, feetX, feetY, scale);
+  if (!state.dark) grass(ctx, w, h);
+  else { ctx.fillStyle = '#0a0e18'; ctx.fillRect(0, 0, w, h); }
+  shadow(ctx, feetX, feetY, scale);
+  const mode = modeOverride || state.mode;
+  const intensity = state.intensity / 100;
+  const pulse = state.pulse / 100;
+  const silKey = mon.id + '/' + kind + '/' + fi;
+  if (withAura) drawSilhouetteAura(ctx, fr, p, t, mode, state.pal, state.thick, intensity, pulse, silKey);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(fr, p.left, p.top, p.dw, p.dh);
+}
+
+function setupCanvas(el, cssW, cssH) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  el.width = Math.round(cssW * dpr);
+  el.height = Math.round(cssH * dpr);
+  el.style.width = cssW + 'px';
+  el.style.height = cssH + 'px';
+  const ctx = el.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  return { ctx, w: cssW, h: cssH, el };
+}
+
+const cvMain = document.getElementById('cv-main');
+let mainStage;
+
+function walkX(t, w, margin) {
+  const pad = margin || 72;
+  const span = w - pad * 2;
+  const ph = (t * 0.4) % 2;
+  const u = ph < 1 ? ph : 2 - ph;
+  return pad + u * span;
+}
+
+function paint(ts) {
+  const t = ts / 1000;
+  if (!mainStage) return requestAnimationFrame(paint);
+  const { ctx, w, h } = mainStage;
+  ctx.clearRect(0, 0, w, h);
+  const feetY = h - 52;
+  if (state.split) {
+    const x0 = w * 0.28;
+    const x1 = w * 0.72;
+    drawMon(ctx, w, h, t, { feetX: x0, feetY, scale: state.scale, withAura: false });
+    drawMon(ctx, w, h, t, { feetX: x1, feetY, scale: state.scale, withAura: true });
+    ctx.save();
+    ctx.strokeStyle = '#2a3858';
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 0);
+    ctx.lineTo(w / 2, h);
+    ctx.stroke();
+    ctx.font = '10px Silkscreen,system-ui,sans-serif';
+    ctx.fillStyle = '#9aa8cc';
+    ctx.fillText('sem aura', w * 0.28 - 32, 22);
+    ctx.fillText('IV 100%', w * 0.72 - 28, 22);
+    ctx.restore();
+  } else {
+    drawMon(ctx, w, h, t, { feetX: walkX(t, w), feetY, scale: state.scale, withAura: true });
+  }
+  for (const card of cards) {
+    card.stage.ctx.clearRect(0, 0, card.stage.w, card.stage.h);
+    drawMon(card.stage.ctx, card.stage.w, card.stage.h, t, {
+      feetX: card.stage.w * 0.5,
+      feetY: card.stage.h - 42,
+      scale: 2.6,
+      withAura: true,
+      modeOverride: card.mode,
+    });
+  }
+  requestAnimationFrame(paint);
+}
+
+const modesEl = document.getElementById('modes');
+const selMon = document.getElementById('sel-mon');
+const cardsEl = document.getElementById('cards');
+const cards = [];
+
+for (const m of MONS) {
+  const o = document.createElement('option');
+  o.value = m.id;
+  o.textContent = m.name;
+  selMon.appendChild(o);
+}
+
+function setMode(id) {
+  state.mode = id;
+  modesEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === id));
+  cards.forEach(c => c.el.classList.toggle('on', c.mode === id));
+}
+
+for (const m of MODES) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.dataset.mode = m.id;
+  btn.innerHTML = m.name + '<small>' + m.desc + '</small>';
+  btn.addEventListener('click', () => setMode(m.id));
+  if (m.id === state.mode) btn.classList.add('on');
+  modesEl.appendChild(btn);
+
+  const card = document.createElement('article');
+  card.className = 'card' + (m.id === state.mode ? ' on' : '');
+  const cv = document.createElement('canvas');
+  card.innerHTML = '<h3>' + m.name + '</h3><p>' + m.desc + '</p>';
+  card.appendChild(cv);
+  const st = setupCanvas(cv, 220, 210);
+  cards.push({ mode: m.id, el: card, stage: st });
+  card.addEventListener('click', () => setMode(m.id));
+  cardsEl.appendChild(card);
+}
+
+function resize() {
+  const wrap = cvMain.parentElement;
+  mainStage = setupCanvas(cvMain, wrap.clientWidth, wrap.clientHeight);
+}
+
+selMon.addEventListener('change', () => {
+  state.mon = MONS.find(m => m.id === +selMon.value) || MONS[0];
+  frameCut.clear();
+  silCache.clear();
+  blurCache.clear();
+});
+
+document.getElementById('rng-thick').addEventListener('input', e => { state.thick = +e.target.value; blurCache.clear(); });
+document.getElementById('rng-int').addEventListener('input', e => { state.intensity = +e.target.value; });
+document.getElementById('rng-pulse').addEventListener('input', e => { state.pulse = +e.target.value; });
+document.getElementById('rng-scale').addEventListener('input', e => { state.scale = +e.target.value; });
+document.getElementById('sel-pal').addEventListener('change', e => { state.pal = e.target.value; silCache.clear(); });
+document.getElementById('chk-walk').addEventListener('change', e => { state.walk = e.target.checked; });
+document.getElementById('chk-dark').addEventListener('change', e => { state.dark = e.target.checked; });
+document.getElementById('chk-split').addEventListener('change', e => { state.split = e.target.checked; });
+window.addEventListener('resize', resize);
+
+function loadSprites(done) {
+  let left = MONS.length * 2;
+  const status = document.getElementById('status');
+  for (const m of MONS) {
+    for (const kind of ['idle', 'walk']) {
+      const img = new Image();
+      const anim = kind === 'idle' ? 'Idle' : 'Walk';
+      img.onload = () => {
+        state.imgs[m.id + ':' + kind] = img;
+        if (--left === 0) { status.textContent = ''; done(); }
+      };
+      img.onerror = () => {
+        status.textContent = 'Erro: ' + m.name + ' / ' + anim;
+        if (--left === 0) done();
+      };
+      img.src = '../assets/pokemon/' + m.id + '/' + anim + '.png';
+    }
+  }
+}
+
+loadSprites(() => {
+  resize();
+  requestAnimationFrame(paint);
+});
+</script>
+</body>
+</html>

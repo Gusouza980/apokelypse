@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<!-- Teste jogável da Ilha Partida. O terreno é o mesmo da prévia. A partida fica em br-ilha-play.js. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ilha Partida — teste jogável</title>
+<style>
+@font-face{font-family:Silk;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#120c18; --panel:#1a1224; --line:#3a2860; --txt:#f4efe6; --dim:#b7a9cf;
+  --accent:#c9a6ff; --gold:#f0d060;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt)}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;font:14px/1.4 system-ui,sans-serif}
+header,footer{
+  display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;
+  padding:8px 14px;background:#160e22;border-color:var(--line)
+}
+header{border-bottom:1px solid var(--line)}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+h1{font:16px/1 Silk,ui-monospace,monospace;margin:0}
+header p,footer p{margin:0}
+.brand p{color:var(--dim);font-size:12px;max-width:62ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:12px}
+select,button,a.jump{
+  font:12px Silk,ui-monospace,monospace;background:#241833;color:var(--txt);
+  border:1px solid var(--line);border-radius:8px;padding:6px 9px;cursor:pointer;text-decoration:none
+}
+button[aria-pressed="true"]{background:#4a3278;border-color:var(--accent);color:#fff}
+button:hover,a.jump:hover{background:#342252}
+a.jump{background:#4a3278;border-color:var(--accent)}
+#view{position:relative;min-height:0;background:#07060c}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#hud{
+  position:absolute;left:12px;top:12px;z-index:2;pointer-events:none;
+  display:flex;flex-direction:column;gap:4px;max-width:min(640px,calc(100% - 190px));
+  text-shadow:0 1px 2px #000
+}
+.hp{width:220px;height:10px;background:#241833;border:1px solid #6a5a88;border-radius:99px;overflow:hidden}
+.hp i{display:block;height:100%;width:100%;background:#7dffb3}
+#status{color:#f4efe6;font-size:13px}
+#chest{color:var(--gold);font:12px Silk,ui-monospace,monospace;min-height:1.2em}
+#down{
+  position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  background:rgba(8,4,14,.55)
+}
+#down[hidden]{display:none}
+#down p{margin:0;font:22px Silk,ui-monospace,monospace}
+#err{position:absolute;left:12px;bottom:12px;right:12px;color:#ffb4a8;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;z-index:5}
+.rings{color:var(--dim);font-size:12px;display:flex;gap:6px;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Ilha Partida</h1>
+    <p>Teste do mapa. Você controla um Pokémon. Acampamentos acordam quando você chega perto. Chefes não saem do poço.</p>
+  </div>
+  <div class="tools">
+    <label>Pokémon
+      <select id="mon">
+        <option value="25">Pikachu</option>
+        <option value="133">Eevee</option>
+        <option value="4">Charmander</option>
+        <option value="1">Bulbasaur</option>
+        <option value="7">Squirtle</option>
+        <option value="6">Charizard</option>
+        <option value="94">Gengar</option>
+        <option value="143">Snorlax</option>
+        <option value="445">Garchomp</option>
+        <option value="448">Lucario</option>
+      </select>
+    </label>
+    <span class="tools">
+      <button type="button" data-spawn="a" aria-pressed="true">Queda A</button>
+      <button type="button" data-spawn="b">B</button>
+      <button type="button" data-spawn="c">C</button>
+      <button type="button" data-spawn="d">D</button>
+    </span>
+    <button type="button" id="reset">Repor inimigos</button>
+    <a class="jump" href="br-mapa-preview.html">Prévia do mapa</a>
+  </div>
+</header>
+<div id="view">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div class="hp"><i id="hpbar"></i></div>
+    <div id="status"></div>
+    <div id="chest"></div>
+  </div>
+  <div id="down" hidden>
+    <p>Você caiu.</p>
+    <button type="button" id="revive">Renascer na queda</button>
+  </div>
+  <div id="err"></div>
+</div>
+<footer>
+  <p>WASD ou setas andam. O mouse mira. Segure o clique ou espaço para atirar. Roda do mouse aproxima. 1–4 trocam a queda. R renasce.</p>
+  <div class="tools">
+    <button type="button" id="zout" title="Afastar">−</button>
+    <button type="button" id="zin" title="Aproximar">+</button>
+    <button type="button" data-phase="0" aria-pressed="true">Aberta</button>
+    <button type="button" data-phase="1">1ª</button>
+    <button type="button" data-phase="2">2ª</button>
+    <button type="button" data-phase="3">Final</button>
+    <label class="rings"><input type="checkbox" id="rings" checked> Raios</label>
+  </div>
+</footer>
+<script>
+'use strict';
+const W = 200, H = 200, T = 16;
+const VOID=0, GRASS=1, FOREST=2, PATH=3, SAND=4, SWAMP=5, ASH=6, STONE=7;
+const WATER=8, DEEP=9, LAVA=10, PIT=11, METAL=12, PLAZA=13, WOOD=14, ROCK=15, DARK=16, SCORCH=17;
+const PITX = 102, PITY = 105;
+
+const MON = {
+  15:{w:32,h:48,ax:15.5,ay:27.5}, 55:{w:32,h:40,ax:15.5,ay:23.5},
+  75:{w:40,h:48,ax:19.5,ay:27.5}, 93:{w:32,h:56,ax:15.5,ay:31.5},
+  95:{w:96,h:104,ax:47.5,ay:55.5}, 130:{w:72,h:128,ax:35.5,ay:67.5},
+  198:{w:32,h:40,ax:15.5,ay:23.5}, 218:{w:32,h:40,ax:15.5,ay:23.5},
+  248:{w:40,h:48,ax:19.5,ay:27.5}, 322:{w:40,h:40,ax:19.5,ay:23.5},
+  354:{w:24,h:56,ax:11.5,ay:31.5}, 397:{w:32,h:40,ax:15.5,ay:23.5},
+  399:{w:32,h:32,ax:15.5,ay:19.5}, 403:{w:40,h:48,ax:19.5,ay:27.5},
+  405:{w:40,h:48,ax:19.5,ay:27.5}, 407:{w:32,h:48,ax:15.5,ay:27.5},
+  422:{w:24,h:24,ax:11.5,ay:15.5}, 436:{w:24,h:48,ax:11.5,ay:27.5},
+  437:{w:40,h:48,ax:19.5,ay:27.5}, 451:{w:32,h:32,ax:15.5,ay:19.5},
+  453:{w:32,h:48,ax:15.5,ay:27.5}, 454:{w:32,h:40,ax:15.5,ay:23.5},
+  485:{w:40,h:40,ax:19.5,ay:23.5}, 487:{w:56,h:80,ax:27.5,ay:43.5},
+  491:{w:40,h:80,ax:19.5,ay:43.5}
+};
+
+const TIER = {
+  fraco: { r: 6.5, col: '#7dcea0', label: 'fraco' },
+  medio: { r: 7.5, col: '#f7d56a', label: 'médio' },
+  forte: { r: 9, col: '#ff6b5a', label: 'forte' }
+};
+
+const places = [
+  {kind:'spawn', id:'a', letter:'A', name:'Queda A · Cabana da Mata', x:48, y:48, col:'#ffd25a',
+    kicker:'Queda', text:'Norte da mata, longe de chefe. A cabana ao sul tem dois baús comuns. O Shinx dorme fora do círculo seguro. Daqui a rotação natural é a vila ou o santuário na margem do lago.'},
+  {kind:'spawn', id:'b', letter:'B', name:'Queda B · Plataforma Hélice', x:156, y:50, col:'#7ad7ff',
+    kicker:'Queda', text:'Plataforma na beira da mordida. A Base Hélice fica uma dezena de tiles ao sul: é a queda quente, o loot mais rico sem ser chefe. Dá para descer no cofre ou contornar pelo lago.'},
+  {kind:'spawn', id:'c', letter:'C', name:'Queda C · Postigo da Mansão', x:50, y:162, col:'#ff8d7a',
+    kicker:'Queda', text:'Lado quieto da mansão, de costas para a praia. O portão sul entra no pátio do Darkrai. Quem quer evitar o chefe sobe pela estrada leste e corta o pântano.'},
+  {kind:'spawn', id:'d', letter:'D', name:'Queda D · Galpão da Mina', x:154, y:160, col:'#b6f27a',
+    kicker:'Queda', text:'Sul da pedreira. Dois baús comuns no galpão, Onix no trilho mais acima, Tyranitar no fundo do buraco. Rota curta e sem muro até o poço: a briga do sudeste acontece cedo.'},
+
+  {kind:'boss', id:'giratina', name:'Poço de Giratina', x:102, y:105, r:13, floor:PIT, dex:487,
+    ramps:[-Math.PI/2, 0, Math.PI/2, Math.PI], pillars:8, marker:'pillar',
+    kicker:'Poço · Giratina não sai',
+    text:'O meio da ilha. Anel de colunas quebradas e quatro rampas. Quase nenhuma cobertura: quem entra é visto do terraço, da base e da cicatriz. O baú griseous é o melhor do mapa. Lugar de fim de partida, não de queda.'},
+  {kind:'boss', id:'gyarados', name:'Ilhota do Redemoinho', x:118, y:36, r:6, floor:DEEP, dex:130,
+    ramps:[Math.PI/2], pillars:0, marker:'whirl', islet:true,
+    kicker:'Poço · Gyarados não sai',
+    text:'Dentro do Lago Espelho. A ilhota é um anel de pedra; o píer sul é a entrada. Água atrasa, e no anel não cabe equipe. O baú griseous fica na borda leste, fora do corpo do Gyarados.'},
+  {kind:'boss', id:'darkrai', name:'Poço do Pesadelo', x:52, y:148, r:6, floor:PIT, dex:491,
+    ramps:[-Math.PI/2, Math.PI/2], pillars:5, marker:'tomb',
+    kicker:'Poço · Darkrai não sai',
+    text:'Pátio da Mansão Velha. Haunter segura a porta da casa, Banette o jardim, Darkrai o poço. Dois portões: o sul é a queda C, o norte olha para a rampa do Giratina. Sair de dentro é estreito.'},
+  {kind:'boss', id:'tyranitar', name:'Fundo da Pedreira', x:146, y:136, r:8, floor:PIT, dex:248,
+    ramps:[Math.PI/2], pillars:0, marker:'quarry', bowl:16,
+    kicker:'Poço · Tyranitar não sai',
+    text:'O fundo da pedreira é o poço. O paredão em volta é alto, com uma descida ao sul, na direção da queda D. Graveler no cascalho, Onix no trilho. Baú griseous no fundo.'},
+  {kind:'boss', id:'heatran', name:'Caldeira', x:160, y:102, r:8, floor:LAVA, dex:485,
+    ramps:[Math.PI], pillars:0, marker:'lava', bowl:14,
+    kicker:'Poço · Heatran não sai',
+    text:'Leste, na cinza. A lava queima quem atravessa. A rampa olha para o oeste, para a estrada do poço central. Pouca cobertura: luta aqui é vista de longe. Magcargo e Numel ficam na borda norte. O baú griseous fica na borda leste, fora do corpo do Heatran.'},
+
+  {kind:'place', id:'mata', name:'Mata Fechada', x:46, y:34, hit:16,
+    kicker:'Região', text:'Árvore fechada, caminho estreito, loot modesto. Beedrill num ninho a oeste, Roserade num círculo de flores, Shinx perto da cabana. Serve para rotacionar sem ser visto. O mato alto, por enquanto, é visual — se um dia esconder o ponto no minimapa, a mata vira flanco de verdade.'},
+  {kind:'place', id:'lago', name:'Lago Espelho', x:86, y:30, hit:16,
+    kicker:'Região', text:'A água grande do norte. Atravessar atrasa. O píer e o Golduck ficam na margem sul; a ilhota do Gyarados no meio. A margem oeste sobe até o Santuário da Lua, um baú raro sem chefe.'},
+  {kind:'place', id:'santuario', name:'Santuário da Lua', x:64, y:42, hit:6,
+    kicker:'Ponto de loot', text:'Círculo de pedra na margem oeste, um baú raro, sem acampamento. Se o Gyarados estiver ocupado, é o loot quieto do norte.'},
+  {kind:'place', id:'vilarejo', name:'Vila do Centro', x:48, y:74, hit:12,
+    kicker:'Região', text:'Centro Pokémon em ruína, loja e duas casas. Cerca baixa: trava o passo, o tiro passa. Baús dentro dos prédios. Na praça, Staravia e Bidoof acordam juntos. O chafariz é proposta: curar uma vez por partida, e por isso a vila vira a primeira briga entre a queda A e a queda C.'},
+  {kind:'place', id:'terraco', name:'Terraço das Colunas', x:102, y:66, hit:12,
+    kicker:'Região · chão alto', text:'Entre o lago e o poço. Muro quebrado, escada na face sul, Bronzong no pátio, dois baús raros. De cima se vê o poço inteiro. É o lugar de chegar por último numa luta — e, neste exemplo de círculo final, é o chão que sobra.'},
+  {kind:'place', id:'mansao', name:'Mansão Velha', x:48, y:132, hit:14,
+    kicker:'Região', text:'Muro de pedra, portão norte e portão sul. A casa é escura, o pátio é o poço do Darkrai. O sul é a queda C. O norte é uma reta curta até a rampa do Giratina.'},
+  {kind:'place', id:'pantano', name:'Pântano Roxo', x:104, y:170, hit:14,
+    kicker:'Região', text:'O lodo atrasa; a passarela é rápida e reta, então vira corredor. Skorupi está no corredor, Toxicroak mais ao sul. Loot baixo. É o flanco sul, longe da vila.'},
+  {kind:'place', id:'praia', name:'Praia do Casco', x:78, y:182, hit:10,
+    kicker:'Região', text:'Areia aberta no sul. O naufrágio tem um baú raro e um Shellos. Sem muro: ruim quando o círculo aperta.'},
+  {kind:'place', id:'pedreira', name:'Pedreira', x:132, y:128, hit:12,
+    kicker:'Região', text:'Paredão, trilho e vagonete. O fundo é o Tyranitar. A queda D fica ao sul do buraco, com o galpão e o Onix no meio do caminho.'},
+  {kind:'place', id:'cicatriz', name:'Cicatriz Quente', x:172, y:112, hit:12,
+    kicker:'Região', text:'Cinza, árvore morta e veio de lava. Heatran no centro. A estrada oeste liga ao poço do Giratina por um muro quebrado — a única cobertura no meio do descampado.'},
+  {kind:'place', id:'base', name:'Base Hélice', x:160, y:74, hit:14,
+    kicker:'Região', text:'O loot mais rico sem chefe. Muro de metal, portão norte (a queda B) e portão sul. Galpão, gerador e cofre com baú griseous. Croagunk no pátio, Luxio entre as salas, Bronzor na porta do cofre.'},
+  {kind:'place', id:'torre', name:'Torre da Margem', x:132, y:50, hit:6,
+    kicker:'Ponto de loot', text:'Torre quebrada entre o lago e a base. Um baú raro e visão da margem. Marco de rotação: quem vai da queda B para o centro passa aqui ou pelo portão da base.'},
+
+  {kind:'camp', id:'beedrill', name:'Ninho de Beedrill', x:34, y:62, tier:'forte', dress:'nest', fire:false,
+    mons:[{dex:15,dx:-0.8,dy:0.2},{dex:15,dx:0.8,dy:0.35}],
+    kicker:'Acampamento', text:'Dois Beedrill fora da trilha, a oeste da cabana. Acordam juntos. O baú comum está no ninho. Bom para quem desce da queda A já querendo briga, ruim para quem quer passar quieto.'},
+  {kind:'camp', id:'roserade', name:'Círculo da Roserade', x:72, y:58, tier:'forte', dress:'flowers', fire:false,
+    mons:[{dex:407,dx:0,dy:0.2}],
+    kicker:'Acampamento', text:'Clareira de flores entre a mata e o lago. Roserade no centro, baú comum no anel. O caminho da cabana até o santuário passa ao lado.'},
+  {kind:'camp', id:'shinx', name:'Shinx da cabana', x:60, y:70, tier:'fraco', dress:'fire', fire:true,
+    mons:[{dex:403,dx:0.2,dy:0.3}],
+    kicker:'Acampamento', text:'Um Shinx na beira da trilha, depois da cabana. Raio curto. É o primeiro combate de quem sai da queda A em direção à vila.'},
+  {kind:'camp', id:'praca', name:'Praça da vila', x:48, y:92, tier:'fraco', dress:'fire', fire:true,
+    mons:[{dex:399,dx:-0.7,dy:0.2},{dex:397,dx:0.75,dy:0.15}],
+    kicker:'Acampamento', text:'Bidoof e Staravia na praça, ao sul das casas. Acordam os dois. A praça é aberta, mas as casas em volta são cobertura.'},
+  {kind:'camp', id:'bronzong', name:'Bronzong do terraço', x:102, y:68, tier:'forte', dress:'lantern', fire:false,
+    mons:[{dex:437,dx:0,dy:0.3}],
+    kicker:'Acampamento', text:'Bronzong no meio do terraço, entre os dois baús raros. Segura o chão alto. Quem quer o terraço limpo antes do círculo final passa por ele.'},
+  {kind:'camp', id:'golduck', name:'Golduck do píer', x:108, y:54, tier:'medio', dress:'dock', fire:false,
+    mons:[{dex:55,dx:0.2,dy:0.2}],
+    kicker:'Acampamento', text:'Na ponta do píer, antes da água aberta. É a porta de quem vai a pé até o Gyarados. O baú comum do cais está ao lado.'},
+  {kind:'camp', id:'haunter', name:'Haunter da porta', x:44, y:140, tier:'medio', dress:'candles', fire:false,
+    mons:[{dex:93,dx:0,dy:0.2}],
+    kicker:'Acampamento', text:'Na porta da mansão, entre a casa e o poço do Darkrai. Não é o chefe: é o guarda do corredor.'},
+  {kind:'camp', id:'banette', name:'Banette do jardim', x:62, y:150, tier:'forte', dress:'candles', fire:false,
+    mons:[{dex:354,dx:0,dy:0.15}],
+    kicker:'Acampamento', text:'No jardim leste, junto da sebe. Cobre quem tenta contornar o poço pela direita em vez de descer a rampa.'},
+  {kind:'camp', id:'murkrow', name:'Murkrow do portão', x:40, y:122, tier:'medio', dress:'lantern', fire:false,
+    mons:[{dex:198,dx:0.3,dy:0.2}],
+    kicker:'Acampamento', text:'No portão norte, do lado de fora do muro. Vê a estrada que sobe da vila e a rampa sul do Giratina.'},
+  {kind:'camp', id:'skorupi', name:'Skorupi da passarela', x:92, y:164, tier:'medio', dress:'nest', fire:false,
+    mons:[{dex:451,dx:0.2,dy:0.2}],
+    kicker:'Acampamento', text:'Em cima da rota rápida do pântano. O lodo ao lado é lento; a passarela é o corredor. Quem flanqueia por aqui paga o pedágio.'},
+  {kind:'camp', id:'toxicroak', name:'Toxicroak do lodo', x:112, y:174, tier:'forte', dress:'nest', fire:false,
+    mons:[{dex:454,dx:0,dy:0.2}],
+    kicker:'Acampamento', text:'Mais fundo no pântano, fora da passarela. Raio maior, loot comum. Não está no caminho de ninguém — é desvio.'},
+  {kind:'camp', id:'graveler', name:'Graveler da pedreira', x:132, y:128, tier:'medio', dress:'fire', fire:true,
+    mons:[{dex:75,dx:0.2,dy:0.25}],
+    kicker:'Acampamento', text:'No cascalho, antes da descida do Tyranitar. O baú raro do vagonete fica por aqui.'},
+  {kind:'camp', id:'onix', name:'Onix do trilho', x:158, y:150, tier:'forte', dress:'lantern', fire:false,
+    mons:[{dex:95,dx:0,dy:0.4}],
+    kicker:'Acampamento', text:'Ao lado do trilho, entre a queda D e o buraco. O sprite já ocupa a trilha: quando acorda, a passagem estreita.'},
+  {kind:'camp', id:'magma', name:'Dupla da cicatriz', x:148, y:92, tier:'forte', dress:'fire', fire:true,
+    mons:[{dex:218,dx:-0.7,dy:0.2},{dex:322,dx:0.75,dy:0.25}],
+    kicker:'Acampamento', text:'Magcargo e Numel na borda norte da caldeira, onde a lava ainda não cobre o chão. Seguram a descida de quem vem da base para o Heatran.'},
+  {kind:'camp', id:'croagunk', name:'Croagunk do pátio', x:154, y:80, tier:'medio', dress:'crates', fire:false,
+    mons:[{dex:453,dx:0.2,dy:0.2}],
+    kicker:'Acampamento', text:'No pátio de metal, na frente do galpão. É o primeiro a acordar em quem entra pelo portão sul da base.'},
+  {kind:'camp', id:'luxio', name:'Luxio do gerador', x:168, y:74, tier:'forte', dress:'lantern', fire:false,
+    mons:[{dex:405,dx:0,dy:0.25}],
+    kicker:'Acampamento', text:'No corredor entre o gerador e o cofre. O baú griseous está a poucos tiles, com o Bronzor na porta.'},
+  {kind:'camp', id:'bronzor', name:'Bronzor do cofre', x:174, y:82, tier:'medio', dress:'lantern', fire:false,
+    mons:[{dex:436,dx:0,dy:0.1}],
+    kicker:'Acampamento', text:'Flutua na porta do cofre. Junto com o Luxio, é o preço do baú griseous que não é chefe.'},
+  {kind:'camp', id:'shellos', name:'Shellos da praia', x:90, y:180, tier:'fraco', dress:'dock', fire:false,
+    mons:[{dex:422,dx:0.2,dy:0.1}],
+    kicker:'Acampamento', text:'Na areia, ao lado do casco. Raio curto, baú raro no naufrágio. A praia não tem muro.'}
+];
+
+const chests = [
+  {x:46,y:58,tier:'comum'},{x:50,y:60,tier:'comum'},
+  {x:152,y:46,tier:'comum'},{x:162,y:46,tier:'comum'},
+  {x:44,y:166,tier:'comum'},{x:56,y:166,tier:'comum'},
+  {x:150,y:158,tier:'comum'},{x:158,y:164,tier:'comum'},
+  {x:36,y:64,tier:'comum'},{x:74,y:60,tier:'comum'},{x:58,y:86,tier:'comum'},
+  {x:110,y:56,tier:'comum'},{x:100,y:128,tier:'comum'},
+  {x:96,y:166,tier:'comum'},{x:118,y:170,tier:'comum'},
+  {x:64,y:42,tier:'raro'},{x:90,y:64,tier:'raro'},{x:114,y:70,tier:'raro'},
+  {x:44,y:76,tier:'raro'},{x:58,y:76,tier:'raro'},
+  {x:132,y:54,tier:'raro'},{x:40,y:134,tier:'raro'},
+  {x:80,y:178,tier:'raro'},{x:136,y:130,tier:'raro'},{x:146,y:96,tier:'raro'},
+  {x:152,y:72,tier:'raro'},{x:156,y:78,tier:'raro'},
+  {x:108,y:112,tier:'griseous'},{x:125,y:36,tier:'griseous'},
+  {x:58,y:150,tier:'griseous'},{x:146,y:142,tier:'griseous'},
+  {x:167,y:109,tier:'griseous'},{x:168,y:80,tier:'griseous'}
+];
+
+const CHEST_TEXT = {
+  comum: 'Baú comum. Pouco XP, item simples, às vezes uma melhoria fraca. A tabela do que sai é a próxima parte.',
+  raro: 'Baú raro. XP de verdade, um ataque ou uma melhoria. Em geral dentro de prédio, em acampamento ou num marco.',
+  griseous: 'Baú griseous. O topo da ilha: ataque forte, potencializador ou item raro. Está num poço ou no cofre da base.'
+};
+
+const buildings = [
+  {x:40,y:54,w:10,h:7,roof:'#8d4b32',wall:'#ead8b8',kind:'cabin'},
+  {x:38,y:68,w:12,h:8,roof:'#d23b3b',wall:'#f7f4ee',kind:'center'},
+  {x:52,y:70,w:8,h:6,roof:'#2f6fd0',wall:'#f7f4ee',kind:'mart'},
+  {x:38,y:80,w:7,h:5,roof:'#c48a3a',wall:'#f3e6cc',kind:'house'},
+  {x:52,y:80,w:7,h:5,roof:'#6d8a45',wall:'#f3e6cc',kind:'house'},
+  {x:36,y:128,w:16,h:10,roof:'#3a2848',wall:'#6a5a68',kind:'mansion',glow:'#e8c878'},
+  {x:128,y:46,w:6,h:6,kind:'tower'},
+  {x:148,y:66,w:12,h:8,roof:'#4a5562',wall:'#b7c0ca',kind:'warehouse'},
+  {x:164,y:66,w:8,h:6,roof:'#3a4250',wall:'#c5ced6',kind:'gen',glow:'#ffe14a'},
+  {x:164,y:76,w:8,h:6,roof:'#2c2440',wall:'#8a80a0',kind:'vault',glow:'#f0d060'},
+  {x:132,y:152,w:8,h:5,roof:'#6a5340',wall:'#e6d4b4',kind:'shed'}
+];
+
+const walls = [
+  [34,126,34,156,'stone'],[34,156,46,156,'stone'],[54,156,66,156,'stone'],
+  [66,156,66,126,'stone'],[66,126,54,126,'stone'],[34,126,46,126,'stone'],
+  [56,136,64,136,'hedge'],[64,136,64,152,'hedge'],
+  [146,62,146,86,'metal'],[146,86,156,86,'metal'],[166,86,176,86,'metal'],
+  [176,86,176,62,'metal'],[176,62,166,62,'metal'],[146,62,156,62,'metal'],
+  [40,90,46,90,'wood'],[56,90,66,90,'wood'],
+  [84,60,98,58,'stone'],[108,58,122,60,'stone'],
+  [120,100,132,96,'stone'],[138,108,150,104,'stone'],
+  [60,50,68,54,'log']
+];
+
+const paths = [
+  [[48,52],[42,60],[40,78],[40,100],[40,118],[46,126]],
+  [[50,56],[64,52],[64,44]],
+  [[40,96],[52,96],[66,100],[78,106],[88,108]],
+  [[66,78],[78,74],[84,70]],
+  [[102,84],[102,94]],
+  [[88,105],[78,108]],
+  [[116,105],[128,102],[140,102]],
+  [[102,118],[102,132],[100,148],[96,160]],
+  [[74,150],[88,158],[104,164],[118,168],[132,156],[140,148]],
+  [[146,150],[154,160]],
+  [[160,92],[160,86]],
+  [[160,62],[148,54],[136,50],[124,56],[112,62]],
+  [[118,43],[118,54]],
+  [[100,148],[86,170],[78,178]]
+];
+
+const rails = [[160,156],[156,150],[150,144],[144,138],[138,134]];
+
+const PHASES = [
+  {name:'Ilha aberta', note:'A ilha inteira é chão. O vazio em volta já é a fenda: não se pisa. A influência ainda não andou.'},
+  {name:'Primeira influência', x:102, y:104, r:84, note:'Exemplo. As quatro quedas seguem no chão seguro. A orla é que começa a ir: a areia mais ao sul, a ponta noroeste da mata e o resto da mordida.'},
+  {name:'Segunda influência', x:108, y:96, r:64, note:'Exemplo. As quedas já estão na névoa. Ainda cabem a vila (na borda), o terraço, o poço do Giratina, a base, a caldeira e a pedreira. A ilhota do Gyarados fica no limite. Mansão e praia já foram.'},
+  {name:'Círculo final', x:112, y:84, r:22, note:'Exemplo, de propósito fora do chefe. O chão seguro é a face sul do terraço. O Poço de Giratina fica na névoa, encostado no círculo. Numa partida de verdade o centro muda toda vez.'}
+];
+
+const grid = new Uint8Array(W * H);
+const elev = new Int8Array(W * H);
+const extra = new Uint8Array(W * H);
+const blocked = new Uint8Array(W * H);
+const trees = [], rocks = [], crystals = [];
+const glints = [], lavaglow = [], rims = [];
+
+const packCache = new Map();
+function pack(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (((a == null ? 255 : a) << 24) | (b << 16) | (g << 8) | r) >>> 0;
+}
+function P(hex) {
+  let c = packCache.get(hex);
+  if (c == null) { c = pack(hex); packCache.set(hex, c); }
+  return c;
+}
+function mixNum(a, b, t) {
+  const ar = a & 255, ag = (a >> 8) & 255, ab = (a >> 16) & 255;
+  const br = b & 255, bg = (b >> 8) & 255, bb = (b >> 16) & 255;
+  const r = ar + (br - ar) * t, g = ag + (bg - ag) * t, bl = ab + (bb - ab) * t;
+  return ((255 << 24) | ((bl & 255) << 16) | ((g & 255) << 8) | (r & 255)) >>> 0;
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.max(0, Math.min(255, Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k))));
+  const r = f((n >> 16) & 255), g = f((n >> 8) & 255), b = f(n & 255);
+  return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function hash2(x, y) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function noise(x, y) {
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const xf = x - x0, yf = y - y0;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(x0, y0), b = hash2(x0 + 1, y0), c = hash2(x0, y0 + 1), d = hash2(x0 + 1, y0 + 1);
+  return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v;
+}
+function bite(x, y) {
+  const bx = (x - 159) / 16, by = (y - 34) / 12;
+  return bx * bx + by * by;
+}
+function field(x, y) {
+  const dx = (x - 100) / 86, dy = (y - 104) / 88;
+  let e = dx * dx + dy * dy;
+  e += (noise(x * 0.085, y * 0.085) - 0.5) * 0.18;
+  e += (noise(x * 0.2 + 4, y * 0.2 - 2) - 0.5) * 0.06;
+  const be = bite(x, y);
+  if (be < 1) e += (1 - be) * 1.25;
+  return e;
+}
+function land(x, y) { return field(x + 0.5, y + 0.5) < 1; }
+function gAt(x, y) {
+  if (x < 0 || y < 0 || x >= W || y >= H) return VOID;
+  return grid[y * W + x];
+}
+function setG(x, y, t) {
+  if (x < 0 || y < 0 || x >= W || y >= H) return;
+  if (!land(x, y)) return;
+  grid[y * W + x] = t;
+}
+function wet(t) { return t === WATER || t === DEEP; }
+function forEllipse(cx, cy, rx, ry, fn) {
+  const x0 = Math.max(0, Math.floor(cx - rx - 1)), x1 = Math.min(W - 1, Math.ceil(cx + rx + 1));
+  const y0 = Math.max(0, Math.floor(cy - ry - 1)), y1 = Math.min(H - 1, Math.ceil(cy + ry + 1));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
+    if (dx * dx + dy * dy <= 1) fn(x, y);
+  }
+}
+function forSeg(x0, y0, x1, y1, width, fn) {
+  const minx = Math.max(0, Math.floor(Math.min(x0, x1) - width - 1));
+  const maxx = Math.min(W - 1, Math.ceil(Math.max(x0, x1) + width + 1));
+  const miny = Math.max(0, Math.floor(Math.min(y0, y1) - width - 1));
+  const maxy = Math.min(H - 1, Math.ceil(Math.max(y0, y1) + width + 1));
+  const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1e-6;
+  for (let y = miny; y <= maxy; y++) for (let x = minx; x <= maxx; x++) {
+    const px = x + 0.5, py = y + 0.5;
+    let t = ((px - x0) * dx + (py - y0) * dy) / l2;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const d = Math.hypot(px - (x0 + dx * t), py - (y0 + dy * t));
+    if (d <= width) fn(x, y, d, dx, dy);
+  }
+}
+function stampPoly(pts, width, fn) {
+  for (let i = 0; i < pts.length - 1; i++) forSeg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], width, fn);
+}
+function carve(pts, width) {
+  stampPoly(pts, width, (x, y, d, dx, dy) => {
+    const i = y * W + x, t = grid[i];
+    if (!t || t === PIT || t === LAVA || t === STONE || t === METAL) return;
+    if (wet(t)) {
+      if (d <= width * 0.7) {
+        grid[i] = WOOD;
+        extra[i] = Math.abs(dx) >= Math.abs(dy) ? 2 : 1;
+      }
+      return;
+    }
+    if (t === WOOD) return;
+    grid[i] = PATH;
+  });
+}
+function rampHalf(p) { return Math.max(0.2, 2.35 / p.r); }
+function onRamp(p, a, d) {
+  if (!p.ramps) return false;
+  for (const ra of p.ramps) {
+    let diff = Math.abs(a - ra);
+    if (diff > Math.PI) diff = Math.PI * 2 - diff;
+    if (diff < rampHalf(p) && d > p.r - 2.4 && d < p.r + 2.8) return true;
+  }
+  return false;
+}
+function stampPit(p) {
+  forEllipse(p.x, p.y, p.r + 3, p.r + 3, (x, y) => {
+    if (!land(x, y)) return;
+    const dx = x + 0.5 - p.x, dy = y + 0.5 - p.y;
+    const d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const i = y * W + x;
+    if (onRamp(p, a, d)) { grid[i] = PATH; elev[i] = 0; return; }
+    if (d < p.r - 0.7) { grid[i] = p.floor; elev[i] = p.floor === DEEP ? 0 : -1; return; }
+    if (d < p.r + 1.35) { grid[i] = STONE; elev[i] = 0; }
+  });
+}
+function stampBowl(p) {
+  if (!p.bowl) return;
+  forEllipse(p.x, p.y, p.bowl, p.bowl, (x, y) => {
+    if (!land(x, y)) return;
+    const dx = x + 0.5 - p.x, dy = y + 0.5 - p.y;
+    const d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    if (onRamp(p, a, d)) { elev[y * W + x] = 0; return; }
+    if (d >= p.r + 1.2 && d <= p.bowl) elev[y * W + x] = 1;
+  });
+}
+
+function buildTerrain() {
+  grid.fill(0); elev.fill(0); extra.fill(0); blocked.fill(0);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (land(x, y)) grid[y * W + x] = GRASS;
+
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (grid[i] !== GRASS) continue;
+    const f = field(x + 0.5, y + 0.5);
+    if (x < 78 && y < 76 && y > 20 && f < 0.9) grid[i] = FOREST;
+    if (y > 156 && x > 76 && x < 136 && y < 186) grid[i] = SWAMP;
+    const adx = (x + 0.5 - 164) / 26, ady = (y + 0.5 - 108) / 20;
+    if (adx * adx + ady * ady < 1 && x > 140) grid[i] = ASH;
+    if (x > 34 && x < 66 && y > 126 && y < 156) grid[i] = DARK;
+    if (bite(x + 0.5, y + 0.5) < 2.05 && f > 0.62) grid[i] = SCORCH;
+    if ((f > 0.86 && y > 158) || y > 176) grid[i] = SAND;
+  }
+  forEllipse(146, 136, 16, 15, (x, y) => {
+    const t = gAt(x, y);
+    if (t === GRASS || t === FOREST || t === SAND || t === SWAMP || t === DARK) grid[y * W + x] = ROCK;
+  });
+  forEllipse(156, 50, 12, 9, (x, y) => { if (gAt(x, y)) grid[y * W + x] = SCORCH; });
+  forEllipse(100, 38, 34, 16, (x, y) => {
+    if (!land(x, y)) return;
+    const dx = (x + 0.5 - 100) / 34, dy = (y + 0.5 - 38) / 16;
+    grid[y * W + x] = dx * dx + dy * dy < 0.4 ? DEEP : WATER;
+  });
+  carveRiver();
+  for (const pool of [[92,170,7,4],[114,176,8,4.2],[82,180,4,3]]) {
+    forEllipse(pool[0], pool[1], pool[2], pool[3], (x, y) => { if (gAt(x, y)) grid[y * W + x] = WATER; });
+  }
+  for (const p of places) if (p.kind === 'boss' && p.islet) {
+    forEllipse(p.x, p.y, p.r + 3.1, p.r + 3.1, (x, y) => setG(x, y, STONE));
+  }
+  for (let y = 58; y <= 82; y++) for (let x = 84; x <= 122; x++) {
+    if (!gAt(x, y) || wet(gAt(x, y))) continue;
+    if (hash2(x, y) < 0.62) grid[y * W + x] = STONE;
+    elev[y * W + x] = 1;
+  }
+  for (let y = 64; y <= 84; y++) for (let x = 148; x <= 174; x++) {
+    if (!gAt(x, y) || wet(gAt(x, y))) continue;
+    grid[y * W + x] = METAL;
+    elev[y * W + x] = 1;
+  }
+  for (const p of places) if (p.kind === 'boss') { stampBowl(p); stampPit(p); }
+  for (const pts of paths) carve(pts, pts === paths[8] || pts === paths[12] ? 1.15 : 1.65);
+  forEllipse(64, 42, 3.4, 3.4, (x, y) => setG(x, y, STONE));
+  for (const s of places) if (s.kind === 'spawn') {
+    forEllipse(s.x, s.y, 3.1, 3.1, (x, y) => { if (gAt(x, y) && !wet(gAt(x, y))) grid[y * W + x] = STONE; });
+  }
+  for (let y = 86; y <= 96; y++) for (let x = 40; x <= 64; x++) {
+    if (gAt(x, y) === GRASS || gAt(x, y) === FOREST || gAt(x, y) === DARK) grid[y * W + x] = PLAZA;
+  }
+  for (let x = 98; x <= 106; x++) for (let y = 76; y <= 94; y++) {
+    if (!gAt(x, y) || wet(gAt(x, y)) || gAt(x, y) === PIT || gAt(x, y) === LAVA) continue;
+    elev[y * W + x] = 0;
+    grid[y * W + x] = PATH;
+  }
+  for (let x = 156; x <= 166; x++) for (const y of [61, 62, 63, 85, 86, 87]) {
+    if (gAt(x, y)) { elev[y * W + x] = 0; if (!wet(gAt(x, y))) grid[y * W + x] = PATH; }
+  }
+
+  for (let i = 0; i < grid.length; i++) {
+    const t = grid[i];
+    if (t === WATER || t === DEEP || t === LAVA || t === PIT || t === WOOD || t === PATH ||
+        t === METAL || t === STONE || t === PLAZA || t === ROCK) blocked[i] = 1;
+  }
+  for (const b of buildings) blockRect(b.x, b.y, b.w, b.h, 0.4);
+  for (const w of walls) stampPoly([[w[0], w[1]], [w[2], w[3]]], w[4] === 'wood' || w[4] === 'log' ? 0.4 : 0.7, (x, y) => { blocked[y * W + x] = 1; });
+  for (const c of places) if (c.kind === 'camp') {
+    const rad = (c.tier === 'forte' ? 3.6 : 3);
+    forEllipse(c.x, c.y, rad, rad * 0.86, (x, y) => {
+      const i = y * W + x;
+      blocked[i] = 1;
+      const t = grid[i];
+      if (t === GRASS || t === FOREST || t === DARK) grid[i] = PLAZA;
+    });
+  }
+  buildDecor();
+}
+function carveRiver() {
+  const pts = [[96,50],[84,60],[74,74],[68,90],[66,108],[70,126],[78,142],[90,156],[104,166]];
+  stampPoly(pts, 2.35, (x, y, d) => {
+    if (!gAt(x, y)) return;
+    grid[y * W + x] = d < 0.85 ? DEEP : WATER;
+  });
+}
+function blockRect(x, y, w, h, pad) {
+  const x0 = Math.max(0, Math.floor(x - pad)), y0 = Math.max(0, Math.floor(y - pad));
+  const x1 = Math.min(W - 1, Math.ceil(x + w + pad)), y1 = Math.min(H - 1, Math.ceil(y + h + pad));
+  for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) blocked[yy * W + xx] = 1;
+}
+function buildDecor() {
+  trees.length = 0; rocks.length = 0; crystals.length = 0;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    if (blocked[i]) continue;
+    const t = grid[i], h = hash2(x, y);
+    if (t === ROCK && h < 0.22) { rocks.push({x: x + 0.5, y: y + 0.7, s: 0.45 + hash2(x, y + 3) * 0.35}); blocked[i] = 1; }
+    else if ((t === GRASS || t === ASH) && h < 0.007) { rocks.push({x: x + 0.5, y: y + 0.65, s: 0.35 + h * 4}); blocked[i] = 1; }
+    else if (t === SCORCH && h < 0.09) { crystals.push({x: x + 0.5, y: y + 0.6, s: 5 + hash2(y, x) * 6}); blocked[i] = 1; }
+    else if (bite(x, y) < 1.7 && (t === GRASS || t === SCORCH || t === SAND) && h < 0.05) {
+      crystals.push({x: x + 0.5, y: y + 0.6, s: 4 + h * 10}); blocked[i] = 1;
+    }
+  }
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    if (blocked[i]) continue;
+    const t = grid[i], h = hash2(x + 9, y - 4);
+    const base = {x: x + 0.35 + hash2(x, y) * 0.4, y: y + 0.75, s: 0.72 + hash2(x + 2, y) * 0.55, v: (hash2(x, y + 5) * 3) | 0};
+    if (t === FOREST && h < 0.2) trees.push(Object.assign(base, {kind: 'live'}));
+    else if (t === GRASS && h < 0.02) trees.push(Object.assign(base, {kind: 'live'}));
+    else if ((t === ASH || t === DARK || t === SWAMP) && h < 0.045) trees.push(Object.assign(base, {kind: 'dead'}));
+  }
+}
+
+const ground = document.createElement('canvas');
+ground.width = W * T; ground.height = H * T;
+const gctx = ground.getContext('2d', { alpha: false });
+const props = document.createElement('canvas');
+props.width = W * T; props.height = H * T;
+const pctx = props.getContext('2d', { alpha: true });
+
+let buf, stride;
+function fillTile(x, y, col) {
+  const x0 = x * T, y0 = y * T;
+  for (let yy = 0; yy < T; yy++) {
+    let i = (y0 + yy) * stride + x0;
+    for (let xx = 0; xx < T; xx++) buf[i++] = col;
+  }
+}
+function setPx(x, y, col) {
+  if (x < 0 || y < 0 || x >= W * T || y >= H * T) return;
+  buf[y * stride + x] = col;
+}
+function tileColor(t, x, y) {
+  const n = noise(x * 0.23, y * 0.23), h = hash2(x, y);
+  switch (t) {
+    case GRASS: return P(n < 0.33 ? '#31682c' : n < 0.66 ? '#3c7a34' : '#4a8a40');
+    case FOREST: return P(n < 0.5 ? '#1a421e' : '#234f26');
+    case PATH: return P(h < 0.7 ? '#b08a56' : '#c4a06a');
+    case SAND: return P(n < 0.5 ? '#d2b072' : '#e0c488');
+    case SWAMP: return P(n < 0.5 ? '#3a5230' : '#2c4224');
+    case ASH: return P(n < 0.55 ? '#5a5048' : '#4a433c');
+    case STONE: return P(h < 0.5 ? '#7a756e' : '#6a6560');
+    case WATER: return P(n < 0.5 ? '#2c6eae' : '#3578b8');
+    case DEEP: return P('#1a467c');
+    case LAVA: return P(n < 0.45 ? '#e85a18' : n < 0.8 ? '#ff8a28' : '#ffc14a');
+    case PIT: return P('#140c1c');
+    case METAL: return P(h < 0.5 ? '#59636e' : '#4c565f');
+    case PLAZA: return P(h < 0.6 ? '#8d7048' : '#7c6240');
+    case ROCK: return P(n < 0.5 ? '#6a6258' : '#7a7268');
+    case DARK: return P(n < 0.5 ? '#2a2436' : '#32283e');
+    case SCORCH: return P(n > 0.72 ? '#3e6840' : n > 0.4 ? '#4a3c5c' : '#342838');
+    default: {
+      const vn = noise(x * 0.07, y * 0.07);
+      let col = P(vn < 0.45 ? '#120816' : vn < 0.78 ? '#1a0e28' : '#28143e');
+      const sx = (x - 108) / 82, sy = (y - 126) / 74;
+      if (sx * sx + sy * sy < 1) col = mixNum(col, P('#050206'), 0.5);
+      return col;
+    }
+  }
+}
+function paintGround() {
+  glints.length = 0; lavaglow.length = 0; rims.length = 0;
+  const img = gctx.createImageData(ground.width, ground.height);
+  buf = new Uint32Array(img.data.buffer);
+  stride = ground.width;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let col = tileColor(grid[y * W + x], x, y);
+    const t = grid[y * W + x];
+    if (t && t !== WATER && t !== DEEP && t !== LAVA && bite(x, y) < 2.15) {
+      const k = (2.15 - bite(x, y)) / 2.15;
+      if (k > 0.08) col = mixNum(col, P('#6a5088'), Math.min(0.55, k * 0.5));
+    }
+    fillTile(x, y, col);
+  }
+  const foam = P('#d7f2ff'), dirt = P('#7a5a38'), blade = P('#16381c'), hi = P('#2f6e34');
+  const waterC = P('#1a467c'), plank = P('#7a5332'), plankHi = P('#a07248');
+  const face = P('#2a261f'), lip = P('#6e685f'), crust = P('#1a120e');
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const t = grid[y * W + x];
+    const p = x * T, q = y * T;
+    if (t === WOOD) {
+      fillTile(x, y, waterC);
+      const vertical = extra[y * W + x] === 2;
+      for (let k = 0; k < T; k++) {
+        if (vertical) {
+          if (k % 4 !== 3) for (let yy = 0; yy < T; yy++) setPx(p + k, q + yy, k % 4 === 0 ? plankHi : plank);
+        } else if (k % 4 !== 3) for (let xx = 0; xx < T; xx++) setPx(p + xx, q + k, k % 4 === 0 ? plankHi : plank);
+      }
+    }
+    if (t === FOREST) {
+      setPx(p + 3, q + 11, blade); setPx(p + 3, q + 12, blade);
+      setPx(p + 9, q + 6, hi); setPx(p + 9, q + 7, hi);
+    }
+    if ((t === GRASS || t === FOREST) && hash2(x, y + 11) < 0.14) {
+      const cols = [P('#f2d25a'), P('#f4a0c4'), P('#f7f7f2'), P('#e07058')];
+      const c = cols[(hash2(x + 3, y) * 4) | 0];
+      setPx(p + 6, q + 8, c); setPx(p + 7, q + 8, c); setPx(p + 6, q + 9, c);
+    }
+    if (t === PATH && hash2(x, y) < 0.35) setPx(p + 5, q + 9, dirt);
+    if (t === METAL) {
+      const line = P('#9aa4ae');
+      for (let k = 0; k < T; k++) { setPx(p + k, q, line); setPx(p, q + k, line); }
+    }
+    if (wet(t)) {
+      if (!wet(gAt(x, y - 1)) && gAt(x, y - 1)) for (let k = 1; k < T - 1; k++) setPx(p + k, q + 1, foam);
+      if (!wet(gAt(x, y + 1)) && gAt(x, y + 1)) for (let k = 1; k < T - 1; k++) setPx(p + k, q + T - 2, foam);
+      if (!wet(gAt(x - 1, y)) && gAt(x - 1, y)) for (let k = 1; k < T - 1; k++) setPx(p + 1, q + k, foam);
+      if (!wet(gAt(x + 1, y)) && gAt(x + 1, y)) for (let k = 1; k < T - 1; k++) setPx(p + T - 2, q + k, foam);
+      if (hash2(x, y + 20) < 0.04 && glints.length < 360) glints.push({x: x + 0.5, y: y + 0.5});
+    }
+    if (t === LAVA && hash2(x, y) < 0.35 && lavaglow.length < 120) lavaglow.push({x: x + 0.5, y: y + 0.5});
+    if ((t === GRASS || t === SWAMP || t === SAND) && hash2(x, y + 7) < 0.45) {
+      const side = wet(gAt(x, y - 1)) || wet(gAt(x + 1, y)) || wet(gAt(x - 1, y)) || wet(gAt(x, y + 1));
+      if (side) {
+        const reed = P('#2f6a38');
+        setPx(p + 3, q + 4, reed); setPx(p + 3, q + 5, reed); setPx(p + 3, q + 6, reed);
+        setPx(p + 8, q + 7, P('#3e8a48')); setPx(p + 8, q + 8, P('#3e8a48'));
+      }
+    }
+    if (t && gAt(x, y - 1) !== VOID && elev[(y - 1) * W + x] > elev[y * W + x]) {
+      const faceH = Math.min(T - 2, 4 + (elev[(y - 1) * W + x] - elev[y * W + x]) * 5);
+      for (let yy = 0; yy < faceH; yy++) for (let xx = 0; xx < T; xx++) setPx(p + xx, q + yy, yy < 2 ? lip : face);
+    }
+    if (t && !gAt(x, y - 1)) for (let xx = 0; xx < T; xx++) { setPx(p + xx, q, crust); setPx(p + xx, q + 1, crust); }
+    if (t && !gAt(x, y + 1)) for (let yy = T - 5; yy < T; yy++) for (let xx = 0; xx < T; xx++) setPx(p + xx, q + yy, crust);
+    if (t && !gAt(x - 1, y)) for (let yy = 0; yy < T; yy++) { setPx(p, q + yy, crust); setPx(p + 1, q + yy, crust); }
+    if (t && !gAt(x + 1, y)) for (let yy = 0; yy < T; yy++) { setPx(p + T - 1, q + yy, crust); setPx(p + T - 2, q + yy, crust); }
+    if (t && (!gAt(x, y - 1) || !gAt(x, y + 1) || !gAt(x - 1, y) || !gAt(x + 1, y)) && hash2(x, y) < 0.35 && rims.length < 700) {
+      rims.push({x: x + 0.5, y: y + 0.5});
+    }
+  }
+  gctx.putImageData(img, 0, 0);
+  buf = null;
+  for (const p of places) if (p.kind === 'boss') {
+    const rad = p.r * T;
+    const g = gctx.createRadialGradient(p.x * T, p.y * T, T * 2, p.x * T, p.y * T, rad);
+    if (p.marker === 'lava') {
+      g.addColorStop(0, 'rgba(80,20,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    } else if (p.marker === 'whirl') {
+      g.addColorStop(0, 'rgba(0,10,30,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    } else {
+      g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    }
+    gctx.fillStyle = g;
+    gctx.beginPath();
+    gctx.arc(p.x * T, p.y * T, rad, 0, Math.PI * 2);
+    gctx.fill();
+    if (p.marker === 'whirl') {
+      gctx.strokeStyle = 'rgba(190,225,255,.55)';
+      gctx.lineWidth = 2;
+      gctx.beginPath();
+      for (let a = 0.4; a < Math.PI * 5.2; a += 0.18) {
+        const rr = (a / (Math.PI * 5.2)) * (p.r - 1.4) * T;
+        const px = p.x * T + Math.cos(a) * rr, py = p.y * T + Math.sin(a) * rr;
+        if (a === 0.4) gctx.moveTo(px, py); else gctx.lineTo(px, py);
+      }
+      gctx.stroke();
+    }
+    if (p.pillars) {
+      gctx.strokeStyle = 'rgba(30,22,40,.85)';
+      gctx.lineWidth = 2;
+      for (let k = 0; k < p.pillars; k++) {
+        const a = (k / p.pillars) * Math.PI * 2 + 0.2;
+        if (onRamp(p, a, p.r)) continue;
+        gctx.beginPath();
+        gctx.moveTo(p.x * T, p.y * T);
+        gctx.lineTo(p.x * T + Math.cos(a) * (p.r - 1.2) * T, p.y * T + Math.sin(a) * (p.r - 1.2) * T);
+        gctx.stroke();
+      }
+    }
+  }
+  drawVoidMonuments(gctx);
+  drawRails(gctx);
+}
+function drawVoidMonuments(ctx) {
+  for (let y = 3; y < H; y += 6) for (let x = 3; x < W; x += 6) {
+    const jx = x + (hash2(x, y) - 0.5) * 3.2;
+    const jy = y + (hash2(y, x) - 0.5) * 3.2;
+    if (hash2(x + 4, y - 2) > 0.42) continue;
+    const hgt = 3.2 + hash2(x, y + 1) * 7;
+    if (!monumentOk(jx, jy, hgt)) continue;
+    const px = jx * T, py = jy * T, hh = hgt * T, w = (0.35 + hash2(x - 1, y) * 0.55) * T;
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.beginPath();
+    ctx.ellipse(px + 4, py + 3, w * 0.8, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2a1848';
+    ctx.beginPath();
+    ctx.moveTo(px, py + 4);
+    ctx.lineTo(px - w, py - hh);
+    ctx.lineTo(px + w * 0.15, py - hh);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#6c4aa0';
+    ctx.beginPath();
+    ctx.moveTo(px, py + 4);
+    ctx.lineTo(px + w * 0.15, py - hh);
+    ctx.lineTo(px + w * 0.72, py - hh * 0.92);
+    ctx.closePath();
+    ctx.fill();
+    if (hash2(x, y + 8) < 0.45) {
+      ctx.fillStyle = '#e23b4a';
+      ctx.fillRect(px - 2, py - hh * 0.45, 2, 2);
+      ctx.fillRect(px + 3, py - hh * 0.45, 2, 2);
+    }
+  }
+}
+function monumentOk(x, y, hgt) {
+  if (field(x, y) < 1.25) return false;
+  for (let k = 0; k <= hgt; k += 1.2) if (field(x, y - k) < 1.05) return false;
+  return true;
+}
+function drawRails(ctx) {
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#3a342e';
+  ctx.lineWidth = 5;
+  strokeWorld(ctx, rails);
+  ctx.strokeStyle = '#8a929c';
+  ctx.lineWidth = 2;
+  strokeOffset(ctx, rails, 3.5);
+  strokeOffset(ctx, rails, -3.5);
+  ctx.fillStyle = '#6a5338';
+  const end = rails[rails.length - 1];
+  ctx.fillRect(end[0] * T - 10, end[1] * T - 8, 16, 12);
+  ctx.fillStyle = '#8a7050';
+  ctx.fillRect(end[0] * T - 7, end[1] * T - 12, 10, 5);
+}
+function strokeWorld(ctx, pts) {
+  ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(p[0] * T, p[1] * T) : ctx.moveTo(p[0] * T, p[1] * T));
+  ctx.stroke();
+}
+function strokeOffset(ctx, pts, off) {
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1;
+    const x = pts[i][0] * T + (-dy / m) * off, y = pts[i][1] * T + (dx / m) * off;
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function paintProps() {
+  pctx.clearRect(0, 0, props.width, props.height);
+  pctx.imageSmoothingEnabled = false;
+  const veg = document.getElementById('chk-veg').checked;
+  const struct = document.getElementById('chk-struct').checked;
+  const campsOn = document.getElementById('chk-camps').checked;
+  const mons = document.getElementById('chk-mons').checked;
+  const chestsOn = document.getElementById('chk-chests').checked;
+  const bag = [];
+  const add = (y, fn) => bag.push({y, fn});
+  if (veg) {
+    for (const r of rocks) add(r.y, ctx => drawRock(ctx, r));
+    for (const c of crystals) add(c.y, ctx => drawCrystal(ctx, c));
+    for (const tr of trees) add(tr.y, ctx => drawTree(ctx, tr));
+  }
+  if (struct) {
+    for (const w of walls) add(Math.max(w[1], w[3]), ctx => drawWall(ctx, w));
+    for (const b of buildings) add(b.y + b.h, ctx => b.kind === 'tower' ? drawTower(ctx, b) : drawHouse(ctx, b));
+    add(78, ctx => drawFountain(ctx, 47, 78.5));
+    add(42, ctx => drawShrine(ctx, 64, 42));
+    add(182, ctx => drawWreck(ctx, 76, 178));
+    for (const p of places) if (p.kind === 'boss' && p.pillars) {
+      for (let k = 0; k < p.pillars; k++) {
+        const a = (k / p.pillars) * Math.PI * 2 + 0.15;
+        if (onRamp(p, a, p.r)) continue;
+        const x = p.x + Math.cos(a) * (p.r - 0.15), y = p.y + Math.sin(a) * (p.r - 0.15);
+        add(y, ctx => p.marker === 'tomb' ? drawTomb(ctx, x, y) : drawPillar(ctx, x, y));
+      }
+    }
+  }
+  if (campsOn) for (const c of places) if (c.kind === 'camp') add(c.y, ctx => drawCampDress(ctx, c));
+  if (chestsOn) for (const c of chests) add(c.y, ctx => drawChest(ctx, c));
+  if (mons) {
+    for (const p of places) if (p.kind === 'boss') add(p.y, ctx => { drawShadow(ctx, p.x, p.y, p.dex); drawMon(ctx, p.dex, p.x, p.y); });
+    for (const c of places) if (c.kind === 'camp') for (const m of c.mons) {
+      add(c.y + m.dy, ctx => { drawShadow(ctx, c.x + m.dx, c.y + m.dy, m.dex); drawMon(ctx, m.dex, c.x + m.dx, c.y + m.dy); });
+    }
+  }
+  bag.sort((a, b) => a.y - b.y);
+  for (const it of bag) it.fn(pctx);
+}
+function drawShadow(ctx, tx, ty, dex) {
+  const meta = MON[dex]; if (!meta) return;
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath();
+  ctx.ellipse(tx * T, ty * T, Math.max(8, meta.w * 0.28), Math.max(4, meta.w * 0.1), 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+function drawMon(ctx, dex, tx, ty) {
+  const meta = MON[dex], img = images[dex];
+  if (!meta || !img || !img.complete || !img.naturalWidth) return;
+  const dx = Math.round(tx * T - meta.ax), dy = Math.round(ty * T - meta.ay);
+  ctx.drawImage(img, 0, 0, meta.w, meta.h, dx, dy, meta.w, meta.h);
+}
+function drawTree(ctx, tr) {
+  const x = tr.x * T, y = tr.y * T, r = tr.s * T;
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.beginPath();
+  ctx.ellipse(x + 3, y + 3, r * 0.62, r * 0.28, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (tr.kind === 'dead') {
+    ctx.strokeStyle = '#4a3c34';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 1, y - r * 1.5);
+    ctx.moveTo(x - 1, y - r);
+    ctx.lineTo(x + r * 0.45, y - r * 1.35);
+    ctx.stroke();
+    return;
+  }
+  const greens = ['#1b4c22', '#277033', '#163f1e'];
+  ctx.fillStyle = greens[tr.v % 3];
+  ctx.beginPath();
+  ctx.arc(x, y - r * 0.62, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.16)';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.32, y - r * 0.95, r * 0.38, 0, Math.PI * 2);
+  ctx.fill();
+  if (tr.v === 2 && hash2(tr.x * 10, tr.y * 10) < 0.5) {
+    ctx.fillStyle = '#e07058';
+    ctx.fillRect(x + 2, y - r, 2, 2);
+  }
+  ctx.fillStyle = '#5b3d24';
+  ctx.fillRect(x - 2, y - 3, 4, 8);
+}
+function drawRock(ctx, r) {
+  const x = r.x * T, y = r.y * T, s = r.s * T;
+  ctx.fillStyle = '#5c5852';
+  ctx.beginPath();
+  ctx.ellipse(x, y, s, s * 0.62, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#8e8980';
+  ctx.fillRect(x - s * 0.4, y - s * 0.35, s * 0.45, 2);
+}
+function drawCrystal(ctx, c) {
+  const x = c.x * T, y = c.y * T, s = c.s;
+  ctx.fillStyle = '#4a2878';
+  ctx.beginPath();
+  ctx.moveTo(x, y - s * 1.4);
+  ctx.lineTo(x + s * 0.55, y);
+  ctx.lineTo(x, y + s * 0.35);
+  ctx.lineTo(x - s * 0.5, y - s * 0.1);
+  ctx.fill();
+  ctx.fillStyle = '#d2b6ff';
+  ctx.fillRect(x - 1, y - s, 2, s * 0.45);
+}
+function drawWall(ctx, w) {
+  const kind = w[4];
+  if (kind === 'log') {
+    ctx.strokeStyle = '#5a3c24'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(w[0] * T, w[1] * T); ctx.lineTo(w[2] * T, w[3] * T); ctx.stroke();
+    ctx.strokeStyle = '#7a5432'; ctx.lineWidth = 2; ctx.stroke();
+    return;
+  }
+  if (kind === 'wood') {
+    const len = Math.hypot(w[2] - w[0], w[3] - w[1]);
+    const n = Math.max(2, Math.round(len));
+    ctx.strokeStyle = '#8a6240'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w[0] * T, w[1] * T - 5); ctx.lineTo(w[2] * T, w[3] * T - 5);
+    ctx.moveTo(w[0] * T, w[1] * T - 1); ctx.lineTo(w[2] * T, w[3] * T - 1);
+    ctx.stroke();
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = (w[0] + (w[2] - w[0]) * t) * T, y = (w[1] + (w[3] - w[1]) * t) * T;
+      ctx.fillStyle = '#5a3c24';
+      ctx.fillRect(x - 2, y - 9, 4, 12);
+    }
+    return;
+  }
+  const col = kind === 'hedge' ? '#1f6a32' : kind === 'metal' ? '#3e4652' : '#6a645c';
+  const hi = kind === 'hedge' ? '#3d9a4a' : kind === 'metal' ? '#9aa6b4' : '#9a9488';
+  ctx.lineCap = 'square';
+  ctx.strokeStyle = col;
+  ctx.lineWidth = kind === 'hedge' ? 7 : 11;
+  ctx.beginPath(); ctx.moveTo(w[0] * T, w[1] * T); ctx.lineTo(w[2] * T, w[3] * T); ctx.stroke();
+  ctx.strokeStyle = hi; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(w[0] * T, w[1] * T - 4); ctx.lineTo(w[2] * T, w[3] * T - 4); ctx.stroke();
+}
+function drawHouse(ctx, b) {
+  const x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T;
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.fillRect(x + 5, y + 6, w, h);
+  const wallH = Math.max(10, Math.round(h * 0.34));
+  ctx.fillStyle = b.wall || '#f0e6d4';
+  ctx.fillRect(x, y + h - wallH, w, wallH);
+  ctx.fillStyle = 'rgba(0,0,0,.16)';
+  ctx.fillRect(x, y + h - 3, w, 3);
+  const rh = h - wallH + 3;
+  ctx.fillStyle = b.roof;
+  ctx.fillRect(x - 2, y, w + 4, rh);
+  ctx.fillStyle = shade(b.roof, 0.28);
+  ctx.fillRect(x + 4, y + 3, w - 8, 3);
+  ctx.fillStyle = shade(b.roof, -0.25);
+  ctx.fillRect(x - 2, y + rh - 4, w + 4, 4);
+  const glow = b.glow || (b.kind === 'mansion' ? '#e8c878' : '#b7e4f4');
+  if (w > 36) {
+    ctx.fillStyle = glow;
+    const wy = y + h - wallH + 4;
+    ctx.fillRect(x + 6, wy, 7, 6);
+    ctx.fillRect(x + w - 13, wy, 7, 6);
+  }
+  const dw = Math.max(8, Math.round(T * 0.7));
+  ctx.fillStyle = '#3a241c';
+  ctx.fillRect(x + (w - dw) / 2, y + h - wallH + 2, dw, wallH - 2);
+  ctx.fillStyle = '#c9a06a';
+  ctx.fillRect(x + (w - dw) / 2, y + h - 3, dw, 2);
+  if (b.kind === 'center') drawBall(ctx, x + w * 0.5, y + rh * 0.42, 7);
+  if (b.kind === 'mart') { ctx.fillStyle = '#2a62c8'; ctx.fillRect(x - 2, y + rh - 7, w + 4, 5); }
+  if (b.kind === 'warehouse') drawHelix(ctx, x + w * 0.5, y + rh * 0.45);
+  if (b.kind === 'gen') drawBolt(ctx, x + w * 0.5, y + rh * 0.48);
+  if (b.kind === 'vault') drawLock(ctx, x + w * 0.5, y + rh * 0.48);
+  if (b.kind === 'house' || b.kind === 'cabin') {
+    ctx.fillStyle = '#6a6560';
+    ctx.fillRect(x + w - 14, y + 4, 5, 8);
+  }
+}
+function drawTower(ctx, b) {
+  const cx = (b.x + b.w / 2) * T, cy = (b.y + b.h / 2) * T, r = b.w * T * 0.48;
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.beginPath(); ctx.ellipse(cx + 3, cy + 4, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#5c574f';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#9a9488'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx, cy, r - 2, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#3a3632';
+  for (let k = 0; k < 6; k++) {
+    const a = k / 6 * Math.PI * 2;
+    ctx.fillRect(cx + Math.cos(a) * (r - 3) - 3, cy + Math.sin(a) * (r - 3) - 3, 6, 6);
+  }
+  ctx.fillStyle = '#2a2622';
+  ctx.fillRect(cx - 5, cy + r * 0.35, 10, 8);
+}
+function drawBall(ctx, x, y, r) {
+  ctx.fillStyle = '#e23b3b';
+  ctx.beginPath(); ctx.arc(x, y, r, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f4f4f4';
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI); ctx.fill();
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, r * 0.28, 0, Math.PI * 2); ctx.fillStyle = '#f4f4f4'; ctx.fill(); ctx.stroke();
+}
+function drawHelix(ctx, x, y) {
+  ctx.strokeStyle = '#c9a6ff'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let a = 0; a < Math.PI * 4; a += 0.32) {
+    const rr = 1.2 + a * 1.15;
+    const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.62;
+    a === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+}
+function drawBolt(ctx, x, y) {
+  ctx.fillStyle = '#ffe14a';
+  ctx.beginPath();
+  ctx.moveTo(x + 2, y - 8); ctx.lineTo(x - 5, y + 1); ctx.lineTo(x - 1, y + 1);
+  ctx.lineTo(x - 3, y + 8); ctx.lineTo(x + 6, y - 1); ctx.lineTo(x + 1, y - 1);
+  ctx.fill();
+}
+function drawLock(ctx, x, y) {
+  ctx.strokeStyle = '#f0d060'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y - 3, 4, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#f0d060'; ctx.fillRect(x - 5, y - 2, 10, 8);
+}
+function drawPillar(ctx, x, y) {
+  const px = x * T, py = y * T;
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  ctx.fillRect(px - 5, py - 1, 12, 4);
+  ctx.fillStyle = '#6a645c';
+  ctx.fillRect(px - 5, py - 22, 10, 22);
+  ctx.fillStyle = '#9a9488';
+  ctx.fillRect(px - 5, py - 22, 3, 22);
+}
+function drawTomb(ctx, x, y) {
+  const px = x * T, py = y * T;
+  ctx.fillStyle = '#5a5668';
+  ctx.fillRect(px - 5, py - 16, 10, 16);
+  ctx.fillStyle = '#8a86a0';
+  ctx.fillRect(px - 5, py - 16, 10, 3);
+}
+function drawFountain(ctx, x, y) {
+  const px = x * T, py = y * T;
+  ctx.fillStyle = '#6a7078';
+  ctx.beginPath(); ctx.ellipse(px, py, 16, 11, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#6ec4ea';
+  ctx.beginPath(); ctx.ellipse(px, py, 10, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f4fbff';
+  ctx.beginPath(); ctx.ellipse(px, py - 1, 3, 2, 0, 0, Math.PI * 2); ctx.fill();
+}
+function drawShrine(ctx, x, y) {
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    ctx.fillStyle = i % 2 ? '#9a94a4' : '#6a6474';
+    ctx.fillRect((x + Math.cos(a) * 2.3) * T - 3, (y + Math.sin(a) * 2.3) * T - 3, 7, 6);
+  }
+  ctx.fillStyle = '#d8d2cc';
+  ctx.fillRect(x * T - 4, y * T - 18, 8, 20);
+  ctx.fillStyle = '#f0e6a8';
+  ctx.beginPath(); ctx.arc(x * T, y * T - 8, 3, 0, Math.PI * 2); ctx.fill();
+}
+function drawWreck(ctx, x, y) {
+  const px = x * T, py = y * T;
+  ctx.fillStyle = '#6a4a32';
+  ctx.beginPath(); ctx.ellipse(px, py, 28, 12, -0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#4a3224';
+  ctx.fillRect(px - 4, py - 26, 3, 28);
+  ctx.fillStyle = 'rgba(230,220,200,.8)';
+  ctx.beginPath(); ctx.moveTo(px - 1, py - 24); ctx.lineTo(px + 14, py - 14); ctx.lineTo(px - 1, py - 8); ctx.fill();
+}
+function drawCampDress(ctx, c) {
+  const tier = TIER[c.tier];
+  if (c.dress !== 'dock') {
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * Math.PI * 2;
+      ctx.fillStyle = '#5e5a54';
+      ctx.fillRect((c.x + Math.cos(a) * 1.55) * T, (c.y + Math.sin(a) * 1.2) * T, 5, 4);
+    }
+  }
+  if (c.dress === 'flowers') {
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2;
+      ctx.fillStyle = i % 2 ? '#e07098' : '#f2d25a';
+      ctx.fillRect((c.x + Math.cos(a) * 1.8) * T, (c.y + Math.sin(a) * 1.4) * T, 3, 3);
+    }
+  }
+  ctx.fillStyle = '#5a4030';
+  ctx.fillRect(c.x * T + 12, c.y * T - 20, 2, 22);
+  ctx.fillStyle = tier.col;
+  ctx.beginPath();
+  ctx.moveTo(c.x * T + 14, c.y * T - 18);
+  ctx.lineTo(c.x * T + 26, c.y * T - 13);
+  ctx.lineTo(c.x * T + 14, c.y * T - 8);
+  ctx.fill();
+}
+function drawChest(ctx, c) {
+  const x = c.x * T, y = c.y * T;
+  if (c.tier === 'griseous') {
+    ctx.fillStyle = 'rgba(220,180,80,.4)';
+    ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.fill();
+  } else if (c.tier === 'raro') {
+    ctx.fillStyle = 'rgba(120,180,255,.35)';
+    ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+  }
+  const body = c.tier === 'griseous' ? '#6a4a98' : c.tier === 'raro' ? '#3a6ea8' : '#8a5a32';
+  const trim = c.tier === 'griseous' ? '#f0d060' : c.tier === 'raro' ? '#d5ecff' : '#e2b56a';
+  ctx.fillStyle = body;
+  ctx.fillRect(x - 8, y - 6, 16, 12);
+  ctx.fillStyle = trim;
+  ctx.fillRect(x - 8, y - 1, 16, 2);
+  ctx.fillRect(x - 2, y - 3, 4, 6);
+}
+</script>
+<script src="br-ilha-play.js">
+</script>
+</body>
+</html>

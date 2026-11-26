@@ -10,7 +10,7 @@ G.UI = (() => {
   const SCREENS = ['scr-login', 'scr-test', 'scr-result', 'scr-starters', 'scr-menu',
                    'scr-dex', 'scr-upgrades', 'scr-shop', 'scr-mimikyu', 'scr-bag', 'scr-gacha', 'scr-mastery', 'scr-research', 'scr-levelup', 'scr-pause', 'scr-over',
                    'scr-nick', 'scr-friends', 'scr-lobby', 'scr-rank', 'scr-item', 'scr-goals', 'scr-bond', 'scr-mod', 'scr-diff', 'scr-ally', 'scr-tide', 'scr-ally-preview',
-                   'scr-news', 'scr-wiki', 'scr-settings'];
+                   'scr-news', 'scr-wiki', 'scr-settings', 'scr-custom'];
 
   function show(id, keepMenu = false) {
     for (const s of SCREENS) if (s !== id && !(keepMenu && s === 'scr-menu')) $(s).classList.add('hidden');
@@ -274,7 +274,7 @@ G.UI = (() => {
         ctx.fillStyle = 'rgba(0,0,0,.35)';
         ctx.beginPath(); ctx.ellipse(fx, fy, 9 * k, 3.4 * k, 0, 0, 6.2832); ctx.fill();
       }
-      const sprOpt = s.opts.ivPerfect ? { ivPerfect: true } : {};
+      const sprOpt = s.opts.ivPerfect ? { ivPerfect: true, ivFx: s.opts.ivFx } : {};
       if (s.opts.silhouette) {
         ctx.save();
         ctx.filter = 'brightness(0)';

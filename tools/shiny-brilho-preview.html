@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apokelypse — faíscas de shiny</title>
+  <link rel="preload" href="../assets/fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    @font-face {
+      font-family: 'Silkscreen';
+      src: url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype');
+      font-weight: 400;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: #070b14;
+      color: #f4f7ff;
+      font: 14px/1.45 'Silkscreen', ui-monospace, monospace;
+    }
+    header { padding: 22px 28px 8px; max-width: 920px; }
+    h1 { margin: 0 0 8px; font-size: 18px; font-weight: 400; }
+    p.lead { margin: 0; color: #b7c4de; font-family: system-ui, sans-serif; font-size: 15px; }
+    main { padding: 18px 28px 36px; display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
+    canvas { display: block; width: 100%; border-radius: 12px; background: #2f5f2b; }
+    .cap { margin: 0 0 8px; color: #8ea0c4; font-family: system-ui, sans-serif; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Faíscas paradas</h1>
+    <p class="lead">Cada faísca nasce num ponto aleatório ao redor do Pokémon, acende e apaga ali mesmo. Não gira nem desliza. Em cima, o tamanho da partida. Embaixo, o Gengar ampliado.</p>
+  </header>
+  <main>
+    <canvas id="play"></canvas>
+    <p class="cap">Tamanho da partida — Charizard, Gengar e Pikachu</p>
+    <canvas id="zoom"></canvas>
+    <p class="cap">Gengar ampliado</p>
+  </main>
+  <script>
+    const MONS = [
+      { id: 6, name: 'Charizard', w: 40, h: 48, n: 4, d: [15, 15, 15, 15], ax: 19.5, ay: 27.5 },
+      { id: 94, name: 'Gengar', w: 32, h: 40, n: 8, d: [40, 4, 3, 3, 3, 3, 3, 4], ax: 15.5, ay: 23.5 },
+      { id: 25, name: 'Pikachu', w: 40, h: 56, n: 6, d: [40, 2, 3, 3, 3, 2], ax: 19.5, ay: 31.5 }
+    ];
+    const frames = new Map();
+    const pools = new Map();
+    const COUNT = 5;
+
+    function frameOf(mon, t) {
+      const total = mon.d.reduce((a, b) => a + b, 0);
+      let tick = Math.floor(t * 60) % total;
+      for (let i = 0; i < mon.d.length; i++) {
+        if (tick < mon.d[i]) return i;
+        tick -= mon.d[i];
+      }
+      return 0;
+    }
+
+    function cut(mon, frame) {
+      const key = mon.id + ':' + frame;
+      let pack = frames.get(key);
+      if (pack) return pack;
+      const sprite = document.createElement('canvas');
+      sprite.width = mon.w;
+      sprite.height = mon.h;
+      sprite.getContext('2d').drawImage(mon.img, frame * mon.w, 0, mon.w, mon.h, 0, 0, mon.w, mon.h);
+      pack = { sprite };
+      frames.set(key, pack);
+      return pack;
+    }
+
+    function grass(ctx, w, h) {
+      const colors = ['#3e7a39', '#44813d', '#397134', '#356832'];
+      for (let y = 0; y < h; y += 16) {
+        for (let x = 0; x < w; x += 16) {
+          ctx.fillStyle = colors[(x * 3 + y * 5) % 4];
+          ctx.fillRect(x, y, 16, 16);
+          ctx.fillStyle = '#2f5f2b';
+          const n = (x * 13 + y * 7) % 11;
+          if (n < 4) ctx.fillRect(x + 4, y + 10, 2, 2);
+          if (n === 6) ctx.fillRect(x + 11, y + 5, 2, 2);
+        }
+      }
+    }
+
+    function shadow(ctx, x, y, scale) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.34)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 14 * scale * 0.55, 6 * scale * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function place(mon, feetX, feetY, scale) {
+      const dw = mon.w * scale;
+      const dh = mon.h * scale;
+      return {
+        dw, dh,
+        left: Math.round(feetX - mon.ax * scale),
+        top: Math.round(feetY - mon.ay * scale),
+        cx: feetX,
+        cy: feetY - dh * 0.46
+      };
+    }
+
+    function spawn(t) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 0.38 + Math.random() * 0.48;
+      return {
+        born: t,
+        life: 0.4 + Math.random() * 0.75,
+        nx: Math.cos(ang) * rad,
+        ny: Math.sin(ang) * rad,
+        hot: Math.random() < 0.6,
+        big: Math.random() < 0.4
+      };
+    }
+
+    function poolOf(key, t) {
+      let pool = pools.get(key);
+      if (!pool) {
+        pool = [];
+        for (let i = 0; i < COUNT; i++) pool.push(spawn(t - Math.random() * 0.9));
+        pools.set(key, pool);
+      }
+      for (let i = 0; i < pool.length; i++) {
+        if (t >= pool[i].born + pool[i].life) pool[i] = spawn(t);
+      }
+      return pool;
+    }
+
+    function star(ctx, x, y, arm, hot) {
+      x = Math.round(x);
+      y = Math.round(y);
+      ctx.fillStyle = hot ? '#fffef6' : '#ffd56a';
+      ctx.fillRect(x - arm, y, arm * 2 + 1, 1);
+      ctx.fillRect(x, y - arm, 1, arm * 2 + 1);
+      if (hot) {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+
+    function drawMon(ctx, mon, feetX, feetY, scale, t, key) {
+      const pack = cut(mon, frameOf(mon, t));
+      const p = place(mon, feetX, feetY, scale);
+      const rx = p.dw * 0.5;
+      const ry = p.dh * 0.44;
+      shadow(ctx, feetX, feetY, scale);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(pack.sprite, p.left, p.top, p.dw, p.dh);
+      for (const s of poolOf(key, t)) {
+        const u = (t - s.born) / s.life;
+        if (u <= 0 || u >= 1) continue;
+        const a = Math.sin(u * Math.PI);
+        ctx.save();
+        ctx.globalAlpha = a;
+        const arm = Math.max(2, Math.round(scale * (s.big ? 0.85 : 0.5)));
+        star(ctx, p.cx + s.nx * rx, p.cy + s.ny * ry, arm, s.hot);
+        ctx.restore();
+      }
+    }
+
+    function stage(canvas, cssW, cssH) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.style.width = cssW + 'px';
+      canvas.style.height = cssH + 'px';
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      return { ctx, w: cssW, h: cssH };
+    }
+
+    function boot() {
+      const play = stage(document.getElementById('play'), 700, 200);
+      const zoom = stage(document.getElementById('zoom'), 700, 280);
+      function paint(t) {
+        grass(play.ctx, play.w, play.h);
+        const xs = [130, 350, 570];
+        MONS.forEach((mon, i) => drawMon(play.ctx, mon, xs[i], 168, 2, t, 'play-' + mon.id));
+        grass(zoom.ctx, zoom.w, zoom.h);
+        drawMon(zoom.ctx, MONS[1], zoom.w / 2, 230, 5, t, 'zoom-gengar');
+        requestAnimationFrame(now => paint(now / 1000));
+      }
+      requestAnimationFrame(now => paint(now / 1000));
+    }
+
+    let left = MONS.length;
+    for (const mon of MONS) {
+      const img = new Image();
+      img.onload = () => { mon.img = img; if (--left === 0) boot(); };
+      img.src = '../assets/pokemon/' + mon.id + '/s/Idle.png';
+    }
+  </script>
+</body>
+</html>

@@ -424,17 +424,20 @@ G.Sprites = (() => {
       const prev = ctx.globalAlpha;
       if (alpha < 1) ctx.globalAlpha = prev * alpha;
       const lowFx = G.Settings && G.Settings.fx === 0;
-      const canIvAura = IV_AURA_ENABLED && opts.ivPerfect && alpha > 0.05 &&
-        (!ctx.filter || ctx.filter === 'none') && sheetOk(s);
-      if (canIvAura) {
-        drawIvPerfectAura(ctx, s.img, sx, sy, m.w, m.h, dx, dy, k, alpha, this._auraKey(sheetKey, frame, row));
-      }
+      // IV 100 %: efecto elegido en Personalización (js/core/iv-fx-draw.js). Sin efecto en gráficos bajos.
+      const ivFx = opts.ivPerfect && !lowFx && alpha > 0.05 && G.IvFx && G.IvFxDraw &&
+        (!ctx.filter || ctx.filter === 'none') && sheetOk(s)
+        ? G.IvFxDraw.begin(ctx, G.IvFx.resolve(opts.ivFx), {
+          img: s.img, sx, sy, fw: m.w, fh: m.h, dx, dy, k, fx: x, fy: y, key: this._auraKey(sheetKey, frame, row) })
+        : null;
+      let ivBody = false;
       // Destello: blanco entero (enemigos) o medio blanco encima (tu Pokémon).
       // En gráficos bajos no se crea la copia blanca (otra hoja entera en GPU).
       const noWhite = opts.flash && lowFx;
       try {
+        if (ivFx) { G.IvFxDraw.back(ivFx); ivBody = G.IvFxDraw.body(ivFx); }
         const wh = (opts.flash && !noWhite) ? white(s.img) : null;
-        if (!opts.flash || opts.softFlash || noWhite || !wh) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
+        if (!ivBody && (!opts.flash || opts.softFlash || noWhite || !wh)) ctx.drawImage(s.img, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
         if (wh) {
           if (opts.softFlash) ctx.globalAlpha = prev * alpha * 0.55;
           ctx.drawImage(wh, sx, sy, m.w, m.h, dx, dy, m.w * k, m.h * k);
@@ -446,6 +449,7 @@ G.Sprites = (() => {
         ctx.beginPath(); ctx.arc(x, y - 12 * k, 8 * k, 0, 6.2832); ctx.fill();
         return;
       }
+      if (ivFx) { ctx.globalAlpha = prev * alpha; G.IvFxDraw.front(ivFx); }
       if (this.shiny && alpha > 0.05 && (!ctx.filter || ctx.filter === 'none')) {
         drawSparkles(this, ctx, x, y, m.h * k, m.w * k, k);
       }
@@ -453,104 +457,6 @@ G.Sprites = (() => {
     }
 
     _auraKey(sheetKey, frame, row) { return sheetKey + ':' + frame + ':' + row; }
-  }
-
-  /** IV 100 % — híbrido (casca + dilatação). Desligado até refinar o visual. */
-  const IV_AURA_ENABLED = false;
-  const IV_AURA = {
-    thick: 3,
-    intensity: 1,
-    pulse: 0.30,
-    out: '#4fd4ff',
-    mid: '#b8f4ff',
-    core: '#ffffff'
-  };
-  const ivSilCache = new Map();
-  const IV_SIL_MAX = 56;
-  const ivDirCache = new Map();
-
-  function ivSilFrame(img, sx, sy, w, h, color, key) {
-    const id = key + '|' + color;
-    let c = ivSilCache.get(id);
-    if (c) return c;
-    c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const x = c.getContext('2d');
-    x.imageSmoothingEnabled = false;
-    try { x.drawImage(img, sx, sy, w, h, 0, 0, w, h); }
-    catch (e) { return null; }
-    x.globalCompositeOperation = 'source-in';
-    x.fillStyle = color;
-    x.fillRect(0, 0, w, h);
-    if (ivSilCache.size >= IV_SIL_MAX) ivSilCache.delete(ivSilCache.keys().next().value);
-    ivSilCache.set(id, c);
-    return c;
-  }
-
-  function ivOffsetDirs(thick, samples) {
-    const key = thick + ':' + samples;
-    if (ivDirCache.has(key)) return ivDirCache.get(key);
-    const set = new Set();
-    const out = [];
-    for (let r = 1; r <= thick; r++) {
-      for (let i = 0; i < samples; i++) {
-        const a = (i / samples) * 6.2832;
-        const ox = Math.round(Math.cos(a) * r);
-        const oy = Math.round(Math.sin(a) * r);
-        const tag = ox + ',' + oy;
-        if (!set.has(tag)) { set.add(tag); out.push([ox, oy]); }
-      }
-    }
-    ivDirCache.set(key, out);
-    return out;
-  }
-
-  function ivAuraDilate(ctx, sil, dx, dy, dw, dh, thick, aMul, pulse) {
-    const dirs = ivOffsetDirs(thick, thick < 3 ? 12 : 16);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = aMul * pulse;
-    for (let i = 0; i < dirs.length; i++) {
-      const d = dirs[i];
-      ctx.drawImage(sil, dx + d[0], dy + d[1], dw, dh);
-    }
-    ctx.restore();
-  }
-
-  function ivAuraShell(ctx, sil, dx, dy, dw, dh, thick, aMul, pulse) {
-    const cx = dx + dw * 0.5;
-    const cy = dy + dh * 0.5;
-    const scales = [1.04 + thick * 0.02, 1.08 + thick * 0.025, 1.12 + thick * 0.03];
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < scales.length; i++) {
-      const sc = scales[i] * (0.98 + pulse * 0.04);
-      ctx.globalAlpha = aMul * (0.35 - i * 0.08) * pulse;
-      ctx.translate(cx, cy);
-      ctx.scale(sc, sc);
-      ctx.translate(-cx, -cy);
-      ctx.drawImage(sil, dx, dy, dw, dh);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-    }
-    ctx.restore();
-  }
-
-  function drawIvPerfectAura(ctx, img, sx, sy, fw, fh, dx, dy, k, alpha, key) {
-    const t = performance.now() / 1000;
-    const pulse = 1 + Math.sin(t * 3.2) * IV_AURA.pulse;
-    const dw = fw * k;
-    const dh = fh * k;
-    const thick = IV_AURA.thick;
-    const base = IV_AURA.intensity * alpha;
-    const silOut = ivSilFrame(img, sx, sy, fw, fh, IV_AURA.out, key);
-    const silMid = ivSilFrame(img, sx, sy, fw, fh, IV_AURA.mid, key);
-    const silCore = ivSilFrame(img, sx, sy, fw, fh, IV_AURA.core, key);
-    if (!silOut || !silMid || !silCore) return;
-    ivAuraShell(ctx, silOut, dx, dy, dw, dh, thick, base * 0.55, pulse);
-    ivAuraDilate(ctx, silMid, dx, dy, dw, dh, thick, base * 0.75, pulse);
-    const inner = Math.max(1, Math.ceil(thick * 0.6));
-    ivAuraDilate(ctx, silCore, dx, dy, dw, dh, inner, base * 0.45 * 0.8, pulse);
   }
 
   /** Faíscas do shiny: nascem paradas ao redor do corpo e só acendem e apagam. */

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Invasão — protótipo</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0a1430; --line:#2a3a68; --txt:#e8eefc; --dim:#9aa8cc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:20px 18px 48px;max-width:1180px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+p,label{color:var(--dim);font-size:13px}
+.lead{max-width:78ch;margin:0 0 14px}
+#status{margin:0 0 12px;font-size:13px;color:#e8c44a;min-height:1.4em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.bar button{
+  background:#1a2850;color:var(--txt);border:1px solid var(--line);
+  font:12px Silkscreen,system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer
+}
+.bar button:hover{background:#243868}
+.bar label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.stage{
+  background:#07060c;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  height:min(72vh, 640px)
+}
+.stage canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<h1>Invasão — protótipo</h1>
+<p class="lead">O cartaz da invasão. O treinador entra e fica parado. O Onix, o Pokémon dele neste teste, fica ao lado e anima o idle. O fundo continua em movimento.</p>
+<p id="status">Carregando o Brock e o Onix…</p>
+<div class="bar">
+  <button type="button" id="btn-restart">Recomeçar</button>
+  <button type="button" id="btn-pause">Pausar</button>
+  <label><input type="checkbox" id="chk-loop"> Repetir a entrada</label>
+</div>
+<div class="stage"><canvas id="cv"></canvas></div>
+
+<script>
+const STRIPES = [
+  ['#00c8b4', 22],
+  ['#f6f1c4', 4],
+  ['#f25c10', 20],
+  ['#0c1844', 8],
+  ['#e10e60', 18],
+  ['#f6f1c4', 4],
+  ['#12b0b6', 18],
+  ['#0c1844', 7],
+  ['#ff7818', 16],
+  ['#f6f1c4', 3]
+];
+const STRIPE_H = STRIPES.reduce((sum, s) => sum + s[1], 0);
+const LW = 240;
+const LH = 135;
+const ENTER = 0.85;
+
+const low = document.createElement('canvas');
+low.width = LW;
+low.height = LH;
+const lx = low.getContext('2d');
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+const pauseBtn = document.getElementById('btn-pause');
+const loopChk = document.getElementById('chk-loop');
+
+// Idle do Onix, igual a G.SPRITE_META[95]. Direção 2 = direita.
+const ONIX = { w: 96, h: 104, n: 4, d: [16, 16, 16, 16], ax: 47.5, ay: 55.5, dir: 2 };
+
+let cssW = 0, cssH = 0, dpr = 1;
+let t = 0, scroll = 0, paused = false, lastTs = 0;
+let onixFrame = 0, onixAcc = 0;
+let brock = null, onix = null;
+
+function resize() {
+  const rect = cv.parentElement.getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cssW = Math.max(320, rect.width);
+  cssH = Math.max(200, rect.height);
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function drawBg() {
+  lx.setTransform(1, 0, 0, 1, 0, 0);
+  lx.fillStyle = '#0c1844';
+  lx.fillRect(0, 0, LW, LH);
+  lx.save();
+  // Faixas sobem para a direita, no mesmo sentido da referência.
+  lx.transform(1, -0.34, 0, 1, 0, LH * 0.22);
+  const off = scroll % STRIPE_H;
+  for (let rep = -3; rep < 8; rep++) {
+    let y = rep * STRIPE_H - off - 30;
+    for (const [color, h] of STRIPES) {
+      const wave = Math.sin(rep * 1.3 + scroll * 0.01) * 5;
+      lx.fillStyle = color;
+      lx.fillRect(-40, Math.round(y + wave), LW + 160, h);
+      y += h;
+    }
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = ((scroll * (1.8 + (i % 3) * 0.35) + i * 58) % (LW + 120)) - 60;
+    const y = -36 + i * 22;
+    lx.fillStyle = i % 2 === 0 ? '#fff6d0' : '#f6f1c4';
+    lx.fillRect(x, y, 16 + (i % 3) * 12, 2);
+  }
+  lx.restore();
+}
+
+function floorTop(x) {
+  const yL = cssH * 0.80;
+  const yR = cssH * 0.875;
+  return yL + (yR - yL) * (x / cssW);
+}
+
+function drawFloor() {
+  const yL = floorTop(0);
+  const yR = floorTop(cssW);
+  ctx.fillStyle = '#12163a';
+  ctx.beginPath();
+  ctx.moveTo(0, yL);
+  ctx.lineTo(cssW, yR);
+  ctx.lineTo(cssW, cssH);
+  ctx.lineTo(0, cssH);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#e21870';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, yL);
+  ctx.lineTo(cssW, yR);
+  ctx.stroke();
+  ctx.fillStyle = '#022848';
+  ctx.fillRect(0, cssH - 8, cssW, 8);
+}
+
+function easeOut(u) {
+  return 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
+}
+
+function drawTrainer() {
+  if (!brock) return;
+  const u = easeOut(t / 0.22);
+  const h = cssH * 0.76;
+  const w = h * (brock.width / brock.height);
+  const x = cssW * 0.02;
+  const foot = floorTop(x + w * 0.42);
+  const y = foot - h + 8;
+  ctx.save();
+  ctx.globalAlpha = u;
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 6;
+  ctx.shadowOffsetY = 8;
+  ctx.drawImage(brock, x, y, w, h);
+  ctx.restore();
+}
+
+function drawOnix() {
+  if (!onix) return;
+  const u = easeOut((t - 0.16) / 0.24);
+  if (u <= 0) return;
+  const k = (cssH * 0.46) / ONIX.h;
+  const x = cssW * 0.50;
+  const y = floorTop(x) + (1 - u) * 22;
+  const fr = onixFrame;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = u;
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(x, floorTop(x), 54 * (k / 2.4), 12, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.drawImage(
+    onix,
+    fr * ONIX.w, ONIX.dir * ONIX.h, ONIX.w, ONIX.h,
+    Math.round(x - ONIX.ax * k), Math.round(y - ONIX.ay * k),
+    Math.round(ONIX.w * k), Math.round(ONIX.h * k)
+  );
+  ctx.restore();
+}
+
+function drawTitle() {
+  const u = easeOut((t - 0.32) / 0.22);
+  if (u <= 0) return;
+  const x = cssW * 0.94 + (1 - u) * 48;
+  const y = cssH * 0.42;
+  ctx.save();
+  ctx.globalAlpha = u;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.font = '42px Silkscreen, sans-serif';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#101038';
+  ctx.strokeText('INVASÃO', x, y);
+  ctx.fillStyle = '#f4f0c4';
+  ctx.fillText('INVASÃO', x, y);
+  ctx.font = '16px Silkscreen, sans-serif';
+  ctx.fillStyle = '#ffd0e4';
+  ctx.fillText('Brock', x, y + 36);
+  ctx.fillStyle = '#d5d8e4';
+  ctx.fillText('Onix', x, y + 58);
+  ctx.restore();
+}
+
+function drawFlash() {
+  const u = t < 0.12 ? 1 - t / 0.12 : 0;
+  if (u <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = u * 0.85;
+  ctx.translate(cssW * 0.15, cssH * 0.5);
+  ctx.rotate(-0.4);
+  ctx.fillStyle = '#fff6dc';
+  ctx.fillRect(-cssW, -7, cssW * 2, 14);
+  ctx.restore();
+}
+
+function frame(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (!paused) {
+    t += dt;
+    const burst = Math.exp(-t * 3.2);
+    scroll += (78 + burst * 520) * dt;
+    onixAcc += dt;
+    const step = ONIX.d[onixFrame] / 60;
+    if (onixAcc >= step) {
+      onixAcc -= step;
+      onixFrame = (onixFrame + 1) % ONIX.n;
+    }
+    if (loopChk.checked && t > ENTER + 2.4) {
+      t = 0;
+      scroll = 0;
+    }
+  }
+  drawBg();
+  ctx.clearRect(0, 0, cssW, cssH);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(low, 0, 0, cssW, cssH);
+  ctx.imageSmoothingEnabled = true;
+  drawFloor();
+  drawTrainer();
+  drawOnix();
+  drawTitle();
+  drawFlash();
+  requestAnimationFrame(frame);
+}
+
+function restart() {
+  t = 0;
+  scroll = 0;
+  onixFrame = 0;
+  onixAcc = 0;
+  lastTs = 0;
+  paused = false;
+  pauseBtn.textContent = 'Pausar';
+}
+
+document.getElementById('btn-restart').addEventListener('click', restart);
+pauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Continuar' : 'Pausar';
+  lastTs = 0;
+});
+window.addEventListener('resize', resize);
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(src);
+    img.src = src;
+  });
+}
+
+Promise.all([
+  loadImage('out/brock-invasao.png'),
+  loadImage('../assets/pokemon/95/Idle.png')
+]).then(([trainer, mon]) => {
+  brock = trainer;
+  onix = mon;
+  statusEl.textContent = 'O Brock fica parado. O Onix anima o idle. Recomeçar volta o cartaz do início.';
+  resize();
+  requestAnimationFrame(frame);
+}).catch((src) => {
+  statusEl.textContent = 'Não achei ' + src + '.';
+});
+</script>
+</body>
+</html>

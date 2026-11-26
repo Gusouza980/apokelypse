@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apokelypse — prévia da tela inicial de Halloween</title>
+  <link rel="preload" href="../assets/fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="../assets/fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    @font-face {
+      font-family: 'Silkscreen';
+      src: url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype');
+      font-weight: 400 550;
+    }
+    @font-face {
+      font-family: 'Silkscreen';
+      src: url('../assets/fonts/Silkscreen-Bold.ttf') format('truetype');
+      font-weight: 551 900;
+    }
+    :root {
+      --ink: #fff;
+      --muted: #b9cbf0;
+      --gold: #ffd23f;
+      --font: 'Silkscreen', system-ui, sans-serif;
+      --ui: system-ui, 'Segoe UI', sans-serif;
+      --nav: linear-gradient(180deg, #0f1a32 0%, #080e1c 100%);
+      --top: rgba(5, 10, 25, .92);
+      --line: rgba(244, 248, 255, .1);
+      --line-strong: rgba(244, 248, 255, .22);
+      --panel: #152a52;
+      --accent: #ffd23f;
+      --accent-ink: #3a2300;
+      --active: linear-gradient(90deg, rgba(255, 210, 63, .18), transparent);
+      --play: linear-gradient(180deg, #ffe37a, #f0a31e);
+      --play-edge: #fff7d6;
+      --dim: rgba(0, 0, 0, .72);
+    }
+    body.skin-hw {
+      --muted: #e4cbb4;
+      --nav: linear-gradient(180deg, #2a121c 0%, #12080e 100%);
+      --top: rgba(18, 8, 12, .94);
+      --line: rgba(255, 154, 46, .22);
+      --line-strong: rgba(232, 120, 32, .55);
+      --panel: #2a141c;
+      --accent: #ffb020;
+      --accent-ink: #2a1004;
+      --active: linear-gradient(90deg, rgba(255, 140, 40, .28), transparent);
+      --play: linear-gradient(180deg, #ffb347, #e07010);
+      --play-edge: #ffd7a8;
+      --dim: rgba(20, 6, 10, .78);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { background: #030712; color: var(--ink); font: 14px/1.35 var(--font); }
+
+    .picker {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      padding: 10px 14px;
+      background: rgba(3, 7, 18, .94);
+      border-bottom: 1px solid rgba(244, 248, 255, .12);
+    }
+    .picker span { font-family: var(--ui); font-size: 12px; color: #b9cbf0; margin: 0 4px 0 8px; }
+    .picker span:first-child { margin-left: 0; }
+    .picker button {
+      font: 11px/1 var(--font); padding: 8px 12px; border-radius: 8px; cursor: pointer;
+      border: 2px solid rgba(244, 248, 255, .2);
+      background: rgba(44, 81, 159, .35); color: #fff;
+    }
+    .picker button.on {
+      background: linear-gradient(180deg, #2c519f, #1a3170);
+      border-color: #f4f8ff; box-shadow: 0 0 0 2px #0b1838;
+    }
+    body.skin-hw .picker button.on.skin {
+      background: linear-gradient(180deg, #e87820, #9a3c08);
+      border-color: #ffd7a8; box-shadow: 0 0 0 2px #2a1008;
+    }
+    .note-bar {
+      position: fixed; top: 52px; left: 0; right: 0; z-index: 900;
+      font-family: var(--ui); font-size: 12px; color: #c9b8a4;
+      padding: 8px 16px; background: rgba(12, 6, 8, .94);
+      border-bottom: 1px solid rgba(232, 120, 32, .28); line-height: 1.45;
+    }
+    body.skin-now .note-bar {
+      color: #8fa8d8; background: rgba(5, 9, 20, .92);
+      border-bottom-color: rgba(244, 248, 255, .1);
+    }
+    .note-bar b { color: #ffb020; }
+    body.skin-now .note-bar b { color: #ffd23f; }
+
+    .stage-wrap { padding: 128px 16px 28px; display: flex; justify-content: center; }
+    .app {
+      width: min(1100px, 100%);
+      height: min(680px, calc(100vh - 168px));
+      min-height: 520px;
+      display: grid;
+      grid-template-rows: 52px 1fr;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--line-strong);
+      background: #050914;
+    }
+    body.vp-mobile .app { width: 390px; height: 720px; min-height: 0; }
+
+    .topbar {
+      display: flex; justify-content: flex-end; align-items: center; gap: 8px;
+      padding: 8px 12px;
+      background: var(--top);
+      border-bottom: 2px solid var(--line);
+    }
+    .pill, .ghost {
+      font-family: var(--ui); font-size: 12px; font-weight: 700;
+      border-radius: 999px; border: 2px solid var(--line-strong);
+      background: rgba(0, 0, 0, .35); color: #fff;
+      padding: 4px 10px;
+    }
+    .ghost { font-family: var(--font); font-size: 10px; border-radius: 8px; background: transparent; }
+    body.vp-mobile .ghost.opt { display: none; }
+
+    .body { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 0; }
+    body.vp-mobile .body { grid-template-columns: 68px minmax(0, 1fr); }
+    .nav {
+      background: var(--nav);
+      border-right: 2px solid var(--line);
+      padding: 10px 8px;
+      display: flex; flex-direction: column; gap: 2px;
+      overflow: auto;
+    }
+    .brand { padding: 4px 6px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+    .brand img { width: 100%; max-width: 160px; display: block; margin: 0 auto; }
+    body.vp-mobile .brand img { max-width: 44px; }
+    .item {
+      display: flex; align-items: center; gap: 8px;
+      width: 100%; padding: 8px 10px; border: 0; border-radius: 10px;
+      background: transparent; color: var(--muted);
+      font: 12px/1.3 var(--font); text-align: left; cursor: default;
+    }
+    .item .ico { display: none; }
+    .item small {
+      display: block; font-family: var(--ui); font-size: 10px; font-weight: 400;
+      color: #8fa8d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    body.skin-hw .item small { color: #c9a48a; }
+    .item.on {
+      background: var(--active);
+      color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .item.set { margin-top: auto; }
+    body.vp-mobile .item .txt { display: none; }
+    body.vp-mobile .item { justify-content: center; padding: 8px 0; }
+
+    .main {
+      position: relative; min-width: 0; min-height: 0;
+      display: flex; align-items: center; justify-content: center;
+      background:
+        radial-gradient(ellipse 50% 40% at 70% 80%, rgba(40, 80, 50, .35), transparent 60%),
+        linear-gradient(180deg, #12182c, #0c1418 70%);
+    }
+    .main::before {
+      content: ''; position: absolute; inset: 0; background: var(--dim); pointer-events: none;
+    }
+    .home {
+      position: relative; z-index: 1;
+      display: flex; align-items: center; justify-content: center;
+      gap: 36px; padding: 20px; flex-wrap: wrap; width: 100%;
+    }
+    body.vp-mobile .home { flex-direction: column; gap: 16px; }
+    .left { flex: 1 1 280px; max-width: 460px; text-align: center; }
+    .logo { width: min(100%, 380px); display: block; margin: 0 auto 4px; }
+    .t2 { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+    .partner { margin-top: 6px; }
+    .sprite {
+      width: 96px; height: 120px; margin: 8px auto 0;
+      background: url('../assets/pokemon/4/Idle.png') 0 0 / 384px 960px no-repeat;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 10px 0 rgba(0, 0, 0, .35));
+    }
+    /* O parceiro continua o sprite que o jogador escolheu. A pele do evento não troca o Pokémon. */
+    .nm { font-size: 21px; font-weight: 700; text-shadow: 3px 3px 0 #0a1430; margin-top: 4px; }
+    .lv { color: var(--muted); font-size: 12px; }
+    .aside { flex: 0 1 280px; display: flex; flex-direction: column; gap: 10px; width: min(280px, 100%); }
+    .banner {
+      display: none; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 12px;
+      background: rgba(22, 8, 12, .9);
+      border: 2px solid #e87820;
+      font-family: var(--ui); font-size: 12px; color: #ffe7c4; line-height: 1.35;
+    }
+    body.skin-hw .banner { display: flex; }
+    .banner img { width: 28px; height: 26px; object-fit: contain; image-rendering: pixelated; flex: none; }
+    .banner b { display: block; font-family: var(--font); font-size: 12px; color: #ffb020; margin-bottom: 2px; }
+    .play {
+      font: 700 18px/1.2 var(--font); color: var(--accent-ink);
+      padding: 16px 18px; width: 100%; border-radius: 9px; cursor: default;
+      border: 3px solid var(--play-edge);
+      background: var(--play);
+      box-shadow: 0 0 0 2px #1a1208, 0 4px 0 #1a1208;
+    }
+    .stats {
+      padding: 14px 16px; border-radius: 12px;
+      background: var(--panel); border: 2px solid var(--line-strong);
+      font-family: var(--ui); font-size: 13px; line-height: 1.5; color: var(--muted);
+    }
+    .stats b { font-family: var(--font); color: #fff; }
+  </style>
+</head>
+<body class="skin-hw">
+  <div class="picker">
+    <span>Pele</span>
+    <button type="button" id="btn-now" data-skin="now">Atual</button>
+    <button type="button" id="btn-hw" class="on skin" data-skin="hw">Halloween</button>
+    <span>Tela</span>
+    <button type="button" id="btn-desk" class="on" data-vp="desk">Desktop</button>
+    <button type="button" id="btn-mob" data-vp="mob">Celular</button>
+  </div>
+  <div class="note-bar" id="note"></div>
+  <div class="stage-wrap">
+    <div class="app">
+      <div class="topbar">
+        <span class="pill">12.340</span>
+        <span class="pill">3</span>
+        <span class="ghost">Gustavo</span>
+        <button class="ghost" type="button">Novidades</button>
+        <button class="ghost opt" type="button">Wiki</button>
+        <button class="ghost opt" type="button">Som</button>
+        <button class="ghost" type="button">Ajustes</button>
+        <button class="ghost" type="button">Sair</button>
+      </div>
+      <div class="body">
+        <nav class="nav">
+          <div class="brand"><img src="../assets/logo.png" alt="Apokelypse"></div>
+          <button class="item on" type="button"><i class="ico"></i><span class="txt">Jogar</span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Pokémon<small>Sua coleção</small></span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Melhorias<small>Deixe cada run mais forte</small></span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Maestria<small>12 / 540</small></span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Pesquisa<small>4 / 144</small></span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Gacha<small>9 regiões · Pokémon e shinies</small></span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Loja Kecleon<small>Mentas, cápsulas e MT</small></span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Mochila<small>Megapedras, MT e itens</small></span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Missões<small>Missões, conquistas e perfil</small></span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Amigos<small>Jogue em grupo, até 4</small></span></button>
+          <button class="item" type="button"><i class="ico"></i><span class="txt">Ranking<small>Quem aguenta mais</small></span></button>
+          <button class="item set" type="button"><i class="ico"></i><span class="txt">Ajustes<small>Som, gráficos, controles e conta</small></span></button>
+        </nav>
+        <div class="main">
+          <div class="home">
+            <div class="left">
+              <img class="logo" src="../assets/logo.png" alt="Apokelypse">
+              <div class="t2">Mundo Misterioso</div>
+              <div class="partner">
+                <div class="sprite"></div>
+                <div class="nm">Charmander</div>
+                <div class="lv">Nv. 18 · Fogo</div>
+              </div>
+            </div>
+            <aside class="aside">
+              <div class="banner">
+                <img src="../assets/ui/abobora.png" alt="">
+                <div><b>Halloween</b>Abóboras da run, por tempo limitado.</div>
+              </div>
+              <button class="play" type="button">Selecionar dificuldade</button>
+              <div class="stats">
+                Runs <b>42</b> · Melhor tempo <b>18:06</b><br>
+                Melhor nível <b>37</b> · Derrotados <b>12.480</b>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const NOTES = {
+      hw: '<b>Halloween, só nesta prévia.</b> O menu continua no mesmo lugar: barra de cima, menu lateral e o início com o parceiro. Mudam a superfície, o item ativo, o botão de jogar e entra uma faixa do evento. O vídeo de fundo do jogo fica por baixo, como hoje. Ainda não está ligado no jogo.',
+      now: '<b>Atual.</b> A tela inicial como está hoje, para comparar. A faixa do evento só existe na pele de Halloween.'
+    };
+    const note = document.getElementById('note');
+    function paint() {
+      note.innerHTML = NOTES[document.body.classList.contains('skin-hw') ? 'hw' : 'now'];
+    }
+    document.getElementById('btn-now').onclick = () => {
+      document.body.classList.remove('skin-hw');
+      document.body.classList.add('skin-now');
+      document.getElementById('btn-now').classList.add('on');
+      document.getElementById('btn-hw').classList.remove('on');
+      paint();
+    };
+    document.getElementById('btn-hw').onclick = () => {
+      document.body.classList.add('skin-hw');
+      document.body.classList.remove('skin-now');
+      document.getElementById('btn-hw').classList.add('on');
+      document.getElementById('btn-now').classList.remove('on');
+      paint();
+    };
+    document.getElementById('btn-desk').onclick = () => {
+      document.body.classList.remove('vp-mobile');
+      document.getElementById('btn-desk').classList.add('on');
+      document.getElementById('btn-mob').classList.remove('on');
+    };
+    document.getElementById('btn-mob').onclick = () => {
+      document.body.classList.add('vp-mobile');
+      document.getElementById('btn-mob').classList.add('on');
+      document.getElementById('btn-desk').classList.remove('on');
+    };
+    paint();
+  </script>
+</body>
+</html>

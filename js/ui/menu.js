@@ -32,6 +32,7 @@ G.MenuUI = (() => {
       else if (go === 'shop') G.ShopUI.open();
       else if (go === 'mimikyu' && G.MimikyuUI) G.MimikyuUI.open();
       else if (go === 'bag') G.ShopUI.openBag();
+      else if (go === 'custom') G.CustomUI.open();
       else if (go === 'goals') G.GoalsUI.open();
       else if (go === 'friends') G.FriendsUI.open();
       else if (go === 'rank') G.RankingUI.open();

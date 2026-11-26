@@ -583,8 +583,10 @@ G.ShopUI = (() => {
         G.Audio.sfx('buy');
         G.UI.refreshCoins();
         const icon = b.closest('.upg-item').querySelector('.ic').innerHTML;
-        const from = Scene.cheer(key.startsWith('tm:') ? 'tm' : SHELF_ICON[key]);
+        const isFx = key.startsWith('fx:');
+        const from = Scene.cheer(isFx ? 'tm' : key.startsWith('tm:') ? 'tm' : SHELF_ICON[key]);
         say(G.U.pick(['¡Muchas gracias!', '¡Gracias, vuelve pronto!']));
+        if (isFx) { render(); return; }
         render();
         flyToBag(icon, from, key);
       };
@@ -615,7 +617,21 @@ G.ShopUI = (() => {
         : partner && G.Mons.taught(partner).includes(id) ? G.I18n.f('{x} ya la sabe', G.DEX_BY[partner].name) : G.T(m.desc);
       h += row(G.Icons.html('move:' + id, 32), `${G.T('MT')} ${moveName(id)} ${tag}${mine(G.Shop.tmCount(id))}`, note, buyBtn('tm:' + id, G.Shop.tmPrice(id)));
     }
-    return h + '</div>';
+    h += '</div>';
+    // Efectos de Pokémon perfecto (se eligen en Personalización).
+    if (G.IvFx) {
+      h += `<h3 style="margin:14px 0 6px">${G.T('Efectos de Pokémon perfecto')}</h3>
+        <p class="sub" style="margin:0 0 8px">${G.T('Un efecto visual para tus Pokémon con IV 100 %. Se elige en Personalización.')}</p><div class="upg">`;
+      for (const id of G.IvFx.ORDER) {
+        const def = G.IvFx.CATALOG[id];
+        if (!def.price) continue;
+        const own = G.IvFx.owns(id);
+        const btn = own ? `<b class="gold">${G.T('Comprado')}</b>` : buyBtn('fx:' + id, def.price);
+        h += row(G.Icons.html('shiny', 32), G.T(def.name), G.T(def.desc), btn);
+      }
+      h += '</div>';
+    }
+    return h;
   }
 
   const PUMP_ICON = '<img src="assets/ui/abobora.png" alt="" width="32" height="30" style="image-rendering:pixelated">';

@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>VFX — validar formas novas</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0a1430; --card:#121c3c; --line:#2a3a68; --txt:#e8eefc; --dim:#9aa8cc;
+  --pendente:#e8c44a; --aprovada:#6ee08a; --revisar:#f0a24a; --rejeitada:#f07080;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 64px;max-width:1180px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h2{font-size:14px;margin:36px 0 12px;color:var(--dim);font-weight:400}
+p,li{color:var(--dim);font-size:13px}
+a{color:#8ec8ff}
+code{background:#1a2850;padding:1px 5px;border-radius:4px;color:#d0dcff}
+.lead{max-width:70ch;margin:0 0 18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 22px}
+.bar button{
+  background:#1a2850;color:var(--txt);border:1px solid var(--line);
+  font:12px Silkscreen,system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer
+}
+.bar button.on{background:#2a4a90;border-color:#6a8ad8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;
+  display:flex;flex-direction:column;gap:10px
+}
+.card.head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.card h3{margin:0;font-size:15px}
+.card .id{color:var(--dim);font-size:11px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.badge.pendente{background:#3a3010;color:var(--pendente)}
+.badge.aprovada{background:#10341c;color:var(--aprovada)}
+.badge.revisar{background:#3a2410;color:var(--revisar)}
+.badge.rejeitada{background:#3a1018;color:var(--rejeitada)}
+.meta{font-size:12px;color:var(--dim);margin:0}
+.stage{
+  display:flex;align-items:center;justify-content:center;gap:18px;
+  background:#070d22;border-radius:8px;padding:12px;min-height:132px;
+  image-rendering:pixelated
+}
+.stage canvas{image-rendering:pixelated}
+.card.expand{grid-column:1 / -1}
+.stage.expand{min-height:260px;gap:28px}
+.pulse-host{position:relative;display:flex;align-items:center;justify-content:center}
+.pulse-host .ref.mid{
+  position:absolute;left:50%;top:50%;margin:0;z-index:1;pointer-events:none;
+  transform:translate(-50%,-56%)
+}
+.pulse-host.sm .ref{width:18px;height:18px;box-shadow:inset 0 -3px 0 #1a2238}
+.pulse-host.sm .ref::before{left:5px;top:2px;width:8px;height:8px}
+.pulse-host.sm .ref::after{left:4px;right:4px;bottom:3px;height:7px}
+.ref{
+  width:40px;height:40px;border-radius:4px;background:#2a3458;
+  box-shadow:inset 0 -6px 0 #1a2238;position:relative;flex:0 0 auto
+}
+.ref::after{content:'';position:absolute;left:10px;right:10px;bottom:8px;height:14px;background:#8aa0d0;border-radius:2px 2px 6px 6px}
+.ref::before{content:'';position:absolute;left:14px;top:6px;width:12px;height:12px;background:#c8d4f0;border-radius:50%}
+.pals{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pals canvas{image-rendering:pixelated;background:#070d22;border-radius:4px}
+.frames{display:flex;gap:6px;justify-content:center;align-items:end}
+.frames canvas{image-rendering:pixelated;background:#070d22;border-radius:4px}
+.note{font-size:12px;color:#c8b070;min-height:1em;margin:0}
+.old .card{opacity:.92}
+.badge.proposta{background:#10243a;color:#8ec8ff}
+#rayo{margin:0 0 28px}
+.rayo-stage{align-items:flex-end}
+.rayo-shot{position:relative;display:flex;align-items:center}
+.rayo-shot .ref{
+  position:absolute;left:4px;top:50%;margin:0;z-index:1;pointer-events:none;
+  width:28px;height:28px;transform:translateY(-62%);
+  box-shadow:inset 0 -4px 0 #1a2238
+}
+.rayo-shot .ref::before{left:9px;top:4px;width:10px;height:10px}
+.rayo-shot .ref::after{left:7px;right:7px;bottom:5px;height:10px}
+.rayo-shot.sm .ref{width:16px;height:16px;left:2px;box-shadow:inset 0 -3px 0 #1a2238}
+.rayo-shot.sm .ref::before{left:4px;top:2px;width:7px;height:7px}
+.rayo-shot.sm .ref::after{left:3px;right:3px;bottom:2px;height:6px}
+.cmp{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;align-items:flex-end}
+.cmp figure{margin:0;text-align:center}
+.cmp figcaption,.frames figcaption{font-size:11px;color:var(--dim);margin-top:6px}
+.frames figure{margin:0}
+</style>
+</head>
+<body>
+<h1>Validar formas novas de VFX</h1>
+<p class="lead">
+  Cada carta mostra zoom, tamanho in-game, paletas e fotogramas.
+  <strong>Pulso</strong> é o protótipo novo: onda elemental que nasce no centro do Pokémon,
+  abre em 360° até um alcance fixo e deixa rastro em todo o caminho (o dano).
+  Ainda não está ligado a um golpe.
+</p>
+<p class="lead">Lista com o mesmo status: <code>docs/vfx-prototipos.md</code>.</p>
+<section id="rayo"></section>
+<div class="bar" id="filters"></div>
+<div class="grid" id="protos"></div>
+<h2>Formas atuais (já no jogo, só para comparar)</h2>
+<div class="grid old" id="olds"></div>
+
+<script src="../js/core/util.js"></script>
+<script>G.Sprites = { PX: 2 };</script>
+<script src="../js/entities/vfx.js?v=6"></script>
+<script>
+/* Espelho de docs/vfx-prototipos.md — atualizar os dois ao marcar status. */
+const STATUS = {
+  comet:    { status: 'aprovada', note: 'Hiperrayo, Furia Dragón, Puño Meteoro' },
+  cube:     { status: 'aprovada', note: 'Granizo, Liofilización' },
+  wave:     { status: 'aprovada', note: 'Hidrobomba' },
+  pillar:   { status: 'aprovada', note: 'Onda Trueno' },
+  cross:    { status: 'aprovada', note: 'Picadura, Garra Dragón, Tajo Umbrío' },
+  eye:      { status: 'aprovada', note: 'Tinieblas, Pulso Umbrío' },
+  moon:     { status: 'aprovada', note: 'Luz de Luna' },
+  sun:      { status: 'aprovada', note: 'Día Soleado, Sol Matinal, Rayo Solar' },
+  gem:      { status: 'aprovada', note: 'Joya de Luz, Poder Pasado, Foco Resplandor' },
+  tornado:  { status: 'aprovada', note: 'Remolino, Torbellino, Bucle Arena' },
+  petal:    { status: 'aprovada', note: 'Hoja Afilada, Tormenta Floral, Viento Feérico' },
+  bone:     { status: 'aprovada', note: 'Huesomerang' },
+  firearc:    { status: 'aprovada', note: 'Giro Fuego (Fire Spin)' },
+  flamejet:   { status: 'aprovada', note: 'Lanzallamas (Flamethrower)' },
+  groundfire: { status: 'aprovada', note: 'Rueda Fuego (Flame Wheel)' },
+  pulse:      { status: 'aprovada', note: 'Onda Ígnea (Heat Wave)' }
+};
+
+const EXTRA_PAL = {
+  comet: ['fire', 'normal'], cube: ['steel', 'rock'], wave: ['ice', 'dragon'],
+  pillar: ['grass', 'fairy'], cross: ['fighting', 'dark'], eye: ['psychic', 'dark'],
+  moon: ['dark', 'ice'], sun: ['electric', 'fairy'], gem: ['steel', 'psychic'],
+  tornado: ['ground', 'dragon'], petal: ['fairy', 'fire'], bone: ['normal', 'dark'],
+  firearc: ['dragon', 'ghost'], flamejet: ['dragon', 'poison'], groundfire: ['ground', 'ghost'],
+  pulse: ['electric', 'fire', 'water', 'grass', 'dragon']
+};
+
+let filter = 'todas';
+const protos = G.VFX.prototypes().sort((a, b) => (b.expand | 0) - (a.expand | 0));
+const olds = Object.keys(G.VFX.SHAPES).filter(id => !G.VFX.SHAPES[id].proto);
+const PULSE_LOOP = 1.45;
+const PULSE_STILLS = [0.08, 0.22, 0.42, 0.72];
+
+function paint(cv, shape, pal, frame, zoom) {
+  const S = G.VFX.SHAPES[shape];
+  const scale = zoom / G.Sprites.PX;
+  cv.width = S.w * zoom;
+  cv.height = S.h * zoom;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  G.VFX.draw(ctx, shape, pal, cv.width / 2, cv.height / 2, { scale, frame });
+}
+
+function paintPulse(cv, pal, t, maxR) {
+  const pad = 16;
+  const size = Math.ceil((maxR + pad) * 2);
+  cv.width = size;
+  cv.height = size;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  G.VFX.drawPulse(ctx, pal, size / 2, size / 2, t, maxR);
+}
+
+function card(p, isOld) {
+  const st = isOld ? { status: 'aprovada', note: 'já no jogo' } : (STATUS[p.id] || { status: 'pendente', note: '' });
+  const pal = p.pal || 'normal';
+  const flags = [p.expand ? '360°' : '', p.dir ? 'dir' : '', p.spin ? 'spin' : '',
+    !p.expand && p.frames > 1 ? p.frames + ' frames' : '']
+    .filter(Boolean).join(' · ');
+  const el = document.createElement('article');
+  el.className = 'card' + (p.expand ? ' expand' : '');
+  el.dataset.status = st.status;
+  const stage = p.expand ? `
+    <div class="stage expand">
+      <div class="pulse-host">
+        <canvas class="zoom"></canvas>
+        <div class="ref mid" title="Pokémon atacante"></div>
+      </div>
+      <div class="pulse-host sm">
+        <canvas class="ingame"></canvas>
+        <div class="ref mid" title="Tamanho in-game"></div>
+      </div>
+    </div>` : `
+    <div class="stage">
+      <canvas class="zoom"></canvas>
+      <div class="ref" title="Referência de tamanho (boneco ~20 px de arte)"></div>
+      <canvas class="ingame"></canvas>
+    </div>`;
+  el.innerHTML = `
+    <div class="head">
+      <div>
+        <h3>${p.name || p.id}</h3>
+        <div class="id"><code>${p.id}</code>${flags ? ' · ' + flags : ''}</div>
+      </div>
+      <span class="badge ${st.status}">${st.status}</span>
+    </div>
+    ${p.uses ? `<p class="meta">Sugestão: ${p.uses}</p>` : ''}
+    ${stage}
+    <div class="pals"></div>
+    <div class="frames"></div>
+    <p class="note">${st.note || ''}</p>`;
+  const zoom = el.querySelector('.zoom');
+  const ingame = el.querySelector('.ingame');
+  const pals = [pal].concat(EXTRA_PAL[p.id] || ['normal', 'fairy']);
+  if (p.expand) {
+    paintPulse(zoom, pal, 0.42, 108);
+    paintPulse(ingame, pal, 0.42, 52);
+    pals.forEach(pl => {
+      const c = document.createElement('canvas');
+      paintPulse(c, pl, 0.48, 36);
+      c.title = pl;
+      el.querySelector('.pals').appendChild(c);
+    });
+    PULSE_STILLS.forEach((t, i) => {
+      const c = document.createElement('canvas');
+      paintPulse(c, pal, t, 40);
+      c.title = 'instante ' + (i + 1);
+      el.querySelector('.frames').appendChild(c);
+    });
+    el._anim = { shape: p.id, pal, expand: true, zoom, ingame, t: 0.42 * PULSE_LOOP, maxZoom: 108, maxGame: 52 };
+    return el;
+  }
+  paint(zoom, p.id, pal, 0, 8);
+  paint(ingame, p.id, pal, 0, 2);
+  pals.forEach(pl => {
+    const c = document.createElement('canvas');
+    paint(c, p.id, pl, 0, 4);
+    c.title = pl;
+    el.querySelector('.pals').appendChild(c);
+  });
+  const n = p.frames || 1;
+  for (let f = 0; f < n; f++) {
+    const c = document.createElement('canvas');
+    paint(c, p.id, pal, f, 4);
+    c.title = 'frame ' + f;
+    el.querySelector('.frames').appendChild(c);
+  }
+  el._anim = { shape: p.id, pal, frames: n, zoom, ingame, t: 0 };
+  return el;
+}
+
+function render() {
+  const box = document.getElementById('protos');
+  box.innerHTML = '';
+  protos.forEach(p => {
+    const st = (STATUS[p.id] || {}).status || 'pendente';
+    if (filter !== 'todas' && st !== filter) return;
+    box.appendChild(card(p, false));
+  });
+  const ob = document.getElementById('olds');
+  ob.innerHTML = '';
+  olds.forEach(id => {
+    const S = G.VFX.SHAPES[id];
+    ob.appendChild(card({
+      id, name: id, pal: G.VFX.PAL[id] ? id : 'normal',
+      frames: S.frames || 1, dir: !!S.dir, spin: !!S.spin
+    }, true));
+  });
+}
+
+const bar = document.getElementById('filters');
+['todas', 'pendente', 'aprovada', 'revisar', 'rejeitada'].forEach(k => {
+  const b = document.createElement('button');
+  b.textContent = k;
+  b.className = k === filter ? 'on' : '';
+  b.onclick = () => { filter = k; [...bar.children].forEach(x => x.classList.toggle('on', x === b)); render(); };
+  bar.appendChild(b);
+});
+
+render();
+
+/* Raio — só neste preview. O jogo continua com o zigue-zague de um traço. */
+const RAY = {
+  AW: 78, AH: 48, cycle: 0.84,
+  sparks: [], seed: -1
+};
+
+function rayClamp(p) {
+  return [Math.max(1, Math.min(RAY.AW - 2, p[0])), Math.max(2, Math.min(RAY.AH - 3, p[1]))];
+}
+
+function rayMain(seed) {
+  const y = (RAY.AH / 2) | 0;
+  const x0 = 6, x1 = RAY.AW - 4;
+  const segs = G.U.hash(0, seed, 1) > 0.5 ? 6 : 5;
+  const pts = [[x0, y]];
+  let sign = G.U.hash(1, seed, 2) < 0.5 ? -1 : 1;
+  let x = x0;
+  for (let i = 1; i < segs; i++) {
+    const room = x1 - x;
+    const step = room / (segs - i + 1) * (0.55 + G.U.hash(i, seed, 9) * 0.9);
+    x = Math.round(Math.min(x1 - 3, x + step));
+    const t = (x - x0) / (x1 - x0);
+    const amp = 3 + G.U.hash(i, seed, 3) * 5;
+    const yy = Math.round(y + sign * amp * (0.45 + Math.sin(Math.PI * t)));
+    pts.push(rayClamp([x, yy]));
+    sign = -sign;
+  }
+  pts.push([x1, y]);
+  return pts;
+}
+
+function raySpike(origin, prev, next, len, side, seed) {
+  const dx = next[0] - prev[0], dy = next[1] - prev[1];
+  const mag = Math.hypot(dx, dy) || 1;
+  const px = -dy / mag * side, py = dx / mag * side;
+  const fx = dx / mag * 0.35 + px, fy = dy / mag * 0.35 + py;
+  const fl = Math.hypot(fx, fy) || 1;
+  const ux = fx / fl, uy = fy / fl;
+  const bend = (G.U.hash(1, seed, 4) - 0.5) * 5;
+  const mid = rayClamp([
+    Math.round(origin[0] + ux * len * 0.55 + px * bend),
+    Math.round(origin[1] + uy * len * 0.55 + py * bend)
+  ]);
+  const end = rayClamp([
+    Math.round(origin[0] + ux * len),
+    Math.round(origin[1] + uy * len)
+  ]);
+  return [origin.slice(), mid, end];
+}
+
+function rayJitter(pts, frame, seed) {
+  const H = RAY.AH;
+  return pts.map((p, i) => {
+    if (i === 0 || i === pts.length - 1) return p;
+    const j = Math.round((G.U.hash(i, frame, seed) - 0.5) * 2);
+    return [p[0], Math.max(1, Math.min(H - 2, p[1] + j))];
+  });
+}
+
+function rayPlot(grid, w, h, x, y, rank) {
+  if (x < 0 || y < 0 || x >= w || y >= h) return;
+  const k = y * w + x;
+  if (grid[k] < rank) grid[k] = rank;
+}
+
+function rayChannel(grid, w, h, pts, frame, seed, thick, core) {
+  const n = Math.max(1, pts.length - 1);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const A = pts[i], B = pts[i + 1];
+    const dx = B[0] - A[0], dy = B[1] - A[1];
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const along = i / n;
+    const wide = thick && along < 0.8;
+    const hot = core && G.U.hash(i, frame, seed) > 0.42;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const x = Math.round(A[0] + dx * t);
+      const y = Math.round(A[1] + dy * t);
+      rayPlot(grid, w, h, x, y, hot ? 5 : 4);
+      if (!wide) continue;
+      rayPlot(grid, w, h, Math.round(x + nx), Math.round(y + ny), 3);
+      rayPlot(grid, w, h, Math.round(x - nx), Math.round(y - ny), 3);
+    }
+  }
+}
+
+function rayOutline(grid, w, h) {
+  const marks = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (grid[y * w + x]) continue;
+    if ((x > 0 && grid[y * w + x - 1]) || (x + 1 < w && grid[y * w + x + 1]) ||
+        (y > 0 && grid[(y - 1) * w + x]) || (y + 1 < h && grid[(y + 1) * w + x])) marks.push(y * w + x);
+  }
+  for (const k of marks) grid[k] = 1;
+}
+
+function rayImpact(grid, w, h, x, y, flash) {
+  const arm = flash ? 3 : 2;
+  for (let i = -arm; i <= arm; i++) {
+    const rank = Math.abs(i) <= 1 ? 5 : 4;
+    rayPlot(grid, w, h, x + i, y, rank);
+    rayPlot(grid, w, h, x, y + i, rank);
+  }
+  if (flash) for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) rayPlot(grid, w, h, x + a, y + b, 4);
+}
+
+function rayBolt(seed, frame) {
+  const main = rayJitter(rayMain(seed), frame, seed);
+  const span = main.length - 1;
+  const iA = 1 + (G.U.hash(5, seed, 6) * Math.max(1, span - 2) | 0);
+  const iB = Math.min(span - 1, iA + 1 + (G.U.hash(6, seed, 7) > 0.5 ? 1 : 0));
+  const at = i => main[Math.max(0, Math.min(span, i))];
+  const forkA = rayJitter(raySpike(at(iA), at(iA - 1), at(iA + 1), 13 + (G.U.hash(7, seed, 8) * 6 | 0), -1, seed + 21), frame, seed + 2);
+  const forkB = rayJitter(raySpike(at(iB), at(iB - 1), at(iB + 1), 9, 1, seed + 70), frame, seed + 5);
+  const twig = G.U.hash(2, seed, 15) > 0.4
+    ? rayJitter(raySpike(forkA[1], forkA[0], forkA[2], 6, 1, seed + 200), frame, seed + 8)
+    : null;
+  return { main, forkA, forkB, twig };
+}
+
+function paintBolt(cv, zoom, seed, phase, frame, drawSparks) {
+  const { AW, AH } = RAY;
+  const w = AW * zoom, h = AH * zoom;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const alive = phase <= 0.78;
+  if (alive) {
+    const bolt = rayBolt(seed, frame);
+    const grid = new Uint8Array(AW * AH);
+    const flash = phase < 0.07;
+    rayChannel(grid, AW, AH, bolt.forkA, frame, seed + 3, false, true);
+    if (phase < 0.58) rayChannel(grid, AW, AH, bolt.forkB, frame, seed + 6, false, phase < 0.34);
+    if (bolt.twig && phase < 0.5) rayChannel(grid, AW, AH, bolt.twig, frame, seed + 9, false, false);
+    rayChannel(grid, AW, AH, bolt.main, frame, seed, true, true);
+    const tip = bolt.main[bolt.main.length - 1];
+    if (phase < 0.7) rayImpact(grid, AW, AH, tip[0], tip[1], flash);
+    rayOutline(grid, AW, AH);
+    const cols = G.VFX.PAL.electric;
+    const rankCol = [null, cols[0], cols[1], cols[2], cols[3], cols[4]];
+    ctx.globalAlpha = phase > 0.7 ? 0.66 : 1;
+    for (let py = 0; py < AH; py++) {
+      for (let px = 0; px < AW; px++) {
+        const rank = grid[py * AW + px];
+        if (!rank) continue;
+        let rnk = rank;
+        if (flash && rnk >= 2 && rnk <= 4) rnk = 4;
+        ctx.fillStyle = rankCol[rnk];
+        ctx.fillRect(px * zoom, py * zoom, zoom, zoom);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (!drawSparks) return;
+  const cols = G.VFX.PAL.electric;
+  for (const s of RAY.sparks) {
+    if (s.life <= 0) continue;
+    ctx.globalAlpha = s.life > 0.66 ? 1 : s.life > 0.33 ? 0.66 : 0.33;
+    ctx.fillStyle = s.hot ? cols[4] : cols[3];
+    ctx.fillRect(Math.round(s.x) * zoom, Math.round(s.y) * zoom, zoom, zoom);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function spawnSparks(seed) {
+  const bolt = rayBolt(seed, 0);
+  const pts = bolt.main.concat(bolt.forkA);
+  RAY.sparks = [];
+  for (let i = 0; i < 12; i++) {
+    const p = pts[Math.min(pts.length - 1, 1 + Math.floor(G.U.hash(i, seed, 8) * (pts.length - 1)))];
+    const ang = G.U.hash(i, seed, 9) * 6.2832;
+    const sp = 14 + G.U.hash(i, seed, 10) * 26;
+    RAY.sparks.push({
+      x: p[0], y: p[1],
+      vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 10,
+      life: 1, max: 0.16 + G.U.hash(i, seed, 11) * 0.26,
+      hot: G.U.hash(i, seed, 12) > 0.55
+    });
+  }
+}
+
+function paintLegacy(cv, now) {
+  const zoom = 3, AW = RAY.AW, AH = RAY.AH;
+  const w = AW * zoom, h = AH * zoom;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const P = G.VFX.PAL.electric;
+  const frame = (now / 1000 * 30) | 0;
+  const len = 64, width = 7, seg = 2;
+  const x0 = 7, y0 = (AH / 2) | 0;
+  let py = 0;
+  ctx.save();
+  ctx.translate(x0 * zoom, y0 * zoom);
+  for (let d = 0; d < len; d += seg) {
+    const ny = d + seg >= len ? 0 : Math.round((G.U.hash(d, frame, 7) - 0.5) * width);
+    const lo = Math.min(py, ny), hi = Math.max(py, ny);
+    ctx.fillStyle = P[3];
+    ctx.fillRect((d - 1) * zoom, (lo - 2) * zoom, (seg + 2) * zoom, (hi - lo + 4) * zoom);
+    ctx.fillStyle = P[4];
+    ctx.fillRect(d * zoom, (lo - 1) * zoom, seg * zoom, (hi - lo + 2) * zoom);
+    py = ny;
+  }
+  ctx.restore();
+}
+
+function paintOldSprite(cv, now) {
+  const zoom = 6;
+  const S = G.VFX.SHAPES.bolt;
+  const frame = Math.floor(now / 140) % (S.frames || 1);
+  const w = S.w * zoom, h = S.h * zoom;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, w, h);
+  G.VFX.draw(ctx, 'bolt', 'electric', w / 2, h / 2, { scale: zoom / G.Sprites.PX, frame });
+}
+
+function mountRayo() {
+  const root = document.getElementById('rayo');
+  root.innerHTML = `
+    <article class="card expand">
+      <div class="head">
+        <div>
+          <h3>Raio</h3>
+          <div class="id"><code>lightning</code> · galhos · núcleo branco · só neste preview</div>
+        </div>
+        <span class="badge proposta">proposta</span>
+      </div>
+      <p class="meta">Cada descarga traça um canal novo, solta um ou dois galhos e apaga em pedaços. O núcleo branco pisca mais rápido que a borda amarela.</p>
+      <div class="stage expand rayo-stage">
+        <div class="rayo-shot">
+          <canvas id="rayo-zoom"></canvas>
+          <div class="ref" title="Pokémon atacante"></div>
+        </div>
+        <div class="rayo-shot sm">
+          <canvas id="rayo-game"></canvas>
+          <div class="ref" title="Tamanho in-game"></div>
+        </div>
+      </div>
+      <p class="meta">Como está no jogo hoje</p>
+      <div class="cmp">
+        <figure>
+          <canvas id="rayo-old-sprite"></canvas>
+          <figcaption>sprite bolt</figcaption>
+        </figure>
+        <figure>
+          <canvas id="rayo-old-beam"></canvas>
+          <figcaption>feixe de um traço (Thunderbolt)</figcaption>
+        </figure>
+      </div>
+      <p class="meta">Quatro descargas, paradas</p>
+      <div class="frames" id="rayo-stills"></div>
+      <p class="note">Isto existe só nesta página, para validar antes de entrar no jogo.</p>
+    </article>`;
+  RAY.zoomCv = document.getElementById('rayo-zoom');
+  RAY.gameCv = document.getElementById('rayo-game');
+  RAY.oldCv = document.getElementById('rayo-old-beam');
+  RAY.spriteCv = document.getElementById('rayo-old-sprite');
+  const stills = document.getElementById('rayo-stills');
+  [[3, 0.12], [11, 0.2], [27, 0.08], [41, 0.36]].forEach(([seed, phase], i) => {
+    const fig = document.createElement('figure');
+    const c = document.createElement('canvas');
+    c.title = 'descarga ' + (i + 1);
+    paintBolt(c, 3, seed, phase, 1, false);
+    fig.appendChild(c);
+    stills.appendChild(fig);
+  });
+}
+
+function tickRayo(dt, now) {
+  const phase = (now / 1000 % RAY.cycle) / RAY.cycle;
+  const seed = Math.floor(now / 1000 / RAY.cycle);
+  const frame = Math.floor(now / 55);
+  if (seed !== RAY.seed) { RAY.seed = seed; spawnSparks(seed); }
+  for (const s of RAY.sparks) {
+    if (s.life <= 0) continue;
+    s.life -= dt / s.max;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+  }
+  paintBolt(RAY.zoomCv, 5, seed, phase, frame, true);
+  paintBolt(RAY.gameCv, 2, seed, phase, frame, true);
+  paintLegacy(RAY.oldCv, now);
+  paintOldSprite(RAY.spriteCv, now);
+}
+
+mountRayo();
+
+let last = performance.now();
+function tick(now) {
+  const dt = (now - last) / 1000; last = now;
+  tickRayo(dt, now);
+  document.querySelectorAll('.card').forEach(el => {
+    const a = el._anim; if (!a) return;
+    a.t += dt;
+    if (a.expand) {
+      const tt = (a.t % PULSE_LOOP) / PULSE_LOOP;
+      paintPulse(a.zoom, a.pal, tt, a.maxZoom);
+      paintPulse(a.ingame, a.pal, tt, a.maxGame);
+      return;
+    }
+    const frame = Math.floor(a.t * 8) % a.frames;
+    const ang = G.VFX.spins(a.shape) ? a.t * 2 : (G.VFX.isDir(a.shape) ? a.t : 0);
+    const S = G.VFX.SHAPES[a.shape];
+    const drawAt = (cv, zoom) => {
+      const scale = zoom / G.Sprites.PX;
+      const isRing = a.shape === 'firearc';
+      if (isRing) {
+        const R = 14 * (zoom / 2);
+        const spr = (S.w + S.h) * scale * 0.75;
+        const size = Math.ceil(R * 2 + spr + 8);
+        cv.width = cv.height = Math.max(size, 48);
+        const ctx = cv.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        for (let k = 0; k < 3; k++) {
+          const oa = a.t * 2.6 + (k / 3) * Math.PI * 2;
+          G.VFX.draw(ctx, a.shape, a.pal, cv.width / 2 + Math.cos(oa) * R, cv.height / 2 + Math.sin(oa) * R,
+            { scale: scale * 0.42, frame: (frame + k) % a.frames, angle: oa + Math.PI / 2 });
+        }
+      } else {
+        const pad = 16;
+        cv.width = Math.max(S.w * zoom + pad, 48);
+        cv.height = Math.max(S.h * zoom + pad, 48);
+        const ctx = cv.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        G.VFX.draw(ctx, a.shape, a.pal, cv.width / 2, cv.height / 2, { scale, frame, angle: ang });
+      }
+    };
+    drawAt(a.zoom, 8);
+    drawAt(a.ingame, 2);
+  });
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

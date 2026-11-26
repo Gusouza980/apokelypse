@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>IV 100% — 5 opções de efeito</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{--bg:#070b14;--card:#121a2e;--line:#2a3858;--txt:#e8eefc;--dim:#9aa8cc;--gold:#e8c44a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:16px 18px 48px;max-width:1240px;margin:0 auto}
+h1{font-size:17px;margin:0 0 6px;font-weight:400}
+.lead{color:var(--dim);font-family:system-ui,sans-serif;font-size:14px;max-width:80ch;margin:0 0 12px;line-height:1.5}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.bar button{background:#1a2850;color:var(--txt);border:1px solid var(--line);font:11px Silkscreen,system-ui,sans-serif;padding:7px 10px;border-radius:8px;cursor:pointer}
+.bar button:hover{background:#243868}
+.bar button.on{background:#2a4a90;border-color:#8ec8ff}
+.bar label{display:flex;gap:6px;align-items:center;font-size:11px;color:#c5d0ea;cursor:pointer}
+.bar .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+#status{color:var(--gold);font-size:11px;min-height:1.2em;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card h3{margin:0;padding:10px 12px;font-size:12px;font-weight:400;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.card h3 b{background:var(--gold);color:#1a1400;border-radius:6px;padding:1px 7px;font-weight:400}
+.card canvas{display:block;width:100%;aspect-ratio:340/360;background:#030508;image-rendering:pixelated}
+.card p{margin:0;padding:9px 12px 3px;font-size:12px;color:#c9d4ee;font-family:system-ui,sans-serif;line-height:1.4}
+.card p.cost{color:var(--dim);font-size:11px;padding:0 12px 11px}
+.card.base h3 b{background:#3a4a70;color:#e8eefc}
+</style>
+</head>
+<body>
+<h1>IV 100% — 5 opções de efeito visual</h1>
+<p class="lead">
+  Todas valem para Pokémon com os seis IVs em 31 (<code>G.IVs.isPerfect</code>). Diferentes da aura de contorno
+  e das chamas SSJ já testadas: aqui o efeito vive <em>dentro</em> do sprite, <em>atrás</em> dele ou <em>em pulsos</em>.
+  Troque de Pokémon, ligue a grama para ver a leitura sobre o cenário da partida. O primeiro cartão é o sprite sem efeito.
+</p>
+<p id="status">Carregando sprites…</p>
+<div class="bar">
+  <span id="mons"></span>
+  <span class="sep"></span>
+  <label><input type="checkbox" id="chk-walk" checked> Walk</label>
+  <label><input type="checkbox" id="chk-grass"> Grama (cenário da partida)</label>
+  <label>Escala <input type="range" id="rng-scale" min="2" max="6" step="1" value="5"></label>
+</div>
+<div class="grid" id="grid"></div>
+
+<script>
+const W = 340, H = 360, FEETX = W / 2, FEETY = 262;
+
+const MONS = [
+  { id: 25, name: 'Pikachu', idle: { w: 40, h: 56, n: 6, d: [40, 2, 3, 3, 3, 2], ax: 19.5, ay: 31.5 },
+    walk: { w: 32, h: 40, n: 4, d: [8, 10, 8, 10], ax: 15.5, ay: 23.5 } },
+  { id: 448, name: 'Lucario', idle: { w: 32, h: 56, n: 6, d: [40, 2, 2, 4, 2, 2], ax: 15.5, ay: 31.5 },
+    walk: { w: 32, h: 48, n: 4, d: [6, 6, 6, 6], ax: 15.5, ay: 27.5 } },
+  { id: 94, name: 'Gengar', idle: { w: 32, h: 40, n: 8, d: [40, 4, 3, 3, 3, 3, 3, 4], ax: 15.5, ay: 23.5 },
+    walk: { w: 32, h: 40, n: 4, d: [8, 10, 8, 10], ax: 15.5, ay: 23.5 } },
+  { id: 150, name: 'Mewtwo', idle: { w: 32, h: 64, n: 8, d: [40, 2, 4, 6, 8, 6, 4, 2], ax: 15.5, ay: 35.5 },
+    walk: { w: 48, h: 56, n: 6, d: [12, 6, 6, 12, 6, 6], ax: 23.5, ay: 31.5 } },
+  { id: 6, name: 'Charizard', idle: { w: 40, h: 48, n: 4, d: [15, 15, 15, 15], ax: 19.5, ay: 27.5 },
+    walk: { w: 40, h: 48, n: 4, d: [8, 10, 8, 10], ax: 19.5, ay: 27.5 } },
+  { id: 130, name: 'Gyarados', idle: { w: 72, h: 128, n: 4, d: [18, 8, 18, 8], ax: 35.5, ay: 67.5 },
+    walk: { w: 88, h: 128, n: 4, d: [10, 14, 10, 14], ax: 43.5, ay: 67.5 } },
+];
+
+const state = { mon: MONS[0], walk: true, grass: false, scale: 5, imgs: {} };
+
+/* ---------- utilidades ---------- */
+function frameOf(spec, t) {
+  const total = spec.d.reduce((a, b) => a + b, 0);
+  let tick = Math.floor(t * 60) % total;
+  for (let i = 0; i < spec.d.length; i++) { if (tick < spec.d[i]) return i; tick -= spec.d[i]; }
+  return 0;
+}
+const frameCut = new Map();
+function cutFrame(img, spec, frame) {
+  const k = img.src + ':' + frame;
+  let c = frameCut.get(k);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = spec.w; c.height = spec.h;
+  c.getContext('2d').drawImage(img, frame * spec.w, 0, spec.w, spec.h, 0, 0, spec.w, spec.h);
+  frameCut.set(k, c);
+  return c;
+}
+const silCache = new Map();
+function tinted(fr, color, key) {
+  const k = key + ':' + color;
+  let c = silCache.get(k);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = fr.width; c.height = fr.height;
+  const x = c.getContext('2d');
+  x.drawImage(fr, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = color;
+  x.fillRect(0, 0, c.width, c.height);
+  silCache.set(k, c);
+  return c;
+}
+const hash = i => ((Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1 + 1) % 1;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+
+/* faixa de arco-íris para o holo */
+const rainbow = (() => {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 1;
+  const x = c.getContext('2d');
+  for (let i = 0; i < 128; i++) { x.fillStyle = 'hsl(' + (i / 128 * 360) + ',100%,62%)'; x.fillRect(i, 0, 1, 1); }
+  return c;
+})();
+const scratch = document.createElement('canvas');
+const sx = scratch.getContext('2d');
+
+function star4(c, x, y, r, color, alpha) {
+  c.save(); c.globalAlpha = alpha; c.fillStyle = color; c.translate(x, y);
+  c.beginPath();
+  c.moveTo(0, -r); c.lineTo(r * 0.22, -r * 0.22); c.lineTo(r, 0); c.lineTo(r * 0.22, r * 0.22);
+  c.lineTo(0, r); c.lineTo(-r * 0.22, r * 0.22); c.lineTo(-r, 0); c.lineTo(-r * 0.22, -r * 0.22);
+  c.closePath(); c.fill(); c.restore();
+}
+function flatGlow(c, x, y, rx, ry, color, alpha) {
+  c.save(); c.translate(x, y); c.scale(1, ry / rx);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = alpha;
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+/* ---------- efeitos ----------
+ * Cada efeito tem back(o), body(o) (opcional: devolve true se desenhou o sprite) e front(o).
+ * o = { c, fr, key, left, top, dw, dh, cx, cy, fx, fy, s, t, sil(cor) }              */
+const EFFECTS = [
+  {
+    id: 'base', name: 'Sem efeito', tag: '—',
+    desc: 'Referência: o sprite como aparece hoje.', cost: '',
+  },
+
+  /* A — holo-foil */
+  {
+    id: 'holo', name: 'Holo (carta foil)', tag: 'A',
+    desc: 'Arco-íris metálico desliza por dentro do sprite, como carta holográfica, e um brilho diagonal cruza o corpo a cada 3 s.',
+    cost: 'Leitura: sutil, raro, “colecionável”. Custo: 1 canvas auxiliar por quadro (cacheável por quadro).',
+    body(o) {
+      const { c, fr, left, top, dw, dh, s, t } = o;
+      c.drawImage(fr, left, top, dw, dh);
+      if (scratch.width !== dw || scratch.height !== dh) { scratch.width = dw; scratch.height = dh; }
+      sx.imageSmoothingEnabled = false;
+      // 1) arco-íris em movimento, só onde há pixel
+      sx.globalCompositeOperation = 'source-over';
+      sx.clearRect(0, 0, dw, dh);
+      sx.drawImage(fr, 0, 0, dw, dh);
+      sx.globalCompositeOperation = 'source-atop';
+      const pat = sx.createPattern(rainbow, 'repeat');
+      pat.setTransform(new DOMMatrix().rotate(28).translate(t * dw * 0.55, 0).scale(dw / 42, 800));
+      sx.fillStyle = pat; sx.fillRect(0, 0, dw, dh);
+      c.save();
+      c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.85; c.drawImage(scratch, left, top);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.14; c.drawImage(scratch, left, top);
+      c.restore();
+      // 2) brilho que varre
+      const ph = (t % 3) / 0.7;
+      if (ph < 1) {
+        sx.globalCompositeOperation = 'source-over';
+        sx.clearRect(0, 0, dw, dh);
+        sx.drawImage(fr, 0, 0, dw, dh);
+        sx.globalCompositeOperation = 'source-atop';
+        const x0 = -dw * 0.4 + ph * dw * 1.8;
+        const g = sx.createLinearGradient(x0, 0, x0 + dw * 0.35, dh * 0.5);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        sx.fillStyle = g; sx.fillRect(0, 0, dw, dh);
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.9; c.drawImage(scratch, left, top); c.restore();
+      }
+      return true;
+    },
+    front(o) {
+      // faíscas de reflexo nas pontas do sprite durante o brilho
+      const { c, left, top, dw, dh, s, t } = o;
+      const ph = (t % 3) / 0.7;
+      if (ph >= 1) return;
+      const x = left + dw * (0.1 + ph * 0.85), y = top + dh * (0.22 + 0.4 * hash(Math.floor(t / 3)));
+      const a = Math.sin(ph * Math.PI);
+      star4(c, x, y, 7 * s, '#fff', a);
+      star4(c, x, y, 3.2 * s, '#bff', a);
+    },
+  },
+
+  /* B — selo hexagonal */
+  {
+    id: 'selo', name: 'Selo dos 6 IVs', tag: 'B',
+    desc: 'Um selo hexagonal gira atrás do Pokémon, com seis estrelas, uma para cada IV (PS, AT, DF, AE, DE, VE). Todas acesas = perfeito.',
+    cost: 'Leitura: o efeito “conta” o que o 100% significa. Custo: só linhas e estrelas, sem recolorir sprite.',
+    back(o) {
+      const { c, cx, cy, dw, dh, s, t } = o;
+      const R = Math.min(Math.max(dw, dh) * 0.5 + 9 * s, H - 14 - cy, cy - 14);
+      const rot = t * 0.35;
+      const cols = ['#ff5a5a', '#ffa23a', '#ffe14a', '#5aa8ff', '#5affb0', '#ff6ad5'];
+      flatGlow(c, cx, cy, R * 1.25, R * 1.25, 'rgba(160,230,255,0.9)', 0.28 + Math.sin(t * 2) * 0.05);
+      const P = i => { const a = -Math.PI / 2 + rot + i * Math.PI / 3; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; };
+      c.save();
+      c.lineJoin = 'round';
+      // hexagrama
+      c.strokeStyle = 'rgba(184,244,255,0.32)'; c.lineWidth = 2;
+      for (const set of [[0, 2, 4], [1, 3, 5]]) {
+        c.beginPath();
+        set.forEach((k, j) => { const [x, y] = P(k); j ? c.lineTo(x, y) : c.moveTo(x, y); });
+        c.closePath(); c.stroke();
+      }
+      // hexágono externo
+      c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2;
+      c.beginPath();
+      for (let i = 0; i < 6; i++) { const [x, y] = P(i); i ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.closePath(); c.stroke();
+      // anel interno contrário
+      c.strokeStyle = 'rgba(184,244,255,0.28)'; c.setLineDash([4, 6]); c.lineDashOffset = -t * 20;
+      c.beginPath(); c.arc(cx, cy, R * 0.78, 0, Math.PI * 2); c.stroke();
+      c.restore();
+      // estrelas nos vértices, acendendo em sequência
+      for (let i = 0; i < 6; i++) {
+        const [x, y] = P(i);
+        const pulse = 0.5 + 0.5 * Math.sin(t * 4 - i * 1.05);
+        star4(c, x, y, (5 + pulse * 5) * s * 0.55 * 1.6, cols[i], 0.55 + pulse * 0.45);
+        star4(c, x, y, (2 + pulse * 2) * s * 0.55 * 1.6, '#fff', 0.9);
+      }
+    },
+  },
+
+  /* C — onda de poder */
+  {
+    id: 'onda', name: 'Onda de poder', tag: 'C',
+    desc: 'Ciclo de 2,6 s: energia converge para o corpo, o sprite acende em branco e explode em anéis de choque (no corpo e no chão).',
+    cost: 'Leitura: dramática, chama atenção sem poluir quando “descansa”. Custo: só no pulso (silhueta branca + arcos).',
+    back(o) {
+      const { c, cx, cy, fx, fy, dw, dh, s, t } = o;
+      const p = (t % 2.6) / 2.6;
+      const R = Math.max(dw, dh) * 0.85;
+      if (p < 0.38) {
+        const k = p / 0.38;
+        for (let i = 0; i < 14; i++) {
+          const a = hash(i) * Math.PI * 2 + t * 0.4;
+          const d = (1 - ((k + hash(i + 9)) % 1)) * R;
+          const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.85;
+          const x2 = cx + Math.cos(a) * (d + 14 * s * 0.5), y2 = cy + Math.sin(a) * (d + 14 * s * 0.5) * 0.85;
+          c.strokeStyle = 'rgba(190,240,255,' + (0.25 + k * 0.7) + ')'; c.lineWidth = 2;
+          c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
+        }
+        flatGlow(c, cx, cy, R * (0.5 + 0.4 * k), R * (0.5 + 0.4 * k), 'rgba(170,230,255,1)', 0.12 + k * 0.3);
+      } else {
+        const q = (p - 0.38) / 0.62;
+        for (let r = 0; r < 2; r++) {
+          const qq = q - r * 0.12;
+          if (qq <= 0 || qq >= 1) continue;
+          const rad = qq * R * 1.5, a = Math.pow(1 - qq, 1.4);
+          c.strokeStyle = r ? 'rgba(120,210,255,' + a + ')' : 'rgba(255,255,255,' + a + ')';
+          c.lineWidth = Math.max(1, 5 * (1 - qq) * (r ? 0.7 : 1));
+          c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.ellipse(fx, fy, rad * 1.15, rad * 0.4, 0, 0, Math.PI * 2); c.stroke();
+        }
+      }
+    },
+    front(o) {
+      const { c, left, top, dw, dh, t, sil } = o;
+      const p = (t % 2.6) / 2.6;
+      let a = 0;
+      if (p < 0.38) a = Math.pow(p / 0.38, 2.2) * 0.55;
+      else if (p < 0.5) a = 0.55 + 0.45 * (1 - (p - 0.38) / 0.12) * 0.0 + (0.45 * (1 - (p - 0.38) / 0.12));
+      if (a > 0.01) {
+        c.save(); c.globalAlpha = Math.min(1, a); c.globalCompositeOperation = 'source-over';
+        c.drawImage(sil('#ffffff'), left, top, dw, dh); c.restore();
+      }
+    },
+  },
+
+  /* D — pilar de luz */
+  {
+    id: 'pilar', name: 'Pilar de luz', tag: 'D',
+    desc: 'Coluna de luz branco-azulada sobe do chão atrás do Pokémon, com listras verticais e partículas flutuando para cima.',
+    cost: 'Leitura: muito visível, “campeão”. Custo: retângulos e quadradinhos; o mais barato de todos.',
+    back(o) {
+      const { c, fx, fy, dw, dh, left, top, s, t } = o;
+      const bw = dw * 0.95;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 5; i++) {
+        const w = bw * (1 - i * 0.17);
+        const g = c.createLinearGradient(0, fy, 0, 0);
+        g.addColorStop(0, 'rgba(150,220,255,' + (0.1 + i * 0.03) + ')');
+        g.addColorStop(0.55, 'rgba(120,200,255,' + (0.05 + i * 0.015) + ')');
+        g.addColorStop(1, 'rgba(120,200,255,0)');
+        c.fillStyle = g; c.fillRect(Math.round(fx - w / 2), 0, Math.round(w), fy);
+      }
+      // listras
+      c.fillStyle = 'rgba(210,245,255,0.16)';
+      for (let i = 0; i < 6; i++) {
+        const x = fx + (hash(i + 3) - 0.5) * bw * 0.9;
+        const off = ((t * (0.25 + hash(i) * 0.2) + hash(i + 40)) % 1);
+        const y1 = fy - off * fy * 0.95;
+        c.fillRect(Math.round(x), Math.max(0, y1 - 70 * s * 0.5), s, 70 * s * 0.5);
+      }
+      c.restore();
+      flatGlow(c, fx, fy, dw * 0.9, dw * 0.9 * 0.32, 'rgba(190,235,255,1)', 0.55 + Math.sin(t * 3) * 0.1);
+    },
+    front(o) {
+      const { c, fx, left, top, dw, dh, s, t } = o;
+      const N = 22;
+      for (let i = 0; i < N; i++) {
+        const ph = (t * (0.28 + hash(i + 70) * 0.18) + hash(i)) % 1;
+        const x = fx + (hash(i + 5) - 0.5) * dw * 0.95 + Math.sin(t * 2 + i) * s * 2;
+        const y = top + dh * 0.95 - ph * (dh * 1.15 + 50);
+        const sz = (1 + (i % 3)) * Math.max(2, s * 0.6);
+        c.globalAlpha = Math.sin(ph * Math.PI) * 0.95;
+        c.fillStyle = i % 3 ? '#e6fbff' : '#9fe2ff';
+        c.fillRect(Math.round(x), Math.round(y), Math.round(sz), Math.round(sz));
+      }
+      c.globalAlpha = 1;
+    },
+  },
+
+  /* E — rastro cromático */
+  {
+    id: 'cromo', name: 'Rastro cromático', tag: 'E',
+    desc: 'Cópias ciano e magenta se separam do sprite e deixam rastro; de vez em quando um “glitch” de fatias desloca o corpo. Sensação de velocidade e poder instável.',
+    cost: 'Leitura: moderna, bem diferente do shiny (que é dourado e pontual). Custo: 4 desenhos extras do sprite.',
+    back(o) {
+      const { c, left, top, dw, dh, s, t, sil } = o;
+      const d = (1 + 0.6 * Math.sin(t * 3.1)) * s;
+      const cy2 = sil('#00e5ff'), mg = sil('#ff2bd6');
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let k = 3; k >= 1; k--) {
+        const sw = Math.sin((t - 0.07 * k) * 2.6) * 5 * s;
+        c.globalAlpha = 0.16 / k * 1.6;
+        c.drawImage(cy2, left + sw + d * (1 + k * 0.5), top, dw, dh);
+        c.drawImage(mg, left - sw - d * (1 + k * 0.5), top, dw, dh);
+      }
+      c.globalAlpha = 0.75;
+      c.drawImage(cy2, left + d, top, dw, dh);
+      c.drawImage(mg, left - d, top, dw, dh);
+      c.restore();
+    },
+    body(o) {
+      const { c, fr, left, top, dw, dh, s, t } = o;
+      const cycle = (t % 1.9);
+      if (cycle > 0.16) return false;
+      const seed = Math.floor(t * 30);
+      const strips = 12, sh = fr.height / strips;
+      for (let i = 0; i < strips; i++) {
+        const off = hash(seed * 7 + i) > 0.55 ? (hash(seed * 3 + i * 5) - 0.5) * 9 * s : 0;
+        c.drawImage(fr, 0, i * sh, fr.width, sh, left + off, top + i * sh * (dh / fr.height), dw, sh * (dh / fr.height) + 0.5);
+      }
+      return true;
+    },
+  },
+];
+
+/* ---------- cartões ---------- */
+const grid = document.getElementById('grid');
+const cards = EFFECTS.map(fx => {
+  const el = document.createElement('div');
+  el.className = 'card' + (fx.id === 'base' ? ' base' : '');
+  el.innerHTML = '<h3><b>' + fx.tag + '</b>' + fx.name + '</h3><canvas width="' + W + '" height="' + H + '"></canvas>' +
+    '<p>' + fx.desc + '</p><p class="cost">' + fx.cost + '</p>';
+  grid.appendChild(el);
+  return { fx, ctx: el.querySelector('canvas').getContext('2d') };
+});
+
+const grassTile = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d');
+  x.fillStyle = '#2f5f2b'; x.fillRect(0, 0, 32, 32);
+  x.fillStyle = '#356b30'; x.fillRect(0, 0, 16, 16); x.fillRect(16, 16, 16, 16);
+  x.fillStyle = '#2a5426';
+  for (let i = 0; i < 10; i++) x.fillRect((hash(i) * 30) | 0, (hash(i + 20) * 30) | 0, 2, 3);
+  return c;
+})();
+
+function paintBg(c) {
+  if (state.grass) {
+    c.fillStyle = c.createPattern(grassTile, 'repeat'); c.fillRect(0, 0, W, H);
+  } else {
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0a1020'); g.addColorStop(1, '#161f38');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+  // sombra no chão
+  c.save(); c.fillStyle = 'rgba(0,0,0,0.38)';
+  c.beginPath(); c.ellipse(FEETX, FEETY + 4, 30 * state.scale * 0.55, 8 * state.scale * 0.5, 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+function paint(ms) {
+  const t = ms / 1000;
+  const kind = state.walk ? 'walk' : 'idle';
+  const spec = state.mon[kind];
+  const img = state.imgs[state.mon.id + ':' + kind];
+  if (!img) { requestAnimationFrame(paint); return; }
+  const fi = frameOf(spec, t);
+  const fr = cutFrame(img, spec, fi);
+  const key = state.mon.id + kind + fi;
+  // escala que cabe no cartão
+  const s = Math.max(1, Math.min(state.scale, Math.floor((FEETY - 10) / spec.ay), Math.floor((H - 8 - FEETY) / (spec.h - spec.ay))));
+  const dw = spec.w * s, dh = spec.h * s;
+  const left = Math.round(FEETX - spec.ax * s), top = Math.round(FEETY - spec.ay * s);
+  for (const { fx, ctx: c } of cards) {
+    c.imageSmoothingEnabled = false;
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    paintBg(c);
+    const o = { c, fr, key, left, top, dw, dh, cx: left + dw / 2, cy: top + dh * 0.5, fx: FEETX, fy: FEETY, s, t,
+      sil: color => tinted(fr, color, key) };
+    if (fx.back) fx.back(o);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    if (!(fx.body && fx.body(o))) c.drawImage(fr, left, top, dw, dh);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    if (fx.front) fx.front(o);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+  requestAnimationFrame(paint);
+}
+
+/* ---------- controles ---------- */
+const monsEl = document.getElementById('mons');
+MONS.forEach(m => {
+  const b = document.createElement('button');
+  b.textContent = m.name; if (m === state.mon) b.className = 'on';
+  b.onclick = () => { state.mon = m; monsEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  monsEl.appendChild(b);
+});
+document.getElementById('chk-walk').onchange = e => { state.walk = e.target.checked; };
+document.getElementById('chk-grass').onchange = e => { state.grass = e.target.checked; };
+document.getElementById('rng-scale').oninput = e => { state.scale = +e.target.value; };
+
+let left = MONS.length * 2;
+const status = document.getElementById('status');
+for (const m of MONS) {
+  for (const kind of ['idle', 'walk']) {
+    const img = new Image();
+    img.onload = () => { state.imgs[m.id + ':' + kind] = img; if (--left === 0) { status.textContent = ''; requestAnimationFrame(paint); } };
+    img.onerror = () => { status.textContent = 'Erro ao carregar ' + m.name + ' / ' + kind; if (--left === 0) requestAnimationFrame(paint); };
+    img.src = '../assets/pokemon/' + m.id + '/' + (kind === 'idle' ? 'Idle' : 'Walk') + '.png';
+  }
+}
+</script>
+</body>
+</html>

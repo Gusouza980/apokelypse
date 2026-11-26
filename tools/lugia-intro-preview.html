@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Entrada do Lugia — como testar</title>
+<style>body{background:#0a1430;color:#e8eefc;font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 18px}code{background:#121c3c;padding:2px 6px;border-radius:4px}</style>
+</head>
+<body>
+<h1>Entrada do Lugia (Santuário das Correntes)</h1>
+<p>O piso de pedra, as runas, o mar, a tempestade e os pilares são procedurais, em <code>js/systems/sea-fx.js</code>, então não há protótipo isolado: teste no jogo.</p>
+<ol>
+<li><code>bash tools/dev_server.sh</code> → <code>http://127.0.0.1:5599/dev.html?dev</code></li>
+<li>Comece uma run em Johto (região 2) e, no console: <code>G.RegionBoss.debugStart()</code></li>
+<li>Para congelar num instante (tempo global; o teletransporte é em 3,5 s): <code>G.RegionBoss.debugSeek(3.5 + 15.8)</code>. Para soltar: <code>G.RegionBoss.debugSeek(null)</code>.</li>
+</ol>
+<p>Marcos locais (segundos após o teletransporte): <code>G.SeaFX.M</code>. Silêncio do mar em 3,6 · sombra sob a água 5,6–10 · relâmpago 9,2 · redemoinho 10,6 · Lugia emerge 12–15,4 · asas 16,6 e 18,8 · chamado 20,8 · runas 21,2–23,4 · batida final 25,4 · fim 28,6.</p>
+</body>
+</html>

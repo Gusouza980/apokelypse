@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de fada — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#1a0c16; --card:#2a1424; --line:#6a3058; --txt:#ffe8f4; --dim:#d4a8c4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#ffb0dc}
+code{background:#3a1830;padding:1px 5px;border-radius:4px;color:#ffe0f2}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#3a1830;color:#ffb0dc;text-transform:uppercase}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#321428;color:#ffe0f2;border:1px solid #7a4068}
+canvas{width:100%;height:auto;background:#120810;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de fada</h1>
+<p class="lead">
+  Clefairy usa os golpes do tipo fada, um cartão por movimento e, quando há, o cartão da evolução (nv 5).
+  Os que dão dano <strong>debilitam</strong> (aura rosa em volta do alvo): ele causa menos dano.
+  <strong>Viento Feérico</strong>: pétalas em espiral; evoluído, uma segunda espiral gira ao contrário.
+  <strong>Brillo Mágico</strong>: estrelas e, a cada 4 pulsos, um clarão; evoluído aturde quem está debilitado.
+  <strong>Beso Drenaje</strong>: o coração vai, acerta e volta para curar; evoluído sai de novo.
+  <strong>Carantoña</strong>: nuvem de briga com 3 golpes; evoluída sai rolando.
+  <strong>Voz Cautivadora</strong>: 3 anéis de eco; evoluída tem 4 e encanta.
+  <strong>Fuerza Lunar</strong>: uma lua cai e estoura; evoluída solta 4 lascas.
+  <strong>Cerrojo Feérico</strong>: anel de fadas que prende; evoluído puxa para dentro.
+  <strong>Choque Anímico</strong>: investida e soco que arremessa; evoluído volta ao ponto de partida.
+  <strong>Geocontrol</strong> e <strong>Luz de Luna</strong> são buffs, sem dano.
+  Formas soltas em <a href="tools/vfx-preview.html">tools/vfx-preview.html</a>;
+  outras páginas de tipo:
+  <a href="tools/raio-ataques-preview.html">raio</a>,
+  <a href="tools/inseto-ataques-preview.html">inseto</a>,
+  <a href="tools/fogo-ataques-preview.html">fogo</a>,
+  <a href="tools/fantasma-ataques-preview.html">fantasma</a>,
+  <a href="tools/agua-ataques-preview.html">água</a>,
+  <a href="tools/vento-ataques-preview.html">vento</a>,
+  <a href="tools/planta-ataques-preview.html">planta</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando a Clefairy…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/entities/fx.js"></script>
+<script src="js/data/moves/normal.js"></script>
+<script src="js/data/moves/fire.js"></script>
+<script src="js/data/moves/water.js"></script>
+<script src="js/data/moves/grass.js"></script>
+<script src="js/data/moves/electric.js"></script>
+<script src="js/data/moves/psychic.js"></script>
+<script src="js/data/moves/poison.js"></script>
+<script src="js/data/moves/ground.js"></script>
+<script src="js/data/moves/flying.js"></script>
+<script src="js/data/moves/bug.js"></script>
+<script src="js/data/moves/rock.js"></script>
+<script src="js/data/moves/ice.js"></script>
+<script src="js/data/moves/fighting.js"></script>
+<script src="js/data/moves/ghost.js"></script>
+<script src="js/data/moves/dragon.js"></script>
+<script src="js/data/moves/fairy.js"></script>
+<script src="js/data/moves/steel.js"></script>
+<script src="js/data/moves/dark.js"></script>
+<script src="js/data/moves.js"></script>
+<script src="js/entities/vfx-fairy.js"></script><script>
+const DEX = 35;
+const GROUND = 236;
+const MON = { x: 190, y: GROUND };
+const CX = 440;
+const LIFT = 18;
+const TAU = 6.2832;
+const px = () => G.Sprites.PX;
+const stepA = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+const c01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const easeOut = u => 1 - Math.pow(1 - c01(u), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#1a0e16';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#3a2030';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+function foe(ctx, x, y, hot, weak, stacks) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, GROUND, 16, 5, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = hot ? '#ffe0f2' : '#241018';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#f0a0d0' : '#5a3050';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#120810';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+  ctx.fillStyle = hot ? '#ffffff' : '#f0d0e4';
+  ctx.fillRect(x - 6, y - 22, 2, 2);
+  ctx.fillRect(x + 4, y - 22, 2, 2);
+  if (weak) G.VFX.drawStatusWeak(ctx, x, y - 16, performance.now() / 1000, { stacks: stacks || 3, r: 14, bodyH: 28 });
+}
+
+const TAG_PT = {
+  'Proyectil': 'Projétil', 'Área': 'Área', 'Cuerpo a cuerpo': 'Corpo a corpo', 'Multi-golpe': 'Multi-golpe',
+  'Aura': 'Aura', 'Debilitado': 'Debilitado', 'Embestida': 'Investida', 'Mina': 'Mina', 'Meteoro': 'Meteoro'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID && G.Moves.BY_ID[id];
+  if (!m) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return chips ? `<span class="mech-tags">${chips}</span>` : '';
+}
+
+function stage(key, id, title, meta) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${key}</code></div></div>
+      <span class="badge">${key.endsWith('-evo') ? 'nv 5' : 'jogo'}</span>
+    </div>
+    ${tagHtml(id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${key}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id: key, cv, ctx, anim, t: 0, seed: 1, last: -1, glist: [], fxs: null };
+}
+
+const scenes = [];
+const once = (s, k, cond, fn) => { if (cond && s['o_' + k] !== s.seed) { s['o_' + k] = s.seed; fn(); } };
+const fake = (x, y) => ({ x, y, bodyH: 28, r: 12, dead: false, jumpLift: 0 });
+const addScene = (key, id, title, meta, o) => scenes.push(Object.assign(stage(key, id, title, meta), o));
+
+// ---------------------------------------------------------------- Viento Feérico
+function windScene(evo) {
+  addScene(evo ? 'fairy-wind-evo' : 'fairy-wind', 'fairy-wind', 'Viento Feérico' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Espiral dupla: a segunda espiral (lavanda) gira ao contrário e as duas se cruzam como uma flor.'
+        : 'Oito pétalas saem em 360° mas curvam enquanto voam. Cada uma deixa um brilho atrás e cobre os espaços entre as linhas retas.', {
+    period: evo ? 2.2 : 1.9,
+    draw(s, dt, u) {
+      const T = u * s.period, age = T - 0.12, ox = CX, oy = GROUND - 18, n = 8, speed = 210, life = 1.25;
+      once(s, 'cast', T >= 0.1, () => { s.anim.play('Attack'); G.FX.petalBurst(ox, oy, false); if (evo) G.FX.petalBurst(ox, oy, true); });
+      const foes = [ox + 170, ox - 150], hit = [false, false];
+      if (age >= 0 && age < life) {
+        for (const k of evo ? [1, -1] : [1]) {
+          const c = 2.2 * k;
+          for (let i = 0; i < n; i++) {
+            const a0 = i / n * TAU + (k < 0 ? Math.PI / n : 0) + 0.2;
+            const a = a0 + c * age;
+            const x = ox + speed / c * (Math.sin(a) - Math.sin(a0));
+            const y = oy - speed / c * (Math.cos(a) - Math.cos(a0)) * 0.5;
+            foes.forEach((fx, j) => { if (Math.hypot(x - fx, y - (GROUND - 16)) < 26) hit[j] = true; });
+            const p = { x, y, vx: speed * Math.cos(a), vy: speed * Math.sin(a) * 0.5, curl: c, t: age, life, r: 7, i };
+            G.VFX.PROJ_DRAW['fairy-wind'](s.ctx, p, 0, 1);
+          }
+        }
+      }
+      foes.forEach((x, i) => foe(s.ctx, x, GROUND, hit[i], hit[i]));
+      mon(s.anim, s.ctx, ox, MON.y);
+    }
+  });
+}
+windScene(false); windScene(true);
+
+// ---------------------------------------------------------------- Brillo Mágico
+function gleamScene(evo) {
+  addScene(evo ? 'dazzling-gleam-evo' : 'dazzling-gleam', 'dazzling-gleam', 'Brillo Mágico' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Destello cegador: raio +20 %, clarão maior com brilhos lavanda, e quem já está debilitado no máximo fica aturdido (corações).'
+        : 'Estrelas giram perto do corpo e a cada 4 pulsos sai um clarão branco-rosa com brilhos que debilita mais.', {
+    period: 2.6,
+    draw(s, dt, u) {
+      const T = u * s.period, R = evo ? 86 : 72, cx = CX, cy = GROUND - 14;
+      const f1 = s.fo1 || (s.fo1 = fake(cx + 52, GROUND));
+      const pulses = [0.1, 0.6, 1.1, 1.6];
+      pulses.forEach((t0, i) => once(s, 'p' + i, T >= t0, () => {
+        G.FX.ring(cx, GROUND, R * 0.5, R, '#ff8acb', 0.28, 2);
+        if (i === 3) { s.anim.play('Attack'); G.FX.dazzle(cx, GROUND, R); if (evo) G.FX.charmHearts(f1, 0.9); }
+      }));
+      const inside = T >= 0.1;
+      const flashed = T >= 1.6 && T < 1.75;
+      for (let i = 0; i < 6; i++) {
+        const a = s.t * 1.6 + i / 6 * TAU, rr = R * 0.5;
+        G.VFX.draw(s.ctx, 'star', 'fairy', cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.55 - 6, { scale: 1.1, frame: Math.floor(s.t * 8 + i) % 2, alpha: 0.9 });
+      }
+      foe(s.ctx, cx + 52, GROUND, flashed, inside, T >= 1.6 ? 6 : 3);
+      foe(s.ctx, cx + 230, GROUND, false, false);
+      mon(s.anim, s.ctx, cx, MON.y);
+    }
+  });
+}
+gleamScene(false); gleamScene(true);
+
+// ---------------------------------------------------------------- Beso Drenaje
+function kissScene(evo) {
+  addScene(evo ? 'draining-kiss-evo' : 'draining-kiss', 'draining-kiss', 'Beso Drenaje' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Beso de vuelta: dois corações maiores; com a vida cheia o coração não se gasta e sai de novo contra outro inimigo.'
+        : 'O coração persegue o inimigo, acerta e volta voando para a Clefairy: a cura chega com ele.', {
+    period: evo ? 3.2 : 2.2,
+    draw(s, dt, u) {
+      const T = u * s.period, ox = MON.x + 12, oy = MON.y - 36;
+      const A = { x: 520, y: GROUND - 28 }, B = { x: 720, y: GROUND - 28 };
+      const hitA = T >= 0.7, hitB = evo && T >= 2.0;
+      once(s, 'cast', T >= 0.12, () => s.anim.play('Shoot'));
+      // segmentos: [t0, t1, de, para, volta]
+      const segs = [[0.15, 0.7, { x: ox, y: oy }, A, false], [0.7, 1.3, A, { x: ox, y: oy }, true]];
+      if (evo) segs.push([1.4, 2.0, { x: ox, y: oy }, B, false], [2.0, 2.7, B, { x: ox, y: oy }, true]);
+      once(s, 'heal1', T >= 1.3, () => G.FX.kissHeal(MON.x, MON.y - 18));
+      if (evo) once(s, 'heal2', T >= 2.7, () => G.FX.kissHeal(MON.x, MON.y - 18));
+      for (const d of evo ? [0, 0.16] : [0]) {
+        for (const sg of segs) {
+          const k = (T - sg[0] - d) / (sg[1] - sg[0]);
+          if (k < 0 || k > 1) continue;
+          const e = sg[4] ? k : easeOut(k) * 0.9 + k * 0.1;
+          const lift = Math.sin(k * Math.PI) * (sg[4] ? 22 : -26) + (d ? -10 : 0);
+          const x = lerp(sg[2].x, sg[3].x, e), y = lerp(sg[2].y, sg[3].y, e) + lift;
+          const dir = Math.sign(sg[3].x - sg[2].x) || 1;
+          const p = { x, y, vx: 280 * dir, vy: 0, r: evo ? 8.5 : 7, t: T, life: 2, back: sg[4] };
+          G.VFX.PROJ_DRAW['draining-kiss'](s.ctx, p, 0, 1);
+        }
+      }
+      foe(s.ctx, A.x, GROUND, T >= 0.7 && T < 0.85, hitA);
+      foe(s.ctx, B.x, GROUND, hitB && T < 2.15, hitB);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+kissScene(false); kissScene(true);
+
+// ---------------------------------------------------------------- Carantoña
+function roughScene(evo) {
+  addScene(evo ? 'play-rough-evo' : 'play-rough', 'play-rough', 'Carantoña' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Pelotera rodante: ×1,3 de dano e, ao acabar, a nuvem sai rolando 150 px para a frente batendo em tudo.'
+        : 'Nuvem de briga de desenho animado na frente da Clefairy: 3 golpes rápidos, cada um solta estrelas.', {
+    period: evo ? 2.6 : 1.8,
+    draw(s, dt, u) {
+      const T = u * s.period, ox = MON.x, oy = MON.y - LIFT * 0.5, R = 55;
+      const hits = [0.12, 0.24, 0.36];
+      hits.forEach((t0, i) => once(s, 'h' + i, T >= t0, () => { if (i === 0) s.anim.play('Attack'); G.FX.brawl(ox, oy, (i - 1) * 0.3, R, '#ff8acb', null, i, 3); }));
+      const f1 = MON.x + 62 + (T > 0.12 ? Math.min(14, (T - 0.12) * 40) : 0), hot1 = T > 0.12 && T < 0.5 && (((T * 14) | 0) % 2 === 0);
+      let f2 = MON.x + 230, hot2 = false;
+      if (evo) {
+        const t0 = 0.62, k = (T - t0) / 0.5;
+        once(s, 'roll', T >= t0, () => { });
+        if (k >= 0 && k <= 1) {
+          const x = ox + R * 0.6 + 150 * easeOut(k);
+          const p = { x, y: oy, vx: 300, vy: 0, r: 22, t: T - t0, life: 0.5 };
+          G.VFX.PROJ_DRAW['play-rough'](s.ctx, p, 0, 1);
+          if (x > f2 - 24) { hot2 = true; f2 += 14; }
+        }
+        if (T > 1.05) hot2 = false;
+      }
+      foe(s.ctx, f1, GROUND, hot1, T > 0.15);
+      foe(s.ctx, f2, GROUND, hot2, evo && T > 0.85);
+      mon(s.anim, s.ctx, MON.x, MON.y);
+    }
+  });
+}
+roughScene(false); roughScene(true);
+
+// ---------------------------------------------------------------- Voz Cautivadora
+function voiceScene(evo) {
+  addScene(evo ? 'disarming-voice-evo' : 'disarming-voice', 'disarming-voice', 'Voz Cautivadora' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Encanto: quatro ecos, raio +20 %. Quem leva 3 ecos fica com Debilitado no máximo e com corações em volta.'
+        : 'Três anéis de notas, cada um maior, empurram os inimigos onda a onda. Quem está perto leva os três.', {
+    period: 2.4,
+    draw(s, dt, u) {
+      const T = u * s.period, cx = CX, R = evo ? 115 : 96;
+      const fr = evo ? [0.4, 0.65, 0.85, 1] : [0.5, 0.75, 1];
+      const f1 = s.fo1 || (s.fo1 = fake(cx + 56, GROUND));
+      let push = 0, count = 0;
+      fr.forEach((f, i) => {
+        const t0 = 0.15 + i * 0.18;
+        once(s, 'r' + i, T >= t0, () => { if (i === 0) s.anim.play('Attack'); G.FX.echoRing(cx, GROUND, R * f, '#ff8acb', null, i, fr.length); });
+        if (T >= t0 + 0.06) { push += 16; count++; }
+      });
+      f1.x = cx + 56 + push;
+      if (evo) once(s, 'charm', count >= 3, () => G.FX.charmHearts(f1, 1.4));
+      foe(s.ctx, f1.x, GROUND, T > 0.2 && T < 0.9 && (((T * 14) | 0) % 2 === 0), T > 0.2, evo && count >= 3 ? 6 : 2);
+      foe(s.ctx, cx + 260, GROUND, false, false);
+      foe(s.ctx, cx - 190, GROUND, false, false);
+      mon(s.anim, s.ctx, cx, MON.y);
+    }
+  });
+}
+voiceScene(false); voiceScene(true);
+
+// ---------------------------------------------------------------- Fuerza Lunar
+function moonScene(evo) {
+  addScene(evo ? 'moonblast-evo' : 'moonblast', 'moonblast', 'Fuerza Lunar' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Luna llena: lua maior (+15 % de raio) que se parte em 4 lascas em X ao cair, atravessando um inimigo cada.'
+        : 'Uma lua cheia cai do céu sobre o alvo com 0,7 s de aviso (sombra azulada que cresce) e estoura em luz prateada. Debilita muito.', {
+    period: 3.0,
+    draw(s, dt, u) {
+      const T = u * s.period, tx = 500, R = evo ? 76 : 66, t0 = 0.35, fall = 0.7;
+      once(s, 'cast', T >= 0.2, () => s.anim.play('Charge'));
+      const ft = T - t0;
+      const fld = { x: tx, y: GROUND, r: R, t: ft, fall, m: { shards: evo ? 4 : 0 } };
+      const landed = ft >= fall;
+      if (ft > 0 && !landed) {
+        const k = ft / fall;
+        s.ctx.save();
+        s.ctx.globalAlpha = 0.2 + k * 0.3; s.ctx.fillStyle = '#000';
+        s.ctx.beginPath(); s.ctx.ellipse(tx, GROUND, R * (0.3 + k * 0.7), R * 0.6 * (0.3 + k * 0.7), 0, 0, TAU); s.ctx.fill();
+        s.ctx.globalAlpha = 0.6; s.ctx.strokeStyle = '#d8dcff'; s.ctx.lineWidth = 1.5; s.ctx.setLineDash([4, 4]);
+        s.ctx.beginPath(); s.ctx.ellipse(tx, GROUND, R, R * 0.6, 0, 0, TAU); s.ctx.stroke();
+        s.ctx.restore();
+        G.VFX.drawMoonShadow(s.ctx, fld, 1);
+      }
+      once(s, 'boom', landed, () => G.FX.moonImpact(tx, GROUND, R, evo));
+      const hot = landed && ft < fall + 0.2, weak = landed;
+      foe(s.ctx, tx, GROUND, hot, weak, 6);
+      foe(s.ctx, tx + 55, GROUND, hot, weak, 4);
+      foe(s.ctx, tx - 150, GROUND, false, false);
+      foe(s.ctx, tx + 230, GROUND, evo && ft > fall + 0.25 && ft < fall + 0.4, evo && ft > fall + 0.25);
+      mon(s.anim, s.ctx, MON.x - 30, MON.y);
+      if (evo && landed) {
+        const a = ft - fall;
+        for (const ang of [-0.65, 0.65, Math.PI - 0.65, Math.PI + 0.65]) {
+          if (a > 0.5) break;
+          const sp = 260, p = { x: tx + Math.cos(ang) * sp * a, y: GROUND - 18 + Math.sin(ang) * sp * a * 0.5, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp * 0.5, t: a, life: 0.5 };
+          G.VFX.PROJ_DRAW['moonblast'](s.ctx, p, 0, 1);
+        }
+      }
+      if (ft > 0 && !landed) G.VFX.drawMoonFall(s.ctx, fld, 1);
+    }
+  });
+}
+moonScene(false); moonScene(true);
+
+// ---------------------------------------------------------------- Cerrojo Feérico
+function lockScene(evo) {
+  addScene(evo ? 'fairy-lock-evo' : 'fairy-lock', 'fairy-lock', 'Cerrojo Feérico' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Cerrojo total: raio +20 % e, ao saltar, o anel puxa para dentro quem está num raio 1,6× maior antes de aturdir. Anel com 10 cogumelos.'
+        : 'Um anel de fadas fica no chão. O primeiro inimigo que pisa o faz estourar: colunas de luz, dano em área e todos dentro ficam presos 1 s (corações).', {
+    period: 3.4,
+    draw(s, dt, u) {
+      const T = u * s.period, rx = 330, R = evo ? 74 : 62, tPlace = 0.25, speed = 220;
+      const tPop = 0.4 + (700 - (rx + 36)) / speed;
+      once(s, 'cast', T >= 0.15, () => s.anim.play('Attack'));
+      const fa = s.fa || (s.fa = fake(0, GROUND)), fb = s.fb || (s.fb = fake(0, GROUND)), fc = s.fc || (s.fc = fake(0, GROUND));
+      const walk = Math.max(0, T - 0.4);
+      const popped = T >= tPop;
+      fa.x = popped ? rx + 36 : 700 - speed * walk;
+      fb.x = popped ? rx + 36 + 40 : 740 - speed * walk;
+      fc.x = rx + 95;
+      if (evo && popped) { const k = easeOut((T - tPop) / 0.25); fc.x = lerp(rx + 95, rx + 38, k); fb.x = lerp(rx + 76, rx + 18, k); fa.x = rx + 22 + (1 - k) * 14; }
+      if (!popped && T >= tPlace) G.VFX.drawFairyRing(s.ctx, { x: rx, y: GROUND, r: R, t: T - tPlace, arm: 0.4, life: 8, m: { lockPull: evo ? 1 : 0 } }, 1);
+      once(s, 'pop', popped, () => {
+        G.FX.ring(rx, GROUND, R * 0.4, R, '#ff8acb', 0.3, 3);
+        G.FX.lockBurst(rx, GROUND, R, evo);
+        [fa, fb].concat(evo ? [fc] : []).forEach(e => G.FX.charmHearts(e, 1.0));
+      });
+      const stun = popped && T < tPop + 1.1;
+      const near = popped && T < tPop + 0.25;
+      foe(s.ctx, fa.x, GROUND, near, popped, 2);
+      foe(s.ctx, fb.x, GROUND, near, popped, 2);
+      foe(s.ctx, fc.x, GROUND, evo && near, evo && popped, 2);
+      mon(s.anim, s.ctx, MON.x - 20, MON.y);
+      void stun;
+    }
+  });
+}
+lockScene(false); lockScene(true);
+
+// ---------------------------------------------------------------- Choque Anímico
+function spiritScene(evo) {
+  addScene(evo ? 'spirit-break-evo' : 'spirit-break', 'spirit-break', 'Choque Anímico' + (evo ? ' (nível 5)' : ''),
+    evo ? 'Golpe y vuelta: depois do soco a Clefairy salta de volta ao ponto de partida (bate e foge).'
+        : 'Investida curta; o último inimigo tocado leva um soco rosa e voa como bola de boliche, derrubando quem encontra.', {
+    period: evo ? 2.8 : 2.4,
+    draw(s, dt, u) {
+      const T = u * s.period, x0 = 130, x1 = 262, A0 = 300, B0 = 400, C0 = 500;
+      const dashK = c01((T - 0.3) / 0.14), backK = evo ? c01((T - 1.0) / 0.16) : 0;
+      const mx = lerp(x0, x1, easeOut(dashK)) - (x1 - x0) * easeOut(backK);
+      once(s, 'dash', T >= 0.3, () => { s.anim.play('Attack'); G.FX.spiritDash(x0, MON.y - 10, x1, MON.y - 10); });
+      once(s, 'back', evo && T >= 1.0, () => G.FX.spiritDash(x1, MON.y - 10, x0, MON.y - 10));
+      const fa = s.fa || (s.fa = fake(A0, GROUND));
+      const tp = 0.46, fk = c01((T - tp) / 0.7);
+      let ax = A0, lift = 0, bx = B0, cx2 = C0, hotB = false, hotC = false;
+      if (T >= tp) {
+        const a = T - tp;
+        ax = A0 + 340 * a; lift = Math.sin(c01(a / 0.7) * Math.PI) * 26;
+        if (ax > B0 - 16) { hotB = a < 0.4 + 0.1; bx = B0 + Math.min(70, (ax - B0 + 16) * 0.9); }
+        if (ax > C0 - 16) { hotC = true; cx2 = C0 + Math.min(70, (ax - C0 + 16) * 0.9); }
+        if (a > 0.7) { ax = A0 + 340 * 0.7; lift = 0; }
+      }
+      once(s, 'punch', T >= tp, () => { G.FX.spiritHit(A0 - 14, GROUND - 16, 0); fa.x = A0; fa.y = GROUND; G.FX.spiritFly(fa, 0.7); });
+      once(s, 'hitB', ax > B0 - 16 && T >= tp, () => G.FX.spiritHit(B0 - 10, GROUND - 16, 0));
+      once(s, 'hitC', ax > C0 - 16 && T >= tp, () => G.FX.spiritHit(C0 - 10, GROUND - 16, 0));
+      fa.x = ax; fa.y = GROUND - lift; fa.jumpLift = 0;
+      foe(s.ctx, ax, GROUND - lift, T >= tp && T < tp + 0.15, T >= tp);
+      foe(s.ctx, bx, GROUND, hotB, ax > B0 - 16 && T >= tp);
+      foe(s.ctx, cx2, GROUND, hotC, ax > C0 - 16 && T >= tp);
+      mon(s.anim, s.ctx, mx, MON.y);
+    }
+  });
+}
+spiritScene(false); spiritScene(true);
+
+// ---------------------------------------------------------------- buffs
+function buffScene(key, title, meta, id, period) {
+  addScene(key, id, title, meta, {
+    period,
+    draw(s, dt, u) {
+      const T = u * s.period, vis = G.VFX.forMove({ id, type: 'fairy' }), R = 96;
+      const cast = i => once(s, 'c' + i, T >= i * 0.7 + 0.1, () => {
+        if (i === 0) s.anim.play('Charge');
+        G.FX.ring(MON.x + 250, GROUND, 14, R, '#ff8acb', 0.28, 2.2);
+        for (let j = 0; j < 3; j++) G.FX.sp(vis.buff, vis.pal, MON.x + 250 + G.U.rand(-14, 14), GROUND - G.U.rand(0, 22), { vy: -70, life: 0.6 });
+      });
+      for (let i = 0; i < 3; i++) cast(i);
+      if (T < 0.3) { /* o resto fica por conta do FX */ }
+      mon(s.anim, s.ctx, MON.x + 250, MON.y);
+    }
+  });
+}
+buffScene('geomancy', 'Geocontrol', 'Buff de equipe, mais lento: anel e brilhos subindo em coluna. Acumula ataque especial, defesa e velocidade. Não dá dano.', 'geomancy', 2.4);
+buffScene('moonlight', 'Luz de Luna', 'Buff de equipe: anel e brilhos de luar que caem devagar. Regenera vida. Não dá dano.', 'moonlight', 2.4);
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#120810';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+
+function run(s, dt) {
+  const u = (s.t % s.period) / s.period, lap = Math.floor(s.t / s.period);
+  if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; delete s.fo1; delete s.fa; delete s.fb; delete s.fc; }
+  frame(s);
+  const prev = G.FX.fairySwap(s.glist), prevB = G.FX.swapState(s.fxs);
+  s.draw(s, dt, u);
+  G.FX.update(dt);
+  G.FX.draw(s.ctx);
+  s.fxs = G.FX.swapState(prevB); G.FX.fairySwap(prev);
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Clefairy · dex 35 · oito golpes de Fada, evoluções e dois buffs'
+      : 'Carregando a Clefairy…';
+    for (const s of scenes) {
+      s.t += dt;
+      s.anim.update(dt);
+      run(s, dt);
+    }
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+G.FX.fairyKeep = true;
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+if (location.hash === '#debug') {
+  window.requestAnimationFrame = () => 0;
+  window.renderAt = (id, T) => {
+    const s = scenes.find(x => x.id === id), dt = 0.016;
+    s.t = T - dt * 2;
+    for (let i = 0; i < 3; i++) { s.t += dt; s.anim.update(dt); run(s, dt); }
+  };
+  window.shot = (id, T, x0, y0, w, h, k) => {
+    document.querySelectorAll('.card').forEach(c => { c.style.display = c.querySelector('canvas').id === 'cv-' + id ? '' : 'none'; });
+    document.querySelector('.lead').style.display = 'none';
+    const s = scenes.find(x => x.id === id);
+    s.glist.length = 0; s.fxs = null; s.lap = undefined; s.last = -1;
+    for (const key of Object.keys(s)) if (key.startsWith('o_')) delete s[key];
+    for (let t = 0.05; t < T; t += 0.05) window.renderAt(id, t);
+    window.renderAt(id, T);
+    let c = document.getElementById('bigc'); if (c) c.remove();
+    c = document.createElement('canvas'); c.id = 'bigc'; c.width = w * k; c.height = h * k;
+    c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;image-rendering:pixelated;background:#000;width:' + w * k + 'px;height:' + h * k + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(s.cv, x0, y0, w, h, 0, 0, w * k, h * k);
+    document.body.appendChild(c);
+    return 'ok';
+  };
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

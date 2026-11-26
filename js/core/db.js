@@ -110,6 +110,8 @@ G.DB = (() => {
       partnerShiny: false,    // jugar con su versión shiny (si la tienes)
       skins: {},              // dex -> { id de skin -> { at } } conseguidas
       skinPick: {},           // dex -> id de skin equipada (sólo si la tiene)
+      fxOwn: {},              // efectos de Pokémon perfecto comprados: id -> { at } (el pilar es gratis)
+      fxPick: {},             // { perfect: id } efecto elegido en Personalización
       starter: null,          // dex que te tocó en el test
       personality: null,      // { trait, scores }
       upgrades: {},           // (antiguo) mejoras de la cuenta; ahora van por Pokémon
@@ -375,6 +377,8 @@ G.DB = (() => {
         if (!s[k][id] || !ok(id)) delete s[k][id];
       }
     }
+    if (G.IvFx) G.IvFx.sanitize(s);
+    else { s.fxOwn = isObj(s.fxOwn) ? s.fxOwn : {}; s.fxPick = isObj(s.fxPick) ? s.fxPick : {}; }
     if (G.Skins) G.Skins.sanitize(s);
     else { s.skins = isObj(s.skins) ? s.skins : {}; s.skinPick = isObj(s.skinPick) ? s.skinPick : {}; }
     if (G.Mega && G.Mega.sanitizeSave) G.Mega.sanitizeSave(s);
@@ -743,6 +747,8 @@ G.DB = (() => {
         if (!r.skins[d][id] || ((ent && ent.at) || 0) < ((r.skins[d][id] && r.skins[d][id].at) || 0)) r.skins[d][id] = ent;
       }
     }
+    // Efectos de Pokémon perfecto: unión de los comprados.
+    if (G.IvFx) G.IvFx.mergeInto(r, older);
     stripInvalidLegendaries(r);
     if (G.IVs) for (const k in older.owned || {}) {
       if (!r.owned[k]) continue;

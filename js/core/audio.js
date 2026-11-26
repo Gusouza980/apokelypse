@@ -528,6 +528,50 @@ G.Audio = (() => {
     moonSwell() { [392, 523, 659].forEach((f, i) => tone('sine', f, f * 1.5, 1.8, 0.03, i * 0.18)); hiss(1.6, 0.05, 'bandpass', 800, 3200, 0, 1.5); },
     moonRise() { tone('sine', 220, 440, 1.8, 0.07); tone('triangle', 330, 660, 1.6, 0.03, 0.1); hiss(1.8, 0.07, 'highpass', 1200, 4200, 0, 0.7); },
     moonCall() { [523, 659, 784, 988, 1319].forEach((f, i) => tone('sine', f, f, 2.4, 0.04, i * 0.09)); tone('sine', 130, 98, 1.6, 0.14); hiss(1.4, 0.12, 'bandpass', 500, 2600, 0, 0.8); },
+    // Círculo da Origem (entrada do Arceus, systems/genesis-fx.js): quase silêncio, notas claras e um único impacto grave.
+    genBlink() { tone('sine', 3136, 3136, 0.09, 0.012); tone('sine', 4186, 4186, 0.06, 0.008, 0.03); },
+    genDot() { tone('sine', 1568, 1760, 1.1, 0.034); tone('sine', 2349, 2349, 0.7, 0.012, 0.05); tone('sine', 87, 82, 1.4, 0.03); },
+    genPulse(o) {
+      const k = (o && o.i) | 0, t = ctx.currentTime;
+      [110, 165, 220].forEach((f, i) => INST.pad(t + i * 0.05, f * (k ? 1.125 : 1), 1.7, 0.7, sfxBus));
+      tone('sine', 880 * (k ? 1.125 : 1), 880 * (k ? 1.125 : 1), 1.4, 0.026);
+      tone('sine', 1760 * (k ? 1.125 : 1), 1760 * (k ? 1.125 : 1), 1.0, 0.012, 0.08);
+    },
+    genLine() { tone('sine', 392, 2093, 0.7, 0.04); tone('triangle', 196, 1046, 0.7, 0.018); hiss(0.8, 0.05, 'highpass', 2200, 7000, 0, 0.8); },
+    genClose() { clank(1319, 2.4, 0.05); clank(659, 2.6, 0.035, 0.02); tone('sine', 1319, 1319, 1.6, 0.03); tone('sine', 98, 82, 1.4, 0.06); },
+    genNote(o) {
+      const P = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1568, 1760];
+      const f = P[((o && o.i) | 0) % P.length];
+      tone('sine', f, f, 1.5, 0.036); tone('triangle', f * 2, f * 2, 0.8, 0.008); tone('sine', f * 3.01, f * 3.01, 0.5, 0.006, 0.01);
+    },
+    genWash(o) {
+      const k = (o && o.i) | 0, t = ctx.currentTime;
+      const ch = [[262, 330, 392, 494], [294, 370, 440, 554], [330, 415, 494, 622], [392, 494, 587, 740]][k % 4];
+      ch.forEach((f, i) => INST.pad(t + i * 0.09, f, 2.0, 0.8, sfxBus));
+      hiss(1.8, 0.035, 'bandpass', 700, 3000, 0, 1.2);
+    },
+    genOpen() {
+      const t = ctx.currentTime;
+      [98, 147, 196, 294, 392, 587].forEach((f, i) => INST.pad(t + i * 0.12, f, 3.2, 1.3, sfxBus));
+      tone('sine', 55, 49, 2.4, 0.1); hiss(2.2, 0.07, 'bandpass', 600, 3800, 0, 0.9);
+      [1046, 1318, 1568, 2093].forEach((f, i) => tone('sine', f, f, 2.2, 0.022, 0.3 + i * 0.16));
+    },
+    genAlign() { clank(1760, 1.2, 0.04); tone('triangle', 880, 1760, 0.5, 0.03); tone('sine', 1318, 1318, 1.2, 0.03, 0.12); hiss(0.4, 0.04, 'highpass', 3000, 7000); },
+    genDescend() {
+      const t = ctx.currentTime;
+      [147, 220, 330].forEach((f, i) => INST.pad(t + i * 0.25, f, 3.2, 1.1, sfxBus));
+      tone('sine', 1175, 587, 3.0, 0.02); hiss(3.0, 0.03, 'bandpass', 2400, 500, 0, 0.7);
+    },
+    genImpact() {
+      const t = ctx.currentTime;
+      tone('sine', 66, 28, 2.4, 0.46); tone('sine', 132, 56, 1.1, 0.2);
+      INST.kick(t, 1.9, sfxBus);
+      hiss(1.6, 0.34, 'lowpass', 1000, 40);
+      tone('triangle', 49, 33, 2.0, 0.16, 0.05);
+    },
+    genComplete() { [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => tone('sine', f, f, 2.4, 0.032, i * 0.1)); INST.pad(ctx.currentTime, 392, 2.6, 1.0, sfxBus); hiss(1.6, 0.04, 'highpass', 3500, 8000, 0.1); },
+    genSymbol() { const t = ctx.currentTime; [262, 392, 523, 659].forEach((f, i) => INST.pad(t + i * 0.2, f, 3.0, 1.0, sfxBus)); [1046, 1568, 2093].forEach((f, i) => tone('sine', f, f, 2.4, 0.02, 0.4 + i * 0.3)); },
+    genTitle() { clank(523, 3.0, 0.05); clank(784, 3.0, 0.03, 0.04); INST.pad(ctx.currentTime, 262, 2.8, 1.0, sfxBus); tone('sine', 65, 55, 2.0, 0.1); },
     // Santuário das Correntes (entrada do Lugia, systems/sea-fx.js).
     seaCrash(o) {
       const k = (o && o.k) || 1;

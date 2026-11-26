@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apokelypse — propostas de redesign (run)</title>
+  <link rel="preload" href="../assets/fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="../assets/fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    @font-face {
+      font-family: 'Silkscreen';
+      src: url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype');
+      font-weight: 400 550;
+    }
+    @font-face {
+      font-family: 'Silkscreen';
+      src: url('../assets/fonts/Silkscreen-Bold.ttf') format('truetype');
+      font-weight: 551 900;
+    }
+    :root {
+      --ink: #ffffff;
+      --muted: #b9cbf0;
+      --gold: #ffd23f;
+      --gold2: #f0a31e;
+      --green: #5fe08a;
+      --red: #ff5f6d;
+      --shadow: #0a1430;
+      --font: 'Silkscreen', system-ui, sans-serif;
+      --ui: system-ui, 'Segoe UI', sans-serif;
+      --shell-main-bg: #050914;
+      --shell-elev-1: #152a52;
+      --shell-elev-2: #1a3170;
+      --shell-border: rgba(244, 248, 255, 0.1);
+      --shell-border-strong: rgba(244, 248, 255, 0.22);
+      --shell-fs-ui: 13px;
+      --shell-fs-small: 12px;
+      --shell-fs-caption: 11px;
+      --dragon: #7038f8;
+      --electric: #f8d030;
+      --water: #6890f0;
+      --psychic: #f85888;
+      --fire: #f08030;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: #030712;
+      color: var(--ink);
+      font: 14px/1.35 var(--font);
+    }
+
+    .picker {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      padding: 10px 14px;
+      background: rgba(3, 7, 18, .94);
+      border-bottom: 1px solid rgba(244, 248, 255, .12);
+    }
+    .picker span { font-family: var(--ui); font-size: 12px; color: var(--muted); margin: 0 4px 0 8px; }
+    .picker span:first-child { margin-left: 0; }
+    .picker button {
+      font: 11px/1 var(--font); padding: 8px 12px; border-radius: 8px;
+      border: 2px solid rgba(244, 248, 255, .2);
+      background: rgba(44, 81, 159, .35); color: var(--ink); cursor: pointer;
+    }
+    .picker button:hover { border-color: #5b83d6; }
+    .picker button.on {
+      background: linear-gradient(180deg, #2c519f, #1a3170);
+      border-color: #f4f8ff; box-shadow: 0 0 0 2px #0b1838;
+    }
+    .picker a { font-family: var(--ui); font-size: 11px; color: var(--gold); margin-left: auto; }
+
+    .note-bar {
+      position: fixed; top: 52px; left: 0; right: 0; z-index: 900;
+      font-family: var(--ui); font-size: 12px; color: #8fa8d8;
+      padding: 8px 16px; background: rgba(5, 9, 20, .92);
+      border-bottom: 1px solid var(--shell-border); line-height: 1.45;
+    }
+    .note-bar b { color: var(--gold); font-weight: 700; }
+
+    .stage-wrap {
+      padding: 118px 16px 24px;
+      display: flex; justify-content: center;
+    }
+    .stage {
+      position: relative;
+      width: min(1100px, 100%);
+      height: min(640px, calc(100vh - 150px));
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--shell-border-strong);
+      background:
+        radial-gradient(ellipse 70% 50% at 40% 70%, rgba(40, 90, 40, .35), transparent 60%),
+        radial-gradient(ellipse 40% 30% at 80% 30%, rgba(70, 120, 180, .2), transparent 50%),
+        linear-gradient(180deg, #1a3a28 0%, #0c2018 40%, #081018 100%);
+    }
+    body.vp-mobile .stage { width: 390px; height: 700px; }
+    .world-dots {
+      position: absolute; inset: 0; pointer-events: none; opacity: .35;
+      background-image:
+        radial-gradient(circle, #5fe08a 1.5px, transparent 2px),
+        radial-gradient(circle, #4fb4ff 1px, transparent 2px);
+      background-size: 48px 48px, 72px 72px;
+      background-position: 12px 20px, 30px 8px;
+    }
+    .hero-dot {
+      position: absolute; left: 52%; top: 54%; width: 28px; height: 28px;
+      margin: -14px 0 0 -14px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #7dffb0, #2a7a44);
+      box-shadow: 0 0 0 3px rgba(10, 20, 16, .6), 0 0 16px rgba(95, 224, 138, .4);
+    }
+    .hero-dot.dead { background: radial-gradient(circle at 35% 30%, #ff8a96, #6a2030); filter: grayscale(.3); }
+
+    .xp {
+      position: absolute; top: 0; left: 0; right: 0; height: 8px;
+      background: rgba(0,0,0,.55);
+    }
+    .xp i {
+      display: block; height: 100%; width: 62%;
+      background: linear-gradient(90deg, #4fd1ff, #a98bff);
+    }
+
+    .panel {
+      background: var(--shell-elev-1);
+      border: 2px solid var(--shell-border-strong);
+      border-radius: 12px;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px;
+      background: rgba(0,0,0,.4); border: 1px solid var(--shell-border-strong);
+      font-family: var(--ui); font-size: 11px; color: var(--ink); white-space: nowrap;
+    }
+    .chip.gold { color: #3a2300; background: linear-gradient(180deg, #ffe37a, var(--gold2)); border-color: #fff7d6; }
+    .chip.red { color: #ffc4ca; border-color: rgba(255,95,109,.5); }
+    .chip.wx { color: #7fe0ff; }
+
+    /* ——— HUD pieces ——— */
+    .player-card {
+      position: absolute; top: 16px; left: 12px; width: 280px; padding: 8px 10px 8px 12px;
+    }
+    .player-card .nm { font-size: 15px; }
+    .player-card .lv { color: var(--gold); font-size: 11px; margin-top: 2px; }
+    .hp-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .hp-bar {
+      flex: 1; height: 14px; border-radius: 7px; overflow: hidden;
+      background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.12); position: relative;
+    }
+    .hp-bar i { display: block; height: 100%; width: 87.6%; background: linear-gradient(180deg, #ff8a96, var(--red)); }
+    .hp-bar span {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font-family: var(--ui); font-size: 10px; font-weight: 700; text-shadow: 0 1px 2px #000;
+    }
+    .evo { font-family: var(--ui); font-size: 11px; color: #e8c86a; }
+    .buffs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .buffs .chip { font-size: 10px; }
+
+    .meta {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+      text-align: center; min-width: 280px;
+    }
+    .clock { font-size: 32px; letter-spacing: 1px; text-shadow: 2px 2px 0 var(--shadow); }
+    .meta-chips { display: flex; justify-content: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .wx {
+      position: absolute; top: 14px; right: 12px;
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 10px; font-size: 11px; color: #7fe0ff;
+    }
+
+    .boss {
+      position: absolute; top: 138px; left: 50%; transform: translateX(-50%);
+      width: min(380px, 52%);
+    }
+    .boss .lab { text-align: center; font-size: 11px; color: #20160a; margin-bottom: -16px; position: relative; z-index: 1; }
+    .boss .bar { height: 12px; border-radius: 6px; background: rgba(0,0,0,.55); overflow: hidden; border: 1px solid rgba(255,210,63,.4); }
+    .boss .bar i { display: block; width: 78%; height: 100%; background: linear-gradient(90deg, #ffe37a, var(--gold2)); }
+
+    .rift {
+      position: absolute; right: 28px; top: 46%;
+      width: 0; height: 0;
+      border: 16px solid transparent; border-left-color: #a06bff;
+      filter: drop-shadow(0 0 8px #b48aff);
+    }
+    .rift span {
+      position: absolute; right: 8px; top: -8px; width: 180px; text-align: right;
+      font-size: 11px; color: #e2d0ff; text-shadow: 0 0 4px #1a0b33;
+    }
+
+    .radar {
+      position: absolute; left: 20px; top: 156px;
+      width: 88px; height: 88px; border-radius: 50%;
+      background: rgba(10,16,28,.62); border: 2px solid rgba(255,210,63,.55);
+    }
+    .radar::after {
+      content: ''; position: absolute; inset: 22px; border-radius: 50%;
+      border: 1px solid rgba(255,210,63,.18);
+    }
+    .radar b {
+      position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px;
+      border-radius: 50%; background: #eaf2ff;
+    }
+    .radar i {
+      position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--gold);
+    }
+
+    .dock {
+      position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+      display: flex; gap: 0; padding: 6px 8px 8px; max-width: 960px;
+    }
+    .dock-g {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 4px 8px; border-right: 1px solid var(--shell-border);
+    }
+    .dock-g:last-child { border-right: none; }
+    .dock-g small {
+      font-family: var(--ui); font-size: 10px; color: #8fa8d8; letter-spacing: .04em;
+    }
+    .slots { display: flex; gap: 4px; }
+    .slot {
+      width: 48px; height: 48px; border-radius: 10px;
+      background: rgba(10,16,28,.85);
+      border: 1.5px solid rgba(140,170,210,.28);
+      position: relative; display: grid; place-items: center;
+      font-size: 18px;
+    }
+    .slot.empty { opacity: .45; border-style: dashed; }
+    .slot .cd {
+      position: absolute; inset: 0; border-radius: inherit;
+      background: rgba(0,0,0,.55); height: 42%; top: auto;
+    }
+    .slot .lv {
+      position: absolute; right: 2px; bottom: 1px;
+      font-family: var(--ui); font-size: 9px; font-weight: 800;
+      text-shadow: 0 1px 2px #000;
+    }
+    .slot.item { border-color: var(--gold); }
+
+    .allies {
+      position: absolute; left: 12px; top: 210px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .ally {
+      width: 204px; padding: 8px; font-size: 11px;
+    }
+    .ally .top { display: flex; justify-content: space-between; }
+    .ally .xp { position: static; height: 6px; border-radius: 3px; margin: 6px 0; }
+    .ally .xp i { width: 55%; background: var(--green); }
+    .ally .mvs { display: flex; gap: 4px; }
+    .ally .mvs span {
+      width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center;
+      background: rgba(0,0,0,.35); font-size: 12px;
+    }
+    .allies.collapsed .ally { width: 56px; padding: 6px; }
+    .allies.collapsed .ally .top small, .allies.collapsed .mvs, .allies.collapsed .xp { display: none; }
+
+    .mates {
+      position: absolute; left: 12px; top: 152px;
+      display: flex; flex-direction: column; gap: 4px; width: 280px;
+    }
+    body.scene-c2 .radar { display: none; }
+    body.scene-c2 .allies { top: 204px; }
+    .mate { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .mate .bar { flex: 1; height: 8px; border-radius: 4px; background: #222; overflow: hidden; }
+    .mate .bar i { display: block; height: 100%; background: var(--green); }
+    .mate.down .bar i { width: 0; }
+    .mate.down b { color: var(--red); animation: blink 0.7s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: .35; } }
+
+    .banner {
+      position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%);
+      text-align: center; width: min(520px, 90%);
+    }
+    .banner h3 { margin: 0 0 8px; font-size: 20px; color: #ffb0b8; text-shadow: 0 2px 0 #000; }
+    .rev { height: 10px; border-radius: 5px; background: rgba(0,0,0,.5); overflow: hidden; }
+    .rev i { display: block; width: 45%; height: 100%; background: var(--green); }
+    .watch-btn {
+      margin-top: 12px; display: inline-block; padding: 8px 14px; border-radius: 8px;
+      border: 2px solid #f4f8ff; background: rgba(10,16,28,.75); font-size: 12px;
+    }
+
+    .edge-arrow {
+      position: absolute; font-size: 12px; text-shadow: 0 1px 3px #000;
+    }
+    .edge-arrow.ana { right: 12px; top: 42%; color: #7fe0ff; }
+    .edge-arrow.pedro { left: 40%; bottom: 110px; color: var(--red); }
+
+    .pause-btn, .dash-btn {
+      position: absolute; top: 12px; width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(10,16,28,.7); border: 2px solid rgba(244,248,255,.8);
+      display: none; place-items: center; font-size: 16px;
+    }
+    .pause-btn { right: 12px; }
+    .dash-btn { right: 58px; }
+    body.vp-mobile .pause-btn, body.vp-mobile .dash-btn { display: grid; }
+    body.vp-mobile .wx { right: 108px; }
+
+    /* R2 topbar */
+    .run-topbar {
+      position: absolute; top: 8px; left: 8px; right: 8px; height: 48px;
+      display: none; align-items: center; gap: 12px; padding: 0 12px;
+    }
+    .run-topbar .hp-bar { width: 140px; flex: none; }
+    .run-topbar .clock { font-size: 22px; }
+    body.concept-r2 .run-topbar { display: flex; }
+    body.concept-r2 .player-card, body.concept-r2 .meta, body.concept-r2 .wx { display: none; }
+    body.concept-r2 .boss { top: 64px; width: calc(100% - 24px); }
+    body.concept-r2 .dock { bottom: 12px; }
+
+    /* R3 minimal */
+    body.concept-r3 .player-card { width: 168px; padding: 6px 8px; }
+    body.concept-r3 .player-card .buffs, body.concept-r3 .evo { display: none; }
+    body.concept-r3 .clock { font-size: 18px; }
+    body.concept-r3 .meta-chips .chip:not(.gold) { display: none; }
+    body.concept-r3 .dock-g small { display: none; }
+    body.concept-r3 .boss .bar { height: 6px; }
+    body.concept-r3 .radar { display: none; }
+
+    /* Overlays */
+    .dim {
+      position: absolute; inset: 0; z-index: 8;
+      background: rgba(5, 9, 20, .88);
+      display: none; align-items: stretch; justify-content: center; padding: 20px;
+    }
+    body.scene-c3 .dim.lvl, body.scene-c4 .dim.pause { display: flex; }
+    body.scene-c1 .hud-c1, body.scene-c2 .hud-c2 { display: block; }
+    .hud-c1, .hud-c2 { display: none; }
+    body.scene-c1 .hud-c1, body.scene-c2 .hud-c2 { display: contents; }
+
+    .ov {
+      width: min(920px, 100%); max-height: 100%; overflow: auto; z-index: 9;
+      padding: 16px 18px; border-radius: 12px;
+      background: var(--shell-elev-1); border: 2px solid var(--shell-border-strong);
+    }
+    .ov h2 { margin: 0; font-size: 22px; }
+    .ov .sub { font-family: var(--ui); font-size: var(--shell-fs-ui); color: var(--muted); margin: 4px 0 10px; }
+    .ov-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      appearance: none; cursor: pointer; padding: 8px 14px; border-radius: 9px;
+      border: 3px solid #f4f8ff; background: linear-gradient(180deg, #3d67c0, #26468f);
+      color: #fff; font: 13px/1 var(--font);
+    }
+    .btn.gold { background: linear-gradient(180deg, #ffe37a, var(--gold2)); color: #3a2300; border-color: #fff7d6; }
+    .btn.ghost { background: transparent; box-shadow: none; border-color: rgba(244,248,255,.35); }
+    .btn.small { padding: 6px 10px; font-size: 12px; }
+
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    }
+    body.vp-mobile .cards-grid { grid-template-columns: 1fr; }
+    .lvl-card {
+      text-align: left; padding: 12px; border-radius: 12px;
+      background: var(--shell-elev-2); border: 2px solid var(--shell-border-strong);
+      min-height: 168px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .lvl-card.evo { border-color: var(--gold); background: linear-gradient(180deg, rgba(255,210,63,.18), var(--shell-elev-2)); }
+    .lvl-card.picked { outline: 2px solid var(--gold); }
+    .lvl-card .nm { font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .lvl-card .ds { font-family: var(--ui); font-size: 12px; color: var(--muted); flex: 1; }
+    .lvl-card .key {
+      align-self: flex-end; font-size: 11px; border: 2px solid rgba(244,248,255,.3);
+      border-radius: 6px; padding: 2px 8px; color: var(--muted);
+    }
+    .tag { font-size: 10px; padding: 2px 7px; border-radius: 5px; color: #10131a; background: #9fb1c9; }
+    .tag.new { background: #3dd68c; }
+    .lvl-acts { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .wait { text-align: center; color: var(--gold); font-family: var(--ui); font-size: 13px; margin: 8px 0 0; }
+
+    body.concept-r2 .ov.lvl {
+      display: grid; grid-template-columns: 1.6fr .9fr; gap: 12px; width: min(980px, 100%);
+    }
+    body.concept-r2 .ov.lvl .detail {
+      background: var(--shell-elev-2); border: 2px solid var(--shell-border-strong);
+      border-radius: 12px; padding: 12px; font-family: var(--ui); font-size: 13px;
+    }
+    body.vp-mobile.concept-r2 .ov.lvl { grid-template-columns: 1fr; }
+
+    body.concept-r3 .dim.lvl { padding: 8px; }
+    body.concept-r3 .ov.lvl { width: 100%; max-width: none; min-height: 100%; }
+
+    .coop-note {
+      font-family: var(--ui); font-size: 12px; color: var(--gold);
+      background: rgba(255,210,63,.1); border: 1px solid rgba(255,210,63,.35);
+      border-radius: 8px; padding: 6px 10px; margin: 8px 0;
+    }
+    .tabs { display: flex; gap: 6px; margin: 8px 0; }
+    .tab {
+      flex: 1; padding: 7px 10px; border-radius: 8px; border: 2px solid var(--shell-border-strong);
+      background: transparent; color: var(--muted); font: 12px var(--font); cursor: default;
+    }
+    .tab.on { border-color: var(--gold); color: var(--gold); background: rgba(255,210,63,.12); }
+    .stats {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;
+      margin: 8px 0;
+    }
+    body.vp-mobile .stats { grid-template-columns: repeat(3, 1fr); }
+    .stat {
+      background: var(--shell-elev-2); border-radius: 8px; padding: 8px;
+      border: 1px solid var(--shell-border);
+    }
+    .stat span { display: block; font-family: var(--ui); font-size: 10px; color: var(--muted); }
+    .stat b { font-size: 14px; }
+    .hdr {
+      grid-column: 1 / -1; margin: 4px 0 0; padding: 5px 10px 5px 12px;
+      font-size: 11px; letter-spacing: .4px; text-transform: uppercase;
+      background: linear-gradient(90deg, rgba(255,210,63,.14), transparent);
+      border-left: 3px solid var(--gold); border-radius: 0 8px 8px 0;
+    }
+    .pause-body {
+      display: grid; grid-template-columns: 1fr minmax(260px, 320px); gap: 12px;
+    }
+    body.vp-mobile .pause-body, body.concept-r3 .pause-body { grid-template-columns: 1fr; }
+    body.concept-r3 .dim.pause { padding: 0; }
+    body.concept-r3 .ov.pause {
+      width: 100%; max-width: none; min-height: 100%; border-radius: 0;
+      display: grid; grid-template-rows: auto auto 1fr;
+    }
+    body.concept-r3 .pause-body { grid-template-columns: minmax(220px, 28%) 1fr minmax(260px, 30%); }
+    body.vp-mobile.concept-r3 .pause-body { grid-template-columns: 1fr; }
+    .mv {
+      display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: center;
+      padding: 8px; border-radius: 9px; border: 2px solid var(--shell-border-strong);
+      background: rgba(12,20,40,.7); margin: 4px 0; text-align: left; min-width: 148px;
+    }
+    .mv.sel { border-color: var(--gold); background: rgba(255,210,63,.12); }
+    .mv small { display: block; font-family: var(--ui); font-size: 11px; color: var(--muted); }
+    .sheet {
+      background: var(--shell-elev-2); border: 2px solid var(--shell-border-strong);
+      border-radius: 12px; padding: 14px; min-height: 280px;
+      font-family: var(--ui); font-size: 13px;
+    }
+    .sheet h3 { font-family: var(--font); margin: 0 0 4px; font-size: 16px; }
+    .sheet .meta { position: static; transform: none; text-align: left; font-size: 11px; color: var(--muted); }
+    .sheet p { margin: 8px 0; color: var(--muted); }
+    .sheet .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .sheet .grid div { background: rgba(0,0,0,.2); border-radius: 8px; padding: 6px 8px; }
+    .sheet .grid span { display: block; font-size: 10px; color: var(--muted); }
+
+    .only-r2 { display: none; }
+    body.concept-r2 .only-r2 { display: block; }
+
+    body.scene-c3 .hud-under, body.scene-c4 .hud-under { opacity: .35; pointer-events: none; }
+    .hud-under { position: absolute; inset: 0; }
+
+    @media (max-width: 720px) {
+      .picker { gap: 4px; }
+      .picker button { padding: 6px 8px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body class="concept-r1 scene-c1 vp-desk">
+  <div class="picker">
+    <span>Conceito</span>
+    <button type="button" data-k="concept" data-v="r1" class="on">R1 · Dock</button>
+    <button type="button" data-k="concept" data-v="r2">R2 · Híbrido</button>
+    <button type="button" data-k="concept" data-v="r3">R3 · Tactical</button>
+    <span>Cenário</span>
+    <button type="button" data-k="scene" data-v="c1" class="on">C1 HUD</button>
+    <button type="button" data-k="scene" data-v="c2">C2 Co-op</button>
+    <button type="button" data-k="scene" data-v="c3">C3 Level up</button>
+    <button type="button" data-k="scene" data-v="c4">C4 Pausa</button>
+    <span>Viewport</span>
+    <button type="button" data-k="vp" data-v="desk" class="on">Desktop</button>
+    <button type="button" data-k="vp" data-v="mobile">Mobile</button>
+    <a href="../docs/plans/2026-10-26-run-ui-propostas.md">doc</a>
+  </div>
+  <div class="note-bar" id="note"></div>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="world-dots"></div>
+      <div class="hero-dot" id="hero"></div>
+      <div class="xp"><i></i></div>
+
+      <div class="hud-under">
+        <!-- R2 topbar -->
+        <div class="run-topbar panel">
+          <b>Dragonite</b>
+          <span class="chip gold">Nv. 24</span>
+          <div class="hp-bar"><i></i><span>1840 / 2100</span></div>
+          <div class="clock">22:47</div>
+          <span class="chip gold">HYPER</span>
+          <span class="chip">Bosque neblinoso</span>
+          <span class="chip">847 KO</span>
+          <span class="chip">12.340 ₽</span>
+          <span class="chip wx">☁ LLUVIA · 34s</span>
+        </div>
+
+        <div class="player-card panel">
+          <div class="nm">Dragonite</div>
+          <div class="lv">Nv. 24 · <span class="evo">Evo Nv. 30</span></div>
+          <div class="hp-row">
+            <div class="hp-bar"><i></i><span>1840 / 2100</span></div>
+          </div>
+          <div class="buffs">
+            <span class="chip">ATK ×3</span>
+            <span class="chip">VEL ×2</span>
+            <span class="chip" style="color:#f08030">Fuego +15%</span>
+            <span class="chip gold">Poder Brillo 12s</span>
+          </div>
+        </div>
+
+        <div class="meta">
+          <div class="clock">22:47</div>
+          <div class="meta-chips">
+            <span class="chip gold">HYPER</span>
+            <span class="chip">Bosque neblinoso</span>
+            <span class="chip">847 KO</span>
+            <span class="chip">12.340 ₽</span>
+          </div>
+        </div>
+        <div class="wx panel">☁ LLUVIA · 34s</div>
+
+        <div class="boss">
+          <div class="lab">GARCHOMP CAMPEÓN</div>
+          <div class="bar"><i></i></div>
+        </div>
+
+        <div class="rift"><span>GRIETA · 180 m · 28 s</span></div>
+        <div class="radar"><b></b><i style="left:68%;top:28%"></i><i style="left:22%;top:62%"></i></div>
+
+        <div class="pause-btn">❚❚</div>
+        <div class="dash-btn">🔒</div>
+
+        <div class="dock panel">
+          <div class="dock-g">
+            <small>Objeto</small>
+            <div class="slots"><div class="slot item">🍎<span class="lv" style="color:var(--gold)">1</span></div></div>
+          </div>
+          <div class="dock-g">
+            <small>Ataques</small>
+            <div class="slots">
+              <div class="slot" style="border-color:var(--dragon)">🌀<div class="cd"></div><span class="lv" style="color:var(--dragon)">4/5</span></div>
+              <div class="slot" style="border-color:var(--electric)">⚡<span class="lv" style="color:var(--electric)">3/3</span></div>
+            </div>
+          </div>
+          <div class="dock-g">
+            <small>Potenciadores</small>
+            <div class="slots">
+              <div class="slot" style="border-color:var(--dragon)">🛡<span class="lv" style="color:var(--dragon)">2/5</span></div>
+              <div class="slot" style="border-color:#5fe08a">🌿<span class="lv" style="color:#5fe08a">1/5</span></div>
+            </div>
+          </div>
+          <div class="dock-g">
+            <small>Mejoras</small>
+            <div class="slots">
+              <div class="slot">👟<span class="lv">2/5</span></div>
+              <div class="slot">⚔<span class="lv">3/5</span></div>
+              <div class="slot">💚<span class="lv">1/3</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- C2 extras -->
+      <div class="hud-c2">
+        <div class="allies">
+          <div class="ally panel">
+            <div class="top"><b>Blastoise</b><small class="lv">Nv. 19</small></div>
+            <div class="xp"><i></i></div>
+            <div class="mvs"><span>💧</span><span>🧊</span><span>🛡</span></div>
+          </div>
+          <div class="ally panel">
+            <div class="top"><b>Gardevoir</b><small class="lv">Nv. 21</small></div>
+            <div class="xp"><i style="width:72%"></i></div>
+            <div class="mvs"><span>🔮</span><span>🌙</span><span>✨</span></div>
+          </div>
+        </div>
+        <div class="mates">
+          <div class="mate"><span style="color:#7fe0ff">Ana</span><div class="bar"><i style="width:82%"></i></div></div>
+          <div class="mate down"><span style="color:#ff8a96">Pedro</span><div class="bar"><i></i></div><b>CAÍDO</b></div>
+        </div>
+        <div class="edge-arrow ana">◀ Ana · 8 m</div>
+        <div class="edge-arrow pedro">▼ Pedro · 42 m</div>
+        <div class="banner">
+          <h3>Has caído: un compañero puede levantarte</h3>
+          <div class="rev"><i></i></div>
+          <div class="watch-btn">Viendo a Ana · cambiar (E)</div>
+        </div>
+      </div>
+
+      <!-- C3 level up -->
+      <div class="dim lvl">
+        <div class="ov lvl">
+          <div>
+            <h2>¡Nivel 16!</h2>
+            <p class="sub">Elige una recompensa · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></p>
+            <div class="cards-grid">
+              <div class="lvl-card">
+                <div class="nm">Ataque especial <span class="tag">3/5</span></div>
+                <div class="ds">+10% At. Esp. a todos los ataques especiales. Afecta Dragon Pulse y Aura Sphere.</div>
+                <span class="key">1</span>
+              </div>
+              <div class="lvl-card evo">
+                <div class="nm">Aura Sphere <span class="tag new">Nueva</span> <span class="tag" style="background:#c9a0ff">Potenciador</span></div>
+                <div class="ds">Proyectil que no falla. Sinergia con Maestría Dragón +4%.</div>
+                <span class="key">2</span>
+              </div>
+              <div class="lvl-card picked">
+                <div class="nm">Proteína <span class="tag" style="background:var(--gold)">Vitamina</span></div>
+                <div class="ds">+0,01× al multiplicador de Ataque al saltar cartas (ya recogida en la 1ª).</div>
+                <span class="key">3</span>
+              </div>
+            </div>
+            <div class="lvl-acts">
+              <button class="btn small ghost" type="button">Vetar (1) · <kbd>B</kbd></button>
+              <button class="btn small ghost" type="button">Saltar · <kbd>Espacio</kbd></button>
+            </div>
+            <p class="wait">Elige una segunda carta · Esperando a Pedro y Ana…</p>
+          </div>
+          <aside class="detail only-r2">
+            <h3 style="font-size:16px;margin:0 0 8px">Aura Sphere</h3>
+            <p class="sub" style="margin:0 0 8px">Potenciador · Lucha · Nv. 1/5</p>
+            <p>DPS estimado +12% frente a Dragon Pulse solo. Cap 5. En Hyper el cooldown baja 8% por Maestría.</p>
+            <p style="color:var(--gold);margin-top:12px">Hueco: sustituye un potenciador si ya tienes 2.</p>
+          </aside>
+        </div>
+      </div>
+
+      <!-- C4 pause -->
+      <div class="dim pause">
+        <div class="ov pause">
+          <div class="ov-head">
+            <h2>Pausa</h2>
+            <div>
+              <button class="btn gold small" type="button">Continuar</button>
+              <button class="btn small" type="button">Ajustes</button>
+              <button class="btn small" type="button">Abandonar run</button>
+            </div>
+          </div>
+          <p class="coop-note">Partida en grupo: el juego sigue mientras estás aquí.</p>
+          <div class="tabs">
+            <button class="tab" type="button">Tu Pokémon</button>
+            <button class="tab on" type="button">Ayudantes · Gardevoir</button>
+          </div>
+          <div class="stats">
+            <div class="hdr">Stats base</div>
+            <div class="stat"><span>PS</span><b>1680</b></div>
+            <div class="stat"><span>Ataque</span><b>×1.12</b></div>
+            <div class="stat"><span>Defensa</span><b>95</b></div>
+            <div class="stat"><span>At. Esp.</span><b>×1.48</b></div>
+            <div class="stat"><span>Def. Esp.</span><b>115</b></div>
+            <div class="stat"><span>Velocidad</span><b>80</b></div>
+            <div class="hdr">Visión general</div>
+            <div class="stat"><span>Nivel</span><b>21</b></div>
+            <div class="stat"><span>Daño total</span><b>+18%</b></div>
+            <div class="stat"><span>Crítico</span><b>12%</b></div>
+            <div class="stat"><span>Recarga</span><b>−8%</b></div>
+            <div class="stat"><span>Área</span><b>+10%</b></div>
+            <div class="stat"><span>Eficiencia</span><b>35%</b></div>
+          </div>
+          <div class="pause-body">
+            <div>
+              <div class="hdr" style="display:block;margin-bottom:8px">Ataques · 2/2</div>
+              <button class="mv sel" type="button"><span>🔮</span><div>Psychic<small>Nv.4 · Especial</small></div></button>
+              <button class="mv" type="button"><span>🌙</span><div>Moonblast<small>Nv.3 · Evo</small></div></button>
+              <div class="hdr" style="display:block;margin:10px 0 8px">Potenciadores · 1/2</div>
+              <button class="mv" type="button"><span>✨</span><div>Calm Mind<small>Nv.2/5</small></div></button>
+              <div class="mv" style="opacity:.45;border-style:dashed">Hueco libre</div>
+              <div class="hdr" style="display:block;margin:10px 0 8px">Mejoras · 3/3</div>
+              <button class="mv" type="button"><span>⚔</span><div>Ataque<small>×3/5</small></div></button>
+              <button class="mv" type="button"><span>👟</span><div>Velocidad<small>×2/5</small></div></button>
+              <button class="mv" type="button"><span>💚</span><div>Regeneración<small>×1/3</small></div></button>
+            </div>
+            <aside class="sheet">
+              <h3>Psychic</h3>
+              <div class="meta">Psíquico · Especial · Nv.4/5</div>
+              <p>Onda que atraviesa en línea. Al subir a 5 gana rebote. Sinergia Maestría Psíquico +4% de daño de ese tipo.</p>
+              <div class="grid">
+                <div><span>DPS est.</span><b>412</b></div>
+                <div><span>CD</span><b>2.4 s</b></div>
+                <div><span>Área</span><b>+10%</b></div>
+                <div><span>Proyectiles</span><b>1</b></div>
+              </div>
+              <p style="color:var(--gold);margin-top:10px">Siguiente nivel: +12% daño y +1 rebote.</p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NOTES = {
+      r1: {
+        c1: '<b>R1 · C1</b> — Dock único opaco, chips de meta (não uma linha só), player card com HP alto, boss abaixo do relógio, grieta e radar sem tapar o centro.',
+        c2: '<b>R1 · C2</b> — Aliados à esquerda, mates sob o card, banner de revive e setas na borda. Mobile mostra pausa + lock dash.',
+        c3: '<b>R1 · C3</b> — Overlay #050914 88%, cartas em grid 3 colunas (1 no mobile), ações sticky, espera coop em dourado. Proteína já picked.',
+        c4: '<b>R1 · C4</b> — Pausa full panel shell: header + aviso coop + tabs + stats 13–14px + sheet 320px. Mobile empilha a ficha.'
+      },
+      r2: {
+        c1: '<b>R2 · C1</b> — Topbar DOM 48px (HP + relógio + chips + clima). Boss full-bleed colado embaixo. Dock igual, mas o HUD “vive” em HTML.',
+        c2: '<b>R2 · C2</b> — Mesma topbar; mates poderiam virar círculos nela (mock: ainda à esquerda). Tooltips HTML no hover dos slots (fase 2).',
+        c3: '<b>R2 · C3</b> — Split gacha-like: cartas 65% + detalhe da recompensa à direita (Aura Sphere em foco).',
+        c4: '<b>R2 · C4</b> — Mesma pausa R1, células `.mv` = mesma gramática da skill-dock.'
+      },
+      r3: {
+        c1: '<b>R3 · C1</b> — HUD mínimo: pílula HP, relógio 18px, só chip HYPER, dock sem títulos, sem radar. Info densa vai para a pausa.',
+        c2: '<b>R3 · C2</b> — Campo de visão máximo; revive continua no centro. Aliados seguem (precisam existir in-run).',
+        c3: '<b>R3 · C3</b> — Level up quase fullscreen, cartas grandes estilo starter.',
+        c4: '<b>R3 · C4</b> — Dashboard 3 colunas no desktop (stats | slots | sheet). Escolhida como referência, não como entrega.'
+      }
+    };
+
+    const body = document.body;
+    const note = document.getElementById('note');
+    const hero = document.getElementById('hero');
+
+    function state() {
+      const c = [...body.classList].find(x => x.startsWith('concept-')).slice(8);
+      const s = [...body.classList].find(x => x.startsWith('scene-')).slice(6);
+      note.innerHTML = NOTES[c][s];
+      hero.classList.toggle('dead', s === 'c2');
+    }
+
+    document.querySelectorAll('.picker button[data-k]').forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.dataset.k, v = btn.dataset.v;
+        document.querySelectorAll('.picker button[data-k="' + k + '"]').forEach(b => b.classList.toggle('on', b === btn));
+        [...body.classList].filter(x => x.startsWith(k === 'vp' ? 'vp-' : k + '-')).forEach(x => body.classList.remove(x));
+        body.classList.add((k === 'vp' ? 'vp-' : k + '-') + v);
+        state();
+      };
+    });
+    state();
+  </script>
+</body>
+</html>

@@ -147,6 +147,11 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Arceus: plataforma lisa e vazia, sem cobertura; o anel externo é o vazio (G.GenesisFX desenha tudo).
+      if (th.layout === 'genesis' && ad < arena.r - 0.5) {
+        if (ad >= arena.r - 1.5) return WALL;
+        return FLOOR;
+      }
       // Rayquaza vs. Deoxys: plataforma circular do observatório; anel de metal na borda, resto liso (G.SkyFX desenha).
       if (th.layout === 'sky' && ad < arena.r - 0.5) {
         if (ad >= arena.r - 1.5) return WALL;

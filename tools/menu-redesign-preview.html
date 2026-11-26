@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apokelypse — propostas de redesign (menus)</title>
+  <link rel="preload" href="../assets/fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="../assets/fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    @font-face {
+      font-family: 'Silkscreen';
+      src: url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype');
+      font-weight: 400 550;
+    }
+    @font-face {
+      font-family: 'Silkscreen';
+      src: url('../assets/fonts/Silkscreen-Bold.ttf') format('truetype');
+      font-weight: 551 900;
+    }
+
+    :root {
+      --ink: #ffffff;
+      --muted: #b9cbf0;
+      --box1: #2c519f;
+      --box2: #1a3170;
+      --edge: #f4f8ff;
+      --edge-in: #5b83d6;
+      --edge-out: #0b1838;
+      --gold: #ffd23f;
+      --gold2: #f0a31e;
+      --green: #5fe08a;
+      --shadow: #0a1430;
+      --font: 'Silkscreen', system-ui, sans-serif;
+      --ui: system-ui, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: #030712;
+      color: var(--ink);
+      font: 14px/1.4 var(--font);
+      -webkit-font-smoothing: none;
+    }
+
+    /* ——— seletor de conceitos ——— */
+    .picker {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      padding: 10px 14px;
+      background: rgba(3, 7, 18, .92);
+      border-bottom: 1px solid rgba(244, 248, 255, .12);
+      backdrop-filter: blur(8px);
+    }
+    .picker span {
+      font-family: var(--ui);
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 8px;
+    }
+    .picker button {
+      font: 11px/1 var(--font);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 2px solid rgba(244, 248, 255, .2);
+      background: rgba(44, 81, 159, .35);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .picker button:hover { border-color: var(--edge-in); }
+    .picker button.on {
+      background: linear-gradient(180deg, var(--box1), var(--box2));
+      border-color: var(--edge);
+      box-shadow: 0 0 0 2px var(--edge-out);
+    }
+    .picker a {
+      font-family: var(--ui);
+      font-size: 11px;
+      color: var(--gold);
+      margin-left: auto;
+    }
+
+    .concept { display: none; min-height: 100vh; padding-top: 52px; }
+    .concept.active { display: block; }
+
+    .note-bar {
+      font-family: var(--ui);
+      font-size: 12px;
+      color: #8fa8d8;
+      padding: 8px 16px 12px;
+      max-width: 920px;
+      line-height: 1.45;
+    }
+
+    /* sprite placeholder */
+    .poke-placeholder {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto;
+      background:
+        linear-gradient(135deg, #4fb4ff 25%, transparent 25%) -8px 0/16px 16px,
+        linear-gradient(225deg, #4fb4ff 25%, transparent 25%) -8px 0/16px 16px,
+        linear-gradient(45deg, #4fb4ff 25%, transparent 25%) 0 0/16px 16px,
+        linear-gradient(315deg, #4fb4ff 25%, #2c519f 25%) 0 0/16px 16px;
+      image-rendering: pixelated;
+      border-radius: 4px;
+      box-shadow: 4px 4px 0 var(--shadow);
+    }
+
+    /* topbar mock (shared) */
+    .mock-topbar {
+      position: absolute;
+      top: 52px;
+      left: 0;
+      right: 0;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      background: linear-gradient(180deg, rgba(5, 10, 25, .95), rgba(5, 10, 25, .75));
+      border-bottom: 2px solid rgba(244, 248, 255, .08);
+      z-index: 5;
+    }
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .35);
+      border: 2px solid rgba(244, 248, 255, .15);
+      font-size: 11px;
+    }
+    .pill .coin {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe566, var(--gold2));
+    }
+    .mock-topbar .spacer { flex: 1; }
+    .tb-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 2px solid rgba(244, 248, 255, .12);
+      background: rgba(255, 255, 255, .06);
+      font-size: 14px;
+      cursor: default;
+    }
+
+    /* ========== A: PMD evoluído ========== */
+    #c-a {
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 50%, rgba(44, 81, 159, .25), transparent),
+        #050914;
+    }
+    #c-a .frame {
+      position: relative;
+      min-height: calc(100vh - 52px);
+      display: grid;
+      grid-template-columns: 1fr min(420px, 42vw);
+    }
+    #c-a .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 24px 24px;
+    }
+    #c-a .hero img { width: min(380px, 70vw); filter: drop-shadow(0 8px 24px rgba(0,0,0,.5)); }
+    #c-a .hero .tag { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    #c-a .partner-panel {
+      margin-top: 20px;
+      padding: 16px 20px;
+      width: min(340px, 100%);
+      background: linear-gradient(180deg, rgba(44, 81, 159, .5), rgba(26, 49, 112, .65));
+      border: 3px solid var(--edge);
+      border-radius: 14px;
+      box-shadow: 0 0 0 3px var(--edge-out), inset 0 0 0 2px var(--edge-in);
+      text-align: center;
+    }
+    #c-a .partner-panel h3 { margin: 8px 0 2px; font-size: 18px; }
+    #c-a .partner-panel p { margin: 0; color: var(--muted); font-size: 11px; }
+    #c-a .traits { display: flex; gap: 6px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+    #c-a .traits i {
+      font-style: normal;
+      font-size: 9px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 2px solid var(--green);
+      color: var(--green);
+    }
+    #c-a .nav-col {
+      padding: 88px 20px 24px;
+      background: linear-gradient(90deg, transparent, rgba(5, 10, 25, .85));
+      overflow-y: auto;
+    }
+    #c-a .nav-box {
+      background: linear-gradient(180deg, var(--box1), var(--box2));
+      border: 3px solid var(--edge);
+      border-radius: 14px;
+      box-shadow: 0 0 0 3px var(--edge-out), inset 0 0 0 2px var(--edge-in), 0 16px 40px rgba(0,0,0,.45);
+      padding: 16px;
+    }
+    #c-a .play-cta {
+      display: block;
+      width: 100%;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      text-align: left;
+      border: 3px solid var(--gold);
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(255, 210, 63, .22), rgba(240, 163, 30, .12));
+      color: var(--gold);
+      font: 22px/1.2 var(--font);
+      cursor: pointer;
+      text-shadow: 2px 2px 0 var(--shadow);
+    }
+    #c-a .play-cta small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    #c-a .group { margin-bottom: 12px; }
+    #c-a .group-label {
+      font-family: var(--ui);
+      font-size: 10px;
+      letter-spacing: .06em;
+      color: #7a94c8;
+      margin: 0 0 6px 4px;
+    }
+    #c-a .group-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    #c-a .tile {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid rgba(244, 248, 255, .12);
+      background: rgba(0, 0, 0, .2);
+      text-align: left;
+      cursor: pointer;
+      font: inherit;
+      color: inherit;
+    }
+    #c-a .tile:hover { background: rgba(255, 255, 255, .08); border-color: rgba(244, 248, 255, .28); }
+    #c-a .tile .ico { font-size: 18px; line-height: 1; opacity: .9; }
+    #c-a .tile b { display: block; font-size: 13px; }
+    #c-a .tile small { font-family: var(--ui); font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
+    #c-a .stats-strip {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, .25);
+      font-family: var(--ui);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ========== B: Acampamento (hub visual) ========== */
+    #c-b {
+      background: #0a1628;
+    }
+    #c-b .camp {
+      position: relative;
+      min-height: calc(100vh - 52px);
+      overflow: hidden;
+    }
+    #c-b .camp-bg {
+      position: absolute;
+      inset: 44px 0 0;
+      background:
+        radial-gradient(circle at 50% 100%, rgba(95, 224, 138, .08), transparent 50%),
+        radial-gradient(circle at 15% 40%, rgba(79, 180, 255, .12), transparent 40%),
+        radial-gradient(circle at 85% 35%, rgba(196, 123, 255, .1), transparent 35%),
+        linear-gradient(180deg, #0d1a33 0%, #051018 100%);
+    }
+    #c-b .camp-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(255, 255, 255, .015) 3px,
+        rgba(255, 255, 255, .015) 4px
+      );
+      pointer-events: none;
+    }
+    #c-b .camp-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 100px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+    #c-b .camp-title {
+      text-align: center;
+    }
+    #c-b .camp-title img { width: min(320px, 75vw); opacity: .95; }
+    #c-b .camp-title p { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+    #c-b .play-orbit {
+      position: relative;
+      width: min(520px, 92vw);
+      aspect-ratio: 1.6;
+      display: grid;
+      place-items: center;
+    }
+    #c-b .play-main {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      border: 4px solid var(--gold);
+      background: radial-gradient(circle at 40% 35%, #3a6fd4, var(--box2));
+      box-shadow: 0 0 0 4px var(--edge-out), 0 0 60px rgba(255, 210, 63, .25), inset 0 -8px 24px rgba(0,0,0,.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font: 26px/1.1 var(--font);
+      color: var(--gold);
+      text-shadow: 3px 3px 0 var(--shadow);
+      z-index: 2;
+    }
+    #c-b .play-main small { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    #c-b .orbit-node {
+      position: absolute;
+      width: 118px;
+      padding: 12px 10px;
+      text-align: center;
+      border-radius: 14px;
+      border: 2px solid rgba(244, 248, 255, .2);
+      background: rgba(26, 49, 112, .85);
+      backdrop-filter: blur(6px);
+      font-size: 11px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0,0,0,.35);
+    }
+    #c-b .orbit-node:hover { border-color: var(--edge); transform: scale(1.04); }
+    #c-b .orbit-node b { display: block; font-size: 12px; margin-bottom: 2px; }
+    #c-b .orbit-node small { font-family: var(--ui); font-size: 9px; color: var(--muted); }
+    #c-b .n1 { top: 0; left: 50%; transform: translateX(-50%); }
+    #c-b .n2 { top: 28%; left: 0; }
+    #c-b .n3 { top: 28%; right: 0; }
+    #c-b .n4 { bottom: 8%; left: 8%; }
+    #c-b .n5 { bottom: 8%; right: 8%; }
+    #c-b .n6 { bottom: 0; left: 50%; transform: translateX(-50%); }
+    #c-b .partner-float {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: rgba(5, 10, 25, .75);
+      border: 2px solid rgba(244, 248, 255, .15);
+    }
+    #c-b .partner-float .poke-placeholder { width: 56px; height: 56px; margin: 0; }
+    #c-b .partner-float div { text-align: left; }
+    #c-b .partner-float h3 { margin: 0; font-size: 15px; }
+    #c-b .partner-float p { margin: 2px 0 0; font-family: var(--ui); font-size: 11px; color: var(--muted); }
+    #c-b .secondary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    #c-b .sec-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 2px solid rgba(244, 248, 255, .12);
+      background: rgba(0, 0, 0, .3);
+      font-size: 11px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    /* ========== C: Shell (sidebar + preview) ========== */
+    #c-c {
+      background: #060b16;
+    }
+    #c-c .shell {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 52px);
+    }
+    @media (max-width: 800px) {
+      #c-c .shell { grid-template-columns: 72px 1fr; }
+      #c-c .shell-nav span.label { display: none; }
+    }
+    #c-c .shell-nav {
+      padding: 96px 10px 20px;
+      background: linear-gradient(180deg, #0f1a32, #080e1c);
+      border-right: 2px solid rgba(244, 248, 255, .08);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    #c-c .shell-nav .brand {
+      padding: 0 8px 16px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(244, 248, 255, .08);
+    }
+    #c-c .shell-nav .brand img { width: 100%; max-width: 160px; }
+    #c-c .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: 12px/1.2 var(--font);
+      text-align: left;
+      cursor: pointer;
+    }
+    #c-c .nav-item:hover { background: rgba(255, 255, 255, .06); color: var(--ink); }
+    #c-c .nav-item.on {
+      background: linear-gradient(90deg, rgba(255, 210, 63, .18), transparent);
+      color: var(--gold);
+      border-left: 3px solid var(--gold);
+      padding-left: 9px;
+    }
+    #c-c .nav-item .ico { font-size: 16px; width: 22px; text-align: center; }
+    #c-c .shell-main {
+      padding: 96px 28px 28px;
+      overflow-y: auto;
+    }
+    #c-c .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    #c-c .preview-header h1 { margin: 0; font-size: 28px; }
+    #c-c .preview-header p { font-family: var(--ui); color: var(--muted); margin: 8px 0 0; max-width: 480px; font-size: 13px; }
+    #c-c .btn-primary {
+      padding: 14px 28px;
+      border-radius: 12px;
+      border: 3px solid var(--gold);
+      background: linear-gradient(180deg, var(--gold), var(--gold2));
+      color: #1a1200;
+      font: 16px/1 var(--font);
+      cursor: pointer;
+      box-shadow: 0 4px 0 #5a4200;
+    }
+    #c-c .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    #c-c .card {
+      padding: 16px;
+      border-radius: 12px;
+      background: linear-gradient(165deg, rgba(44, 81, 159, .55), rgba(26, 49, 112, .8));
+      border: 2px solid rgba(244, 248, 255, .18);
+      cursor: pointer;
+    }
+    #c-c .card:hover { border-color: var(--edge-in); }
+    #c-c .card .ico { font-size: 22px; margin-bottom: 8px; }
+    #c-c .card h3 { margin: 0 0 4px; font-size: 14px; }
+    #c-c .card p { margin: 0; font-family: var(--ui); font-size: 11px; color: var(--muted); line-height: 1.4; }
+    #c-c .card .badge {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: var(--ui);
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .35);
+      color: var(--green);
+    }
+    #c-c .subpanel {
+      margin-top: 24px;
+      padding: 18px;
+      border-radius: 14px;
+      border: 2px dashed rgba(244, 248, 255, .12);
+      font-family: var(--ui);
+      font-size: 12px;
+      color: #8fa8d8;
+    }
+
+    /* ========== D: Mobile-first (dock) ========== */
+    #c-d {
+      background: #050914;
+    }
+    #c-d .mobile-frame {
+      max-width: 420px;
+      margin: 0 auto;
+      min-height: calc(100vh - 52px);
+      position: relative;
+      border-left: 1px solid rgba(255,255,255,.06);
+      border-right: 1px solid rgba(255,255,255,.06);
+      background: linear-gradient(180deg, #0a1428, #050914 40%);
+    }
+    #c-d .m-header {
+      padding: 62px 16px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #c-d .m-header .pills { display: flex; gap: 6px; }
+    #c-d .m-hero {
+      padding: 8px 16px 20px;
+      text-align: center;
+    }
+    #c-d .m-hero .poke-placeholder { width: 120px; height: 120px; }
+    #c-d .m-hero h2 { margin: 12px 0 4px; font-size: 20px; }
+    #c-d .m-hero p { margin: 0; font-family: var(--ui); font-size: 12px; color: var(--muted); }
+    #c-d .m-play {
+      margin: 0 16px 20px;
+      display: block;
+      width: calc(100% - 32px);
+      padding: 18px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffe566, var(--gold2));
+      color: #2a1f00;
+      font: 20px/1 var(--font);
+      box-shadow: 0 6px 0 #8a6510, 0 12px 32px rgba(255, 210, 63, .25);
+      cursor: pointer;
+    }
+    #c-d .m-section {
+      padding: 0 16px 100px;
+    }
+    #c-d .m-section h3 {
+      font-family: var(--ui);
+      font-size: 11px;
+      font-weight: 600;
+      color: #7a94c8;
+      margin: 0 0 8px;
+    }
+    #c-d .m-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #c-d .m-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(44, 81, 159, .35);
+      border: 2px solid rgba(244, 248, 255, .1);
+      cursor: pointer;
+    }
+    #c-d .m-row:active { transform: scale(.98); }
+    #c-d .m-row .ico { font-size: 20px; }
+    #c-d .m-row .txt { flex: 1; text-align: left; }
+    #c-d .m-row .txt b { display: block; font-size: 13px; }
+    #c-d .m-row .txt small { font-family: var(--ui); font-size: 10px; color: var(--muted); }
+    #c-d .m-row .chev { color: var(--muted); font-size: 12px; }
+    #c-d .dock {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+      padding: 8px 6px 14px;
+      background: rgba(5, 10, 25, .96);
+      border-top: 2px solid rgba(244, 248, 255, .1);
+      backdrop-filter: blur(10px);
+    }
+    #c-d .dock button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 4px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: 8px/1 var(--font);
+      cursor: pointer;
+    }
+    #c-d .dock button.on { color: var(--gold); }
+    #c-d .dock button .ico { font-size: 18px; }
+    #c-d .desktop-hint {
+      text-align: center;
+      font-family: var(--ui);
+      font-size: 11px;
+      color: #5a7098;
+      padding: 16px;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="picker">
+    <span>Proposta de menu — escolha um conceito:</span>
+    <button type="button" class="on" data-c="c-a">A · PMD evoluído</button>
+    <button type="button" data-c="c-b">B · Acampamento</button>
+    <button type="button" data-c="c-c">C · Shell lateral</button>
+    <button type="button" data-c="c-d">D · Dock mobile</button>
+    <a href="../docs/design/shell-ui-identidade.md">Spec Shell C (escolhido) ↗</a>
+  </div>
+
+  <!-- A -->
+  <section id="c-a" class="concept active">
+    <p class="note-bar"><strong>A — PMD evoluído:</strong> mantém a identidade Mundo Misterioso, mas agrupa os 10 botões em blocos (Run · Coleção · Economia · Social · Sistema), CTA de Jogar isolado e subtítulos sempre visíveis no desktop.</p>
+    <div class="frame">
+      <div class="mock-topbar" style="top:52px">
+        <div class="pill"><span class="coin"></span> 12.450</div>
+        <div class="pill">🎫 3</div>
+        <div class="spacer"></div>
+        <button class="tb-btn" title="Novidades">📰</button>
+        <button class="tb-btn">🔊</button>
+        <button class="tb-btn">⚙</button>
+      </div>
+      <div class="hero">
+        <img src="../assets/logo.png" alt="Apokelypse">
+        <div class="tag">Mundo Misterioso</div>
+        <div class="partner-panel">
+          <div class="poke-placeholder"></div>
+          <h3>Dratini</h3>
+          <p>Nv. 42 · Vínculo 78%</p>
+          <div class="traits"><i>Swift Swim</i><i>+ATK</i></div>
+        </div>
+      </div>
+      <div class="nav-col">
+        <div class="nav-box">
+          <button type="button" class="play-cta">Jogar<small>Entrar na masmorra · escolher dificuldade</small></button>
+          <div class="group">
+            <p class="group-label">Coleção e progresso</p>
+            <div class="group-grid">
+              <button type="button" class="tile"><span class="ico">📖</span><span><b>Pokémon</b><small>847 capturados</small></span></button>
+              <button type="button" class="tile"><span class="ico">⭐</span><span><b>Maestria</b><small>128 / 540</small></span></button>
+              <button type="button" class="tile"><span class="ico">⬆</span><span><b>Melhorias</b><small>Permanentes da run</small></span></button>
+              <button type="button" class="tile"><span class="ico">🎯</span><span><b>Missões</b><small>2 diárias prontas</small></span></button>
+            </div>
+          </div>
+          <div class="group">
+            <p class="group-label">Economia</p>
+            <div class="group-grid">
+              <button type="button" class="tile"><span class="ico">🎰</span><span><b>Gacha</b><small>9 regiões</small></span></button>
+              <button type="button" class="tile"><span class="ico">🛒</span><span><b>Kecleon</b><small>Mentas e MT</small></span></button>
+            </div>
+          </div>
+          <div class="group">
+            <p class="group-label">Comunidade</p>
+            <div class="group-grid">
+              <button type="button" class="tile"><span class="ico">👥</span><span><b>Amigos</b><small>Co-op até 4</small></span></button>
+              <button type="button" class="tile"><span class="ico">🏆</span><span><b>Ranking</b><small>Tempo sobrevivido</small></span></button>
+            </div>
+          </div>
+          <button type="button" class="tile" style="width:100%; margin-top:4px"><span class="ico">⚙</span><span><b>Ajustes</b><small>Som, gráficos, conta</small></span></button>
+          <div class="stats-strip">Última run: 34 min · Bioma pântano · Recorde pessoal: 52 min</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section id="c-b" class="concept">
+    <p class="note-bar"><strong>B — Acampamento:</strong> hub emocional com “Jogar” no centro; satélites para modos principais. Bom para reforçar fantasia de base antes da masmorra. Exige mais arte de fundo ou parallax.</p>
+    <div class="camp">
+      <div class="mock-topbar">
+        <div class="pill"><span class="coin"></span> 12.450</div>
+        <div class="pill">🎫 3</div>
+        <div class="spacer"></div>
+        <button class="tb-btn">📰</button>
+        <button class="tb-btn">⚙</button>
+      </div>
+      <div class="camp-bg"></div>
+      <div class="camp-inner">
+        <div class="camp-title">
+          <img src="../assets/logo.png" alt="">
+          <p>Seu acampamento entre expedições</p>
+        </div>
+        <div class="partner-float">
+          <div class="poke-placeholder"></div>
+          <div>
+            <h3>Dratini · Nv. 42</h3>
+            <p>Toque para trocar parceiro ou traços</p>
+          </div>
+        </div>
+        <div class="play-orbit">
+          <button type="button" class="play-main">Jogar<small>Masmorra</small></button>
+          <button type="button" class="orbit-node n1"><b>Pokédex</b><small>Coleção</small></button>
+          <button type="button" class="orbit-node n2"><b>Gacha</b><small>Regiões</small></button>
+          <button type="button" class="orbit-node n3"><b>Melhorias</b><small>Meta</small></button>
+          <button type="button" class="orbit-node n4"><b>Amigos</b><small>Co-op</small></button>
+          <button type="button" class="orbit-node n5"><b>Missões</b><small>Diárias</small></button>
+          <button type="button" class="orbit-node n6"><b>Ranking</b><small>Global</small></button>
+        </div>
+        <div class="secondary-row">
+          <button type="button" class="sec-btn">Maestria</button>
+          <button type="button" class="sec-btn">Loja Kecleon</button>
+          <button type="button" class="sec-btn">Ajustes</button>
+          <button type="button" class="sec-btn">Wiki</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section id="c-c" class="concept">
+    <p class="note-bar"><strong>C — Shell lateral:</strong> navegação persistente (como launcher de PC/console). A área principal mostra preview da seção — reduz ida e volta entre menu e telas cheias. Melhor para desktop; mobile colapsa ícones.</p>
+    <div class="mock-topbar" style="position:fixed;top:52px">
+      <div class="pill"><span class="coin"></span> 12.450</div>
+      <div class="spacer"></div>
+      <button class="tb-btn">Salvar ☁</button>
+    </div>
+    <div class="shell">
+      <nav class="shell-nav">
+        <div class="brand"><img src="../assets/logo.png" alt=""></div>
+        <button type="button" class="nav-item on"><span class="ico">▶</span><span class="label">Jogar</span></button>
+        <button type="button" class="nav-item"><span class="ico">📖</span><span class="label">Pokémon</span></button>
+        <button type="button" class="nav-item"><span class="ico">⬆</span><span class="label">Melhorias</span></button>
+        <button type="button" class="nav-item"><span class="ico">⭐</span><span class="label">Maestria</span></button>
+        <button type="button" class="nav-item"><span class="ico">🎰</span><span class="label">Gacha</span></button>
+        <button type="button" class="nav-item"><span class="ico">🛒</span><span class="label">Loja</span></button>
+        <button type="button" class="nav-item"><span class="ico">🎯</span><span class="label">Missões</span></button>
+        <button type="button" class="nav-item"><span class="ico">👥</span><span class="label">Amigos</span></button>
+        <button type="button" class="nav-item"><span class="ico">🏆</span><span class="label">Ranking</span></button>
+        <button type="button" class="nav-item" style="margin-top:auto"><span class="ico">⚙</span><span class="label">Ajustes</span></button>
+      </nav>
+      <main class="shell-main">
+        <div class="preview-header">
+          <div>
+            <h1>Preparar expedição</h1>
+            <p>Escolha dificuldade, veja o parceiro atual e acesse atalhos sem voltar ao menu antigo. Telas secundárias abrem no painel direito em vez de modal fullscreen.</p>
+          </div>
+          <button type="button" class="btn-primary">Iniciar run</button>
+        </div>
+        <div class="preview-grid">
+          <article class="card"><div class="ico">🌊</div><h3>Dificuldade</h3><p>Normal · Bioma aleatório</p><span class="badge">Recomendado</span></article>
+          <article class="card"><div class="ico">🐉</div><h3>Parceiro</h3><p>Dratini Nv. 42</p><span class="badge">Trocar</span></article>
+          <article class="card"><div class="ico">👥</div><h3>Co-op</h3><p>Solo ou sala de amigos</p></article>
+          <article class="card"><div class="ico">📊</div><h3>Última run</h3><p>34 min · 12.400 moedas</p></article>
+        </div>
+        <div class="subpanel">Subtelas (Dex, Gacha, Ajustes…) migrariam para <strong>layout split</strong>: lista à esquerda, detalhe à direita — mesmo padrão em Melhorias e Maestria.</div>
+      </main>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section id="c-d" class="concept">
+    <p class="note-bar"><strong>D — Dock mobile-first:</strong> barra inferior com 5 abas; “Mais” concentra ranking e ajustes. Lista vertical com chevron no centro. Escala para desktop com coluna central estreita + margens (ou C híbrido).</p>
+    <p class="desktop-hint">Preview enquadrado em ~420px — redimensione a janela ou abra no celular.</p>
+    <div class="mobile-frame">
+      <header class="m-header">
+        <img src="../assets/logo.png" alt="" style="height:28px;width:auto">
+        <div class="pills">
+          <div class="pill"><span class="coin"></span>12k</div>
+          <div class="pill">🎫3</div>
+        </div>
+      </header>
+      <div class="m-hero">
+        <div class="poke-placeholder"></div>
+        <h2>Dratini</h2>
+        <p>Nv. 42 · Vínculo 78%</p>
+      </div>
+      <button type="button" class="m-play">Jogar agora</button>
+      <div class="m-section">
+        <h3>Progresso</h3>
+        <div class="m-list">
+          <button type="button" class="m-row"><span class="ico">📖</span><span class="txt"><b>Pokémon</b><small>847 na coleção</small></span><span class="chev">›</span></button>
+          <button type="button" class="m-row"><span class="ico">⭐</span><span class="txt"><b>Maestria</b><small>128 / 540</small></span><span class="chev">›</span></button>
+          <button type="button" class="m-row"><span class="ico">⬆</span><span class="txt"><b>Melhorias</b><small>3 upgrades disponíveis</small></span><span class="chev">›</span></button>
+        </div>
+        <h3 style="margin-top:16px">Economia</h3>
+        <div class="m-list">
+          <button type="button" class="m-row"><span class="ico">🎰</span><span class="txt"><b>Gacha</b><small>Ticket grátis em 2 h</small></span><span class="chev">›</span></button>
+          <button type="button" class="m-row"><span class="ico">🛒</span><span class="txt"><b>Loja Kecleon</b></span><span class="chev">›</span></button>
+        </div>
+      </div>
+      <nav class="dock">
+        <button type="button" class="on"><span class="ico">🏠</span>Início</button>
+        <button type="button"><span class="ico">📖</span>Coleção</button>
+        <button type="button"><span class="ico">▶</span>Jogar</button>
+        <button type="button"><span class="ico">🎰</span>Gacha</button>
+        <button type="button"><span class="ico">☰</span>Mais</button>
+      </nav>
+    </div>
+  </section>
+
+  <script>
+    const buttons = document.querySelectorAll('.picker button[data-c]');
+    const concepts = document.querySelectorAll('.concept');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('on'));
+        btn.classList.add('on');
+        const id = btn.dataset.c;
+        concepts.forEach(c => c.classList.toggle('active', c.id === id));
+      });
+    });
+  </script>
+</body>
+</html>

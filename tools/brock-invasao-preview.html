@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Invasão — Brock, fundo de pedra</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{--bg:#14110e;--line:#3a3228;--txt:#f3ead4;--dim:#c4b49a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:20px 18px 48px;max-width:1180px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+p{color:var(--dim);font-size:13px}
+.lead{max-width:78ch;margin:0 0 14px}
+#status{margin:0 0 12px;font-size:13px;color:#e2b56a;min-height:1.4em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.bar button{
+  background:#2a241c;color:var(--txt);border:1px solid var(--line);
+  font:12px Silkscreen,system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer
+}
+.bar button:hover{background:#3a3228}
+.bar label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;color:var(--dim);font-size:12px}
+.stage{background:#07060c;border:1px solid var(--line);border-radius:12px;overflow:hidden;height:min(72vh,640px)}
+.stage canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<h1>Invasão — Brock</h1>
+<p class="lead">Protótipo do fundo só para o Brock: camadas de pedreira em vez das faixas coloridas, com rachadura entre as placas e cascalho caindo. O treinador continua parado e o Onix anima o idle.</p>
+<p id="status">Carregando o Brock e o Onix…</p>
+<div class="bar">
+  <button type="button" id="btn-restart">Recomeçar</button>
+  <button type="button" id="btn-pause">Pausar</button>
+  <label><input type="checkbox" id="chk-loop" checked> Repetir a entrada</label>
+</div>
+<div class="stage"><canvas id="cv"></canvas></div>
+<script>
+/* Faixas de pedreira: ardósia, arenito, calcário, mica e sombra. */
+const STRIPES = [
+  ['#3e4448', 15], ['#6e675c', 8], ['#b7a48a', 5], ['#1c2226', 11],
+  ['#8d9390', 12], ['#e7e0d2', 3], ['#5a5348', 13], ['#2a3136', 7],
+  ['#9a7a52', 8], ['#d5d0c6', 3], ['#4a514f', 14]
+];
+const STRIPE_H = STRIPES.reduce((sum, s) => sum + s[1], 0);
+const PEBBLE = ['#9aa19c', '#d9d3c6', '#5c6366', '#efe8da', '#8a7358'];
+const LW = 240, LH = 135, ENTER = 0.85;
+const ONIX = { w: 96, h: 104, n: 4, d: [16, 16, 16, 16], ax: 47.5, ay: 55.5, dir: 2 };
+
+const low = document.createElement('canvas');
+low.width = LW;
+low.height = LH;
+const lx = low.getContext('2d');
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+const pauseBtn = document.getElementById('btn-pause');
+const loopChk = document.getElementById('chk-loop');
+
+const PEBBLES = Array.from({ length: 26 }, (_, i) => ({
+  x: (i * 53 + 11) % (LW + 30),
+  y: (i * 37 + 5) % (LH + 24),
+  s: 2 + (i % 4 === 0 ? 2 : i % 3),
+  sp: 0.42 + (i % 5) * 0.16,
+  drift: (i % 2 ? 0.12 : -0.08),
+  c: i % PEBBLE.length
+}));
+
+let cssW = 0, cssH = 0, dpr = 1;
+let t = 0, scroll = 0, paused = false, lastTs = 0;
+let onixFrame = 0, onixAcc = 0;
+let brock = null, onix = null;
+
+function resize() {
+  const rect = cv.parentElement.getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cssW = Math.max(320, rect.width);
+  cssH = Math.max(200, rect.height);
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function hash(n) {
+  const x = Math.sin(n * 127.1) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function drawBg() {
+  lx.setTransform(1, 0, 0, 1, 0, 0);
+  lx.fillStyle = '#171c20';
+  lx.fillRect(0, 0, LW, LH);
+  lx.save();
+  lx.transform(1, -0.34, 0, 1, 0, LH * 0.22);
+  const off = scroll % STRIPE_H;
+  for (let rep = -3; rep < 8; rep++) {
+    let y = rep * STRIPE_H - off - 30;
+    const wave = Math.sin(rep * 1.1 + scroll * 0.008) * 3;
+    let band = 0;
+    for (const [color, h] of STRIPES) {
+      const y0 = Math.round(y + wave);
+      const cracks = 5;
+      for (let c = 0; c < cracks; c++) {
+        const x0 = -40 + ((LW + 200) / cracks) * c;
+        const w = (LW + 200) / cracks + 1;
+        const jog = Math.round((hash(rep * 17 + band * 3 + c) - 0.5) * 8);
+        lx.fillStyle = color;
+        lx.fillRect(Math.round(x0), y0 + jog, Math.ceil(w) - 4, h);
+      }
+      lx.fillStyle = '#101416';
+      lx.fillRect(-40, y0 + h - 1, LW + 160, 1);
+      y += h;
+      band++;
+    }
+  }
+  lx.restore();
+
+  for (const p of PEBBLES) {
+    const y = ((p.y + scroll * p.sp) % (LH + 18)) - 8;
+    const x = ((p.x + scroll * p.drift) % (LW + 24)) - 8;
+    const ix = Math.round(x), iy = Math.round(y);
+    lx.fillStyle = PEBBLE[p.c];
+    lx.fillRect(ix, iy, p.s, p.s - (p.s > 2 ? 1 : 0));
+    if (p.s > 3) {
+      lx.fillStyle = '#2a241c';
+      lx.fillRect(ix + p.s - 1, iy, 1, 2);
+    }
+  }
+}
+
+function floorTop(x) {
+  return cssH * 0.80 + cssH * 0.075 * (x / Math.max(1, cssW));
+}
+
+function drawFloor() {
+  const yL = floorTop(0), yR = floorTop(cssW);
+  ctx.fillStyle = '#1c2428';
+  ctx.beginPath();
+  ctx.moveTo(0, yL); ctx.lineTo(cssW, yR); ctx.lineTo(cssW, cssH); ctx.lineTo(0, cssH);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#cbb892';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, yL); ctx.lineTo(cssW, yR); ctx.stroke();
+  ctx.fillStyle = '#2c383c';
+  ctx.fillRect(0, cssH - 8, cssW, 8);
+}
+
+function easeOut(u) { return 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3); }
+
+function drawTrainer() {
+  if (!brock) return;
+  const u = easeOut(t / 0.22);
+  const h = cssH * 0.76;
+  const w = h * (brock.width / brock.height);
+  const x = cssW * 0.02;
+  const foot = floorTop(x + w * 0.42);
+  ctx.save();
+  ctx.globalAlpha = u;
+  ctx.imageSmoothingEnabled = true;
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowOffsetX = 6;
+  ctx.shadowOffsetY = 8;
+  ctx.drawImage(brock, x, foot - h + 8, w, h);
+  ctx.restore();
+}
+
+function drawOnix() {
+  if (!onix) return;
+  const u = easeOut((t - 0.16) / 0.24);
+  if (u <= 0) return;
+  const k = (cssH * 0.46) / ONIX.h;
+  const x = cssW * 0.50;
+  const y = floorTop(x) + (1 - u) * 22;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = u;
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, floorTop(x), 54 * (k / 2.4), 12, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.drawImage(
+    onix,
+    onixFrame * ONIX.w, ONIX.dir * ONIX.h, ONIX.w, ONIX.h,
+    Math.round(x - ONIX.ax * k), Math.round(y - ONIX.ay * k),
+    Math.round(ONIX.w * k), Math.round(ONIX.h * k)
+  );
+  ctx.restore();
+}
+
+function drawTitle() {
+  const u = easeOut((t - 0.32) / 0.22);
+  if (u <= 0) return;
+  const x = cssW * 0.94 + (1 - u) * 48;
+  const y = cssH * 0.42;
+  ctx.save();
+  ctx.globalAlpha = u;
+  ctx.fillStyle = 'rgba(12,16,18,0.72)';
+  ctx.fillRect(x - 250, y - 36, 270, 112);
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.font = '42px Silkscreen, sans-serif';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#1a120c';
+  ctx.strokeText('INVASÃO', x, y);
+  ctx.fillStyle = '#f3ead4';
+  ctx.fillText('INVASÃO', x, y);
+  ctx.font = '16px Silkscreen, sans-serif';
+  ctx.fillStyle = '#e2b56a';
+  ctx.fillText('Brock', x, y + 36);
+  ctx.fillStyle = '#d5cbb8';
+  ctx.fillText('Onix', x, y + 58);
+  ctx.restore();
+}
+
+function drawFlash() {
+  const u = t < 0.12 ? 1 - t / 0.12 : 0;
+  if (u <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = u * 0.85;
+  ctx.translate(cssW * 0.15, cssH * 0.5);
+  ctx.rotate(-0.4);
+  ctx.fillStyle = '#f3ead2';
+  ctx.fillRect(-cssW, -7, cssW * 2, 14);
+  ctx.restore();
+}
+
+function frame(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (!paused) {
+    t += dt;
+    const burst = Math.exp(-t * 3.2);
+    scroll += (78 + burst * 520) * dt;
+    onixAcc += dt;
+    const step = ONIX.d[onixFrame] / 60;
+    if (onixAcc >= step) {
+      onixAcc -= step;
+      onixFrame = (onixFrame + 1) % ONIX.n;
+    }
+    if (loopChk.checked && t > ENTER + 2.4) {
+      t = 0;
+      scroll = 0;
+    }
+  }
+  drawBg();
+  ctx.clearRect(0, 0, cssW, cssH);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(low, 0, 0, cssW, cssH);
+  drawFloor();
+  drawTrainer();
+  drawOnix();
+  drawTitle();
+  drawFlash();
+  requestAnimationFrame(frame);
+}
+
+function restart() {
+  t = 0; scroll = 0; onixFrame = 0; onixAcc = 0; lastTs = 0; paused = false;
+  pauseBtn.textContent = 'Pausar';
+}
+
+document.getElementById('btn-restart').addEventListener('click', restart);
+pauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Continuar' : 'Pausar';
+  lastTs = 0;
+});
+window.addEventListener('resize', resize);
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(src);
+    img.src = src;
+  });
+}
+
+Promise.all([
+  loadImage('../assets/trainers/brock.png?v=2'),
+  loadImage('../assets/pokemon/95/Idle.png')
+]).then(([trainer, mon]) => {
+  brock = trainer;
+  onix = mon;
+  statusEl.textContent = 'Fundo de pedreira. Recomeçar volta o cartaz do início.';
+  resize();
+  requestAnimationFrame(frame);
+}).catch((src) => {
+  statusEl.textContent = 'Não achei ' + src + '.';
+});
+</script>
+</body>
+</html>

@@ -566,6 +566,21 @@
         </div>
       </section>
 
+      <!-- ====== Personalización (shell): efectos y estilo visual ====== -->
+      <section id="scr-custom" class="scr shell-view hidden">
+        <div class="shell-page custom-page">
+          <header class="shell-page-head row between">
+            <div>
+              <h2>Personalización</h2>
+              <p class="sub shell-page-desc">Elige los efectos y el estilo visual de tus Pokémon. Lo que desbloquees en el juego aparece aquí.</p>
+            </div>
+            <button type="button" class="btn small ghost" data-back>Volver</button>
+          </header>
+          <div class="tabs custom-tabs" id="custom-tabs"></div>
+          <div id="custom-body"></div>
+        </div>
+      </section>
+
       <!-- ====== Ajustes (shell; en pausa se muestra como overlay, ver settings-ui.js) ====== -->
       <section id="scr-settings" class="scr shell-view hidden">
         <div class="shell-page settings-page">
@@ -946,6 +961,7 @@
 <script defer src="js/data/evo.js"></script>
 <script defer src="js/data/mega.js"></script>
 <script defer src="js/data/skins.js"></script>
+<script defer src="js/data/iv-fx.js"></script>
 <script defer src="js/data/sprites-meta.js"></script>
 <script defer src="js/data/dev-sprite-lab.js"></script>
 <script defer src="js/ui/dev-perf-lab.js"></script>
@@ -962,6 +978,7 @@
 <script defer src="js/core/touch.js"></script>
 <script defer src="js/core/gamepad.js"></script>
 <script defer src="js/core/sprites.js"></script>
+<script defer src="js/core/iv-fx-draw.js"></script>
 <script defer src="js/core/item-sprites.js"></script>
 <script defer src="js/core/camera.js"></script>
 <!-- datos de juego -->
@@ -1100,6 +1117,7 @@
 <script defer src="js/systems/lab-fx.js"></script>
 <script defer src="js/systems/sea-fx.js"></script>
 <script defer src="js/systems/cresselia-fx.js"></script>
+<script defer src="js/systems/genesis-fx.js"></script>
 <script defer src="js/systems/sky-fx2.js"></script>
 <script defer src="js/systems/sky-fx.js"></script>
 <script defer src="js/systems/region-boss.js"></script>
@@ -1127,6 +1145,7 @@
 <script defer src="js/ui/shell.js"></script>
 <script defer src="js/ui/menu.js"></script>
 <script defer src="js/ui/shop-ui.js"></script>
+<script defer src="js/ui/custom-ui.js"></script>
 <script defer src="js/ui/mimikyu-ui.js"></script>
 <script defer src="js/ui/diff-ui.js"></script>
 <script defer src="js/ui/slots.js"></script>

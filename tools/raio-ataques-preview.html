@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de raio — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0a1430; --card:#121c3c; --line:#2a3a68; --txt:#e8eefc; --dim:#9aa8cc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#8ec8ff}
+code{background:#1a2850;padding:1px 5px;border-radius:4px;color:#d0dcff}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#10243a;color:#8ec8ff;text-transform:uppercase}
+.badge.jogo{background:#1a2850;color:var(--dim)}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#1c2744;color:#d5e2ff;border:1px solid #3a4d78}
+canvas{width:100%;height:auto;background:#070d22;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de raio</h1>
+<p class="lead">
+  Pikachu usa os cinco golpes elétricos, um por vez.
+  O <strong>Thunderbolt</strong> está com a proposta de raio (galhos e núcleo branco).
+  Os outros estão como no jogo.
+  A forma solta continua em <a href="tools/vfx-preview.html">tools/vfx-preview.html</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Pikachu…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/data/moves/normal.js"></script>
+<script src="js/data/moves/fire.js"></script>
+<script src="js/data/moves/water.js"></script>
+<script src="js/data/moves/grass.js"></script>
+<script src="js/data/moves/electric.js"></script>
+<script src="js/data/moves/psychic.js"></script>
+<script src="js/data/moves/poison.js"></script>
+<script src="js/data/moves/ground.js"></script>
+<script src="js/data/moves/flying.js"></script>
+<script src="js/data/moves/bug.js"></script>
+<script src="js/data/moves/rock.js"></script>
+<script src="js/data/moves/ice.js"></script>
+<script src="js/data/moves/fighting.js"></script>
+<script src="js/data/moves/ghost.js"></script>
+<script src="js/data/moves/dragon.js"></script>
+<script src="js/data/moves/fairy.js"></script>
+<script src="js/data/moves/steel.js"></script>
+<script src="js/data/moves/dark.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+const DEX = 25;
+const Z = 2;
+const GROUND = 236;
+const PIKA = { x: 132, y: GROUND };
+
+const RAY = { AW: 78, AH: 48 };
+
+function rayClamp(p) {
+  return [Math.max(1, Math.min(RAY.AW - 2, p[0])), Math.max(2, Math.min(RAY.AH - 3, p[1]))];
+}
+function rayMain(seed) {
+  const y = (RAY.AH / 2) | 0;
+  const x0 = 6, x1 = RAY.AW - 4;
+  const segs = G.U.hash(0, seed, 1) > 0.5 ? 6 : 5;
+  const pts = [[x0, y]];
+  let sign = G.U.hash(1, seed, 2) < 0.5 ? -1 : 1;
+  let x = x0;
+  for (let i = 1; i < segs; i++) {
+    const room = x1 - x;
+    const step = room / (segs - i + 1) * (0.55 + G.U.hash(i, seed, 9) * 0.9);
+    x = Math.round(Math.min(x1 - 3, x + step));
+    const t = (x - x0) / (x1 - x0);
+    const amp = 3 + G.U.hash(i, seed, 3) * 5;
+    pts.push(rayClamp([x, Math.round(y + sign * amp * (0.45 + Math.sin(Math.PI * t)))]));
+    sign = -sign;
+  }
+  pts.push([x1, y]);
+  return pts;
+}
+function raySpike(origin, prev, next, len, side, seed) {
+  const dx = next[0] - prev[0], dy = next[1] - prev[1];
+  const mag = Math.hypot(dx, dy) || 1;
+  const px = -dy / mag * side, py = dx / mag * side;
+  const fx = dx / mag * 0.35 + px, fy = dy / mag * 0.35 + py;
+  const fl = Math.hypot(fx, fy) || 1;
+  const ux = fx / fl, uy = fy / fl;
+  const bend = (G.U.hash(1, seed, 4) - 0.5) * 5;
+  const mid = rayClamp([
+    Math.round(origin[0] + ux * len * 0.55 + px * bend),
+    Math.round(origin[1] + uy * len * 0.55 + py * bend)
+  ]);
+  const end = rayClamp([Math.round(origin[0] + ux * len), Math.round(origin[1] + uy * len)]);
+  return [origin.slice(), mid, end];
+}
+function rayJitter(pts, frame, seed) {
+  return pts.map((p, i) => {
+    if (i === 0 || i === pts.length - 1) return p;
+    const j = Math.round((G.U.hash(i, frame, seed) - 0.5) * 2);
+    return [p[0], Math.max(1, Math.min(RAY.AH - 2, p[1] + j))];
+  });
+}
+function rayPlot(grid, w, h, x, y, rank) {
+  if (x < 0 || y < 0 || x >= w || y >= h) return;
+  const k = y * w + x;
+  if (grid[k] < rank) grid[k] = rank;
+}
+function rayChannel(grid, w, h, pts, frame, seed, thick, core) {
+  const n = Math.max(1, pts.length - 1);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const A = pts[i], B = pts[i + 1];
+    const dx = B[0] - A[0], dy = B[1] - A[1];
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const wide = thick && i / n < 0.8;
+    const hot = core && G.U.hash(i, frame, seed) > 0.42;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const x = Math.round(A[0] + dx * t), y = Math.round(A[1] + dy * t);
+      rayPlot(grid, w, h, x, y, hot ? 5 : 4);
+      if (wide) {
+        rayPlot(grid, w, h, Math.round(x + nx), Math.round(y + ny), 3);
+        rayPlot(grid, w, h, Math.round(x - nx), Math.round(y - ny), 3);
+      }
+    }
+  }
+}
+function rayOutline(grid, w, h) {
+  const marks = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (grid[y * w + x]) continue;
+    if ((x > 0 && grid[y * w + x - 1]) || (x + 1 < w && grid[y * w + x + 1]) ||
+        (y > 0 && grid[(y - 1) * w + x]) || (y + 1 < h && grid[(y + 1) * w + x])) marks.push(y * w + x);
+  }
+  for (const k of marks) grid[k] = 1;
+}
+function rayImpact(grid, w, h, x, y, flash) {
+  const arm = flash ? 3 : 2;
+  for (let i = -arm; i <= arm; i++) {
+    const rank = Math.abs(i) <= 1 ? 5 : 4;
+    rayPlot(grid, w, h, x + i, y, rank);
+    rayPlot(grid, w, h, x, y + i, rank);
+  }
+}
+function rayBolt(seed, frame) {
+  const main = rayJitter(rayMain(seed), frame, seed);
+  const span = main.length - 1;
+  const iA = 1 + (G.U.hash(5, seed, 6) * Math.max(1, span - 2) | 0);
+  const iB = Math.min(span - 1, iA + 1 + (G.U.hash(6, seed, 7) > 0.5 ? 1 : 0));
+  const at = i => main[Math.max(0, Math.min(span, i))];
+  const forkA = rayJitter(raySpike(at(iA), at(iA - 1), at(iA + 1), 13 + (G.U.hash(7, seed, 8) * 6 | 0), -1, seed + 21), frame, seed + 2);
+  const forkB = rayJitter(raySpike(at(iB), at(iB - 1), at(iB + 1), 9, 1, seed + 70), frame, seed + 5);
+  const twig = G.U.hash(2, seed, 15) > 0.4
+    ? rayJitter(raySpike(forkA[1], forkA[0], forkA[2], 6, 1, seed + 200), frame, seed + 8)
+    : null;
+  return { main, forkA, forkB, twig };
+}
+
+const boltBuf = document.createElement('canvas');
+function paintBolt(seed, phase, frame) {
+  const zoom = 2, AW = RAY.AW, AH = RAY.AH;
+  const w = AW * zoom, h = AH * zoom;
+  if (boltBuf.width !== w) { boltBuf.width = w; boltBuf.height = h; }
+  const ctx = boltBuf.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (phase > 0.78) return boltBuf;
+  const bolt = rayBolt(seed, frame);
+  const grid = new Uint8Array(AW * AH);
+  const flash = phase < 0.07;
+  rayChannel(grid, AW, AH, bolt.forkA, frame, seed + 3, false, true);
+  if (phase < 0.58) rayChannel(grid, AW, AH, bolt.forkB, frame, seed + 6, false, phase < 0.34);
+  if (bolt.twig && phase < 0.5) rayChannel(grid, AW, AH, bolt.twig, frame, seed + 9, false, false);
+  rayChannel(grid, AW, AH, bolt.main, frame, seed, true, true);
+  const tip = bolt.main[bolt.main.length - 1];
+  if (phase < 0.7) rayImpact(grid, AW, AH, tip[0], tip[1], flash);
+  rayOutline(grid, AW, AH);
+  const cols = G.VFX.PAL.electric;
+  const rankCol = [null, cols[0], cols[1], cols[2], cols[3], cols[4]];
+  ctx.globalAlpha = phase > 0.7 ? 0.66 : 1;
+  for (let py = 0; py < AH; py++) for (let px = 0; px < AW; px++) {
+    const rank = grid[py * AW + px];
+    if (!rank) continue;
+    let rnk = rank;
+    if (flash && rnk >= 2 && rnk <= 4) rnk = 4;
+    ctx.fillStyle = rankCol[rnk];
+    ctx.fillRect(px * zoom, py * zoom, zoom, zoom);
+  }
+  ctx.globalAlpha = 1;
+  return boltBuf;
+}
+
+function blitBolt(ctx, x0, y0, x1, y1, seed, phase, frame, spread) {
+  if (phase < 0 || phase > 0.82) return;
+  const src = paintBolt(seed, phase, frame);
+  const dx = x1 - x0, dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  const span = ((RAY.AW - 4) - 6) * 2;
+  const sc = len / span;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(x0, y0);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.scale(sc, sc * (spread == null ? 0.72 : spread));
+  ctx.drawImage(src, -6 * 2, -(RAY.AH / 2) * 2);
+  ctx.restore();
+}
+
+const PAL = () => G.VFX.PAL.electric;
+
+function foe(ctx, x, y, hot) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = hot ? '#fff6b0' : '#141a2e';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#fff36a' : '#7e8ec0';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#101628';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+  ctx.fillStyle = hot ? '#ffffff' : '#d5def6';
+  ctx.fillRect(x - 6, y - 22, 2, 2);
+  ctx.fillRect(x + 4, y - 22, 2, 2);
+}
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#10182e';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#18243f';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx) {
+  G.Sprites.drawShadow(ctx, DEX, PIKA.x, PIKA.y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, PIKA.x, PIKA.y);
+}
+
+function burst(parts, x, y, n) {
+  const cols = PAL();
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, s = 40 + Math.random() * 90;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, t: 0, life: 0.28 + Math.random() * 0.2, color: Math.random() < 0.5 ? cols[4] : cols[3] });
+  }
+}
+function drawParts(ctx, parts) {
+  for (const p of parts) {
+    if (p.t >= p.life) continue;
+    const k = 1 - p.t / p.life;
+    ctx.globalAlpha = k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(Math.round(p.x / Z) * Z, Math.round(p.y / Z) * Z, Z, Z);
+  }
+  ctx.globalAlpha = 1;
+}
+/** Esfera de raio: volume em pixel, filamentos na casca e faíscas para fora. */
+function drawElectroBall(ctx, x, y, time, hot) {
+  const cols = PAL();
+  const frame = Math.floor(time * 12);
+  const RC = hot ? 10 : 9;
+  const ox = Math.round(x / Z);
+  const oy = Math.round(y / Z);
+  const cells = new Map();
+  const put = (gx, gy, rank) => {
+    const k = gx + ',' + gy;
+    if ((cells.get(k) || 0) < rank) cells.set(k, rank);
+  };
+  for (let dy = -RC - 4; dy <= RC + 4; dy++) {
+    for (let dx = -RC - 4; dx <= RC + 4; dx++) {
+      const d = Math.hypot(dx, dy);
+      if (d > RC + 0.45) continue;
+      const lit = Math.hypot(dx + 2.2, dy + 2.4);
+      let rank = 3;
+      if (d > RC - 0.35) rank = 1;
+      else if (d > RC - 1.35) rank = 2;
+      else if (lit < 2.2) rank = 5;
+      else if (lit < RC * 0.48) rank = 4;
+      else rank = 3;
+      if (rank >= 4 && G.U.hash(dx + 9, dy + 9, frame) < 0.18) rank = 5;
+      put(ox + dx, oy + dy, rank);
+    }
+  }
+  const vein = (x0, y0, x1, y1, seed) => {
+    const mx = (x0 + x1) / 2 + (G.U.hash(1, seed, 2) - 0.5) * RC;
+    const my = (y0 + y1) / 2 + (G.U.hash(2, seed, 3) - 0.5) * RC;
+    const seq = [[x0, y0], [mx, my], [x1, y1]];
+    for (let i = 0; i < seq.length - 1; i++) {
+      const A = seq[i], B = seq[i + 1];
+      const n = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1])));
+      for (let s = 0; s <= n; s++) {
+        const t = s / n;
+        const gx = ox + Math.round(A[0] + (B[0] - A[0]) * t);
+        const gy = oy + Math.round(A[1] + (B[1] - A[1]) * t);
+        if (Math.hypot(gx - ox, gy - oy) > RC - 0.2) continue;
+        put(gx, gy, 5);
+        if (s % 2 === 0) put(gx + 1, gy, 4);
+      }
+    }
+  };
+  for (let a = 0; a < 3; a++) {
+    const seed = (frame >> 1) + a * 23;
+    const a0 = G.U.hash(a, seed, 4) * 6.2832;
+    const a1 = a0 + 1.4 + G.U.hash(a, seed, 5) * 2.2;
+    vein(Math.cos(a0) * (RC - 2), Math.sin(a0) * (RC - 2), Math.cos(a1) * (RC - 2), Math.sin(a1) * (RC - 2), seed);
+  }
+  const spikes = hot ? 8 : 6;
+  for (let i = 0; i < spikes; i++) {
+    const ang = G.U.hash(i, frame, 9) * 6.2832;
+    const len = 2 + (G.U.hash(i, frame, 10) * (hot ? 5 : 3) | 0);
+    for (let s = 0; s <= len; s++) {
+      const gx = ox + Math.round(Math.cos(ang) * (RC + s));
+      const gy = oy + Math.round(Math.sin(ang) * (RC + s));
+      put(gx + Math.round(Math.cos(ang + 1.6)), gy, 1);
+      put(gx, gy, s === len ? 4 : 5);
+    }
+  }
+  const rankCol = [null, cols[0], cols[1], cols[2], cols[3], cols[4]];
+  for (const [k, rank] of cells) {
+    const [gx, gy] = k.split(',');
+    ctx.fillStyle = rankCol[rank];
+    ctx.fillRect((+gx) * Z, (+gy) * Z, Z, Z);
+  }
+}
+
+/** Pulso em 360° feito de raios: nasce no centro, abre e estala na borda. */
+function drawLightningPulse(ctx, x, y, t, maxR) {
+  t = ((t % 1) + 1) % 1;
+  const GROW = 0.68, FADE = 0.84;
+  let grow, fade;
+  if (t < GROW) {
+    const u = t / GROW;
+    grow = 1 - Math.pow(1 - u, 2.35);
+    fade = 1;
+  } else if (t < FADE) {
+    grow = 1;
+    fade = 1;
+  } else {
+    grow = 1;
+    fade = 1 - (t - FADE) / (1 - FADE);
+  }
+  if (fade <= 0.02 || !(maxR > 0)) return 0;
+  const R = Math.max(Z * 6, grow * maxR);
+  const frame = (t * 16) | 0;
+  const cols = PAL();
+  const cells = new Map();
+  const put = (gx, gy, rank) => {
+    const k = gx + ',' + gy;
+    if ((cells.get(k) || 0) < rank) cells.set(k, rank);
+  };
+  const stroke = (pts) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const A = pts[i], B = pts[i + 1];
+      const dx = B[0] - A[0], dy = B[1] - A[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const n = Math.max(1, Math.round(len / Z));
+      for (let s = 0; s <= n; s++) {
+        const u = s / n;
+        const gx = Math.round((A[0] + dx * u) / Z);
+        const gy = Math.round((A[1] + dy * u) / Z);
+        put(gx + Math.round(nx), gy + Math.round(ny), 1);
+        put(gx - Math.round(nx), gy - Math.round(ny), 1);
+        put(gx, gy, s % 3 === 0 ? 5 : 4);
+      }
+    }
+  };
+  const jag = (x0, y0, x1, y1, seed, amp) => {
+    const ang = Math.atan2(y1 - y0, x1 - x0);
+    const px = -Math.sin(ang), py = Math.cos(ang);
+    const pts = [[x0, y0]];
+    let sign = G.U.hash(0, seed, 1) < 0.5 ? -1 : 1;
+    for (let i = 1; i < 4; i++) {
+      const tt = i / 4;
+      const off = sign * amp * (0.45 + G.U.hash(i, seed, 2) * 0.7) * Math.sin(Math.PI * tt);
+      pts.push([x0 + (x1 - x0) * tt + px * off, y0 + (y1 - y0) * tt + py * off]);
+      sign = -sign;
+    }
+    pts.push([x1, y1]);
+    return pts;
+  };
+
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2 + 0.2;
+    const x0 = x + Math.cos(ang) * 12, y0 = y + Math.sin(ang) * 12;
+    const x1 = x + Math.cos(ang) * R, y1 = y + Math.sin(ang) * R;
+    stroke(jag(x0, y0, x1, y1, (frame >> 1) + i * 11, 8));
+    if (i % 2 === 0 && R > 46) {
+      const mx = x0 + (x1 - x0) * 0.58, my = y0 + (y1 - y0) * 0.58;
+      const side = i % 4 === 0 ? 0.9 : -0.9;
+      stroke(jag(mx, my, mx + Math.cos(ang + side) * R * 0.22, my + Math.sin(ang + side) * R * 0.22, frame + i * 5, 4));
+    }
+  }
+  for (let i = 0; i < 8; i++) {
+    const a0 = (i / 8) * Math.PI * 2 + ((frame >> 1) % 4) * 0.05;
+    const pts = [];
+    for (let s = 0; s <= 4; s++) {
+      const tt = s / 4;
+      const ang = a0 + tt * 0.5;
+      const wob = (G.U.hash(s, (frame >> 1) + i, 6) - 0.5) * 14 * Math.sin(Math.PI * tt);
+      pts.push([x + Math.cos(ang) * (R + wob), y + Math.sin(ang) * (R + wob)]);
+    }
+    stroke(pts);
+  }
+  if (grow < 0.18) {
+    const s = 6 + (0.18 - grow) * 28;
+    stroke([[x - s, y], [x + s, y]]);
+    stroke([[x, y - s], [x, y + s]]);
+  }
+
+  const rankCol = [null, cols[0], cols[1], cols[2], cols[3], cols[4]];
+  ctx.save();
+  ctx.globalAlpha = fade > 0.66 ? 1 : fade > 0.33 ? 0.66 : 0.33;
+  for (const [k, rank] of cells) {
+    const [gx, gy] = k.split(',');
+    ctx.fillStyle = rankCol[rank];
+    ctx.fillRect((+gx) * Z, (+gy) * Z, Z, Z);
+  }
+  ctx.restore();
+  return R;
+}
+
+/** Projétil do Thunder Shock: cabeça elétrica e cauda de raio apontada para trás. */
+function drawThunderShock(ctx, x, y, ang, time) {
+  const cols = PAL();
+  const frame = Math.floor(time * 18);
+  const ux = Math.cos(ang), uy = Math.sin(ang);
+  const px = -uy, py = ux;
+  const cells = new Map();
+  const put = (gx, gy, rank) => {
+    const k = gx + ',' + gy;
+    if ((cells.get(k) || 0) < rank) cells.set(k, rank);
+  };
+  const line = (x0, y0, x1, y1, amp, seed) => {
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const pts = [[x0, y0]];
+    let sign = G.U.hash(0, seed, 1) < 0.5 ? -1 : 1;
+    for (let i = 1; i < 4; i++) {
+      const t = i / 4;
+      const off = sign * amp * (0.4 + G.U.hash(i, seed, 2)) * Math.sin(Math.PI * t);
+      pts.push([x0 + dx * t + nx * off, y0 + dy * t + ny * off]);
+      sign = -sign;
+    }
+    pts.push([x1, y1]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const A = pts[i], B = pts[i + 1];
+      const sx = B[0] - A[0], sy = B[1] - A[1];
+      const sl = Math.hypot(sx, sy) || 1;
+      const ox = -sy / sl, oy = sx / sl;
+      const n = Math.max(1, Math.round(sl / Z));
+      for (let s = 0; s <= n; s++) {
+        const t = s / n;
+        const gx = Math.round((A[0] + sx * t) / Z);
+        const gy = Math.round((A[1] + sy * t) / Z);
+        put(gx + Math.round(ox), gy + Math.round(oy), 1);
+        put(gx, gy, s % 2 === 0 ? 5 : 4);
+      }
+    }
+    return pts;
+  };
+
+  const tail = 52;
+  const xTail = x - ux * tail, yTail = y - uy * tail;
+  const pts = line(xTail, yTail, x - ux * 8, y - uy * 8, 6, frame);
+  const fork = pts[2];
+  line(fork[0], fork[1], fork[0] + px * 16 - ux * 10, fork[1] + py * 16 - uy * 10, 3, frame + 4);
+
+  const ox = Math.round(x / Z), oy = Math.round(y / Z);
+  const RC = 5;
+  for (let dy = -RC - 2; dy <= RC + 2; dy++) {
+    for (let dx = -RC - 2; dx <= RC + 2; dx++) {
+      const d = Math.hypot(dx, dy);
+      if (d > RC + 0.4) continue;
+      const lit = Math.hypot(dx + 1.4, dy + 1.4);
+      let rank = 3;
+      if (d > RC - 0.3) rank = 1;
+      else if (lit < 1.5) rank = 5;
+      else if (lit < RC * 0.6) rank = 4;
+      put(ox + dx, oy + dy, rank);
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = G.U.hash(i, frame, 7) * 6.2832;
+    const len = 2 + (G.U.hash(i, frame, 8) * 3 | 0);
+    for (let s = 0; s <= len; s++) {
+      put(ox + Math.round(Math.cos(a) * (RC + s)), oy + Math.round(Math.sin(a) * (RC + s)), s === len ? 4 : 5);
+    }
+  }
+
+  const rankCol = [null, cols[0], cols[1], cols[2], cols[3], cols[4]];
+  for (const [k, rank] of cells) {
+    const [gx, gy] = k.split(',');
+    ctx.fillStyle = rankCol[rank];
+    ctx.fillRect((+gx) * Z, (+gy) * Z, Z, Z);
+  }
+}
+
+function stepParts(parts, dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.t += dt;
+    if (p.t >= p.life) { parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+}
+
+const TAG_PT = {
+  'Proyectil': 'Projétil', 'Área': 'Área', 'Contagio': 'Contágio', 'Órbita': 'Órbita',
+  'Mina': 'Mina', 'Meteoro': 'Meteoro', 'Torreta': 'Torreta', 'Cadena': 'Corrente',
+  'Embestida': 'Investida', 'Aura': 'Aura', 'Rastro': 'Rastro'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID[id];
+  if (!m) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return `<span class="mech-tags">${chips}</span>`;
+}
+
+function stage(id, title, badge, badgeClass, meta) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${id}</code></div></div>
+      <span class="badge ${badgeClass}">${badge}</span>
+    </div>
+    ${tagHtml(id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${id}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id, cv, ctx, anim, parts: [], t: 0, seed: 1, last: -1 };
+}
+
+const scenes = [];
+
+scenes.push(Object.assign(stage(
+  'thunder-shock', 'Thunder Shock', 'proposta', '',
+  'Carga elétrica no lugar do sprite: núcleo branco, cauda de raio e faíscas para trás.'
+), {
+  period: 1.35,
+  draw(s, dt, u) {
+    const foeX = 740;
+    const fly = u < 0.72 ? (u / 0.72) : 1;
+    const x = 196 + (foeX - 40 - 196) * fly;
+    const y = 172 + Math.sin(fly * Math.PI) * -22;
+    const dx = foeX - 40 - 196;
+    const dy = Math.cos(fly * Math.PI) * -22 * Math.PI;
+    const ang = Math.atan2(dy, dx);
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+    mon(s.anim, s.ctx);
+    foe(s.ctx, foeX, GROUND, fly > 0.9 && u < 0.96);
+    if (u < 0.78) {
+      drawThunderShock(s.ctx, x, y, ang, s.t);
+      const cols = PAL();
+      const back = ang + Math.PI + (Math.random() - 0.5) * 0.8;
+      s.parts.push({
+        x: x - Math.cos(ang) * 36, y: y - Math.sin(ang) * 36,
+        vx: Math.cos(back) * 90, vy: Math.sin(back) * 90,
+        t: 0, life: 0.22, color: Math.random() < 0.6 ? cols[4] : cols[3]
+      });
+    }
+    if (fly > 0.94 && u < 0.99 && !s.boomed) {
+      burst(s.parts, foeX - 8, 160, 12);
+      s.boomed = true;
+    }
+    if (u < 0.05) s.boomed = false;
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'discharge', 'Discharge', 'proposta', '',
+  'Igual ao pulso: nasce no Pikachu e abre em 360°. A frente e os raios até ela deixam claro que é eletricidade.'
+), {
+  period: 1.65,
+  draw(s, dt, u) {
+    const cy = PIKA.y - 44;
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.1 }); s.last = s.seed; }
+    const foeX = 268;
+    const R = drawLightningPulse(s.ctx, PIKA.x, cy, u, 132);
+    mon(s.anim, s.ctx);
+    foe(s.ctx, foeX, GROUND, R > foeX - PIKA.x - 18 && u < 0.9);
+    if (u > 0.15 && u < 0.75 && Math.random() < 0.45) {
+      const a = Math.random() * 6.2832;
+      burst(s.parts, PIKA.x + Math.cos(a) * R, cy + Math.sin(a) * R, 1);
+    }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'thunderbolt', 'Thunderbolt', 'proposta', '',
+  'Salta do Pikachu para o primeiro alvo e depois para o segundo. Este é o raio novo.'
+), {
+  period: 1.85,
+  draw(s, dt, u) {
+    const a = { x: 470, y: GROUND };
+    const b = { x: 760, y: GROUND };
+    const from = { x: PIKA.x + 28, y: PIKA.y - 46 };
+    const frame = Math.floor(performance.now() / 55);
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+    mon(s.anim, s.ctx);
+    const p1 = (u - 0.08) / 0.7;
+    const p2 = (u - 0.38) / 0.7;
+    foe(s.ctx, a.x, a.y, p1 > 0 && p1 < 0.35);
+    foe(s.ctx, b.x, b.y, p2 > 0 && p2 < 0.35);
+    blitBolt(s.ctx, from.x, from.y, a.x, a.y - 16, s.seed, p1, frame);
+    blitBolt(s.ctx, a.x, a.y - 16, b.x, b.y - 18, s.seed + 9, p2, frame + 3);
+    if (p1 > 0 && p1 < 0.08 && !s.hit1) { burst(s.parts, a.x, a.y - 16, 8); s.hit1 = true; }
+    if (p2 > 0 && p2 < 0.08 && !s.hit2) { burst(s.parts, b.x, b.y - 18, 8); s.hit2 = true; }
+    if (u < 0.05) { s.hit1 = false; s.hit2 = false; }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'thunder-wave', 'Onda Trueno', 'proposta', '',
+  'Arco de raios que nasce no Pikachu e abre para a frente. O meio chega mais longe.'
+), {
+  period: 1.7,
+  sparked: [],
+  draw(s, dt, u) {
+    const from = { x: PIKA.x + 18, y: PIKA.y - 58 };
+    const n = 5;
+    const arc = 0.72;
+    const base = -0.2;
+    const frame = Math.floor(performance.now() / 55);
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+    mon(s.anim, s.ctx);
+    const live = u > 0.1 && u < 0.55;
+    foe(s.ctx, 520, GROUND, live);
+    foe(s.ctx, 700, GROUND, live);
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const ang = base - arc / 2 + t * arc;
+      const len = 250 + Math.sin(t * Math.PI) * 170;
+      const delay = Math.abs(t - 0.5) * 0.1;
+      const phase = (u - 0.06 - delay) / 0.95;
+      const x1 = from.x + Math.cos(ang) * len;
+      const y1 = from.y + Math.sin(ang) * len;
+      blitBolt(s.ctx, from.x, from.y, x1, y1, s.seed * 5 + i + 1, phase, frame + i * 2, 0.34);
+      if (phase > 0.04 && phase < 0.12 && !s.sparked[i]) {
+        burst(s.parts, x1, y1, 5);
+        s.sparked[i] = true;
+      }
+    }
+    if (u < 0.05) s.sparked = [];
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'electro-ball', 'Bola Voltio', 'proposta', '',
+  'Esfera de raio: núcleo branco, casca amarela e filamentos que estalam em volta. Quica de alvo em alvo.'
+), {
+  period: 2.0,
+  trail: [],
+  draw(s, dt, u) {
+    const pts = [
+      { x: PIKA.x + 46, y: PIKA.y - 48 },
+      { x: 420, y: GROUND - 28 },
+      { x: 640, y: GROUND - 56 },
+      { x: 780, y: GROUND - 26 }
+    ];
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+    mon(s.anim, s.ctx);
+    const seg = Math.min(2, Math.floor(u * 3));
+    const local = (u * 3) - seg;
+    foe(s.ctx, 420, GROUND, seg === 0 && local > 0.82);
+    foe(s.ctx, 780, GROUND, seg === 2 && local > 0.82);
+    const A = pts[seg], B = pts[seg + 1];
+    const x = A.x + (B.x - A.x) * local;
+    const y = A.y + (B.y - A.y) * local - Math.sin(local * Math.PI) * 42;
+    const hot = local < 0.12 || local > 0.88;
+    s.trail.unshift({ x, y });
+    if (s.trail.length > 7) s.trail.pop();
+    const cols = PAL();
+    for (let i = s.trail.length - 1; i >= 1; i--) {
+      const p = s.trail[i];
+      s.ctx.globalAlpha = i < 3 ? 0.66 : 0.33;
+      s.ctx.fillStyle = i < 3 ? cols[3] : cols[2];
+      const n = i < 3 ? 2 : 1;
+      s.ctx.fillRect(Math.round(p.x / Z) * Z, Math.round(p.y / Z) * Z, Z * n, Z * n);
+    }
+    s.ctx.globalAlpha = 1;
+    drawElectroBall(s.ctx, x, y, s.t, hot);
+    if (hot) burst(s.parts, x, y, 3);
+    else if (Math.random() < 0.35) burst(s.parts, x, y, 1);
+  }
+}));
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#070d22';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Pikachu · dex 25 · só nesta página'
+      : 'Carregando o Pikachu…';
+    for (const s of scenes) {
+      s.t += dt;
+      s.anim.update(dt);
+      const u = (s.t % s.period) / s.period;
+      const lap = Math.floor(s.t / s.period);
+      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; }
+      frame(s);
+      s.draw(s, dt, u);
+      stepParts(s.parts, dt);
+      drawParts(s.ctx, s.parts);
+    }
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+  }
+}
+
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack']);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

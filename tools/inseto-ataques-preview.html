@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="/">
+<title>Ataques de inseto — preview</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('/assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#10160a; --card:#1a2412; --line:#3a4a28; --txt:#eef6dc; --dim:#b4c49a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:24px 20px 72px;max-width:980px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+h3{margin:0;font-size:15px}
+p{color:var(--dim);font-size:13px}
+a{color:#d4ee7a}
+code{background:#243018;padding:1px 5px;border-radius:4px;color:#e8f6c0}
+.lead{max-width:72ch;margin:0 0 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px;margin:0 0 16px;display:flex;flex-direction:column;gap:8px
+}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.id{color:var(--dim);font-size:11px;margin-top:3px}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;background:#243018;color:#d4ee7a;text-transform:uppercase}
+.badge.proposta{background:#3a3410;color:#f4e27a}
+.mech-tags{display:flex;flex-wrap:wrap;gap:4px}
+.mech-tag{font-size:10px;padding:2px 7px;border-radius:99px;background:#243018;color:#e4f2c4;border:1px solid #4a6230}
+canvas{width:100%;height:auto;background:#0c1208;border-radius:8px;image-rendering:pixelated}
+.meta{margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>Ataques de inseto</h1>
+<p class="lead">
+  Scyther usa os sete golpes de inseto, como no jogo.
+  O <strong>Rayo Señal</strong> é um feixe que trava no inimigo mais perto e, se ele cai, gira para o próximo.
+  Picadura, Zumbido, Megacuerno e Viento Plata têm desenho próprio, e o preview alterna a <strong>Área</strong> (×1, ×1,5, ×2) a cada repetição para conferir a escala.
+  Os golpes que dão dano aplicam <strong>Infestação</strong>: mosquitos em volta, e o dano que um infectado toma passa para os outros do grupo.
+  No fim da página entram <strong>Misil Aguja</strong>, <strong>Megacuerno</strong>, <strong>Viento Plata</strong> e <strong>Doble Aguijón</strong>.
+  O resto da página segue no mesmo espírito de
+  <a href="tools/raio-ataques-preview.html">tools/raio-ataques-preview.html</a>.
+</p>
+<div id="list"></div>
+<p class="meta" id="status">Carregando o Scyther…</p>
+
+<script src="js/core/util.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script src="js/core/sprites.js"></script>
+<script src="js/entities/vfx.js"></script>
+<script src="js/data/moves/normal.js"></script>
+<script src="js/data/moves/fire.js"></script>
+<script src="js/data/moves/water.js"></script>
+<script src="js/data/moves/grass.js"></script>
+<script src="js/data/moves/electric.js"></script>
+<script src="js/data/moves/psychic.js"></script>
+<script src="js/data/moves/poison.js"></script>
+<script src="js/data/moves/ground.js"></script>
+<script src="js/data/moves/flying.js"></script>
+<script src="js/data/moves/bug.js"></script>
+<script src="js/data/moves/rock.js"></script>
+<script src="js/data/moves/ice.js"></script>
+<script src="js/data/moves/fighting.js"></script>
+<script src="js/data/moves/ghost.js"></script>
+<script src="js/data/moves/dragon.js"></script>
+<script src="js/data/moves/fairy.js"></script>
+<script src="js/data/moves/steel.js"></script>
+<script src="js/data/moves/dark.js"></script>
+<script src="js/data/moves.js"></script>
+<script>
+const DEX = 123;
+const GROUND = 236;
+const MON = { x: 156, y: GROUND };
+const LIFT = 18;
+
+const PAL = () => G.VFX.PAL.bug;
+const COL = () => G.U.TYPE_COLOR.bug;
+const px = () => G.Sprites.PX;
+const snap = v => Math.round(v / px()) * px();
+const stepA = k => k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33;
+
+function foe(ctx, x, y, hot, bugs) {
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 16, 5, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = hot ? '#f4ffd2' : '#141a10';
+  ctx.fillRect(x - 13, y - 32, 26, 28);
+  ctx.fillStyle = hot ? '#cbe86c' : '#6a7a48';
+  ctx.fillRect(x - 11, y - 30, 22, 24);
+  ctx.fillStyle = '#101408';
+  ctx.fillRect(x - 7, y - 23, 4, 4);
+  ctx.fillRect(x + 3, y - 23, 4, 4);
+  ctx.fillStyle = hot ? '#ffffff' : '#d5e6b0';
+  ctx.fillRect(x - 6, y - 22, 2, 2);
+  ctx.fillRect(x + 4, y - 22, 2, 2);
+  if (bugs && G.VFX.drawSwarm) G.VFX.drawSwarm(ctx, x, y - 16, performance.now() / 1000);
+}
+
+function ground(ctx, w, h) {
+  ctx.fillStyle = '#141c0e';
+  ctx.fillRect(0, GROUND, w, h - GROUND);
+  ctx.fillStyle = '#243018';
+  for (let x = 0; x < w; x += 16) ctx.fillRect(x, GROUND, 8, 2);
+}
+
+function mon(anim, ctx, x, y) {
+  G.Sprites.drawShadow(ctx, DEX, x, y, 1);
+  anim.dir = 2;
+  anim.draw(ctx, x, y);
+}
+
+function burst(parts, x, y, n) {
+  const cols = PAL();
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, s = 40 + Math.random() * 90;
+    parts.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30,
+      t: 0, life: 0.28 + Math.random() * 0.2,
+      color: Math.random() < 0.5 ? cols[4] : cols[3]
+    });
+  }
+}
+
+function pushVfx(parts, shape, x, y, o) {
+  parts.push({
+    vfx: shape, x, y,
+    vx: o.vx || 0, vy: o.vy || 0,
+    t: 0, life: o.life || 0.42,
+    angle: o.angle || 0, spin: o.spin || 0,
+    scale: o.scale || 1
+  });
+}
+
+function stepParts(parts, dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.t += dt;
+    if (p.t >= p.life) { parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.spin) p.angle += p.spin * dt;
+  }
+}
+
+function drawParts(ctx, parts) {
+  for (const p of parts) {
+    if (p.t >= p.life) continue;
+    const k = 1 - p.t / p.life;
+    ctx.globalAlpha = stepA(k);
+    if (p.vfx) {
+      G.VFX.draw(ctx, p.vfx, 'bug', p.x, p.y, {
+        angle: p.angle, scale: p.scale, frame: Math.floor(p.t * 12), alpha: stepA(k)
+      });
+    } else {
+      ctx.globalAlpha = stepA(k);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(snap(p.x), snap(p.y), px(), px());
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Arco do golpe corpo a corpo, igual ao do jogo. k = vida restante (1 → 0). */
+function drawSlash(ctx, x, y, angle, radius, arc, k) {
+  const P = PAL();
+  const half = Math.min(arc, 6.2832) / 2;
+  const r = radius * (0.72 + 0.28 * (1 - k));
+  const n = Math.max(8, Math.ceil(r * half * 2 / px()));
+  ctx.globalAlpha = stepA(k);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, a = angle - half + u * half * 2;
+    const thick = Math.round(Math.sin(Math.PI * u) * 3 * k);
+    for (let j = -1; j <= thick; j++) {
+      const rr = r - j * px();
+      ctx.fillStyle = j < 0 ? P[1] : j === thick ? P[4] : j > thick / 2 ? P[3] : P[2];
+      ctx.fillRect(snap(x + Math.cos(a) * rr), snap(y + Math.sin(a) * rr), px(), px());
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Anel de pontos. k = 0 no começo, 1 no fim. */
+function drawRing(ctx, x, y, r0, r1, k, width) {
+  const rad = r0 + (r1 - r0) * k;
+  const n = Math.max(10, Math.ceil(rad * 6.2832 / (px() * 2)));
+  const size = width >= 4 ? px() * 2 : px();
+  ctx.globalAlpha = stepA(1 - k);
+  ctx.fillStyle = COL();
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.2832;
+    ctx.fillRect(snap(x + Math.cos(a) * rad), snap(y + Math.sin(a) * rad * 0.9), size, size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function mineBlob(ctx, x, y, r) {
+  ctx.globalAlpha = 0.18;
+  ctx.fillStyle = COL();
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 0.45, r * 0.28, 0, 0, 6.2832);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+const TAG_PT = {
+  'Duración': 'Duração', 'Proyectil': 'Projétil', 'Multi-golpe': 'Multi-golpe', 'Área': 'Área', 'Contagio': 'Contágio', 'Infestación': 'Infestação', 'Órbita': 'Órbita',
+  'Mina': 'Mina', 'Meteoro': 'Meteoro', 'Torreta': 'Torreta', 'Cadena': 'Corrente',
+  'Embestida': 'Investida', 'Aura': 'Aura', 'Rastro': 'Rastro'
+};
+function tagHtml(id) {
+  const m = G.Moves && G.Moves.BY_ID[id];
+  if (!m) return '';
+  const chips = G.Moves.tagsOf(m).map(tag => {
+    const es = G.Moves.tagLabel(tag);
+    return `<span class="mech-tag">${TAG_PT[es] || es}</span>`;
+  }).join('');
+  return chips ? `<span class="mech-tags">${chips}</span>` : '';
+}
+
+function stage(id, title, meta, badge) {
+  badge = badge || 'jogo';
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="head">
+      <div><h3>${title}</h3><div class="id"><code>${id}</code></div></div>
+      <span class="badge ${badge === 'proposta' ? 'proposta' : ''}">${badge}</span>
+    </div>
+    ${tagHtml(id)}
+    <p class="meta">${meta}</p>
+    <canvas id="cv-${id}" width="880" height="300"></canvas>`;
+  document.getElementById('list').appendChild(el);
+  const cv = el.querySelector('canvas');
+  const ctx = cv.getContext('2d');
+  const anim = new G.Sprites.Animator(DEX, 1);
+  anim.loop('Idle');
+  anim.dir = 2;
+  return { id, cv, ctx, anim, parts: [], t: 0, seed: 1, last: -1, area: 1 };
+}
+
+const scenes = [];
+const AREAS = [1, 1.5, 2];
+
+scenes.push(Object.assign(stage(
+  'bug-bite', 'Picadura',
+  'Mordida de formiga: duas presas serrilhadas entram de cada lado e se fecham na frente, estalando no meio. A abertura e o tamanho da presa crescem com a Área; os dentes ficam do mesmo tamanho.'
+), {
+  period: 1.15,
+  scales: true,
+  draw(s, dt, u) {
+    const aim = -0.05;
+    const R = 54 * s.area;
+    const win = 0.3 / s.period;
+    const k = (u - 0.08) / win;
+    const on = k > 0 && k < 1;
+    if (u < 0.05 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.05 }); s.last = s.seed; }
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, MON.x + 34 + R * 0.72, GROUND, on && k > 0.34 && k < 0.8, k > 0.34);
+    if (on) G.VFX.drawMandibles(s.ctx, MON.x, MON.y - LIFT * 0.5, aim, R, k, 1);
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'string-shot', 'Disparo Demora',
+  'Duas teias no chão. A que o alvo pisa estoura; a outra fica piscando.'
+), {
+  period: 2.6,
+  spots: [{ x: 420, y: GROUND }, { x: 660, y: GROUND }],
+  draw(s, dt, u) {
+    const spots = s.spots;
+    const fly = 0.28;
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+    const popped = u > 0.74;
+    const foeX = 780 - Math.min(1, Math.max(0, (u - 0.38) / 0.34)) * (780 - spots[0].x);
+    for (let i = 0; i < spots.length; i++) {
+      if (i === 0 && popped) continue;
+      const p = spots[i];
+      const k = Math.min(1, u / fly);
+      const x = MON.x + (p.x - MON.x) * k;
+      const y = (MON.y - 40) + (p.y - (MON.y - 40)) * k - Math.sin(k * Math.PI) * 36;
+      if (k >= 1) mineBlob(s.ctx, p.x, p.y, 56);
+      const blink = k >= 1 && Math.sin(s.t * 8 + p.x) > 0.3;
+      G.VFX.draw(s.ctx, 'web', 'bug', x, y - (k >= 1 ? 4 : 0), {
+        scale: 1, alpha: blink || k < 1 ? 1 : 0.75, frame: 0,
+        angle: k < 1 ? s.t * 6 : 0
+      });
+    }
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, foeX, GROUND, popped && u < 0.9, popped);
+    if (popped && u < 0.8 && !s.boomed) {
+      burst(s.parts, spots[0].x, spots[0].y - 6, 10);
+      s.ring = { x: spots[0].x, y: spots[0].y, t: 0 };
+      s.boomed = true;
+    }
+    if (u < 0.05) s.boomed = false;
+    if (s.ring) {
+      s.ring.t += dt;
+      const rk = s.ring.t / 0.3;
+      if (rk < 1) drawRing(s.ctx, s.ring.x, s.ring.y, 4, 56, rk, 4);
+      else s.ring = null;
+    }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'bug-buzz', 'Zumbido',
+  'Som: ondas em forma de onda de áudio abrem em anel, falhando em trechos, com riscos de tremor na frente. O comprimento da onda é fixo em pixels: mais Área = mais ondulações, não ondas gigantes.'
+), {
+  period: 1.38,
+  scales: true,
+  draw(s, dt, u) {
+    const R = 66 * s.area;
+    const cy = MON.y - LIFT * 0.5;
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Attack', { speed: 0.9 }); s.last = s.seed; }
+    const lu = ((u * s.period) % 0.46) / 0.46;
+    G.VFX.drawBuzz(s.ctx, MON.x, cy, R, lu, s.t, 1);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    const near = [58, 112];
+    near.forEach((d, i) => foe(s.ctx, MON.x + d + i * 18, GROUND, d < R + 6 && lu > 0.15 && lu < 0.7, d < R + 6 && lu > 0.15));
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'signal-beam', 'Rayo Señal',
+  'Feixe de luz. Aponta no mais perto e atravessa até o fim do alcance. Se ele cai e o feixe ainda dura, gira para o próximo. A Área deixa o laser mais largo.'
+), {
+  period: 3.2,
+  draw(s, dt, u) {
+    const mouth = { x: MON.x + 36, y: MON.y - 34 };
+    const REACH = 680;
+    const targets = [
+      { x: 360, y: GROUND - 16 },
+      { x: 520, y: GROUND - 72 },
+      { x: 640, y: GROUND - 16 }
+    ];
+    const angOf = p => Math.atan2(p.y - mouth.y, p.x - mouth.x);
+    const lerpAng = (a, b, t) => {
+      const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+      return a + d * t;
+    };
+    const smooth = t => t * t * (3 - 2 * t);
+    let from = 0, to = 0, blend = 1;
+    if (u < 0.28) { from = 0; to = 0; }
+    else if (u < 0.42) { from = 0; to = 1; blend = (u - 0.28) / 0.14; }
+    else if (u < 0.62) { from = 1; to = 1; }
+    else if (u < 0.76) { from = 1; to = 2; blend = (u - 0.62) / 0.14; }
+    else { from = 2; to = 2; }
+    const k = smooth(Math.max(0, Math.min(1, blend)));
+    const ang = lerpAng(angOf(targets[from]), angOf(targets[to]), k);
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const tip = { x: mouth.x + ca * REACH, y: mouth.y + sa * REACH };
+    if (u < 0.05 && s.last !== s.seed) { s.anim.play('Shoot'); s.last = s.seed; }
+    const alive = [u < 0.28, u < 0.62, true];
+    const onBeam = p => {
+      const px = p.x - mouth.x, py = p.y - mouth.y;
+      const along = px * ca + py * sa;
+      const side = Math.abs(px * -sa + py * ca);
+      return along > 12 && along < REACH && side < 26;
+    };
+    const hot = targets.map((p, i) => alive[i] && u > 0.1 && onBeam(p));
+    targets.forEach((p, i) => { if (alive[i] && u < 0.96) foe(s.ctx, p.x, p.y + 16, hot[i]); });
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    if (u > 0.05 && u < 0.98) {
+      const grow = Math.min(1, (u - 0.05) / 0.08);
+      const fade = u > 0.9 ? 1 - (u - 0.9) / 0.08 : 1;
+      G.VFX.drawSignalBeam(s.ctx, mouth.x, mouth.y, tip.x, tip.y, s.t, {
+        grow, fade: Math.max(0, fade), width: 18
+      });
+    }
+    targets.forEach((p, i) => {
+      if (alive[i] && u > 0.1) G.VFX.drawSwarm(s.ctx, p.x, p.y, s.t + i);
+    });
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'u-turn', 'Ida y Vuelta',
+  'O Scyther cruza em linha. Agulhas marcam o caminho e o corte fecha na frente.'
+), {
+  period: 1.7,
+  draw(s, dt, u) {
+    const x0 = MON.x;
+    const x1 = 720;
+    const aim = 0;
+    const go = u < 0.08 ? 0 : u > 0.62 ? 1 : (u - 0.08) / 0.54;
+    const x = x0 + (x1 - x0) * go;
+    const y = MON.y;
+    if (u < 0.05) s.marks = [];
+    if (u < 0.05 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.2 }); s.last = s.seed; }
+    if (!s.marks) s.marks = [];
+    const step = 28;
+    const n = Math.floor((x - x0) / step);
+    while (s.marks.length <= n && s.marks.length < 24) {
+      const mx = x0 + s.marks.length * step;
+      s.marks.push(mx);
+      pushVfx(s.parts, 'needle', mx, y - LIFT * 0.6, { life: 0.7, angle: aim });
+    }
+    foe(s.ctx, 380, GROUND, go > 0.28 && go < 0.48, go > 0.28);
+    foe(s.ctx, 560, GROUND, go > 0.55 && go < 0.78, go > 0.55);
+    mon(s.anim, s.ctx, x, y);
+    const win = 0.22 / s.period;
+    if (go >= 1 && u < 0.62 + win) {
+      const k = 1 - (u - 0.62) / win;
+      drawSlash(s.ctx, x, y - LIFT * 0.5, aim, 34, 2.2, Math.max(0, k));
+    }
+    if (u < 0.04) s.marks = [];
+  }
+}));
+
+function drawBuff(s, dt, u, rise) {
+  const R = 108;
+  if (u < 0.04 && s.last !== s.seed) {
+    s.anim.play('Charge');
+    s.last = s.seed;
+    for (let i = 0; i < 3; i++) {
+      pushVfx(s.parts, 'arrow', MON.x + (i - 1) * 16, MON.y - 20 - i * 6, { vy: -70, life: 0.6 });
+    }
+  }
+  if (u < 0.42) drawRing(s.ctx, MON.x, MON.y, 22, R, u / 0.42, 2.2);
+  mon(s.anim, s.ctx, MON.x, MON.y + Math.sin(u * Math.PI * 2) * rise);
+}
+
+scenes.push(Object.assign(stage(
+  'quiver-dance', 'Danza Aleteo',
+  'Buff de equipe: anel verde e três setas subindo. Ainda não tem forma própria de inseto.'
+), {
+  period: 1.7,
+  draw(s, dt, u) { drawBuff(s, dt, u, 3); }
+}));
+
+scenes.push(Object.assign(stage(
+  'defend-order', '¡A defender!',
+  'Buff de defesa. O jogo desenha o mesmo anel e as mesmas setas da Danza Aleteo.'
+), {
+  period: 1.7,
+  draw(s, dt, u) { drawBuff(s, dt, u, 0); }
+}));
+
+scenes.push(Object.assign(stage(
+  'pin-missile', 'Misil Aguja',
+  'Físico · projétil. Cada tiro solta de 2 a 5 agulhas na mesma direção, uma atrás da outra. Ráfaga abre outro tiro, com o leque normal.'
+), {
+  period: 1.5,
+  draw(s, dt, u) {
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Shoot', { speed: 1.1 }); s.last = s.seed; }
+    const foeX = 640;
+    const n = 4;
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, foeX, GROUND, u > 0.45, u > 0.2);
+    const y = GROUND - LIFT;
+    for (let i = 0; i < n; i++) {
+      const travel = Math.min(1, Math.max(0, (u * s.period - i * 0.08) / 0.5));
+      if (travel <= 0) continue;
+      const x = MON.x + 28 + travel * (foeX - MON.x - 70);
+      G.VFX.draw(s.ctx, 'needle', 'bug', x, y, { angle: 0, scale: 1, frame: 0 });
+    }
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'megahorn', 'Megacuerno',
+  'Físico · corpo a corpo. Chifre de besouro-hércules: o grande por cima, com dentes por baixo, e o da cabeça que sobe para fechar a pinça. Investe, estala na ponta e recua. Cresce em comprimento com a Área.'
+), {
+  period: 1.25,
+  scales: true,
+  draw(s, dt, u) {
+    const aim = -0.1;
+    const R = 64 * s.area;
+    const hornReach = G.VFX.megahornHornReach(R);
+    const met = G.VFX.hornMetrics(hornReach);
+    const win = 0.4 / s.period;
+    const k = (u - 0.08) / win;
+    const on = k > 0 && k < 1;
+    if (u < 0.05 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.05 }); s.last = s.seed; }
+    const shove = on ? Math.min(20, k * 28) : (k >= 1 ? 20 : 0);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, MON.x + 24 + met.len * 0.72 + shove, GROUND, on && k > 0.25, k > 0.25);
+    if (!on) return;
+    const lead = 22;
+    const fx = MON.x + Math.cos(aim) * lead;
+    const fy = MON.y - LIFT * 0.5 + Math.sin(aim) * lead;
+    s.ctx.save();
+    s.ctx.globalAlpha = stepA(1 - k);
+    G.VFX.drawHorn(s.ctx, fx, fy, aim, hornReach, k);
+    s.ctx.restore();
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'silver-wind', 'Viento Plata',
+  'Especial. Rajadas de vento correm para a frente em crescente: linhas onduladas que afinam na cauda e enrolam em redemoinho na cabeça, com brilhos de escama prateada. Mais Área = mais rajadas, mais longas.'
+), {
+  period: 1.2,
+  scales: true,
+  draw(s, dt, u) {
+    const aim = -0.08;
+    const R = 120 * s.area;
+    const win = 0.42 / s.period;
+    const k = (u - 0.06) / win;
+    const on = k > 0 && k < 1;
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1 }); s.last = s.seed; }
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, MON.x + R * 0.3, GROUND, on && k > 0.1, k > 0.1);
+    foe(s.ctx, MON.x + R * 0.62, GROUND, on && k > 0.3, k > 0.3);
+    foe(s.ctx, MON.x + R * 0.85, GROUND - 36, on && k > 0.45, k > 0.45);
+    if (!on) return;
+    s.ctx.save();
+    s.ctx.globalAlpha = stepA(k < 0.55 ? 1 : (1 - k) / 0.45);
+    G.VFX.drawGust(s.ctx, MON.x + 8, MON.y - LIFT, aim, R, 2.4, s.t, k);
+    s.ctx.restore();
+  }
+}));
+
+scenes.push(Object.assign(stage(
+  'twinneedle', 'Doble Aguijón',
+  'Físico. Dois ferrões seguidos: primeiro à esquerda, depois à direita. Com Multigolpe continua alternando, sempre o mesmo número dos dois lados.'
+), {
+  period: 1.3,
+  draw(s, dt, u) {
+    if (u < 0.04 && s.last !== s.seed) { s.anim.play('Attack', { speed: 1.15 }); s.last = s.seed; }
+    const aim = 0;
+    const steps = 2 + (s.seed % 2);
+    mon(s.anim, s.ctx, MON.x, MON.y);
+    foe(s.ctx, 250, GROUND - 28, u > 0.12 && u < 0.45, u > 0.1);
+    foe(s.ctx, 250, GROUND + 18, u > 0.4, u > 0.35);
+    const y0 = MON.y - LIFT * 0.5;
+    for (let i = 0; i < steps; i++) {
+      const start = 0.1 + i * (0.12 / s.period);
+      const win = 0.16 / s.period;
+      if (u < start || u > start + win) continue;
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = MON.x + Math.cos(aim) * 78 + Math.cos(aim + Math.PI / 2) * 36 * side;
+      const y = y0 + Math.sin(aim) * 78 + Math.sin(aim + Math.PI / 2) * 36 * side;
+      const k = 1 - (u - start) / win;
+      s.ctx.save();
+      s.ctx.globalAlpha = stepA(k);
+      G.VFX.drawSting(s.ctx, x, y, aim);
+      s.ctx.restore();
+    }
+  }
+}));
+
+function frame(s) {
+  const ctx = s.ctx, cv = s.cv;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0c1208';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ground(ctx, cv.width, cv.height);
+}
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try {
+    const idle = G.Sprites.sheet(DEX, 'Idle');
+    document.getElementById('status').textContent = idle && idle.ready
+      ? 'Scyther · dex 123 · os sete golpes como no jogo'
+      : 'Carregando o Scyther…';
+    for (const s of scenes) {
+      s.t += dt;
+      s.anim.update(dt);
+      const u = (s.t % s.period) / s.period;
+      const lap = Math.floor(s.t / s.period);
+      if (lap !== s.lap) { s.lap = lap; s.seed = lap + 1; if (s.scales) s.area = AREAS[lap % AREAS.length]; }
+      frame(s);
+      s.draw(s, dt, u);
+      stepParts(s.parts, dt);
+      drawParts(s.ctx, s.parts);
+      if (s.scales) {
+        s.ctx.fillStyle = '#b4c49a';
+        s.ctx.font = '12px Silkscreen, monospace';
+        s.ctx.fillText('Área ×' + String(s.area).replace('.', ','), 12, 22);
+      }
+    }
+  } catch (e) {
+    document.getElementById('status').textContent = e.message;
+    console.error(e);
+  }
+}
+
+G.Sprites.preload([DEX], 8000, false, ['Idle', 'Shoot', 'Attack', 'Charge']);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cenário Vale da Lua Nova — preview (F1/F2)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  Preview estático do cenário do evento Koffing vs Cresselia (plano docs/plans/2026-11-25-cenario-evento-lua-nova.md).
+  NÃO é jogo: só pinta, com o G.Tiles.paintChunk REAL, 1 chunk por opção de paleta (biomas experimentais
+  registrados aqui em G.Tiles.BIOMES, sem tocar em tiles.js) + props reais (propSprite) + sprites de
+  Pokémon e efeitos de teste para ler a legibilidade. Abrir como arquivo ou pelo servidor local:
+    http://127.0.0.1:5599/tools/cenario-lua-preview.html
+  Parâmetros: ?bake=N (chunks medidos por opção, padrão 24).
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #14161d; color: #dfe4f2; font: 14px/1.45 system-ui, sans-serif; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 2px; }
+  p.sub { margin: 0 0 14px; color: #9aa3bd; max-width: 980px; }
+  section.opt { margin: 0 0 26px; padding: 12px; border: 1px solid #2c3350; border-radius: 10px; background: #1a1d29; max-width: 1060px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  canvas.scene { width: 1024px; height: 512px; image-rendering: pixelated; border: 1px solid #000; max-width: 100%; height: auto; }
+  .info { font-size: 12.5px; color: #b8c0da; max-width: 480px; }
+  .info table { border-collapse: collapse; margin-top: 4px; }
+  .info td, .info th { padding: 1px 8px 1px 0; text-align: left; font-weight: normal; }
+  .sw { display: inline-block; width: 14px; height: 14px; border: 1px solid #0006; vertical-align: -3px; margin-right: 3px; }
+  .ok { color: #8be59b; } .warn { color: #ffd479; } .bad { color: #ff8e8e; }
+  .legend { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
+  .legend span { font-size: 11px; padding: 0 5px; border-radius: 3px; background: #000a; }
+  code { background: #0006; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Vale da Lua Nova — 3 direções de arte</h1>
+<p class="sub">Chunk 16×16 tiles pintado com o <code>paintChunk</code> real, props reais (<code>propSprite</code>) e, por cima,
+  Pokémon, projéteis e fumaça neon de teste para julgar a legibilidade. A linha “Base” é o Bosque Umbrío atual. Números de bake
+  são deste navegador (não de celular): servem para comparar as opções entre si.</p>
+<div id="out"></div>
+
+<script src="../js/core/util.js"></script>
+<script src="../js/data/sprites-meta.js"></script>
+<script>
+  // Stub mínimo: tiles.js só olha G.World no ramo de arena dividida (não usado aqui).
+  G.Sprites = G.Sprites || { PX: 2 };
+</script>
+<script src="../js/world/tiles.js"></script>
+<script>
+(() => {
+  const T = G.Tiles, N = 16, PX = 2, TS = 16 * PX, CW = N * TS;   // chunk = 512 px de mundo
+  const hash = (x, y, s) => G.U.hash(x, y, s);
+
+  // ---------- direções de arte (biomas experimentais) ----------
+  const base = T.BIOMES[0];
+  function mk(name, o) {
+    return Object.assign({ name, liquid: 'water' }, o);
+  }
+  const OPTS = [
+    { id: 'A', title: 'A · Pradaria azul-noite (menta)',
+      note: 'Chão azul-noite médio, musgo menta, lírios-lua brancos. Parede de pedra-lunar azul-clara. A mais próxima do lago da arena.',
+      b: mk('Opción A', {
+        floor: ['#3b5384', '#41598d', '#354b79'], dirt: ['#4a4a86', '#434280', '#52528f'],
+        speck: '#2c4068', light: '#6f8cc4', flowers: ['#eaf6ff', '#9ff3d2', '#d2b8ff'],
+        wallTop: ['#7384ae', '#7d8eb8', '#6a7ba5'], wallLight: '#b9c8ee', wallEdge: '#1b2040',
+        wallFace: ['#43457a', '#3a3c6e'], wallFaceDark: '#232649',
+        liq: '#2f78b4', liqDeep: '#245f95', foam: '#bfe9ff', shore: '#2b3d66',
+        prop: 'tree', leaf: ['#4a4a92', '#6a68b8', '#9a96e0', '#c9f2e2'], trunk: ['#2f2a55', '#4a4380'],
+        rock: ['#6f7cac', '#94a2d0', '#c4d0f2'], grass: ['#3f9b86', '#6fd0b0', '#b6f6dc'] }) },
+    { id: 'B', title: 'B · Névoa violeta (plum)',
+      note: 'Chão violeta-ameixa desaturado, manchas de musgo menta, pedra plum. Mais “sonho/mistério”; o chão é o mais escuro das três.',
+      b: mk('Opción B', {
+        floor: ['#4c4170', '#534878', '#443a68'], dirt: ['#3c3260', '#362d58', '#433968'],
+        speck: '#352c58', light: '#7a6ca8', flowers: ['#f2e6ff', '#8ff0c4', '#ffb3e1'],
+        wallTop: ['#6d5f96', '#78699f', '#625588'], wallLight: '#b2a2e0', wallEdge: '#191030',
+        wallFace: ['#3f3366', '#352b58'], wallFaceDark: '#201840',
+        liq: '#4a74b8', liqDeep: '#385e9c', foam: '#d3e5ff', shore: '#30285a',
+        prop: 'tree', leaf: ['#3c5a78', '#4f8a98', '#74c4b4', '#c4f6e2'], trunk: ['#2c2250', '#463a78'],
+        rock: ['#675c90', '#8a7cb8', '#b7a9e4'], grass: ['#4aa088', '#7ee0b8', '#c4fae0'] }) },
+    { id: 'C', title: 'C · Jade crepuscular (petróleo + aurora)',
+      note: 'Chão verde-azulado petróleo, terra azul-ardósia, flores rosa-aurora. Fica entre A e B em luminância; mais verde que as outras (perde o ar de “lua”), mas a rosa-aurora das flores e das copas dá identidade.',
+      b: mk('Opción C', {
+        floor: ['#2f5b63', '#35646c', '#2a525a'], dirt: ['#3c5472', '#364c68', '#42607e'],
+        speck: '#244a52', light: '#5fa0a4', flowers: ['#ffb8dc', '#c9b4ff', '#e8fff4'],
+        wallTop: ['#58778f', '#628299', '#506d85'], wallLight: '#a6c8d8', wallEdge: '#10222c',
+        wallFace: ['#2f4a62', '#283f56'], wallFaceDark: '#18283a',
+        liq: '#2a9aa8', liqDeep: '#1f7c8a', foam: '#c4f6f4', shore: '#244048',
+        prop: 'tree', leaf: ['#276a6a', '#3f9088', '#76c8b0', '#f0b6dc'], trunk: ['#2c3c58', '#44587c'],
+        rock: ['#5a7088', '#7e98b0', '#aec8da'], grass: ['#3a9a78', '#78d0a4', '#c6f6d4'] }) }
+  ];
+  const BASE = { id: '0', title: 'Base · Bosque Umbrío (hoje)', note: 'Referência: o bioma 0 atual do jogo.', bi: 0 };
+  for (const o of OPTS) { T.BIOMES.push(o.b); o.bi = T.BIOMES.length - 1; }
+
+  // ---------- terreno de teste (mesmo espírito do world.js: paredes, poças, chão) ----------
+  function vnoise(x, y, s) {
+    const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi;
+    const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+    const su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v);
+    return (a + (b - a) * su) * (1 - sv) + (c + (d - c) * su) * sv;
+  }
+  const fbm = (x, y, s) => vnoise(x, y, s) * 0.55 + vnoise(x * 2, y * 2, s + 1) * 0.3 + vnoise(x * 4, y * 4, s + 2) * 0.15;
+  const SEED = 4242;
+  function at(tx, ty) {
+    const w = fbm(tx / 9, ty / 9, SEED);
+    if (w > 0.665) return 'wall';
+    const l = fbm(tx / 7 + 40, ty / 7, SEED + 5);
+    if (l > 0.60) return 'liquid';
+    return 'floor';
+  }
+  const dirtField = (gx, gy) => fbm(gx / (6 * 16), gy / (6 * 16), SEED + 303);
+
+  const bakeCount = Math.max(4, +(new URLSearchParams(location.search).get('bake') || 24));
+
+  function pctl(a, p) { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; }
+
+  /** Mede o bake de N chunks distintos (com 3 de aquecimento). */
+  function measureBake(bi) {
+    const ts = [];
+    for (let k = -3; k < bakeCount; k++) {
+      const cx = k % 6 - 3, cy = Math.floor(k / 6) + 10;   // longe da cena mostrada
+      const t0 = performance.now();
+      T.paintChunk(cx, cy, N, at, dirtField, bi, SEED);
+      const dt = performance.now() - t0;
+      if (k >= 0) ts.push(dt);
+    }
+    return { med: pctl(ts, 0.5), p95: pctl(ts, 0.95), max: Math.max.apply(null, ts), n: ts.length };
+  }
+
+  // ---------- luminância / contraste ----------
+  const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const relL = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+  const contrast = (l1, l2) => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  const SAMPLES = [
+    ['Fumaça Koffing verde', '#7dff5a'], ['Fumaça roxa neon', '#c06cff'], ['Projétil fogo', '#ff8a2a'],
+    ['Projétil elétrico', '#fff35c'], ['Alerta de dano', '#ff4d4d'], ['Projétil água', '#6fd0ff']
+  ];
+  function groundStats(cv) {
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let n = 0, sum = 0; const ls = [];
+    for (let i = 0; i < d.length; i += 4 * 7) { const l = relL(d[i], d[i + 1], d[i + 2]); sum += l; n++; ls.push(l); }
+    ls.sort((a, b) => a - b);
+    return { mean: sum / n, p10: ls[Math.floor(n * 0.1)], p90: ls[Math.floor(n * 0.9)] };
+  }
+
+  // ---------- sprites de teste ----------
+  const sheets = {};
+  function loadSheet(dex) {
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => res(im); im.onerror = () => res(null);
+      im.src = '../assets/pokemon/' + dex + '/Idle.png';
+    });
+  }
+  function drawMon(ctx, im, dex, x, y, sc) {
+    const m = G.SPRITE_META[dex]; if (!im || !m) return;
+    const a = m.a.Idle;
+    const w = a.w * PX * sc, h = a.h * PX * sc;
+    ctx.fillStyle = 'rgba(0,0,0,.34)';
+    ctx.beginPath(); ctx.ellipse(x, y, [5, 8, 12][m.s] * PX * sc, [5, 8, 12][m.s] * PX * sc * 0.42, 0, 0, 6.2832); ctx.fill();
+    ctx.drawImage(im, 0, 0, a.w, a.h, Math.round(x - a.ax * PX * sc), Math.round(y - a.ay * PX * sc), w, h);
+  }
+  function puff(ctx, x, y, r, col, a) {
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore();
+  }
+
+  /** Mesma ordem de desenho do drawProp (sombra + drawImage), sem animação. */
+  function prop(ctx, bi, type, variant, x, y, r) {
+    const img = T.propSprite(bi, type, variant);
+    const w = img.width * PX, h = img.height * PX;
+    if (type !== 'grass') {
+      ctx.fillStyle = 'rgba(0,0,0,.3)';
+      ctx.beginPath(); ctx.ellipse(x, y, r * 1.1, r * 0.38, 0, 0, 6.2832); ctx.fill();
+    }
+    ctx.drawImage(img, Math.round(x - w / 2), Math.round(y - h + (type === 'grass' ? 4 : 2)), w, h);
+  }
+
+  async function drawScene(cv, bi, mons) {
+    const ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    // 2 chunks lado a lado, como o drawGround (drawImage por chunk, +1 de solape)
+    for (let cx = 0; cx < 2; cx++) {
+      const img = T.paintChunk(cx, 0, N, at, dirtField, bi, SEED);
+      ctx.drawImage(img, cx * CW, 0, CW + 1, CW + 1);
+    }
+    // props em posições fixas (tipos/variantes reais do jogo)
+    const P = [
+      ['tree', 0, 150, 190, 18], ['tree', 2, 330, 120, 18], ['tree', 4, 90, 420, 18], ['tree', 1, 640, 230, 18], ['tree', 3, 900, 140, 18],
+      ['rock', 0, 250, 330, 14], ['rock', 1, 770, 360, 14], ['rock', 0, 530, 70, 14],
+      ['grass', 0, 200, 250, 6], ['grass', 1, 215, 258, 6], ['grass', 0, 610, 330, 6], ['grass', 1, 700, 440, 6],
+      ['altar', 0, 450, 440, 14], ['spring', 0, 960, 420, 14], ['trap', 1, 560, 160, 10]
+    ];
+    P.sort((a, b) => a[3] - b[3]);
+    for (const p of P) prop(ctx, bi, p[0], p[1], p[2], p[3], p[4]);
+    // faixa de teste de legibilidade (Pokémon + projéteis + fumaça neon) no centro-inferior
+    const L = mons;
+    const y0 = 300;
+    puff(ctx, 420, y0 + 20, 46, '#7dff5a', 0.55); puff(ctx, 470, y0 + 8, 36, '#7dff5a', 0.5);
+    puff(ctx, 560, y0 + 40, 48, '#c06cff', 0.55); puff(ctx, 610, y0 + 22, 34, '#c06cff', 0.5);
+    drawMon(ctx, L[109], 109, 440, y0 + 60, 1.4);
+    drawMon(ctx, L[109], 109, 590, y0 + 80, 1.1);
+    drawMon(ctx, L[19], 19, 360, y0 + 90, 1.4);
+    drawMon(ctx, L[41], 41, 700, y0 + 70, 1.4);
+    drawMon(ctx, L[4], 4, 520, y0 + 120, 1.4);
+    const proj = [['#ff8a2a', 340, 330], ['#fff35c', 380, 360], ['#6fd0ff', 650, 350], ['#ff4d4d', 690, 400], ['#ffffff', 730, 330]];
+    for (const [c, x, y] of proj) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ffffffaa'; ctx.beginPath(); ctx.arc(x - 1, y - 1, 2.5, 0, 6.2832); ctx.fill(); }
+    // círculo de aviso (telegrafia) vermelho
+    ctx.strokeStyle = '#ff4d4d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(520, y0 + 150, 70, 30, 0, 0, 6.2832); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,77,77,.22)'; ctx.fill();
+  }
+
+  function fmt(n, d = 2) { return n.toFixed(d); }
+
+  async function main() {
+    const mons = {};
+    for (const d of [109, 19, 41, 4]) mons[d] = await loadSheet(d);
+    const out = document.getElementById('out');
+    const all = [BASE].concat(OPTS);
+    const res = {};
+    for (const o of all) {
+      const sec = document.createElement('section');
+      sec.className = 'opt'; sec.id = 'opt' + o.id;
+      const bi = o.bi, B = T.BIOMES[bi];
+      sec.innerHTML = '<h2></h2><div class="row"><canvas class="scene" width="1024" height="512"></canvas><div class="info"></div></div>';
+      sec.querySelector('h2').textContent = o.title;
+      out.appendChild(sec);
+      const cv = sec.querySelector('canvas');
+      const tP = performance.now();
+      await drawScene(cv, bi, mons);
+      // estatísticas do chão: 1 chunk pintado fora da cena
+      const probe = T.paintChunk(0, 0, N, (x, y) => 'floor', dirtField, bi, SEED);
+      const gs = groundStats(probe);
+      const gsAll = groundStats(T.paintChunk(0, 0, N, at, dirtField, bi, SEED));
+      const bk = measureBake(bi);
+      res[o.id] = { floorMean: gs.mean, sceneMean: gsAll.mean, bake: bk };
+      const rows = SAMPLES.map(([nm, h]) => {
+        const c = hex(h), l = relL(c[0], c[1], c[2]), k = contrast(l, gs.mean);
+        return '<tr><td><span class="sw" style="background:' + h + '"></span>' + nm + '</td><td class="' + (k >= 3 ? 'ok' : k >= 2 ? 'warn' : 'bad') + '">' + fmt(k, 1) + ':1</td></tr>';
+      }).join('');
+      const sw = (a) => a.map(h => '<span class="sw" style="background:' + h + '"></span>').join('');
+      sec.querySelector('.info').innerHTML =
+        '<div>' + (o.note || '') + '</div>' +
+        '<div style="margin-top:6px">Chão ' + sw(B.floor) + ' terra ' + sw(B.dirt) + ' parede ' + sw(B.wallTop) + ' flores ' + sw(B.flowers) + '</div>' +
+        '<div style="margin-top:6px">Luminância relativa do chão (só piso): <b>' + fmt(gs.mean, 3) + '</b> (p10 ' + fmt(gs.p10, 3) + ' · p90 ' + fmt(gs.p90, 3) + ')<br>' +
+        'Cena com paredes e lago: ' + fmt(gsAll.mean, 3) + '</div>' +
+        '<table><tr><th>Contraste com o chão</th><th>razão</th></tr>' + rows + '</table>' +
+        '<div style="margin-top:6px">Bake <code>paintChunk</code> (n=' + bk.n + '): mediana <b>' + fmt(bk.med) + ' ms</b> · p95 ' + fmt(bk.p95) + ' ms · máx ' + fmt(bk.max) + ' ms</div>';
+    }
+    // props: custo de pintar o sprite pela primeira vez (por bioma, 1 ×)
+    for (const o of OPTS) {
+      const t0 = performance.now(); let n = 0;
+      T.clearProps();
+      for (const [ty, vs] of [['tree', 6], ['rock', 2], ['grass', 2], ['altar', 8], ['spring', 2], ['trap', 3], ['chest', 1], ['bigchest', 1]]) {
+        for (let v = 0; v < vs; v++) { try { T.propSprite(o.bi, ty, v); n++; } catch (e) { } }
+      }
+      res[o.id].propSpritesMs = performance.now() - t0; res[o.id].propSprites = n;
+    }
+    window.__result = res;
+    document.title += ' ✓';
+    document.body.dataset.ready = '1';
+  }
+  main();
+})();
+</script>
+</body>
+</html>

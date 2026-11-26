@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Megaevolução — protótipo</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0a1020; --card:#141c30; --line:#2a3858; --txt:#e8eefc; --dim:#9aa8cc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:20px 18px 48px;max-width:1180px;margin:0 auto}
+h1{font-size:18px;margin:0 0 8px}
+p,label{color:var(--dim);font-size:13px}
+.lead{max-width:72ch;margin:0 0 14px}
+#status{margin:0 0 12px;font-size:13px;color:#e8c44a;min-height:1.4em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.bar button{
+  background:#1a2850;color:var(--txt);border:1px solid var(--line);
+  font:12px Silkscreen,system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer
+}
+.bar button:hover{background:#243868}
+.bar button.on{background:#2a4a90;border-color:#6a8ad8}
+.bar label{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.stage{
+  background:#070910;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  height:min(72vh, 680px)
+}
+.stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+</style>
+</head>
+<body>
+<h1>Megaevolução — protótipo</h1>
+<p class="lead">Faíscas e chamas convergem, uma rajada de raios revela o símbolo Mega, a esfera se fecha com anéis, racha e explode. O VFX vem direto de <code>G.MegaCine.fx</code> (<code>js/systems/mega-cine.js</code>): o que se vê aqui é o que roda no jogo.</p>
+<p id="status">Carregando sprites…</p>
+<div class="bar">
+  <button type="button" id="btn-restart">Recomeçar</button>
+  <button type="button" id="btn-pause">Pausar</button>
+  <button type="button" id="btn-skip">Pular</button>
+  <button type="button" data-seek="0.5">Faíscas</button>
+  <button type="button" data-seek="2.0">Raios</button>
+  <button type="button" data-seek="3.8">Esfera</button>
+  <button type="button" data-seek="5.2">Rachadura</button>
+  <button type="button" data-seek="7.2">Explosão</button>
+  <button type="button" data-seek="7.8">Título</button>
+  <label><input type="checkbox" id="chk-loop"> Repetir</label>
+</div>
+<div class="stage"><canvas id="cv"></canvas></div>
+
+<script src="../js/core/util.js"></script>
+<script src="../js/data/sprites-meta.js"></script>
+<script src="../js/data/mega-sprites.js"></script>
+<script src="../js/systems/mega-cine.js"></script>
+<script>
+const T = G.MegaCine.T;   /* timeline única, definida no jogo */
+const fx = G.MegaCine.fx;
+fx.setSymbolSrc('../assets/ui/mega-symbol.png');
+const PX = 2;
+const DEX = 6;
+const VIEW_W = 640;
+const MIN_VIEW_H = 400;
+const FOOT = 26;
+const BODY_Y = -18;       /* centro do corpo na cena */
+const COL = { floor: '#1a2438', grass: '#243048', fallback: '#ff00aa' };
+
+const sheets = new Map();
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const statusEl = document.getElementById('status');
+const pauseBtn = document.getElementById('btn-pause');
+const loopChk = document.getElementById('chk-loop');
+
+let cssW = 0, cssH = 0, dpr = 1, camScale = 1, worldW = 640, worldH = 400;
+let ct = 0, paused = false, ready = false;
+let shake = 0, shakeX = 0, shakeY = 0;
+let lastTs = 0;
+let frameN = 0, frameT = 0, megaOnce = false, megaDone = false;
+
+function metaOf(dex, form, anim) {
+  const pack = form === 'mega' ? (G.MEGA_SPRITE && G.MEGA_SPRITE[dex]) : (G.SPRITE_META && G.SPRITE_META[dex]);
+  if (!pack || !pack.a) return null;
+  return pack.a[anim] || pack.a.Idle || null;
+}
+
+function loadSheet(dex, anim, form) {
+  const k = dex + '/' + (form === 'mega' ? 'mega/' : '') + anim;
+  if (sheets.has(k)) return sheets.get(k);
+  const s = { ready: false, failed: false, img: new Image(), form };
+  s.img.onload = () => { s.ready = true; maybeStart(); };
+  s.img.onerror = () => { s.failed = true; maybeStart(); };
+  s.img.src = form === 'mega'
+    ? `../assets/pokemon/${dex}/mega/${anim}.png`
+    : `../assets/pokemon/${dex}/${anim}.png`;
+  sheets.set(k, s);
+  return s;
+}
+
+function preload() {
+  loadSheet(DEX, 'Idle', '');
+  loadSheet(DEX, 'Idle', 'mega');
+  loadSheet(DEX, 'Attack', 'mega');
+}
+
+function allSettled() {
+  for (const s of sheets.values()) if (!s.ready && !s.failed) return false;
+  return sheets.size > 0;
+}
+
+function maybeStart() {
+  if (ready || !allSettled()) return;
+  ready = true;
+  const megaIdle = sheets.get(DEX + '/mega/Idle');
+  if (!megaIdle || megaIdle.failed || !G.MEGA_SPRITE || !G.MEGA_SPRITE[DEX]) {
+    statusEl.textContent = 'Falta o sprite mega (rode python3 tools/fetch_mega_sprites.py)';
+  } else {
+    statusEl.textContent = '';
+  }
+  seek(0);
+}
+
+function resize() {
+  const rect = cv.parentElement.getBoundingClientRect();
+  cssW = Math.max(1, rect.width);
+  cssH = Math.max(1, rect.height);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  camScale = cssW / VIEW_W;
+  worldW = VIEW_W;
+  worldH = Math.max(MIN_VIEW_H, cssH / camScale);
+}
+
+/* mesmo zoom da cinemática no jogo */
+function zoomAt(t) {
+  const Z = 1.32;
+  if (t < T.ENERGY) return 1 + (Z - 1) * Math.min(1, t / T.ENERGY);
+  if (t < T.END - 0.5) return Z;
+  return 1 + (Z - 1) * Math.max(0, (T.END - t) / 0.5);
+}
+
+function camApply() {
+  const z = zoomAt(ct);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.translate(cssW / 2 + shakeX, cssH / 2 + shakeY);
+  ctx.scale(camScale * z, camScale * z);
+}
+
+function drawFrame(img, meta, frame, dir, x, y, scale, alpha) {
+  if (!img || !meta) return false;
+  const k = PX * scale;
+  const row = Math.min(dir, meta.r - 1);
+  const fr = Math.min(frame, meta.n - 1);
+  const sx = fr * meta.w, sy = row * meta.h;
+  const dx = Math.round(x - meta.ax * k);
+  const dy = Math.round(y - meta.ay * k);
+  const prev = ctx.globalAlpha;
+  if (alpha < 1) ctx.globalAlpha = prev * alpha;
+  ctx.drawImage(img, sx, sy, meta.w, meta.h, dx, dy, meta.w * k, meta.h * k);
+  ctx.globalAlpha = prev;
+  return true;
+}
+
+function drawPokemon(form, anim, frame, x, y) {
+  const meta = metaOf(DEX, form, anim);
+  const s = sheets.get(DEX + '/' + (form === 'mega' ? 'mega/' : '') + anim);
+  if (!G.MEGA_SPRITE || !G.MEGA_SPRITE[DEX] || !s || !s.ready || !meta) {
+    ctx.fillStyle = COL.fallback;
+    ctx.fillRect(x - 24, y - 56, 48, 56);
+    return;
+  }
+  drawFrame(s.img, meta, frame, 0, x, y, 1, 1);
+}
+
+function tickAnim(dt) {
+  const form = ct >= T.BURST ? 'mega' : '';
+  const anim = (ct >= T.BURST && !megaDone) ? 'Attack' : 'Idle';
+  const meta = metaOf(DEX, form, anim) || { n: 4, d: [15, 15, 15, 15] };
+  if (ct >= T.BURST && !megaOnce) {
+    megaOnce = true;
+    megaDone = false;
+    frameN = 0; frameT = 0;
+  }
+  frameT += dt * 60;
+  const dur = (meta.d && meta.d[frameN]) || 8;
+  while (frameT >= dur) {
+    frameT -= dur;
+    frameN++;
+    if (frameN >= meta.n) {
+      if (anim === 'Attack') { megaDone = true; frameN = 0; }
+      else frameN = 0;
+    }
+  }
+}
+
+function drawGround() {
+  ctx.fillStyle = '#070910';
+  ctx.fillRect(-worldW * 2, -worldH * 2, worldW * 4, worldH * 4);
+  ctx.fillStyle = COL.floor;
+  ctx.beginPath(); ctx.ellipse(0, 28, 220, 90, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = COL.grass;
+  ctx.beginPath(); ctx.ellipse(0, 22, 110, 42, 0, 0, 6.2832); ctx.fill();
+}
+
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  camApply();
+  drawGround();
+  ctx.fillStyle = 'rgba(0,0,0,0.34)';
+  ctx.beginPath(); ctx.ellipse(0, 8, 18, 8, 0, 0, 6.2832); ctx.fill();
+
+  const hideInside = ct >= T.CLOSED && ct < T.BURST;
+  const form = ct >= T.BURST ? 'mega' : '';
+  const anim = (ct >= T.BURST && !megaDone) ? 'Attack' : 'Idle';
+  if (!hideInside) drawPokemon(form, anim, frameN, 0, 8);
+
+  fx.world(ctx, 0, BODY_Y, ct, FOOT);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fx.screen(ctx, cssW, cssH, ct, 'Mega Charizard X', 'Megaevolução');
+}
+
+function tick(dt) {
+  if (!ready || paused) return;
+  const prev = ct;
+  ct += dt;
+  const cross = x => ct >= x && prev < x;
+  if (cross(T.ENERGY)) shake = 0.2;
+  if (cross(T.AURA)) shake = 0.45;
+  if (cross(T.CLOSED)) shake = 0.5;
+  if (ct >= T.CRACK && ct < T.BURST) shake = Math.max(shake, 0.25 + (ct - T.CRACK) / (T.BURST - T.CRACK) * 0.9);
+  if (cross(T.BURST)) shake = 2.6;
+  shake *= Math.pow(0.08, dt);
+  shakeX = (Math.random() - 0.5) * shake * 10;
+  shakeY = (Math.random() - 0.5) * shake * 10;
+  tickAnim(dt);
+  if (ct >= T.END) {
+    if (loopChk.checked) seek(0);
+    else { ct = T.END; paused = true; pauseBtn.textContent = 'Continuar'; }
+  }
+}
+
+function seek(t) {
+  ct = t;
+  paused = false;
+  pauseBtn.textContent = 'Pausar';
+  megaOnce = t >= T.BURST;
+  megaDone = t >= T.TITLE;
+  frameN = 0; frameT = 0;
+  fx.reset();
+  shake = t >= T.BURST ? 1.4 : t >= T.CRACK ? 0.8 : 0;
+}
+
+function loop(ts) {
+  const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0;
+  lastTs = ts;
+  tick(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('btn-restart').onclick = () => seek(0);
+pauseBtn.onclick = () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Continuar' : 'Pausar';
+};
+document.getElementById('btn-skip').onclick = () => seek(T.TITLE);
+document.querySelectorAll('[data-seek]').forEach(b => {
+  b.onclick = () => seek(+b.dataset.seek);
+});
+cv.addEventListener('click', () => { if (ct > 0.4) seek(T.TITLE); });
+window.addEventListener('resize', resize);
+resize();
+preload();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

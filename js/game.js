@@ -1878,7 +1878,7 @@ G.Flow = {
     const safeInit = (tag, fn) => { try { fn(); } catch (e) { G.Diag.err('boot.' + tag, e); console.error('[Arranque]', tag, e); } };
     safeInit('chrome', () => G.UI.initChrome());
     for (const k of ['LoginUI', 'TestUI', 'Shell', 'MenuUI', 'DiffUI', 'GachaUI', 'MasteryUI', 'ResearchUI',
-                     'SocialUI', 'RankingUI', 'ModUI', 'GoalsUI', 'ProfileUI', 'SettingsUI', 'SupportUI', 'NewsUI', 'WikiUI', 'Updater']) {
+                     'SocialUI', 'RankingUI', 'ModUI', 'GoalsUI', 'ProfileUI', 'CustomUI', 'SettingsUI', 'SupportUI', 'NewsUI', 'WikiUI', 'Updater']) {
       safeInit(k, () => G[k].init());
     }
     // Tu nombre arriba a la derecha abre tu perfil.
