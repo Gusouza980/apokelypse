@@ -125,12 +125,18 @@ G.Enemies = (() => {
   function inGen(p, gen) { return !gen || p.gen === gen; }
 
   /** Todos los candidatos de un tramo (sin legendarios ni míticos). */
+  /** Evento semanal: sólo Pokémon que le ganan al veneno. */
+  function weekOk(p) { return !G.WeekEvent || G.WeekEvent.allows(p); }
+
   function candidates(tier) {
     const gen = runGen();
-    const ok = p => p.rarity < 5 && G.SPRITE_META[p.dex] && inGen(p, gen);
+    const ok = p => p.rarity < 5 && G.SPRITE_META[p.dex] && inGen(p, gen) && weekOk(p);
     let list = G.DEX.filter(p => ok(p) && p.bst >= tier.bst[0] && p.bst <= tier.bst[1]);
     if (gen && list.length < 4)
       list = G.DEX.filter(p => ok(p) && p.bst >= tier.bst[0] - 80 && p.bst <= tier.bst[1] + 80);
+    // Evento semanal: el elenco de Tierra/Psíquico de una sola generación se queda corto; abre a todas.
+    if (list.length < 4 && G.WeekEvent && G.WeekEvent.running())
+      list = G.DEX.filter(p => p.rarity < 5 && G.SPRITE_META[p.dex] && weekOk(p) && p.bst >= tier.bst[0] - 80 && p.bst <= tier.bst[1] + 80);
     return list;
   }
 
@@ -278,7 +284,7 @@ G.Enemies = (() => {
     bosses = BOSS_SLOTS.map((slot, i) => {
       if (finale && slot.at >= finale) return null;
       if (keep && slot.at <= t0 && keep[i]) return keep[i];
-      const ok = p => !p.leg && G.SPRITE_META[p.dex] && !used.has(p.dex) && inGen(p, gen);
+      const ok = p => !p.leg && G.SPRITE_META[p.dex] && !used.has(p.dex) && inGen(p, gen) && weekOk(p);
       let pool = G.DEX.filter(p => ok(p) && p.bst >= slot.bst[0] && p.bst <= slot.bst[1]);
       if (gen && pool.length < 1)
         pool = G.DEX.filter(p => ok(p) && p.bst >= slot.bst[0] - 80 && p.bst <= slot.bst[1] + 80);

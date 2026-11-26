@@ -1,5 +1,7 @@
 # Prompt: folhas de animação para novo monstro (estilo Mundo Misterioso)
 
+Brief para desenhar. O contrato que o motor lê (campos da meta, caminhos, shiny, checklist de cadastro) está em [`docs/folhas-sprite-pokemon.md`](folhas-sprite-pokemon.md).
+
 ## Papel
 
 Você é artista técnico de pixel art para um jogo survivor vista superior, no estilo **Mundo Misterioso** (grade 8 direções, animações de combate, paleta limitada). Vou enviar **uma imagem de referência** do monstro (desenho normal, não é sprite). Sua tarefa é produzir **todas as folhas de animação** que o motor exige, fiéis ao visual da referência, sem quebrar o contrato técnico abaixo.

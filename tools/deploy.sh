@@ -4,7 +4,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-DEPLOY_URL="http://137.184.184.109:3000/api/deploy/750042ae620c5b07ffe1714cad37e778c88669c07c9c2c67"
+if [[ -f "$ROOT/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT/.env"
+  set +a
+fi
+DEPLOY_URL="${EASYPANEL_DEPLOY_URL:-}"
 HOOK_ONLY=0
 DISCORD=0
 for arg in "$@"; do
@@ -35,6 +41,11 @@ json_v=$(node -p "require('./version.json').v")
 en_v=$(grep -oE 'app\.min\.js\?v=[0-9a-f]+' en/index.html | head -1 | sed 's/.*v=//')
 if [[ -z "$html_v" || -z "$json_v" || "$html_v" != "$json_v" || "$en_v" != "$json_v" ]]; then
   echo "erro: hashes dessincronizados (index=$html_v en=$en_v version.json=$json_v) — o updater entra em loop"
+  exit 1
+fi
+
+if [[ -z "$DEPLOY_URL" ]]; then
+  echo "erro: defina EASYPANEL_DEPLOY_URL em .env (arquivo local, fora do git)"
   exit 1
 fi
 

@@ -67,6 +67,7 @@ G.MenuUI = (() => {
         eventBanner.onclick = () => { if (G.MimikyuUI) G.MimikyuUI.open(); };
       }
     }
+    paintWeekEvent();
     const skin = (G.Skins && G.Skins.selected(mon.dex)) || '';
     const ivPerfect = G.IVs && G.IVs.isPerfect(G.IVs.of(mon.dex));
     G.UI.sprite($('menu-partner'), mon.dex, { lively: true, scale: 4, hero: true, shiny, skin, ivPerfect });
@@ -89,7 +90,7 @@ G.MenuUI = (() => {
         open();
       };
     });
-    paintSkinSeg(mon.dex, skin);
+    paintSkinSeg(mon.dex, skin, shiny);
 
     const owned = Object.keys(s.owned).filter(d => G.DEX_BY[d]).length;
     const shinies = Object.keys(s.shiny || {}).length;
@@ -127,11 +128,60 @@ G.MenuUI = (() => {
     G.InvitePop.refresh();
   }
 
+  /** Evento semanal (Koffing contra Cresselia): faixa no menu e janela com as regras. */
+  function paintWeekEvent() {
+    const b = $('menu-week');
+    if (!b) return;
+    const W = G.WeekEvent;
+    const on = !!(W && W.active());
+    b.hidden = !on;
+    if (!on) return;
+    $('menu-week-sub').textContent = W.claimed()
+      ? G.T('Skin Tóxico Aurora conseguida. Puedes volver a jugarlo hasta el domingo.')
+      : G.T('Gana la skin Tóxico Aurora de Koffing. Quedan {x}.').replace('{x}', W.leftText());
+    b.onclick = openWeekEvent;
+  }
+
+  let weekOverlay = null;
+  function openWeekEvent() {
+    const W = G.WeekEvent;
+    if (!W || !W.active()) return;
+    if (!weekOverlay) {
+      weekOverlay = document.createElement('div');
+      weekOverlay.className = 'dex-skin-overlay hidden';
+      weekOverlay.addEventListener('click', e => { if (e.target === weekOverlay) weekOverlay.classList.add('hidden'); });
+      document.body.appendChild(weekOverlay);
+    }
+    const rules = [
+      'Sólo puedes llevar a Koffing.',
+      'Partida Normal en Sinnoh: la jefa llega a los 10:00.',
+      'Sólo salen Pokémon de tipo Tierra y Psíquico, que le ganan al veneno.',
+      'Todos reciben un 40 % menos de daño de veneno.',
+      'Tus ataques de tipo normal hacen un 40 % menos de daño.',
+      'Las mejoras de Pokémon no tienen efecto en esta partida.',
+      'La jefa es Cresselia. Si la vences ganas la skin Tóxico Aurora (y Koffing shiny).'
+    ];
+    weekOverlay.innerHTML = `<div class="box dex-skin-modal week-modal" role="dialog" aria-modal="true">
+      <header class="row between"><h3>${G.T('Koffing contra Cresselia')}</h3>
+        <button type="button" class="btn small ghost" id="week-close">${G.T('Cerrar')}</button></header>
+      <p>${G.T('Evento hasta el domingo. Quedan {x}.').replace('{x}', W.leftText())}</p>
+      <ul>${rules.map(r => `<li>${G.T(r)}</li>`).join('')}</ul>
+      <button type="button" class="btn gold" id="week-go">${G.T('Jugar')}</button></div>`;
+    weekOverlay.classList.remove('hidden');
+    weekOverlay.querySelector('#week-close').onclick = () => { G.Audio.sfx('select'); weekOverlay.classList.add('hidden'); };
+    weekOverlay.querySelector('#week-go').onclick = () => {
+      G.Audio.sfx('confirm');
+      weekOverlay.classList.add('hidden');
+      menuBg(false);
+      if (!W.start()) G.UI.toast(G.T('El evento no está disponible ahora'));
+    };
+  }
+
   /** Normal / skin, en el menú, sólo de las que ya tiene. */
-  function paintSkinSeg(dex, current) {
+  function paintSkinSeg(dex, current, shiny) {
     const seg = $('menu-skin');
     if (!seg) return;
-    const owned = G.Skins ? G.Skins.of(dex).filter(sk => G.Skins.owns(dex, sk.id)) : [];
+    const owned = G.Skins ? G.Skins.of(dex, !!shiny).filter(sk => G.Skins.owns(dex, sk.id)) : [];
     seg.classList.toggle('hidden', !owned.length);
     if (!owned.length) { seg.innerHTML = ''; return; }
     seg.innerHTML = `<button type="button" data-skin="">${G.T('Normal')}</button>` +
@@ -208,7 +258,7 @@ G.MenuUI = (() => {
     skinPickShiny = !!shiny;
     const list = $('dex-skin-list');
     const opts = [{ id: '', name: G.T('Predeterminado'), owned: true }];
-    for (const sk of G.Skins.of(dex)) {
+    for (const sk of G.Skins.of(dex, skinPickShiny)) {
       opts.push({ id: sk.id, name: G.T(sk.name), owned: G.Skins.owns(dex, sk.id) });
     }
     list.innerHTML = opts.map(o => {

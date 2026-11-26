@@ -4,6 +4,7 @@
  *
  *   zone  círculo (zonas de Tierra/Fuego/Veneno, explosiones, caídas de salto)
  *   beam  rayo recto desde el enemigo (Eléctrico, Psíquico, Dragón, Hielo)
+ *   flood marea de luz de Cresselia: daña en TODA la arena salvo en las elipses `safe` [{x,y,rx,ry}] (solo/anfitrión, sin red)
  *
  * Cada ordenador dibuja los peligros y comprueba sólo SU Pokémon. En
  * cooperativo los crea el anfitrión y los manda con 'hz'.
@@ -26,7 +27,7 @@ G.Hazards = (() => {
       }
     }
     list.push(o);
-    if (!fromNet && (G.Coop.isHost || (G.Watch && G.Watch.hosting))) {
+    if (!fromNet && o.kind !== 'flood' && (G.Coop.isHost || (G.Watch && G.Watch.hosting))) {
       G.Coop.broadcast(['hz', { kind: o.kind, x: Math.round(o.x), y: Math.round(o.y), r: o.r, angle: o.angle, len: o.len, w: o.w,
                                 delay: o.delay, end: o.end, dmg: Math.round(o.dmg), type: o.type, color: o.color, pct: o.pct, pure: o.pure, vis: o.vis,
                                 neutral: o.neutral ? 1 : undefined }]);
@@ -45,6 +46,10 @@ G.Hazards = (() => {
   }
 
   function inside(h, x, y, r) {
+    if (h.kind === 'flood') {
+      for (const s of h.safe) if (((x - s.x) / s.rx) ** 2 + ((y - s.y) / s.ry) ** 2 < 1) return false;
+      return true;
+    }
     if (h.kind === 'zone') return G.U.dist2(x, y, h.x, h.y) < (h.r + r * 0.6) ** 2;
     const ca = Math.cos(h.angle), sa = Math.sin(h.angle);
     const px = x - h.x, py = y - h.y;
@@ -76,6 +81,14 @@ G.Hazards = (() => {
 
   function detonate(h) {
     const near = G.Camera.sees(h.x, h.y, 120);
+    if (h.kind === 'flood') {
+      G.Game.flash('#d8fff4', 0.25);
+      G.Camera.kick(0.5);
+      G.Audio.sfx('judge');
+      for (let i = 0; i < 3; i++) G.FX.ring(h.x, h.y, 10 + i * 10, h.R * (0.5 + i * 0.25), i % 2 ? '#ffd0ea' : '#9ffbe0', 0.7 + i * 0.15, 6 - i);
+      for (const s of h.safe) G.FX.ring(s.x, s.y, 6, Math.max(s.rx, s.ry) * 1.1, '#ffffff', 0.5, 3);
+      return;
+    }
     if (h.vis === 'pillar' || h.vis === 'psy-pillar') {
       const psy = h.vis === 'psy-pillar';
       G.FX.beam(h.x, h.y, -Math.PI / 2, 420, h.r * 1.1, h.color, G.VFX.forType(psy ? 'psychic' : 'electric'));
@@ -100,7 +113,22 @@ G.Hazards = (() => {
       if (h.hit) continue;
       const k = Math.min(1, h.t / h.delay);
       ctx.save();
-      if (h.kind === 'zone') {
+      if (h.kind === 'flood') {
+        // Agua que sube de luz: velo sobre la arena con las islas seguras recortadas (evenodd) + anillo pulsante en cada una.
+        const R = h.R * 1.06, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 130);
+        ctx.beginPath();
+        ctx.rect(h.x - R, h.y - R, R * 2, R * 2);
+        for (const s of h.safe) { ctx.moveTo(s.x + s.rx, s.y); ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, 6.2832); }
+        ctx.fillStyle = h.color;
+        ctx.globalAlpha = 0.2 + 0.3 * k * k + (k > 0.7 && blink ? 0.1 : 0);
+        ctx.fill('evenodd');
+        ctx.lineWidth = 3; ctx.strokeStyle = '#eafff6';
+        for (const s of h.safe) {
+          ctx.globalAlpha = 0.55 + 0.4 * pulse;
+          ctx.beginPath(); ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, 6.2832); ctx.stroke();
+          ctx.globalAlpha = 0.14 + 0.1 * pulse; ctx.fillStyle = '#eafff6'; ctx.fill();
+        }
+      } else if (h.kind === 'zone') {
         ctx.globalAlpha = 0.16;
         ctx.fillStyle = h.color;
         ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r * 0.75, 0, 0, 6.2832); ctx.fill();

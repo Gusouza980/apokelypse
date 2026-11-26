@@ -138,7 +138,7 @@ G.Projectiles = (() => {
       }
 
       // Fuera de la vista con margen generoso -> se descarta.
-      if (!G.Camera.sees(p.x, p.y, 260)) { list.splice(i, 1); continue; }
+      if (!p.keep && !G.Camera.sees(p.x, p.y, 260)) { list.splice(i, 1); continue; }   // keep: golpes de Cresselia (el rebote ocurre fuera de pantalla)
     }
   }
 
@@ -206,6 +206,7 @@ G.Projectiles = (() => {
         G.VFX.drawCreep(ctx, p.x, p.y, Math.atan2(p.vy || 0, p.vx || 1), p.t, (p.friendly ? sk : 1) * Math.min(1, (p.life - p.t) * 4));
         continue;
       }
+      if (p.moon || p.cloud) { drawCresselia(ctx, p, L); continue; }
       const ghostShot = p.ethereal || p.mtype === 'ghost';
       let a = p.orb ? 1 : Math.min(1, (p.life - p.t) * 4);
       if (ghostShot) a *= 0.85;
@@ -242,6 +243,34 @@ G.Projectiles = (() => {
         frame: Math.floor(p.t * 12)
       });
     }
+  }
+
+  /** Golpes de Cresselia (evento): media luna del Corte Lunar (`moon`) y nube del Sonho Pesado (`cloud`). Solo trazos, sin filtros. */
+  function drawCresselia(ctx, p, L) {
+    const x = p.x, y = p.y - L;
+    ctx.save();
+    if (p.moon) {
+      const a = Math.atan2(p.vy || 0, p.vx || 1), R = p.r * 1.7, h = 2.0;
+      ctx.translate(x, y); ctx.rotate(a);
+      ctx.globalAlpha = Math.min(1, (p.life - p.t) * 4) * (p.t < 0.2 ? 0.55 + p.t * 2 : 1);
+      ctx.beginPath();
+      ctx.arc(0, 0, R, -h, h);
+      ctx.quadraticCurveTo(R * 0.15, 0, Math.cos(-h) * R, Math.sin(-h) * R);
+      ctx.fillStyle = p.color; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#f4fffb'; ctx.stroke();
+      ctx.globalAlpha *= 0.35; ctx.fillStyle = p.color;
+      for (let i = 1; i <= 3; i++) ctx.fillRect(-R * 0.5 - i * 7, -1.5 + Math.sin(p.t * 20 + i) * 3, 4, 3);
+    } else {
+      const r = p.r, k = Math.min(1, p.t / 0.7), bob = Math.sin(p.t * 3) * 2;
+      ctx.globalAlpha = Math.min(1, (p.life - p.t) * 2) * (0.5 + 0.5 * k);
+      ctx.fillStyle = '#6d4f9a';
+      ctx.beginPath(); ctx.arc(x - r * 0.7, y + bob + 2, r * 0.75, 0, 6.2832); ctx.arc(x + r * 0.7, y + bob + 2, r * 0.75, 0, 6.2832); ctx.arc(x, y + bob - r * 0.4, r * 0.95, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#c9a6e8';
+      ctx.beginPath(); ctx.arc(x - r * 0.3, y + bob - r * 0.6, r * 0.55, 0, 6.2832); ctx.arc(x + r * 0.6, y + bob - r * 0.1, r * 0.4, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#ffd0ea';                                                   // "z" subindo
+      for (let i = 0; i < 2; i++) { const u = ((p.t * 0.9 + i * 0.5) % 1); ctx.globalAlpha *= 1 - u * 0.7; ctx.fillRect(x + r * 0.6 + u * 8, y - r * 1.2 - u * 18, 4, 2); ctx.fillRect(x + r * 0.6 + u * 8 + 2, y - r * 1.2 - u * 18 + 2, 2, 2); ctx.fillRect(x + r * 0.6 + u * 8, y - r * 1.2 - u * 18 + 4, 4, 2); }
+    }
+    ctx.restore();
   }
 
   return { clear, all, spawn, spawnOrb, clearOrbs, update, remove, draw, nearest,

@@ -63,7 +63,7 @@ G.startChoices = dex => {
 G.startMoveOf = dex => {
   const s = G.DB && G.DB.save, pick = s && s.pstart && s.pstart[dex];
   const up = G.DB && G.DB.upgradesOf && G.DB.upgradesOf(dex);
-  if (pick && up && up.start && G.startChoices(dex).includes(pick)) return pick;
+  if (pick && up && up.start && !(G.WeekEvent && G.WeekEvent.running()) && G.startChoices(dex).includes(pick)) return pick;
   return G.baseStartOf(dex);
 };
 
@@ -71,7 +71,7 @@ G.startMoveOf = dex => {
 G.startMove2Of = dex => {
   const s = G.DB && G.DB.save, pick = s && s.pstart2 && s.pstart2[dex];
   const up = G.DB && G.DB.upgradesOf && G.DB.upgradesOf(dex);
-  if (!pick || !up || !up.start2 || !up.moves) return null;
+  if (!pick || !up || !up.start2 || !up.moves || (G.WeekEvent && G.WeekEvent.running())) return null;
   if (pick === G.startMoveOf(dex) || !G.startChoices(dex).includes(pick)) return null;
   return pick;
 };

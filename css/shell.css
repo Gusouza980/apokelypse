@@ -190,6 +190,30 @@
   align-items: stretch;
   gap: 10px;
 }
+.menu-week {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #b44bff;
+  background: linear-gradient(135deg, rgba(18, 4, 28, 0.94), rgba(10, 40, 40, 0.94));
+  color: #f0e4ff;
+  font-family: var(--shell-font-ui, system-ui, sans-serif);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-week:hover { box-shadow: 0 0 14px rgba(180, 75, 255, 0.45); }
+.menu-week p { margin: 0; }
+.menu-week b {
+  display: block;
+  font-family: var(--font, 'Silkscreen', system-ui, sans-serif);
+  font-size: 13px;
+  color: #7dffd0;
+  margin-bottom: 2px;
+}
+.week-modal ul { margin: 8px 0 12px; padding-left: 18px; line-height: 1.5; }
+.week-modal .btn { width: 100%; }
 .menu-play-cta {
   font-size: 24px;
   padding: 16px 24px;

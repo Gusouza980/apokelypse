@@ -14,7 +14,7 @@
  *
  * Título do embed: obrigatório (--title ou env DISCORD_PATCH_TITLE). Nunca se infere do changelog.
  *
- * Webhook: env DISCORD_PATCH_WEBHOOK ou o padrão do repo (canal de releases).
+ * Webhook: .env local (DISCORD_PATCH_WEBHOOK), fora do git.
  * URL do jogo: env DISCORD_GAME_URL ou https://apokelypse.xyz/
  */
 const fs = require('fs');
@@ -23,8 +23,27 @@ const https = require('https');
 const { execSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const DEFAULT_WEBHOOK =
-  'https://discord.com/api/webhooks/1562320943668269176/vuh5R9vexmnAptFKGfGpN4M3abUesCw8e6bWzVSGWsc0JMqg-ZKfG9-LsPtVyA3nKEnE';
+
+function loadEnvFile(file) {
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let val = trimmed.slice(eq + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    if (!process.env[key]) process.env[key] = val;
+  }
+}
+
+loadEnvFile(path.join(ROOT, '.env'));
 
 const EMBED_COLOR = 0xffcc00; // amarelo Apokelypse
 const GAME_URL =
@@ -365,7 +384,7 @@ function postWebhook(webhookUrl, body) {
 }
 
 function main() {
-  const webhook = process.env.DISCORD_PATCH_WEBHOOK || DEFAULT_WEBHOOK;
+  const webhook = process.env.DISCORD_PATCH_WEBHOOK || '';
   const changelog = loadChangelog();
   const version = loadVersion();
   const { entry, since, empty } = resolveEntry(changelog, version);
@@ -391,6 +410,11 @@ function main() {
     const mode = since ? `deploy-only desde ${since.slice(0, 7)}` : 'entrada completa';
     console.error(`ok: dry-run (${entry.d}, título "${titleArg}", ${mode})`);
     return;
+  }
+
+  if (!webhook) {
+    console.error('Erro: defina DISCORD_PATCH_WEBHOOK em .env (arquivo local, fora do git).');
+    process.exit(1);
   }
 
   postWebhook(webhook, payload)

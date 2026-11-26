@@ -22,5 +22,14 @@ docs/CONTACTOS_CREADORES.md
 # Caché local de wrangler (Cloudflare)
 .wrangler/
 
-# Entorno local / EasyPanel (usa .env.example)
+# Entorno local. Webhooks de deploy (EasyPanel) e Discord ficam só no .env.
 .env
+
+# App Android (Capacitor): a pasta www é gerada; o SDK local não entra no git
+/www/
+/android/.gradle/
+/android/app/build/
+/android/local.properties
+/android/app/release/
+/passkey
+/android/apokelypse-release.jks

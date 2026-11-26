@@ -523,6 +523,11 @@ G.Audio = (() => {
       tone('sine', 150, 90, 0.09, 0.07);
       hiss(0.05, 0.03, 'highpass', 4200);
     },
+    // Lago da Lua Nova (entrada da Cresselia, systems/cresselia-fx.js).
+    moonDrop() { tone('sine', 1568, 1175, 0.5, 0.05); tone('sine', 2349, 1760, 0.8, 0.025, 0.04); hiss(0.6, 0.04, 'highpass', 3000, 6000, 0.02); tone('sine', 98, 70, 0.9, 0.07); },
+    moonSwell() { [392, 523, 659].forEach((f, i) => tone('sine', f, f * 1.5, 1.8, 0.03, i * 0.18)); hiss(1.6, 0.05, 'bandpass', 800, 3200, 0, 1.5); },
+    moonRise() { tone('sine', 220, 440, 1.8, 0.07); tone('triangle', 330, 660, 1.6, 0.03, 0.1); hiss(1.8, 0.07, 'highpass', 1200, 4200, 0, 0.7); },
+    moonCall() { [523, 659, 784, 988, 1319].forEach((f, i) => tone('sine', f, f, 2.4, 0.04, i * 0.09)); tone('sine', 130, 98, 1.6, 0.14); hiss(1.4, 0.12, 'bandpass', 500, 2600, 0, 0.8); },
     // Santuário das Correntes (entrada do Lugia, systems/sea-fx.js).
     seaCrash(o) {
       const k = (o && o.k) || 1;
@@ -4170,15 +4175,1340 @@ G.Audio = (() => {
     glass(880, 2.0, 0.012, 0.05);
   }
 
+
+  /* ====================== XERNEAS: O Ciclo da Vida ======================
+   * Cama: tom surdo de floresta à noite, farfalhar de vida, acorde caloroso e brilho agudo. Pontuais: sino distante
+   * (uma vez), folha que cai e desliza, geada, cada estação (gelo, flores, capim, folhas), o arco, cascos que
+   * soam em pentatônica, flor luminosa, os sete chifres (uma nota cada, escala de ré), anel, respiração, a onda de
+   * vida, brilhos subindo pelas árvores, o olhar e a entrada da luta (cordas, sino e percussão que cresce). */
+  const XR_SC = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 739.99, 880];
+  let xrAirNodes = null;
+  function xerneasAirStop() {
+    if (!xrAirNodes || !ctx) { xrAirNodes = null; return; }
+    const n = xrAirNodes;
+    xrAirNodes = null;
+    const t = ctx.currentTime;
+    try { [n.hg, n.lg, n.pg, n.sg].forEach(g => g.gain.setTargetAtTime(0.0001, t, 0.3)); } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.s1.stop(); n.s2.stop(); n.l1.stop(); n.l2.stop(); n.l3.stop(); n.h.forEach(o => o.stop()); n.p.forEach(o => o.stop()); n.q.forEach(o => o.stop()); } catch (e2) { /* já parado */ }
+      try { [n.hg, n.hb, n.lg, n.lb, n.lm, n.pg, n.pm, n.sg, n.sm, n.l1g, n.l2g, n.l3g].forEach(x => x.disconnect()); } catch (e3) { /* já solto */ }
+    }, 1000);
+  }
+  /** hush: tom surdo da noite · life: farfalhar e harpa de vida · pad: acorde quente · shim: brilho agudo. Qualquer < 0 corta. */
+  function xerneasAir(hush, life, pad, shim) {
+    if (!ctx) return;
+    if (hush < 0 || life < 0 || pad < 0 || shim < 0) { xerneasAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { xerneasAirStop(); return; }
+    if (!xrAirNodes) {
+      if (hush <= 0.0004 && life <= 0.0004 && pad <= 0.0004 && shim <= 0.0004) return;
+      const mkSrc = rate => { const s2 = ctx.createBufferSource(); s2.buffer = noiseBuf; s2.loop = true; s2.playbackRate.value = rate; s2.start(); return s2; };
+      // tom surdo: ruído grave e um seno muito baixo
+      const hg = ctx.createGain(); hg.gain.value = 0.0001; hg.connect(sfxBus);
+      const hb = ctx.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = 150; hb.Q.value = 0.7; hb.connect(hg);
+      const s1 = mkSrc(0.6); s1.connect(hb);
+      const l1 = ctx.createOscillator(); l1.type = 'sine'; l1.frequency.value = 54; l1.connect(hg); l1.start();
+      const l1g = ctx.createGain(); l1g.gain.value = 0;
+      // farfalhar de vida: ruído agudo com ondulação lenta, e duas parciais de harpa
+      const lg = ctx.createGain(); lg.gain.value = 0.0001; lg.connect(sfxBus);
+      const lm = ctx.createGain(); lm.gain.value = 0.6; lm.connect(lg);
+      const lb = ctx.createBiquadFilter(); lb.type = 'highpass'; lb.frequency.value = 2600; lb.connect(lm);
+      const s2 = mkSrc(1.1); s2.connect(lb);
+      const l2 = ctx.createOscillator(); l2.frequency.value = 0.23;
+      const l2g = ctx.createGain(); l2g.gain.value = 0.35; l2.connect(l2g); l2g.connect(lm.gain); l2.start();
+      const q = [587.33, 880, 1174.66].map(f => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(lm); o.start(); return o; });
+      // acorde quente (ré maior aberto)
+      const pg = ctx.createGain(); pg.gain.value = 0.0001; pg.connect(sfxBus);
+      const pm = ctx.createBiquadFilter(); pm.type = 'lowpass'; pm.frequency.value = 900; pm.connect(pg);
+      const l3 = ctx.createOscillator(); l3.frequency.value = 0.17;
+      const l3g = ctx.createGain(); l3g.gain.value = 0.00; l3.connect(l3g); l3.start();
+      const p = [73.42, 146.83, 220, 293.66, 369.99, 440].map((f, i) => { const o = ctx.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f * (1 + i * 0.0005); o.connect(pm); o.start(); return o; });
+      // brilho agudo
+      const sg = ctx.createGain(); sg.gain.value = 0.0001; sg.connect(sfxBus);
+      const sm = ctx.createGain(); sm.gain.value = 0.7; sm.connect(sg);
+      const h = [2349.3, 3136, 3951].map(f => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(sm); o.start(); return o; });
+      xrAirNodes = { hg, hb, s1, l1, l1g, lg, lm, lb, s2, l2, l2g, q, pg, pm, l3, l3g, p, sg, sm, h };
+    }
+    const t = ctx.currentTime, n = xrAirNodes;
+    n.hg.gain.setTargetAtTime(Math.max(0.0001, hush), t, 0.6);
+    n.lg.gain.setTargetAtTime(Math.max(0.0001, life), t, 0.5);
+    n.pg.gain.setTargetAtTime(Math.max(0.0001, pad), t, 0.7);
+    n.sg.gain.setTargetAtTime(Math.max(0.0001, shim), t, 0.5);
+    n.lb.frequency.setTargetAtTime(2000 + Math.min(1, life * 60) * 1800, t, 0.6);
+  }
+  /** Sino de floresta, uma vez: grave e redondo; big = acorde cheio (ré, lá, ré, fá#) que abre. */
+  function xerneasBell(big) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime, f = 293.66;
+    [[1, 1], [2.0, 0.55], [2.4, 0.3], [3.0, 0.22], [4.2, 0.1], [5.9, 0.05]].forEach(([r, m], k) => {
+      const g = ctx.createGain(); g.connect(sfxBus);
+      bye(g, t + 8);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime((big ? 0.06 : 0.034) * m, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + (big ? 6.4 : 5.2) / (1 + k * 0.5));
+      osc('sine', f * r, t, t + 7, g);
+    });
+    hiss(0.35, big ? 0.012 : 0.006, 'highpass', 4200, 6500, 0, 1);
+    if (big) {
+      [[440, 0.12], [587.33, 0.24], [739.99, 0.36], [880, 0.5]].forEach(([fr, at]) => glass(fr, 5.2, 0.013, at));
+      tone('sine', 73.42, 61, 3.4, 0.05, 0.02);
+      tone('sine', 146.83, 146.83, 3.0, 0.012, 0.1);
+    } else {
+      glass(587.33, 4.4, 0.007, 0.05);
+      tone('sine', 146.83, 142, 2.6, 0.012, 0.02);
+    }
+  }
+  /** Folha seca que se solta: sopro curto e raspado. */
+  function xerneasLeaf() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.6, 0.005, 'bandpass', 2900, 1500, 0, 1.6);
+    for (let i = 0; i < 4; i++) hiss(0.05, 0.004, 'highpass', 3800 + i * 300, 2800, 0.5 + i * 0.5, 1.2);
+  }
+  /** A folha toca o chão: estalo seco e um fio de silêncio. */
+  function xerneasLand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.05, 0.016, 'highpass', 2600, 5200, 0, 1);
+    tone('sine', 520, 260, 0.06, 0.006);
+    tone('sine', 98, 70, 0.4, 0.012, 0.02);
+  }
+  /** A folha desliza sozinha. */
+  function xerneasSlide() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.75, 0.008, 'bandpass', 1900, 850, 0, 1.4);
+    glass(2349.3, 1.8, 0.004, 0.1);
+  }
+  /** Brilho de geada: um tilintar mínimo. */
+  function xerneasFrost(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    glass(XR_SC[(i | 0) % 5 + 2] * 4, 1.1, 0.0045);
+  }
+  /** A linha de luz entra em um quarto: 0 gelo que derrete, 1 flores, 2 capim dourado, 3 folhas de outono. */
+  function xerneasSector(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    if (i === 0) {
+      for (let k = 0; k < 7; k++) hiss(0.04, 0.01, 'highpass', 4200 + k * 330, 3000, 0.06 + k * 0.23 + (k % 2) * 0.05, 1.3);
+      for (let k = 0; k < 5; k++) tone('sine', 1500 - k * 90, 700, 0.1, 0.007, 0.3 + k * 0.37);
+      glass(1568, 2.0, 0.011, 0.05);
+      glass(2093, 1.8, 0.006, 0.35);
+    } else if (i === 1) {
+      for (let k = 0; k < 9; k++) tone('sine', 520 + k * 85, 880 + k * 150, 0.09, 0.011, k * 0.16);
+      glass(1318.5, 2.4, 0.013, 0.1);
+      glass(1760, 2.0, 0.008, 0.5);
+      hiss(1.2, 0.006, 'highpass', 4800, 7000, 0.2, 0.9);
+    } else if (i === 2) {
+      hiss(1.5, 0.014, 'bandpass', 3400, 1800, 0, 1.1);
+      [392, 493.88, 587.33, 783.99].forEach((f, k) => glass(f, 2.2, 0.011, 0.05 + k * 0.14));
+      tone('sine', 196, 196, 1.6, 0.012, 0.1);
+    } else {
+      hiss(1.9, 0.016, 'bandpass', 800, 2800, 0, 1.0);
+      tone('triangle', 196, 220, 1.5, 0.012, 0.05);
+      [293.66, 440, 587.33].forEach((f, k) => glass(f, 2.0, 0.009, 0.2 + k * 0.2));
+    }
+  }
+  /** Uma presença se aproxima atrás do arco: respiração grave e uma nota que cresce. */
+  function xerneasArch() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(3.0, 0.012, 'lowpass', 260, 800, 0, 0.9);
+    tone('sine', 73.42, 98, 3.4, 0.022);
+    glass(293.66, 5.2, 0.011, 0.5);
+    glass(440, 4.4, 0.007, 1.0);
+  }
+  /** Casco no chão: baque macio, estalo de madeira e uma nota de pentatônica (k = passo). */
+  function xerneasStep(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 98, 56, 0.2, 0.05);
+    tone('triangle', 190, 110, 0.07, 0.012);
+    hiss(0.07, 0.014, 'lowpass', 760, 300, 0, 1);
+    glass(XR_SC[(k | 0) % 5 + 3] * 0.5, 1.5, 0.0075, 0.03);
+  }
+  /** Flor luminosa que abre sob o casco. */
+  function xerneasBloom() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    glass(1568, 1.8, 0.012, 0.03);
+    tone('sine', 784, 1568, 0.32, 0.009, 0.02);
+    hiss(0.3, 0.006, 'highpass', 5200, 7800, 0.05, 1);
+  }
+  /** Os chifres começam a brilhar, discretamente. */
+  function xerneasGlint() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    glass(1760, 2.6, 0.006);
+    glass(2349.3, 2.4, 0.004, 0.4);
+    hiss(0.9, 0.004, 'highpass', 6000, 8500, 0.1, 1);
+  }
+  /** Chifre i (0..6) acende com a sua cor: uma nota da escala de ré e um brilho. */
+  function xerneasHorn(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = XR_SC[(i | 0) % 8];
+    glass(f * 2, 3.2, 0.014);
+    tone('sine', f, f * 1.002, 1.8, 0.009, 0.02);
+    hiss(0.28, 0.006, 'highpass', 5400, 8200, 0, 1);
+  }
+  /** A corrente de cor corre de uma ponta à outra: harpa que sobe e desce. */
+  function xerneasHornFlow() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const seq = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1];
+    seq.forEach((s, j) => glass(XR_SC[s] * 2, 1.6, 0.0055, j * 0.11));
+    hiss(2.4, 0.007, 'bandpass', 1200, 5200, 0, 0.8);
+  }
+  /** O círculo luminoso une os quatro quartos. */
+  function xerneasRingOn() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.4, 0.012, 'bandpass', 600, 3600, 0, 0.8);
+    [293.66, 440, 587.33, 739.99].forEach((f, k) => glass(f, 3.2, 0.01, 0.1 + k * 0.15));
+    tone('sine', 146.83, 146.83, 2.6, 0.02);
+  }
+  /** Xerneas respira fundo antes de erguer a cabeça. */
+  function xerneasRaise() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.5, 0.016, 'bandpass', 500, 1900, 0, 0.8);
+    tone('sine', 110, 165, 1.5, 0.03);
+    glass(587.33, 3.0, 0.008, 0.6);
+  }
+  /** A onda de vida: estrondo suave de sino, varredura brilhante e acorde que abre. */
+  function xerneasPulse() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 73.42, 36, 1.8, 0.075);
+    hiss(2.8, 0.04, 'bandpass', 260, 6200, 0, 0.8);
+    hiss(2.0, 0.015, 'highpass', 3600, 7800, 0.1, 0.9);
+    [293.66, 440, 587.33, 739.99, 880, 1174.66].forEach((f, k) => glass(f, 5.0, 0.014, k * 0.07));
+    tone('triangle', 146.83, 146.83, 3.0, 0.018, 0.1);
+  }
+  /** O brilho sobe pelas árvores: arpejo agudo. */
+  function xerneasRim() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    for (let j = 0; j < 20; j++) glass(XR_SC[j % 8] * (j < 8 ? 2 : j < 16 ? 4 : 8), 1.1, 0.0055, j * 0.095);
+    hiss(2.2, 0.01, 'highpass', 3200, 8000, 0, 0.8);
+  }
+  /** Xerneas encara o jogador: nota serena e um suspiro grave. */
+  function xerneasGaze() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 146.83, 138, 3.2, 0.022);
+    glass(587.33, 4.2, 0.01, 0.1);
+    glass(739.99, 4.0, 0.007, 0.5);
+    hiss(1.8, 0.008, 'lowpass', 500, 220, 0, 1);
+  }
+  /** A luta começa: cordas suaves, um sino e a percussão grave que cresce. */
+  function xerneasStart() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1800, t + 2.2); lp.connect(sfxBus);
+    bye(lp, t + 5);
+    [146.83, 220, 293.66, 369.99, 440].forEach((f, i) => {
+      for (const det of [0.997, 1.003]) {
+        const g = ctx.createGain(); g.connect(lp);
+        bye(g, t + 5);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.011, t + 1.5);
+        g.gain.setTargetAtTime(0.0001, t + 2.5, 0.5);
+        osc('sawtooth', f * det, t, t + 4.4, g);
+      }
+    });
+    glass(1174.66, 3.4, 0.012, 0.1);
+    glass(587.33, 3.4, 0.01, 0.1);
+    for (let i = 0; i < 6; i++) tone('sine', 72, 42, 0.34, 0.026 + i * 0.008, 0.1 + i * 0.34);
+    INST.kick(t + 2.2, 0.9, sfxBus);
+    hiss(1.2, 0.02, 'bandpass', 400, 3000, 1.4, 0.9);
+  }
+
+  /* ====================== YVELTAL: O Eclipse Carmesim ======================
+   * Cama: vento, folhas secas, eco do planalto e marulho que morrem um por um até o silêncio (resta um zumbido fino
+   * de pressão); depois um bordão grave que cresce enquanto a luz é sugada. Pontuais: a nuvem no reflexo, a forma
+   * gigante (batidas graves), cada grupo de luzes (vidro baixo) e sua absorção, o reflexo, as asas abrindo, o corpo
+   * saindo do espelho, as penas acendendo, a batida de asas, o chamado com eco longo, o pouso, os anéis, a entrada
+   * da luta (grave profundo e agudos espaçados) e as asas que se abrem de uma vez. */
+  const YV_SC = [196, 233.08, 261.63, 293.66, 349.23, 392];
+  let yvAirNodes = null;
+  function yveltalAirStop() {
+    if (!yvAirNodes || !ctx) { yvAirNodes = null; return; }
+    const n = yvAirNodes;
+    yvAirNodes = null;
+    const t = ctx.currentTime;
+    try { [n.wg, n.lg, n.eg, n.tg, n.vg, n.dg].forEach(g => g.gain.setTargetAtTime(0.0001, t, 0.35)); } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.s1.stop(); n.s2.stop(); n.s3.stop(); n.s4.stop(); n.l1.stop(); n.l2.stop(); n.l3.stop(); n.e1.forEach(o => o.stop()); n.v.forEach(o => o.stop()); n.d.forEach(o => o.stop()); } catch (e2) { /* já parado */ }
+      try { [n.wg, n.wb, n.lg, n.lb, n.lm, n.eg, n.eb, n.tg, n.tb, n.tm, n.vg, n.dg, n.dlp, n.l1g, n.l2g, n.l3g].forEach(x => x.disconnect()); } catch (e3) { /* já solto */ }
+    }, 1000);
+  }
+  /** wind: vento · leaves: folhas secas · echo: eco do planalto · water: marulho · vac: zumbido de pressão · drone: bordão grave. Qualquer < 0 corta. */
+  function yveltalAir(wind, leaves, echo, water, vac, drone) {
+    if (!ctx) return;
+    if (wind < 0 || leaves < 0 || echo < 0 || water < 0 || vac < 0 || drone < 0) { yveltalAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { yveltalAirStop(); return; }
+    if (!yvAirNodes) {
+      if (wind <= 0.0004 && leaves <= 0.0004 && echo <= 0.0004 && water <= 0.0004 && vac <= 0.0004 && drone <= 0.0004) return;
+      const mkSrc = rate => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; s.start(); return s; };
+      const lfo = (f, amt, target) => { const o = ctx.createOscillator(); o.frequency.value = f; const g = ctx.createGain(); g.gain.value = amt; o.connect(g); g.connect(target); o.start(); return [o, g]; };
+      // vento: ruído médio com ondulação lenta
+      const wg = ctx.createGain(); wg.gain.value = 0.0001; wg.connect(sfxBus);
+      const wb = ctx.createBiquadFilter(); wb.type = 'bandpass'; wb.frequency.value = 420; wb.Q.value = 0.6; wb.connect(wg);
+      const s1 = mkSrc(0.7); s1.connect(wb);
+      const [l1, l1g] = lfo(0.13, 120, wb.frequency);
+      // folhas secas: ruído agudo picotado
+      const lg = ctx.createGain(); lg.gain.value = 0.0001; lg.connect(sfxBus);
+      const lm = ctx.createGain(); lm.gain.value = 0.5; lm.connect(lg);
+      const lb = ctx.createBiquadFilter(); lb.type = 'highpass'; lb.frequency.value = 3400; lb.connect(lm);
+      const s2 = mkSrc(1.25); s2.connect(lb);
+      const [l2, l2g] = lfo(3.1, 0.45, lm.gain);
+      // eco do planalto: grave oco e dois seno batendo
+      const eg = ctx.createGain(); eg.gain.value = 0.0001; eg.connect(sfxBus);
+      const eb = ctx.createBiquadFilter(); eb.type = 'lowpass'; eb.frequency.value = 220; eb.Q.value = 1.4; eb.connect(eg);
+      const s3 = mkSrc(0.45); s3.connect(eb);
+      const e1 = [61.7, 92.5].map(f => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(eg); o.start(); return o; });
+      // marulho
+      const tg = ctx.createGain(); tg.gain.value = 0.0001; tg.connect(sfxBus);
+      const tm = ctx.createGain(); tm.gain.value = 0.55; tm.connect(tg);
+      const tb = ctx.createBiquadFilter(); tb.type = 'bandpass'; tb.frequency.value = 1300; tb.Q.value = 1.8; tb.connect(tm);
+      const s4 = mkSrc(0.9); s4.connect(tb);
+      const [l3, l3g] = lfo(0.31, 0.45, tm.gain);
+      // zumbido de pressão: agudo finíssimo e um sub quase inaudível
+      const vg = ctx.createGain(); vg.gain.value = 0.0001; vg.connect(sfxBus);
+      const v = [5230, 38.9].map((f, i) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = i ? 1.6 : 0.5; o.connect(g); g.connect(vg); o.start(); return o; });
+      // bordão: ré grave, quinta e a segunda menor que incomoda
+      const dg = ctx.createGain(); dg.gain.value = 0.0001; dg.connect(sfxBus);
+      const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 180; dlp.Q.value = 2; dlp.connect(dg);
+      const d = [36.71, 55, 73.42, 77.78].map((f, i) => { const o = ctx.createOscillator(); o.type = i === 0 ? 'sine' : 'sawtooth'; o.frequency.value = f * (1 + i * 0.0006); const g = ctx.createGain(); g.gain.value = i === 0 ? 1.4 : 0.4; o.connect(g); g.connect(dlp); o.start(); return o; });
+      yvAirNodes = { wg, wb, s1, l1, l1g, lg, lm, lb, s2, l2, l2g, eg, eb, s3, e1, tg, tm, tb, s4, l3, l3g, vg, v, dg, dlp, d };
+    }
+    const t = ctx.currentTime, n = yvAirNodes;
+    n.wg.gain.setTargetAtTime(Math.max(0.0001, wind), t, 0.5);
+    n.lg.gain.setTargetAtTime(Math.max(0.0001, leaves), t, 0.4);
+    n.eg.gain.setTargetAtTime(Math.max(0.0001, echo), t, 0.6);
+    n.tg.gain.setTargetAtTime(Math.max(0.0001, water), t, 0.5);
+    n.vg.gain.setTargetAtTime(Math.max(0.0001, vac), t, 0.8);
+    n.dg.gain.setTargetAtTime(Math.max(0.0001, drone), t, 0.9);
+    n.dlp.frequency.setTargetAtTime(140 + Math.min(1, drone * 90) * 260, t, 0.9);
+  }
+  /** A nuvem que passa no reflexo: sopro grave e oco, sem nada no céu. */
+  function yveltalBand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(3.2, 0.018, 'lowpass', 220, 70, 0, 0.8);
+    tone('sine', 48, 38, 3.0, 0.03);
+  }
+  /** A forma gigante: batidas lentas e graves que passam por baixo da água. */
+  function yveltalShape() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(5.0, 0.02, 'bandpass', 110, 55, 0, 0.9);
+    tone('sine', 41, 31, 4.6, 0.05);
+    [0.2, 1.5, 2.9, 4.4].forEach((at, i) => { tone('sine', 62 - i * 4, 28, 0.9, 0.065 - i * 0.008, at); hiss(0.7, 0.012, 'lowpass', 260, 90, at, 0.7); });
+  }
+  /** Um grupo de luzes sai a deslizar: vidro baixo, quase só um pensamento. */
+  function yveltalLight(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = YV_SC[(i | 0) % 6] * (i % 3 === 0 ? 4 : 2);
+    glass(f, 2.6, 0.0046);
+    tone('sine', f * 0.5, f * 0.25, 2.2, 0.0035, 0.05);
+  }
+  /** Uma luz é sugada pela silhueta: gole curto de ar. */
+  function yveltalAbsorb() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 1500, 260, 0.42, 0.0065);
+    hiss(0.24, 0.0045, 'highpass', 6200, 2500, 0, 0.8);
+  }
+  /** A silhueta aparece sob a água. */
+  function yveltalReflect() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.8, 0.012, 'lowpass', 320, 150, 0, 0.8);
+    tone('sine', 55, 49, 3.2, 0.022);
+    glass(233.08, 4.2, 0.005, 0.4);
+  }
+  /** O reflexo abre as asas: ar pesando e marolas em linha. */
+  function yveltalOpen() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.2, 0.026, 'bandpass', 180, 2300, 0, 0.8);
+    tone('sawtooth', 52, 84, 2.0, 0.012);
+    tone('sine', 40, 30, 2.4, 0.04);
+    [0.25, 0.6, 1.0, 1.5].forEach((at, i) => hiss(0.3, 0.007 - i * 0.0012, 'bandpass', 1500, 900, at, 2));
+  }
+  /** O corpo se desprende do espelho: a água é puxada, penas roçam. */
+  function yveltalEmerge() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.8, 0.03, 'bandpass', 1000, 240, 0, 0.9);
+    tone('sine', 38, 96, 3.0, 0.048);
+    hiss(1.8, 0.013, 'highpass', 4200, 2600, 0.5, 0.8);
+    hiss(1.2, 0.02, 'bandpass', 300, 1200, 1.7, 0.8);
+    tone('triangle', 120, 70, 2.4, 0.012, 0.6);
+  }
+  /** O vermelho avança das pontas: brasa que acorda. */
+  function yveltalIgnite() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('triangle', 73.4, 146.8, 4.6, 0.017);
+    tone('sine', 36.7, 55, 4.8, 0.04);
+    clank(233.08, 3.6, 0.0065, 0.5);
+    hiss(4.2, 0.013, 'bandpass', 1500, 5200, 0, 0.8);
+    for (let k = 0; k < 16; k++) hiss(0.04 + Math.random() * 0.05, 0.007 + Math.random() * 0.006, 'highpass', 4200 + Math.random() * 2500, 0, 0.2 + k * 0.26 + Math.random() * 0.2, 0.9);
+  }
+  /** Uma batida de asas: pancada grave, vento e tapa na água. */
+  function yveltalFlap() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 72, 30, 0.7, 0.11);
+    hiss(1.0, 0.05, 'bandpass', 300, 1500, 0, 0.7);
+    hiss(0.3, 0.022, 'highpass', 2600, 1200, 0.12, 0.8);
+    tone('sine', 62, 30, 0.7, 0.06, 0.62);
+    hiss(0.8, 0.022, 'bandpass', 240, 900, 0.62, 0.7);
+  }
+  /** O chamado: grave, rouco, com vibrato e um eco longo vindo do fundo do lago. */
+  function yveltalCry() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime;
+    const mk = (type, f0, f1, vol, lpf, at, dur) => {
+      const g = ctx.createGain(); g.connect(sfxBus);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; lp.frequency.setValueAtTime(lpf * 0.5, t + at); lp.frequency.linearRampToValueAtTime(lpf, t + at + 0.5); lp.frequency.exponentialRampToValueAtTime(lpf * 0.4, t + at + dur);
+      lp.connect(g);
+      bye(g, t + at + dur + 0.4); bye(lp, t + at + dur + 0.4);
+      g.gain.setValueAtTime(0.0001, t + at);
+      g.gain.linearRampToValueAtTime(vol, t + at + 0.18);
+      g.gain.setTargetAtTime(vol * 0.7, t + at + 0.2, 0.5);
+      g.gain.setTargetAtTime(0.0001, t + at + dur * 0.62, dur * 0.2);
+      const o = osc(type, f0, t + at, t + at + dur, lp);
+      o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
+      const v = ctx.createOscillator(); v.frequency.value = 5.8; const vgn = ctx.createGain(); vgn.gain.value = f0 * 0.022; v.connect(vgn); vgn.connect(o.frequency); v.start(t + at); v.stop(t + at + dur + 0.1);
+      bye(v, t + at + dur + 0.3); bye(vgn, t + at + dur + 0.3);
+      send(g, 0.9, t + at + dur + 3);
+    };
+    mk('sawtooth', 118, 66, 0.07, 1100, 0, 2.6);
+    mk('sawtooth', 177, 98, 0.036, 1600, 0.03, 2.5);
+    mk('square', 59, 33, 0.05, 420, 0, 2.7);
+    tone('sine', 55, 30, 2.8, 0.085);
+    hiss(2.4, 0.03, 'bandpass', 900, 500, 0.05, 4);
+    hiss(2.6, 0.018, 'bandpass', 2200, 1100, 0.1, 3);
+    // eco longo: duas repetições mais escuras, atrasadas
+    mk('sawtooth', 112, 60, 0.026, 520, 1.1, 2.4);
+    mk('sawtooth', 106, 56, 0.014, 340, 2.2, 2.4);
+  }
+  /** Yveltal pousa sobre o ar acima da água: pulso grave e macio. */
+  function yveltalSettle() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 52, 33, 1.8, 0.055);
+    hiss(1.8, 0.014, 'lowpass', 420, 140, 0, 0.8);
+  }
+  /** Anel de ondulação escura ao redor do corpo. */
+  function yveltalRing() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 92, 58, 0.9, 0.022);
+    glass(392, 3.4, 0.0045, 0.05);
+  }
+  /** A luta começa: grave profundo e notas agudas espaçadas, um silêncio prestes a se romper. */
+  function yveltalStart() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(140, t); lp.frequency.linearRampToValueAtTime(420, t + 3); lp.Q.value = 2; lp.connect(sfxBus);
+    bye(lp, t + 6);
+    [36.71, 55, 73.42, 77.78].forEach((f, i) => {
+      const g = ctx.createGain(); g.connect(lp);
+      bye(g, t + 6);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.024 / (1 + i * 0.5), t + 2.2);
+      g.gain.setTargetAtTime(0.0001, t + 3.2, 0.7);
+      osc(i ? 'sawtooth' : 'sine', f, t, t + 5.6, g);
+    });
+    [[1244.5, 0.4], [1174.66, 1.5], [932.33, 2.7]].forEach(([f, at]) => { glass(f, 3.6, 0.0075, at); });
+    for (let i = 0; i < 4; i++) tone('sine', 66, 36, 0.5, 0.04 + i * 0.012, 0.2 + i * 0.8);
+  }
+  /** As asas abrem de uma vez: estalo, pancada grave e vento cortante. */
+  function yveltalBurst() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.5, 0.06, 'highpass', 2000, 8000, 0, 0.7);
+    tone('sine', 62, 28, 1.0, 0.13);
+    clank(176, 2.2, 0.02, 0.02);
+    hiss(1.0, 0.045, 'bandpass', 200, 1700, 0, 0.8);
+    glass(466, 2.6, 0.008, 0.1);
+  }
+
+  /* ====================== DIALGA: O Segundo Imóvel ======================
+   * Cama: cascata, rio, eco do cânion (rushs em pulsos que voltam atrasados), zumbido fino do tempo parado e bordão
+   * grave da presença. Pontuais: a gota (o som chega depois), folha, o corte do tempo, luz azul nos filetes, o filete
+   * que sobe (swell invertido), a água que corre e cala, as três aparições, o círculo, o puxão, os pulsos graves com
+   * o eco que chega ANTES do próximo, o chamado, a onda, o retorno da água com ecos metálicos, os passos e o início. */
+  const DG_SC = [146.83, 174.61, 196, 220, 261.63, 293.66];
+  let dgAirNodes = null;
+  function dialgaAirStop() {
+    if (!dgAirNodes || !ctx) { dgAirNodes = null; return; }
+    const n = dgAirNodes;
+    dgAirNodes = null;
+    const t = ctx.currentTime;
+    try { [n.fg, n.rg, n.eg, n.tg, n.dg].forEach(g => g.gain.setTargetAtTime(0.0001, t, 0.3)); } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.srcs.forEach(o => o.stop()); n.oscs.forEach(o => o.stop()); } catch (e2) { /* já parado */ }
+      try { n.all.forEach(x => x.disconnect()); } catch (e3) { /* já solto */ }
+    }, 900);
+  }
+  /** fall: cascata · river: rio · echo: eco do cânion · tone: zumbido do tempo parado · drone: bordão grave. Qualquer < 0 corta. */
+  function dialgaAir(fall, river, echo, tn, drone) {
+    if (!ctx) return;
+    if (fall < 0 || river < 0 || echo < 0 || tn < 0 || drone < 0) { dialgaAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { dialgaAirStop(); return; }
+    if (!dgAirNodes) {
+      if (fall <= 0.0004 && river <= 0.0004 && echo <= 0.0004 && tn <= 0.0004 && drone <= 0.0004) return;
+      const srcs = [], oscs = [], all = [];
+      const mkSrc = rate => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; s.start(); srcs.push(s); return s; };
+      const mkOsc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); oscs.push(o); return o; };
+      const G0 = () => { const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(sfxBus); all.push(g); return g; };
+      // cascata: corpo grave largo + chiado
+      const fg = G0();
+      const fb1 = ctx.createBiquadFilter(); fb1.type = 'bandpass'; fb1.frequency.value = 520; fb1.Q.value = 0.35; fb1.connect(fg); all.push(fb1);
+      mkSrc(0.62).connect(fb1);
+      const fb2 = ctx.createBiquadFilter(); fb2.type = 'highpass'; fb2.frequency.value = 3200; fb2.connect(fg); all.push(fb2);
+      const fm = ctx.createGain(); fm.gain.value = 0.28; fm.connect(fb2); all.push(fm);
+      mkSrc(1.05).connect(fm);
+      // rio: borbulho médio com ondulação
+      const rg = G0();
+      const rm = ctx.createGain(); rm.gain.value = 0.6; rm.connect(rg); all.push(rm);
+      const rb = ctx.createBiquadFilter(); rb.type = 'bandpass'; rb.frequency.value = 1700; rb.Q.value = 1.6; rb.connect(rm); all.push(rb);
+      mkSrc(0.9).connect(rb);
+      const rl = mkOsc('sine', 0.37), rlg = ctx.createGain(); rlg.gain.value = 0.4; rl.connect(rlg); rlg.connect(rm.gain); all.push(rlg);
+      // eco: o chiado em pulsos, passando por um atraso que realimenta
+      const eg = G0();
+      const dl = ctx.createDelay(1); dl.delayTime.value = 0.27; dl.connect(eg); all.push(dl);
+      const fbk = ctx.createGain(); fbk.gain.value = 0.46; dl.connect(fbk); fbk.connect(dl); all.push(fbk);
+      const em = ctx.createGain(); em.gain.value = 0.5; em.connect(dl); all.push(em);
+      const eb = ctx.createBiquadFilter(); eb.type = 'bandpass'; eb.frequency.value = 950; eb.Q.value = 0.8; eb.connect(em); all.push(eb);
+      mkSrc(0.75).connect(eb);
+      const el = mkOsc('sine', 1.4), elg = ctx.createGain(); elg.gain.value = 0.5; el.connect(elg); elg.connect(em.gain); all.push(elg);
+      // zumbido fino do tempo parado
+      const tg = G0();
+      [[3136, 1], [4698, 0.6], [41.2, 2.2]].forEach(([f, m]) => { const o = mkOsc('sine', f), g = ctx.createGain(); g.gain.value = m; o.connect(g); g.connect(tg); all.push(g); });
+      // bordão grave
+      const dg = G0();
+      const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 160; dlp.Q.value = 1.4; dlp.connect(dg); all.push(dlp);
+      [[36.71, 1.5, 'sine'], [55, 0.45, 'triangle'], [73.42, 0.3, 'sawtooth']].forEach(([f, m, ty]) => { const o = mkOsc(ty, f), g = ctx.createGain(); g.gain.value = m; o.connect(g); g.connect(dlp); all.push(g); });
+      dgAirNodes = { fg, rg, eg, tg, dg, dlp, srcs, oscs, all };
+    }
+    const t = ctx.currentTime, n = dgAirNodes;
+    n.fg.gain.setTargetAtTime(Math.max(0.0001, fall), t, 0.12);
+    n.rg.gain.setTargetAtTime(Math.max(0.0001, river), t, 0.15);
+    n.eg.gain.setTargetAtTime(Math.max(0.0001, echo), t, 0.3);
+    n.tg.gain.setTargetAtTime(Math.max(0.0001, tn), t, 0.25);
+    n.dg.gain.setTargetAtTime(Math.max(0.0001, drone), t, 0.6);
+    n.dlp.frequency.setTargetAtTime(120 + Math.min(1, drone * 70) * 260, t, 0.7);
+  }
+  /** Ruído que cresce e é cortado de repente (swell invertido): a água que "volta". */
+  function dgReverse(dur, vol, f0, f1, at, q) {
+    const t = ctx.currentTime + at;
+    const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = q || 0.8;
+    b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain(); b.connect(g); g.connect(sfxBus);
+    bye(g, t + dur + 0.3); bye(b, t + dur + 0.3);
+    g.gain.setValueAtTime(0.0005, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.94);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.03);
+    noise(t, dur + 0.1, b);
+  }
+  /** A gota toca a água: o som chega depois da imagem. */
+  function dialgaSplash() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 1320, 620, 0.16, 0.022);
+    tone('sine', 880, 420, 0.22, 0.014, 0.03);
+    hiss(0.22, 0.012, 'bandpass', 3200, 1500, 0, 1.4);
+    glass(1174.66, 1.6, 0.0035, 0.05);
+  }
+  /** A folha roça o ar. */
+  function dialgaLeaf() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.4, 0.007, 'highpass', 5200, 3400, 0, 0.8);
+    for (let i = 0; i < 5; i++) hiss(0.05, 0.004, 'highpass', 4800 + Math.random() * 1800, 0, 0.1 + i * 0.22 + Math.random() * 0.1, 0.9);
+  }
+  /** O tempo para: pancada seca, a água cala e fica um tinido. */
+  function dialgaStop() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 92, 38, 0.5, 0.11);
+    hiss(0.18, 0.05, 'highpass', 2600, 6000, 0, 0.8);
+    clank(523.25, 1.6, 0.006, 0.02);
+    glass(2093, 4.8, 0.0052, 0.05);
+    glass(3136, 5.4, 0.0034, 0.2);
+  }
+  /** Luz azul passa por um filete (i = esquerdo, central, direito). */
+  function dialgaSweep(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = [587.33, 783.99, 1046.5][i % 3];
+    glass(f, 2.6, 0.0058);
+    glass(f * 1.5, 2.2, 0.0028, 0.15);
+    tone('sine', f * 0.5, f, 1.4, 0.004, 0.02);
+    hiss(1.2, 0.006, 'bandpass', 1400, 4200, 0, 1.2);
+  }
+  /** O filete central começa a subir: a água voltando pela parede. */
+  function dialgaRewind() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    dgReverse(2.2, 0.026, 300, 2400, 0, 0.6);
+    dgReverse(1.8, 0.012, 3000, 800, 0.3, 1.2);
+    tone('sine', 220, 440, 1.8, 0.006, 0.1);
+  }
+  /** O terceiro filete corre normal por um instante... e cala. */
+  function dialgaRush() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.7, 0.034, 'bandpass', 800, 700, 0, 0.5);
+    hiss(1.7, 0.016, 'highpass', 3400, 3000, 0, 0.8);
+  }
+  /** Uma imagem do Dialga se mostra em outro instante (i = 0, 1, 2). */
+  function dialgaGhost(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = DG_SC[(i * 2) % 6];
+    tone('sine', f * 0.5, f * 0.25, 1.8, 0.04);
+    hiss(1.6, 0.012, 'bandpass', 500 + i * 300, 2600, 0, 1.4);
+    glass(f * 4, 2.8, 0.0042, 0.1);
+    for (let k = 0; k < 6; k++) tone('sine', 1800 - k * 160, 600, 0.08, 0.004, 0.2 + k * 0.1 + Math.random() * 0.05);
+    dgReverse(1.0, 0.014, 200, 900, 0, 0.9);
+  }
+  /** As três imagens se sobrepõem: batida de dissonância fina. */
+  function dialgaOverlap() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 146.83, 130, 2.6, 0.03);
+    tone('sine', 155.56, 138, 2.6, 0.026);
+    tone('sine', 164.81, 146, 2.6, 0.022);
+    glass(1396.9, 3, 0.0034, 0.1);
+  }
+  /** O círculo se acende sobre o disco: vidro baixo que sobe. */
+  function dialgaCircle() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [0, 1, 2, 3, 4, 5].forEach(i => { glass(DG_SC[i] * 2, 3.4, 0.0046, i * 0.28); tone('sine', DG_SC[i], DG_SC[i], 1.8, 0.008, i * 0.28); });
+    dgReverse(2.4, 0.016, 200, 1600, 0, 0.8);
+  }
+  /** As imagens são puxadas e se alinham: sucção e uma pancada macia. */
+  function dialgaGather() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    dgReverse(1.7, 0.034, 400, 3600, 0, 0.7);
+    tone('sine', 60, 160, 1.7, 0.02);
+    tone('sine', 80, 33, 1.0, 0.1, 1.76);
+    hiss(0.7, 0.03, 'lowpass', 900, 160, 1.76, 0.8);
+    clank(196, 2.4, 0.012, 1.78);
+    glass(1174.66, 3.6, 0.005, 1.8);
+  }
+  /** Um pulso do peito: grave preciso, anel metálico (i = 0,1,2). */
+  function dialgaPulse(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 70 - i * 4, 34, 1.1, 0.12);
+    tone('sine', 140, 70, 0.4, 0.05);
+    hiss(0.3, 0.02, 'lowpass', 700, 150, 0, 0.8);
+    clank(293.66 - i * 14, 2.4, 0.011 - i * 0.002, 0.01);
+    glass(1174.66 - i * 90, 3, 0.0048, 0.03);
+  }
+  /** O eco que chega um pouco ANTES do próximo pulso (envelope invertido). */
+  function dialgaPre() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime;
+    const g = ctx.createGain(); g.connect(sfxBus); bye(g, t + 1.0);
+    g.gain.setValueAtTime(0.0005, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.5); g.gain.linearRampToValueAtTime(0.0001, t + 0.53);
+    const o = osc('sine', 40, t, t + 0.55, g); o.frequency.exponentialRampToValueAtTime(70, t + 0.5);
+    dgReverse(0.5, 0.012, 300, 1500, 0, 0.9);
+    glass(587.33, 0.8, 0.002, 0.3);
+  }
+  /** Ele ergue a cabeça: metal rangendo e ar. */
+  function dialgaRaise() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.8, 0.02, 'bandpass', 300, 1400, 0, 0.9);
+    clank(110, 2.8, 0.01);
+    tone('sawtooth', 55, 82, 1.6, 0.014);
+    glass(880, 2.6, 0.0034, 0.5);
+  }
+  /** O chamado profundo, metálico, com eco que volta. */
+  function dialgaCall() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime;
+    const mk = (type, f0, f1, vol, lpf, at, dur) => {
+      const g = ctx.createGain(); g.connect(sfxBus);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; lp.frequency.setValueAtTime(lpf * 0.5, t + at); lp.frequency.linearRampToValueAtTime(lpf, t + at + 0.4); lp.frequency.exponentialRampToValueAtTime(lpf * 0.4, t + at + dur);
+      lp.connect(g);
+      bye(g, t + at + dur + 0.4); bye(lp, t + at + dur + 0.4);
+      g.gain.setValueAtTime(0.0001, t + at);
+      g.gain.linearRampToValueAtTime(vol, t + at + 0.16);
+      g.gain.setTargetAtTime(vol * 0.7, t + at + 0.2, 0.5);
+      g.gain.setTargetAtTime(0.0001, t + at + dur * 0.6, dur * 0.2);
+      const o = osc(type, f0, t + at, t + at + dur, lp);
+      o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
+      const v = ctx.createOscillator(); v.frequency.value = 6.4; const vg = ctx.createGain(); vg.gain.value = f0 * 0.02; v.connect(vg); vg.connect(o.frequency); v.start(t + at); v.stop(t + at + dur + 0.1);
+      bye(v, t + at + dur + 0.3); bye(vg, t + at + dur + 0.3);
+      send(g, 0.8, t + at + dur + 3);
+    };
+    mk('sawtooth', 130.8, 92, 0.07, 1500, 0, 2.2);
+    mk('sawtooth', 196, 138, 0.04, 2200, 0.02, 2.1);
+    mk('square', 65.4, 46, 0.045, 520, 0, 2.3);
+    tone('sine', 65.4, 36, 2.4, 0.09);
+    clank(261.63, 3.0, 0.012, 0.05);
+    hiss(2.0, 0.03, 'bandpass', 1100, 600, 0.05, 3);
+    mk('sawtooth', 123, 82, 0.024, 640, 0.95, 2.0);
+    mk('sawtooth', 116, 77, 0.012, 380, 1.9, 2.0);
+  }
+  /** A onda azul atravessa o disco rumo ao rio. */
+  function dialgaWave() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.9, 0.03, 'bandpass', 300, 3200, 0, 0.7);
+    tone('sine', 196, 587.33, 1.7, 0.02);
+    tone('sine', 98, 293.66, 1.7, 0.03);
+    [0, 0.4, 0.8, 1.2].forEach((at, i) => glass(880 + i * 220, 1.8, 0.0034, at));
+  }
+  /** O tempo volta a correr: tudo cai de uma vez e o som da água retorna. */
+  function dialgaRelease() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 64, 30, 1.4, 0.13);
+    hiss(2.6, 0.06, 'bandpass', 500, 1500, 0, 0.4);
+    hiss(2.0, 0.03, 'highpass', 3000, 2400, 0.05, 0.8);
+    dgReverse(0.7, 0.03, 500, 2200, 0.02, 0.8);
+    clank(220, 2.8, 0.016, 0.05);
+    glass(1318.5, 3.4, 0.006, 0.08);
+  }
+  /** Um respingo com eco metálico (i = altura da nota). */
+  function dialgaPing(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = DG_SC[(i | 0) % 6] * 4;
+    tone('sine', 1500, 700, 0.12, 0.014);
+    hiss(0.14, 0.01, 'bandpass', 3400, 1800, 0, 1.4);
+    clank(f, 1.6, 0.0055, 0.04);
+    glass(f * 1.5, 1.8, 0.0026, 0.1);
+  }
+  /** A folha toca o chão. */
+  function dialgaLand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.12, 0.012, 'bandpass', 2600, 1200, 0, 1.2);
+    tone('sine', 520, 300, 0.1, 0.006);
+  }
+  /** Um passo pesado do Dialga. */
+  function dialgaStep(big) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', big ? 70 : 84, 32, big ? 0.9 : 0.6, big ? 0.15 : 0.09);
+    hiss(big ? 0.5 : 0.3, big ? 0.05 : 0.03, 'lowpass', 900, 160, 0, 0.8);
+    clank(big ? 146.8 : 174.6, big ? 2.6 : 1.6, big ? 0.015 : 0.008, 0.01);
+    if (big) hiss(0.4, 0.016, 'bandpass', 2800, 1500, 0.04, 1.2);
+  }
+  /** O cristal do peito brilha uma última vez. */
+  function dialgaGem() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    glass(1568, 3.6, 0.007);
+    glass(2349.3, 3.0, 0.0036, 0.08);
+    tone('sine', 98, 66, 1.4, 0.03);
+  }
+  /** A luta começa: nota grave e prolongada com batidas regulares de pulso. */
+  function dialgaStart() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(150, t); lp.frequency.linearRampToValueAtTime(520, t + 3); lp.Q.value = 2; lp.connect(sfxBus);
+    bye(lp, t + 6.5);
+    [36.71, 55, 73.42, 146.83].forEach((f, i) => {
+      const g = ctx.createGain(); g.connect(lp);
+      bye(g, t + 6.5);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.03 / (1 + i * 0.6), t + 1.6);
+      g.gain.setTargetAtTime(0.0001, t + 3.6, 0.8);
+      osc(i === 0 ? 'sine' : 'sawtooth', f, t, t + 6, g);
+    });
+    for (let i = 0; i < 5; i++) {
+      tone('sine', 62, 34, 0.55, 0.05 + i * 0.008, 0.1 + i * 0.62);
+      hiss(0.25, 0.012, 'lowpass', 600, 150, 0.1 + i * 0.62, 0.8);
+    }
+    glass(587.33, 3.6, 0.006, 0.3);
+  }
+
+  /* ====================== PALKIA: O Horizonte Dobrado ======================
+   * Cama: bordão do vazio, zumbido de distância (ruído de faixa estreita que desliza) e brilho de sinos agudos.
+   * Pontuais: o espaço que escorrega (oceano some, montanha enche), riscos de luz, janelas que giram (passam de um
+   * ouvido ao outro), o passo que dobra a distância, a janela que fecha e abre, as pérolas (azul e rosa), o mapa que
+   * dobra, o horizonte que se encaixa, o pulso azul com um som cristalino, o pouso e o início. As NOTAS da trilha
+   * vêm com ecos deslocados: cada uma parte de um lado e volta de outro, até as paisagens se alinharem. */
+  const PK_SC = [293.66, 349.23, 440, 523.25, 392, 587.33, 466.16, 698.46];
+  let pkAirNodes = null;
+  function palkiaAirStop() {
+    if (!pkAirNodes || !ctx) { pkAirNodes = null; return; }
+    const n = pkAirNodes;
+    pkAirNodes = null;
+    const t = ctx.currentTime;
+    try { [n.vg, n.hg, n.sg].forEach(g => g.gain.setTargetAtTime(0.0001, t, 0.3)); } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.srcs.forEach(o => o.stop()); n.oscs.forEach(o => o.stop()); } catch (e2) { /* já parado */ }
+      try { n.all.forEach(x => x.disconnect()); } catch (e3) { /* já solto */ }
+    }, 900);
+  }
+  /** void: bordão grave · hum: zumbido de distância · shim: sinos agudos. Qualquer < 0 corta. */
+  function palkiaAir(vd, hm, sh) {
+    if (!ctx) return;
+    if (vd < 0 || hm < 0 || sh < 0) { palkiaAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { palkiaAirStop(); return; }
+    if (!pkAirNodes) {
+      if (vd <= 0.0004 && hm <= 0.0004 && sh <= 0.0004) return;
+      const srcs = [], oscs = [], all = [];
+      const mkSrc = rate => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; s.start(); srcs.push(s); return s; };
+      const mkOsc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); oscs.push(o); return o; };
+      const G0 = () => { const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(sfxBus); all.push(g); return g; };
+      const pan = (p, dest) => { if (!ctx.createStereoPanner) return dest; const n = ctx.createStereoPanner(); n.pan.value = p; n.connect(dest); all.push(n); return n; };
+      // bordão do vazio
+      const vg = G0();
+      const vlp = ctx.createBiquadFilter(); vlp.type = 'lowpass'; vlp.frequency.value = 150; vlp.Q.value = 1.2; vlp.connect(vg); all.push(vlp);
+      [[43.65, 1.5, 'sine'], [65.41, 0.5, 'triangle'], [87.31, 0.22, 'sawtooth']].forEach(([f, m, ty]) => { const o = mkOsc(ty, f), g = ctx.createGain(); g.gain.value = m; o.connect(g); g.connect(vlp); all.push(g); });
+      const vl = mkOsc('sine', 0.11), vlg = ctx.createGain(); vlg.gain.value = 60; vl.connect(vlg); vlg.connect(vlp.frequency); all.push(vlg);
+      const vn = ctx.createGain(); vn.gain.value = 0.3; vn.connect(vlp); all.push(vn); mkSrc(0.4).connect(vn);
+      // zumbido de distância: faixa estreita que desliza devagar
+      const hg = G0();
+      const hb = ctx.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = 420; hb.Q.value = 7; hb.connect(hg); all.push(hb);
+      mkSrc(0.7).connect(hb);
+      const hl = mkOsc('sine', 0.06), hlg = ctx.createGain(); hlg.gain.value = 170; hl.connect(hlg); hlg.connect(hb.frequency); all.push(hlg);
+      // sinos agudos que respiram, cada um num lado
+      const sg = G0();
+      [[1174.66, 0.19, -0.7, 1], [1568, 0.13, 0.7, 0.8], [2349.3, 0.1, 0, 0.6], [1760, 0.08, 0.4, 0.5]].forEach(([f, rt, p, m]) => {
+        const o = mkOsc('sine', f), g = ctx.createGain(); g.gain.value = 0.0001; o.connect(g); g.connect(pan(p, sg)); all.push(g);
+        const l = mkOsc('sine', rt), lg = ctx.createGain(); lg.gain.value = 0.5 * m; l.connect(lg); lg.connect(g.gain); all.push(lg);
+        g.gain.value = 0.5 * m;
+      });
+      pkAirNodes = { vg, hg, sg, vlp, hb, srcs, oscs, all };
+    }
+    const t = ctx.currentTime, n = pkAirNodes;
+    n.vg.gain.setTargetAtTime(Math.max(0.0001, vd), t, 0.5);
+    n.hg.gain.setTargetAtTime(Math.max(0.0001, hm), t, 0.35);
+    n.sg.gain.setTargetAtTime(Math.max(0.0001, sh), t, 0.4);
+  }
+  function pkOut(pan, until) {
+    if (!ctx.createStereoPanner) return sfxBus;
+    const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan || 0)); p.connect(sfxBus);
+    bye(p, ctx.currentTime + until + 0.4);
+    return p;
+  }
+  /** Sino com corpo longo e cauda de reverb, vindo de um lado (pan -1..1). */
+  function pkBell(f, dur, vol, at, pan) {
+    const t = ctx.currentTime + at, out = pkOut(pan, at + dur + 0.6);
+    [[1, 1], [2.01, 0.3], [3.97, 0.12], [5.3, 0.05]].forEach(([r, m], i) => {
+      const g = ctx.createGain(); g.connect(out); bye(g, t + dur + 0.3);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol * m, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + dur / (1 + i * 0.6));
+      osc('sine', f * r, t, t + dur, g);
+    });
+    send(out, 0.8, t + dur + 3);
+  }
+  /** Nota da trilha com ecos deslocados: sai de um lado e volta mais baixa do outro. */
+  function palkiaNote(i, pan) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = PK_SC[(i | 0) % PK_SC.length] * ((i | 0) % 3 === 2 ? 2 : 1);
+    pkBell(f, 2.6, 0.012, 0, pan);
+    pkBell(f, 2.2, 0.0065, 0.36, -pan * 0.85);
+    pkBell(f, 1.8, 0.0035, 0.74, pan * 0.45);
+    tone('sine', f / 4, f / 4, 1.8, 0.012, 0, pkOut(pan * 0.5, 2));
+  }
+  /** O oceano desliza para longe (away) ou a montanha enche a janela (!away). */
+  function palkiaScale(away, pan) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const out = pkOut(pan || 0, 3);
+    if (away) {
+      tone('sine', 640, 150, 1.8, 0.02, 0, out);
+      tone('triangle', 960, 240, 1.6, 0.008, 0.05, out);
+      hiss(2.0, 0.02, 'bandpass', 2600, 380, 0, 0.9);
+      pkBell(1174.66, 2.2, 0.0045, 0.9, pan || 0);
+    } else {
+      tone('sine', 90, 52, 1.6, 0.08, 1.15, out);
+      tone('sine', 150, 520, 1.5, 0.018, 0, out);
+      hiss(1.5, 0.026, 'bandpass', 380, 2600, 0, 0.8);
+      hiss(1.2, 0.02, 'lowpass', 300, 120, 1.1, 0.8);
+    }
+  }
+  /** Volta à escala normal: dois sinos que acertam o lugar. */
+  function palkiaSettle() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    pkBell(880, 2.4, 0.006, 0, -0.5);
+    pkBell(1318.5, 2.4, 0.0045, 0.12, 0.5);
+    tone('sine', 98, 70, 1.2, 0.03);
+  }
+  /** Um risco de luz azul cruza o ar (i = qual janela). */
+  function palkiaLine(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const pan = [-0.8, 0.3, 0.8, -0.3][i & 3], out = pkOut(pan, 2.5);
+    hiss(1.4, 0.012, 'highpass', 3600, 7200, 0, 1.1);
+    tone('sine', 1760 * (1 + 0.12 * (i & 3)), 3520 * (1 + 0.1 * (i & 3)), 1.0, 0.01, 0, out);
+    pkBell(1568 * (1 + 0.125 * (i & 3)), 1.6, 0.0042, 1.1, pan);
+  }
+  /** Uma janela passa de um lado ao outro (pan de -1 a 1 ou o inverso). */
+  function palkiaPass(dir) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime, out = pkOut(-dir, 2.6), p = out.pan;
+    if (p) { p.setValueAtTime(-dir * 0.95, t); p.linearRampToValueAtTime(dir * 0.95, t + 2.2); }
+    const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = 1.6; b.frequency.setValueAtTime(260, t); b.frequency.exponentialRampToValueAtTime(1500, t + 1.0); b.frequency.exponentialRampToValueAtTime(320, t + 2.2);
+    const g = ctx.createGain(); b.connect(g); g.connect(out);
+    bye(g, t + 2.6); bye(b, t + 2.6);
+    g.gain.setValueAtTime(0.0005, t); g.gain.linearRampToValueAtTime(0.03, t + 1.0); g.gain.exponentialRampToValueAtTime(0.0005, t + 2.2);
+    noise(t, 2.3, b);
+    tone('sine', 110, 82, 2.0, 0.03, 0.2, out);
+  }
+  /** A silhueta surge na janela distante: um sopro e uma nota que não vem de lugar nenhum. */
+  function palkiaShape() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.4, 0.012, 'bandpass', 700, 260, 0, 2.2);
+    tone('sine', 73.4, 49, 2.6, 0.04);
+    pkBell(587.33, 3.2, 0.0045, 0.6, 0.6);
+    pkBell(587.33, 2.6, 0.0022, 1.1, -0.6);
+  }
+  /** Um passo de Palkia: a imagem se comprime (sucção) e o chão distante estala (n = 0..2 cresce). */
+  function palkiaStep(n) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const k = 1 + (n | 0) * 0.35;
+    tone('sine', 72 * k, 30, 1.2, 0.07 * k);
+    tone('sine', 140, 40, 0.9, 0.04 * k);
+    dgReverse(0.55, 0.024 * k, 200, 1800, 0, 0.9);
+    clank(110 * (1 + 0.3 * n), 2.4, 0.006 * k, 0.5);
+    hiss(0.5, 0.02 * k, 'lowpass', 600, 120, 0.5, 0.8);
+    pkBell(392 * (1 + 0.25 * n), 2.6, 0.005, 0.55, [-0.5, 0.5, 0][n | 0] || 0);
+  }
+  /** A janela se fecha em volta dele: tudo é sugado para um fio de luz. */
+  function palkiaClose() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    dgReverse(0.9, 0.04, 300, 4200, 0, 0.8);
+    tone('sine', 880, 120, 0.9, 0.03);
+    hiss(0.3, 0.05, 'highpass', 4800, 9000, 0.82, 0.8);
+    tone('sine', 60, 36, 0.8, 0.08, 0.85);
+  }
+  /** A janela se abre outra vez: inspiração e um brilho que se espalha. */
+  function palkiaOpen() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.6, 0.03, 'bandpass', 500, 3600, 0, 0.7);
+    tone('sine', 55, 110, 1.6, 0.07);
+    [0, 0.14, 0.3, 0.5].forEach((at, i) => pkBell(1174.66 * [1, 1.25, 1.5, 2][i], 3.2, 0.0045, 0.2 + at, [-0.7, 0.2, 0.7, 0][i]));
+  }
+  /** Uma pérola acende (side 0 = esquerda, azul; 1 = direita, rosa). */
+  function palkiaPearl(side) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = side ? 1396.9 : 1760, pan = side ? 0.55 : -0.55;
+    pkBell(f, 3.4, 0.0075, 0, pan);
+    pkBell(f * 1.5, 2.8, 0.0035, 0.06, pan);
+    tone('sine', side ? 92 : 110, side ? 70 : 82, 1.4, 0.04);
+    hiss(0.5, 0.008, 'highpass', 5000, 2600, 0, 0.9);
+  }
+  /** As linhas se curvam em torno do corpo: um coro de cordas de vidro. */
+  function palkiaArcs() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.4, 0.01, 'bandpass', 1200, 3200, 0, 1.8);
+    [0, 0.25, 0.55, 0.9].forEach((at, i) => pkBell(698.46 * [1, 1.125, 1.5, 1.68][i], 3.4, 0.0036, at, [-0.8, 0.8, -0.3, 0.4][i]));
+  }
+  /** O braço se ergue: um arrasto largo e um movimento curto, deliberado. */
+  function palkiaRaise() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.1, 0.03, 'bandpass', 260, 1300, 0, 0.9);
+    tone('sine', 98, 146.8, 1.0, 0.04);
+    tone('triangle', 196, 293.66, 0.9, 0.012, 0.1);
+    clank(146.8, 2.0, 0.005, 0.7);
+  }
+  /** O mapa se dobra: folhas de espaço que se encostam, uma a uma. */
+  function palkiaFold() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.2, 0.03, 'bandpass', 300, 2400, 0, 0.7);
+    tone('sine', 65.4, 49, 2.2, 0.07);
+    for (let i = 0; i < 7; i++) {
+      const pan = (i % 2 ? 1 : -1) * 0.8;
+      hiss(0.12, 0.018, 'bandpass', 2400 + i * 260, 1200, 0.12 + i * 0.26, 1.4);
+      clank(220 * (1 + i * 0.12), 0.9, 0.0035, 0.14 + i * 0.26);
+    }
+    dgReverse(1.6, 0.03, 400, 3000, 0.1, 0.8);
+  }
+  /** Os braços se abrem: acorde largo que se abre nos dois ouvidos. */
+  function palkiaArms() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 73.4, 55, 2.4, 0.08);
+    hiss(1.8, 0.02, 'bandpass', 400, 1800, 0, 0.7);
+    [293.66, 440, 587.33, 880].forEach((f, i) => pkBell(f, 3.6, 0.005, 0.06 * i, [-0.9, -0.3, 0.3, 0.9][i]));
+  }
+  /** As janelas giram uma última vez: o som gira com elas e sobe (n = quantas voltas ouve). */
+  function palkiaSpin(n) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime, out = pkOut(-1, 3.2), p = out.pan;
+    if (p) for (let i = 0; i < 6; i++) p.linearRampToValueAtTime(i % 2 ? -0.95 : 0.95, t + 0.2 + i * 0.42);
+    const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = 2.2; b.frequency.setValueAtTime(220, t); b.frequency.exponentialRampToValueAtTime(3000, t + 2.8);
+    const g = ctx.createGain(); b.connect(g); g.connect(out);
+    bye(g, t + 3.2); bye(b, t + 3.2);
+    g.gain.setValueAtTime(0.0005, t); g.gain.linearRampToValueAtTime(0.034, t + 2.2); g.gain.exponentialRampToValueAtTime(0.0005, t + 3.0);
+    noise(t, 3.1, b);
+    tone('sawtooth', 73.4, 220, 2.8, 0.012, 0, out);
+    tone('sine', 220, 880, 2.8, 0.014, 0, out);
+  }
+  /** O horizonte se encaixa: tudo converge ao centro num estalo, acorde e um grave que fecha. */
+  function palkiaSnap() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.2, 0.07, 'highpass', 3000, 9000, 0, 0.8);
+    tone('sine', 82, 34, 1.6, 0.14);
+    clank(196, 2.8, 0.012, 0.02);
+    [293.66, 440, 587.33, 880, 1174.66].forEach((f, i) => pkBell(f, 4.2, 0.0055, 0.03 + i * 0.02, 0));
+    hiss(1.6, 0.03, 'bandpass', 600, 2400, 0.1, 0.8);
+  }
+  /** Pulso azul: batida grave e um som cristalino (i = 0.. cresce). */
+  function palkiaPulse(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 66, 33, 0.9, 0.1);
+    hiss(0.3, 0.016, 'lowpass', 700, 140, 0, 0.8);
+    const f = [1174.66, 1396.9, 1760, 2093][(i | 0) % 4];
+    pkBell(f, 3.4, 0.0075, 0.02, 0);
+    glass(f * 1.5, 2.4, 0.0026, 0.1);
+  }
+  /** Inclina a cabeça: um murmúrio grave e uma nota baixa. */
+  function palkiaTilt() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 82.4, 61.7, 1.8, 0.05);
+    hiss(1.4, 0.014, 'lowpass', 520, 160, 0, 0.8);
+    pkBell(220, 3.0, 0.0065, 0.3, 0);
+  }
+  /** Os pés tocam o chão: pancada seca, sinos, e o horizonte se divide em quatro. */
+  function palkiaLand() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 62, 28, 1.6, 0.16);
+    tone('sine', 120, 44, 0.8, 0.07);
+    hiss(0.6, 0.06, 'lowpass', 1400, 140, 0, 0.8);
+    hiss(0.25, 0.05, 'highpass', 3000, 8000, 0, 0.8);
+    clank(130.8, 2.8, 0.014, 0.02);
+    [0, 0.1, 0.2, 0.3].forEach((at, i) => pkBell([587.33, 880, 1174.66, 1760][i], 3.6, 0.005, 0.1 + at, [-0.9, -0.3, 0.3, 0.9][i]));
+  }
+  /** A onda circular atravessa o piso até a borda. */
+  function palkiaWave() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.8, 0.03, 'bandpass', 300, 3400, 0, 0.7);
+    tone('sine', 98, 392, 1.6, 0.02);
+    tone('sine', 49, 196, 1.6, 0.03);
+    [0, 0.35, 0.7, 1.05].forEach((at, i) => pkBell(880 * [1, 1.25, 1.5, 2][i], 2.2, 0.0034, at, [-0.5, 0.5, -0.3, 0.3][i]));
+  }
+  /** A luta começa: notas graves espaçadas e um tilintar cristalino a cada pulso. */
+  function palkiaStart() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(150, t); lp.frequency.linearRampToValueAtTime(520, t + 3); lp.Q.value = 2; lp.connect(sfxBus);
+    bye(lp, t + 7);
+    [36.71, 55, 73.42, 87.31].forEach((f, i) => {
+      const g = ctx.createGain(); g.connect(lp);
+      bye(g, t + 7);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.03 / (1 + i * 0.6), t + 1.8);
+      g.gain.setTargetAtTime(0.0001, t + 4.0, 0.8);
+      osc(i === 0 ? 'sine' : 'sawtooth', f, t, t + 6.4, g);
+    });
+    for (let i = 0; i < 4; i++) {
+      const at = 0.15 + i * 1.2;
+      tone('sine', [73.4, 55, 82.4, 65.4][i], 36, 1.0, 0.08, at);
+      hiss(0.3, 0.012, 'lowpass', 600, 150, at, 0.8);
+      pkBell([1174.66, 1396.9, 1568, 1760][i], 3.2, 0.0065, at + 0.05, [-0.6, 0.6, -0.3, 0.3][i]);
+    }
+  }
+  /** Um passo curto de Palkia já em batalha. */
+  function palkiaStep2() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 76, 32, 0.9, 0.12);
+    hiss(0.3, 0.03, 'lowpass', 900, 160, 0, 0.8);
+    clank(146.8, 2.2, 0.01, 0.01);
+  }
+
+  /* ====================== REGIGIGAS: O Despertar das Três Âncoras ======================
+   * Cama: vazio grave, mecanismo (zumbido que acompanha os anéis) e brilho agudo. Pontuais: três batidas com texturas
+   * (pedra, gelo, aço), varreduras e encaixes por elemento, quarta batida sob a arena, cordas, fusão, partes do corpo,
+   * olhos e o impacto final. Tudo procedural. */
+  let rgxAirNodes = null;
+  function regigigasAirStop() {
+    if (!rgxAirNodes || !ctx) { rgxAirNodes = null; return; }
+    const n = rgxAirNodes;
+    rgxAirNodes = null;
+    const t = ctx.currentTime;
+    try { [n.vg, n.mg, n.sg].forEach(g => g.gain.setTargetAtTime(0.0001, t, 0.3)); } catch (e) { /* já cortado */ }
+    setTimeout(() => {
+      try { n.srcs.forEach(o => o.stop()); n.oscs.forEach(o => o.stop()); } catch (e2) { /* já parado */ }
+      try { n.all.forEach(x => x.disconnect()); } catch (e3) { /* já solto */ }
+    }, 900);
+  }
+  /** vd: bordão do vazio · mc: máquina (anéis) · sh: brilho. pitch (0..1) sobe o zumbido com a rotação. Qualquer < 0 corta. */
+  function regigigasAir(vd, mc, sh, pitch) {
+    if (!ctx) return;
+    if (vd < 0 || mc < 0 || sh < 0) { regigigasAirStop(); return; }
+    if (settings.muted || settings.sfx <= 0) { regigigasAirStop(); return; }
+    if (!rgxAirNodes) {
+      if (vd <= 0.0004 && mc <= 0.0004 && sh <= 0.0004) return;
+      const srcs = [], oscs = [], all = [];
+      const mkSrc = rate => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate; s.start(); srcs.push(s); return s; };
+      const mkOsc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); oscs.push(o); return o; };
+      const G0 = () => { const g = ctx.createGain(); g.gain.value = 0.0001; g.connect(sfxBus); all.push(g); return g; };
+      const vg = G0();
+      const vlp = ctx.createBiquadFilter(); vlp.type = 'lowpass'; vlp.frequency.value = 120; vlp.Q.value = 1.4; vlp.connect(vg); all.push(vlp);
+      [[36.71, 1.5, 'sine'], [55, 0.6, 'triangle'], [73.42, 0.25, 'sawtooth']].forEach(([f, m, ty]) => { const o = mkOsc(ty, f), g = ctx.createGain(); g.gain.value = m; o.connect(g); g.connect(vlp); all.push(g); });
+      const vl = mkOsc('sine', 0.08), vlg = ctx.createGain(); vlg.gain.value = 40; vl.connect(vlg); vlg.connect(vlp.frequency); all.push(vlg);
+      const vn = ctx.createGain(); vn.gain.value = 0.25; vn.connect(vlp); all.push(vn); mkSrc(0.35).connect(vn);
+      // mecanismo: duas ondas quadradas grossas num filtro estreito + ruído de rolamento
+      const mg = G0();
+      const mb = ctx.createBiquadFilter(); mb.type = 'bandpass'; mb.frequency.value = 180; mb.Q.value = 4; mb.connect(mg); all.push(mb);
+      const m1 = mkOsc('sawtooth', 55), m2 = mkOsc('square', 82.5), mgn = ctx.createGain(); mgn.gain.value = 0.5; m1.connect(mgn); m2.connect(mgn); mgn.connect(mb); all.push(mgn);
+      const ml = mkOsc('sine', 6.3), mlg = ctx.createGain(); mlg.gain.value = 0.35; ml.connect(mlg); mlg.connect(mgn.gain); all.push(mlg);
+      const mn = ctx.createGain(); mn.gain.value = 0.18; mn.connect(mb); all.push(mn); mkSrc(0.55).connect(mn);
+      // brilho: três finas notas que respiram
+      const sg = G0();
+      [[1318.5, 0.11, -0.6, 1], [1760, 0.16, 0.6, 0.8], [2637, 0.08, 0, 0.5]].forEach(([f, rt, p, m]) => {
+        const o = mkOsc('sine', f), g = ctx.createGain(); g.gain.value = 0.0001; o.connect(g);
+        if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = p; g.connect(pn); pn.connect(sg); all.push(pn); } else g.connect(sg);
+        all.push(g);
+        const l = mkOsc('sine', rt), lg = ctx.createGain(); lg.gain.value = 0.5 * m; l.connect(lg); lg.connect(g.gain); all.push(lg);
+        g.gain.value = 0.5 * m;
+      });
+      rgxAirNodes = { vg, mg, sg, vlp, mb, m1, m2, srcs, oscs, all };
+    }
+    const t = ctx.currentTime, n = rgxAirNodes;
+    n.vg.gain.setTargetAtTime(Math.max(0.0001, vd), t, 0.5);
+    n.mg.gain.setTargetAtTime(Math.max(0.0001, mc), t, 0.4);
+    n.sg.gain.setTargetAtTime(Math.max(0.0001, sh), t, 0.4);
+    const p = pitch || 0;
+    n.mb.frequency.setTargetAtTime(150 + 260 * p, t, 0.5);
+    n.m1.frequency.setTargetAtTime(48 + 22 * p, t, 0.6);
+    n.m2.frequency.setTargetAtTime(72 + 33 * p, t, 0.6);
+  }
+  /** Batida de um elemento: 0 pedra golpeada · 1 gelo vibrando · 2 aço ressoando · 3 a quarta, funda, sob a arena. v = volume relativo. */
+  function regigigasBeat(k, v) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    v = v == null ? 1 : v;
+    if (k === 0) {
+      tone('sine', 92, 38, 0.9, 0.16 * v);
+      tone('triangle', 168, 70, 0.28, 0.06 * v);
+      hiss(0.22, 0.09 * v, 'lowpass', 1800, 220, 0, 0.9);
+      hiss(0.07, 0.05 * v, 'bandpass', 2400, 1400, 0, 2);
+      clank(196, 0.4, 0.004 * v, 0.01);
+    } else if (k === 1) {
+      tone('sine', 70, 42, 0.8, 0.07 * v);
+      glass(987.8, 3.2, 0.011 * v, 0);
+      glass(1480, 2.6, 0.006 * v, 0.02);
+      hiss(1.4, 0.012 * v, 'highpass', 4200, 9000, 0.02, 0.8);
+    } else if (k === 2) {
+      tone('sine', 82, 40, 0.9, 0.1 * v);
+      clank(233, 3.0, 0.016 * v, 0);
+      clank(349, 2.4, 0.008 * v, 0.03);
+      hiss(0.12, 0.04 * v, 'highpass', 3000, 6000, 0, 0.8);
+    } else {
+      tone('sine', 44, 26, 2.2, 0.26 * v);
+      tone('sine', 66, 30, 1.4, 0.12 * v);
+      hiss(1.6, 0.09 * v, 'lowpass', 420, 60, 0, 0.9);
+      hiss(0.4, 0.04 * v, 'bandpass', 150, 90, 0, 3);
+    }
+  }
+  /** O silêncio depois das três batidas: tudo seca de uma vez. */
+  function regigigasHush() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(0.8, 0.03, 'highpass', 6000, 800, 0, 0.8);
+    tone('sine', 55, 30, 1.2, 0.03);
+  }
+  /** A luz corre pelo anel do elemento (k = 0 pedra, 1 gelo, 2 aço). */
+  function regigigasSweep(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    if (k === 0) {
+      hiss(1.9, 0.05, 'bandpass', 160, 700, 0, 1.2);
+      tone('sawtooth', 55, 110, 1.8, 0.03);
+      [0, 0.28, 0.6, 0.95, 1.3].forEach((a, i) => hiss(0.08, 0.04, 'bandpass', 600 + 160 * i, 900, a, 3));
+    } else if (k === 1) {
+      [987.8, 1174.7, 1318.5, 1568, 1976, 2349].forEach((f, i) => glass(f, 2.2, 0.0045, i * 0.28));
+      hiss(1.9, 0.014, 'highpass', 3600, 8000, 0, 0.8);
+    } else {
+      hiss(1.6, 0.04, 'bandpass', 500, 3200, 0, 1.6);
+      tone('sawtooth', 110, 220, 1.5, 0.022);
+      clank(466, 1.6, 0.004, 1.2);
+    }
+  }
+  /** Peça do glifo que se encaixa. */
+  function regigigasPiece(k, i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    i = i | 0;
+    if (k === 0) { tone('sine', 140 + 6 * i, 60, 0.18, 0.05); hiss(0.08, 0.05, 'bandpass', 1500 + 90 * i, 900, 0, 2.2); }
+    else if (k === 1) { glass([1318.5, 1568, 1760, 1976, 2349, 2637, 3136][i % 7], 1.6, 0.0042, 0); hiss(0.05, 0.016, 'highpass', 6000, 9000, 0, 1); }
+    else { clank(300 + 40 * i, 0.9, 0.0075, 0); hiss(0.06, 0.04, 'highpass', 3200, 5000, 0, 1); tone('sine', 90, 50, 0.2, 0.05); }
+  }
+  /** O glifo se completa. */
+  function regigigasLock(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    if (k === 0) { tone('sine', 98, 46, 1.2, 0.1); clank(196, 2.4, 0.01, 0); tone('triangle', 196, 196, 1.6, 0.012, 0.04); }
+    else if (k === 1) { [1318.5, 1760, 2349, 2637].forEach((f, i) => glass(f, 3.2, 0.005, i * 0.06)); tone('sine', 82, 50, 1, 0.05); }
+    else { clank(233, 3.2, 0.012, 0); clank(311, 2.8, 0.007, 0.05); tone('sine', 78, 40, 1.2, 0.08); hiss(0.4, 0.03, 'highpass', 3000, 7000, 0, 0.8); }
+  }
+  /** Pulso dos três glifos, cada um no seu ritmo (k = elemento; v = volume). */
+  function regigigasPulse(k, v) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    regigigasBeat(k, 0.45 * (v == null ? 1 : v));
+  }
+  /** A quarta batida: funda, sob a arena. Os ritmos se acertam. */
+  function regigigasSync() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    regigigasBeat(3, 1.2);
+    clank(98, 3.4, 0.006, 0.05);
+    tone('triangle', 49, 33, 2.4, 0.06);
+  }
+  /** Os anéis começam a girar: engrenagens pesadas, estalos de pedra e metal. */
+  function regigigasTurn() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(3.6, 0.06, 'bandpass', 110, 420, 0, 1.4);
+    tone('sawtooth', 41, 62, 3.4, 0.03);
+    [0.2, 0.9, 1.6, 2.3, 3.0].forEach((a, i) => { hiss(0.1, 0.04, 'bandpass', 700, 1300, a, 3); if (i % 2) clank(150 + 20 * i, 0.8, 0.003, a); });
+  }
+  /** Os arcos se inclinam e jogam três feixes sobre o piso. */
+  function regigigasBeam() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.8, 0.035, 'bandpass', 700, 2600, 0, 1.2);
+    tone('sine', 220, 660, 1.5, 0.02);
+    tone('sine', 330, 990, 1.4, 0.014, 0.08);
+    tone('sine', 165, 495, 1.6, 0.02, 0.16);
+    tone('sine', 50, 36, 1.4, 0.06);
+  }
+  /** As cordas se enroscam e descem para dentro do piso. */
+  function regigigasRope() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime;
+    hiss(3.0, 0.04, 'bandpass', 300, 2400, 0, 1.1);
+    [392, 523.25, 784].forEach((f, i) => tone('sine', f, f * 0.5, 3.0, 0.012, i * 0.2));
+    tone('sine', 120, 28, 3.0, 0.07, 1.4);
+    [440, 587.33, 880].forEach((f, i) => glass(f, 2.6, 0.003, 0.1 + i * 0.25));
+    void t;
+  }
+  /** A luz some e tudo escurece, menos os três glifos. */
+  function regigigasDark() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 90, 24, 1.8, 0.14);
+    hiss(1.4, 0.05, 'lowpass', 1600, 70, 0, 0.9);
+  }
+  /** Os glifos se desfazem e são puxados para o centro (limalha num ímã). */
+  function regigigasGather() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.6, 0.06, 'bandpass', 300, 4200, 0, 0.9);
+    hiss(2.6, 0.035, 'highpass', 2200, 9000, 0, 0.9);
+    tone('sawtooth', 70, 280, 2.6, 0.018);
+    tone('sine', 40, 90, 2.6, 0.08);
+    for (let i = 0; i < 12; i++) hiss(0.05, 0.025, 'highpass', 4000 + 400 * i, 6000, 0.1 + i * 0.2, 2);
+  }
+  /** Uma parte do corpo se firma: 0 pés, 1 pernas, 2 tronco, 3 cabeça e braços. */
+  function regigigasPart(i) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const v = [1, 1.1, 1.3, 1.5][i] || 1;
+    tone('sine', 70 - 8 * i, 26, 1.5, 0.15 * v);
+    hiss(0.5, 0.07 * v, 'lowpass', 1500, 120, 0, 0.9);
+    clank(110 + 22 * i, 2.2, 0.007 * v, 0.03);
+    hiss(0.3, 0.03, 'highpass', 2400, 6000, 0.03, 0.8);
+    for (let j = 0; j < 4; j++) hiss(0.06, 0.04, 'bandpass', 600 + 300 * j, 900, 0.15 + 0.12 * j, 2.5);
+  }
+  /** Uma essência se incorpora ao corpo (0 rocha, 1 gelo, 2 aço). */
+  function regigigasEssence(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    if (k === 0) { tone('sine', 82, 50, 1.6, 0.09); hiss(0.9, 0.05, 'bandpass', 300, 1200, 0, 1.3); clank(165, 2.2, 0.009, 0.02); }
+    else if (k === 1) { [1174.7, 1568, 2093].forEach((f, i) => glass(f, 3.0, 0.0045, i * 0.07)); hiss(0.9, 0.016, 'highpass', 4000, 8000, 0, 0.8); tone('sine', 98, 60, 1.2, 0.05); }
+    else { clank(311, 3.2, 0.011, 0); hiss(0.5, 0.04, 'bandpass', 1200, 3600, 0, 1.4); tone('sine', 88, 52, 1.2, 0.06); }
+  }
+  /** O padrão luminoso de um Regi surge no corpo. */
+  function regigigasPattern(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = [196, 587.33, 1174.66][k] || 220;
+    tone('sine', f, f, 1.6, 0.026);
+    tone('triangle', f * 2, f * 2, 1.2, 0.01, 0.02);
+    if (k === 1) glass(f * 2, 2.4, 0.004, 0.02);
+    else if (k === 2) clank(f / 2, 2.2, 0.006, 0.02);
+    else hiss(0.3, 0.03, 'lowpass', 900, 200, 0, 0.9);
+  }
+  /** As cordas aparecem no chão e se enrolam nos braços. */
+  function regigigasTie() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.4, 0.04, 'bandpass', 400, 2600, 0, 1.2);
+    tone('sine', 160, 320, 1.2, 0.025);
+    [0.5, 0.85, 1.15].forEach(a => { tone('sine', 55, 40, 0.28, 0.06, a); hiss(0.12, 0.04, 'bandpass', 900, 700, a, 2.5); });
+  }
+  /** O puxão: estalos de cordas tensas e o chão distante se arrastando. */
+  function regigigasPull() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(3.4, 0.07, 'lowpass', 500, 90, 0, 1.2);
+    tone('sawtooth', 38, 30, 3.2, 0.04);
+    tone('sine', 52, 24, 3.2, 0.12);
+    for (let i = 0; i < 9; i++) { const a = 0.2 + i * 0.32 + (i % 2) * 0.07; hiss(0.1, 0.03, 'bandpass', 1500 + 350 * (i % 4), 900, a, 4); }
+    [220, 330, 440].forEach((f, i) => tone('triangle', f, f * 1.04, 3.0, 0.006, i * 0.2));
+  }
+  /** Os anéis param, alinhados. */
+  function regigigasAlign() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    clank(196, 2.8, 0.01, 0);
+    tone('sine', 62, 34, 1.1, 0.12);
+    hiss(0.15, 0.06, 'bandpass', 1000, 700, 0, 3);
+    glass(1174.66, 3.0, 0.004, 0.06);
+  }
+  /** Ele ergue a cabeça: gemido grave de pedra e metal. */
+  function regigigasHeadUp() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sawtooth', 46, 70, 2.4, 0.03);
+    tone('sine', 62, 34, 2.4, 0.1);
+    hiss(2.2, 0.05, 'bandpass', 200, 500, 0, 1.4);
+    clank(130.8, 2.4, 0.006, 0.4);
+  }
+  /** Pulsação do olho (0 âmbar, 1 azul, 2 branco). */
+  function regigigasEye(k) {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const f = [220, 440, 880][k];
+    tone('sine', f, f, 0.9, 0.04);
+    tone('sine', f * 1.5, f * 1.5, 0.7, 0.014);
+    tone('sine', 50, 34, 0.7, 0.1);
+    if (k === 1) glass(f * 4, 2.0, 0.003, 0.02);
+    if (k === 2) clank(f / 2, 2.0, 0.006, 0.02);
+  }
+  /** Os olhos ficam brancos e firmes. */
+  function regigigasEyesOn() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    [220, 330, 440, 660, 880].forEach((f, i) => tone('sine', f, f, 2.6, 0.014 / (1 + i * 0.3), i * 0.02));
+    tone('sine', 58, 29, 1.8, 0.14);
+    hiss(0.5, 0.05, 'highpass', 3000, 9000, 0, 0.8);
+  }
+  /** As cordas são soltas e voltam ao piso. */
+  function regigigasRelease() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(1.2, 0.05, 'bandpass', 2400, 400, 0, 1.2);
+    tone('sine', 440, 110, 1.0, 0.02);
+    tone('sine', 70, 40, 0.8, 0.08, 0.5);
+    [0, 0.2, 0.4].forEach((a, i) => glass([784, 1046.5, 1318.5][i], 2.4, 0.004, 0.4 + a));
+  }
+  /** A marca dos três símbolos se grava no centro. */
+  function regigigasMark() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 98, 55, 1.2, 0.08);
+    clank(196, 2.4, 0.006, 0);
+    glass(1174.66, 3.0, 0.004, 0.05);
+    glass(1568, 3.0, 0.003, 0.12);
+    hiss(0.3, 0.02, 'lowpass', 1200, 200, 0, 0.8);
+  }
+  /** Um passo gigante. */
+  function regigigasStep() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 58, 22, 1.8, 0.22);
+    tone('sine', 110, 40, 0.9, 0.1);
+    hiss(0.7, 0.09, 'lowpass', 1500, 100, 0, 0.9);
+    hiss(0.3, 0.05, 'bandpass', 400, 200, 0, 2);
+    clank(98, 3.2, 0.008, 0.02);
+    clank(131, 2.6, 0.005, 0.04);
+  }
+  /** A onda de luz sobe do centro à borda e percorre os arcos. */
+  function regigigasWave() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    hiss(2.2, 0.035, 'bandpass', 200, 3600, 0, 0.7);
+    tone('sine', 98, 392, 2.0, 0.02);
+    tone('sine', 49, 196, 2.0, 0.035);
+    [0, 0.3, 0.6, 0.9].forEach((a, i) => { glass([659, 988, 1480, 2093][i], 2.0, 0.003, a); });
+  }
+  /** O nome aparece: as três batidas juntas, num só impacto grave. */
+  function regigigasStart() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    const t = ctx.currentTime;
+    regigigasBeat(3, 1.4);
+    regigigasBeat(0, 0.8);
+    regigigasBeat(1, 0.8);
+    regigigasBeat(2, 0.8);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(140, t); lp.frequency.linearRampToValueAtTime(520, t + 3); lp.Q.value = 2; lp.connect(sfxBus);
+    bye(lp, t + 7);
+    [36.71, 55, 73.42, 110].forEach((f, i) => {
+      const g = ctx.createGain(); g.connect(lp);
+      bye(g, t + 7);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.03 / (1 + i * 0.6), t + 1.6);
+      g.gain.setTargetAtTime(0.0001, t + 4.0, 0.8);
+      osc(i === 0 ? 'sine' : 'sawtooth', f, t, t + 6.4, g);
+    });
+  }
+  /** Um passo curto já em batalha. */
+  function regigigasStep2() {
+    if (!ctx || settings.muted || settings.sfx <= 0) return;
+    tone('sine', 64, 28, 1.0, 0.14);
+    hiss(0.3, 0.04, 'lowpass', 900, 140, 0, 0.8);
+    clank(110, 2.0, 0.006, 0.01);
+  }
+
   /** Corta todas las camas de ambiente de jefes (al acabar la run no deben seguir sonando en el menú). */
   function stopBeds() {
     for (const f of [mewAirStop, labAirStop, seaAirStop, skyAirStop, celebiAirStop, enteiAirStop, raikouAirStop, suicuneAirStop,
-                     hoohAirStop, moltresAirStop, articunoAirStop, zapdosAirStop, kyogreAirStop, groudonAirStop, regirockAirStop, regiceAirStop, registeelAirStop, latiAirStop, jirachiAirStop]) {
+                     hoohAirStop, moltresAirStop, articunoAirStop, zapdosAirStop, kyogreAirStop, groudonAirStop, regirockAirStop, regiceAirStop, registeelAirStop, latiAirStop, jirachiAirStop, xerneasAirStop, yveltalAirStop, dialgaAirStop, palkiaAirStop, regigigasAirStop]) {
       try { f(); } catch (e) { /* una cama rota no impide cortar las demás */ }
     }
   }
 
   return {
+    regigigasAir, regigigasBeat, regigigasHush, regigigasSweep, regigigasPiece, regigigasLock, regigigasPulse, regigigasSync, regigigasTurn, regigigasBeam, regigigasRope, regigigasDark, regigigasGather, regigigasPart, regigigasEssence, regigigasPattern, regigigasTie, regigigasPull, regigigasAlign, regigigasHeadUp, regigigasEye, regigigasEyesOn, regigigasRelease, regigigasMark, regigigasStep, regigigasWave, regigigasStart, regigigasStep2,
+    palkiaAir, palkiaNote, palkiaScale, palkiaSettle, palkiaLine, palkiaPass, palkiaShape, palkiaStep, palkiaClose, palkiaOpen, palkiaPearl, palkiaArcs, palkiaRaise, palkiaFold, palkiaArms, palkiaSpin, palkiaSnap, palkiaPulse, palkiaTilt, palkiaLand, palkiaWave, palkiaStart, palkiaStep2,
+    dialgaAir, dialgaSplash, dialgaLeaf, dialgaStop, dialgaSweep, dialgaRewind, dialgaRush, dialgaGhost, dialgaOverlap, dialgaCircle, dialgaGather, dialgaPulse, dialgaPre, dialgaRaise, dialgaCall, dialgaWave, dialgaRelease, dialgaPing, dialgaLand, dialgaStep, dialgaGem, dialgaStart,
+    yveltalAir, yveltalBand, yveltalShape, yveltalLight, yveltalAbsorb, yveltalReflect, yveltalOpen, yveltalEmerge, yveltalIgnite, yveltalFlap, yveltalCry, yveltalSettle, yveltalRing, yveltalStart, yveltalBurst,
+    xerneasAir, xerneasBell, xerneasLeaf, xerneasLand, xerneasSlide, xerneasFrost, xerneasSector, xerneasArch, xerneasStep, xerneasBloom, xerneasGlint, xerneasHorn, xerneasHornFlow, xerneasRingOn, xerneasRaise, xerneasPulse, xerneasRim, xerneasGaze, xerneasStart,
     jirachiAir, jirachiFestival, jirachiHush, jirachiPuff, jirachiBand, jirachiPulse, jirachiPetal, jirachiLight, jirachiRise, jirachiRibbon, jirachiYawn, jirachiSpin, jirachiRelease, jirachiIcon, jirachiMotes, jirachiEye, jirachiStep, jirachiAlert, jirachiStar, jirachiDefend, jirachiMusicBack, jirachiRing, jirachiBell, jirachiStart,
     latiAir, latiBell, latiGondola, latiOrb, latiReverse, latiShadow, latiReflect, latiTilt, latiEmerge, latiCry, latiLook, latiGust, latiStreak, latiFly, latiBrake, latiApproach, latiTouch, latiGlow, latiOrbit, latiSplit, latiCross, latiGrooves, latiLink, latiLean, latiTuck, latiPulse, latiRipple, latiStart,
     registeelAir, registeelMark, registeelFlow, registeelSink, registeelCrack, registeelSeam, registeelOpen, registeelQuake, registeelRise, registeelGlint, registeelClack, registeelLand, registeelDot, registeelPulse, registeelFlex, registeelGong, registeelRattle, registeelSlide, registeelSlam, registeelEyes, registeelOut, registeelStart, registeelStep,

@@ -23,7 +23,7 @@ G.RunAlly = class RunAlly {
     this.slotIndex = meta.slotIndex | 0;
 
     const root = G.Evo ? G.Evo.rootOf(mon.dex) : mon.dex;
-    const perks = G.Upgrades.perks(G.DB.upgradesOf(root));
+    const perks = G.Upgrades.perks(G.WeekEvent && G.WeekEvent.running() ? {} : G.DB.upgradesOf(root));   // evento: sin mejoras
     const st = G.U.playStats(mon, false, this.iv, false);
     this.maxHp = st.hp;
     this.hp = this.maxHp;

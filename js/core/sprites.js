@@ -17,7 +17,9 @@ G.Sprites = (() => {
   /** Unidades de mundo por píxel de arte. Tiles y sprites comparten escala. */
   const PX = 2;
   const sheets = new Map();          // "dex[/mega]/Anim[/s]" -> {img, ready, failed}
-  const SKIN_FORMS = new Set(['halloween']);
+  // Skin = qualquer id de G.Skins. As de variante shiny (shiny: true) só valem com o Pokémon shiny:
+  // a folha fica em assets/pokemon/{dex}/{id}/s/ e não existe versão normal.
+  const SKIN_FORMS = { has: f => !!f && f !== 'mega' && !!(G.Skins && G.Skins.known(f)) };
   const tag = document.querySelector('script[src*="app.min.js?v="]');
   const ASSET_V = tag ? (tag.getAttribute('src').match(/v=([0-9a-f]+)/) || [])[1] : '';
 
@@ -306,6 +308,7 @@ G.Sprites = (() => {
       this.dex = dex;
       this.form = (form === 'mega' || SKIN_FORMS.has(form) ||
         ((dex | 0) === 646 && (form === 'white' || form === 'black'))) ? form : '';
+      if (this.form && this.form !== 'mega' && !shiny && G.Skins && G.Skins.shinyOnly(this.form)) this.form = '';
       this.shiny = shiny && hasShiny(dex, this.form);
       this.scale = scale;
       this.base = 'Idle';

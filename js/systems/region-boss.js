@@ -32,6 +32,13 @@ G.RegionBoss = (() => {
     title: 'RAYQUAZA · DEOXYS', place: 'Observatorio de la Estratosfera',
     main: '#b48cff', shadow: '#120a2a', flash: '#efe4ff', kit: 'deoxys'
   };
+  /* Evento semanal Koffing vs. Cresselia: arena "Lago da Lua Nova". G.RegionBoss.startEvent('cresselia') dispara a entrada;
+     numa run do evento (G.Tiers.run.event === G.WeekEvent.ID) ela vem sozinha aos finaleAt(). Kit definitivo: fase D. */
+  const SPEC_CRESSELIA = {
+    dex: 488, clone: 517, arena: 'cresselia', music: 'lugia', rage: 'lugiaRage',
+    title: 'CRESSELIA', place: 'Lago de la Luna Nueva',
+    main: '#9ffbe0', shadow: '#0a1236', flash: '#eafff6', kit: 'cresselia'
+  };
   const T_DEFAULT = { TITLE: 0.8, FLASH: 3.2, PORT: 3.5, DESC: 4.0, LAND: 6.0, BACK: 7.0, END: 7.8 };
   /* Mewtwo: a linha do tempo mora em systems/lab-fx.js (G.LabFX.M, em segundos após o teletransporte). */
   const T_MEWTWO = G.LabFX.marks(3.5);
@@ -39,6 +46,8 @@ G.RegionBoss = (() => {
   const T_LUGIA = G.SeaFX.marks(3.5);
   /* Rayquaza vs. Deoxys: a linha do tempo mora em systems/sky-fx.js (G.SkyFX.M, em segundos após o teletransporte). */
   const T_SKY = G.SkyFX.marks(3.5);
+  /* Cresselia (evento): a linha do tempo mora em systems/cresselia-fx.js (G.CresseliaFX.M). */
+  const T_MOON = G.CresseliaFX.marks(3.5);
   /* Após o teleporte (3,5 s): mesma sequência do protótipo tools/arceus-intro-preview.html. */
   const T_ARCEUS = {
     TITLE: 0.8, FLASH: 3.2, PORT: 3.5,
@@ -117,12 +126,18 @@ G.RegionBoss = (() => {
   ];
   const authority = () => !(G.Watch && G.Watch.viewing) && (!G.Coop.active || G.Coop.isHost);
   const TS = () => G.Tiles.T * G.Sprites.PX;
+  /** Run do evento semanal (a outra ponta do contrato: G.WeekEvent / run.event). */
+  function isEventRun() {
+    return !!(G.WeekEvent && G.Tiers && G.Tiers.run && G.Tiers.run.event && G.Tiers.run.event === G.WeekEvent.ID);
+  }
   function spec() {
+    if (evt || isEventRun()) return SPEC_CRESSELIA;
     const g = (G.Regions && G.Regions.genOfRun && G.Regions.genOfRun()) || 1;
     if (g === 3 && pick === 1) return SPEC_DEOXYS;
     return SPECS[g] || SPECS[1];
   }
   function bossName() {
+    if (hasMoon()) return 'Cresselia';
     if (hasTao()) {
       if (fusionForm === 'white' || fusionForm === 'black') return TAO[fusionForm].name;
       return 'Reshiram y Zekrom';
@@ -147,15 +162,17 @@ G.RegionBoss = (() => {
   let seenPhase = 1, winArmed = false, winT = 0, shinyFinale = false;
   let hits = new Map(), hitT = 0, samples = [];
   let T = T_DEFAULT, summit = [], cineLift = 0, skyFrom = LIFT0;
+  let evt = false;                    // entrada do evento (Cresselia): startEvent() ou cfg.ev
   let pick = 0;                       // Hoenn: 0 Rayquaza vence · 1 Deoxys vence (sorteado en start, viaja en cfg.v)
   let armyPreloaded = false;
   let act = 'entry', fusionForm = '', fuseAt = null, taoPair = null, fuseActor = null;
 
   function hasLab() { return spec().kit === 'mewtwo'; }
   function hasLake() { return spec().kit === 'lugia'; }
+  function hasMoon() { return spec().kit === 'cresselia'; }
   /** Jefes con fúrias a 1/3 y 2/3 de vida (Mewtwo y Lugia). */
-  function hasFury() { return hasLab() || hasLake() || hasSky(); }
-  const furyTab = () => hasLake() ? LUG_FURY : hasSky() ? HOENN_FURY : FURY;
+  function hasFury() { return hasLab() || hasLake() || hasSky() || hasMoon(); }
+  const furyTab = () => (hasLake() || hasMoon()) ? LUG_FURY : hasSky() ? HOENN_FURY : FURY;
   function hasRay() { return spec().kit === 'rayquaza'; }
   function hasSky() { return spec().kit === 'rayquaza' || spec().kit === 'deoxys'; }
   function hasDeoxys() { return spec().kit === 'deoxys'; }
@@ -164,6 +181,7 @@ G.RegionBoss = (() => {
   function shoreY() { return SHORE_TILES * TS(); }
   function spawnOffY() {
     if (hasLake()) return shoreY();
+    if (hasMoon()) return TS() * 6.5;
     if (hasSky() || hasSummit()) return STRIP_SOUTH;
     return TS() * 3;
   }
@@ -175,7 +193,7 @@ G.RegionBoss = (() => {
   function reset() {
     if (phase && hasLake()) G.Weather.clear();
     dbgHold = null;
-    pick = 0;
+    pick = 0; evt = false;
     phase = null; ct = 0; cfg = null; ported = landed = canSkip = false;
     center = null; arenaT = 0; musicName = spec().music;
     cineAnim = null; cam = null; boss = null; D = DIFF[1];
@@ -186,6 +204,7 @@ G.RegionBoss = (() => {
     if (G.LabFX) G.LabFX.stop();
     if (G.SeaFX) G.SeaFX.stop();
     if (G.SkyFX) G.SkyFX.stop();
+    if (G.CresseliaFX) G.CresseliaFX.stop();
     act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
     if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
   }
@@ -213,6 +232,7 @@ G.RegionBoss = (() => {
   function start(force) {
     // El vencedor de la disputa de Hoenn se decide aquí, antes de que arranque la animación.
     const c = { tx: -7000 - Math.floor(Math.random() * 2000), ty: -7000 - Math.floor(Math.random() * 2000), v: force != null ? (force | 0) : (Math.random() < 0.5 ? 0 : 1) };
+    if (evt || isEventRun()) c.ev = 1;
     if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['rb', c]);
     begin(c);
   }
@@ -221,18 +241,20 @@ G.RegionBoss = (() => {
     if (phase) return;
     cfg = c;
     pick = (c && c.v) | 0;
+    evt = !!(c && c.ev);
     phase = 'cine'; ct = 0; ported = landed = false;
     musicName = spec().music;
     const s = G.DB.save;
     canSkip = !!(s && s.stats && (s.stats.finale | 0) > 0) && authority();
     const sp = spec();
     act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
-    T = hasLab() ? T_MEWTWO : hasLake() ? T_LUGIA : hasSky() ? T_SKY : hasSummit() ? T_ARCEUS : hasTao() ? T_UNOVA : T_DEFAULT;
+    T = hasLab() ? T_MEWTWO : hasLake() ? T_LUGIA : hasMoon() ? T_MOON : hasSky() ? T_SKY : hasSummit() ? T_ARCEUS : hasTao() ? T_UNOVA : T_DEFAULT;
     summit = []; cineLift = hasSummit() ? LIFT0 : 0; skyFrom = LIFT0;
     armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
     if (hasLab()) G.LabFX.prepare();
     if (hasLake()) G.SeaFX.prepare();
+    if (hasMoon()) G.CresseliaFX.prepare();
     if (hasSky()) {
       G.Sprites.preload([384, 386], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
       if (hasRay()) G.Sprites.preload([384], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt'], 'mega');
@@ -295,7 +317,7 @@ G.RegionBoss = (() => {
     center = { x: cfg.tx * ts + ts / 2, y: cfg.ty * ts + ts / 2 };
     const fromY = hasLab() ? PL_TO : spawnOffY();
     snapPlayers(fromY);
-    if (hasLab() || hasLake() || hasSky() || hasSummit()) {
+    if (hasLab() || hasLake() || hasSky() || hasSummit() || hasMoon()) {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y;
@@ -311,6 +333,13 @@ G.RegionBoss = (() => {
       G.Camera.x = c0.x; G.Camera.y = c0.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c0.zoom); else G.Camera.zoom = c0.zoom;
       if (opts.quiet) G.SeaFX.setLocal(G.SeaFX.M.BACK);
+    }
+    if (hasMoon()) {
+      G.CresseliaFX.start(center);
+      const c0 = G.CresseliaFX.camTarget(0);
+      G.Camera.x = c0.x; G.Camera.y = c0.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c0.zoom); else G.Camera.zoom = c0.zoom;
+      if (opts.quiet) G.CresseliaFX.setLocal(G.CresseliaFX.M.BACK);
     }
     if (hasSky()) {
       G.SkyFX.start(center, halloweenBoss(384), pick);
@@ -413,6 +442,7 @@ G.RegionBoss = (() => {
       clearSummit();
       if (hasLab()) G.LabFX.final();
       if (hasLake()) G.SeaFX.final();
+      if (hasMoon()) G.CresseliaFX.final();
       if (hasSky()) G.SkyFX.final();
       land(true);
       snapPlayers(spawnOffY());
@@ -551,10 +581,15 @@ G.RegionBoss = (() => {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
       G.SeaFX.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
     }
+    if (hasMoon() && ported) {
+      snapPlayers(spawnOffY());
+      for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+      G.CresseliaFX.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
+    }
     if (hasTao() && ported && ct < T.BACK) tickTao(dt, at);
     if (ported && !landed) {
       if (hasSummit() && at(T.LAND)) { cineLift = 0; land(true); }
-      else if ((hasLab() || hasLake() || hasSky()) && at(T.LAND)) landed = true;
+      else if ((hasLab() || hasLake() || hasSky() || hasMoon()) && at(T.LAND)) landed = true;
       else if (!hasSky() && !hasSummit() && !hasTao() && at(T.LAND)) {
         cineLift = 0;
         land();
@@ -587,13 +622,18 @@ G.RegionBoss = (() => {
       tx = c.x; ty = c.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
     }
+    if (hasMoon() && ported) {
+      const c = G.CresseliaFX.camTarget(ct - T.PORT);
+      tx = c.x; ty = c.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
+    }
     if (hasSky() && ported) {
       const c = G.SkyFX.camTarget(ct - T.PORT);
       tx = c.x; ty = c.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
     }
     if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
-    const follow = (hasTao() && act === 'fuse') ? 6 : (hasLab() || hasLake() || hasSky()) ? 4.5 : 2.2;
+    const follow = (hasTao() && act === 'fuse') ? 6 : (hasLab() || hasLake() || hasSky() || hasMoon()) ? 4.5 : 2.2;
     cam.x = G.U.damp(cam.x, tx, follow, dt); cam.y = G.U.damp(cam.y, ty, follow, dt);
     G.Camera.follow(cam.x, cam.y, dt);
     if (ct >= T.END) { cam = null; fight(); }
@@ -623,6 +663,7 @@ G.RegionBoss = (() => {
         armyPreloaded = true;
         if (hasLab()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Charge']); warm(G.LabFX); }
         if (hasLake()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.SeaFX); }
+        if (hasMoon()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.CresseliaFX); }
         if (hasSky()) {
           G.Sprites.preload([384, 386, 371, 605], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
           if (hasRay()) G.Sprites.preload([384], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt'], 'mega');
@@ -724,7 +765,7 @@ G.RegionBoss = (() => {
     const who = (e.tao && TAO[e.tao]) ? TAO[e.tao].name : bossName();
     if (next === 2) {
       if (!dragon) e.barrierT = 4;
-      G.Spawner.say(hasLake() ? 'El mar se agita alrededor de Lugia' : who + ' concentra su poder', 2.6, true);
+      G.Spawner.say(hasLake() ? 'El mar se agita alrededor de Lugia' : hasMoon() ? 'El lago se enciende de luz lunar' : who + ' concentra su poder', 2.6, true);
     } else if (next === 3 && !dragon) {
       musicName = sp.rage;
       if (!hasRay()) G.Spawner.say(hasLake() ? 'Lugia desata la tormenta' : bossName() + ' pierde el control', 2.8, true);
@@ -786,6 +827,7 @@ G.RegionBoss = (() => {
     const tg = targetOf(e) || pl;
     if (!tg) { e.anim.loop('Idle'); return; }
     if (hasFury()) { trackPath(e, tg, dt); tickQueue(e, dt, tg); }
+    if (hasMoon()) tickCresselia(e, dt);
 
     touch(e, tg, dt);
     if (e.dash) { tickDash(e, dt); return; }
@@ -802,7 +844,7 @@ G.RegionBoss = (() => {
     else { chaseK = 1.12; }
 
     const spd = Math.max(70, (tg.spd || 100) * chaseK * D.spd) * (G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1)
-      * (hasLake() || hasSky() ? 1 + furyOf(e) * 0.12 : 1);
+      * (hasLake() || hasSky() || hasMoon() ? 1 + furyOf(e) * 0.12 : 1);
     e.x += dx * spd * dt * (chaseK < 0 ? -1 : 1);
     e.y += dy * spd * dt * (chaseK < 0 ? -1 : 1);
     if (e.finalePhase === 1 && dist >= 180 && dist <= 260) {
@@ -884,6 +926,262 @@ G.RegionBoss = (() => {
     if (spec().kit === 'arceus') { startArceus(e, tg, ph, n); return; }
     if (spec().kit === 'deoxys') { startDeoxys(e, tg, ph, n); return; }
     if (hasLab()) { startMewtwo(e, tg, ph, n); return; }
+    if (hasMoon()) { startCresselia(e, tg, ph, n); return; }
+  }
+
+  /* ============ Kit de Cresselia (evento Koffing vs Cresselia; solo, sin coop) ============
+   * Fase 1: corte, aurora, danza · fase 2 suma sueno · fase 3 suma luna. Todo con fa/fw/fs como Lugia.
+   * Fase 1 en orden fijo; las fúrias barajan una bolsa (bagPick). Ficha: docs/ataques/ficha-cresselia.md. */
+  const CRES_CD = [2.6, 1.9, 1.4];
+  const CRES_ROT = [['corte', 'aurora', 'corte', 'danza'], ['corte', 'aurora', 'danza', 'sueno'], ['corte', 'aurora', 'danza', 'sueno']];
+  const CRES_COL = ['#9ffbe0', '#8fe8ff', '#c9a6ff', '#ffa8d8', '#9ffbe0', '#8fe8ff', '#c9a6ff'];   // fitas da aurora
+  const CRES_HEAVY = ['danza', 'luna'];
+  const DANZA = { n: [2, 3, 3], rate: [0.008, 0.010, 0.012], need: [0.8, 1.2, 1.2], warn: 1.4, life: 8, heal: 0.05 };
+  const LUNA = { pct: 0.28, minWarn: 1.8, warn: 2.6, every: 4, minGap: 14000 };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function cShot(x, y, ang, spd, frac, o) {
+    const sh = G.Projectiles.spawn({
+      x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      dmg: Math.round(boss_tgHp(boss) * (frac + FU.plus * 0.5) * D.dmg * megaMul()),
+      r: (o.r || 8) * FU.area * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: o.life || 2.6,
+      friendly: false, color: o.color || spec().main, mtype: 'psychic', cat: 'special',
+      vis: G.VFX.forType('psychic'), owner: boss, slowPl: o.slow || 0
+    });
+    if (o.moon) sh.moon = sh.keep = true;
+    if (o.cloud) sh.cloud = sh.keep = true;
+    return sh;
+  }
+
+  /** Media luna: vai reta até a borda do lago (cálculo analítico) e, ao expirar lá, rebate uma vez (onExpire). */
+  function cresMoon(x, y, ang, spd, fury) {
+    const R = (ARENA_R - 1.5) * TS(), ox = x - center.x, oy = y - center.y, dx = Math.cos(ang), dy = Math.sin(ang);
+    const b = ox * dx + oy * dy, c = ox * ox + oy * oy - R * R;
+    const dist = c > 0 ? 8 : Math.max(8, -b + Math.sqrt(Math.max(0, b * b - c)));
+    const p = cShot(x, y, ang, spd, 0.11, { life: dist / spd, moon: true });
+    p.onExpire = () => {
+      const px = x + dx * dist, py = y + dy * dist, nx = (px - center.x) / R, ny = (py - center.y) / R;
+      const dn = dx * nx + dy * ny;
+      let vx = dx - 2 * dn * nx, vy = dy - 2 * dn * ny;
+      const t = boss && targetOf(boss);
+      if (fury >= 1 && t) {                                           // fase 2+: o retorno se inclina 35% para ti
+        const tx = t.x - px, ty = t.y - py, tl = Math.hypot(tx, ty) || 1;
+        vx = vx * 0.65 + tx / tl * 0.35; vy = vy * 0.65 + ty / tl * 0.35;
+      }
+      G.FX.ring(px, py, 4, 30, '#9ffbe0', 0.35, 3);
+      G.FX.burst(px, py - 6, '#c8fff0', 7, 120);
+      cShot(px, py, Math.atan2(vy, vx), spd * (fury >= 2 ? 1.3 : 1), 0.09, { life: 2.4, moon: true, r: 6.5 });
+    };
+  }
+
+  /** Corte Lunar: leque de 5/7 meias-luas apontado a ti; rebatem na borda do lago. `short`: combo de 3 luas. */
+  function cresCorte(e, tg, short) {
+    const fury = furyOf(e), n = short ? 3 : fury ? 7 : 5, spread = short ? 0.6 : fury ? 1.15 : 0.9, spd = fs(200);
+    const fan = (b, t, shift) => {
+      const a0 = aimOf(b, t) + shift;
+      for (let i = 0; i < n; i++) cresMoon(b.x, b.y, a0 + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0), spd, fury);
+      b.anim.play('Shoot');
+    };
+    if (short) { fan(e, tg, 0); return; }
+    e.anim.play('Charge', { speed: 1.3 });
+    holdCast(e, 0.6);
+    later(e, 0.45, (b, t) => fan(b, t, 0));
+    if (fury >= 2) later(e, 0.45 + 0.7 / FU.speed, (b, t) => fan(b, t, spread * 0.4));   // segundo leque cruza o primeiro
+  }
+
+  /** Raio de Aurora: cinco/sete fitas coloridas em arco, varrendo, com um vão (dois na fase 2+). `short`: um feixe só. */
+  function cresAurora(e, tg, short) {
+    const fury = furyOf(e), wind = fw(0.95), gap = 0.18 / FU.speed;
+    if (short) {
+      const p = lead(tg, 0.5);
+      lugBeam(e.x, e.y, Math.atan2(p.y - e.y, p.x - e.x), 520, 64, wind, 0.17, 'psychic', CRES_COL[0]);
+      return;
+    }
+    const OFF = fury ? [-1.4, -1.1, -0.8, -0.1, 0.2, 0.9, 1.2] : [-0.9, -0.6, -0.3, 0.3, 0.6];
+    const lit = e.shr && e.shr.length ? 1.2 : 1;                      // santuário aceso: vãos 20% maiores
+    const arc = (b, t, side) => {
+      const g = aimOf(b, t) + side * (fury ? 0.8 : 0.5);
+      OFF.forEach((o, k) => later(b, k * gap, bb => lugBeam(bb.x, bb.y, g + side * o * lit, 520, 64, wind, 0.17, 'psychic', CRES_COL[k % CRES_COL.length])));
+      b.anim.play('Charge', { speed: 1.1 });
+    };
+    const side = Math.random() < 0.5 ? 1 : -1, span = OFF.length * gap + wind;
+    lugHold(e, span + 0.2);
+    arc(e, tg, side);
+    if (fury >= 1) later(e, span * 0.8 + 0.2, (b, t) => arc(b, t, -side));   // volta no sentido oposto, reapontada
+  }
+
+  /** Dança Lunar: acende santuários sobre as ilhotas; ficar neles cura Cresselia (≤5% por uso) até o jogador apagá-los. */
+  function cresDanza(e, tg) {
+    const fury = furyOf(e), isl = G.CresseliaFX.islets().filter(s => s.big);
+    if (!isl.length) return;
+    isl.sort((a, b) => G.U.dist2(a.x, a.y, tg.x, tg.y) - G.U.dist2(b.x, b.y, tg.x, tg.y));
+    const first = isl[Math.floor(Math.random() * 3)];
+    const far = shuffle(isl.slice(isl.length - 4).filter(s => s !== first));
+    const picks = [first].concat(far.slice(0, DANZA.n[fury] - 1));
+    if (fury >= 2) {
+      const nb = isl.slice().sort((a, b) => G.U.dist2(a.x, a.y, e.x, e.y) - G.U.dist2(b.x, b.y, e.x, e.y))[0];
+      if (!picks.includes(nb)) picks[picks.length - 1] = nb;
+    }
+    const grp = { left: e.maxHp * DANZA.heal }, m = TS() * 0.5;
+    e.shr = picks.map(s => ({ x: s.x, y: s.y, rx: s.rx + m, ry: s.ry + m, t: 0, prog: 0, grp, rate: DANZA.rate[fury], need: DANZA.need[fury] }));
+    e.shrPh = e.finalePhase;
+    G.Spawner.say('La luna se llena de luz', 2.2, true);
+    e.anim.play('Charge', { speed: 0.9 });
+    lugHold(e, 0.5);
+    for (const s of e.shr) ringNet(s.x, s.y, Math.max(s.rx, s.ry), spec().main);
+  }
+
+  /** Techo de cura: nunca sobe de la vida con que empezó la fase actual. */
+  function healCeil(e) {
+    const g = gatesOf(e), ph = e.finalePhase | 0;
+    return ph <= 1 ? e.maxHp : Math.floor(e.maxHp * g[Math.min(ph - 2, g.length - 1)]);
+  }
+
+  /** Tick (cada frame, solo anfitrión): santuarios de la Dança Lunar y nubes del Sonho Pesado. */
+  function tickCresselia(e, dt) {
+    const pl = G.Game.player;
+    if (e.clouds && e.clouds.length) {
+      const all = G.Projectiles.all(), tgt = targetOf(e) || pl;
+      for (let i = e.clouds.length - 1; i >= 0; i--) {
+        const p = e.clouds[i];
+        if (p.t >= p.life || !all.includes(p)) { e.clouds.splice(i, 1); continue; }
+        if (!tgt) continue;
+        const [nx, ny] = G.U.norm(tgt.x - p.x, tgt.y - p.y);
+        p.vx = G.U.damp(p.vx, nx * p.cspd, 1.6, dt);
+        p.vy = G.U.damp(p.vy, ny * p.cspd, 1.6, dt);
+      }
+    }
+    if (e.shrPh !== e.finalePhase) { e.shr = null; e.shrPh = e.finalePhase; }
+    if (!e.shr || !e.shr.length || !pl) return;
+    const ceil = healCeil(e);
+    for (let i = e.shr.length - 1; i >= 0; i--) {
+      const s = e.shr[i];
+      s.t += dt;
+      if (s.t < DANZA.warn) continue;
+      if (Math.random() < dt * 14 && G.Camera.sees(s.x, s.y, 80)) {
+        G.FX.px(s.x + G.U.rand(-s.rx, s.rx) * 0.7, s.y + G.U.rand(-s.ry, s.ry) * 0.7, Math.random() < 0.5 ? '#c8fff0' : '#ffd0ea', { vx: G.U.rand(-6, 6), vy: G.U.rand(-46, -20), life: G.U.rand(0.6, 1.1) });
+      }
+      const inn = !pl.dead && ((pl.x - s.x) / s.rx) ** 2 + ((pl.y - s.y) / s.ry) ** 2 < 1;
+      if (inn) { pl.slowT = Math.max(pl.slowT || 0, 0.25); s.prog += dt; }
+      else s.prog = Math.max(0, s.prog - dt * 0.5);
+      if (s.prog >= s.need || s.t >= DANZA.warn + DANZA.life) {
+        ringNet(s.x, s.y, Math.max(s.rx, s.ry), s.prog >= s.need ? '#9ffbe0' : '#6d7fb0');
+        G.FX.burst(s.x, s.y - 8, '#c8fff0', 12, 140);
+        e.shr.splice(i, 1);
+        continue;
+      }
+      if (!(e.barrierT > 0) && !e.dead && s.grp.left > 0 && e.hp < ceil) {
+        const h = Math.min(e.maxHp * s.rate * dt, s.grp.left, ceil - e.hp);
+        e.hp += h; s.grp.left -= h;
+      }
+    }
+  }
+
+  function drawShrines(ctx) {
+    const b = boss;
+    if (!b || b.dead || phase !== 'fight' || !b.shr || !b.shr.length) return;
+    const now = performance.now() / 1000, pulse = 0.5 + 0.5 * Math.sin(now * 5);
+    ctx.save();
+    for (const s of b.shr) {
+      const warm = s.t < DANZA.warn, k = warm ? s.t / DANZA.warn : 1;
+      ctx.lineWidth = 2;
+      ctx.fillStyle = '#9ffbe0'; ctx.strokeStyle = '#d8fff4';
+      if (warm) {
+        ctx.setLineDash([5, 4]);
+        ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.rx * k, s.ry * k, 0, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, 6.2832); ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.globalAlpha = 0.16 + 0.1 * pulse; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, 6.2832); ctx.fill();
+        ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, 6.2832); ctx.stroke();
+        ctx.setLineDash([3, 6]); ctx.globalAlpha = 0.3 + 0.2 * pulse; ctx.strokeStyle = '#ffd0ea';
+        ctx.beginPath(); ctx.moveTo(s.x, s.y - 10); ctx.lineTo(b.x, b.y - 50); ctx.stroke();       // fio de luz até Cresselia
+        ctx.setLineDash([]);
+        if (s.prog > 0) {                                                                         // progresso de apagar
+          ctx.globalAlpha = 0.95; ctx.strokeStyle = '#ff9ed0'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.ellipse(s.x, s.y, s.rx * 0.72, s.ry * 0.72, 0, -1.5708, -1.5708 + 6.2832 * Math.min(1, s.prog / s.need)); ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  /** Sonho Pesado: 3/4 nuvens que seguem devagar (7 s) e deixam lento; na fase 3 uma nuvem rápida cruza o mapa. */
+  function cresSueno(e) {
+    const fury = furyOf(e), n = fury >= 2 ? 4 : 3, spd = fury >= 2 ? 80 : 60, slow = fury >= 2 ? 2.4 : 1.8;
+    e.anim.play('Charge', { speed: 0.8 });
+    lugHold(e, 0.9);
+    ringNet(e.x, e.y, 60, '#c9a6ff');
+    later(e, 0.55, (b, t) => {
+      const list = b.clouds = (b.clouds || []).filter(p => p.t < p.life);
+      const a0 = Math.random() * 6.2832;
+      for (let i = 0; i < n; i++) {
+        const a = a0 + i * 6.2832 / n;
+        const p = cShot(b.x + Math.cos(a) * 30, b.y + Math.sin(a) * 22, a, spd * 0.4, 0.07, { r: 15, life: 7, slow, cloud: true, color: '#c9a6ff' });
+        p.cspd = spd; list.push(p);
+      }
+      if (fury >= 2) {
+        const q = lead(t, 0.4), a = Math.atan2(q.y - b.y, q.x - b.x);
+        cShot(b.x, b.y, a, 190, 0.07, { r: 15, life: 4, slow, cloud: true, color: '#c9a6ff' });
+      }
+      b.anim.play('Attack', { speed: 0.9 });
+    });
+  }
+
+  /** Lua Cheia: o lago inteiro dá dano (28%) salvo nas ilhotas acesas; aviso mínimo 1,8 s. Fase 3: segunda onda. */
+  function cresLuna(e, tg) {
+    const isl = G.CresseliaFX.islets().filter(s => s.big);
+    if (!isl.length) return;
+    const wind = Math.max(LUNA.minWarn, fw(LUNA.warn)), m = TS() * 0.5;
+    const safeOf = list => list.map(s => ({ x: s.x, y: s.y, rx: s.rx + m, ry: s.ry + m }));
+    const wave = (t, delay, avoid) => {
+      const pool = isl.slice().sort((a, b) => G.U.dist2(a.x, a.y, t.x, t.y) - G.U.dist2(b.x, b.y, t.x, t.y));
+      const near = pool[0];
+      const rest = shuffle(pool.filter(s => s !== near && !(avoid && avoid.includes(s))));
+      const picks = [near].concat(rest.slice(0, 2));
+      G.Hazards.add({
+        kind: 'flood', x: center.x, y: center.y, R: ARENA_R * TS(), safe: safeOf(picks), delay,
+        type: 'psychic', color: '#5ff0d8', pct: Math.min(LUNA.pct, pct(LUNA.pct)), dmg: 1, boss: true
+      });
+      return picks;
+    };
+    G.Spawner.say('La luna se llena', 2.2, true);
+    e.anim.play('Charge', { speed: 0.8 });
+    if (e.clouds) { e.clouds = null; }
+    const first = wave(tg, wind);
+    lugHold(e, 1.2);
+    ringNet(e.x, e.y, 90, spec().flash);
+    later(e, wind + 0.15, (b, t) => {                                   // segunda onda: outras ilhotas
+      if (b.dead) return;
+      for (const p of G.Projectiles.all()) if (p.cloud) p.life = 0;     // esvazia as nuvens
+      wave(t, LUNA.minWarn, first);
+      b.anim.play('Attack', { speed: 1 });
+    });
+  }
+
+  const CRES_ATK = { corte: cresCorte, aurora: cresAurora, danza: cresDanza, sueno: cresSueno, luna: cresLuna };
+
+  function startCresselia(e, tg, ph) {
+    const fury = furyOf(e);
+    const c = (e.cres && e.cres.ph === ph) ? e.cres : (e.cres = { ph, n: 0, since: 0, last: '', lunaAt: 0 });
+    c.n++;
+    let key;
+    const now = performance.now();
+    if (ph >= 3 && (c.n === 1 || (c.since >= LUNA.every && c.last !== 'danza' && now - c.lunaAt > LUNA.minGap))) key = 'luna';
+    else if (ph === 2 && c.n === 1) key = 'sueno';
+    else {
+      let rot = CRES_ROT[fury];
+      key = bagPick(e, 'cres', rot, fury, c.n);
+    }
+    if (key === 'luna') { c.since = 0; c.lunaAt = now; } else c.since++;
+    c.last = key;
+    CRES_ATK[key](e, tg);
+    if (fury >= 1 && !CRES_HEAVY.includes(key) && Math.random() < (fury >= 2 ? 0.7 : 0.35)) {
+      const pick = Math.random() < 0.5 ? cresCorte : cresAurora;
+      later(e, 0.9 / FU.speed, (b, t) => pick(b, t, true));
+    }
+    e.finaleCd = CRES_CD[fury] * D.cd / FU.speed;
   }
 
   /* ============ Kit de Mewtwo ============
@@ -2144,6 +2442,15 @@ G.RegionBoss = (() => {
         ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
       }
     }
+    if (hasMoon() && ported) {
+      const bars = G.CresseliaFX.bars(t - T.PORT);
+      if (bars > 0) {
+        const bh = Math.round(h * 0.11);
+        ctx.globalAlpha = bars;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
+      }
+    }
     if (hasSky() && ported) {
       const bars = G.SkyFX.bars(t - T.PORT);
       if (bars > 0) {
@@ -2304,10 +2611,10 @@ G.RegionBoss = (() => {
   }
 
   /* Laboratório (Mewtwo) e Santuário das Correntes (Lugia): piso, objetos e luz vêm do G.LabFX / G.SeaFX, na cena e na luta. */
-  const fxOf = () => (hasLab() ? G.LabFX : hasLake() ? G.SeaFX : hasSky() ? G.SkyFX : null);
+  const fxOf = () => (hasLab() ? G.LabFX : hasLake() ? G.SeaFX : hasMoon() ? G.CresseliaFX : hasSky() ? G.SkyFX : null);
   const fxOn = () => { const f = fxOf(); return !!phase && !!f && ported && f.active; };
   function drawables() { return fxOn() ? fxOf().drawables() : []; }
-  function drawFloor(ctx) { if (fxOn()) fxOf().drawFloor(ctx); }
+  function drawFloor(ctx) { if (fxOn()) { fxOf().drawFloor(ctx); if (hasMoon()) drawShrines(ctx); } }
   function drawLight(ctx, w, h) { if (fxOn()) fxOf().drawLight(ctx, w, h); }
 
   function drawAir(/* ctx */) {
@@ -2894,6 +3201,13 @@ G.RegionBoss = (() => {
     },
     /** Dev: `v` fuerza el vencedor de Hoenn (0 Rayquaza · 1 Deoxys). */
     debugStart(v) { if (!phase && authority() && G.Game && G.Game.player) start(v); },
+    /** Evento semanal: entrada da Cresselia (arena Lago da Lua Nova). Só host/autoridade. Ex.: G.RegionBoss.startEvent('cresselia'). */
+    startEvent(kind) {
+      if (kind !== 'cresselia' || phase || !authority() || !(G.Game && G.Game.player)) return false;
+      evt = true;
+      start();
+      return true;
+    },
     get variant() { return pick; }
   };
 })();

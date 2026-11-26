@@ -118,7 +118,7 @@ G.Game = (() => {
     const labRun = !!(G.Tiers.wantSpriteLab && G.Tiers.isDev && G.Tiers.isDev());
     let mon = G.Mons ? G.Mons.monFor(save.partner) : G.DEX_BY[save.partner];
     if (labRun && G.DevSpriteLab) mon = G.DevSpriteLab.partnerMon();
-    const perks = G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
+    let perks = G.Upgrades.perks(G.DB.upgradesOf(mon.dex));
     G.Trainer.run = G.Trainer.snapshot(coop);
     if (G.Mega && G.Mega.beginRun) G.Mega.beginRun();
     G.Tiers.begin(coop && coop.pvp ? -1 : (coop && coop.tier != null ? coop.tier : G.Tiers.picked),
@@ -126,6 +126,12 @@ G.Game = (() => {
                   coop && coop.pvp ? false : (coop ? !!coop.hyper : undefined),
                   coop ? coop.region : undefined,
                   coop && coop.pvp ? false : (coop ? !!coop.ultra : undefined));
+    // Evento semanal: sólo Koffing (el de tu colección, o uno prestado si aún no lo tienes).
+    const weekRun = !!(G.WeekEvent && G.WeekEvent.running());
+    if (weekRun) {
+      mon = G.Mons ? G.Mons.monFor(G.WeekEvent.DEX) : G.DEX_BY[G.WeekEvent.DEX];
+      perks = G.Upgrades.perks({});   // las mejoras de Pokémon no cuentan en el evento
+    }
 
     G.UI.hideAll();
     G.UI.chrome(false);
@@ -149,15 +155,15 @@ G.Game = (() => {
     G.Hazards.clear();
     runSeed = coop ? coop.seed : Math.floor(Math.random() * 1e6);
     G.World.reset(runSeed);
-    G.World.setBiome(0, true);
-    biome = 0;
+    biome = G.MoonValley ? G.MoonValley.startBiome() : 0;   // evento semanal: cenário próprio
+    G.World.setBiome(biome, true);
     time = 0; pendingLevels = 0;
     runReal = performance.now(); tampered = !!(G.Tiers.sprint && G.Tiers.sprint());
     if (G.DB && G.DB.save && !G.DB.guest) redeemCheckpoint();
     runId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     ckptMark = 0; ckptWarned = false; nanQuit = false; cineStuck = 0; cineForce = false;
 
-    pl = new G.Player(mon, perks, !!save.partnerShiny && G.DB.ownsShiny(mon.dex),
+    pl = new G.Player(mon, perks, (weekRun || !!save.partnerShiny) && G.DB.ownsShiny(mon.dex),
       (G.Skins && G.Skins.selected(mon.dex)) || '');
     bondAcc = 0;
     pl.form = '';
@@ -191,6 +197,7 @@ G.Game = (() => {
     if (G.Traits) G.Traits.apply(pl, G.DB.traitsSel(mon.dex));
     if (G.Mastery) { G.Mastery.applyRun(pl); G.Mastery.beginRun(pl); }
     pl.snapshotLoad();
+    if (G.MoonValley && G.MoonValley.on()) G.World.warm(pl.x, pl.y, 1);   // evento: chunks do spawn já pintados
     if (G.Tiers.invasion && G.Tiers.invasion()) {
       pl.level = 40;
       pl.xp = 0;
@@ -442,6 +449,7 @@ G.Game = (() => {
     won = true;
     // Difícil: un ×10 extra al aguantar los 15 min ante Arceus.
     if (G.Tiers && G.Tiers.run && G.Tiers.run.id === 2) pl.t10++;
+    if (G.WeekEvent) G.WeekEvent.reward();
     G.Spawner.say('¡Victoria!', 3, true);
     if (G.Coop.active && G.Coop.isHost) G.Coop.over(Object.assign(summary(), { why: 'win' }));
     endRun(false);
@@ -1250,7 +1258,7 @@ G.Game = (() => {
     }
 
     const b = Math.floor(time / 240);
-    if (b !== biome && !G.Rift.inArena && !G.Rift.exclusive && !G.Judgment.active && !(G.RegionBoss && G.RegionBoss.active)) {
+    if (b !== biome && !(G.MoonValley && G.MoonValley.on()) && !G.Rift.inArena && !G.Rift.exclusive && !G.Judgment.active && !(G.RegionBoss && G.RegionBoss.active)) {
       biome = b;
       G.World.setBiome(b);
       G.Audio.sfx('biome');
@@ -1442,6 +1450,21 @@ G.Game = (() => {
     if (G.RiftBoss && G.RiftBoss.jirachiDrawables) {
       for (const d of G.RiftBoss.jirachiDrawables()) items.push({ y: d.y, ent: d });
     }
+    if (G.RiftBoss && G.RiftBoss.xerneasDrawables) {
+      for (const d of G.RiftBoss.xerneasDrawables()) items.push({ y: d.y, ent: d });
+    }
+    if (G.RiftBoss && G.RiftBoss.yveltalDrawables) {
+      for (const d of G.RiftBoss.yveltalDrawables()) items.push({ y: d.y, ent: d });
+    }
+    if (G.RiftBoss && G.RiftBoss.dialgaDrawables) {
+      for (const d of G.RiftBoss.dialgaDrawables()) items.push({ y: d.y, ent: d });
+    }
+    if (G.RiftBoss && G.RiftBoss.palkiaDrawables) {
+      for (const d of G.RiftBoss.palkiaDrawables()) items.push({ y: d.y, ent: d });
+    }
+    if (G.RiftBoss && G.RiftBoss.regigigasDrawables) {
+      for (const d of G.RiftBoss.regigigasDrawables()) items.push({ y: d.y, ent: d });
+    }
     if (G.RiftBoss && G.RiftBoss.hoohDrawables) {
       for (const d of G.RiftBoss.hoohDrawables()) items.push({ y: d.y, ent: d });
     }
@@ -1506,6 +1529,7 @@ G.Game = (() => {
 
     G.Diag.ph = 'draw.weather';
     G.Weather.draw(ctx, w, h, frameDt);
+    if (G.MoonValley) G.MoonValley.draw(ctx, w, h, frameDt);   // evento: aurora + vaga-lumes (fx ≥ 1)
     if (!vignetteGrad || vignetteW !== w || vignetteH !== h) {
       vignetteW = w; vignetteH = h;
       vignetteGrad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.78);

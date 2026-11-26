@@ -175,6 +175,46 @@ G.RiftBosses = (() => {
       attacks: [],
       intro: { dur: 43 }
     },
+    // Anfiteatro das Estações. A entrada é própria; a luta segue a IA genérica.
+    716: {
+      dex: 716,
+      arenaKey: 'xerneas',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 45.2 }
+    },
+    // Bacia do Eclipse: lago-espelho no alto de um planalto. A entrada é própria; a luta segue a IA genérica.
+    717: {
+      dex: 717,
+      arenaKey: 'yveltal',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 36.6 }
+    },
+    // Cânion do Segundo Parado: disco de pedra entre rio e cascata. A entrada é própria; a luta segue a IA genérica.
+    483: {
+      dex: 483,
+      arenaKey: 'dialga',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 38.4 }
+    },
+    // Praça das Distâncias Quebradas: plataforma suspensa num vazio, com quatro janelas de paisagens. A entrada é própria; a luta segue a IA genérica.
+    484: {
+      dex: 484,
+      arenaKey: 'palkia',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 40.6 }
+    },
+    // Salão das Três Âncoras: observatório circular com três anéis (rocha, gelo, aço). A entrada é própria; a luta segue a IA genérica.
+    486: {
+      dex: 486,
+      arenaKey: 'regigigas',
+      music: 'rift',
+      attacks: [],
+      intro: { dur: 53 }
+    },
     // Clareira de pedra. A entrada é própria; a luta segue a IA genérica.
     251: {
       dex: 251,
@@ -197,7 +237,7 @@ G.RiftBosses = (() => {
   /** A que não lidera a arena: não entra no sorteio da fenda (Latias vem junto com Latios). */
   function isPartner(dex) { const b = byDex(dex); return !!(b && b.lead); }
   /** Sem voar (colide com paredes e coberturas, os tiros os alcançam). */
-  const GROUNDED = [251, 244, 243, 245, 382, 383, 377, 378, 379, 380, 381, 385];
+  const GROUNDED = [251, 244, 243, 245, 382, 383, 377, 378, 379, 380, 381, 385, 716, 717, 483, 484, 486];
   function isGrounded(dex) { return GROUNDED.indexOf(+dex) >= 0; }
 
   return { byDex, attacksForPhase, BY_DEX, partnerOf, isPartner, isGrounded };

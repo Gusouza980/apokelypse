@@ -224,11 +224,21 @@ G.RiftBoss = (() => {
     celebiKept = null;
     jrCache = null;
     if (G.Audio && G.Audio.jirachiAir) G.Audio.jirachiAir(-1, -1, -1, -1);
+    xrCache = null;
+    if (G.Audio && G.Audio.xerneasAir) G.Audio.xerneasAir(-1, -1, -1, -1);
+    yvCache = null; yvA = null; yvR = null;
+    if (G.Audio && G.Audio.yveltalAir) G.Audio.yveltalAir(-1, -1, -1, -1, -1, -1);
+    dgCache = null; dgClk = null; dgA = null; dgR = null;
+    if (G.Audio && G.Audio.dialgaAir) G.Audio.dialgaAir(-1, -1, -1, -1, -1);
+    pkCache = null; pkA = null; pkR = null;
+    if (G.Audio && G.Audio.palkiaAir) G.Audio.palkiaAir(-1, -1, -1);
+    rxCache = null; rxAn = null; rxBase = 1;
+    if (G.Audio && G.Audio.regigigasAir) G.Audio.regigigasAir(-1, -1, -1, 0);
   }
 
   /** Cinemática de entrada antes del combate (Zapdos). En todos los clientes. */
   function startIntro(arena) {
-    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE && arena.dex !== GROUDON && arena.dex !== REGIROCK && arena.dex !== REGICE && arena.dex !== REGISTEEL && arena.dex !== LATIOS && arena.dex !== JIRACHI)) return;
+    if (!arena || (arena.dex !== ARTICUNO && arena.dex !== ZAPDOS && arena.dex !== MOLTRES && arena.dex !== MEW && arena.dex !== CELEBI && arena.dex !== ENTEI && arena.dex !== RAIKOU && arena.dex !== SUICUNE && arena.dex !== HOOH && arena.dex !== KYOGRE && arena.dex !== GROUDON && arena.dex !== REGIROCK && arena.dex !== REGICE && arena.dex !== REGISTEEL && arena.dex !== LATIOS && arena.dex !== JIRACHI && arena.dex !== XERNEAS && arena.dex !== YVELTAL && arena.dex !== DIALGA && arena.dex !== PALKIA && arena.dex !== REGIGIGAS)) return;
     const sp = spec(arena.dex);
     let dur;
     if (arena.dex === ZAPDOS) dur = ZAPDOS_T.END;
@@ -242,6 +252,11 @@ G.RiftBoss = (() => {
     else if (arena.dex === REGISTEEL) dur = REGISTEEL_T.END;
     else if (arena.dex === LATIOS) dur = LATI_T.END;
     else if (arena.dex === JIRACHI) dur = JR_T.END;
+    else if (arena.dex === XERNEAS) dur = XR_T.END;
+    else if (arena.dex === YVELTAL) dur = YV_T.END;
+    else if (arena.dex === DIALGA) dur = DG_T.END;
+    else if (arena.dex === PALKIA) dur = PK_T.END;
+    else if (arena.dex === REGIGIGAS) dur = RX_T.END;
     else if (arena.dex === RAIKOU) dur = RAIKOU_T.END;
     else if (arena.dex === ENTEI) dur = ENTEI_T.END;
     else if (arena.dex === CELEBI) dur = CELEBI_T.END;
@@ -326,6 +341,56 @@ G.RiftBoss = (() => {
       arena._registeelDraw = null;
       if (G.Sprites && G.Sprites.preload) G.Sprites.preload([REGISTEEL], 8000, !!arena.shiny, ['Idle', 'Attack', 'Charge']);
       if (G.RegisteelFX) warmSteps([].concat(G.RegisteelFX.floorSteps(tile()), G.RegisteelFX.bgSteps(tile())));
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === YVELTAL) {
+      arena.cine = 'yveltal';
+      arena._yvDraw = null;
+      yvCache = null; yvA = null; yvR = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([YVELTAL], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
+      if (G.YveltalFX) warmSteps([].concat(G.YveltalFX.floorSteps(), G.YveltalFX.bgSteps()));
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === DIALGA) {
+      arena.cine = 'dialga';
+      arena._dgDraw = null;
+      dgCache = null; dgClk = null; dgA = null; dgR = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([DIALGA], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
+      if (G.DialgaFX) warmSteps([].concat(G.DialgaFX.sceneSteps(), G.DialgaFX.streamSteps()));
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === PALKIA) {
+      arena.cine = 'palkia';
+      arena._pkDraw = null;
+      pkCache = null; pkA = null; pkR = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([PALKIA], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
+      if (G.PalkiaFX) warmSteps([].concat(G.PalkiaFX.sceneSteps(), G.PalkiaFX.landSteps()));
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === REGIGIGAS) {
+      arena.cine = 'regigigas';
+      arena._rxDraw = null;
+      rxCache = null; rxAn = null; rxBase = 1; rxSpinTab = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([REGIGIGAS], 8000, !!arena.shiny, ['Idle', 'Walk', 'Attack']);
+      if (G.RegigigasFX) warmSteps(G.RegigigasFX.sceneSteps());
+      const pl = G.Game && G.Game.player;
+      if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
+      return;
+    }
+    if (arena.dex === XERNEAS) {
+      arena.cine = 'xerneas';
+      arena._xrDraw = null;
+      xrCache = null;
+      if (G.Sprites && G.Sprites.preload) G.Sprites.preload([XERNEAS], 8000, !!arena.shiny, ['Idle', 'Walk', 'Charge', 'Attack']);
+      if (G.XerneasFX) warmSteps([].concat(G.XerneasFX.floorSteps(), G.XerneasFX.bgSteps()));
       const pl = G.Game && G.Game.player;
       if (pl) { pl.cineDir = 4; pl.cineAnim = 'Idle'; }
       return;
@@ -417,6 +482,11 @@ G.RiftBoss = (() => {
     if (intro.dex === REGISTEEL) { updateRegisteelIntro(dt, arena); return; }
     if (intro.dex === LATIOS) { updateLatiIntro(dt, arena); return; }
     if (intro.dex === JIRACHI) { updateJirachiIntro(dt, arena); return; }
+    if (intro.dex === XERNEAS) { updateXerneasIntro(dt, arena); return; }
+    if (intro.dex === YVELTAL) { updateYveltalIntro(dt, arena); return; }
+    if (intro.dex === DIALGA) { updateDialgaIntro(dt, arena); return; }
+    if (intro.dex === PALKIA) { updatePalkiaIntro(dt, arena); return; }
+    if (intro.dex === REGIGIGAS) { updateRegigigasIntro(dt, arena); return; }
     if (intro.dex === HOOH) { updateHoohIntro(dt, arena); return; }
     if (intro.dex === MOLTRES) { updateMoltresIntro(dt, arena); return; }
     if (intro.dex === ZAPDOS) { updateZapdosIntro(dt, arena); return; }
@@ -612,8 +682,8 @@ G.RiftBoss = (() => {
 
   function drive(e, dt, pl) {
     if (!e || e.dead || !authority()) return;
-    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE || e.riftBossDex === GROUDON || e.riftBossDex === REGIROCK || e.riftBossDex === REGICE || e.riftBossDex === REGISTEEL || e.riftBossDex === LATIOS || e.riftBossDex === LATIAS || e.riftBossDex === JIRACHI) {
-      if (introActive() && (intro.dex === JIRACHI || intro.dex === LATIOS || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL)) {
+    if (e.riftBossDex === ENTEI || e.riftBossDex === RAIKOU || e.riftBossDex === SUICUNE || e.riftBossDex === HOOH || e.riftBossDex === KYOGRE || e.riftBossDex === GROUDON || e.riftBossDex === REGIROCK || e.riftBossDex === REGICE || e.riftBossDex === REGISTEEL || e.riftBossDex === LATIOS || e.riftBossDex === LATIAS || e.riftBossDex === JIRACHI || e.riftBossDex === XERNEAS || e.riftBossDex === YVELTAL || e.riftBossDex === DIALGA || e.riftBossDex === PALKIA || e.riftBossDex === REGIGIGAS) {
+      if (introActive() && (intro.dex === XERNEAS || intro.dex === YVELTAL || intro.dex === DIALGA || intro.dex === PALKIA || intro.dex === REGIGIGAS || intro.dex === JIRACHI || intro.dex === LATIOS || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL)) {
         e.riftCine = true;
         e.touchCd = 0.6;
         e.cineOwnAnim = true;
@@ -906,6 +976,11 @@ G.RiftBoss = (() => {
     drawRegisteelAir(ctx);
     drawLatiAir(ctx);
     drawJirachiAir(ctx);
+    drawXerneasAir(ctx);
+    drawYveltalAir(ctx);
+    drawDialgaAir(ctx);
+    drawPalkiaAir(ctx);
+    drawRegigigasAir(ctx);
     if (intro && !intro.done && intro.dex === HOOH) drawHoohAir(ctx);
     if (intro && !intro.done && intro.dex === MOLTRES) drawMoltresAir(ctx);
     if (intro && !intro.done && intro.dex === ZAPDOS) drawZapdosAir(ctx);
@@ -1058,6 +1133,11 @@ G.RiftBoss = (() => {
     if (intro && intro.dex === REGISTEEL && arenaOf() && arenaOf().dex === REGISTEEL) { drawRegisteelOverlay(ctx, w, h); return; }
     if (intro && intro.dex === LATIOS && arenaOf() && arenaOf().dex === LATIOS) { drawLatiOverlay(ctx, w, h); return; }
     if (intro && intro.dex === JIRACHI && arenaOf() && arenaOf().dex === JIRACHI) { drawJirachiOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === XERNEAS && arenaOf() && arenaOf().dex === XERNEAS) { drawXerneasOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === YVELTAL && arenaOf() && arenaOf().dex === YVELTAL) { drawYveltalOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === DIALGA && arenaOf() && arenaOf().dex === DIALGA) { drawDialgaOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === PALKIA && arenaOf() && arenaOf().dex === PALKIA) { drawPalkiaOverlay(ctx, w, h); return; }
+    if (intro && intro.dex === REGIGIGAS && arenaOf() && arenaOf().dex === REGIGIGAS) { drawRegigigasOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === HOOH) { drawHoohOverlay(ctx, w, h); return; }
     if (intro && !intro.done && intro.dex === MOLTRES) { drawMoltresOverlay(ctx, w, h); return; }
     if (intro && intro.dex === ARTICUNO && G.ArticunoFX && arenaOf() && arenaOf().dex === ARTICUNO) { drawArticunoOverlay(ctx, w, h); return; }
@@ -3565,11 +3645,11 @@ G.RiftBoss = (() => {
   }
 
   function holdsPlayer() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === XERNEAS || intro.dex === YVELTAL || intro.dex === DIALGA || intro.dex === PALKIA || intro.dex === REGIGIGAS || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function quietEnter() {
-    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
+    return !!(intro && !intro.done && (intro.dex === MEW || intro.dex === CELEBI || intro.dex === ENTEI || intro.dex === RAIKOU || intro.dex === SUICUNE || intro.dex === HOOH || intro.dex === KYOGRE || intro.dex === GROUDON || intro.dex === REGIROCK || intro.dex === REGICE || intro.dex === REGISTEEL || intro.dex === LATIOS || intro.dex === JIRACHI || intro.dex === XERNEAS || intro.dex === YVELTAL || intro.dex === DIALGA || intro.dex === PALKIA || intro.dex === REGIGIGAS || intro.dex === MOLTRES || intro.dex === ZAPDOS || intro.dex === ARTICUNO));
   }
 
   function musicOverride() {
@@ -3585,6 +3665,11 @@ G.RiftBoss = (() => {
     if (intro && !intro.done && intro.dex === REGISTEEL && intro.t < REGISTEEL_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === LATIOS && intro.t < LATI_T.FRAME - 0.4) return null;
     if (intro && !intro.done && intro.dex === JIRACHI && intro.t < JR_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === XERNEAS && intro.t < XR_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === YVELTAL && intro.t < YV_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === DIALGA && intro.t < DG_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === PALKIA && intro.t < PK_T.FRAME) return null;
+    if (intro && !intro.done && intro.dex === REGIGIGAS && intro.t < RX_T.FRAME + 1.4) return null;
     if (intro && !intro.done && intro.dex === HOOH && intro.t < HOOH_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === MOLTRES && intro.t < MOLTRES_T.FRAME) return null;
     if (intro && !intro.done && intro.dex === ZAPDOS && intro.t < ZAPDOS_T.FRAME) return null;
@@ -3640,6 +3725,11 @@ G.RiftBoss = (() => {
     drawRegisteelFloor(ctx);
     drawLatiFloor(ctx);
     drawJirachiFloor(ctx);
+    drawXerneasFloor(ctx);
+    drawYveltalFloor(ctx);
+    drawDialgaFloor(ctx);
+    drawPalkiaFloor(ctx);
+    drawRegigigasFloor(ctx);
     drawHoohFloor(ctx);
     drawMoltresFloor(ctx);
     drawArticunoFloor(ctx);
@@ -3682,6 +3772,36 @@ G.RiftBoss = (() => {
     }
     if (intro.dex === KYOGRE) {
       intro.t = G.U.clamp(+t || 0, 0, KYOGRE_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === REGIGIGAS) {
+      intro.t = G.U.clamp(+t || 0, 0, RX_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === PALKIA) {
+      intro.t = G.U.clamp(+t || 0, 0, PK_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === DIALGA) {
+      intro.t = G.U.clamp(+t || 0, 0, DG_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === YVELTAL) {
+      intro.t = G.U.clamp(+t || 0, 0, YV_T.END);
+      intro.fired = {};
+      intro.seeked = true;
+      return;
+    }
+    if (intro.dex === XERNEAS) {
+      intro.t = G.U.clamp(+t || 0, 0, XR_T.END);
       intro.fired = {};
       intro.seeked = true;
       return;
@@ -11882,13 +12002,2173 @@ G.RiftBoss = (() => {
   }
 
 
+  /* ====================== XERNEAS ======================
+   * "O Ciclo da Vida" no Anfiteatro das Estações: clareira circular de quatro quartos (inverno NO, primavera NE,
+   * verão SE, outono SO), no escuro e no frio, cercada de árvores. Uma folha seca cai no centro e desliza sozinha;
+   * a geada brilha e um sino toca uma vez. Uma linha de luz percorre o anel e deixa a vida atrás: o gelo derrete e
+   * brotam folhas, flores abrem, o capim fica dourado e folhas vermelhas se soltam das árvores. Uma silhueta
+   * atravessa o arco natural do norte, a cada casco acende uma marca de luz (em três delas abre uma flor). No
+   * centro, os sete chifres se acendem da ponta esquerda à direita e as cores iluminam os quatro quartos, ligados
+   * por um círculo. Xerneas ergue a cabeça e uma onda de vida corre rente ao chão: derrete, abre, inclina o capim
+   * e levanta as folhas num redemoinho; chega à borda e sobe pelas árvores em brilhos. O sino volta com um acorde;
+   * ele encara o jogador, o círculo se apaga, as folhas caem devagar e a música entra com um passo à frente.
+   * Tudo sai de intro.t (debugSeek funciona). */
+  const XERNEAS = 716;
+  const XR_T = {
+    LEAF0: 1.0, LAND: 5.0, SLIDE0: 5.5, SLIDE1: 6.7, FROST0: 3.0, BELL1: 6.0,
+    SWEEP0: 8.0, SWEEP1: 17.0,
+    MIST0: 14.6, SIL0: 16.8, WALK0: 17.4, WALK1: 27.2, GLINT0: 24.8,
+    HORN0: 28.4, HORN1: 32.4, RING0: 29.6,
+    RAISE0: 33.2, PULSE0: 34.2, PULSE_SPEED: 6.4,
+    GAZE0: 39.4, LEAFFALL0: 39.0, RINGOFF0: 39.6, RINGOFF1: 41.6,
+    FRAME: 42.8, STEP0: 42.0, STEP1: 43.3, END: 45.2
+  };
+  const XR_PILLARS = [[-7, -5], [5, -5], [-7, 4], [5, 4]];
+  const XR_REST = [0, -1.4];
+  const XR_FIGHT = [0, -0.7];
+  const XR_PATH0 = -13.8;
+  function xerneasPillars() { return XR_PILLARS; }
+
+  function xrT() {
+    if (!intro || intro.dex !== XERNEAS) return XR_T.END + 6;
+    if (!intro.done) return intro.t;
+    return XR_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  const xrArchY = () => (G.XerneasFX ? G.XerneasFX.ARCH.y : -8.3);
+  function xrWalkY(t) {
+    const M = XR_T, u = G.U.clamp((t - M.WALK0) / (M.WALK1 - M.WALK0), 0, 1);
+    return lerp(XR_PATH0, XR_REST[1], lerp(u, mewSmooth(u), 0.55));
+  }
+  /** Passos: instante, ponto no chão e quais deixam uma flor luminosa. Função pura das constantes. */
+  let xrStepList = null;
+  function xrSteps() {
+    if (xrStepList) return xrStepList;
+    const M = XR_T, out = [];
+    for (let k = 0; ; k++) {
+      const tk = M.WALK0 + 0.55 + k * 0.7;
+      if (tk > M.WALK1 - 0.5) break;
+      out.push({ k, t: tk, x: (k % 2 ? 1 : -1) * 0.34, y: xrWalkY(tk) + 0.12, fl: false, col: 0, life: 0 });
+    }
+    const n = out.length, pick = [Math.floor(n * 0.5), Math.floor(n * 0.7), Math.floor(n * 0.9)];
+    pick.forEach((i, c) => { const st = out[i]; if (st) { st.fl = true; st.col = c; st.life = Math.max(1.5, M.PULSE0 + 0.5 - st.t); } });
+    xrStepList = out;
+    return out;
+  }
+
+  /** Pose do Xerneas (tiles). Função pura de t. */
+  function xrPose(t) {
+    const M = XR_T, sm = mewSmooth;
+    const o = { show: false, gx: 0, gy: xrWalkY(t), anim: 'Idle', spd: 0.85, alpha: 0, dark: 0 };
+    o.alpha = sm((t - M.SIL0) / 1.4);
+    o.show = o.alpha > 0.01;
+    if (t >= M.WALK0 && t < M.WALK1 - 0.5) { o.anim = 'Walk'; o.spd = 0.6; }
+    if (t >= M.STEP0) {
+      o.gy = lerp(XR_REST[1], XR_FIGHT[1], sm((t - M.STEP0) / (M.STEP1 - M.STEP0)));
+      if (t < M.STEP1) { o.anim = 'Walk'; o.spd = 0.5; }
+    }
+    // escuro ao longe e atrás do arco; depois "escuro e elegante"; a luz dos chifres e da onda o revela aos poucos
+    const ay = xrArchY();
+    let dk = o.gy < ay - 0.5 ? 0.95 : lerp(0.95, 0.5, sm((o.gy - (ay - 0.5)) / 3.2));
+    dk = lerp(dk, 0.36, sm((t - M.GLINT0) / 3));
+    dk = lerp(dk, 0.12, sm((t - (M.PULSE0 + 0.4)) / 2.0));
+    dk = lerp(dk, 0, sm((t - M.GAZE0) / 2.5));
+    o.dark = dk;
+    return o;
+  }
+
+  let xrCache = null;
+  function xrS(t) {
+    const done = !!(intro && intro.done);
+    if (xrCache && xrCache.t === t && xrCache.done === done) return xrCache;
+    const M = XR_T, sm = mewSmooth, FX = G.XerneasFX;
+    const S = { t, done };
+    const sf = G.U.clamp((t - M.SWEEP0) / (M.SWEEP1 - M.SWEEP0), 0, 1);
+    S.sweep = sf * TAU;
+    S.frontK = t < M.SWEEP0 ? 0 : 1 - sm((t - (M.SWEEP1 + 0.1)) / 0.9);
+    S.frost = sm((t - M.FROST0) / 3.5);
+    S.pulseR = t >= M.PULSE0 ? (t - M.PULSE0) * M.PULSE_SPEED : -1;
+    S.pulseK = t >= M.PULSE0 ? 1 - sm((S.pulseR - 12.6) / 3.2) : 0;
+    S.pulseNear = r => (S.pulseR > 0 ? Math.exp(-Math.pow((r - S.pulseR) / 1.7, 2)) : 0);
+    const tRim = M.PULSE0 + 11.3 / M.PULSE_SPEED;
+    S.tRim = tRim;
+    S.bgAlive = 0.62 * sm((t - tRim) / 1.3);
+    S.bgFlash = FX ? FX.bump(t, tRim + 0.7, 0.6) : 0;
+    S.dawn = 0.55 * sm((t - tRim) / 2.4);
+    S.wind = 0.12 + 0.2 * sm((t - M.SWEEP0) / 3) + 0.7 * (FX ? FX.bump(t, M.PULSE0 + 0.9, 1.3) : 0);
+    S.life = sm((t - M.SWEEP1) / 3.0);
+    const tArch = M.SWEEP0 + ((Math.PI / 2 + 0.1) / TAU) * (M.SWEEP1 - M.SWEEP0);
+    S.archAlive = sm((t - tArch) / 0.9);
+    S.stumps = [0, 1, 2, 3].map(k => sm((S.sweep - (k + 0.5) * Math.PI / 2) / 0.35));
+    S.pose = xrPose(t);
+    S.prints = [];
+    for (const st of xrSteps()) {
+      const age = t - st.t;
+      if (age < 0 || age > (st.fl ? st.life + 1.6 : 1.6)) continue;
+      S.prints.push({ x: st.x, y: st.y, age, fl: st.fl, col: st.col, life: st.life });
+    }
+    // chifres
+    S.horn = {
+      prog: sm((t - M.HORN0) / (M.HORN1 - M.HORN0)),
+      glint: sm((t - M.GLINT0) / (M.HORN0 - M.GLINT0)) * (1 - sm((t - M.HORN0) / 1.5)),
+      flow: t * 0.045,
+      a: Math.min(1, 0.18 + 0.82 * sm((t - M.HORN0) / 1.2)) * (1 + 0.35 * (FX ? FX.bump(t, M.PULSE0 + 0.2, 0.5) : 0)) * (done ? 0.55 : 1) * (t > M.GAZE0 ? lerp(1, 0.6, sm((t - M.GAZE0) / 2)) : 1)
+    };
+    // anel arco-íris e luz dos quartos
+    S.ring = { k: sm((t - M.RING0) / 1.4) * (1 - sm((t - M.RINGOFF0) / (M.RINGOFF1 - M.RINGOFF0))), reveal: sm((t - M.RING0) / 1.8), sec: sm((t - (M.HORN0 + 1.2)) / 1.2) * (1 - sm((t - (M.PULSE0 - 0.5)) / 0.7)) };
+    S.dots = { k: sm((t - (M.HORN0 + 0.8)) / 1.2) * (1 - sm((t - M.RINGOFF0) / (M.RINGOFF1 - M.RINGOFF0))), reveal: sm((t - (M.HORN0 + 0.6)) / 2.8) };
+    S.mist = sm((t - M.MIST0) / 1.6) * (1 - 0.7 * sm((t - (M.WALK1 - 1.5)) / 2.0));
+    S.mistBack = sm((t - M.MIST0) / 1.6) * (1 - sm((t - (M.WALK0 + 3.6)) / 2.0));
+    S.lifted = sm((t - (M.PULSE0 + 0.3)) / 1.2);
+    // gradação
+    const amb = 0.18 + 0.4 * sf + 0.2 * sm((t - M.HORN0) / 3) + 0.22 * sm((t - M.PULSE0) / 2.5);
+    S.dark = 0.42 * (1 - amb);
+    S.blue = 0.26 * (1 - amb);
+    S.vign = 0.64 - 0.34 * amb;
+    S.rays = 0.9 * sm((t - M.HORN0) / 2.0) * (1 - sm((t - M.FRAME) / 2.5));
+    S.warm = sm((t - M.PULSE0) / 2.0) * (1 - sm((t - M.FRAME) / 2.5));
+    S.flash = FX ? Math.min(1, 0.85 * FX.bump(t, M.PULSE0 + 0.05, 0.14) + 0.16 * FX.bump(t, M.BELL1, 0.1) + 0.12 * FX.bump(t, M.HORN0 + 0.3, 0.25) + 0.12 * FX.bump(t, M.FRAME, 0.2)) : 0;
+    S.air = {
+      hush: 0.0036 * (1 - 0.6 * sm((t - M.SWEEP0) / 4)),
+      life: 0.0012 + 0.0075 * sf + 0.004 * sm((t - M.PULSE0) / 3),
+      pad: 0.009 * sm((t - M.GLINT0) / 3) * (1 - sm((t - M.GAZE0) / 3)) + 0.012 * (FX ? FX.bump(t, M.PULSE0 + 0.8, 1.2) : 0),
+      shim: 0.0012 + 0.007 * sm((t - M.HORN0) / 2) * (1 - sm((t - M.GAZE0) / 3)) + 0.006 * (FX ? FX.bump(t, M.PULSE0 + 1.5, 1.5) : 0)
+    };
+    xrCache = S;
+    return S;
+  }
+
+  const XR_CAM = [
+    [0, 0, -3.8, 0.76], [2.0, 0, -3.2, 0.78], [4.2, 0, -0.6, 1.1], [5.0, 0, 0.1, 1.5], [6.8, 0, 0.0, 1.5],
+    [8.2, 0, -0.5, 1.0], [9.8, 0, -1.8, 0.8], [15.0, 0, -2.4, 0.78], [16.8, 0, -6.4, 0.92], [19.5, 0, -8.0, 1.0],
+    [23.0, 0, -5.4, 1.08], [27.0, 0, -2.8, 1.15], [28.6, 0, -3.7, 1.5], [32.2, 0, -3.9, 1.55], [33.5, 0, -2.5, 1.0],
+    [34.8, 0, -1.2, 0.74], [37.8, 0, -1.0, 0.72], [39.2, 0, -2.7, 1.22], [41.6, 0, -1.4, 1.0],
+    [43.0, 0, 0.8, 0.95], [45.2, 0, 2.0, 1.0]
+  ];
+  function xrCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < XR_CAM.length - 2 && t >= XR_CAM[i + 1][0]) i++;
+    const a = XR_CAM[i], b = XR_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.5 };
+  }
+
+  function updateXerneasIntro(dt, arena) {
+    const M = XR_T, sm = mewSmooth;
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6.2;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera;
+    const S = xrS(t);
+    if (A && A.xerneasAir) {
+      if (t >= M.FRAME + 1.2) A.xerneasAir(-1, -1, -1, -1);
+      else A.xerneasAir(S.air.hush, S.air.life, S.air.pad, S.air.shim);
+    }
+    if (A && A.xerneasBell) {
+      rgOnce('leaf', M.LEAF0, () => A.xerneasLeaf());
+      rgOnce('land', M.LAND, () => A.xerneasLand());
+      rgOnce('slide', M.SLIDE0, () => A.xerneasSlide());
+      for (let i = 0; i < 7; i++) rgOnce('frost' + i, M.FROST0 + 0.3 + i * 0.62, () => A.xerneasFrost(i));
+      rgOnce('bell1', M.BELL1, () => A.xerneasBell(0));
+      for (let i = 0; i < 4; i++) rgOnce('sec' + i, M.SWEEP0 + i * (M.SWEEP1 - M.SWEEP0) / 4 + 0.15, () => A.xerneasSector(i));
+      rgOnce('arch', M.SIL0 - 0.9, () => A.xerneasArch());
+      xrSteps().forEach(st => {
+        rgOnce('st' + st.k, st.t, () => A.xerneasStep(st.k));
+        if (st.fl) rgOnce('bl' + st.k, st.t + 0.28, () => A.xerneasBloom());
+      });
+      rgOnce('glint', M.GLINT0, () => A.xerneasGlint());
+      for (let i = 0; i < 7; i++) rgOnce('horn' + i, M.HORN0 + ((i + 0.5) / 7 + 0.12) / 1.35 * (M.HORN1 - M.HORN0), () => A.xerneasHorn(i));
+      rgOnce('hflow', M.HORN0 + (M.HORN1 - M.HORN0) * 0.92, () => A.xerneasHornFlow());
+      rgOnce('ringon', M.RING0, () => A.xerneasRingOn());
+      rgOnce('raise', M.RAISE0 - 0.2, () => A.xerneasRaise());
+      rgOnce('pulse', M.PULSE0, () => { A.xerneasPulse(); if (cam) cam.kick(0.9); });
+      rgOnce('bell2', M.PULSE0 + 0.05, () => A.xerneasBell(1));
+      rgOnce('rim', S.tRim - 0.15, () => { A.xerneasRim(); if (cam) cam.kick(0.25); });
+      rgOnce('gaze', M.GAZE0, () => A.xerneasGaze());
+      rgOnce('start', M.FRAME - 0.05, () => A.xerneasStart());
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Xerneas, el Árbol de la Vida, te desafía!', 2.6, true); });
+
+    const e = bossEnt();
+    if (e) {
+      const P = S.pose;
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + P.gx * ts;
+      e.y = arena.y + P.gy * ts;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      const win = (t >= M.RAISE0 && t < M.RAISE0 + 1.8) ? 'Attack' : (t >= M.GAZE0 && t < M.GAZE0 + 1.4) ? 'Charge' : null;
+      if (win && !intro.fired['an' + win]) {
+        intro.fired['an' + win] = 1;
+        e.anim.play(win, { speed: win === 'Attack' ? 0.3 : 0.45 });
+      } else if (!e.anim.busy()) {
+        e.anim.once = false;
+        if (e.anim.base !== P.anim || intro.seeked) e.anim.loop(P.anim, P.spd); else e.anim.speed = P.spd;
+      }
+      e.anim.update(dt);
+      e.cineHide = !P.show;
+      e.cineXform = P.show ? { rot: 0, flip: false, alpha: P.alpha, ground: e.y, shade: 0, core: 1, rim: 0 } : null;
+    }
+    if (cam) {
+      const goal = xrCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; e.flying = false; e.jumpLift = 0;
+      e.x = arena.x + XR_FIGHT[0] * ts; e.y = arena.y + XR_FIGHT[1] * ts;
+      e.anim.once = false; e.anim.loop('Idle', 1); e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.xerneasAir) A.xerneasAir(-1, -1, -1, -1);
+  }
+
+  /* ---- desenho ---- */
+  function xrArena() {
+    if (!intro || intro.dex !== XERNEAS || !G.XerneasFX || !G.XerneasFX2) return null;
+    const a = arenaOf();
+    return a && a.dex === XERNEAS ? a : null;
+  }
+
+  function drawXerneasFloor(ctx) {
+    const arena = xrArena();
+    if (!arena) return;
+    const FX = G.XerneasFX, X2 = G.XerneasFX2, M = XR_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = xrT(), now = performance.now() / 1000, done = intro.done;
+    const S = xrS(t);
+    const cx = ax + XR_REST[0] * ts, cy = ay + XR_REST[1] * ts;
+    ctx.save();
+    FX.drawBackdrop(ctx, ax, ay, ts, { now, dawn: S.dawn, bgAlive: S.bgAlive, bgFlash: S.bgFlash });
+    FX.drawFloorBase(ctx, ax, ay, S.sweep, ts);
+    X2.drawFrost(ctx, ax, ay, ts, { sweep: S.sweep, k: S.frost, now });
+    X2.drawMist(ctx, ax, ay, ts, { k: S.mist, back: S.mistBack, now });
+    X2.drawGrowth(ctx, ax, ay, ts, { sweep: S.sweep, pulse: S.pulseR, wind: S.wind, now });
+    X2.drawSteam(ctx, ax, ay, ts, { sweep: S.sweep, pulseNear: S.pulseNear, now });
+    if (!done) {
+      X2.drawFirstLeaf(ctx, ax, ay, ts, { M, t, now, lifted: S.lifted });
+      X2.drawPrints(ctx, ax, ay, ts, { list: S.prints, now });
+      if (S.ring.k > 0.02) X2.drawRing(ctx, ax, ay, ts, { cx, cy, R: 5.4, k: S.ring.k, reveal: S.ring.reveal, sec: S.ring.sec, now, t });
+      X2.drawLightDots(ctx, ax, ay, ts, { k: S.dots.k, reveal: S.dots.reveal, now });
+      X2.drawPulse(ctx, ax, ay, ts, { cx, cy, R: S.pulseR, k: S.pulseK, now });
+      X2.drawFront(ctx, ax, ay, ts, { sweep: S.sweep, k: S.frontK, now });
+    }
+    ctx.restore();
+  }
+
+  function drawXerneasAir(ctx) {
+    const arena = xrArena();
+    if (!arena) return;
+    const X2 = G.XerneasFX2, M = XR_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = xrT(), now = performance.now() / 1000;
+    const S = xrS(t);
+    ctx.save();
+    X2.drawMotes(ctx, ax, ay, ts, { k: S.life * (intro.done ? 0.8 : 1), now });
+    if (!intro.done) {
+      X2.drawLeaves(ctx, ax, ay, ts, { M, t, now });
+      X2.drawRimSparks(ctx, ax, ay, ts, { M, t, now });
+    }
+    ctx.restore();
+  }
+
+  function drawXerneasOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== XERNEAS || !G.XerneasFX2) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const S = xrS(xrT());
+    G.XerneasFX2.drawGrade(ctx, w, h, { dark: S.dark, blue: S.blue, vign: S.vign, rays: S.rays, warm: S.warm, flash: S.flash, now: performance.now() / 1000 });
+  }
+
+  /** Arco, tocos e o que acompanha o corpo do Xerneas (silhueta escura e chifres), ordenados por y. */
+  function xerneasDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'xerneas' || !G.XerneasFX || !G.XerneasFX2) return [];
+    if (a._xrDraw) return a._xrDraw;
+    const ts = tile(), FX = G.XerneasFX, X2 = G.XerneasFX2;
+    const live = () => !!(intro && intro.dex === XERNEAS);
+    const out = [{
+      y: a.y + FX.ARCH.y * ts,
+      draw(ctx) { if (!live()) return; FX.drawArch(ctx, a.x, a.y, ts, { alive: xrS(xrT()).archAlive }); }
+    }];
+    XR_PILLARS.forEach((p, i) => out.push({
+      y: a.y + (p[1] + 1.5) * ts,
+      draw(ctx) {
+        if (!live()) return;
+        FX.drawStump(ctx, i, a.x + (p[0] + 0.5) * ts, a.y + (p[1] + 1.5) * ts - 2, xrS(xrT()).stumps[i]);
+      }
+    }));
+    out.push({
+      get y() { const e = bossEnt(); return e ? e.y + 0.6 : -1e9; },
+      draw(ctx) {
+        if (!live()) return;
+        const e = bossEnt();
+        if (!e || e.dead || e.cineHide || !e.anim) return;
+        const S = xrS(xrT()), now = performance.now() / 1000;
+        const fx = e.x, fy = e.y - (e.jumpLift || 0);
+        if (!G.Camera.sees(fx, fy, 200)) return;
+        if (!intro.done && S.pose.dark > 0.01) X2.tint(ctx, e, fx, fy, { color: '#050a22', alpha: S.pose.dark * S.pose.alpha });
+        X2.antlerGlow(ctx, e, fx, fy, { prog: intro.done ? 1 : S.horn.prog, glint: intro.done ? 0 : S.horn.glint, flow: intro.done ? now * 0.05 : S.horn.flow, a: S.horn.a * S.pose.alpha, now });
+      }
+    });
+    a._xrDraw = out;
+    return out;
+  }
+
+
+  /* ====================== YVELTAL ======================
+   * "O Eclipse Carmesim" na Bacia do Eclipse: água escura e rasa no alto de um planalto, lisa como espelho, sob um
+   * céu vinho/roxo/preto com o sol quase encoberto. O jogador se vê no reflexo e vê as árvores secas ao longe. Uma
+   * faixa escura passa pelo REFLEXO do céu (o céu de verdade fica parado) e uma forma enorme, de asas largas e cauda
+   * de penas, cruza o reflexo por cima do sol negro. O vento cessa, depois as folhas, o eco e o marulho: silêncio.
+   * Pontos de luz deslizam para a silhueta de Yveltal sob a água, deixando rastros escuros. A silhueta abre as asas
+   * (ondas em linhas retas) e ele se desprende do espelho: primeiro as asas, achatadas sobre a superfície, depois o
+   * corpo; o reflexo fica atrasado, com as asas fechadas. Sobe, as asas acendem em vermelho das pontas para o centro,
+   * as luzes restantes são sugadas por elas e o céu escurece. Uma batida de asas empurra a névoa para a borda, a
+   * sombra cobre o centro e o sigilo vermelho e preto aparece na água; o som volta de repente num chamado grave com
+   * eco longo. Ele desce, paira diante do jogador com anéis de ondas escuras, a música entra e as asas se abrem.
+   * Tudo sai de intro.t (debugSeek funciona). */
+  const YVELTAL = 717;
+  const YV_T = {
+    BAND0: 4.2, BAND1: 10.6, SHAPE0: 6.0, SHAPE1: 11.4,
+    WIND0: 6.6, WIND1: 8.4, LEAF0: 8.0, LEAF1: 9.6, ECHO0: 9.4, ECHO1: 11.0, WATER0: 10.8, WATER1: 12.2,
+    LIGHT0: 11.0, LIGHTB0: 18.6, REFL0: 12.4,
+    OPEN0: 16.0, EMERGE0: 17.0, EMERGE1: 20.0, REFL2: 19.6,
+    RISE0: 19.4, RISE1: 24.0, RED0: 20.6, RED1: 25.0,
+    FLAP0: 25.6, SIGIL0: 27.0, CRY0: 28.4,
+    DESC0: 30.4, DESC1: 33.0, FRAME: 33.4, OPENALL0: 35.0, END: 36.6
+  };
+  const YV_PILLARS = [[-7, -5], [5, -5], [-7, 4], [5, 4]];
+  const YV_G0 = [0, -1.8];
+  const YV_FIGHT = [0, -0.7];
+  function yveltalPillars() { return YV_PILLARS; }
+
+  function yvT() {
+    if (!intro || intro.dex !== YVELTAL) return YV_T.END + 6;
+    if (!intro.done) return intro.t;
+    return YV_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  let yvA = null, yvR = null, yvScale = 1, yvBase = 1, yvCache = null, yvWind = null;
+  const YV_K = 2;
+  function yvAnims(e) {
+    if (yvA && !(e && e.anim && e.anim.scale && e.anim.scale !== yvBase)) return;
+    yvBase = (e && e.anim && e.anim.scale) || yvBase;
+    const sh = !!(e && e.anim && e.anim.shiny), fm = e && e.anim ? e.anim.form : '';
+    yvA = new G.Sprites.Animator(YVELTAL, yvBase * YV_K, sh, fm);
+    yvR = new G.Sprites.Animator(YVELTAL, yvBase * YV_K, sh, fm);
+    yvScale = yvBase * YV_K;
+  }
+  /** O sprite é maior na entrada (escala x2) e volta ao normal ao pousar, para o corpo da fenda continuar igual. */
+  function yvApplyK(t) {
+    if (!yvA) return;
+    const M = YV_T, k = Math.round(lerp(YV_K, 1, mewSmooth((t - (M.OPENALL0 + 0.2)) / (M.END - M.OPENALL0 - 0.2))) * 10) / 10;
+    yvScale = yvBase * k;
+    yvA.scale = yvScale; yvR.scale = yvScale;
+  }
+  /** Pose fixa de um animador: quadro escolhido por tique (1/60 s), em laço ou parado no último. Função pura. */
+  function yvSetPose(a, name, ticks, loop) {
+    if (!a) return;
+    if (a._yvName !== name) { a.play(name, { hold: true }); a._yvName = name; }
+    const m = G.Sprites.animMeta(a.dex, a.cur, a.shiny, a.form);
+    if (!m || !m.d) return;
+    let tot = 0;
+    for (const d of m.d) tot += d;
+    let tk = loop ? ((ticks % tot) + tot) % tot : Math.min(Math.max(0, ticks), tot - 0.01), f = 0;
+    while (f < m.n - 1 && tk >= m.d[f]) { tk -= m.d[f]; f++; }
+    a.once = true; a.hold = true; a.frame = f; a.t = tk; a.done = true; a.dir = 0;
+  }
+  function yvAnimAt(t) {
+    const M = YV_T;
+    if (t >= M.OPENALL0) return { name: 'Attack', ticks: (t - M.OPENALL0) * 60 * 0.5, loop: false };
+    if (t >= M.DESC0 + 1.3) return { name: 'Attack', ticks: 0, loop: false };
+    return { name: 'Idle', ticks: Math.max(0, t - M.EMERGE0) * 60 * 0.5, loop: true };
+  }
+  function yvSpan(sc) {
+    const m = G.Sprites.animMeta(YVELTAL, 'Idle', false, '');
+    return (m ? m.w * 0.82 : 70) * G.Sprites.PX * sc;
+  }
+  /** Integral do vento (em células): as folhas param no ar quando ele morre. */
+  function yvWindPos(t) {
+    if (!yvWind) {
+      const M = YV_T;
+      yvWind = [0];
+      for (let i = 1; i <= 300; i++) yvWind.push(yvWind[i - 1] + (1 - mewSmooth((i * 0.05 - M.WIND0) / (M.WIND1 - M.WIND0))) * 0.05 * 46);
+    }
+    const f = G.U.clamp(t / 0.05, 0, 300), i = Math.floor(f);
+    return lerp(yvWind[i], yvWind[Math.min(300, i + 1)], f - i);
+  }
+  function yvLift(t) {
+    const M = YV_T, sm = mewSmooth, bump = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
+    let L = 0.05 + 1.05 * sm((t - M.EMERGE0) / (M.EMERGE1 - M.EMERGE0)) + 2.3 * sm((t - M.RISE0 - 0.8) / (M.RISE1 - M.RISE0 - 0.8));
+    L += 0.12 * Math.sin(t * 0.9) * sm((t - M.EMERGE1) / 2) * (1 - sm((t - M.DESC1) / 0.8));
+    L -= 0.5 * bump(t, M.FLAP0 + 0.5, 0.45);
+    L -= 2.55 * sm((t - M.DESC0) / (M.DESC1 - M.DESC0));
+    L -= 0.9 * sm((t - (M.OPENALL0 + 0.1)) / (M.END - M.OPENALL0 - 0.1));
+    return Math.max(0, L);
+  }
+
+  function yvS(t) {
+    const done = !!(intro && intro.done);
+    if (yvCache && yvCache.t === t && yvCache.done === done) return yvCache;
+    const M = YV_T, sm = mewSmooth, bump = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2)), cl = G.U.clamp;
+    const S = { t, done };
+    S.e = 0.35 + 0.08 * sm((t - 6) / 5) + 0.14 * sm((t - 20) / 5) + 0.2 * sm((t - 25.4) / 3.4) + 0.18 * sm((t - 30) / 4);
+    S.band = { k: (t - M.BAND0) / (M.BAND1 - M.BAND0), a: 0.92 };
+    S.big = { k: (t - M.SHAPE0) / (M.SHAPE1 - M.SHAPE0), a: 1 };
+    // corpo
+    const P = { gx: YV_G0[0], gy: lerp(YV_G0[1], YV_FIGHT[1], sm((t - M.DESC0) / (M.END - M.DESC0))) };
+    P.lift = yvLift(t);
+    P.alpha = sm((t - M.EMERGE0) / 0.9);
+    P.show = t >= M.EMERGE0 && P.alpha > 0.01 && !done;
+    P.sy = (0.08 + 0.92 * sm((t - M.EMERGE0 - 0.3) / (M.EMERGE1 - M.EMERGE0 - 0.3))) * (1 - 0.12 * bump(t, M.FLAP0 + 0.45, 0.5));
+    P.rot = 0.05 * bump(t, M.FLAP0 + 0.45, 0.55);
+    P.reveal = sm((t - M.RED0) / (M.RED1 - M.RED0));
+    P.glow = P.reveal * (0.66 + 0.34 * Math.sin(t * 2.1));
+    P.anim = yvAnimAt(t);
+    S.pose = P;
+    // reflexos (silhueta dobrada -> asas abertas -> reflexo atrasado de asas fechadas -> reflexo alinhado)
+    S.refA = 0.8 * sm((t - M.REFL0) / 2.0) * (1 - sm((t - (M.OPEN0 + 0.4)) / 0.8));
+    S.refB = 0.8 * sm((t - M.OPEN0) / 0.8) * (1 - sm((t - (M.EMERGE0 + 1.2)) / 1.4));
+    S.refC = 0.62 * sm((t - M.REFL2) / 1.6) * (1 - sm((t - (M.DESC0 + 0.8)) / 1.2));
+    S.refD = done ? 0 : 0.55 * sm((t - (M.DESC0 + 0.8)) / 1.2);
+    // ondas
+    const R = [], line = (t0, o) => { const age = t - t0; if (age >= 0 && age <= o.life) R.push(Object.assign({ type: 'lines', age }, o)); };
+    const ring = (t0, o) => { const age = t - t0; if (age >= 0 && age <= o.life) R.push(Object.assign({ type: 'ring', age }, o)); };
+    const gy0 = YV_G0[1];
+    line(M.OPEN0, { x: 0, y: gy0 + 0.6, v: 2.0, gap: 0.9, n: 4, hw: 4.4, reach: 6.5, both: true, life: 3.8, a: 0.8, col: '#8a7aa8' });
+    line(M.OPEN0 + 0.9, { x: 0, y: gy0 + 0.6, v: 2.0, gap: 0.9, n: 3, hw: 4.0, reach: 6.0, both: true, life: 3.4, a: 0.6, col: '#7a6a98' });
+    ring(M.EMERGE0 + 1.6, { x: 0, y: gy0 + 0.4, v: 1.8, life: 3.0, a: 0.55, sq: 0.6, col: '#6a5a8a' });
+    ring(M.EMERGE0 + 2.7, { x: 0, y: gy0 + 0.4, v: 1.8, life: 3.0, a: 0.45, sq: 0.6, col: '#6a5a8a' });
+    line(M.FLAP0, { x: 0, y: gy0 + 1.0, v: 5.6, gap: 1.3, n: 5, hw: 7.6, reach: 10, both: true, life: 3.2, a: 0.9, col: '#9a8ab8' });
+    line(M.FLAP0 + 0.62, { x: 0, y: gy0 + 1.0, v: 5.0, gap: 1.3, n: 4, hw: 8.4, reach: 10, both: true, life: 3.0, a: 0.6, col: '#8a7aa8' });
+    for (let k = 0; k < 4; k++) ring(M.CRY0 + k * 0.38, { x: 0, y: gy0 + 0.5, v: 5.4, life: 3.4, a: 0.8 - k * 0.1, sq: 0.6, col: k ? '#7a6a9a' : '#c04050', wide: true });
+    for (let k = 0; k < 9; k++) ring(M.DESC1 - 0.4 + k * 0.95, { x: 0, y: YV_FIGHT[1] + 0.3, r0: 1.3, v: 1.5, life: 2.6, a: 0.75, sq: 0.6, col: '#3e2c5c' });
+    ring(M.OPENALL0, { x: 0, y: YV_FIGHT[1] + 0.3, r0: 1.0, v: 7.0, life: 2.8, a: 0.95, sq: 0.6, col: '#e04a4a', wide: true });
+    ring(M.END - 0.3, { x: 0, y: YV_FIGHT[1] + 0.3, r0: 1.0, v: 5.0, life: 2.4, a: 0.8, sq: 0.6, col: '#9a5a8a' });
+    S.ripples = R;
+    // sombra, sigilo, névoa, poeira, brilhos
+    const fadeOut = 1 - sm((t - M.OPENALL0 - 0.5) / 2.4);
+    S.shade = { k: sm((t - (M.FLAP0 + 0.6)) / 2.6) * fadeOut, grow: lerp(0.3, 1, sm((t - M.FLAP0) / 3)) };
+    S.sigil = { k: sm((t - M.SIGIL0) / 2.4) * (1 - sm((t - M.OPENALL0 - 0.4) / 2.2)), pulse: 0.5 + 0.5 * Math.sin(t * 2.0) };
+    S.mist = { k: 0.5 * sm((t - 19) / 4), push: sm((t - (M.FLAP0 + 0.4)) / 2.0) };
+    S.dust = { pos: yvWindPos(t), a: 0.95 * (1 - sm((t - M.LEAF0) / (M.LEAF1 - M.LEAF0))) };
+    S.glints = P.reveal * 0.85 * (P.alpha > 0.5 ? 1 : 0) * (1 - sm((t - (M.OPENALL0 + 0.3)) / 1.6));
+    S.embers = P.reveal * 0.9 * (1 - sm((t - M.DESC1) / 2.5)) * 0.6;
+    // gradação
+    const ec = cl((S.e - 0.35) / 0.6, 0, 1);
+    S.dark = (0.08 + 0.3 * ec) * (1 - 0.3 * sm((t - M.END) / 3));
+    S.vign = 0.42 + 0.28 * ec;
+    S.cold = 0.1 * (1 - ec);
+    S.red = P.reveal * (0.5 + 0.5 * Math.sin(t * 2.1)) * (1 - sm((t - M.OPENALL0) / 2));
+    S.flash = Math.min(1, 0.9 * bump(t, M.CRY0 + 0.08, 0.2) + 0.3 * bump(t, M.FLAP0 + 0.15, 0.15) + 0.5 * bump(t, M.OPENALL0 + 0.1, 0.2));
+    // som
+    const w0 = 1 - sm((t - M.WIND0) / (M.WIND1 - M.WIND0)), back = sm((t - M.CRY0) / 1.5) * (1 - sm((t - M.FRAME) / 3));
+    S.air = {
+      wind: 0.0042 * w0 + 0.0026 * back,
+      leaves: 0.0028 * (1 - sm((t - M.LEAF0) / (M.LEAF1 - M.LEAF0))),
+      echo: 0.0046 * (1 - sm((t - M.ECHO0) / (M.ECHO1 - M.ECHO0))) + 0.004 * back,
+      water: 0.0026 * (1 - sm((t - M.WATER0) / (M.WATER1 - M.WATER0))) + 0.0022 * back,
+      vac: 0.0011 * sm((t - M.WIND1) / 3) * (1 - sm((t - (M.CRY0 - 0.05)) / 0.15)),
+      drone: 0.0085 * sm((t - M.LIGHT0 - 1) / 9) * (1 - sm((t - (M.CRY0 - 0.25)) / 0.3)) + 0.0075 * sm((t - M.CRY0) / 2.2) * (1 - sm((t - M.FRAME - 0.4) / 1.2))
+    };
+    yvCache = S;
+    return S;
+  }
+
+  const YV_CAM = [
+    [0, 0, -2.4, 0.8], [3.5, 0, -3.4, 0.82], [5.5, 0, -2.2, 0.92], [7.2, 0, -3.6, 0.95], [8.0, 0, -11.2, 0.78],
+    [9.6, 0, -11.6, 0.78], [10.8, 0, -2.6, 0.96], [14.0, 0, -1.6, 1.06], [16.4, 0, -1.4, 1.22], [18.6, 0, -1.8, 1.24],
+    [21.6, 0, -3.4, 1.0], [24.0, 0, -4.4, 0.86], [26.4, 0, -3.2, 0.9], [28.0, 0, -2.8, 0.95], [28.6, 0, -2.6, 1.14],
+    [30.4, 0, -2.2, 0.96], [33.0, 0, -0.9, 0.95], [35.0, 0, 0.2, 1.0], [36.6, 0, 1.6, 1.0]
+  ];
+  function yvCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < YV_CAM.length - 2 && t >= YV_CAM[i + 1][0]) i++;
+    const a = YV_CAM[i], b = YV_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.5 };
+  }
+
+  function updateYveltalIntro(dt, arena) {
+    const M = YV_T, sm = mewSmooth;
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 6.2;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera, e = bossEnt();
+    yvAnims(e);
+    yvApplyK(t);
+    const S = yvS(t);
+    if (A && A.yveltalAir) {
+      if (t >= M.FRAME + 1.6) A.yveltalAir(-1, -1, -1, -1, -1, -1);
+      else A.yveltalAir(S.air.wind, S.air.leaves, S.air.echo, S.air.water, S.air.vac, S.air.drone);
+    }
+    if (A && A.yveltalCry) {
+      const X2 = G.YveltalFX2;
+      rgOnce('band', M.BAND0, () => A.yveltalBand());
+      rgOnce('shape', M.SHAPE0 + 0.2, () => A.yveltalShape());
+      if (X2) for (let gi = 0; gi < 14; gi++) {
+        const L = X2.LIGHTS[gi * 4], td = X2.lightDepart(L, M), dur = L.dur * (L.B ? 0.8 : 1);
+        rgOnce('lt' + gi, td, () => A.yveltalLight(gi));
+        rgOnce('ab' + gi, td + dur, () => A.yveltalAbsorb());
+        rgOnce('ab2' + gi, td + dur + 0.3, () => A.yveltalAbsorb());
+      }
+      rgOnce('refl', M.REFL0, () => A.yveltalReflect());
+      rgOnce('open', M.OPEN0, () => A.yveltalOpen());
+      rgOnce('emerge', M.EMERGE0, () => A.yveltalEmerge());
+      rgOnce('ignite', M.RED0, () => A.yveltalIgnite());
+      rgOnce('flap', M.FLAP0, () => { A.yveltalFlap(); if (cam) cam.kick(0.5); });
+      rgOnce('cry', M.CRY0, () => { A.yveltalCry(); if (cam) cam.kick(1.2); });
+      rgOnce('settle', M.DESC1 - 0.6, () => A.yveltalSettle());
+      rgOnce('ring1', M.DESC1 - 0.4, () => A.yveltalRing());
+      rgOnce('ring2', M.DESC1 + 0.55, () => A.yveltalRing());
+      rgOnce('start', M.FRAME - 0.05, () => A.yveltalStart());
+      rgOnce('burst', M.OPENALL0, () => { A.yveltalBurst(); if (cam) cam.kick(1.0); });
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Yveltal, el Eclipse Carmesí, te desafía!', 2.6, true); });
+
+    if (e) {
+      const P = S.pose;
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + P.gx * ts;
+      e.y = arena.y + P.gy * ts;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      e.cineHide = true;
+      e.cineXform = null;
+    }
+    if (cam) {
+      const goal = yvCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; e.flying = false; e.jumpLift = 0;
+      e.x = arena.x + YV_FIGHT[0] * ts; e.y = arena.y + YV_FIGHT[1] * ts;
+      e.anim.once = false; e.anim.loop('Idle', 1); e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.yveltalAir) A.yveltalAir(-1, -1, -1, -1, -1, -1);
+  }
+
+  /* ---- desenho ---- */
+  function yvArena() {
+    if (!intro || intro.dex !== YVELTAL || !G.YveltalFX || !G.YveltalFX2) return null;
+    const a = arenaOf();
+    return a && a.dex === YVELTAL ? a : null;
+  }
+
+  /** Reflexos sob o corpo: silhueta dobrada, asas abertas, reflexo atrasado e reflexo alinhado. */
+  function yvReflections(ctx, S, ax, ay, ts) {
+    const X2 = G.YveltalFX2, P = S.pose, gx = ax + P.gx * ts, gyp = ay + P.gy * ts, Lp = P.lift * ts;
+    ctx.save();
+    X2.clipWater(ctx, ax, ay, ts);
+    const sil = { color: '#06030f', flipY: true, fade: 0.5 };
+    if (S.refA > 0.01) { yvSetPose(yvR, 'Charge', 0, false); X2.silhouette(ctx, yvR, gx, gyp, Object.assign({ alpha: S.refA }, sil)); }
+    if (S.refB > 0.01) { yvSetPose(yvR, 'Idle', 0, false); X2.silhouette(ctx, yvR, gx, gyp, Object.assign({ alpha: S.refB }, sil)); }
+    if (S.refC > 0.01) { yvSetPose(yvR, 'Charge', 0, false); X2.silhouette(ctx, yvR, gx, gyp + Lp, Object.assign({ alpha: S.refC }, sil)); }
+    if (S.refD > 0.01) {
+      const an = P.anim;
+      yvSetPose(yvR, an.name, an.ticks, an.loop);
+      X2.drawBird(ctx, yvR, gx, gyp + Lp, { alpha: S.refD, sy: -1, dark: 0.7, reveal: P.reveal, glow: P.glow * 0.7, shade: 0.55, tint: '8,3,16' });
+    }
+    ctx.restore();
+  }
+
+  function drawYveltalFloor(ctx) {
+    const arena = yvArena();
+    if (!arena) return;
+    const FX = G.YveltalFX, X2 = G.YveltalFX2, M = YV_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = yvT(), now = performance.now() / 1000, done = intro.done;
+    const S = yvS(t), P = S.pose, pl = G.Game && G.Game.player;
+    yvAnims(bossEnt());
+    yvApplyK(t);
+    const span = yvSpan(yvScale), gyp = ay + P.gy * ts;
+    ctx.save();
+    FX.drawBackdrop(ctx, ax, ay, ts, { now, e: S.e });
+    FX.drawFloorBase(ctx, ax, ay);
+    X2.drawBand(ctx, ax, ay, ts, { k: S.band.k, a: S.band.a });
+    X2.drawBigShape(ctx, ax, ay, ts, { k: S.big.k, a: S.big.a, now });
+    yvReflections(ctx, S, ax, ay, ts);
+    // sombra e sigilo
+    if (S.shade.k > 0.01 && !done) {
+      X2.drawShade(ctx, ax, ay, ts, { k: S.shade.k, grow: S.shade.grow, x: ax, y: gyp + 2.0 * ts, rx: 7.6, ry: 4.9 });
+      ctx.save();
+      X2.clipWater(ctx, ax, ay, ts);
+      yvSetPose(yvR, P.anim.name, P.anim.ticks, P.anim.loop);
+      X2.silhouette(ctx, yvR, ax + P.gx * ts, gyp + 0.6 * ts + P.lift * ts * 0.25, { color: '#020106', alpha: S.shade.k * 0.6, sx: 1.35, sy: 0.5 });
+      ctx.restore();
+    }
+    X2.drawSigil(ctx, ax, ay, ts, { k: S.sigil.k, pulse: S.sigil.pulse, x: ax, y: gyp + 0.4 * ts, scale: 0.85 });
+    if (done) {
+      const e = bossEnt();
+      if (e && e.anim && !e.dead) {
+        ctx.save();
+        X2.clipWater(ctx, ax, ay, ts);
+        X2.drawBird(ctx, e.anim, e.x, e.y + 2, { alpha: 0.5, sy: -1, dark: 0, reveal: 1, glow: 0.55, shade: 0.55, tint: '8,3,16' });
+        ctx.restore();
+      }
+    }
+    X2.drawRipples(ctx, ax, ay, ts, S.ripples, now);
+    if (P.show) X2.drawWingGlints(ctx, ax, ay, ts, { x: ax + P.gx * ts, y: gyp, span, k: S.glints, now });
+    X2.drawLights(ctx, ax, ay, ts, { t, M, now, mode: 0, refl: { x: 0, y: YV_G0[1] + 0.3, span: Math.min(9, span / ts * 0.85) }, bird: P.show ? { x: ax + P.gx * ts, y: gyp, span, lift: P.lift * ts } : null, a: done ? 0 : 1 });
+    X2.drawMist(ctx, ax, ay, ts, { k: S.mist.k, push: S.mist.push, now });
+    if (!done) X2.drawPlayerRefl(ctx, pl, 1);
+    ctx.restore();
+  }
+
+  function drawYveltalAir(ctx) {
+    const arena = yvArena();
+    if (!arena) return;
+    const X2 = G.YveltalFX2, M = YV_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = yvT(), now = performance.now() / 1000;
+    yvApplyK(t);
+    const S = yvS(t), P = S.pose, span = yvSpan(yvScale), gyp = ay + P.gy * ts;
+    ctx.save();
+    if (!intro.done) {
+      X2.drawDust(ctx, ax, ay, ts, { pos: S.dust.pos, a: S.dust.a, now });
+      if (P.show) X2.drawLights(ctx, ax, ay, ts, { t, M, now, mode: 1, refl: { x: 0, y: YV_G0[1], span: 7 }, bird: { x: ax + P.gx * ts, y: gyp, span, lift: P.lift * ts } });
+      if (P.show) X2.drawEmbers(ctx, { x: ax + P.gx * ts, y: gyp - P.lift * ts, span, k: S.embers, now });
+    }
+    ctx.restore();
+  }
+
+  function drawYveltalOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== YVELTAL || !G.YveltalFX2) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const S = yvS(yvT());
+    G.YveltalFX2.drawGrade(ctx, w, h, { dark: S.dark, vign: S.vign, red: S.red, flash: S.flash, cold: S.cold, now: performance.now() / 1000 });
+  }
+
+  /** Rochas baixas de cobertura e o corpo da ave durante a entrada, ordenados por y. */
+  function yveltalDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'yveltal' || !G.YveltalFX || !G.YveltalFX2) return [];
+    if (a._yvDraw) return a._yvDraw;
+    const ts = tile(), FX = G.YveltalFX, X2 = G.YveltalFX2;
+    const live = () => !!(intro && intro.dex === YVELTAL);
+    const out = [];
+    YV_PILLARS.forEach((p, i) => out.push({
+      y: a.y + (p[1] + 1.5) * ts,
+      draw(ctx) { if (!live()) return; FX.drawStone(ctx, i, a.x + (p[0] + 0.5) * ts, a.y + (p[1] + 1.5) * ts - 2); }
+    }));
+    out.push({
+      get y() { return live() ? a.y + yvS(yvT()).pose.gy * ts + 10 : -1e9; },
+      draw(ctx) {
+        if (!live() || intro.done) return;
+        const S = yvS(yvT()), P = S.pose;
+        if (!P.show || !yvA) return;
+        yvApplyK(yvT());
+        const fx = a.x + P.gx * ts, fy = a.y + P.gy * ts - P.lift * ts;
+        if (!G.Camera.sees(fx, fy, 260)) return;
+        yvSetPose(yvA, P.anim.name, P.anim.ticks, P.anim.loop);
+        X2.drawBird(ctx, yvA, fx, fy, { alpha: P.alpha, sy: P.sy, rot: P.rot, dark: 0.9, reveal: P.reveal, glow: P.glow, tint: '8,4,14' });
+      }
+    });
+    a._yvDraw = out;
+    return out;
+  }
+
+
+  /* ====================== DIALGA ======================
+   * "O Segundo Imóvel" no Cânion do Segundo Parado: disco de pedra lisa entre um rio e uma cascata que se divide em
+   * três filetes, sob uma faixa estreita de céu. O som da gota chega atrasado; uma folha para no ar e volta. De repente
+   * toda a água PARA (cascata em faixas de gelo, gotas suspensas, névoa imóvel, silêncio). Uma luz azul percorre os
+   * filetes: o esquerdo fica parado, o central sobe pela parede, o direito corre por um instante e congela. Três
+   * imagens azuladas do Dialga aparecem em instantes diferentes (longe, mais perto, voltada para a arena), se
+   * sobrepõem, são puxadas para um círculo de luz sobre o disco e viram um só corpo. O cristal do peito pulsa (brilho
+   * só nas placas), a cabeça sobe, as gotas perto dele recuam. O chamado solta uma onda azul que chega ao rio: o tempo
+   * volta (a cascata sobe um instante e despenca, a folha termina a queda). Um passo, as patas firmam, gotas ficam
+   * paradas em volta do corpo e a luta começa. Tudo sai de intro.t (debugSeek funciona). */
+  const DIALGA = 483;
+  const DG_T = {
+    FALL: 2.35, SPLASH_SND: 3.05, LEAF0: 0.5, PAUSE0: 3.7, PAUSE1: 4.4, BACK0: 5.3, BACK1: 6.0, ECHO0: 4.7,
+    FREEZE: 7.6, SWEEP0: 9.4, SPLIT0: 11.0, RUN0: 11.8, RUN1: 13.6,
+    GA0: 14.6, GB0: 16.2, GC0: 17.7, OVER0: 19.0, RING0: 19.6, PULL0: 20.9, ALIGN: 22.7,
+    P1: 23.9, P2: 25.3, P3: 26.7, RAISE0: 27.3, RAISE1: 28.7,
+    CALL: 29.9, RELEASE: 31.6, LAND: 33.3,
+    STEP0: 34.2, STEP1: 35.3, FRAME: 35.4, LEAN0: 35.5, LEAN1: 36.9, GEM3: 36.6, END: 38.4
+  };
+  const DG_PILLARS = [[-8, -4], [6, -4], [-8, 3], [6, 3]];
+  const DG_G0 = [0, -2.6];
+  const DG_FIGHT = [0, -0.6];
+  const DG_K = 2;
+  const DG_FLOW = 46;                        // células por segundo de um filete a 1×
+  const DG_WAVE_V = 5.2;
+  const DG_PINGS = [[0.35, -6, -12.6], [0.7, 7, -12.2], [1.0, -12.5, -3], [1.35, 12.3, -1], [1.75, -2, -14], [2.15, 10, -9]];
+  function dialgaPillars() { return DG_PILLARS; }
+
+  function dgT() {
+    if (!intro || intro.dex !== DIALGA) return DG_T.END + 6;
+    if (!intro.done) return intro.t;
+    return DG_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  let dgClk = null, dgCache = null, dgA = null, dgR = null, dgBase = 1, dgScale = 1, dgLeafTot = 6;
+  function dgAnims(e) {
+    if (dgA && !(e && e.anim && e.anim.scale && e.anim.scale !== dgBase && !dgA._dgOwn)) return;
+    dgBase = (e && e.anim && e.anim.scale) || dgBase;
+    const sh = !!(e && e.anim && e.anim.shiny), fm = e && e.anim ? e.anim.form : '';
+    dgA = new G.Sprites.Animator(DIALGA, dgBase, sh, fm);
+    dgR = new G.Sprites.Animator(DIALGA, dgBase, sh, fm);
+    dgA._dgOwn = true;
+    dgScale = dgBase * DG_K;
+  }
+  /** Escala do corpo na entrada: grande, e se acomoda até o tamanho da luta enquanto ele se inclina. */
+  function dgScAt(t) {
+    const M = DG_T, k = mewSmooth((t - M.LEAN0) / (M.END - M.LEAN0));
+    return k <= 0 ? dgBase * DG_K : Math.round(lerp(DG_K, 1, k) * 10) / 10 * dgBase;
+  }
+  /** Velocidade suave por chaves [[t, v], ...]. */
+  function dgSpeed(keys, t) {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 0; i < keys.length - 1; i++) {
+      const a = keys[i], b = keys[i + 1];
+      if (t < b[0]) return lerp(a[1], b[1], mewSmooth((t - a[0]) / Math.max(1e-4, b[0] - a[0])));
+    }
+    return keys[keys.length - 1][1];
+  }
+  /** Relógios do tempo: um por filete, um geral (gotas, névoa, rio) e o da folha. Parado = 0, voltando < 0. */
+  function dgClocks() {
+    if (dgClk) return dgClk;
+    const M = DG_T, F = M.FREEZE, R = M.RELEASE, head = [[0, 1], [F - 0.03, 1], [F + 0.1, 0]];
+    const rew = [[R + 0.05, -2.2], [R + 0.75, -2.2], [R + 1.05, 2.0], [R + 1.7, 2.0], [R + 2.1, 1], [R + 400, 1]];
+    const K = {
+      main: head.concat([[R, 0], [R + 0.05, 1.8], [R + 0.7, 1.8], [R + 1.1, 1], [R + 400, 1]]),
+      top: head.concat([[R, 0]], rew),
+      L: head.concat([[R, 0]], rew),
+      C: head.concat([[M.SPLIT0 - 0.3, 0], [M.SPLIT0 + 0.8, -0.8], [R, -0.8]], rew),
+      R: head.concat([[M.RUN0 - 0.2, 0], [M.RUN0 + 0.2, 1], [M.RUN1, 1], [M.RUN1 + 0.15, 0], [R, 0]], rew),
+      leaf: [[0, 0], [M.LEAF0, 0], [M.LEAF0 + 0.25, 1], [M.PAUSE0, 1], [M.PAUSE0 + 0.2, 0], [M.PAUSE1, 0], [M.PAUSE1 + 0.2, 1], [M.BACK0, 1], [M.BACK0 + 0.2, -1.2],
+        [M.BACK1, -1.2], [M.BACK1 + 0.25, 1], [F - 0.03, 1], [F + 0.1, 0], [R, 0], [R + 0.05, 1], [R + 400, 1]]
+    };
+    const dtc = 0.02, N = Math.ceil((M.END + 14) / dtc), out = {};
+    for (const k in K) {
+      const a = new Float32Array(N + 1);
+      for (let i = 1; i <= N; i++) a[i] = a[i - 1] + dgSpeed(K[k], (i - 0.5) * dtc) * dtc;
+      out[k] = a;
+    }
+    out.at = (k, t) => { const a = out[k], f = G.U.clamp(t / dtc, 0, N - 1), i = Math.floor(f); return lerp(a[i], a[i + 1], f - i); };
+    dgLeafTot = out.at('leaf', F + 0.3) + 1.6;
+    dgClk = out;
+    return out;
+  }
+  /** Folha heroína: posição em tiles (chão + altura) como função do progresso u (0..1). */
+  function dgLeafPos(u) {
+    const x = lerp(-9.5, 3.6, u) + 1.0 * Math.sin(u * 8.5) * (1 - 0.3 * u);
+    const gy = lerp(1.8, 5.4, u), z = 4.6 * Math.pow(1 - u, 1.2) + 0.3 * Math.sin(u * 14) * (1 - u);
+    return { x, gy, z, y: gy - z };
+  }
+
+  function dgS(t) {
+    const done = !!(intro && intro.done);
+    if (dgCache && dgCache.t === t && dgCache.done === done) return dgCache;
+    const M = DG_T, sm = mewSmooth, bump = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2)), cl = G.U.clamp;
+    const trap = (a, b, c, d) => sm((t - a) / (b - a)) * (1 - sm((t - c) / (d - c)));
+    const CK = dgClocks(), S = { t, done };
+    S.clk = {}; S.off = {};
+    for (const k of ['main', 'top', 'L', 'C', 'R', 'leaf']) S.clk[k] = CK.at(k, t);
+    for (const k of ['top', 'L', 'C', 'R']) S.off[k] = S.clk[k] * DG_FLOW;
+    // gelo dos filetes, luz azul, brilho de cintilação
+    const win = sm((t - M.FREEZE) / 0.12) * (1 - sm((t - M.RELEASE) / 0.3));
+    S.fz = {
+      top: win, L: win,
+      C: win * (1 - 0.85 * sm((t - (M.SPLIT0 + 0.2)) / 0.6)),
+      R: cl(win * (1 - sm((t - (M.RUN0 - 0.2)) / 0.3) + sm((t - M.RUN1) / 0.25)), 0, 1)
+    };
+    const sw0 = { top: M.SWEEP0, L: M.SWEEP0 + 0.5, C: M.SWEEP0 + 0.95, R: M.SWEEP0 + 1.45 };
+    S.sw = {}; S.swA = {}; S.tint = {};
+    for (const k in sw0) {
+      const u = (t - sw0[k]) / 1.35;
+      S.sw[k] = u < 0 || u > 1 ? -1 : u;
+      S.swA[k] = u < 0 || u > 1 ? 0 : Math.sin(u * Math.PI);
+      S.tint[k] = win * 0.5;
+    }
+    S.glint = win * sm((t - (M.SWEEP0 + 1)) / 1.5);
+    S.frozen = win > 0.5;
+    // marolas
+    const R = [], rip = (t0, o) => { const age = t0; if (age >= 0 && age <= o.life) R.push(Object.assign({ age }, o)); };
+    const L = G.DialgaFX ? G.DialgaFX.LEDGE : { x: -12.9, wy: 0.9 };
+    for (let j = 0; j < 2; j++) {
+      const land = M.FALL + 6.2 * j;
+      rip(S.clk.main - land, { x: L.x, y: L.wy, r1: 2.6, life: 2.4, a: 0.85, seed: 1 });
+      rip(S.clk.main - land - 0.28, { x: L.x, y: L.wy, r1: 2.0, life: 2.2, a: 0.6, seed: 2 });
+      rip(S.clk.main - land - 0.56, { x: L.x, y: L.wy, r1: 1.4, life: 2.0, a: 0.4, seed: 3 });
+    }
+    rip(t - M.ECHO0, { x: 0, y: -14.4, r1: 3.6, life: 2.0, a: 0.32, seed: 4 });
+    rip(t - M.ECHO0 - 0.4, { x: 0, y: -14.4, r1: 3.0, life: 1.8, a: 0.22, seed: 5 });
+    DG_PINGS.forEach((p, i) => rip(t - (M.RELEASE + p[0]), { x: p[1], y: p[2], r1: 2.0, life: 1.5, a: 0.8, seed: 6 + i }));
+    S.ripples = R;
+    S.ledgeT = S.clk.main - (M.FALL - 1.9) - 0;
+    // folha heroína
+    const lu = cl(S.clk.leaf / dgLeafTot, 0, 1);
+    S.leaf = { u: lu, show: S.clk.leaf > 0.02, pos: dgLeafPos(lu), ph: S.clk.leaf * 1.7, fl: 0.5 + 0.5 * Math.sin(S.clk.leaf * 2.3), landed: lu >= 0.999 };
+    // imagens temporais
+    const pu = sm((t - M.PULL0) / (M.ALIGN - M.PULL0));
+    const aA = Math.max(trap(M.GA0, M.GA0 + 0.8, M.GA0 + 1.4, M.GA0 + 2.1), 0.8 * trap(M.OVER0, M.OVER0 + 0.5, M.ALIGN - 0.9, M.ALIGN + 0.1));
+    const aB = Math.max(trap(M.GB0, M.GB0 + 0.6, M.GB0 + 1.2, M.GB0 + 1.8), 0.8 * trap(M.OVER0 + 0.1, M.OVER0 + 0.6, M.ALIGN - 0.9, M.ALIGN + 0.1));
+    const aC = trap(M.GC0, M.GC0 + 0.7, M.ALIGN - 0.1, M.ALIGN + 0.45);
+    const tear = (base, a) => base * (1 - pu) * (0.6 + 0.4 * a);
+    S.gh = {
+      A: { a: aA, x: lerp(-1.6, 0, pu), y: lerp(-18.8, DG_G0[1], pu), f: lerp(0.5, 1, pu), tear: tear(3, aA), pose: pu > 0.7 ? ['Idle', 0] : ['Charge', 0] },
+      B: { a: aB, x: lerp(1.3, 0, pu), y: lerp(-10.8, DG_G0[1], pu), f: lerp(0.75, 1, pu), tear: tear(2.4, aB), pose: pu > 0.7 ? ['Idle', 0] : ['Attack', 2] },
+      C: { a: aC, x: 0, y: DG_G0[1], f: 1, tear: tear(1.6, aC), pose: ['Idle', 0] }
+    };
+    S.ring = { k: sm((t - M.RING0) / (M.ALIGN - M.RING0 - 0.2)), a: 0, spin: t * 0.9 };
+    // corpo
+    const P = { gx: DG_G0[0], gy: DG_G0[1] };
+    const mv = sm((t - M.STEP0) / (M.STEP1 - M.STEP0));
+    P.gx = lerp(DG_G0[0], DG_FIGHT[0], mv); P.gy = lerp(DG_G0[1], DG_FIGHT[1], mv);
+    P.moving = t >= M.STEP0 && t < M.STEP1;
+    P.alpha = sm((t - M.ALIGN) / 0.7);
+    P.show = t >= M.ALIGN - 0.05 && P.alpha > 0.01 && !done;
+    const pul = [M.P1, M.P2, M.P3, M.CALL + 0.02, M.GEM3];
+    const rings = []; let base = 0, bloom = 0;
+    pul.forEach((tp, i) => {
+      const age = t - tp;
+      if (age >= 0 && age < 1.1) {
+        const k = 1 - age / 1.1;
+        rings.push({ r: age * 62, w: 5, a: Math.pow(k, 1.3) * (i === 3 ? 1.1 : 0.9) });
+        base = Math.max(base, Math.pow(Math.max(0, 1 - age / 0.8), 1.5) * (i === 3 ? 1 : 0.8));
+        bloom = Math.max(bloom, Math.max(0, 1 - age / 0.55));
+      }
+      if (i > 0 && t > tp - 0.5 && t < tp) bloom = Math.max(bloom, 0.25 * (1 - (tp - t) / 0.5));   // o eco que chega antes
+    });
+    bloom = Math.max(bloom, 0.18 * sm((t - M.ALIGN) / 1.0) * (1 - sm((t - M.RELEASE) / 1)) * (0.6 + 0.4 * Math.sin(t * 2.2)));
+    P.glow = { rings, base, bloom };
+    S.pose = P;
+    // anel de luz do chão: acende, pulsa com o peito
+    const ringA = sm((t - M.RING0) / 0.9) * (1 - 0.5 * sm((t - M.ALIGN - 0.5) / 1.2)) * (1 - sm((t - M.CALL - 0.2) / 0.6));
+    S.ring.a = ringA * (0.55 + 0.45 * Math.max(base, 0.25));
+    // gotas do ar perto dele recuam; bolha final
+    S.pull = { x: DG_G0[0], y: DG_G0[1] - 2.2, r: 6.5, k: sm((t - 27.4) / 2.0) * (1 - sm((t - M.RELEASE) / 0.15)) };
+    S.bubble = sm((t - M.STEP1) / 1.2);
+    // onda do chamado
+    const wr = (t - (M.CALL + 0.1)) * DG_WAVE_V;
+    S.wave = { r: wr, a: wr > 0 ? cl((14.6 - wr) / 2.2, 0, 1) * cl(wr / 0.8, 0, 1) : 0 };
+    // gradação
+    S.desat = 0.62 * win;
+    S.cold = 0.1 * win + 0.05 * sm((t - M.GA0) / 3) * (1 - sm((t - M.RELEASE) / 0.5));
+    S.vign = 0.36 + 0.22 * win + 0.12 * sm((t - M.GA0) / 4) * (1 - sm((t - M.RELEASE) / 1.5));
+    S.flash = Math.min(1, 0.55 * bump(t, M.FREEZE + 0.02, 0.07) + 0.4 * bump(t, M.ALIGN + 0.05, 0.18) + 0.3 * bump(t, M.CALL + 0.05, 0.16) + 0.5 * bump(t, M.RELEASE + 0.02, 0.18) +
+      0.12 * (bump(t, M.P1, 0.1) + bump(t, M.P2, 0.1) + bump(t, M.P3, 0.1)) + 0.2 * bump(t, M.STEP1 + 0.03, 0.1) + 0.2 * bump(t, M.GEM3, 0.12));
+    S.flashCol = t > M.RELEASE - 0.2 && t < M.RELEASE + 1 ? '#6a8aa8' : '#3a6fb0';
+    // som
+    const stop = sm((t - M.FREEZE) / 0.06), back = sm((t - M.RELEASE) / 0.25), fade = 1 - sm((t - M.FRAME) / 0.8);
+    const winS = sm((t - M.FREEZE - 0.4) / 0.5) * (1 - sm((t - M.RELEASE) / 0.05));
+    S.air = {
+      fall: (0.0125 * (1 - stop) + 0.0165 * back) * fade,
+      river: (0.006 * (1 - stop) + 0.0055 * back) * fade,
+      echo: (0.0056 * sm((t - M.ECHO0) / 1.4) * (1 - stop) + 0.0052 * back * (1 - sm((t - M.RELEASE - 3) / 2))) * fade,
+      tone: 0.0038 * winS,
+      drone: 0.0085 * sm((t - M.ALIGN) / 2) * (1 - sm((t - M.RELEASE) / 0.5)) + 0.004 * sm((t - M.RELEASE - 0.6) / 1.5) * fade
+    };
+    dgCache = S;
+    return S;
+  }
+
+  const DG_CAM = [
+    [0, -5, -5.2, 0.8], [2.4, -4, -4, 0.82], [4.0, -1.5, -2.4, 0.86], [7.4, -0.5, -2.6, 0.88],
+    [8.6, 0, -16.5, 0.6], [13.8, 0, -16, 0.64], [14.6, 0, -13.5, 0.78], [17.0, 0, -11, 0.8],
+    [19.0, 0, -9.8, 0.76], [21.2, 0, -6.4, 0.9], [23.0, 0, -6.2, 0.82], [27.0, 0, -6.4, 0.82], [28.6, 0, -7.4, 0.8],
+    [29.9, 0, -5.0, 0.74], [31.8, 0, -4.6, 0.74], [33.4, 0, -4.2, 0.8], [35.3, 0, -3.2, 0.86], [36.9, 0, -1.6, 0.96], [38.4, 0, 1.4, 1.0]
+  ];
+  function dgCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < DG_CAM.length - 2 && t >= DG_CAM[i + 1][0]) i++;
+    const a = DG_CAM[i], b = DG_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.7 };
+  }
+
+  function updateDialgaIntro(dt, arena) {
+    const M = DG_T;
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 5.0;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera, e = bossEnt();
+    dgAnims(e);
+    const S = dgS(t);
+    if (A && A.dialgaAir) {
+      if (t >= M.FRAME + 1.8) A.dialgaAir(-1, -1, -1, -1, -1);
+      else A.dialgaAir(S.air.fall, S.air.river, S.air.echo, S.air.tone, S.air.drone);
+    }
+    if (A && A.dialgaSplash) {
+      rgOnce('leaf', M.LEAF0, () => A.dialgaLeaf());
+      rgOnce('splash', M.SPLASH_SND, () => A.dialgaSplash());
+      rgOnce('stop', M.FREEZE, () => { A.dialgaStop(); if (cam) cam.kick(0.35); });
+      rgOnce('sw0', M.SWEEP0 + 0.5, () => A.dialgaSweep(0));
+      rgOnce('sw1', M.SWEEP0 + 0.95, () => A.dialgaSweep(1));
+      rgOnce('sw2', M.SWEEP0 + 1.45, () => A.dialgaSweep(2));
+      rgOnce('rew', M.SPLIT0, () => A.dialgaRewind());
+      rgOnce('rush', M.RUN0, () => A.dialgaRush());
+      rgOnce('g0', M.GA0, () => A.dialgaGhost(0));
+      rgOnce('g1', M.GB0, () => A.dialgaGhost(1));
+      rgOnce('g2', M.GC0, () => A.dialgaGhost(2));
+      rgOnce('ovl', M.OVER0, () => A.dialgaOverlap());
+      rgOnce('circle', M.RING0, () => A.dialgaCircle());
+      rgOnce('gather', M.PULL0, () => A.dialgaGather());
+      [M.P1, M.P2, M.P3].forEach((tp, i) => {
+        rgOnce('pre' + i, tp - 0.5, () => A.dialgaPre());
+        rgOnce('pulse' + i, tp, () => { A.dialgaPulse(i); if (cam) cam.kick(0.25); });
+      });
+      rgOnce('raise', M.RAISE0, () => A.dialgaRaise());
+      rgOnce('pre3', M.CALL - 0.5, () => A.dialgaPre());
+      rgOnce('call', M.CALL, () => { A.dialgaCall(); if (cam) cam.kick(1.1); });
+      rgOnce('wave', M.CALL + 0.1, () => A.dialgaWave());
+      rgOnce('rel', M.RELEASE, () => { A.dialgaRelease(); if (cam) cam.kick(0.8); });
+      DG_PINGS.forEach((p, i) => rgOnce('ping' + i, M.RELEASE + p[0], () => A.dialgaPing(i)));
+      rgOnce('land', M.LAND, () => A.dialgaLand());
+      rgOnce('st1', M.STEP0 + 0.35, () => A.dialgaStep(false));
+      rgOnce('st2', M.STEP0 + 0.95, () => A.dialgaStep(false));
+      rgOnce('stomp', M.STEP1, () => { A.dialgaStep(true); if (cam) cam.kick(0.7); });
+      rgOnce('gem', M.GEM3, () => A.dialgaGem());
+      rgOnce('start', M.FRAME - 0.05, () => A.dialgaStart());
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Dialga, el Pokémon Temporal, te desafía!', 2.6, true); });
+
+    if (e) {
+      const P = S.pose;
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + P.gx * ts;
+      e.y = arena.y + P.gy * ts;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      e.cineHide = true;
+      e.cineXform = null;
+    }
+    if (cam) {
+      const goal = dgCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; e.flying = false; e.jumpLift = 0;
+      e.x = arena.x + DG_FIGHT[0] * ts; e.y = arena.y + DG_FIGHT[1] * ts;
+      e.anim.once = false; e.anim.loop('Idle', 1); e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.dialgaAir) A.dialgaAir(-1, -1, -1, -1, -1);
+  }
+
+  /* ---- desenho ---- */
+  function dgArena() {
+    if (!intro || intro.dex !== DIALGA || !G.DialgaFX || !G.DialgaFX2) return null;
+    const a = arenaOf();
+    return a && a.dex === DIALGA ? a : null;
+  }
+
+  function drawDialgaFloor(ctx) {
+    const arena = dgArena();
+    if (!arena) return;
+    const FX = G.DialgaFX, X2 = G.DialgaFX2, M = DG_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = dgT(), now = performance.now() / 1000;
+    const S = dgS(t), P = S.pose;
+    dgAnims(bossEnt());
+    dgScale = dgScAt(t);
+    ctx.save();
+    FX.drawScene(ctx, ax, ay, ts);
+    if (FX.sceneReady()) {
+      for (const k of FX.STREAM_KEYS) FX.drawStream(ctx, ax, ay, ts, k, { off: S.off[k], fz: S.fz[k], sw: S.sw[k], swA: S.swA[k], tint: S.tint[k], a: 1 });
+      X2.drawSpray(ctx, ax, ay, ts, { clocks: S.clk, fz: S.fz, glint: S.glint, now, base: 1 });
+      X2.drawRiver(ctx, ax, ay, ts, { clock: S.clk.main, now, a: 1 - 0.5 * (S.fz.top) });
+      X2.drawLedge(ctx, ax, ay, ts, { t: ((S.ledgeT % 6.2) + 6.2) % 6.2 < 0 ? 0 : ((S.ledgeT % 6.2) + 6.2) % 6.2, fall: 1.9 });
+      X2.drawRipples(ctx, ax, ay, ts, S.ripples);
+      X2.drawErosionRings(ctx, ax, ay, ts, { k: S.ring.k, a: S.ring.a, spin: S.ring.spin });
+      X2.drawWave(ctx, ax + DG_G0[0] * ts, ay + DG_G0[1] * ts, ts, { r: S.wave.r, a: S.wave.a, now });
+      // sombra do corpo
+      if (P.show) X2.drawShadow(ctx, ax + P.gx * ts, ay + P.gy * ts + 3, 2.9 * ts * (dgScale / dgBase) * 0.5 + 6, 0.38 * P.alpha);
+      // as três imagens temporais
+      if (!intro.done) {
+        const G3 = S.gh;
+        for (const key of ['A', 'B', 'C']) {
+          const g = G3[key];
+          if (g.a <= 0.01) continue;
+          dgR.scale = dgBase;
+          X2.drawGhost(ctx, ax + g.x * ts, ay + g.y * ts, { an: dgR, name: g.pose[0], frame: g.pose[1], scale: dgBase * DG_K * g.f, alpha: g.a, tear: g.tear, now, seed: key.charCodeAt(0),
+            fillA: key === 'A' ? 0.5 : 0.42, edgeA: 0.95, fill: '#10388f', edge: '#a8e4ff' });
+        }
+      }
+      X2.drawMist(ctx, ax, ay, ts, { k: 0.85, clock: S.clk.main });
+    }
+    ctx.restore();
+  }
+
+  function drawDialgaAir(ctx) {
+    const arena = dgArena();
+    if (!arena || !G.DialgaFX.sceneReady()) return;
+    const X2 = G.DialgaFX2, M = DG_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = dgT(), now = performance.now() / 1000;
+    const S = dgS(t);
+    ctx.save();
+    if (!intro.done) {
+      X2.drawAirDrops(ctx, ax, ay, ts, { clock: S.clk.main, now, a: 1, frozen: S.frozen, glint: S.glint, pull: S.pull });
+      // folha heroína: sombra no chão e a folha
+      if (S.leaf.show) {
+        const p = S.leaf.pos, lx = ax + p.x * ts, gy = ay + p.gy * ts;
+        const k = G.U.clamp(1 - p.z / 5, 0, 1);
+        X2.drawShadow(ctx, lx, gy, 7 + 6 * k, 0.28 * k);
+        X2.drawLeaf(ctx, lx, ay + p.y * ts, S.leaf.ph, S.leaf.fl, 0, 3, G.U.clamp((S.clk.leaf - 0.02) / 0.15, 0, 1));
+      }
+      X2.drawForeground(ctx, { clock: S.clk.main, now, a: 0.9, frozen: S.frozen, glint: S.glint });
+    } else {
+      const e = bossEnt();
+      if (e && !e.dead) X2.drawBubble(ctx, e.x, e.y, ts, { k: 1, now, sc: 1 });
+    }
+    ctx.restore();
+  }
+
+  function drawDialgaOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== DIALGA || !G.DialgaFX2) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const S = dgS(dgT());
+    G.DialgaFX2.drawGrade(ctx, w, h, { desat: S.desat, cold: S.cold, vign: S.vign, flash: intro.done ? 0 : S.flash, flashCol: S.flashCol });
+  }
+
+  /** Corpo do Dialga (desenhado à mão: transparência, brilho pelas placas, pose por tique). */
+  function dgDrawBody(ctx, S, x, y) {
+    const M = DG_T, t = S.t, P = S.pose, X2 = G.DialgaFX2, ticks = Math.max(0, t - M.ALIGN) * 60;
+    dgScale = dgScAt(t);
+    dgA.scale = dgScale;
+    const draw = (name, tk, loop, a, frame) => {
+      if (a <= 0.01) return;
+      if (frame != null) X2.setPose(dgA, name, frame); else yvSetPose(dgA, name, tk, loop);
+      dgA.draw(ctx, x, y, { alpha: a * P.alpha });
+    };
+    let name, frame = null, tk = ticks * 0.4, loop = true;
+    if (t >= M.LEAN0) { name = 'Attack'; frame = 4 + Math.min(7, Math.floor(mewSmooth((t - M.LEAN0) / (M.LEAN1 - M.LEAN0)) * 7.99)); }
+    else if (t >= M.STEP1) { name = 'Idle'; }
+    else if (t >= M.STEP0) { name = 'Walk'; tk = (t - M.STEP0) * 60; }
+    else if (t >= M.CALL && t < M.CALL + 1.0) { name = 'Attack'; frame = 2; }
+    else if (t >= M.RAISE1) { name = 'Charge'; tk = ticks * 0.6; }
+    else if (t >= M.RAISE0) {
+      const c = mewSmooth((t - M.RAISE0) / (M.RAISE1 - M.RAISE0));
+      draw('Idle', tk, true, 1 - c);
+      draw('Charge', ticks * 0.6, true, c);
+      return;
+    } else { name = 'Idle'; }
+    draw(name, tk, loop, 1, frame);
+  }
+
+  /** Rochas baixas de cobertura e o corpo do Dialga durante a entrada, ordenados por y. */
+  function dialgaDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'dialga' || !G.DialgaFX || !G.DialgaFX2) return [];
+    if (a._dgDraw) return a._dgDraw;
+    const ts = tile(), X2 = G.DialgaFX2, FX = G.DialgaFX;
+    const live = () => !!(intro && intro.dex === DIALGA) && FX.sceneReady();
+    const out = [];
+    DG_PILLARS.forEach((p, i) => out.push({
+      y: a.y + (p[1] + 1.5) * ts,
+      draw(ctx) { if (!live()) return; X2.drawStone(ctx, i, a.x + (p[0] + 0.5) * ts, a.y + (p[1] + 1.5) * ts - 2); }
+    }));
+    out.push({
+      get y() { return live() ? a.y + dgS(dgT()).pose.gy * ts + 10 : -1e9; },
+      draw(ctx) {
+        if (!live() || intro.done) return;
+        const S = dgS(dgT()), P = S.pose;
+        if (!P.show || !dgA) return;
+        const fx = a.x + P.gx * ts, fy = a.y + P.gy * ts;
+        if (!G.Camera.sees(fx, fy, 260)) return;
+        dgDrawBody(ctx, S, fx, fy);
+        const an = dgA, name = an.cur, frame = an.frame;
+        const gl = P.glow, now = performance.now() / 1000;
+        if (gl.base > 0.01 || gl.rings.length) X2.drawBodyGlow(ctx, fx, fy, { an, name, frame, scale: dgScale, rings: gl.rings, base: gl.base, bloom: gl.bloom * 0.6, alpha: P.alpha });
+        if (gl.bloom > 0.02) X2.drawGemSpark(ctx, fx, fy, { an, name, frame, scale: dgScale, k: Math.min(1, gl.bloom) * P.alpha });
+      }
+    });
+    a._dgDraw = out;
+    return out;
+  }
+
+  /* ====================== PALKIA ======================
+   * "O Horizonte Dobrado" na Praça das Distâncias Quebradas: plataforma de pedra branca (placas triangulares) suspensa num
+   * vazio violeta, com quatro janelas sem moldura (oceano, montanha, céu estrelado, planície). A distância muda: o oceano
+   * desliza para longe e a montanha enche a janela. Riscos de luz ligam as janelas ao círculo central e elas giram em volta
+   * da arena. Uma silhueta surge na janela da montanha, dá um passo (a imagem se comprime), aparece em outra janela, maior;
+   * essa janela se fecha em torno dela e Palkia surge pairando acima do círculo. O espaço se curva em volta do corpo, as
+   * pérolas acendem (azul, rosa), as janelas se dobram como um mapa e param ao redor dele. Ele abre os braços, elas giram
+   * uma última vez e se encaixam num só horizonte; pulso azul, placas acendem de fora para dentro, ele inclina a cabeça, o
+   * vazio cala. Os pés tocam o chão: o horizonte se divide outra vez em quatro paisagens e a luta começa.
+   * Tudo sai de intro.t (debugSeek funciona). */
+  const PALKIA = 484;
+  const PX_W = G.Sprites.PX;
+  const PK_T = {
+    OC0: 3.2, OC1: 5.4, MT0: 5.0, MT1: 7.0, SET0: 7.3, SET1: 8.7,
+    LINE0: 8.9, ORB0: 11.0, ORB1: 16.8,
+    SIL0: 16.0, ST1: 17.9, ST2: 20.1, CL0: 22.0, CL1: 22.9, OP0: 23.3, APPEAR: 23.4,
+    ARC0: 24.4, PL: 25.0, PR: 25.8, ARR0: 24.6, ARR1: 27.4,
+    RAISE: 28.2, FOLD0: 28.7, FOLD1: 30.7, ARMS: 31.4, SPIN0: 31.6, SNAP0: 33.0, SNAP: 34.4,
+    PULSE0: 34.5, TILT: 35.7, DROP0: 35.9, LAND: 37.1, FRAME: 37.2, SPLIT1: 38.4, END: 40.6
+  };
+  const PK_PILLARS = [[-8, -5], [7, -5], [-8, 3], [7, 3]];
+  const PK_G = [0, -0.8];                                 // ponto do chão sob o corpo
+  const PK_FIGHT = [0, -0.6];
+  const PK_LAND = ['ocean', 'mountain', 'sky', 'plain'];
+  const PK_WS = 1.45;                                     // tamanho da janela em relação à base (64×100 células)
+  const PK_RX = 17.5, PK_RY = 10.5, PK_RHO = [1.0, 0.9, 1.0, 0.95];
+  const PK_DEG = Math.PI / 180;
+  const PK_ROT = -135 * PK_DEG;                           // quanto o anel gira (anti-horário)
+  const PK_PHI0 = [115 * PK_DEG, 45 * PK_DEG, 165 * PK_DEG, 335 * PK_DEG];   // oceano, montanha, céu, planície
+  const PK_CORNER = [[-13.8, -8.2], [13.8, -8.2], [-13.8, 8.2], [13.8, 8.2]];
+  const PK_ARC = [[-9.6, -8.6], [-3.2, -11.4], [3.2, -11.4], [9.6, -8.6]];
+  const PK_LINE_X = [-8.7, -2.9, 2.9, 8.7], PK_LINE_Y = -14.2;
+  const PK_C = [0, -3.4];                                 // centro do corpo (altura do peito) quando paira
+  const PK_PSI0 = [200, 250, 290, 340].map(d => d * Math.PI / 180);
+  const PK_RING = [7.6, 4.8];
+  const PK_NOTES = [];
+  (() => { for (let k = 0; k < 11; k++) PK_NOTES.push(8.9 + k * 2.3 + (k % 3) * 0.15); })();
+  function palkiaPillars() { return PK_PILLARS; }
+
+  function pkT() {
+    if (!intro || intro.dex !== PALKIA) return PK_T.END + 6;
+    if (!intro.done) return intro.t;
+    return PK_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  let pkCache = null, pkA = null, pkR = null, pkBase = 1, pkScale = 1;
+  function pkAnims(e) {
+    if (pkA && !(e && e.anim && e.anim.scale && e.anim.scale !== pkBase && !pkA._pkOwn)) return;
+    pkBase = (e && e.anim && e.anim.scale) || pkBase;
+    const sh = !!(e && e.anim && e.anim.shiny), fm = e && e.anim ? e.anim.form : '';
+    pkA = new G.Sprites.Animator(PALKIA, pkBase, sh, fm);
+    pkR = new G.Sprites.Animator(PALKIA, pkBase, sh, fm);
+    pkA._pkOwn = true;
+  }
+  const pkSmoother = u => { u = G.U.clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+
+  /** Posição, escala e inclinação da janela i no instante t (em tiles a partir do centro da arena). */
+  function pkWinPos(i, t) {
+    const M = PK_T, sm = mewSmooth, cl = G.U.clamp;
+    const orb = phi => ({ x: PK_RHO[i] * PK_RX * Math.cos(phi), y: PK_RHO[i] * PK_RY * Math.sin(phi), sn: Math.sin(phi) });
+    const arc = { x: PK_ARC[i][0], y: PK_ARC[i][1] }, ARC_SK = [0.22, 0.12, -0.12, -0.22][i];
+    let p;
+    if (t < M.FOLD0) {
+      const rot = PK_ROT * pkSmoother((t - M.ORB0) / (M.ORB1 - M.ORB0));
+      const o = orb(PK_PHI0[i] + rot), end = orb(PK_PHI0[i] + PK_ROT);
+      if (i === 3 && t >= M.CL1) p = { x: arc.x, y: arc.y, s: 1, sn: -1, skew: ARC_SK };
+      else if (t < M.ARR0) p = { x: o.x, y: o.y, s: 1 + 0.16 * o.sn, sn: o.sn, skew: 0 };
+      else {
+        const k = pkSmoother((t - M.ARR0) / (M.ARR1 - M.ARR0));
+        p = { x: lerp(end.x, arc.x, k), y: lerp(end.y, arc.y, k), s: lerp(1 + 0.16 * end.sn, 1, k), sn: lerp(end.sn, -1, k), skew: ARC_SK * k };
+      }
+    } else {
+      const R = PK_RING, C = PK_C;
+      const ring = psi => ({ x: C[0] + R[0] * Math.cos(psi), y: C[1] + R[1] * Math.sin(psi), sn: Math.sin(psi) });
+      if (t < M.SPIN0) {
+        const k = pkSmoother((t - M.FOLD0) / (M.FOLD1 - M.FOLD0)), r0 = ring(PK_PSI0[i]);
+        p = { x: lerp(arc.x, r0.x, k), y: lerp(arc.y, r0.y, k), s: lerp(1, 0.82 + 0.16 * r0.sn, k), sn: lerp(-1, r0.sn, k), skew: lerp(ARC_SK, -0.28 * (r0.x - C[0]) / R[0], k) };
+      } else {
+        const u = cl((t - M.SPIN0) / (M.SNAP - M.SPIN0), 0, 1), psi = PK_PSI0[i] + Math.PI * 2 * pkSmoother(u);
+        const g = 1 + 0.32 * Math.sin(Math.PI * u), r = { x: C[0] + R[0] * g * Math.cos(psi), y: C[1] + R[1] * g * Math.sin(psi), sn: Math.sin(psi) };
+        p = { x: r.x, y: r.y, s: 0.82 + 0.2 * r.sn, sn: r.sn, skew: -0.28 * (r.x - C[0]) / R[0] };
+        const b = sm((t - M.SNAP0) / (M.SNAP - M.SNAP0));
+        p = { x: lerp(p.x, PK_LINE_X[i], b), y: lerp(p.y, PK_LINE_Y, b), s: lerp(p.s, 1.15, b), sn: lerp(p.sn, -1, b), skew: p.skew * (1 - b) };
+        if (t >= M.LAND) {
+          const k = pkSmoother((t - M.LAND) / (M.SPLIT1 - M.LAND)), c = PK_CORNER[i];
+          p = { x: lerp(PK_LINE_X[i], c[0], k), y: lerp(PK_LINE_Y, c[1], k), s: lerp(1.15, 1, k), sn: -1, skew: 0 };
+        }
+      }
+    }
+    return p;
+  }
+
+  /** Estado puro de t. */
+  function pkS(t) {
+    const done = !!(intro && intro.done);
+    if (pkCache && pkCache.t === t && pkCache.done === done) return pkCache;
+    const M = PK_T, sm = mewSmooth, bump = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2)), cl = G.U.clamp;
+    const S = { t, done };
+    // ---- janelas
+    const wins = [];
+    for (let i = 0; i < 4; i++) {
+      const p = pkWinPos(i, t);
+      const w = { land: PK_LAND[i], i, x: p.x, y: p.y, s: p.s, skew: p.skew, o: 1, a: sm((t - 0.2 - 0.18 * i) / 1.0), fold: 0, edge: 0.72, lum: 1, zoom: 1, front: p.sn > 0.15 && t < M.LAND, sn: p.sn };
+      if (t >= M.FOLD0 && t < M.FOLD1) w.fold = 0.9 * Math.pow(Math.sin(Math.PI * pkSmoother((t - M.FOLD0) / (M.FOLD1 - M.FOLD0))), 0.8);
+      if (t >= M.SNAP0) { const b = sm((t - M.SNAP0) / (M.SNAP - M.SNAP0)) * (1 - sm((t - M.LAND) / 0.5)); w.edge = 0.72 * (1 - 0.8 * b); }
+      w.lum = t < M.ARC0 || t >= M.FOLD0 && t < M.SNAP ? 0.8 + 0.2 * (p.sn + 1) / 2 : 1;
+      wins.push(w);
+    }
+    // oceano: o conteúdo desliza para longe, depois volta
+    const back = sm((t - M.SET0) / (M.SET1 - M.SET0));
+    wins[0].zoom = lerp(1, 0.42, sm((t - M.OC0) / (M.OC1 - M.OC0)) * (1 - back));
+    // montanha: enche a janela, depois volta; a imagem se comprime em volta da silhueta
+    const mz = sm((t - M.MT0) / (M.MT1 - M.MT0)) * (1 - back);
+    wins[1].zoom = lerp(1, 3.3, mz); wins[1].fu = 0.52; wins[1].fv = 0.3;
+    const sv = lerp(0.52, 0.64, sm((t - M.ST1) / 1.2));
+    const mpin = 0.9 * bump(t, M.ST1 + 0.3, 0.4) + 0.34 * sm((t - M.ST1 - 0.4) / 0.8) * (1 - sm((t - M.ST2) / 0.25));
+    wins[1].pinch = mpin; wins[1].pfu = 0.5; wins[1].pfv = sv;
+    const sa = sm((t - M.SIL0) / 1.4) * (1 - sm((t - M.ST2 - 0.1) / 0.3));
+    wins[1].sil = { u: 0.5, v: sv, sc: lerp(0.28, 0.4, sm((t - M.ST1) / 1.3)), a: sa, tear: 2.5 * bump(t, M.ST1 + 0.1, 0.5) + 1.2 * bump(t, M.SIL0 + 0.6, 0.6), name: 'Idle', frame: 0 };
+    // planície: a silhueta chega maior e a janela se fecha em volta dela
+    const ps = sm((t - M.ST2) / 0.4);
+    wins[3].sil = { u: 0.56, v: 0.7, sc: lerp(0.62, 0.9, sm((t - M.ST2) / (M.CL0 - M.ST2))), a: ps, tear: 2.5 * bump(t, M.ST2 + 0.1, 0.5) + 2 * sm((t - M.CL0 + 0.3) / 0.6), name: 'Idle', frame: 0 };
+    wins[3].pinch = 0.9 * bump(t, M.ST2 + 0.3, 0.4) + 0.4 * sm((t - M.ST2 - 0.4) / 0.8) + 0.5 * sm((t - M.CL0 + 0.4) / 0.4);
+    wins[3].pfu = 0.56; wins[3].pfv = 0.68;
+    if (t >= M.CL0 && t < M.OP0) { wins[3].o = 1 - sm((t - M.CL0) / (M.CL1 - M.CL0)); wins[3].fu = 0.56; wins[3].fv = 0.66; wins[3].sil.a *= wins[3].o; wins[3].edge = 1; }
+    if (t >= M.OP0) { wins[3].o = sm((t - M.OP0) / 1.1); wins[3].sil.a = 0; wins[3].pinch = 0; wins[3].edge = 0.72 + 0.28 * (1 - wins[3].o); }
+    else if (t >= M.CL1) wins[3].o = 0;
+    S.wins = wins;
+    // ---- corpo
+    const B = {};
+    B.reveal = sm((t - M.APPEAR) / 1.1);
+    B.show = t >= M.APPEAR && !done;
+    let lift = 4.4;
+    if (t >= M.APPEAR) lift = lerp(4.4, 3.1, sm((t - M.APPEAR) / (M.RAISE - M.APPEAR)));
+    if (t >= M.RAISE) lift = lerp(3.1, 2.8, sm((t - M.RAISE) / (M.DROP0 - M.RAISE)));
+    if (t >= M.DROP0) { const u = cl((t - M.DROP0) / (M.LAND - M.DROP0), 0, 1); lift = 2.8 * (1 - u * u); }
+    B.lift = Math.max(0, lift + (t < M.DROP0 ? 0.09 * Math.sin(t * 1.7) : 0));
+    B.k = t < M.DROP0 ? lerp(1.9, 1.6, sm((t - M.APPEAR) / (M.FOLD1 - M.APPEAR))) : lerp(1.6, 1.0, sm((t - M.DROP0) / (M.LAND - M.DROP0)));
+    B.gx = PK_G[0]; B.gy = t >= M.LAND ? lerp(PK_G[1], PK_FIGHT[1], sm((t - M.LAND) / 1.2)) : PK_G[1];
+    // pose
+    if (t >= M.LAND) B.pose = ['Idle', 0, true];
+    else if (t >= M.TILT) B.pose = ['Charge', 0, true];
+    else if (t >= M.ARMS) B.pose = ['Attack', 8, false];
+    else if (t >= M.RAISE) B.pose = ['Attack', Math.min(4, Math.floor(sm((t - M.RAISE) / 1.0) * 4.99)), false];
+    else B.pose = ['Idle', 0, true];
+    // pérolas
+    const base = x => 0.3 * sm((t - x) / 0.6);
+    B.pl = cl(base(M.PL) + 0.7 * bump(t, M.PL + 0.2, 0.4) + 0.3 * bump(t, M.ARMS + 0.2, 0.45) + 0.35 * bump(t, M.TILT + 0.2, 0.5) + 0.7 * bump(t, M.LAND + 0.15, 0.55) + 0.3 * bump(t, M.FRAME + 1.2, 0.3), 0, 1);
+    B.pr = cl(base(M.PR) + 0.7 * bump(t, M.PR + 0.2, 0.4) + 0.3 * bump(t, M.ARMS + 0.2, 0.45) + 0.35 * bump(t, M.TILT + 0.2, 0.5) + 0.7 * bump(t, M.LAND + 0.15, 0.55) + 0.3 * bump(t, M.FRAME + 1.2, 0.3), 0, 1);
+    if (t >= M.LAND) { B.pl = Math.max(B.pl, 0.45 * (1 - sm((t - M.LAND - 0.6) / 2.4))); B.pr = Math.max(B.pr, 0.45 * (1 - sm((t - M.LAND - 0.6) / 2.4))); }
+    S.body = B;
+    // ---- chão: brilho das placas (de fora para dentro), faixa azul, centro, ondas
+    const F = { rings: [] };
+    const pk = cl((t - M.PULSE0) / 1.6, 0, 1);
+    F.front = lerp(11.6, -0.4, sm(pk));
+    F.inA = sm((t - M.PULSE0) / 0.2) * (1 - sm((t - M.LAND + 0.3) / 0.35));
+    F.band = 0.1 + 0.08 * Math.sin(t * 1.3) + 0.5 * bump(t, M.SNAP + 0.1, 0.4) + 0.4 * bump(t, M.PULSE0 + 0.3, 0.5) + 0.7 * bump(t, M.LAND + 0.1, 0.5);
+    F.center = 0.1 + 0.6 * sm((t - M.PULSE0 - 0.9) / 0.8) * (1 - sm((t - M.LAND - 0.3) / 1.0)) + 0.5 * sm((t - M.LINE0) / 3) * (1 - sm((t - M.SPIN0) / 1.0)) * 0.3 + 0.7 * bump(t, M.LAND + 0.1, 0.35);
+    // onda do pouso: do centro até a borda e além
+    const wr = (t - M.LAND) * 7.4;
+    F.wave = { r: wr, a: wr > 0 ? cl((13.6 - wr) / 2.4, 0, 1) * cl(wr / 0.6, 0, 1) : 0 };
+    // pulso azul: anel que converge
+    F.conv = { r: F.front, a: t >= M.PULSE0 && t < M.LAND ? sm((t - M.PULSE0) / 0.15) * (1 - sm((F.front < 1 ? 1 : 0))) * (1 - sm((t - M.TILT) / 0.8)) : 0 };
+    // pulsos pequenos em volta dos pés depois do começo
+    const PP = [M.FRAME + 1.2, M.FRAME + 2.4];
+    PP.forEach((tp, n) => { const age = t - tp; if (age >= 0 && age < 1.5) F.rings.push({ r: age * 3.2, a: (1 - age / 1.5) * 0.7 }); });
+    F.pulses = PP;
+    S.floor = F;
+    // ---- linhas, arcos, motes
+    S.lineA = sm((t - M.LINE0) / 0.3) * (1 - sm((t - M.TILT - 0.3) / 0.8));
+    S.arcA = sm((t - M.ARC0) / 1.0) * (1 - sm((t - M.TILT) / 0.7));
+    S.arcOpen = 1 + 0.5 * sm((t - M.ARMS) / 2.5);
+    S.motes = { a: 0.7 * sm((t - M.OC0) / 3) * (1 - sm((t - M.TILT - 0.2) / 0.6)), dens: lerp(0.25, 1, sm((t - M.ORB0) / 6)), pull: 0.55 * sm((t - M.FOLD0) / 1.6) * (1 - sm((t - M.SNAP) / 0.8)) };
+    // ---- gradação
+    S.vign = 0.32 + 0.18 * sm((t - M.ORB0) / 6) * (1 - sm((t - M.LAND) / 2));
+    S.cold = 0.04 * sm(t / 6);
+    S.flash = Math.min(1, 0.4 * bump(t, M.APPEAR + 0.08, 0.2) + 0.28 * bump(t, M.CL1 - 0.1, 0.18) + 0.1 * bump(t, M.ST1 + 0.1, 0.12) + 0.1 * bump(t, M.ST2 + 0.1, 0.12) +
+      0.5 * bump(t, M.SNAP + 0.05, 0.16) + 0.2 * bump(t, M.PULSE0 + 0.05, 0.15) + 0.6 * bump(t, M.LAND + 0.04, 0.2) + 0.12 * bump(t, M.ARMS, 0.2));
+    S.flashCol = t > M.LAND - 0.3 && t < M.LAND + 1 ? '#7aa0e8' : '#3a58b0';
+    // ---- som
+    const hush = 1 - sm((t - (M.TILT - 0.2)) / 0.6) * (1 - sm((t - M.LAND) / 0.05)), fade = 1 - sm((t - M.FRAME - 0.4) / 2.4);
+    S.air = {
+      vd: 0.0082 * sm(t / 4) * hush * fade,
+      hm: 0.0042 * sm((t - 2) / 3) * (1 - 0.85 * sm((t - M.ARMS) / 2)) * hush * fade,
+      sh: 0.0034 * sm((t - 7) / 3) * hush * fade
+    };
+    pkCache = S;
+    return S;
+  }
+
+  const PK_CAM = [
+    [0, 0, 0.3, 0.70], [8.5, 0, 0.2, 0.70], [11, 0, -0.5, 0.71], [15.4, 0, -3.5, 0.74], [17.4, 0, -7.0, 0.95], [19.2, -1, -5.5, 0.92],
+    [20.4, -9, -3.0, 0.85], [22.4, -9.5, -3.0, 0.9], [23.7, 0, -4.5, 0.78], [24.8, 0, -5.5, 0.74], [30.6, 0, -5.4, 0.74],
+    [31.6, 0, -7.0, 0.66], [34.2, 0, -7.2, 0.66], [35.5, 0, -5.5, 0.8], [36.9, 0, -3.5, 0.92], [38.0, 0, -1.5, 0.98], [40.6, 0, 1.4, 1.0]
+  ];
+  function pkCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < PK_CAM.length - 2 && t >= PK_CAM[i + 1][0]) i++;
+    const a = PK_CAM[i], b = PK_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.7 };
+  }
+
+  function updatePalkiaIntro(dt, arena) {
+    const M = PK_T;
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 5.0;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera, e = bossEnt();
+    pkAnims(e);
+    const S = pkS(t);
+    if (A && A.palkiaAir) {
+      if (t >= M.FRAME + 3.2) A.palkiaAir(-1, -1, -1);
+      else A.palkiaAir(S.air.vd, S.air.hm, S.air.sh);
+    }
+    if (A && A.palkiaPulse) {
+      rgOnce('oc', M.OC0, () => A.palkiaScale(true, -0.8));
+      rgOnce('mt', M.MT0, () => A.palkiaScale(false, 0.3));
+      rgOnce('set', M.SET0, () => A.palkiaSettle());
+      for (let i = 0; i < 4; i++) rgOnce('ln' + i, M.LINE0 + 0.45 * i, () => A.palkiaLine(i));
+      [0.7, 1.9, 3.1, 4.3].forEach((d, i) => rgOnce('pass' + i, M.ORB0 + d, () => A.palkiaPass(i % 2 ? -1 : 1)));
+      PK_NOTES.forEach((tn, k) => {
+        if (tn > M.SNAP - 0.4) return;
+        const pan = (k % 2 ? 1 : -1) * 0.95 * (1 - mewSmooth((tn - M.LINE0) / (M.SNAP - M.LINE0)));
+        rgOnce('nt' + k, tn, () => A.palkiaNote(k, pan));
+      });
+      rgOnce('shape', M.SIL0, () => A.palkiaShape());
+      rgOnce('st1', M.ST1, () => A.palkiaStep(0));
+      rgOnce('st2', M.ST2, () => A.palkiaStep(1));
+      rgOnce('close', M.CL0 - 0.1, () => A.palkiaClose());
+      rgOnce('open', M.OP0, () => { A.palkiaOpen(); if (cam) cam.kick(0.5); });
+      rgOnce('arcs', M.ARC0, () => A.palkiaArcs());
+      rgOnce('pl', M.PL, () => A.palkiaPearl(0));
+      rgOnce('pr', M.PR, () => A.palkiaPearl(1));
+      rgOnce('raise', M.RAISE, () => A.palkiaRaise());
+      rgOnce('fold', M.FOLD0, () => A.palkiaFold());
+      rgOnce('arms', M.ARMS, () => { A.palkiaArms(); if (cam) cam.kick(0.3); });
+      rgOnce('spin', M.SPIN0, () => A.palkiaSpin(1));
+      rgOnce('snap', M.SNAP, () => { A.palkiaSnap(); if (cam) cam.kick(0.6); });
+      [0, 0.7, 1.4].forEach((d, i) => rgOnce('pul' + i, M.PULSE0 + d, () => { A.palkiaPulse(i); if (cam) cam.kick(0.2); }));
+      rgOnce('tilt', M.TILT, () => A.palkiaTilt());
+      rgOnce('land', M.LAND, () => { A.palkiaLand(); if (cam) cam.kick(1.1); });
+      rgOnce('wave', M.LAND + 0.15, () => A.palkiaWave());
+      rgOnce('start', M.FRAME - 0.05, () => A.palkiaStart());
+      S.floor.pulses.forEach((tp, i) => rgOnce('fp' + i, tp, () => A.palkiaPulse(i + 1)));
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Palkia, el Pokémon Espacial, te desafía!', 2.6, true); });
+
+    if (e) {
+      const P = S.body;
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + P.gx * ts;
+      e.y = arena.y + P.gy * ts;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      e.cineHide = true;
+      e.cineXform = null;
+    }
+    if (cam) {
+      const goal = pkCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; e.flying = false; e.jumpLift = 0;
+      e.x = arena.x + PK_FIGHT[0] * ts; e.y = arena.y + PK_FIGHT[1] * ts;
+      e.anim.once = false; e.anim.loop('Idle', 1); e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (A && A.palkiaAir) A.palkiaAir(-1, -1, -1);
+  }
+
+  /* ---- desenho ---- */
+  function pkArena() {
+    if (!intro || intro.dex !== PALKIA || !G.PalkiaFX || !G.PalkiaFX2) return null;
+    const a = arenaOf();
+    return a && a.dex === PALKIA ? a : null;
+  }
+  /** Parâmetros de uma janela para o desenhador (px mundo). */
+  function pkWinDraw(w, S, arena, ts, now) {
+    const ws = w.s * PK_WS;
+    const o = { land: w.land, x: arena.x + w.x * ts, y: arena.y + w.y * ts - 0.9 * ts * ws, s: ws, skew: w.skew, o: w.o, a: w.a, fold: w.fold, edge: w.edge, lum: w.lum,
+      zoom: w.zoom, fu: w.fu, fv: w.fv, pinch: w.pinch, pfu: w.pfu, pfv: w.pfv, now };
+    if (w.sil && w.sil.a > 0.01) { pkAnims(bossEnt()); o.sil = Object.assign({ an: pkR }, w.sil); if (pkR) pkR.scale = pkBase; }
+    return o;
+  }
+
+  function drawPalkiaFloor(ctx) {
+    const arena = pkArena();
+    if (!arena) return;
+    const FX = G.PalkiaFX, X2 = G.PalkiaFX2, M = PK_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = pkT(), now = performance.now() / 1000;
+    const S = pkS(t), F = S.floor, B = S.body;
+    pkAnims(bossEnt());
+    ctx.save();
+    FX.drawScene(ctx, ax, ay, ts);
+    if (FX.sceneReady()) {
+      // janelas de trás (as da frente vão no ar)
+      const wins = S.wins.filter(w => !w.front).sort((a, b) => a.y - b.y);
+      for (const w of wins) X2.drawWindow(ctx, pkWinDraw(w, S, arena, ts, now));
+      // brilho do piso
+      X2.drawFloorGlow(ctx, ax, ay, ts, { a: 0.9 * F.inA, stops: [[F.front - 1.8, 0], [F.front, 1], [13, 1]] });
+      X2.drawFloorGlow(ctx, ax, ay, ts, { a: 0.7 * Math.min(1, F.band), stops: [[FX.B0 - 0.06, 0], [FX.B0, 1], [FX.B1, 1], [FX.B1 + 0.06, 0]] });
+      X2.drawCenterGlow(ctx, ax, ay, ts, { a: F.center });
+      if (F.conv.a > 0.01 && F.conv.r > 0.2) X2.drawRingCells(ctx, ax, ay, F.conv.r * ts, PX_W * 3, F.conv.a, '#7fbfff', '#f0f8ff');
+      if (F.wave.a > 0.01) {
+        X2.drawRingCells(ctx, ax, ay, F.wave.r * ts, PX_W * 4, F.wave.a, '#7fbfff', '#f4fbff');
+        X2.drawRingCells(ctx, ax, ay, Math.max(0, F.wave.r - 1.0) * ts, PX_W * 2, F.wave.a * 0.5, '#5a9cff', '#bfe0ff');
+        X2.drawFloorGlow(ctx, ax, ay, ts, { a: 0.8 * F.wave.a, stops: [[F.wave.r - 3.2, 0], [F.wave.r - 0.5, 1], [F.wave.r, 1], [F.wave.r + 0.5, 0]] });
+      }
+      for (const rg of F.rings) X2.drawRingCells(ctx, ax + PK_G[0] * ts, ay + PK_FIGHT[1] * ts, rg.r * ts, PX_W * 2, rg.a, '#7fbfff', '#f4fbff');
+      // sombra do corpo
+      if (B.show || intro.done) {
+        const near = 1 - G.U.clamp(B.lift / 4.4, 0, 1);
+        X2.drawShadow(ctx, ax + B.gx * ts, ay + B.gy * ts + 3, ts * (1.2 + 1.0 * near) * (0.7 + 0.3 * (B.k || 1)), (intro.done ? 0.3 : 0.08 + 0.2 * near) * (intro.done ? 1 : B.reveal));
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPalkiaAir(ctx) {
+    const arena = pkArena();
+    if (!arena || !G.PalkiaFX.sceneReady()) return;
+    const FX = G.PalkiaFX, X2 = G.PalkiaFX2, M = PK_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = pkT(), now = performance.now() / 1000;
+    const S = pkS(t), B = S.body;
+    ctx.save();
+    if (!intro.done) {
+      // motes de luz no vazio
+      X2.drawMotes(ctx, ax, ay, ts, { a: S.motes.a, dens: S.motes.dens, pull: S.motes.pull, fx: PK_C[0], fy: PK_C[1], now });
+      // janelas da frente
+      const wins = S.wins.filter(w => w.front).sort((a, b) => a.y - b.y);
+      for (const w of wins) X2.drawWindow(ctx, pkWinDraw(w, S, arena, ts, now));
+      // horizonte contínuo: um fio de luz atravessa as quatro janelas alinhadas
+      if (t >= M.SNAP0 && t < M.LAND + 1.2) {
+        const b = mewSmooth((t - M.SNAP0 - 0.5) / 1.0) * (1 - mewSmooth((t - M.LAND) / 0.5));
+        if (b > 0.01) {
+          const w0 = S.wins[0], w3 = S.wins[3], ws0 = w0.s * PK_WS, ws3 = w3.s * PK_WS, y = ay + w0.y * ts - 0.9 * ts * ws0 + (FX.HZ - 50) * (PX_W * ws0);
+          const x1 = ax + w0.x * ts - 32 * PX_W * ws0, x2 = ax + w3.x * ts + 32 * PX_W * ws3, bt = new FX.Batch(), hb = new FX.Batch();
+          const n = Math.round((x2 - x1) / PX_W);
+          for (let i = 0; i < n; i++) {
+            const k = i / n, lum = 0.6 + 0.4 * Math.sin(now * 2 + k * 14);
+            bt.add('#e8f6ff', b * lum, x1 + i * PX_W, y, 1, 1);
+            hb.add('#5a9cff', b * 0.35, x1 + i * PX_W, y - PX_W, 1, 3);
+          }
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; hb.flush(ctx); bt.flush(ctx); ctx.restore();
+        }
+      }
+      pkDrawLines(ctx, S, arena, ts, now);
+      X2.drawSparks(ctx, ax, ay + PK_G[1] * ts, { age: t - M.LAND, life: 1.6, n: 90, v: 230, g: 160, flat: 0.34, seed: 21 });
+      X2.drawSparks(ctx, ax + (S.wins[3].x) * ts, ay + S.wins[3].y * ts, { age: t - M.CL1, life: 1.0, n: 40, v: 140, g: 40, flat: 1, seed: 22 });
+    }
+    ctx.restore();
+  }
+
+  /** Riscos de luz: das janelas ao centro e, depois, ao corpo; arcos curvos em volta de Palkia. */
+  function pkDrawLines(ctx, S, arena, ts, now) {
+    const X2 = G.PalkiaFX2, M = PK_T, t = S.t, ax = arena.x, ay = arena.y;
+    if (S.lineA > 0.01) {
+      const tx = t >= M.ARC0 ? lerp(0, PK_C[0], mewSmooth((t - M.ARC0) / 1.5)) : 0, ty = t >= M.ARC0 ? lerp(0, PK_C[1] + 0.4, mewSmooth((t - M.ARC0) / 1.5)) : 0;
+      S.wins.forEach((w, i) => {
+        if (w.o < 0.05) return;
+        const g = mewSmooth((t - (M.LINE0 + 0.45 * i)) / 2.0);
+        if (g <= 0.01) return;
+        const ws = w.s * PK_WS, p0 = [ax + w.x * ts, ay + (w.y + 1.3 * ws) * ts], p1 = [ax + tx * ts, ay + ty * ts];
+        const dx = p1[0] - p0[0], dy = p1[1] - p0[1], len = Math.hypot(dx, dy), sg = i % 2 ? 1 : -1;
+        const pc = [(p0[0] + p1[0]) / 2 - dy / len * len * 0.28 * sg, (p0[1] + p1[1]) / 2 + dx / len * len * 0.28 * sg];
+        X2.drawCurve(ctx, { p0, pc, p1, t0: 0, t1: g, a: S.lineA * w.a * 0.95, len, twin: 2, head: g >= 0.999 ? ((now * 0.25 + i * 0.27) % 1) : null }, now);
+      });
+    }
+    // arcos em volta do corpo
+    if (S.arcA > 0.01 && S.body.reveal > 0.2) {
+      const B = S.body, cx = ax + PK_C[0] * ts, cy = ay + (PK_G[1] - B.lift + PK_C[1] - PK_G[1] + 0.8) * ts;
+      const RX = [3.2, 4.4, 5.6, 3.8, 6.8], RY = [1.4, 2.0, 2.6, 3.0, 3.4], TL = [0.3, -0.4, 0.15, -0.9, 0.7];
+      for (let k = 0; k < 5; k++) {
+        const g = mewSmooth((t - (M.ARC0 + 0.3 * k)) / 1.8);
+        if (g <= 0.01) continue;
+        const ph = t * (0.28 + 0.07 * k) * (k % 2 ? -1 : 1) + k * 1.7, op = S.arcOpen, rx = RX[k] * ts * op, ry = RY[k] * ts * op, tl = TL[k];
+        const span = Math.PI * (0.8 + 0.5 * (k % 3)) * g, ct = Math.cos(tl), st = Math.sin(tl);
+        const fn = u => { const a = ph + u * span, ex = Math.cos(a) * rx, ey = Math.sin(a) * ry; return [cx + ex * ct - ey * st, cy + ex * st + ey * ct]; };
+        X2.drawCurve(ctx, { fn, t0: 0, t1: 1, a: S.arcA * (0.55 + 0.3 * Math.sin(now * 1.4 + k)), len: span * Math.max(rx, ry), col: k % 2 ? '#c8b0ff' : '#9bd2ff', twin: 3 * (k % 2 ? 1 : -1) }, now);
+      }
+    }
+  }
+
+  function drawPalkiaOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== PALKIA || !G.PalkiaFX2) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const S = pkS(pkT());
+    G.PalkiaFX2.drawGrade(ctx, w, h, { cold: S.cold, vign: S.vign, flash: intro.done ? 0 : S.flash, flashCol: S.flashCol });
+  }
+
+  /** Quadro de um laço por tique (1/60 s). Função pura. */
+  function pkFrameAt(name, ticks) {
+    const m = G.Sprites.animMeta(PALKIA, name, pkA && pkA.shiny, pkA && pkA.form);
+    if (!m || !m.d) return 0;
+    let tot = 0;
+    for (const d of m.d) tot += d;
+    let tk = ((ticks % tot) + tot) % tot, f = 0;
+    while (f < m.n - 1 && tk >= m.d[f]) { tk -= m.d[f]; f++; }
+    return f;
+  }
+
+  /** Corpo do Palkia (desenhado à mão): ao surgir se "desdobra" de uma linha de luz; paira com a escala ligada à altura. */
+  function pkDrawBody(ctx, S, x, y) {
+    const M = PK_T, B = S.body, X2 = G.PalkiaFX2, t = S.t;
+    pkScale = Math.round(pkBase * B.k * 20) / 20;
+    pkA.scale = pkScale;
+    const [name, frame, loop] = B.pose;
+    const kk = G.Sprites.PX * pkScale, hw = 46 * kk, hh = 110 * kk;
+    ctx.save();
+    if (B.reveal < 0.999) {
+      const r = B.reveal, cw = Math.max(PX_W, hw * 2 * r);
+      ctx.beginPath(); ctx.rect(x - cw / 2, y - hh, cw, hh + 12 * kk); ctx.clip();
+    }
+    X2.setPose(pkA, name, loop ? pkFrameAt(name, (t - M.APPEAR) * 60 * 0.5) : frame);
+    pkA.draw(ctx, x, y, { alpha: 1 });
+    ctx.restore();
+    // bordas de luz da dobra que se abre
+    if (B.reveal < 0.999) {
+      const r = B.reveal, cw = hw * 2 * r, b = new G.PalkiaFX.Batch(), a = 1 - r;
+      for (let yy = -hh; yy < 10 * kk; yy += PX_W) { b.add('#d8eeff', a, x - cw / 2, y + yy, 1, 1); b.add('#d8eeff', a, x + cw / 2 - PX_W, y + yy, 1, 1); b.add('#5a9cff', a * 0.4, x - cw / 2 - PX_W, y + yy, 1, 1); b.add('#5a9cff', a * 0.4, x + cw / 2, y + yy, 1, 1); }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; b.flush(ctx); ctx.restore();
+    }
+  }
+
+  /** Pedras de cobertura e o corpo do Palkia durante a entrada, ordenados por y. */
+  function palkiaDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'palkia' || !G.PalkiaFX || !G.PalkiaFX2) return [];
+    if (a._pkDraw) return a._pkDraw;
+    const ts = tile(), X2 = G.PalkiaFX2, FX = G.PalkiaFX;
+    const live = () => !!(intro && intro.dex === PALKIA) && FX.sceneReady();
+    const out = [];
+    PK_PILLARS.forEach((p, i) => out.push({
+      y: a.y + (p[1] + 1.5) * ts,
+      draw(ctx) {
+        if (!live()) return;
+        const S = pkS(pkT());
+        X2.drawStone(ctx, i, a.x + (p[0] + 0.5) * ts, a.y + (p[1] + 1.5) * ts - 2, 0.25 * S.floor.band * (intro.done ? 0.5 : 1));
+      }
+    }));
+    out.push({
+      get y() { return live() ? a.y + pkS(pkT()).body.gy * ts + 10 : -1e9; },
+      draw(ctx) {
+        if (!live() || intro.done) return;
+        const S = pkS(pkT()), B = S.body;
+        if (!B.show || !pkA) return;
+        const fx = a.x + B.gx * ts, fy = a.y + B.gy * ts - B.lift * ts;
+        if (!G.Camera.sees(fx, fy, 320)) return;
+        pkDrawBody(ctx, S, fx, fy);
+        const name = pkA.cur, frame = pkA.frame;
+        if (B.pl > 0.01 || B.pr > 0.01) X2.drawPearls(ctx, fx, fy, { an: pkA, name, frame, scale: pkScale, l: B.pl * B.reveal, r: B.pr * B.reveal });
+      }
+    });
+    a._pkDraw = out;
+    return out;
+  }
+
+  /* ====================== REGIGIGAS ======================
+   * "O Despertar das Três Âncoras" no Salão das Três Âncoras: um observatório circular suspenso num vazio noturno, feito
+   * para conter rocha, gelo e aço. Três batidas (pedra, gelo, aço) acendem os três anéis do piso e o som para; três arcos
+   * monumentais começam a girar. Cada essência corre pelo seu anel e peças do arco correspondente voam até um símbolo no
+   * chão e se encaixam num glifo. Os glifos pulsam cada um no seu ritmo até que uma quarta batida, sob a arena, os
+   * acerta. Os anéis giram em sentidos opostos, os arcos se inclinam e jogam três feixes: três cordas de luz (ocre, azul,
+   * prata) se trançam em volta do centro e descem ao piso. Escuridão; os glifos viram quadradinhos puxados ao centro e o
+   * corpo se monta em partes (pés, pernas, tronco, cabeça), as essências se incorporam (placas de rocha, facetas de gelo,
+   * faixas de aço) e os três padrões luminosos acendem. Cordas ligam seus braços aos fragmentos de terra do horizonte:
+   * ele puxa, os fragmentos cedem, os anéis param alinhados, ele ergue a cabeça, os olhos acendem (âmbar, azul, branco)
+   * e ele solta as cordas, que deixam uma marca no chão. Um passo, a onda de luz e a luta.
+   * Tudo sai de intro.t (debugSeek funciona). */
+  const REGIGIGAS = 486;
+  const RX_T = {
+    B1: 2.0, B2: 3.2, B3: 4.4, HUSH: 5.2, ARC0: 5.4,
+    SW0: [5.8, 9.9, 13.8], P0: [6.4, 10.6, 14.4], ST: [0.28, 0.24, 0.45], FL: [1.3, 1.25, 1.2], LOCK: [9.6, 13.5, 17.1],
+    PUL0: 17.8, SYNC: 21.0, ROT0: 21.4, TILT0: 22.6, BEAM0: 23.8, ROPE0: 24.6, ROPE1: 26.4, DARK0: 28.0,
+    GATH0: 29.0, FEET: 30.6, LEGS: 31.8, TORSO: 33.0, HEAD: 34.2,
+    ESS: [35.6, 36.4, 37.2], PAT: [38.0, 38.8, 39.6], REAL0: 40.6, REAL1: 42.0,
+    TIE0: 41.0, PULL0: 42.6, ALIGN: 44.6, HEADUP: 45.0, EYE: [46.3, 46.8, 47.3], EYESON: 47.9, REL: 48.5, MARK: 49.1,
+    STEP: 50.2, FRAME: 50.6, GOFF: 50.9, END: 53.0
+  };
+  const RX_PILLARS = [[0, -8], [-7, 3], [6, 3]];
+  const RX_G = [0, -0.2];                              // pés durante a montagem
+  const RX_FIGHT = [0, 0.9];                           // onde começa a luta
+  const RX_ROT = [-1, 2, -1.125];                      // voltas dos anéis (aço tem 24 simetrias: 3/24 de volta a mais não aparece)
+  const RX_RMID = [3.6, 5.6, 7.5];
+  const RX_PERIOD = [1.06, 0.78, 1.37];
+  function regigigasPillars() { return RX_PILLARS; }
+
+  const RX_EV = [[], [], []];                          // instantes de pulso de cada glifo
+  const RX_RES = [[], [], []];                         // só os da ressonância (têm som)
+  (() => {
+    const M = RX_T;
+    for (let k = 0; k < 3; k++) {
+      RX_EV[k].push([[M.B1, M.B2, M.B3][k], 1.3], [M.LOCK[k], 1.0]);
+      let n = 0, te = M.PUL0 + 0.31 * k;
+      while (te < M.SYNC - 0.25) { RX_EV[k].push([te, 0.8]); RX_RES[k].push(te); n++; te = M.PUL0 + 0.31 * k + n * RX_PERIOD[k] + 0.12 * Math.sin(n * 2.3 + k); }
+      for (let s = 0; M.SYNC + 0.95 * s < M.DARK0 - 0.1; s++) RX_EV[k].push([M.SYNC + 0.95 * s, s ? 0.7 : 1.4]);
+    }
+  })();
+  const rxPulse = (k, t) => {
+    let v = 0;
+    for (const [te, a] of RX_EV[k]) { const d = t - te; if (d >= 0 && d < 1.6) v += a * Math.exp(-d / 0.32); }
+    return Math.min(1.6, v);
+  };
+
+  function rxT() {
+    if (!intro || intro.dex !== REGIGIGAS) return RX_T.END + 6;
+    if (!intro.done) return intro.t;
+    return RX_T.END + (performance.now() / 1000 - (intro.doneAt || 0));
+  }
+  let rxCache = null, rxAn = null, rxBase = 1, rxSpinTab = null;
+  function rxAnim(e) {
+    const sh = !!(e && e.anim && e.anim.shiny), fm = e && e.anim ? e.anim.form : '';
+    if (e && e.anim && e.anim.scale && !intro.rxBaseSet) { rxBase = e.anim.scale; intro.rxBaseSet = true; }
+    if (!rxAn || rxAn.shiny !== sh) rxAn = { dex: REGIGIGAS, shiny: sh, form: fm };
+    return rxAn;
+  }
+  const rxSm = u => mewSmooth(u);
+  const rxSm5 = u => { u = G.U.clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+  const rxBump = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
+
+  /** Ângulo acumulado dos arcos (integral da velocidade, em tabela de 1/30 s). */
+  function rxArcV(t) {
+    const M = RX_T;
+    return rxSm((t - M.ARC0) / 3.0) * (1 - rxSm((t - (M.FRAME - 0.2)) / 1.2)) * (1 - 0.7 * rxSm((t - M.DARK0) / 1.0) * (1 - rxSm((t - M.HEAD) / 2.5)));
+  }
+  function rxSpin(t) {
+    if (!rxSpinTab) {
+      rxSpinTab = [0];
+      for (let i = 1; i <= (RX_T.END + 12) * 30; i++) rxSpinTab.push(rxSpinTab[i - 1] + rxArcV(i / 30) / 30);
+    }
+    const x = Math.max(0, t) * 30, i = Math.min(rxSpinTab.length - 2, Math.floor(x));
+    return lerp(rxSpinTab[i], rxSpinTab[i + 1], x - i);
+  }
+  const rxTilt = t => rxSm((t - RX_T.TILT0) / 1.2) * (1 - rxSm((t - RX_T.DARK0) / 1.5));
+
+  /** Peça j do glifo k no instante t: posição em tiles (a partir do centro da arena), opacidade, variante. */
+  function rxPiece(k, i, t) {
+    const M = RX_T, FXs = G.RegigigasFX, n = FXs.SLOTS[k].length;
+    const t0 = M.P0[k] + M.ST[k] * i, u = (t - t0) / M.FL[k];
+    if (u <= 0) return null;
+    const pad = FXs.PADS[k], sl = FXs.SLOTS[k][i], end = [pad.x + sl[0], pad.y + sl[1]];
+    if (u >= 1) return { x: end[0], y: end[1], a: 1, v: sl[2], placed: true, glow: rxBump(t, t0 + M.FL[k] + 0.05, 0.22) };
+    const sp = rxSpin(t0), tl = rxTilt(t0), s0 = FXs.arcPoint(k, sp, 0.18 + 0.64 * (i / Math.max(1, n - 1)), tl);
+    const e = rxSm(u);
+    let x, y, v = sl[2];
+    if (k === 0) {                                  // rocha: lança em arco, pesada
+      const mx = (s0.x + end[0]) / 2, my = Math.min(s0.y, end[1]) - 3.2;
+      x = (1 - e) * (1 - e) * s0.x + 2 * (1 - e) * e * mx + e * e * end[0];
+      y = (1 - e) * (1 - e) * s0.y + 2 * (1 - e) * e * my + e * e * end[1];
+    } else if (k === 1) {                           // gelo: desliza em curva suave
+      const dx = end[0] - s0.x, dy = end[1] - s0.y, l = Math.hypot(dx, dy) || 1, w = Math.sin(e * Math.PI * 2) * 1.3 * (1 - e);
+      x = s0.x + dx * e - dy / l * w; y = s0.y + dy * e + dx / l * w;
+    } else {                                        // aço: linhas retas, curva em ângulo reto
+      const f = u < 0.58 ? u / 0.58 : 1, g = u < 0.58 ? 0 : (u - 0.58) / 0.42;
+      const ef = rxSm(f), eg = rxSm(g);
+      x = lerp(s0.x, end[0], ef); y = lerp(s0.y, end[1], eg);
+      v = u < 0.58 ? 0 : 1;
+    }
+    return { x, y, a: rxSm(u / 0.1), v, placed: false, glow: 0.25 };
+  }
+
+  /** Estado puro de t. */
+  function rxS(t) {
+    const done = !!(intro && intro.done);
+    if (rxCache && rxCache.t === t && rxCache.done === done) return rxCache;
+    const M = RX_T, sm = rxSm, bump = rxBump, cl = G.U.clamp;
+    const S = { t, done };
+    S.spin = rxSpin(t);
+    S.tilt = rxTilt(t);
+    // ---- anéis
+    const q = rxSm5((t - M.ROT0) / (M.ALIGN - M.ROT0));
+    S.rot = RX_ROT.map(v => v * TAU * q);
+    S.lit = [0, 0, 0]; S.sw = [null, null, null];
+    const B = [M.B1, M.B2, M.B3];
+    for (let k = 0; k < 3; k++) {
+      let lit = 0.3 * sm((t - M.SW0[k] - 1.0) / 1.0) * (1 - 0.82 * sm((t - M.DARK0) / 0.8));
+      lit += 1.1 * bump(t, B[k] + 0.12, 0.28) * (t < M.SW0[k] ? 1 : 0.3);
+      lit += 0.55 * Math.min(1.4, rxPulse(k, t)) * (t > M.LOCK[k] && t < M.DARK0 ? 1 : 0);
+      const f = (t - M.SW0[k]) / 1.7;
+      if (f > 0 && f < 1.7) S.sw[k] = { f: f * 1.3, trail: 0.34 };
+      lit += 0.55 * rxBump(t, M.BEAM0 + 1.0 + 0.2 * k, 0.9) + 0.3 * sm((t - M.BEAM0) / 1.2) * (1 - sm((t - M.DARK0 + 0.2) / 0.6));
+      // onda final: do centro para a borda, um anel de cada vez
+      lit += 1.2 * bump(t, M.STEP + 0.25 + 0.38 * k, 0.32);
+      lit += 0.18 * sm((t - M.REL) / 1.2) * (1 - sm((t - M.STEP) / 0.6)) + 0.25 * sm((t - M.STEP - 0.4) / 0.6) * (1 - sm((t - M.GOFF - 1.5) / 1.5));
+      S.lit[k] = lit;
+    }
+    S.lit[2] += 0.9 * bump(t, M.SW0[2] - 0.05, 0.18);
+    // ---- arcos
+    S.arcA = 1 - 0.45 * sm((t - M.FRAME - 0.3) / 1.6);
+    S.arcAf = 1 - sm((t - M.FRAME - 0.3) / 1.6);
+    S.arcLit = [0, 1, 2].map(k => cl(0.3 * sm((t - M.SW0[k]) / 1.2) * (1 - sm((t - M.DARK0) / 0.6)) + 0.9 * sm((t - M.BEAM0 - 0.25 * k) / 0.6) * (1 - sm((t - M.ROPE1 - 0.6) / 0.8)) + 0.9 * bump(t, M.STEP + 0.7 + 0.3 * k, 0.4) + 0.25 * sm((t - M.BEAM0) / 3) * (1 - sm((t - M.DARK0) / 0.6)), 0, 1.4));
+    // ---- feixes e cordas
+    S.beams = [0, 1, 2].map(k => ({ a: sm((t - (M.BEAM0 + 0.25 * k)) / 0.3) * (1 - sm((t - M.ROPE0 - 0.7 - 0.25 * k) / 0.7)), grow: sm((t - (M.BEAM0 + 0.25 * k)) / 0.8) }));
+    S.ropes = [0, 1, 2].map(k => ({ head: sm((t - (M.ROPE0 + 0.15 * k)) / 2.0), tail: sm((t - (M.ROPE1 + 0.12 * k)) / 1.6), a: 1 }));
+    S.ropeGlow = sm((t - M.ROPE0 - 1.2) / 1.0) * (1 - sm((t - M.DARK0 - 0.2) / 0.5));
+    // ---- glifos
+    S.glyph = [0, 1, 2].map(k => {
+      const fa = sm((t - M.LOCK[k]) / 0.5) * (1 - sm((t - M.GATH0) / 1.0)) * (1 - sm((t - M.GOFF) / 0.4));
+      const pu = rxPulse(k, t);
+      return { fa, ring: (0.3 * fa + 0.5 * Math.min(1, pu)) * (t < M.GOFF ? 1 : 1 - sm((t - M.GOFF) / 0.4)), pulse: Math.min(1, pu) * (t < M.GATH0 + 0.4 ? 1 : 0), pieceA: 1 - sm((t - M.GATH0) / 0.9) };
+    });
+    // ---- escuridão e partículas
+    S.dim = 0.84 * sm((t - M.DARK0) / 0.6) * (1 - 0.58 * sm((t - M.ESS[0]) / 2.8)) * (1 - sm((t - M.REAL0) / 1.6));
+    S.gatherE = t - M.GATH0;
+    // ---- corpo
+    const Bd = {};
+    Bd.reveal = 0.17 * sm((t - M.FEET) / 0.9) + 0.28 * sm((t - M.LEGS) / 0.9) + 0.33 * sm((t - M.TORSO) / 0.9) + 0.22 * sm((t - M.HEAD) / 0.9);
+    Bd.show = t >= M.FEET - 0.05;
+    Bd.sil = sm((t - M.FEET) / 0.3) * (1 - sm((t - M.REAL0) / (M.REAL1 - M.REAL0)));
+    Bd.real = sm((t - M.REAL0) / (M.REAL1 - M.REAL0));
+    Bd.zr = sm((t - M.ESS[0]) / 0.9) * (1 - 0.0 * Bd.real); Bd.zi = sm((t - M.ESS[1]) / 0.9); Bd.zs = sm((t - M.ESS[2]) / 0.9);
+    const patOff = 1 - sm((t - M.PAT[2] - 1.2) / 1.2);
+    const pat = k => (bump(t, M.PAT[k] + 0.35, 0.45) * 1.0 + 0.22 * sm((t - M.PAT[k]) / 0.5)) * patOff;
+    Bd.pr = pat(0); Bd.pb = pat(1); Bd.ps = pat(2);
+    Bd.flash = 0.5 * (bump(t, M.FEET + 0.2, 0.18) + bump(t, M.LEGS + 0.2, 0.18) + bump(t, M.TORSO + 0.2, 0.18) + bump(t, M.HEAD + 0.2, 0.22));
+    Bd.k = Math.round(lerp(2.0, 1.0, rxSm((t - M.FEET) / (M.END - M.FEET))) * 20) / 20;
+    Bd.gx = RX_G[0];
+    Bd.gy = lerp(RX_G[1], RX_FIGHT[1], sm((t - M.STEP) / 0.9));
+    // pose: agachado até o puxão; braços abertos; de pé; passo
+    if (t >= M.STEP + 0.9) Bd.pose = ['Idle', 0, true];
+    else if (t >= M.STEP) Bd.pose = ['Walk', Math.min(3, Math.floor((t - M.STEP) / 0.3)), false];
+    else if (t >= M.HEADUP) Bd.pose = ['Idle', 1, true];
+    else if (t >= M.PULL0 + 0.5) Bd.pose = ['Attack', 4, false];
+    else if (t >= M.PULL0) Bd.pose = ['Attack', 6, false];
+    else Bd.pose = ['Attack', 7, false];
+    Bd.eye = { a: 0, rgb: [255, 255, 255] };
+    const EY = [[255, 176, 64], [127, 216, 255], [240, 248, 255]];
+    for (let k = 0; k < 3; k++) { const a = bump(t, M.EYE[k] + 0.18, 0.2); if (a > Bd.eye.a && t < M.EYESON) { Bd.eye.a = a; Bd.eye.rgb = EY[k]; } }
+    if (t >= M.EYESON - 0.1) { Bd.eye.a = Math.max(Bd.eye.a * 0, sm((t - M.EYESON + 0.1) / 0.5)); Bd.eye.rgb = [255, 255, 255]; }
+    S.body = Bd;
+    // ---- fragmentos e cordas até eles
+    const pull = rxSm5((t - M.PULL0) / 1.8) * (1 - sm((t - M.REL) / 1.2)), rel = sm((t - M.REL) / 1.0);
+    S.pull = pull;
+    S.tie = { g: sm((t - M.TIE0) / 1.3), pull, rel: sm((t - M.REL) / 0.9), floor: sm((t - M.REL - 0.6) / 0.5) * (1 - sm((t - M.MARK - 0.6) / 0.6)) };
+    void rel;
+    // ---- chão: marca e ondas
+    S.mark = sm((t - M.MARK) / 1.0) * (0.5 + 0.5 * (1 - sm((t - M.GOFF) / 2.0)));
+    S.waveR = (t - M.STEP) * 9.5;
+    S.waveA = t >= M.STEP ? cl((12.5 - S.waveR) / 2.4, 0, 1) * cl(S.waveR / 0.5, 0, 1) : 0;
+    // ---- gradação
+    S.vign = 0.2 + 0.2 * sm((t - M.BEAM0) / 4) * (1 - sm((t - M.REAL1) / 3)) + 0.2 * sm((t - M.DARK0) / 0.8) * (1 - sm((t - M.REAL0) / 2));
+    S.cold = 0.05 * sm(t / 4) + 0.1 * S.dim;
+    S.flash = Math.min(1, 0.28 * (bump(t, B[0] + 0.03, 0.1) + bump(t, B[1] + 0.03, 0.1) + bump(t, B[2] + 0.03, 0.1)) + 0.5 * bump(t, M.SYNC + 0.03, 0.14) + 0.55 * bump(t, M.DARK0 - 0.1, 0.16) +
+      0.2 * bump(t, M.ALIGN, 0.14) + 0.14 * bump(t, M.EYESON, 0.2) + 0.5 * bump(t, M.STEP + 0.1, 0.16) + 0.18 * bump(t, M.TIE0, 0.2));
+    S.flashCol = t > M.DARK0 - 0.5 && t < M.DARK0 + 0.5 ? '#e8e0ff' : t > M.STEP - 0.5 ? '#9aa8d8' : '#605a78';
+    // ---- som
+    const hush = 1 - 0.93 * (sm((t - M.HUSH) / 0.15) - sm((t - M.ARC0 - 0.4) / 1.4)), end = 1 - sm((t - M.FRAME - 0.2) / 0.5);
+    const dk = 1 - 0.6 * sm((t - M.DARK0) / 0.6) * (1 - sm((t - M.FEET) / 1.5));
+    S.air = {
+      vd: 0.0072 * sm(t / 3) * hush * end * dk * (1 + 0.3 * sm((t - M.HEAD) / 2)),
+      mc: 0.0042 * rxArcV(t) * (0.5 + 0.9 * rxSm((t - M.ROT0) / 2) * (1 - sm((t - M.ALIGN) / 0.5))) * hush * end * (1 - 0.7 * sm((t - M.DARK0) / 0.6) * (1 - sm((t - M.FEET) / 1.5))),
+      sh: 0.0032 * sm((t - M.SW0[0]) / 2) * hush * end * (1 - 0.8 * sm((t - M.DARK0) / 0.6)) * (1 - sm((t - M.ALIGN) / 1.2)),
+      pitch: Math.min(1, Math.abs(rxSm5((t - M.ROT0 - 0.1) / (M.ALIGN - M.ROT0))) * 2) * (t < M.ALIGN ? 1 : 0)
+    };
+    rxCache = S;
+    return S;
+  }
+
+  const RX_CAM = [
+    [0, 0, -0.8, 0.70], [4.6, 0, -0.8, 0.72], [6.2, -3.2, -2.4, 0.8], [9.6, -3.2, -2.4, 0.8], [10.8, 3.2, -2.4, 0.8], [13.4, 3.2, -2.4, 0.8],
+    [14.4, 0, 1.6, 0.8], [17.2, 0, 1.6, 0.8], [18.8, 0, 0, 0.72], [22.4, 0, 0, 0.7], [26.0, 0, -0.5, 0.8], [28.6, 0, -1.2, 0.92],
+    [30.0, 0, -1.6, 1.0], [31.0, 0, -2.2, 1.1], [35.0, 0, -2.6, 1.1], [40.0, 0, -2.6, 1.05], [42.0, 0, -2.2, 0.8], [44.4, 0, -2.4, 0.74],
+    [45.6, 0, -3.2, 1.35], [48.0, 0, -3.2, 1.4], [49.8, 0, -2.4, 1.15], [51.6, 0, -0.5, 0.98], [53.0, 0, 1.4, 1.0]
+  ];
+  function rxCam(t, arena) {
+    const ts = tile();
+    let i = 0;
+    while (i < RX_CAM.length - 2 && t >= RX_CAM[i + 1][0]) i++;
+    const a = RX_CAM[i], b = RX_CAM[i + 1];
+    const u = mewSmooth((t - a[0]) / Math.max(0.01, b[0] - a[0]));
+    return { x: arena.x + lerp(a[1], b[1], u) * ts, y: arena.y + lerp(a[2], b[2], u) * ts, z: lerp(a[3], b[3], u), k: 1.7 };
+  }
+
+  function updateRegigigasIntro(dt, arena) {
+    const M = RX_T;
+    intro.mark = M;
+    const t = intro.t, ts = tile();
+    const pl = G.Game && G.Game.player;
+    if (pl) {
+      pl.cineDir = 4;
+      pl.cineAnim = 'Idle';
+      pl.x = arena.x;
+      pl.y = arena.y + ts * 5.0;
+      pl.svx = 0;
+      pl.svy = 0;
+    }
+    const A = G.Audio, cam = G.Camera, e = bossEnt();
+    rxAnim(e);
+    const S = rxS(t);
+    if (A && A.regigigasAir) {
+      if (t >= M.FRAME + 1.6) A.regigigasAir(-1, -1, -1, 0);
+      else A.regigigasAir(S.air.vd, S.air.mc, S.air.sh, S.air.pitch);
+    }
+    if (A && A.regigigasBeat) {
+      [M.B1, M.B2, M.B3].forEach((tb, k) => rgOnce('b' + k, tb, () => { A.regigigasBeat(k, 1); if (cam) cam.kick(0.3 + 0.1 * k); }));
+      rgOnce('hush', M.HUSH, () => A.regigigasHush());
+      for (let k = 0; k < 3; k++) {
+        rgOnce('sw' + k, M.SW0[k], () => A.regigigasSweep(k));
+        const n = G.RegigigasFX.SLOTS[k].length;
+        for (let i = 0; i < n; i++) rgOnce('pc' + k + '_' + i, M.P0[k] + M.ST[k] * i + M.FL[k], () => A.regigigasPiece(k, i));
+        rgOnce('lk' + k, M.LOCK[k], () => { A.regigigasLock(k); if (cam) cam.kick(0.25); });
+        RX_RES[k].forEach((tp, n2) => rgOnce('rs' + k + '_' + n2, tp, () => A.regigigasPulse(k, 1)));
+      }
+      rgOnce('sync', M.SYNC, () => { A.regigigasSync(); if (cam) cam.kick(0.9); });
+      for (let s = 1; M.SYNC + 1.9 * s < M.DARK0 - 0.3; s++) rgOnce('sy' + s, M.SYNC + 1.9 * s, () => A.regigigasBeat(3, 0.55));
+      rgOnce('turn', M.ROT0, () => A.regigigasTurn());
+      rgOnce('beam', M.BEAM0, () => A.regigigasBeam());
+      rgOnce('rope', M.ROPE0, () => A.regigigasRope());
+      rgOnce('dark', M.DARK0, () => { A.regigigasDark(); if (cam) cam.kick(0.5); });
+      rgOnce('gath', M.GATH0, () => A.regigigasGather());
+      [M.FEET, M.LEGS, M.TORSO, M.HEAD].forEach((tp, i) => rgOnce('part' + i, tp, () => { A.regigigasPart(i); if (cam) cam.kick(0.3 + 0.12 * i); }));
+      M.ESS.forEach((tp, k) => rgOnce('es' + k, tp, () => A.regigigasEssence(k)));
+      M.PAT.forEach((tp, k) => rgOnce('pt' + k, tp, () => A.regigigasPattern(k)));
+      rgOnce('tie', M.TIE0, () => A.regigigasTie());
+      rgOnce('pull', M.PULL0, () => A.regigigasPull());
+      rgOnce('align', M.ALIGN, () => { A.regigigasAlign(); if (cam) cam.kick(0.5); });
+      rgOnce('hup', M.HEADUP, () => A.regigigasHeadUp());
+      M.EYE.forEach((tp, k) => rgOnce('ey' + k, tp, () => A.regigigasEye(k)));
+      rgOnce('eon', M.EYESON, () => A.regigigasEyesOn());
+      rgOnce('rel', M.REL, () => A.regigigasRelease());
+      rgOnce('mark', M.MARK, () => A.regigigasMark());
+      rgOnce('step', M.STEP, () => { A.regigigasStep(); A.regigigasWave(); if (cam) cam.kick(1.0); });
+      rgOnce('start', M.FRAME - 0.05, () => A.regigigasStart());
+    }
+    if (t >= M.FRAME) rgOnce('say', M.FRAME, () => { if (G.Spawner) G.Spawner.say('¡Regigigas, el Pokémon Colosal, te desafía!', 2.6, true); });
+
+    if (e) {
+      e.cineOwnAnim = true;
+      e.riftCine = true;
+      e.flying = false;
+      e.touchCd = 0.6;
+      e.x = arena.x + S.body.gx * ts;
+      e.y = arena.y + S.body.gy * ts;
+      e.jumpLift = 0;
+      e.anim.dir = 0;
+      e.cineHide = true;
+      e.cineXform = null;
+    }
+    if (cam) {
+      const goal = rxCam(t, arena);
+      if (intro.cx == null || intro.seeked) {
+        intro.cx = goal.x; intro.cy = goal.y; intro.cz = goal.z;
+        intro.seeked = false;
+      } else {
+        intro.cx = G.U.damp(intro.cx, goal.x, goal.k, dt);
+        intro.cy = G.U.damp(intro.cy, goal.y, goal.k, dt);
+        intro.cz = G.U.damp(intro.cz, goal.z, goal.k, dt);
+      }
+      cam.x = intro.cx;
+      cam.y = intro.cy;
+      if (cam.setZoom) cam.setZoom(intro.cz);
+    }
+    if (t < M.END) return;
+    intro.done = true;
+    G.Grace.start();
+    intro.doneAt = performance.now() / 1000;
+    arena.cine = null;
+    if (e) {
+      e.cineHide = false; e.cineXform = null; e.cineOwnAnim = false; e.riftCine = false; e.flying = false; e.jumpLift = 0;
+      e.x = arena.x + RX_FIGHT[0] * ts; e.y = arena.y + RX_FIGHT[1] * ts;
+      e.anim.once = false; e.anim.loop('Idle', 1); e.anim.dir = 0;
+    }
+    if (pl) { pl.cineAnim = null; pl.cineDir = null; }
+    if (cam && cam.setZoom) cam.setZoom(1);
+    if (G.Audio && G.Audio.regigigasAir) G.Audio.regigigasAir(-1, -1, -1, 0);
+  }
+
+  /* ---- desenho ---- */
+  function rxArena() {
+    if (!intro || intro.dex !== REGIGIGAS || !G.RegigigasFX || !G.RegigigasFX2) return null;
+    const a = arenaOf();
+    return a && a.dex === REGIGIGAS ? a : null;
+  }
+  /** Deslocamento dos fragmentos (px do mundo): os três principais cedem ao puxão, os outros derivam um pouco. */
+  function rxFragOff(i, S) {
+    const p = S.pull;
+    if (i === 0) return [-17 * p, 2 * p];
+    if (i === 1) return [17 * p, 2 * p];
+    if (i === 2) return [0, -12 * p];
+    const sg = G.RegigigasFX.FRAGS[i].x < 0 ? -1 : 1;
+    return [sg * 7 * p, -3 * p];
+  }
+  /** Pontos de amarração nas mãos/cintura (px do mundo), segundo o quadro atual do corpo. */
+  function rxHands(S, arena, ts) {
+    const Bd = S.body, X2 = G.RegigigasFX2, an = rxAn, info = an ? X2.bodyInfo(an, Bd.pose[0], Bd.pose[2] ? 1 : Bd.pose[1]) : null;
+    const fx = arena.x + Bd.gx * ts, fy = arena.y + Bd.gy * ts, k = G.Sprites.PX * rxBase * Bd.k;
+    if (!info) return [[fx - 40, fy - 90], [fx + 40, fy - 90], [fx, fy - 70]];
+    const ox = fx - info.ax * k, oy = fy - info.ay * k, bw = info.x1 - info.x0 + 1, bh = info.y1 - info.y0 + 1;
+    const pt = (u, v) => [ox + (info.x0 + u * bw) * k, oy + (info.y0 + v * bh) * k];
+    const raised = S.t >= RX_T.PULL0 + 0.5;
+    return [pt(raised ? 0.04 : 0.05, raised ? 0.16 : 0.6), pt(raised ? 0.96 : 0.95, raised ? 0.16 : 0.6), pt(0.5, 0.56)];
+  }
+  function drawRegigigasFloor(ctx) {
+    const arena = rxArena();
+    if (!arena) return;
+    const FXs = G.RegigigasFX, X2 = G.RegigigasFX2, M = RX_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = rxT(), now = performance.now() / 1000;
+    const S = rxS(t);
+    ctx.save();
+    FXs.drawScene(ctx, ax, ay, ts);
+    if (FXs.sceneReady()) {
+      // fragmentos distantes e fios que os prendem à plataforma
+      FXs.FRAGS.forEach((F, i) => {
+        const off = rxFragOff(i, S);
+        FXs.drawFrag(ctx, ax, ay, ts, i, off[0], off[1], 1);
+        const an = FXs.fragAnchor(ax, ay, ts, i, off[0], off[1]), ang = Math.atan2(F.y, F.x), rim = [ax + Math.cos(ang) * 10.7 * ts, ay + Math.sin(ang) * 10.7 * ts];
+        X2.drawThread(ctx, rim, [an[0], an[1] + 2], 26 * (1 - 0.8 * (i < 3 ? S.pull : 0)), 0.9 * (1 - 0.6 * S.dim), now, i);
+      });
+      // arcos (parte de trás)
+      for (let k = 0; k < 3; k++) FXs.drawArc(ctx, ax, ay, ts, k, 'back', { spin: S.spin, k: S.tilt, lit: S.arcLit[k], a: S.arcA });
+      // anéis
+      FXs.drawRings(ctx, ax, ay, { rot: S.rot, lit: S.lit, sw: S.sw });
+      // luz do centro enquanto as cordas descem
+      if (S.ropeGlow > 0.01) X2.glow(ctx, ax, ay, 2.6 * ts, [255, 240, 220], 0.6 * S.ropeGlow);
+      // escuridão (os glifos, as peças e as partículas ficam acima dela)
+      if (S.dim > 0.01) { ctx.fillStyle = `rgba(2,2,9,${S.dim.toFixed(3)})`; ctx.fillRect(ax - 40 * ts, ay - 36 * ts, 80 * ts, 72 * ts); }
+      // glifos
+      for (let k = 0; k < 3; k++) {
+        const pad = FXs.PADS[k], cx = ax + pad.x * ts, cy = ay + pad.y * ts, G0 = S.glyph[k];
+        const list = [];
+        const n = FXs.SLOTS[k].length;
+        for (let i = 0; i < n; i++) {
+          const p = rxPiece(k, i, t);
+          if (p && p.placed) list.push({ i, a: G0.pieceA, glow: Math.max(p.glow, G0.fa * 0.35 + 0.55 * G0.pulse) });
+        }
+        if (list.length && G0.pieceA > 0.01) X2.drawPlaced(ctx, cx, cy, k, ts, list);
+        X2.drawGlyphFrame(ctx, cx, cy, k, ts, { a: G0.fa, ring: G0.ring, pulse: G0.pulse * G0.fa });
+      }
+      // marca combinada e onda final
+      X2.drawMark(ctx, ax, ay, ts, S.mark, now);
+      if (S.waveA > 0.01) {
+        X2.drawRingCells(ctx, ax, ay, S.waveR * ts, G.Sprites.PX * 4, S.waveA, '#c8b8ff', '#ffffff');
+        X2.drawRingCells(ctx, ax, ay, Math.max(0, S.waveR - 1.2) * ts, G.Sprites.PX * 2, S.waveA * 0.5, '#7fd8ff', '#e0f4ff');
+      }
+      // a corda de prata passa por trás do corpo (do fragmento do alto à cintura)
+      if (S.tie.g > 0.01 && t < M.MARK + 1.2) rxDrawTies(ctx, S, arena, ts, now, [2]);
+      // sombra do corpo
+      const Bd = S.body;
+      if (Bd.show) X2.drawShadow(ctx, ax + Bd.gx * ts, ay + Bd.gy * ts + 3, ts * 2.1, 0.3 * Math.min(1, Bd.reveal * 3));
+    }
+    ctx.restore();
+  }
+
+  function drawRegigigasAir(ctx) {
+    const arena = rxArena();
+    if (!arena || !G.RegigigasFX.sceneReady()) return;
+    const FXs = G.RegigigasFX, X2 = G.RegigigasFX2, M = RX_T, ts = tile();
+    const ax = arena.x, ay = arena.y, t = rxT(), now = performance.now() / 1000;
+    const S = rxS(t), PXs = G.Sprites.PX;
+    ctx.save();
+    // arcos (parte da frente)
+    for (let k = 0; k < 3; k++) FXs.drawArc(ctx, ax, ay, ts, k, 'front', { spin: S.spin, k: S.tilt, lit: S.arcLit[k], a: S.arcAf });
+    X2.drawMotes(ctx, ax, ay, ts, { a: 0.7 * (1 - S.dim * 0.8), dens: 1, now });
+    if (!intro.done || t < M.END + 3) {
+      // peças em voo
+      for (let k = 0; k < 3; k++) {
+        const n = FXs.SLOTS[k].length;
+        for (let i = 0; i < n; i++) {
+          const p = rxPiece(k, i, t);
+          if (!p || p.placed) continue;
+          const x = ax + p.x * ts, y = ay + p.y * ts;
+          // rastro curto
+          for (let q = 1; q <= 3; q++) { const pq = rxPiece(k, i, t - 0.04 * q); if (pq && !pq.placed) FXs.drawPiece(ctx, k, pq.v, ax + pq.x * ts, ay + pq.y * ts, p.a * 0.22 / q, 0.8, 1); }
+          X2.glow(ctx, x, y, 0.8 * ts, FXs.COL[k].rgb, 0.3 * p.a);
+          FXs.drawPiece(ctx, k, p.v, x, y, p.a, 0.4, 1);
+        }
+      }
+      // feixes dos arcos ao piso
+      for (let k = 0; k < 3; k++) {
+        const bm = S.beams[k];
+        if (bm.a <= 0.01) continue;
+        const ap = FXs.arcPoint(k, S.spin, 0.5, S.tilt), ang = Math.atan2(ap.y, ap.x), rr = RX_RMID[k];
+        const x0 = ax + ap.x * ts * 0.94, y0 = ay + ap.y * ts * 0.94, x1 = ax + Math.cos(ang) * rr * ts, y1 = ay + Math.sin(ang) * rr * ts;
+        X2.drawBeam(ctx, x0, y0, x1, y1, { kind: k, a: bm.a, grow: bm.grow, now });
+      }
+      // as três cordas trançadas em volta do centro, descendo ao piso
+      for (let k = 0; k < 3; k++) {
+        const rp = S.ropes[k];
+        if (rp.head <= 0.002 || rp.tail >= 0.999) continue;
+        const ap = FXs.arcPoint(k, rxSpin(M.BEAM0 + 0.25 * k), 0.5, rxTilt(M.BEAM0 + 0.25 * k)), th0 = Math.atan2(ap.y, ap.x);
+        const pts = X2.spiralPts(ax, ay, RX_RMID[k], th0, k === 1 ? -1 : 1, 1.3, rp.head, Math.min(rp.head - 0.002, rp.tail), ts);
+        X2.drawStrand(ctx, pts, { kind: k, a: 1, w: 5, tw: Math.floor(now * 6), head: rp.head < 0.999 ? 0.98 : null });
+      }
+      // glifos viram quadradinhos puxados ao centro
+      if (S.gatherE > 0 && t < M.TORSO + 2) {
+        const info = rxAn ? X2.bodyInfo(rxAn, 'Attack', 7) : null, hTiles = info ? (info.y1 - info.y0) * PXs * rxBase * S.body.k / ts : 4;
+        const tgt = [0, S.body.gy - 0.15 * hTiles - S.body.reveal * hTiles * 0.8];
+        X2.drawGather(ctx, ax, ay, ts, S.gatherE, tgt, 1 - rxSm((t - M.HEAD - 1.0) / 1.2));
+      }
+      // cordas amarradas aos braços e aos fragmentos
+      if (S.tie.g > 0.01 && t < M.MARK + 1.2) rxDrawTies(ctx, S, arena, ts, now, [0, 1]);
+      // faíscas
+      X2.drawSparks(ctx, ax, ay, { age: t - M.SYNC, life: 1.4, n: 70, v: 150, g: 0, flat: 0.5, seed: 31, col: '#c8b8ff', col2: '#ffffff' });
+      X2.drawSparks(ctx, ax, ay + S.body.gy * ts, { age: t - M.STEP, life: 1.4, n: 80, v: 200, g: 120, flat: 0.34, seed: 32, col: '#ffffff', col2: '#ffcf80' });
+      if (t > M.DARK0 - 0.3 && t < M.DARK0 + 0.6) X2.glow(ctx, ax, ay, 8 * ts, [255, 250, 235], 0.8 * rxBump(t, M.DARK0, 0.18));
+    }
+    ctx.restore();
+  }
+
+  /** As três cordas ligam as mãos/cintura aos fragmentos (ocre, azul, prata). */
+  function rxDrawTies(ctx, S, arena, ts, now, ks) {
+    const FXs = G.RegigigasFX, X2 = G.RegigigasFX2, T = S.tie, hands = rxHands(S, arena, ts);
+    // ordem: ocre (esquerda), azul (direita), prata (topo → cintura)
+    for (const k of ks) {
+      const off = rxFragOff(k, S), A = FXs.fragAnchor(arena.x, arena.y, ts, k, off[0], off[1]), H = hands[k];
+      const dist = Math.hypot(A[0] - H[0], A[1] - H[1]), sag = dist * (0.22 * (1 - T.pull) + 0.015) * (k === 2 ? 0.6 : 1);
+      let pts = X2.cordPts([A[0], A[1] + 4], H, sag, 40);
+      // cresce da mão até o fragmento e, ao soltar, se recolhe para a mão
+      const head = T.g, tail = T.rel;
+      const n = pts.length;
+      pts = pts.slice(Math.floor(tail * (n - 1)), Math.max(Math.floor(tail * (n - 1)) + 2, Math.ceil(head * (n - 1)) + 1));
+      pts = pts.slice().reverse();
+      if (pts.length < 2) continue;
+      const tens = 0.3 + 0.7 * T.pull;
+      X2.drawStrand(ctx, pts, { kind: k, a: 1, w: 5, tw: Math.floor(now * 5), head: T.g < 0.999 ? 0.97 : null });
+      // espiral enrolada no braço
+      if (T.g > 0.5 && T.rel < 0.7) {
+        const coil = [];
+        for (let i = 0; i <= 30; i++) { const s = i / 30, a = s * TAU * 3; coil.push([H[0] + Math.cos(a) * 7 * G.Sprites.PX, H[1] + Math.sin(a) * 2.4 * G.Sprites.PX + (s - 0.5) * 14 * G.Sprites.PX * (k === 2 ? 0.2 : 1)]); }
+        X2.drawStrand(ctx, coil, { kind: k, a: (1 - T.rel) * Math.min(1, (T.g - 0.5) * 3), w: 2, tw: 1 });
+        X2.glow(ctx, H[0], H[1], 2.6 * ts * tens, FXs.COL[k].rgb, 0.4 * (1 - T.rel));
+      }
+      // da mão ao piso quando soltas (marca que fica)
+      if (T.floor > 0.01) {
+        const fx = arena.x + S.body.gx * ts, fy = arena.y + S.body.gy * ts;
+        const down = X2.cordPts(H, [fx, fy], -20, 20);
+        X2.drawStrand(ctx, down.slice(0, Math.max(2, Math.round(down.length * T.floor))), { kind: k, a: 1 - T.floor * 0.6, w: 2, tw: 0 });
+      }
+    }
+  }
+
+  function drawRegigigasOverlay(ctx, w, h) {
+    if (!intro || intro.dex !== REGIGIGAS || !G.RegigigasFX2) return;
+    const arena = arenaOf();
+    if (!arena) return;
+    const S = rxS(rxT());
+    G.RegigigasFX2.drawGrade(ctx, w, h, { cold: S.cold, vign: S.vign, flash: intro.done ? 0 : S.flash, flashCol: S.flashCol });
+  }
+
+  /** Pilares de cobertura e o corpo do Regigigas durante a entrada, ordenados por y. */
+  function regigigasDrawables() {
+    const a = arenaOf();
+    if (!a || (a.arenaKey || a.type) !== 'regigigas' || !G.RegigigasFX || !G.RegigigasFX2) return [];
+    if (a._rxDraw) return a._rxDraw;
+    const ts = tile(), X2 = G.RegigigasFX2, FXs = G.RegigigasFX;
+    const live = () => !!(intro && intro.dex === REGIGIGAS) && FXs.sceneReady();
+    const out = [];
+    RX_PILLARS.forEach((p, i) => out.push({
+      y: a.y + (p[1] + 1.5) * ts,
+      draw(ctx) {
+        if (!live()) return;
+        const S = rxS(rxT()), mat = FXs.PIL_MAT[i];
+        FXs.drawPillar(ctx, i, a.x + (p[0] + 0.5) * ts, a.y + (p[1] + 1.5) * ts - 2, 0.35 * Math.min(1.4, S.lit[mat]) * (1 - S.dim), S.dim / 0.84);
+      }
+    }));
+    out.push({
+      get y() { return live() ? a.y + rxS(rxT()).body.gy * ts + 10 : -1e9; },
+      draw(ctx) {
+        if (!live() || intro.done) return;
+        const S = rxS(rxT()), B = S.body;
+        if (!B.show || !rxAn) return;
+        const fx = a.x + B.gx * ts, fy = a.y + B.gy * ts;
+        if (!G.Camera.sees(fx, fy, 360)) return;
+        const [name, frame, loop] = B.pose;
+        const fr = loop ? Math.floor(((S.t - RX_T.HEADUP) * 60 * 0.18) % 6) + 1 : frame;
+        X2.drawBody(ctx, fx, fy, { an: rxAn, name, frame: name === 'Idle' && loop ? (S.t >= RX_T.STEP + 0.9 ? 0 : fr) : frame, scale: rxBase * B.k, reveal: B.reveal, sil: B.sil, zr: B.zr * (1 - B.real), zi: B.zi * (1 - B.real), zs: B.zs * (1 - B.real),
+          pr: B.pr, pb: B.pb, ps: B.ps, real: B.real, eye: B.eye, flash: B.flash, aura: 0.45 * B.sil, now: performance.now() / 1000 });
+      }
+    });
+    a._rxDraw = out;
+    return out;
+  }
+
+
   return {
     spec, pillarTiles, isZapdosDry, moltresPillars, moltresCell, moltresSector,
     articunoPillars, articunoDrawables, hitsArticRock, mewPillars, mewCrystals, celebiPillars,
     resetIntro, startIntro, introActive, canSkipIntro, skipIntro, updateIntro, tickAtmosphere, drive,
     holdsPlayer, quietEnter, musicOverride, debugSeek, drawMewMarks,
-    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, groudonPillars, groudonDrawables, regirockPillars, regirockDrawables, regicePillars, regiceDrawables, latiPillars, latiDrawables, registeelPillars, registeelDrawables, jirachiPillars, jirachiDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
-    tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro,
+    enteiPillars, enteiDrawables, raikouPillars, raikouDrawables, suicunePillars, suicuneDrawables, kyogrePillars, kyogreDrawables, groudonPillars, groudonDrawables, regirockPillars, regirockDrawables, regicePillars, regiceDrawables, latiPillars, latiDrawables, registeelPillars, registeelDrawables, jirachiPillars, jirachiDrawables, xerneasPillars, xerneasDrawables, yveltalPillars, yveltalDrawables, dialgaPillars, dialgaDrawables, palkiaPillars, palkiaDrawables, regigigasPillars, regigigasDrawables, hoohPillars, hoohDrawables, moltresDrawables, zapdosDrawables, celebiDrawables, mewDrawables,
+    tickVis, drawGround, drawFloor, drawAir, drawOverlay, debugIntro: () => intro, debugDialga: () => ({ S: dgS(dgT()), base: dgBase, scale: dgScale }), debugPalkia: () => ({ S: pkS(pkT()), base: pkBase, scale: pkScale }), debugRegigigas: () => ({ S: rxS(rxT()), base: rxBase }),
     ZAPDOS_PILLARS
   };
 })();

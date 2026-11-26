@@ -186,10 +186,30 @@ G.Tiles = (() => {
     jirachi:  { name: 'Escenario de los Mil Deseos', layout: 'jirachi', floor: '#2d2132', wall: '#05070e', liquid: 'water', liq: '#121c30', prop: 'rock',
                 leaf: '#173246', trunk: '#231c20', flowers: ['#f2c85a', '#8fc4ff', '#fff0c0'], grass: '#172a30', rock: '#3a2c40',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    xerneas:  { name: 'Anfiteatro de las Estaciones', layout: 'xerneas', floor: '#1d2738', wall: '#050b09', liquid: 'water', liq: '#1a2a3c', prop: 'rock',
+                leaf: '#1c3a2c', trunk: '#241a1c', flowers: ['#ff9ad2', '#f4f4ee', '#f6d84a'], grass: '#1c3a2c', rock: '#323b4e',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    yveltal:  { name: 'Cuenca del Eclipse', layout: 'yveltal', floor: '#0d0818', wall: '#04020a', liquid: 'water', liq: '#0a0614', prop: 'rock',
+                leaf: '#2a1830', trunk: '#120a18', flowers: ['#7a1a34', '#c0283c', '#8a7aa8'], grass: '#2a1f32', rock: '#322a3e',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    dialga:   { name: 'Cañón del Segundo Quieto', layout: 'dialga', floor: '#1b2530', wall: '#05090d', liquid: 'water', liq: '#0d3243', prop: 'rock',
+                leaf: '#325f3e', trunk: '#16212b', flowers: ['#a2d3da', '#58a3b2', '#cfe9ee'], grass: '#214530', rock: '#2c3f50',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    palkia:   { name: 'Plaza de las Distancias Rotas', layout: 'palkia', floor: '#8c8aa8', wall: '#05030f', liquid: 'water', liq: '#150a38', prop: 'rock',
+                leaf: '#3a2a6a', trunk: '#1a1236', flowers: ['#b8a8ff', '#ff9ad0', '#cfe8ff'], grass: '#3a2a6a', rock: '#8c8aa8',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    regigigas: { name: 'Salón de las Tres Anclas', layout: 'regigigas', floor: '#1b1d2b', wall: '#05050c', liquid: 'water', liq: '#0a0a1c', prop: 'rock',
+                leaf: '#2a2a4a', trunk: '#12121e', flowers: ['#ffb445', '#7fd8ff', '#e6f2ff'], grass: '#1b1d2b', rock: '#3a3e56',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
     // Observatório da Estratosfera (Rayquaza vs. Deoxys): o desenho (radar, antena, nuvens, aurora)
     // vem de systems/sky-fx.js; aqui só as cores de fundo e o layout.
     stratos:  { name: 'Observatorio de la Estratosfera', layout: 'sky', floor: '#0f192b', wall: '#05080f', liquid: 'water', liq: '#0a1020', prop: 'rock',
                 leaf: '#2a3a5a', trunk: '#0f192b', flowers: ['#1b7488', '#2aa6bb', '#7be8f7'], grass: '#101a2e', rock: '#25395a',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    // Lago da Lua Nova (arena da Cresselia, evento): o desenho de verdade (lago espelhado, ilhotas,
+    // lírios, cristais, aurora) vem de systems/cresselia-fx.js; aqui só as cores de fundo e o layout.
+    cresselia: { name: 'Lago de la Luna Nueva', layout: 'moon', floor: '#141d3a', wall: '#02040c', liquid: 'water', liq: '#0b1230', foam: '#9fe8ff', prop: 'rock',
+                leaf: '#195a52', trunk: '#141d3a', flowers: ['#7dffd8', '#ffa8d8', '#9ee8ff'], grass: '#103f44', rock: '#2b3a68',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
@@ -259,7 +279,28 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('registeel')].name = ARENA_THEMES.registeel.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('lati')].name = ARENA_THEMES.lati.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('jirachi')].name = ARENA_THEMES.jirachi.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('xerneas')].name = ARENA_THEMES.xerneas.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('yveltal')].name = ARENA_THEMES.yveltal.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('dialga')].name = ARENA_THEMES.dialga.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('palkia')].name = ARENA_THEMES.palkia.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('regigigas')].name = ARENA_THEMES.regigigas.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('stratos')].name = ARENA_THEMES.stratos.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('cresselia')].name = ARENA_THEMES.cresselia.name;
+
+  // ---------------- Valle de la Luna Nueva (evento semanal Koffing vs Cresselia) ----------------
+  // Bioma extra, SEM índice fixo: se usa só na run do evento (G.MoonValley). Paleta azul-noite +
+  // menta (opção A de docs/plans/2026-11-25-cenario-evento-lua-nova.md). `atlas` liga os props
+  // e estampas do atlas PNG (js/world/moon-valley.js); sem atlas cai nesta mesma paleta pintada.
+  const MOON = BIOMES.push({
+    name: 'Valle de la Luna Nueva', liquid: 'water', atlas: true,
+    floor: ['#3b5384', '#41598d', '#354b79'], dirt: ['#4a4a86', '#434280', '#52528f'],
+    speck: '#2c4068', light: '#6f8cc4', flowers: ['#eaf6ff', '#9ff3d2', '#d2b8ff'],
+    wallTop: ['#7384ae', '#7d8eb8', '#6a7ba5'], wallLight: '#b9c8ee', wallEdge: '#1b2040',
+    wallFace: ['#43457a', '#3a3c6e'], wallFaceDark: '#232649',
+    liq: '#2f78b4', liqDeep: '#245f95', foam: '#bfe9ff', shore: '#2b3d66',
+    prop: 'tree', leaf: ['#4a4a92', '#6a68b8', '#9a96e0', '#c9f2e2'], trunk: ['#2f2a55', '#4a4380'],
+    rock: ['#6f7cac', '#94a2d0', '#c4d0f2'], grass: ['#3f9b86', '#6fd0b0', '#b6f6dc']
+  }) - 1;
 
   // ---------------- utilidades de color / píxel ----------------
 
@@ -378,7 +419,9 @@ G.Tiles = (() => {
         else if (kind === 'liquid') paintLiquid(P, col, ox, oy, tx, ty, at);
       }
     }
-    return P.canvas();
+    const cv = P.canvas();
+    if (B.atlas && G.MoonValley) G.MoonValley.stamp(cv, tx0, ty0, n, at, seed);   // estampas de chão (só o vale)
+    return cv;
   }
 
   function paintFloor(P, C, ox, oy, tx, ty, dirtAt, at) {
@@ -512,7 +555,15 @@ G.Tiles = (() => {
     if (type === 'tree' && BIOMES[bi].prop !== 'tree' && BIOMES[bi].prop !== 'mewcrystal') variant = 0;
     const k = bi + '/' + type + '/' + variant;
     let cv = propCache.get(k);
-    if (!cv) { cv = PAINT[type](BIOMES[bi], variant); propCache.set(k, cv); }
+    if (!cv) {
+      // Vale da Lua Nova: props do atlas. null = atlas ainda carregando (pinta sem guardar); false = falhou/sem arte (pintado em código, guardado).
+      if (BIOMES[bi].atlas && G.MoonValley) {
+        cv = G.MoonValley.prop(type, variant);
+        if (cv) { propCache.set(k, cv); return cv; }
+        if (cv === null) return PAINT[type](BIOMES[bi], variant);   // pendente: não guarda
+      }
+      cv = PAINT[type](BIOMES[bi], variant); propCache.set(k, cv);
+    }
     return cv;
   }
 
@@ -862,7 +913,7 @@ G.Tiles = (() => {
 
   function clearProps() { propCache.clear(); }
 
-  return { T, BIOMES, NORMAL, ARENA, ARENA_THEMES, ARENA_TYPES, paintChunk, propSprite, clearProps,
+  return { T, BIOMES, MOON, NORMAL, ARENA, ARENA_THEMES, ARENA_TYPES, paintChunk, propSprite, clearProps,
            /** Índice de bioma de la arena de un tipo. */
            arenaBiome: type => ARENA + Math.max(0, ARENA_TYPES.indexOf(type)) };
 })();

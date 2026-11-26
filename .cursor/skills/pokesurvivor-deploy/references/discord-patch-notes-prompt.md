@@ -81,7 +81,7 @@ node tools/discord_patch_notes.js --since-commit abc1234 --title "…"
 node tools/discord_patch_notes.js --date 2026-10-20 --full-entry --title "…"
 ```
 
-Webhook alternativo (opcional): variável de ambiente `DISCORD_PATCH_WEBHOOK`.
+Webhook: `.env` → `DISCORD_PATCH_WEBHOOK` (o git ignora esse arquivo).
 
 ## Ordem no fluxo de deploy
 

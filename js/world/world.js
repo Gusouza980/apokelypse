@@ -138,6 +138,15 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Cresselia: lago raso e espelhado. Junco/água funda na borda e quatro cristais 2×2 (G.CresseliaFX desenha).
+      if (th.layout === 'moon' && ad < arena.r - 0.5) {
+        if (ad >= arena.r - 1.5) return WALL;
+        const pillars = (G.CresseliaFX && G.CresseliaFX.pillarTiles) ? G.CresseliaFX.pillarTiles() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
       // Rayquaza vs. Deoxys: plataforma circular do observatório; anel de metal na borda, resto liso (G.SkyFX desenha).
       if (th.layout === 'sky' && ad < arena.r - 0.5) {
         if (ad >= arena.r - 1.5) return WALL;
@@ -236,6 +245,46 @@ G.World = (() => {
       // Jirachi: palco de festival e quatro pilhas de caixas 2×2 de cobertura.
       if (th.layout === 'jirachi' && ad < arena.r - 0.5) {
         const pillars = (G.RiftBoss && G.RiftBoss.jirachiPillars) ? G.RiftBoss.jirachiPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
+      // Xerneas: clareira das quatro estações e quatro tocos de árvore 2×2 de cobertura (o arco é só visual).
+      if (th.layout === 'xerneas' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.xerneasPillars) ? G.RiftBoss.xerneasPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
+      // Yveltal: lago-espelho raso e quatro rochas baixas 2×2 de cobertura.
+      if (th.layout === 'yveltal' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.yveltalPillars) ? G.RiftBoss.yveltalPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
+      // Dialga: disco de pedra lisa e quatro rochas baixas 2×2 de cobertura (rio e cascata são só visuais).
+      if (th.layout === 'dialga' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.dialgaPillars) ? G.RiftBoss.dialgaPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
+      // Palkia: plataforma de pedra branca e quatro estelas 2×2 de cobertura (o vazio e as janelas são só visuais).
+      if (th.layout === 'palkia' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.palkiaPillars) ? G.RiftBoss.palkiaPillars() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
+      // Regigigas: plataforma lisa e três pilares 2×2 de cobertura (rocha, aço, gelo); o vazio e os arcos são só visuais.
+      if (th.layout === 'regigigas' && ad < arena.r - 0.5) {
+        const pillars = (G.RiftBoss && G.RiftBoss.regigigasPillars) ? G.RiftBoss.regigigasPillars() : [];
         for (const [px, py] of pillars) {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
         }
@@ -731,6 +780,41 @@ G.World = (() => {
           if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
         }
       }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'xerneas' && G.RiftBoss && G.RiftBoss.xerneasPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.xerneasPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'yveltal' && G.RiftBoss && G.RiftBoss.yveltalPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.yveltalPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'dialga' && G.RiftBoss && G.RiftBoss.dialgaPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.dialgaPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'palkia' && G.RiftBoss && G.RiftBoss.palkiaPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.palkiaPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
+      if (t === WALL && arena && arena.th && arena.th.layout === 'regigigas' && G.RiftBoss && G.RiftBoss.regigigasPillars &&
+          arenaDist(tx, ty) < arena.r - 0.5) {
+        const lx = tx - arena.tx, ly = ty - arena.ty;
+        for (const [px, py] of G.RiftBoss.regigigasPillars()) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return KIND[FLOOR];
+        }
+      }
       if (t === WALL && arena && arena.th && arena.th.layout === 'hooh' && G.RiftBoss && G.RiftBoss.hoohPillars &&
           arenaDist(tx, ty) < arena.r - 0.5) {
         const lx = tx - arena.tx, ly = ty - arena.ty;
@@ -842,7 +926,7 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
-    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre' || arena.th.layout === 'groudon' || arena.th.layout === 'regirock' || arena.th.layout === 'regice' || arena.th.layout === 'registeel' || arena.th.layout === 'lati' || arena.th.layout === 'jirachi'));
+    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre' || arena.th.layout === 'groudon' || arena.th.layout === 'regirock' || arena.th.layout === 'regice' || arena.th.layout === 'registeel' || arena.th.layout === 'lati' || arena.th.layout === 'jirachi' || arena.th.layout === 'xerneas' || arena.th.layout === 'yveltal' || arena.th.layout === 'dialga' || arena.th.layout === 'palkia' || arena.th.layout === 'regigigas'));
     for (const [cx, cy] of visibleChunks(cam, 60)) {
       for (const p of chunkData(cx, cy).props) {
         if (!cam.sees(p.x, p.y, 96)) continue;
@@ -958,6 +1042,14 @@ G.World = (() => {
     images = new Map();
   }
 
+  /** Pré-aquece (pinta) os chunks ao redor de (x, y) fora do limite por quadro: ver G.MoonValley / startRun. */
+  function warm(x, y, rad = 1) {
+    const c0 = Math.floor(x / CW), r0 = Math.floor(y / CW), keep = bakeCap;
+    bakeCap = 1e9; baked = 0;
+    for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) chunkImage(c0 + dx, r0 + dy);
+    bakeCap = keep; baked = 0;
+  }
+
   function biomeName() { return G.Tiles.BIOMES[biome].name; }
 
   /** Viñeta en coordenadas de pantalla. */
@@ -970,7 +1062,7 @@ G.World = (() => {
   }
 
   return {
-    TS, CW, reset, setBiome, biomeName, liquidKind, liquidEffect, walkable,
+    TS, CW, reset, setBiome, warm, biomeName, liquidKind, liquidEffect, walkable,
     kindAt, isWall, isLiquid, isFree, collide, projectileBlock, propsInCircle, nearestBreakable, chestsNear,
     damageProp, breakAt, specialsNear, update,
     breakProp(p) { if (!broken.has(p.tx + ',' + p.ty)) destroyProp(p); },

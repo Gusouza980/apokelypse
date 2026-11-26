@@ -51,12 +51,14 @@ Se o push falhar, **não** chamar o webhook até resolver.
 
 Disparar deploy no servidor (POST, sem body obrigatório):
 
+A URL fica em `.env` (`EASYPANEL_DEPLOY_URL`), que o git ignora. O script lê esse arquivo:
+
 ```bash
-curl -sf -X POST "http://137.184.184.109:3000/api/deploy/750042ae620c5b07ffe1714cad37e778c88669c07c9c2c67"
+bash tools/deploy.sh --hook-only
 ```
 
-- `-f`: falha se HTTP ≥ 400 — reportar erro ao usuário.
-- Se `curl` não alcançar o host, informar e sugerir rede/firewall; o push já pode ter ido ao Git.
+- O script usa `curl -sf`: falha se HTTP ≥ 400 — reportar o erro ao usuário.
+- Se o host não responder, informar e sugerir rede/firewall; o push já pode ter ido ao Git.
 
 Atalho (só build + webhook, **sem** git): `bash tools/deploy.sh --hook-only` após build manual.
 
@@ -109,8 +111,7 @@ node tools/discord_patch_notes.js --date YYYY-MM-DD --full-entry
 
 5. Base explícita do delta: `--since-commit <hash>` (ex.: commit já publicado antes deste).
 
-Webhook padrão está em `tools/discord_patch_notes.js`; override opcional:
-`DISCORD_PATCH_WEBHOOK`.
+Webhook em `.env` (`DISCORD_PATCH_WEBHOOK`), fora do git. Sem essa variável o envio falha.
 
 ## Passo 5 — Resposta ao usuário
 

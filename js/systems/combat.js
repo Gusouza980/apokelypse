@@ -252,6 +252,10 @@ G.Combat = (() => {
   function typeK(type, e, pl) {
     if (pl && pl.gemType) type = pl.gemType;
     let k = typeMul(type, e, pl) * G.Weather.mult(type);
+    if (G.WeekEvent) {
+      if (type === 'poison') k *= G.WeekEvent.poisonMul(e);
+      else if (type === 'normal') k *= G.WeekEvent.normalMul();
+    }
     if (pl && type && pl.traitAtkType && pl.traitAtkType[type]) k *= (1 + pl.traitAtkType[type]);
     if (pl && type && pl.buffs && pl.buffs.typeBoost && pl.buffs.typeBoost[type]) {
       k *= (1 + pl.buffs.typeBoost[type]);

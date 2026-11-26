@@ -51,10 +51,38 @@ G.Skins = (() => {
       }
     }
   ];
+  /* ---- Variantes shiny ----
+   * Uma skin com `shiny: true` é uma variante do shiny (mais que recolorir: fumaça, brilhos,
+   * detalhes próprios). Só aparece e só vale com o Pokémon shiny; a folha fica em
+   * assets/pokemon/{dex}/{id}/s/ (sem versão normal). Escolhe-se como qualquer skin.
+   * `how` diz como se consegue (para o desbloqueio e o texto da ficha):
+   *   { via: 'shop' | 'drop' | 'mission' | 'event' | 'gacha' | 'dev', ... }
+   * Ver tools/koffing_toxico_previews.py (modelo de como gerar as folhas). */
+  // Aurora: roxo neon no meio da faixa rosa→verde da fumaça.
+  const AURORA = ['#12041c', '#4a1a8c', '#b44bff', '#dfa6ff', '#f6e2ff'];
+  const SHINY_VARIANTS = [
+    {
+      id: 'toxico-aurora', name: 'Tóxico Aurora', shiny: true, dex: [109, 110],
+      how: { via: 'event', id: 'koffing-cresselia' }, // vencer a Cresselia no evento semanal (js/data/event-week.js)
+      colors: { 109: { poison: AURORA }, 110: { poison: AURORA } }
+    }
+  ];
   const BY = {};
-  for (const sk of LIST) for (const d of sk.dex) (BY[d] = BY[d] || []).push(sk);
+  const ID = {};
+  for (const sk of LIST.concat(SHINY_VARIANTS)) {
+    ID[sk.id] = sk;
+    for (const d of sk.dex) (BY[d] = BY[d] || []).push(sk);
+  }
+  /** ¿Existe uma skin com este id? */
+  function known(id) { return !!ID[id]; }
+  /** Variante shiny: só vale com o Pokémon shiny. */
+  function shinyOnly(id) { return !!(ID[id] && ID[id].shiny); }
 
-  function of(dex) { return BY[+dex] || []; }
+  /** Skins do dex. Com `shiny` informado, esconde as variantes quando o Pokémon não é shiny. */
+  function of(dex, shiny) {
+    const l = BY[+dex] || [];
+    return shiny === undefined || shiny ? l : l.filter(sk => !sk.shiny);
+  }
 
   function bag(dex) {
     const s = G.DB && G.DB.save;
@@ -241,5 +269,5 @@ G.Skins = (() => {
     for (const d in older.skinPick || {}) if (!r.skinPick[d]) r.skinPick[d] = older.skinPick[d];
   }
 
-  return { of, owns, selected, forRun, locked, select, grant, grantLine, backfillSave, attackTint, sanitize, mergeInto };
+  return { of, known, shinyOnly, owns, selected, forRun, locked, select, grant, grantLine, backfillSave, attackTint, sanitize, mergeInto };
 })();
