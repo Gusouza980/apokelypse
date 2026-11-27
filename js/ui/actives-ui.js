@@ -51,7 +51,7 @@ G.ActivesUI = (() => {
 
   // ---------------- pantalla de elección (#scr-item) ----------------
   const TITLE0 = '¡Un objeto!';
-  const SUB0 = 'Sólo puedes llevar uno · <kbd>1</kbd> <kbd>2</kbd>';
+  const SUB0 = 'Elige qué soltar · <kbd>1</kbd> <kbd>2</kbd> …';
   let scr = null;               // { cancel(), at }
 
   function restoreItemScreen() {
@@ -195,23 +195,35 @@ G.ActivesUI = (() => {
     return lines;
   }
 
-  function drawTip(ctx, w, h, id, x, y, S, below) {
+  /** Datos del tooltip de un ítem activo. */
+  function activeTip(id) {
     const d = G.ActiveItems.BY[id];
+    return { name: d.name, desc: d.desc, color: rc(id), sub: null };
+  }
+  /** Datos del tooltip de un objeto equipable (data/items.js). */
+  function heldTipOf(id) {
+    const it = G.Items.BY[id], r = G.Items.RARITY[it.rarity] || G.Items.RARITY.common;
+    return { name: it.name, desc: it.desc, color: r.color, sub: r.name };
+  }
+
+  function drawTip(ctx, w, h, t, x, y, S, below) {
     ctx.save();
     ctx.font = F(600, 11);
-    const lines = wrap(ctx, G.T(d.desc), 210);
-    const bw = 230, bh = 30 + lines.length * 14;
+    const lines = wrap(ctx, G.T(t.desc), 210);
+    const subH = t.sub ? 14 : 0;
+    const bw = 230, bh = 30 + subH + lines.length * 14;
     let bx = G.U.clamp(x + S / 2 - bw / 2, 6, w - bw - 6);
     let by = below ? y + S + 8 : y - bh - 8;
     by = G.U.clamp(by, 6, h - bh - 6);
     G.HUD.roundRect(ctx, bx, by, bw, bh, 8);
     ctx.fillStyle = 'rgba(8,12,22,.94)'; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = rc(id); ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = t.color; ctx.stroke();
     ctx.textAlign = 'left';
-    ctx.font = F(800, 12); ctx.fillStyle = rc(id);
-    ctx.fillText(G.T(d.name), bx + 10, by + 18);
+    ctx.font = F(800, 12); ctx.fillStyle = t.color;
+    ctx.fillText(G.T(t.name), bx + 10, by + 18);
+    if (t.sub) { ctx.font = F(700, 10); ctx.fillStyle = 'rgba(190,205,230,.8)'; ctx.fillText(G.T(t.sub), bx + 10, by + 31); }
     ctx.font = F(600, 11); ctx.fillStyle = 'rgba(230,238,250,.9)';
-    lines.forEach((ln, i) => ctx.fillText(ln, bx + 10, by + 33 + i * 14));
+    lines.forEach((ln, i) => ctx.fillText(ln, bx + 10, by + 33 + subH + i * 14));
     ctx.restore();
   }
 
@@ -223,20 +235,30 @@ G.ActivesUI = (() => {
     // destello de la Bomba Destello (aunque ya no queden ítems)
     const fa = G.Actives.flashAlpha();
     if (fa > 0) { ctx.save(); ctx.globalAlpha = Math.min(0.85, fa); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.restore(); }
-    if (!G.Actives.enabled() || !pl || pl.remote) return;
+    if (!pl || pl.remote) return;
+    const on = G.Actives.enabled();      // en cooperativo los activos no están, pero los objetos equipables sí
 
     const n = G.Actives.slots(pl);
     const g = groupInfo(n, touch, low);
     const sp = touch && G.Touch.spot('actives');
     const c = sp ? [sp[0] * w, sp[1] * h] : defaultCenter(g, w, h, bar);
-    const gx = G.U.clamp(c[0] - g.w / 2, 4, Math.max(4, w - g.w - 4));
+    // En escritorio (fila horizontal) se centra el CONJUNTO: objetos equipables + activos.
+    const hLen = Math.max(1, pl.maxItems || 1) * g.S + (Math.max(1, pl.maxItems || 1) - 1) * GAP;
+    const HGAP = 16;
+    let gx;
+    if (!g.vertical && on) {
+      const total = hLen + HGAP + g.w;
+      const x0 = G.U.clamp(c[0] - total / 2, 4, Math.max(4, w - total - 4));
+      gx = x0 + hLen + HGAP;
+    } else gx = G.U.clamp(c[0] - g.w / 2, 4, Math.max(4, w - g.w - 4));
     const gy = G.U.clamp(c[1] - g.h / 2, 4, Math.max(4, h - g.h - 4));
     const bag = G.Actives.bag(pl);
     const mouse = G.Input.mouse();
     let tip = null;
+    const held = heldGeom(pl, g, gx, gy, on);
 
     ctx.save();
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < (on ? n : 0); i++) {
       const x = gx + (g.vertical ? 0 : i * (g.S + GAP)), y = gy + (g.vertical ? i * (g.S + GAP) : 0);
       const s = bag[i];
       G.HUD.roundRect(ctx, x, y, g.S, g.S, 9);
@@ -260,10 +282,11 @@ G.ActivesUI = (() => {
     ctx.restore();
 
     // chips de efectos activos
-    const fx = G.Actives.activeEffects(pl);
+    const fx = on ? G.Actives.activeEffects(pl) : [];
+    const chipOff = 0;
     fx.forEach((e, i) => {
       const cw = 72, ch = 24;
-      const x = g.vertical ? gx - cw - 8 : gx + g.w / 2 - cw / 2;
+      const x = g.vertical ? gx - cw - 8 - chipOff : gx + g.w / 2 - cw / 2;
       const y = g.vertical ? gy + i * (ch + 4) : gy - 10 - (i + 1) * (ch + 4) + 4;
       const d = G.ActiveItems.BY[e.id];
       ctx.save();
@@ -280,7 +303,67 @@ G.ActivesUI = (() => {
       ctx.restore();
     });
 
-    if (tip) drawTip(ctx, w, h, tip.id, tip.x, tip.y, g.S, false);
+    if (tip) drawTip(ctx, w, h, activeTip(tip.id), tip.x, tip.y, g.S, false);
+    drawHeld(ctx, w, h, pl, held, touch, mouse);
+  }
+
+  // ---------------- objetos equipables (data/items.js) ----------------
+  // Se distinguen de los ítems activos: huecos REDONDOS con aro dorado, sin tecla, con rótulo
+  // «Objetos». Se ven siempre (también en cooperativo) y enseñan su efecto al pasar el ratón
+  // o al tocarlos en el móvil.
+  let heldTipId = null, heldTipUntil = 0;
+
+  /** Dónde va el grupo: a la izquierda de los activos (o en su lugar si no hay activos). */
+  function heldGeom(pl, g, gx, gy, on) {
+    const n = Math.max(1, pl.maxItems || 1), S = g.S, len = n * S + (n - 1) * GAP;
+    let x, y;
+    // Móvil (columna de activos a la derecha): fila de objetos justo debajo de la columna.
+    if (g.vertical) { x = gx + g.S - len; y = gy + g.h + 24; }
+    else { x = on ? gx - 16 - len : gx + g.w / 2 - len / 2; y = gy; }   // con activos: gx ya deja sitio (conjunto centrado)
+    x = Math.max(4, x); y = Math.max(20, y);
+    return { n, S, vertical: false, len, x, y };
+  }
+
+  function drawHeld(ctx, w, h, pl, hg, touch, mouse) {
+    const items = pl.items || [];
+    const now = performance.now();
+    let tip = null;
+    ctx.save();
+    // rótulo
+    ctx.font = F(800, 10); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,210,63,.95)';
+    ctx.fillText(G.T('Equipados').toUpperCase(), hg.vertical ? hg.x + hg.S / 2 : hg.x + hg.len / 2, hg.y - 6);
+    for (let i = 0; i < hg.n; i++) {
+      const x = hg.x + (hg.vertical ? 0 : i * (hg.S + GAP)), y = hg.y + (hg.vertical ? i * (hg.S + GAP) : 0);
+      const cx = x + hg.S / 2, cy = y + hg.S / 2, R = hg.S / 2 - 1;
+      const id = items[i], it = id && G.Items.BY[id];
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832);
+      if (!it) {
+        ctx.fillStyle = 'rgba(40,30,10,.3)'; ctx.fill();
+        ctx.setLineDash([3, 4]); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(255,210,63,.45)'; ctx.stroke(); ctx.setLineDash([]);
+        continue;
+      }
+      const rar = G.Items.RARITY[it.rarity] || G.Items.RARITY.common;
+      ctx.fillStyle = 'rgba(40,30,10,.9)'; ctx.fill();
+      ctx.lineWidth = 2.2; ctx.strokeStyle = '#ffd23f'; ctx.stroke();                         // aro dorado
+      ctx.beginPath(); ctx.arc(cx, cy, R - 3.5, 0, 6.2832);
+      ctx.lineWidth = 1.6; ctx.strokeStyle = rar.color; ctx.stroke();                          // aro de rareza
+      const ico = hg.S >= 48 ? 30 : 28;
+      G.Icons.draw(ctx, id, cx - ico / 2, cy - ico / 2, ico);
+      if (touch) {
+        G.Touch.addButton(x, y, hg.S, hg.S, () => {
+          const same = heldTipId === id && performance.now() < heldTipUntil;
+          heldTipId = same ? null : id; heldTipUntil = performance.now() + 4500;
+          G.Audio.sfx('select');
+        }, 2);
+      } else if (G.Input.mouse && (mouse.x - cx) ** 2 + (mouse.y - cy) ** 2 <= R * R) tip = { id, x, y };
+    }
+    ctx.restore();
+    if (tip) drawTip(ctx, w, h, heldTipOf(tip.id), tip.x, tip.y, hg.S, false);
+    else if (touch && heldTipId && now < heldTipUntil && items.includes(heldTipId)) {
+      const i = items.indexOf(heldTipId);
+      const x = hg.x + (hg.vertical ? 0 : i * (hg.S + GAP)), y = hg.y + (hg.vertical ? i * (hg.S + GAP) : 0);
+      drawTip(ctx, w, h, heldTipOf(heldTipId), x, y, hg.S, hg.vertical);
+    }
   }
 
   // ---------------- pestaña de la pausa ----------------

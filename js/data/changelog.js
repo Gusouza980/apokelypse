@@ -6,6 +6,17 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-26', title: ['Hasta 4 objetos y 39 objetos nuevos', 'Up to 4 items and 39 new items'], new: [
+    ["Ahora puedes llevar hasta 4 objetos a la vez. La mejora de entrenador «Bolsillos de objeto» (Mejoras > Entrenador) añade un hueco por nivel, hasta 4. Con los huecos llenos, al coger otro eliges cuál sueltas, y la pausa muestra tus objetos.",
+     "You can now carry up to 4 items at once. The trainer upgrade \"Item pockets\" (Upgrades > Trainer) adds one slot per level, up to 4. With all slots full, picking up another lets you choose which one to drop, and the pause screen shows your items."],
+    ["Hay 39 objetos nuevos para montar builds: 18 de tipo (+18 % de daño con los ataques de ese tipo), ofensivos (Lente Alcance, Garra Afilada, Cinturón Experto, Banda Músculo, Gafas Sabias, Orbe Llama...), defensivos (Baya Aranja, Baya Ziuela, Lodo Negro, Arcilla Luz, Globo Helio...) y de utilidad (Incienso Puro, Campana Huida, Trozo Estrella). Los de tipo salen más a menudo si te sirven.",
+     "There are 39 new items to build around: 18 type items (+18% damage with attacks of that type), offensive ones (Scope Lens, Razor Claw, Expert Belt, Muscle Band, Wise Glasses, Flame Orb...), defensive ones (Oran Berry, Lum Berry, Black Sludge, Light Clay, Air Balloon...) and utility ones (Pure Incense, Escape Bell, Star Piece). Type items show up more often when they suit you."],
+    ["Los objetos tienen rareza: común, raro, épico y legendario. Los cuatro legendarios (Campana Cristal, Pluma Resistente, Orbe Dorado y Cadena Relámpago) sólo los sueltan los jefes.",
+     "Items now have rarity: common, rare, epic and legendary. The four legendaries (Crystal Bell, Sturdy Feather, Golden Orb and Chain Lightning) only drop from bosses."],
+  ], chg: [
+    ["Ajuste de los objetos originales: la Cinta Elección da +30 % de daño (antes +40 %), la Vidasfera +35 % (antes +30 %), el Pañuelo Elección +25 % de velocidad (antes +35 %), el Huevo Suerte +25 % de experiencia (antes +30 %), Restos cura un 1,2 % por segundo (antes 1,5 %), el Metrónomo llega a +20 % (antes +15 %) y la Roca del Rey aturde un 15 % de los golpes (antes 12 %). Además, los objetos juntos no pasan de x1,6 de daño.",
+     "Original items rebalanced: Choice Band gives +30% damage (was +40%), Life Orb +35% (was +30%), Choice Scarf +25% speed (was +35%), Lucky Egg +25% experience (was +30%), Leftovers heals 1.2% per second (was 1.5%), Metronome goes up to +20% (was +15%) and King's Rock stuns 15% of hits (was 12%). Also, items together cap at x1.6 damage."],
+  ]},
   { d: '2026-11-26', title: ['Arceus más difícil', 'Harder Arceus'], chg: [
     ["Arceus es mucho más difícil. Tiene diez ataques con las Placas de los tipos: Velocidad Extrema (embiste por una línea que avisa), esferas en dos velocidades, Hiperrayo, hileras de pilares de luz, ruedas de zonas con un hueco, Desgarro Espacial (dos X de rayos), lluvia de placas, barrido de rayos, espiral de proyectiles y el Rugido del Tiempo, que lo deja agotado un instante.",
      "Arceus is much harder. It has ten attacks with the type Plates: Extreme Speed (it charges along a warned line), spheres at two speeds, Hyper Beam, rows of light pillars, rings of zones with a gap, Spacial Rend (two X-shaped beam crosses), a rain of plates, a beam sweep, a projectile spiral and the Roar of Time, which leaves it exhausted for a moment."],

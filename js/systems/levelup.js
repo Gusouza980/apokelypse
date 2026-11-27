@@ -99,7 +99,7 @@ G.LevelUp = (() => {
       .replace(/^([+-])(\d+(?:[.,]\d+)?)(?!\d|[.,]?\d|\s?%)/, (a, sg, n) => sg + fmt(num(n) * T))
       .replace(/(\d+(?:[.,]\d+)?)(\s?%)/g, (a, n, u) => fmt(num(n) * T) + u);
   }
-  function luckOf() { return (G.Trainer && G.Trainer.run && G.Trainer.run.luck) || 0; }
+  function luckOf() { return ((G.Trainer && G.Trainer.run && G.Trainer.run.luck) || 0) + ((G.Game && G.Game.player && G.Game.player.luckAdd) || 0); }
 
   function hasKind(pl, kind) {
     return pl.allMoves().some(m => m.kind === kind);

@@ -510,7 +510,7 @@
         G.Camera.kick(0.9);
         for (let i = 0; i < 10; i++) G.Pickups.drop('coin', this.x + G.U.rand(-40, 40), this.y + G.U.rand(-30, 30), 5);
         // Los jefes siempre sueltan un objeto equipable.
-        G.Pickups.drop('item', this.x - 26, this.y - 10, G.Items.roll());
+        G.Pickups.drop('item', this.x - 26, this.y - 10, G.Items.roll(undefined, undefined, { boss: true }));
       }
       if (!this.invasion) G.Pickups.dropXp(this.x, this.y, this.xp, this.boss, !!this.legend, !!this.judge);
       if (this.golden && Math.random() < 0.35) G.Pickups.drop('coin', this.x + 6, this.y - 4, 3);
@@ -534,6 +534,7 @@
           color: (G.U.TYPE_COLOR && G.U.TYPE_COLOR[this.atkType]) || '#ff8d3d'
         });
       }
+      if (this._credit && this._credit.items && this._credit.items.length) G.Items.each(this._credit, 'kill', this);
       if (G.Actives) G.Actives.onKill(this);       // ítems activos (élite, invasión, legendario de grieta)
       G.Audio.sfx(this.boss ? 'bossDown' : 'faint');
       if (G.RunAllies && G.RunAllies.tryStun(this)) return;

@@ -59,7 +59,7 @@ G.WikiUI = (() => {
     }
     if (kind === 'items') {
       return `<div class="wiki-list">${G.Items.LIST.map(it =>
-        `<div class="wiki-row"><span class="ic">${G.Icons.html(it.id, 20)}</span><div class="grow"><b>${esc(G.T(it.name))}</b><small>${esc(G.T(it.desc))}</small></div></div>`
+        `<div class="wiki-row"><span class="ic">${G.Icons.html(it.id, 20)}</span><div class="grow"><b style="color:${G.Items.RARITY[it.rarity].color}">${esc(G.T(it.name))}</b><small>${esc(G.T(it.desc))}</small></div></div>`
       ).join('')}</div>`;
     }
     if (kind === 'affixes') {

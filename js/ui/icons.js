@@ -246,6 +246,55 @@ G.Icons = (() => {
   // Variantes de paleta.
   UI.starDim = { rows: UI.star.rows, pal: { y: '#3a4870', o: '#2a3458', w: '#4a5a88' } };
 
+  // Objetos del lote B/C/D (data/items.js): formas compartidas, una paleta por objeto.
+  const SHAPE = {
+    orb: ['....kkkk....', '..kkppppkk..', '.kppwwpppdk.', '.kpwwppppdk.', 'kppwpppppddk', 'kpppppppppdk',
+          'kpppppppppdk', 'kppppppppddk', '.kpppppppdk.', '.kdpppppddk.', '..kkddddkk..', '....kkkk....'],
+    lens: ['....kkkk....', '..kkddddkk..', '.kdwwwppddk.', '.kdwwppppdk.', 'kdwwpppppddk', 'kdwpppppppdk',
+           'kdppppppppdk', 'kdpppppppddk', '.kdppppppdk.', '.kddppppddk.', '..kkddddkk..', '....kkkk....'],
+    glasses: ['............', '............', '............', '.kkkk..kkkk.', 'kwpppkkwpppk', 'kppppkkppppk',
+              'kdpppkkdpppk', '.kdddk.kdddk', '..kkk...kkk.', '............', '............', '............'],
+    block: ['............', '............', '..kkkkkkkk..', '.kwwwwppppk.', '.kwppppppdk.', '.kpppppppdk.',
+            '.kppppppppk.', '.kpppppppdk.', '.kppppppddk.', '.kddddddddk.', '..kkkkkkkk..', '............'],
+    balloon: ['....kkkk....', '..kkppppkk..', '.kppwwpppdk.', '.kpwwppppdk.', '.kppppppddk.', '.kpppppppdk.',
+              '..kppppddk..', '...kkddkk...', '....kdk.....', '.....k......', '....kyk.....', '.....k......'],
+    bell: ['.....kk.....', '....kyyk....', '...kkkkkk...', '..kwppppdk..', '.kwpppppddk.', '.kpppppppdk.',
+           '.kpppppppdk.', 'kpppppppppdk', 'kkkkkkkkkkkk', '....kyyk....', '.....kk.....', '............'],
+    star: ['.....kk.....', '....kwpk....', '....kppk....', 'kkkkkppkkkkk', 'kwppppppppdk', '.kpppppppdk.',
+           '..kpppppdk..', '..kppppddk..', '.kpppkkpddk.', '.kppk..kpdk.', '.kkk....kkk.', '............'],
+    fang: ['............', '.kkkkkkkkkk.', '.kwwppppppk.', '..kwppppdk..', '..kwpppddk..', '...kwppdk...',
+           '...kwpddk...', '....kppk....', '....kpdk....', '.....kdk....', '.....kk.....', '............'],
+    feather: ['.........kk.', '........kwpk', '.......kwppk', '......kwppdk', '.....kwppdk.', '....kwppdk..',
+              '...kwppdk...', '..kwppdk....', '.kkpdkk.....', 'kyk.kk......', 'ky..........', 'k...........'],
+    bolt: ['......kkk...', '.....kyyk...', '....kyyk....', '...kyyk.....', '..kyyyyyyk..', '..kkkkyyk...',
+           '.....kyk....', '....kyk.....', '....kyk.....', '...kyk......', '...kk.......', '............'],
+    band: UI.choiceband.rows, claw: UI.quickclaw.rows, berry: UI.leftovers.rows
+  };
+  const ITEM_ICON = {
+    scopelens:   ['lens',    { p: '#ff6b7a', d: '#8a2433', w: '#ffe0e4' }],
+    zoomlens:    ['lens',    { p: '#4fb4ff', d: '#1f5f9a', w: '#e0f2ff' }],
+    razorclaw:   ['claw',    { y: '#cfd8e6', o: '#7d8899', b: '#3a4560' }],
+    expertbelt:  ['band',    { p: '#6a739a', q: '#3a4260', w: '#ffd23f' }],
+    muscleband:  ['band',    { p: '#ffd23f', q: '#c08a10', w: '#fff3b0' }],
+    powerband:   ['band',    { p: '#c47bff', q: '#7a3fb0', w: '#ead0ff' }],
+    wiseglasses: ['glasses', { p: '#9fe0ff', d: '#2a6fb0', w: '#ffffff' }],
+    flameorb:    ['orb',     { p: '#ff8a3d', d: '#b8400f', w: '#ffd9a8' }],
+    blacksludge: ['orb',     { p: '#6a4a8a', d: '#2e1f40', w: '#b99ad8' }],
+    pureincense: ['orb',     { p: '#b9a8ff', d: '#6a58c4', w: '#f0eaff' }],
+    oranberry:   ['berry',   { r: '#4fb4ff', d: '#1f5f9a', w: '#e0f2ff', g: '#5fe08a' }],
+    lumberry:    ['berry',   { r: '#5fe08a', d: '#2f9a52', w: '#d6ffe2', g: '#ffd23f' }],
+    lightclay:   ['block',   { p: '#e8b86b', d: '#a77a35', w: '#fff0c8' }],
+    airballoon:  ['balloon', { p: '#ff5f6d', d: '#b8283a', w: '#ffd8d8', y: '#ffd23f' }],
+    escapebell:  ['bell',    { p: '#7fb8ff', d: '#2a6fb0', w: '#e6f4ff', y: '#ffd23f' }],
+    starpiece:   ['star',    { p: '#ff9ed8', d: '#c0508a', w: '#ffe0f4' }],
+    crystalbell: ['bell',    { p: '#9fe8ff', d: '#3a8fb8', w: '#ffffff', y: '#ffcb3d' }],
+    sturdyfeather: ['feather', { p: '#ffcb3d', d: '#c08a10', w: '#fff3b0', y: '#ff9a3d' }],
+    goldorb:     ['orb',     { p: '#ffd23f', d: '#c08a10', w: '#fff3b0' }],
+    chainlightning: ['bolt', { y: '#ffe94a' }],
+    razorfang:   ['fang',    { p: '#f4f4ff', d: '#9aa6c0', w: '#ffffff' }]
+  };
+  for (const id in ITEM_ICON) UI[id] = { pal: ITEM_ICON[id][1], rows: SHAPE[ITEM_ICON[id][0]] };
+
   // ---------------- glifos de tipo (8×8, blancos sobre el emblema) ----------------
   const TYPE_GLYPH = {
     normal:   ['..####..', '.#....#.', '#......#', '#..##..#', '#..##..#', '#......#', '.#....#.', '..####..'],
@@ -363,10 +412,40 @@ G.Icons = (() => {
     return cv;
   }
 
+  /** Gema facetada del color del tipo (objetos de tipo, id `tb_<tipo>`), 16×16. */
+  function typeItem(type) {
+    const S = 16;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    const col = G.U.TYPE_COLOR[type] || '#b0a99f';
+    const dark = shade(col, 0.55), mid = shade(col, 0.8), lite = shade(col, 1.35);
+    // Octógono apaisado: contorno, caras clara (arriba-izq.), media y oscura (abajo-der.).
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const dx = Math.abs(x - 7.5), dy = Math.abs(y - 7.5);
+      const d = Math.max(dx, dy) + (dx + dy) * 0.45;
+      if (d > 10.2 || dx > 7.5 || dy > 7.5) continue;
+      let f = col;
+      if (d > 9.0) f = K;
+      else if ((x - 7.5) + (y - 7.5) > 5) f = dark;
+      else if ((x - 7.5) + (y - 7.5) > 1.5) f = mid;
+      else if ((x - 7.5) + (y - 7.5) < -6) f = lite;
+      c.fillStyle = f; c.fillRect(x, y, 1, 1);
+    }
+    const g = TYPE_GLYPH[type] || TYPE_GLYPH.normal;
+    c.fillStyle = dark;
+    g.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') c.fillRect(x + 5, y + 5, 1, 1); }));
+    c.fillStyle = '#ffffff';
+    g.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') c.fillRect(x + 4, y + 4, 1, 1); }));
+    return cv;
+  }
+
   function canvas(name) {
     let cv = cache.get(name);
     if (cv) return cv;
-    if (name.startsWith('move:')) {
+    if (name.startsWith('tb_')) {
+      cv = typeItem(name.slice(3));
+    } else if (name.startsWith('move:')) {
       const m = G.Moves.BY_ID[name.slice(5)];
       cv = emblem(m ? m.type : 'normal', m ? m.kind : null);
     } else if (name.startsWith('type:')) {
@@ -382,7 +461,7 @@ G.Icons = (() => {
     let u = urls.get(name);
     if (!u) {
       // Los de interfaz, directamente de su dibujo; los emblemas (tipos, movimientos), del canvas.
-      const plain = !name.startsWith('move:') && !name.startsWith('type:');
+      const plain = !name.startsWith('move:') && !name.startsWith('type:') && !name.startsWith('tb_');
       u = plain ? svgOfRows(UI[name] || UI.star) : svgOf(canvas(name));
       urls.set(name, u);
     }
@@ -444,8 +523,22 @@ G.Icons = (() => {
     return w * Math.max(1, Math.round(size / w));
   }
 
+  /** Objetos equipables con sprite de PokeAPI (data/items.js `sprite`); null si usan el icono de píxeles. */
+  function itemSprite(name) {
+    const it = G.Items && G.Items.BY && G.Items.BY[name];
+    return it && it.sprite && G.ItemSprites ? it.sprite : null;
+  }
+  const spriteImgs = new Map();
+  function spriteImg(slug) {
+    let im = spriteImgs.get(slug);
+    if (!im) { im = new Image(); im.src = G.ItemSprites.localUrl(slug); spriteImgs.set(slug, im); }
+    return im;
+  }
+
   /** <img> pixelado para el DOM. */
   function html(name, size = 20, cls = '') {
+    const sp = itemSprite(name);
+    if (sp) return G.ItemSprites.html(sp, size, cls);
     if (name.startsWith('item:') && G.ItemSprites) {
       return G.ItemSprites.html(name.slice(5), size, cls);
     }
@@ -469,6 +562,17 @@ G.Icons = (() => {
   }
 
   function draw(ctx, name, x, y, size) {
+    const sp = itemSprite(name);
+    if (sp) {
+      const im = spriteImg(sp);
+      if (im.complete && im.naturalWidth) {
+        const prev0 = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(im, Math.round(x), Math.round(y), size, size);
+        ctx.imageSmoothingEnabled = prev0;
+        return;
+      }
+    }
     const cv = canvas(name);
     const s2 = snap(name, size);
     x += (size - s2) / 2; y += (size - s2) / 2; size = s2;

@@ -2209,7 +2209,7 @@ G.Combat = (() => {
   // Golpe crítico (Mejoras → Golpe Crítico): x1,5 de daño, número naranja y grande.
   const CRIT_MUL = 1.5;
   const abilOut = (pl, m, e) => (pl.abil && pl.abil.out && m ? pl.abil.out(pl, m, e) : 1);
-  const critMul = pl => (pl.abil && pl.abil.critMul) || CRIT_MUL;
+  const critMul = pl => ((pl.abil && pl.abil.critMul) || CRIT_MUL) + (pl.critDmgAdd || 0);
   const statusK = pl => (!pl.abil ? 1 : pl.abil.sheer ? 0 : pl.abil.serene ? 2 : 1);
   function infestN(pl, m, sk) {
     if (!sk) return 0;
@@ -2223,6 +2223,8 @@ G.Combat = (() => {
     if (a.hit) a.hit(pl, e, m);
     if (a.touchPoison && m && (m.kind === 'melee' || m.kind === 'dash') && e.applyPoison) e.applyPoison(1);
   }
+  /** Objetos: Cinturón Experto (supereficaz) y Colmillo Agudo (élites y jefes). */
+  const itemK = (pl, e, tk) => (pl.seMul > 1 && tk > 1 ? pl.seMul : 1) * (pl.eliteMul > 1 && (e.elite || e.boss) ? pl.eliteMul : 1);
   const isCrit = (pl, m, e) => {
     if (ghost) return false;
     let p = (pl.critChance || 0) + ((m && m.crit) || 0);
@@ -2248,7 +2250,8 @@ G.Combat = (() => {
       return { crit };
     }
     const sk = statusK(pl);
-    const k = typeK(m.type, e, pl) * defK * abilOut(pl, m, e);
+    const tk = typeK(m.type, e, pl);
+    const k = tk * defK * abilOut(pl, m, e) * itemK(pl, e, tk);
     const crit = forceCrit && !ghost ? true : isCrit(pl, m, e);
     dmg *= k * (crit ? critMul(pl) : 1);
     const dressed = dressHit(e, m, dmg, col, pl);
@@ -2260,14 +2263,18 @@ G.Combat = (() => {
     try {
       e.hurt(dmg, col, dx, dy, sk ? knock : 0, crit ? 'crit' : typeLabel((pl && pl.gemType) || m.type, e, pl));
     } finally { e._credit = null; e._strike = null; }
-    if (!ghost && pl.hasItem && pl.hasItem('kingsrock') && !e.dead && !e.boss && !e.judge && e.applyStun && Math.random() < 0.12) {
+    if (!ghost && pl.hasItem && pl.hasItem('kingsrock') && !e.dead && !e.boss && !e.judge && e.applyStun && Math.random() < 0.15) {
       e.applyStun(0.6);
     }
     if (!ghost && e.dead && pl.hasItem) {
-      if (pl.hasItem('metronome')) pl.metro = Math.min(0.15, (pl.metro || 0) + 0.03);
+      if (pl.hasItem('metronome')) pl.metro = Math.min(0.20, (pl.metro || 0) + 0.04);
       if (pl.hasItem('typegem') && e.types && e.types[0]) { pl.gemType = e.types[0]; pl.gemT = 8; }
     }
     if (!ghost && typeof pl.onDealt === 'function') pl.onDealt(dmg);
+    if (!ghost && pl.items && pl.items.length) {
+      G.Items.each(pl, 'hit', e, dmg, crit, m);
+      if (crit) G.Items.each(pl, 'crit', e, dmg, m);
+    }
     pl.dmgDealt = (pl.dmgDealt || 0) + dmg;
     if (m) m.dealt = (m.dealt || 0) + dmg;
     if (m.burn && sk && e.applyBurn) { e.applyBurn(m.burn * sk + (pl.toxAdd | 0)); if (pl.blazeAdd && X.blazeMark) X.blazeMark(pl, e); }   // Virulencia: +1 acumulación · Incendio: marca
@@ -2418,7 +2425,8 @@ G.Combat = (() => {
         const src = p.src || { type: p.mtype, cat: p.mcat, kind: 'projectile' };
         // Carga Tóxica: ×venom contra envenenados (se lee ANTES de aplicar el veneno de este tiro); Púa Nociva: marca si ya lo estaba
         const pv = p.src && (p.src.venom || p.src.venomPierce) && X.venomPre ? X.venomPre(p, e) : 1;
-        const k = (p.mtype ? typeK(p.mtype, e, pl) : 1) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? critMul(pl) : 1) * abilOut(pl, p.src, e) * pv;
+        const tk = p.mtype ? typeK(p.mtype, e, pl) : 1;
+        const k = tk * itemK(pl, e, tk) * G.Stats.taken(e.mon || e, p.mcat) * (crit ? critMul(pl) : 1) * abilOut(pl, p.src, e) * pv;
         const dressed = dressHit(e, src, p.dmg * k, p.color, p.owner || pl);
         if (e.uid) G.Coop.strikePlayer(e, dressed.dmg, p.mtype);
         else {
@@ -2434,6 +2442,10 @@ G.Combat = (() => {
         if (Math.random() < 0.5) G.FX.sp('impact', p.vis ? p.vis.pal : 'normal', e.x, e.y - e.bodyH * 0.5, { life: 0.12, scale: 1 });
         pl.dmgDealt = (pl.dmgDealt || 0) + dressed.dmg;
         if (typeof pl.onDealt === 'function') pl.onDealt(dressed.dmg);
+        if (!e.uid && pl.items && pl.items.length) {
+          G.Items.each(pl, 'hit', e, dressed.dmg, crit, p.src || src);
+          if (crit) G.Items.each(pl, 'crit', e, dressed.dmg, p.src || src);
+        }
         if (p.src) p.src.dealt = (p.src.dealt || 0) + dressed.dmg;
         if (p.burn && sk && e.applyBurn) { e.applyBurn(p.burn * sk + (pl.toxAdd | 0)); if (pl.blazeAdd && X.blazeMark) X.blazeMark(pl, e); }   // Virulencia: +1 acumulación · Incendio: marca
         if (p.poison && sk && e.applyPoison) e.applyPoison(p.poison * sk + (pl.toxAdd | 0));
@@ -2494,8 +2506,9 @@ G.Combat = (() => {
       if (was <= 0 && X.noteFoe) X.noteFoe(pl, e);                           // Desquite: quién te golpea
       pl.hurt(e.dmg * wk, e.atkType, e.champ === 'pierce', e.cat);
       if (was <= 0) bounce(pl, e.dmg, e);
-      if (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet')) {
-        const hd = 15 + pl.level * 4;
+      const thorn = (pl.thorns || 0) + (typeof pl.hasItem === 'function' && pl.hasItem('rockyhelmet') ? 15 + pl.level * 4 : 0);
+      if (thorn > 0) {
+        const hd = thorn;
         e._credit = pl;
         try { e.hurt(hd, '#9aa6b5', e.x - pl.x, e.y - pl.y, 80); }
         finally { e._credit = null; }

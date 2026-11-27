@@ -144,7 +144,20 @@ G.Player = class Player {
     this.slowT = 0;            // pegado por una trampa
     this.grit = 0; this.gritT = 0;          // Normal: Revancha (acumulaciones y tiempo que le queda)
     this.extremeT = 0; this.spinT = 0;      // Normal: velocidad extra de Velocidad Extrema y Giro Rápido
-    this.item = null;          // objeto equipado (data/items.js), uno por run
+    this.items = [];           // objetos equipados (data/items.js), hasta maxItems por run
+    this.physMul = 1; this.specMul = 1;   // daño con ataques físicos / especiales (objetos)
+    this.seMul = 1;            // daño extra si el golpe es supereficaz (objetos)
+    this.eliteMul = 1;         // daño extra a élites y jefes (objetos)
+    this.megaDmg = 1;          // daño extra megaevolucionado (Orbe Dorado)
+    this._feather = false;
+    this.luckAdd = 0;          // suerte de rareza extra en las cartas de nivel (objetos)
+    this._balloonT = -99999; this._clayT = -99999; this._sitrus = false; this._esc = false;
+    this.typeBoost = {};       // multiplicador de daño por tipo de ataque (objetos de tipo)
+    this.critDmgAdd = 0;       // se suma al multiplicador de crítico (objetos)
+    this.lifesteal = 0;        // fracción del daño hecho que se cura (objetos)
+    this.thorns = 0;           // daño plano a quien te toca cuerpo a cuerpo (objetos)
+    this._leech = 0;           // curación pendiente del robo de vida
+    this.maxItems = Math.max(1, (G.Trainer && G.Trainer.run && G.Trainer.run.heldSlots) || 1);
     this.sashT = -999;         // última vez que salvó la Banda Focus
     this.bellHeal = 0;         // curación pendiente del Cascabel Concha
     this.statsTaken = {};      // mejoras de stat cogidas (condición de evolución)
@@ -189,6 +202,10 @@ G.Player = class Player {
     const fitMon = { pa: this.basePa * k, sa: this.baseSa * k, atk: this.baseAtk * k };
     let v = this.atk * G.Stats.fit(fitMon, cat) * (b ? 1 + b.n * b.amount : 1) * (m && this.monoType(m.type) ? Player.MONO_K : 1);
     if (this.metro) v *= (1 + this.metro);
+    if (m && m.type && this.typeBoost[m.type]) v *= this.typeBoost[m.type];
+    if (this.megaDmg !== 1 && (this._megaMul || 1) > 1) v *= this.megaDmg;
+    if (m && m.cat === 'physical') v *= this.physMul;
+    else if (m && m.cat === 'special') v *= this.specMul;
     if (this.hasItem && this.hasItem('weatherrock') && G.Weather && G.Weather.current) v *= 1.2;
     const prim = this.mon && this.mon.types && this.mon.types[0];
     if (this.synCover && m && m.type && prim && m.type !== prim) v *= Math.pow(1.12, this.synCover);
@@ -270,9 +287,9 @@ G.Player = class Player {
     const b = this.loadBase;
     if (!b) return;
     const hpNow = this.hp;
-    const item = this.item;
     const power = this.power;
-    if (item) G.Items.BY[item].off(this);
+    for (const id of (this._itemsOn || [])) { const it = G.Items.BY[id]; if (it) it.off(this); }
+    this._itemsOn = [];
     if (power) power.def.off(this);
     this.atkMul = b.atkMul; this.spdMul = b.spdMul; this.cdMul = b.cdMul;
     this.dmgReduce = b.dmgReduce; this.regenFlat = b.regenFlat; this.magnet = b.magnet;
@@ -289,7 +306,13 @@ G.Player = class Player {
       const tl = this.statTiers[s.id] || [];
       for (let i = 0; i < n; i++) s.apply(this, G.Rarity.mult(tl[i] | 0));
     }
-    if (item) G.Items.BY[item].on(this);
+    // Los objetos no pueden pasar de x1,6 de daño (atkMul) ni bajar la recarga de x0,4 (salvo lo que ya había sin ellos).
+    // Contando los de tipo / físico / especial, un build de cuatro objetos queda por debajo de x2 (tools/balance, 2026-11).
+    const atk0 = this.atkMul, cd0 = this.cdMul;
+    for (const id of this.items) { G.Items.BY[id].on(this); this._itemsOn.push(id); }
+    if (this.atkMul > atk0 * 1.6) this.atkMul = atk0 * 1.6;
+    const cdFloor = Math.min(cd0, 0.4);
+    if (this.cdMul < cdFloor) this.cdMul = cdFloor;
     if (power) power.def.on(this);
     this.hp = Math.min(hpNow, this.maxHp);
     const vHp = G.Vitamins && G.Vitamins.hpBonus(this);
@@ -378,6 +401,13 @@ G.Player = class Player {
    */
   hurt(amount, type = null, pure = false, cat = null) {
     if (this.invuln > 0 || this.shieldT > 0 || this.dead || G.Grace.on()) return;
+    // Globo Helio: esquiva el primer golpe y otro cada 20 s.
+    if (!this.remote && this.hasItem('airballoon') && performance.now() - this._balloonT > 20000) {
+      this._balloonT = performance.now();
+      this.invuln = 0.5;
+      G.FX.dmgText(this.x, this.y - this.bodyH - 4, G.T ? G.T('¡Esquiva!') : '¡Esquiva!', '#ffd8d8');
+      return;
+    }
     const ab = this.abil, cls = cat === 'physical' ? 'p' : cat === 'special' ? 's' : '';
     if (ab && !pure) {
       if (type && ab.absorb === type) {
@@ -435,6 +465,12 @@ G.Player = class Player {
       G.FX.dmgText(this.x, this.y - this.bodyH - 16, '¡Banda Focus!', '#ff9a3d', true);
       G.FX.ring(this.x, this.y, 6, 70, '#ff9a3d', 0.5, 4);
     }
+    if (this.hp <= 0 && this.hasItem('sturdyfeather') && !this._feather) {
+      this._feather = true;
+      this.hp = this.maxHp * 0.5; this.invuln = 1.5;
+      G.FX.dmgText(this.x, this.y - this.bodyH - 16, G.T ? G.T('¡Pluma Resistente!') : '¡Pluma Resistente!', '#ffcb3d', true);
+      G.FX.ring(this.x, this.y, 6, 90, '#ffcb3d', 0.6, 4);
+    }
     if (this.hp <= 0 && ab && ab.sturdy && performance.now() - this.sturdyAt > 90000) {
       this.sturdyAt = performance.now();
       this.hp = 1; this.invuln = 1.2;
@@ -442,6 +478,7 @@ G.Player = class Player {
       G.FX.ring(this.x, this.y, 6, 70, '#c9b48a', 0.5, 4);
     }
     if (ab && ab.hurt && this.hp > 0) ab.hurt(this, type, cls);
+    if (this.items.length && this.hp > 0 && !this.remote) G.Items.each(this, 'hurt', d, type);
     if (this.hp <= 0) {
       this.hp = 0; this.dead = true;
       this.anim.play('Faint', { hold: true });
@@ -528,7 +565,7 @@ G.Player = class Player {
     this.anim.dir = dir;
     this.syncPackScale();
     if (G.Vitamins) G.Vitamins.reapplyFlats(this);
-    if (this.item === 'eviolite' && G.Items && G.Items.BY.eviolite) {
+    if (this.hasItem('eviolite') && G.Items && G.Items.BY.eviolite) {
       G.Items.BY.eviolite.off(this);
       G.Items.BY.eviolite.on(this);
     }
@@ -550,18 +587,26 @@ G.Player = class Player {
   }
 
   // ---------------- objeto equipado ----------------
-  hasItem(id) { return this.item === id; }
+  hasItem(id) { return this.items.includes(id); }
+  /** Primer objeto (compatibilidad); null si no llevas ninguno. */
+  get item() { return this.items.length ? this.items[0] : null; }
+  get itemsFull() { return this.items.length >= this.maxItems; }
 
-  /** Se pone un objeto (y se quita el que llevara). */
-  equip(id) {
-    if (this.item) G.Items.BY[this.item].off(this);
-    this.item = id;
-    if (id) G.Items.BY[id].on(this);
+  /** Se pone un objeto. Si `replace` es un objeto que llevas, ocupa su hueco. */
+  equip(id, replace) {
+    if (!id || this.items.includes(id)) return;
+    const ix = replace ? this.items.indexOf(replace) : -1;
+    if (ix >= 0) this.items[ix] = id;
+    else if (this.items.length < this.maxItems) this.items.push(id);
+    else return;
+    if (this.loadBase) this.rebuildLoad();
+    else { G.Items.BY[id].on(this); this._itemsOn = (this._itemsOn || []).concat(id); }
   }
 
   /** Cascabel Concha: un poco de vida por el daño que haces (tope 4/s). */
   onDealt(dmg) {
-    if (this.item === 'shellbell') this.bellHeal = Math.min(4, this.bellHeal + dmg * 0.04);
+    if (this.hasItem('shellbell')) this.bellHeal = Math.min(4, this.bellHeal + dmg * 0.04);
+    if (this.lifesteal > 0) this._leech = Math.min(6, this._leech + dmg * this.lifesteal);
   }
 
   /** Poder de un altar (ver systems/interact.js): se aplica y se quita solo. */
@@ -604,6 +649,8 @@ G.Player = class Player {
     }
     if (this.slowT > 0) this.slowT -= dt;
     if (this.nitroT > 0) { this.nitroT -= dt; if (this.nitroT <= 0) this.nitroN = 0; }      // Nitrocarga: +5 % de velocidad por Nitro
+    if (this._leech > 0) { const h = Math.min(this._leech, 6 * dt); this.hp = Math.min(this.maxHp, this.hp + h); this._leech -= h; }
+    if (this.items.length) G.Items.each(this, 'tick', dt);
     if (this.bellHeal > 0) { const h = Math.min(this.bellHeal, 4 * dt); this.hp = Math.min(this.maxHp, this.hp + h); this.bellHeal -= h; }
     if (this.gemT > 0) { this.gemT -= dt; if (this.gemT <= 0) { this.gemT = 0; this.gemType = null; } }
     if (this.power && (this.power.t -= dt) <= 0) { this.power.def.off(this); this.power = null; }

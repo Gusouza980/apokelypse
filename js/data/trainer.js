@@ -31,6 +31,7 @@ G.Trainer = (() => {
     { id: 'luck', icon: 'shiny', name: 'Suerte de rareza', unit: 'Más probabilidad de rarezas altas en las cartas de nivel', max: 5, base: 2600, grow: 1.9 },
     { id: 'multihit', icon: 'shots', name: 'Instinto múltiple', unit: '+1 al mínimo y al máximo de multi-golpe', max: 3, base: 1800, grow: 1.85 },
     { id: 'slots', icon: 'bag', name: 'Bolsa grande', unit: '+1 hueco para ítems activos', max: 3, base: 3000, grow: 2.1 },
+    { id: 'heldslots', icon: 'bag', name: 'Bolsillos de objeto', unit: '+1 hueco de objeto equipable', max: 3, base: 6000, grow: 2.2 },
     { id: 'itemluck', icon: 'shiny', name: 'Olfato de tesoro', unit: '+15% de probabilidad de ítem activo', max: 5, base: 1800, grow: 1.85 }
   ];
   const BY = {};
@@ -70,6 +71,7 @@ G.Trainer = (() => {
       multiHit: L('multihit'),
       luck: L('luck'),
       bagSlots: 3 + L('slots'),
+      heldSlots: 1 + L('heldslots'),
       itemLuck: 1 + L('itemluck') * 0.15
     };
   }

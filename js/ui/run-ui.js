@@ -913,19 +913,26 @@ G.RunUI = (() => {
     }).join('');
   }
 
-  /** Has encontrado un objeto llevando ya otro: ¿con cuál te quedas? */
-  function showItemChoice(cur, next, cb) {
+  /** Has encontrado un objeto con los huecos llenos: ¿cuál sueltas? cb(idSoltado) o cb(null) si descartas el nuevo. */
+  function showItemChoice(curList, next, cb) {
     if (G.ActivesUI) G.ActivesUI.restoreItemScreen();
+    const cur = Array.isArray(curList) ? curList : [curList];
+    const nw = G.Items.BY[next];
+    const sub = document.querySelector('#scr-item .box .sub');
+    if (sub) sub.innerHTML = `${G.T('Objeto nuevo')}: <b style="color:${G.Items.RARITY[nw.rarity].color}">${G.T(nw.name)}</b> (${G.T(G.Items.RARITY[nw.rarity].name)}) — ${G.T(nw.desc)}`;
     const box = $('item-cards');
     box.innerHTML = '';
-    [[cur, 'Quedarme con'], [next, 'Cambiar a']].forEach(([id, verb], i) => {
+    const entries = cur.map(id => [id, G.T('Soltar'), false]);
+    entries.push([next, G.T('Descartar'), true]);
+    entries.forEach(([id, verb, discard], i) => {
       const it = G.Items.BY[id];
       const el = document.createElement('div');
-      el.className = 'card' + (i === 1 ? ' evo' : '');
+      el.className = 'card' + (discard ? ' evo' : '');
+      if (it.rarity && it.rarity !== 'common') el.style.borderColor = G.Items.RARITY[it.rarity].color;
       el.innerHTML = `<div class="ico">${G.Icons.html(id, 36)}</div>
-        <div class="txt"><div class="nm">${verb} ${it.name}</div><div class="ds">${it.desc}</div></div>
+        <div class="txt"><div class="nm">${verb} ${G.T(it.name)}</div><div class="ds">${G.T(it.desc)}</div></div>
         <div class="key">${i + 1}</div>`;
-      el.onclick = () => { if (guarded()) return; G.UI.hide('scr-item'); cb(id); };
+      el.onclick = () => { if (guarded()) return; G.UI.hide('scr-item'); cb(discard ? null : id); };
       box.appendChild(el);
     });
     G.UI.show('scr-item');
@@ -1308,7 +1315,7 @@ G.RunUI = (() => {
         ['Ataques', unit.dmgMoves, unit.maxDmg, 'dmg'],
         ['Potenciadores', unit.bufMoves, unit.maxBuf, 'buf'],
         ['Mejoras', Object.keys(unit.statLoad).map(id => G.LevelUp.STATS.find(s => s.id === id)).filter(Boolean), unit.maxStat, 'stat']
-      ];
+      ].concat(unit.items ? [['Objetos', unit.items.map(id => G.Items.BY[id]).filter(Boolean), unit.maxItems, 'held']] : []);
     slotsEl.innerHTML = '';
     slotsEl.className = 'pause-groups';
     for (const [title, items, cap, kind] of groups) {
@@ -1326,7 +1333,14 @@ G.RunUI = (() => {
       items.forEach((it) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        if (kind === 'stat') {
+        if (kind === 'held') {
+          const rar = G.Items.RARITY[it.rarity] || G.Items.RARITY.common;
+          btn.className = 'pause-mv';
+          btn.title = G.T(it.desc);
+          btn.innerHTML = `<div class="ico" style="background:${rar.color}33">${G.Icons.html(it.id, 24)}</div>
+            <div><div class="nm">${G.T(it.name)}</div><small>${G.T(rar.name)}</small></div>`;
+          btn.onclick = () => { G.Audio.sfx('select'); if (hintEl) hintEl.textContent = G.T(it.name) + ': ' + G.T(it.desc); };
+        } else if (kind === 'stat') {
           const n = unit.statLoad[it.id] || 1;
           const sel = pauseFocus && pauseFocus.type === 'stat' && pauseFocus.s.id === it.id;
           btn.className = 'pause-mv' + (sel ? ' sel' : '');

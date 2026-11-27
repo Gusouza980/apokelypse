@@ -761,13 +761,16 @@ G.Game = (() => {
     if (!pl || !G.Items.BY[id]) return;
     if (state === 'levelup' || G.UI.isOpen('scr-levelup')) { laterItems.push(id); return; }
     let mine = false;            // esta elección es la que ha parado el juego
-    const take = got => {
+    const take = drop => {
       openItem = null;
       try {
-        if (got !== pl.item) {
-          pl.equip(got);
-          G.Spawner.say('¡Llevas ' + G.Items.BY[got].name + '!', 2.6, true);
-          G.Progress.event('item', { id: got });
+        // `drop`: objeto que se suelta para hacer sitio; null = te quedas como estás
+        if (drop !== null && !pl.hasItem(id)) {
+          pl.equip(id, drop);
+          if (pl.hasItem(id)) {
+            G.Spawner.say('¡Llevas ' + G.Items.BY[id].name + '!', 2.6, true);
+            G.Progress.event('item', { id });
+          }
         }
       } catch (e) { console.error('[Game] objeto', e); }
       finally {
@@ -776,8 +779,8 @@ G.Game = (() => {
         afterLevelUp();
       }
     };
-    if (!pl.item) { take(id); return; }
-    if (pl.item === id) { G.Spawner.say('Ya llevas ' + G.Items.BY[id].name, 2, true); return; }
+    if (pl.hasItem(id)) { G.Spawner.say('Ya llevas ' + G.Items.BY[id].name, 2, true); return; }
+    if (!pl.itemsFull) { take(undefined); return; }
     // Se para el juego mientras eliges; en grupo, para todos (como con las
     // fusiones). Antes en grupo seguía y te pegaban mientras elegías.
     if (state === 'playing' || state === 'held') {
@@ -785,8 +788,8 @@ G.Game = (() => {
       state = 'choice';
       if (G.Coop.active && !G.Coop.pvp) G.Coop.holdStart();
     }
-    openItem = { cur: pl.item, next: id, take, get mine() { return mine; } };
-    try { G.RunUI.showItemChoice(pl.item, id, take); }
+    openItem = { cur: pl.items.slice(), next: id, take, get mine() { return mine; } };
+    try { G.RunUI.showItemChoice(pl.items.slice(), id, take); }
     catch (e) {
       console.error('[Game] objeto', e);
       openItem = null;

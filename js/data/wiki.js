@@ -261,10 +261,10 @@ G.WIKI = {
         ] }
     ],
     items: [
-      { h: ['Uno por partida', 'One per run'],
+      { h: ['Hasta cuatro por partida', 'Up to four per run'],
         p: [
-          ['Los objetos salen en baúles (más a menudo en el de candado) y a veces los sueltan los jefes. Sólo puedes llevar uno: si encuentras otro, eliges con cuál quedarte. Duran lo que dura la run.',
-           'Items come from chests (more often the locked one) and bosses sometimes drop them. You can only hold one: if you find another, you pick which to keep. They last for the run.']
+          ['Los objetos salen en baúles (más a menudo en el de candado) y siempre los sueltan los jefes. Empiezas con un hueco; la mejora de entrenador «Bolsillos de objeto» añade hasta tres más. Con los huecos llenos, al coger otro eliges cuál sueltas. Tienen rareza (común, raro, épico y legendario); los legendarios sólo los sueltan los jefes. Duran lo que dura la run.',
+           'Items come from chests (more often the locked one) and bosses always drop them. You start with one slot; the trainer upgrade "Item pockets" adds up to three more. With all slots full, when you pick up another you choose which one to drop. They have rarity (common, rare, epic and legendary); legendaries only drop from bosses. They last for the run.']
         ] },
       { h: ['Lista', 'List'], live: 'items' },
       { h: ['Amuleto shiny', 'Shiny Charm'],

@@ -1067,7 +1067,6 @@ G.HUD = (() => {
     const maxBuf = (pl && pl.maxBuf) || 2;
     const maxStat = (pl && pl.maxStat) || 3;
     const groups = [
-      { id: 'item', title: 'Objeto', items: [pl ? pl.item || null : null] },
       { id: 'dmg', title: 'Ataques', items: pad(pl && pl.dmgMoves, maxDmg) },
       { id: 'buf', title: 'Potenciadores', items: pad(pl && pl.bufMoves, maxBuf) },
       { id: 'stat', title: 'Mejoras', items: pad(statItems(pl), maxStat) }
