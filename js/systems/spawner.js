@@ -51,12 +51,14 @@ G.Spawner = (() => {
   let acc = 0, bossIdx = 0, surgeT = 50, announce = null, announceT = 0, preloadT = 0;
   let forceShiny = 0;           // para pruebas: los N próximos salen shiny
   let forceChamp = null;        // ?dev: el próximo spawn sale campeón con este id
+  let wantElite = null;         // spawnElite: el próximo spawnOne sale como élite ({ ids })
   let forceRole = null;         // ?dev: el próximo plain sale con este papel
   let fireT = 14;               // Volcán: zona de fuego en el suelo
 
   function reset() {
     acc = 0; bossIdx = 0; surgeT = 50; announce = null; announceT = 0; preloadT = 0;
-    forceChamp = null; fireT = 14;
+    forceChamp = null; wantElite = null; fireT = 14;
+    G.Elite.reset();
   }
 
   function champCount() {
@@ -67,6 +69,7 @@ G.Spawner = (() => {
     const bag = [];
     const src = (G.Enemy && G.Enemy.CHAMP) || {};
     for (const id in src) {
+      if (id === 'heal' && G.Enemies.NO_HEAL) continue;   // TEMPORAL: ver NO_HEAL en data/enemies.js
       const w = src[id].w || 1;
       for (let i = 0; i < w; i++) bag.push(id);
     }
@@ -147,12 +150,17 @@ G.Spawner = (() => {
     const e = new G.Enemy(def, pt[0], pt[1], scaled(G.Enemies.scale(t), G.Coop.scaleHp(players.length) * hpK(t) * milestoneHpMul(t)));
     e.dmg *= dmgK(t) * G.Coop.scaleDmg(players.length);
     e.xp = Math.round(e.xp * XP_K);
-    if (G.EnemyMgr.count >= cap() * ELITE_FROM) { e.elite = true; e.maxHp = e.hp = Math.round(e.maxHp * 1.6); e.dmg *= 1.25; e.xp = Math.round(e.xp * 1.6); }
+    if (G.EnemyMgr.count >= cap() * ELITE_FROM) { e.packed = true; e.maxHp = e.hp = Math.round(e.maxHp * 1.6); e.dmg *= 1.25; e.xp = Math.round(e.xp * 1.6); }
     if (shiny) e.makeShiny();
     if (G.Events.golden) e.makeGolden();
     const want = forceChamp;
     forceChamp = null;
-    if (!e.boss && def.behavior !== 'thief' &&
+    const el = wantElite;
+    wantElite = null;
+    if (el) {
+      G.Elite.dress(e, t);
+      if (el.ids) G.Elite.dressRemote(e, el.ids);
+    } else if (!e.boss && def.behavior !== 'thief' &&
         (want || (t >= CHAMP_FROM && champCount() < CHAMP_MAX && Math.random() < CHAMP_P))) {
       e.makeChamp(want || pickChamp());
     }
@@ -171,16 +179,16 @@ G.Spawner = (() => {
    * No corre en jefe. Si ya es campeón, no pisa el anillo.
    */
   function tryWildRole(e, t) {
-    if (!e || e.boss || e.champ || e.behavior === 'thief' || !ROLE_PLAIN[e.behavior]) return;
+    if (!e || e.boss || e.champ || e.elite || e.behavior === 'thief' || !ROLE_PLAIN[e.behavior]) return;
     const forced = forceRole;
     if (forced) {
       forceRole = null;
-      if (ROLE_CAP[forced] && roleAlive(forced) < ROLE_CAP[forced]) e.applyWildRole(forced);
+      if (ROLE_CAP[forced] && !(forced === 'healer' && G.Enemies.NO_HEAL) && roleAlive(forced) < ROLE_CAP[forced]) e.applyWildRole(forced);
       return;
     }
     if (t < ROLE_FROM) return;
     const mul = (G.Tiers && G.Tiers.supportMul) ? G.Tiers.supportMul() : 1;
-    const sup = ['healer', 'shielder', 'summoner'].filter(id => roleAlive(id) < ROLE_CAP[id]);
+    const sup = ['healer', 'shielder', 'summoner'].filter(id => !(id === 'healer' && G.Enemies.NO_HEAL) && roleAlive(id) < ROLE_CAP[id]);
     const oth = ['runner', 'bomber'].filter(id => roleAlive(id) < ROLE_CAP[id]);
     const hitSup = sup.length && Math.random() < ROLE_P * mul;
     const hitOth = oth.length && Math.random() < ROLE_P;
@@ -230,6 +238,7 @@ G.Spawner = (() => {
     // Combate de jefe: las oleadas bajan al 25% y no hay mareas, para que el
     // jefe sea un momento propio y se le pueda apuntar entre la multitud.
     const bossFight = G.EnemyMgr.bossAlive();
+    G.Elite.update(dt, players, t, bossFight);
 
     // --- goteo normal ---
     if (G.EnemyMgr.count < cap()) {
@@ -271,6 +280,16 @@ G.Spawner = (() => {
     }
   }
 
+  /** Un élite con afijos, fuera de la vista. `ids` fuerza los afijos (pruebas). */
+  function spawnElite(t, ids) {
+    const pl = anchor() || G.Game.player;
+    if (!pl) return null;
+    wantElite = { ids: ids || null };
+    const e = spawnOne(pl, t);
+    wantElite = null;
+    return e;
+  }
+
   /** Unos cuantos de golpe desde un lado (al empezar una horda). */
   function burst(n) {
     const base = Math.random() * 6.2832, target = anchor() || G.Game.player, t = G.Game.st.time;
@@ -305,7 +324,7 @@ G.Spawner = (() => {
   /** Invitado en cooperativo: sólo corre el reloj del aviso. */
   function tickBanner(dt) { if (announceT > 0) announceT -= dt; }
 
-  return { reset, rollCast, update, ahead, burst, tickBanner, banner, say, rate, SHINY_RATE, get CAP() { return cap(); },
+  return { reset, rollCast, update, ahead, burst, spawnElite, tickBanner, banner, say, rate, SHINY_RATE, get CAP() { return cap(); },
     setCapDev(n) { n = Math.max(0, n | 0); if (!n) capDev = 0; else if (/[?&]dev\b/.test(location.search) && G.Tiers.perfLab && G.Tiers.perfLab()) capDev = n; },
            debugForceShiny(n = 1) { forceShiny = n; },
            debugChamp(id) { forceChamp = id || 'shield'; },

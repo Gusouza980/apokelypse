@@ -6,6 +6,31 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-27', title: ["Evento Pacto", "Pact event"], new: [
+    ["Nuevo evento «Pacto» (sólo en solitario): te ofrecen un objeto épico o legendario a cambio de una maldición de 75 s: recibes un 50 % más de daño, salen un 80 % más de salvajes o dos élites te persiguen. Si aceptas y resistes, el objeto cae a tus pies; si rechazas (o pulsas Esc), no pasa nada.",
+     "New \"Pact\" event (solo only): you are offered an epic or legendary item in exchange for a 75 s curse: you take 50% more damage, 80% more wild Pokémon spawn, or two elites hunt you. If you accept and hold out, the item drops at your feet; if you decline (or press Esc), nothing happens."]
+  ]},
+  { d: '2026-11-27', title: ["Evento Desgaste", "Wear event"], new: [
+    ["Nuevo evento «Desgaste»: uno de tus objetos equipados se rompe y no cuenta hasta que derrotes a un élite (o pasen 2 minutos). El siguiente élite llega antes. Si ya no cabe en tu mochila al volver, cae al suelo.",
+     "New \"Wear\" event: one of your equipped items breaks and stops working until you defeat an elite (or 2 minutes pass). The next elite arrives sooner. If it no longer fits in your bag when it returns, it drops on the ground."]
+  ]},
+  { d: '2026-11-27', title: ["Eventos que atacan tu build", "Events that attack your build"], new: [
+    ["Dos eventos nuevos a mitad de partida, de 40 s: «Silencio» bloquea tu ataque más usado (el resto recarga un 15 % más rápido; hace falta llevar 2 ataques o más) y «Maldición» hace que tu tipo principal pegue un 30 % menos. Cada jugador sufre lo que depende de su propia build, también en cooperativo.",
+     "Two new mid-run events, 40 s each: \"Silence\" blocks your most-used attack (the rest recharge 15% faster; you need 2 or more attacks) and \"Curse\" makes your main type hit 30% weaker. Each player suffers what depends on their own build, in co-op too."]
+  ]},
+  { d: '2026-11-27', title: ["Cuatro afijos más de élite", "Four more elite affixes"], new: [
+    ["Cuatro afijos nuevos de élite: Invocador (cada 6 s llama a 3 secuaces, hasta 6 vivos), Trampero (deja charcos pegajosos cerca de ti que te frenan a la mitad; se acaban cuando cae el élite), Sifón (pasados 12 s vivo, te roba experiencia y monedas cada 3 s, y lo suelta al caer) y Furioso (+7 % de velocidad y de daño por cada 10 % de vida que pierde).",
+     "Four new elite affixes: Summoner (every 6 s it calls 3 minions, up to 6 alive), Trapper (leaves sticky puddles near you that halve your speed; they vanish when the elite falls), Siphon (after 12 s alive, it steals your experience and coins every 3 s, and drops them when it falls) and Furious (+7% speed and damage for every 10% of health it loses)."]
+  ]},
+  { d: '2026-11-27', title: ["Élites con afijos", "Elites with affixes"], new: [
+    ["Los élites ahora son un encuentro propio: el primero sale a los 3 min y después uno cada 80-100 s (dos a la vez desde el min 12). Llegan con aviso en pantalla, flecha en el borde, una barra de vida grande y botín garantizado: monedas, un ticket y a veces un objeto. Tienen 5 veces más vida, y desde el min 10 llevan dos afijos.",
+     "Elites are now an encounter of their own: the first one shows up at 3 min and then one every 80-100 s (two at a time from min 12). They come with an on-screen warning, an edge arrow, a big health bar and guaranteed loot: coins, a ticket and sometimes an item. They have 5 times the health, and from min 10 they carry two affixes."],
+    ["Afijos de élite: Espejo (resiste el tipo que más has usado en los últimos 15 s), Escudo de Rayos (un escudo que sólo rompen los críticos y los ataques de área), Reflejo (devuelve parte del daño de los proyectiles) y Salto (se teletransporta junto a ti tras 0,8 s de aviso). Reflejo y Escudo de Rayos nunca salen juntos.",
+     "Elite affixes: Mirror (resists the type you used most in the last 15 s), Ray Shield (a shield that only crits and area attacks can break), Reflect (sends back part of projectile damage) and Blink (teleports next to you after a 0.8 s warning). Reflect and Ray Shield never come together."],
+  ], chg: [
+    ["Antes, el «élite» era cualquier Pokémon que salía con el mapa casi lleno (más vida y daño, sin nada especial). Ese refuerzo sigue, pero ya no cuenta como élite para los objetos.",
+     "Before, an \"elite\" was any Pokémon that spawned while the map was almost full (more health and damage, nothing special). That boost stays, but it no longer counts as an elite for items."]
+  ]},
   { d: '2026-11-27', title: ['Poképuntos', 'Pokepoints'], new: [
     ["Nueva mejora de entrenador: «Poképuntos». Da a cada Pokémon un saldo propio y fijo (+2000 por nivel, hasta 12000) para comprar sus mejoras. Se gasta antes que las Pokémonedas: puedes usar 2000 en Charmander y otros 2000 en Bulbasaur. Al quitar un nivel, lo pagado con Poképuntos vuelve entero a ese Pokémon y lo pagado con Pokémonedas se reembolsa al 50 %.",
      "New trainer upgrade: \"Pokepoints\". It gives each Pokémon its own fixed balance (+2000 per level, up to 12000) to buy its upgrades. It is spent before PokéCoins: you can use 2000 on Charmander and another 2000 on Bulbasaur. When you remove a level, what you paid with Pokepoints returns in full to that Pokémon and what you paid with PokéCoins is refunded at 50%."],

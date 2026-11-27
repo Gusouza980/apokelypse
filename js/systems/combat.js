@@ -34,6 +34,7 @@ G.Combat = (() => {
 
   function tickMove(dt, pl, m, now) {
     if (m.kind === 'dash' && pl.dashLock && G.Game && pl === G.Game.player) return;
+    if (pl === G.Game.player && G.Events.silenced(m)) return;     // evento Silencio: ataque bloqueado
     if (m.kind === 'orbit') {
       G.FX.pushTeamFx();
       try { orbit(pl, m, dt, now); } finally { G.FX.popTeamFx(); }
@@ -62,6 +63,7 @@ G.Combat = (() => {
     const cdMin = G.Mastery ? G.Mastery.CD_TIME_MIN : 0.1;
     let mul = G.Mastery ? G.Mastery.moveCdMul(pl, m) : Math.max(0.25, pl.cdMul || 1);
     if (m.kind === 'dash' && pl.synDash) mul *= 0.85;
+    if (pl === G.Game.player) mul *= G.Events.cdBonus();       // evento Silencio: el resto recarga más rápido
     if (m.uproar && X.uproarCd) mul *= X.uproarCd(pl, m);       // Vozarrón evolucionado: más rápido cuantos más enemigos encima
     const next = m.cd * mul;
     m.t = Math.max(cdMin, Number.isFinite(next) && next > 0 ? next : (m.cd || 1));
@@ -257,6 +259,7 @@ G.Combat = (() => {
       else if (type === 'normal') k *= G.WeekEvent.normalMul();
     }
     if (pl && type && pl.traitAtkType && pl.traitAtkType[type]) k *= (1 + pl.traitAtkType[type]);
+    if (type) k *= G.Events.typeCurse(type, pl);                // evento Maldición: tu tipo principal pega menos
     if (pl && type && pl.buffs && pl.buffs.typeBoost && pl.buffs.typeBoost[type]) {
       k *= (1 + pl.buffs.typeBoost[type]);
     }
@@ -2259,7 +2262,7 @@ G.Combat = (() => {
     const infN = infestN(pl, m, sk);
     if (!ghost && infN && !e.dead && e.applyInfest) e.applyInfest(infN);
     e._credit = pl;
-    e._strike = { type: m.type, cat: m.cat };
+    e._strike = { type: m.type, cat: m.cat, kind: m.kind };
     try {
       e.hurt(dmg, col, dx, dy, sk ? knock : 0, crit ? 'crit' : typeLabel((pl && pl.gemType) || m.type, e, pl));
     } finally { e._credit = null; e._strike = null; }
@@ -2433,7 +2436,7 @@ G.Combat = (() => {
           const infN = infestN(pl, p, sk);
           if (infN && !e.dead && e.applyInfest) e.applyInfest(infN);
           e._credit = pl;
-          e._strike = { type: src.type, cat: src.cat };
+          e._strike = { type: src.type, cat: src.cat, kind: src.kind };
           try {
             e.hurt(dressed.dmg, dressed.col, p.vx || (e.x - pl.x), p.vy || (e.y - pl.y), sk ? p.knock : 0,
                    crit ? 'crit' : p.mtype ? typeLabel((pl && pl.gemType) || p.mtype, e, pl) : null);

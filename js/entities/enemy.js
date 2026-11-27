@@ -190,6 +190,9 @@
       // vuelven a salir por delante (ver EnemyMgr.update).
       this.lagT = 0;
       this.champ = null;         // modificador visible (spawn-theme de campeón)
+      this.elite = false;        // élite con afijos (systems/elite.js)
+      this.affix = null;         // ids de afijos del élite
+      this.aff = null;           // estado de los afijos
       this.healT = 0;
     }
 
@@ -299,6 +302,10 @@
       if (!echo && G.TypeStatus) {
         const s = this._strike || {};
         amount *= G.TypeStatus.damageTakenMul(this, s.type, s.cat);
+      }
+      if (!echo && G.Elite) {
+        G.Elite.noteStrike(this, amount);
+        if (this.affix) amount = G.Elite.onHurt(this, amount, eff);
       }
       const d = Math.max(1, Math.round(amount));
       const mates = !echo && this.infestT > 0 ? infestMates(this) : null;
@@ -527,6 +534,7 @@
         if (!this.noTicket) G.Pickups.drop('ticket', this.x + G.U.rand(-30, 30), this.y + G.U.rand(-20, 20), 1);   // luta dupla: um ticket só
         for (let i = 0; i < 10; i++) G.Pickups.drop('coin', this.x + G.U.rand(-50, 50), this.y + G.U.rand(-35, 35), 8);
       }
+      if (this.elite && this.affix) G.Elite.onDie(this);
       if (this.champ === 'boom' && G.Hazards) {
         this.hazard({
           kind: 'zone', x: this.x, y: this.y, r: 70, delay: 0.35,
@@ -596,6 +604,7 @@
       if (this.dead) { this.fade -= dt; return; }
       if (this.touchCd > 0) this.touchCd -= this.atkDt(dt);
       this.bob += dt * 6;
+      if (this.affix && !this.remote) G.Elite.tick(this, dt, pl);
 
       // --- estados ---
       if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) this.slow = 0; }
@@ -1261,7 +1270,8 @@
       if (SUP[this.behavior]) G.Icons.draw(ctx, SUP[this.behavior], Math.round(this.x - 6), iconY, 12);
       if (this.champ && G.Icons) G.Icons.draw(ctx, this.champIcon(), Math.round(this.x + (SUP[this.behavior] ? 8 : -6)), iconY, 12);
 
-      if (this.boss || this.champ || this.hp < this.maxHp) {
+      if (this.affix) G.Elite.draw(ctx, this);
+      else if (this.boss || this.champ || this.hp < this.maxHp) {
         const w = this.boss ? 90 : Math.max(22, this.r * 2);
         const y = this.y - this.bodyH - 10;
         ctx.fillStyle = 'rgba(0,0,0,.6)';
@@ -1305,6 +1315,7 @@
       if (o.shiny) e.makeShiny();
       e.maxHp = o.hp; e.hp = o.hp;
       if (o.champ) e.makeChamp(o.champ, true);
+      if (o.affix && G.Elite) G.Elite.dressRemote(e, o.affix.split(','));
       if (o.finale || (o.boss && (o.dex === 150 || o.dex === 249 || o.dex === 384) && G.RegionBoss && G.RegionBoss.active)) e.finale = true;
       if (o.boss && !e.finale && G.Rift && G.Rift.localIn) {
         e.legend = true;

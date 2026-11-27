@@ -431,7 +431,7 @@ G.ActivesUI = (() => {
   function resetPause() { sel = 0; confirmIx = -1; clearTimeout(confirmTimer); }
 
   return {
-    busy, screenOpen, cancel, restoreItemScreen, pickMove, bagFull, masterBallPrompt,
+    busy, screenOpen, cancel, restoreItemScreen, openScreen, pickMove, bagFull, masterBallPrompt,
     draw, groupInfo, defaultCenter, renderPauseTab, pauseKey, discardSel, resetPause
   };
 })();

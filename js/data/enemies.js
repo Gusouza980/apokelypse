@@ -146,6 +146,8 @@ G.Enemies = (() => {
   const SUPPORT = ['healer', 'shielder', 'summoner'];
   const THEME_RATIO = 0.8, THEME_MIN = 3;
   const HEAL_FROM = 300;
+  // TEMPORAL: sin salvajes que curan a los de alrededor (cast 'healer', papel extra y campeón 'heal'). Poner en false para volver.
+  const NO_HEAL = true;
   // Abanico de proyectiles: 1 hasta el min 4, 2 hasta el 8, luego fanN.
   // En Fácil se queda en 1 toda la run.
   function fanCap(t) {
@@ -332,7 +334,7 @@ G.Enemies = (() => {
     const horde = G.Events && G.Events.bag();
     if (horde) return horde;
     if (!cast) rollRun();
-    const ok = e => t >= HEAL_FROM || e.behavior !== 'healer';
+    const ok = e => e.behavior !== 'healer' || (!NO_HEAL && t >= HEAL_FROM);
     const bag = [];
     for (const tier of cast) {
       if (t < tier.from) continue;
@@ -378,7 +380,7 @@ G.Enemies = (() => {
 
   return {
     TIERS, BOSS_SLOTS, rollRun, scale, bossScale, bagAt, upcomingDex, candidates, hordeTypes, hordeDefs, fanCap, tierAt,
-    minionDex, debugQuota,
+    minionDex, debugQuota, NO_HEAL,
     get BOSSES() { if (!bosses) rollRun(); return bosses; },
     get cast() { if (!cast) rollRun(); return cast; }
   };

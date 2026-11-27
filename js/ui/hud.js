@@ -843,6 +843,7 @@ G.HUD = (() => {
 
     // Eventos: cuenta atrás, flecha al Pokémon perdido / a la marca y a los duendes.
     G.Events.drawHud(ctx, w, h, pl, F);
+    if (G.Elite && !(G.Coop && G.Coop.active && !G.Coop.isHost)) G.Elite.drawHud(ctx, w, h, F);
 
     // Aviso propio al abrirse una grieta (no lo tapan los otros avisos).
     if (rift && rift.t < 4.5) {
