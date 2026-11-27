@@ -1788,4 +1788,7 @@ if (G.I18n.lang === 'en') G.I18n.add({
   'Encuentra todos los objetos.': 'Find all the items.',
   '¡Pluma Resistente!': 'Sturdy Feather!',
   'Equipados': 'Equipped',
+  'Poképuntos': 'Pokepoints',
+  'se gastan antes que las Pokémonedas': 'spent before PokéCoins',
+  '+2000 Poképuntos por Pokémon (se gastan antes que las Pokémonedas)': '+2000 Pokepoints per Pokémon (spent before PokéCoins)',
 });

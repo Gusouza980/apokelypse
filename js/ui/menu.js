@@ -924,15 +924,16 @@ G.MenuUI = (() => {
     return false;
   }
 
+  /** { ppBack, coinBack } de pasar de lo guardado al borrador (ver G.Upgrades.respecRefund). */
   function respecRefundFromDraft(dex, draft) {
-    const saved = savedLevelsOf(dex);
-    let n = 0;
-    for (const u of G.Upgrades.LIST) {
-      const from = Math.floor(+draft[u.id] || 0);
-      const to = Math.floor(+saved[u.id] || 0);
-      for (let L = from; L < to; L++) n += G.Upgrades.refundForLevel(u.id, L);
-    }
-    return n;
+    return G.Upgrades.respecRefund(savedLevelsOf(dex), draft);
+  }
+  /** HTML corto de un importe en Poképuntos y/o Pokémonedas (omite la parte que sea 0). */
+  function payHtml(pp, coins, sign = '') {
+    const parts = [];
+    if (pp > 0) parts.push(`${sign}${pp} <small>PP</small>`);
+    if (coins > 0 || !parts.length) parts.push(`${sign}${coins} <span class="coin"></span>`);
+    return parts.join(' ');
   }
 
   function hasRespecPending() {
@@ -1005,13 +1006,16 @@ G.MenuUI = (() => {
     const mon = G.DEX_BY[dex];
     const s = G.DB.save;
     const levels = savedLevelsOf(dex);
+    const ppNow = G.Upgrades.ppUsed(levels);
     for (const u of G.Upgrades.LIST) {
       const v = Math.floor(+draft[u.id] || 0);
       if (v <= 0) delete levels[u.id];
       else levels[u.id] = v;
     }
     if (!(Math.floor(+draft.start || 0) > 0) && s.pban) delete s.pban[dex];
-    s.coins += back;
+    s.coins += back.coinBack;
+    const ppLeftUsed = Math.max(0, ppNow - back.ppBack);
+    if (ppLeftUsed > 0) levels._pp = ppLeftUsed; else delete levels._pp;
     s.pupgGen = s.pupgGen || {};
     s.pupgGen[dex] = (s.pupgGen[dex] | 0) + 1;
     G.DB.commit(true);
@@ -1103,7 +1107,7 @@ G.MenuUI = (() => {
       if (editing) {
         const back = respecRefundFromDraft(upgDex, upgRespec.draft);
         const note = $('upg-respec-note');
-        if (note) note.innerHTML = 'Modo redistribución · Reembolso: +' + back + ' <span class="coin"></span>';
+        if (note) note.innerHTML = 'Modo redistribución · Reembolso: ' + payHtml(back.ppBack, back.coinBack, '+');
         const clearBtn = $('upg-respec-clear');
         const cancelBtn = $('upg-respec-cancel');
         const applyBtn = $('upg-respec-apply');
@@ -1185,6 +1189,15 @@ G.MenuUI = (() => {
         ? 'Puntos: ' + spent + ' / ' + cap + ' (borrador)'
         : 'Puntos: ' + spent + ' / ' + cap;
     }
+    const ppEl = $('upg-pp');
+    if (ppEl) {
+      const pool = G.Upgrades.ppPool();
+      ppEl.classList.toggle('hidden', pool <= 0);
+      if (pool > 0) {
+        const bagNow = savedLevelsOf(upgDex);
+        ppEl.innerHTML = `${G.T('Poképuntos')}: ${G.Icons.html('ppoint', 14)} ${G.Upgrades.ppLeft(bagNow)} / ${pool} <small>(${G.T('se gastan antes que las Pokémonedas')})</small>`;
+      }
+    }
     const hint = $('upg-cap-hint');
     if (hint) {
       hint.textContent = cap >= 100 ? 'Tope máximo (venciste Difícil).'
@@ -1202,7 +1215,14 @@ G.MenuUI = (() => {
       const locked = !maxed && u.needs && !levels[u.needs];
       const pick2 = u.id === 'start2' && lvl > 0 ? G.startMove2Of(upgDex) : null;
       const cost = maxed || capped || locked ? 0 : G.Upgrades.cost(u.id, lvl);
-      const minusBack = lvl > 0 ? G.Upgrades.refundForLevel(u.id, lvl - 1) : 0;
+      const split = G.Upgrades.splitCost(savedLevelsOf(upgDex), cost);
+      let minusBack = { ppBack: 0, coinBack: 0 };
+      if (editing && lvl > 0) {
+        // Lo que se gana quitando ESTE nivel más (sobre el borrador actual).
+        const bag = savedLevelsOf(upgDex);
+        const a = G.Upgrades.respecRefund(bag, levels), b = G.Upgrades.respecRefund(bag, Object.assign({}, levels, { [u.id]: lvl - 1 }));
+        minusBack = { ppBack: b.ppBack - a.ppBack, coinBack: b.coinBack - a.coinBack };
+      }
       const el = document.createElement('div');
       el.className = 'panel upg-item';
       el.innerHTML = `
@@ -1216,9 +1236,9 @@ G.MenuUI = (() => {
           </div>
         </div>
         <div class="upg-btns">
-          ${editing && lvl > 0 ? respecRowBtnHtml(`Quitar 1 nivel de ${u.name} · +${minusBack} (50 %)`): ''}
-          <button class="btn small ${maxed || capped || locked ? '' : 'gold'}" data-buy data-sfx="none" ${editing || maxed || capped || locked || s.coins < cost ? 'disabled' : ''}>
-          ${maxed ? 'Máx.' : capped ? 'Tope' : locked ? G.T('Necesita Repertorio') : `<span class="coin"></span> ${cost}`}</button>
+          ${editing && lvl > 0 ? respecRowBtnHtml(`Quitar 1 nivel de ${u.name} · +${minusBack.ppBack} PP · +${minusBack.coinBack} (50 %)`): ''}
+          <button class="btn small ${maxed || capped || locked ? '' : 'gold'}" data-buy data-sfx="none" ${editing || maxed || capped || locked || s.coins < split.coins ? 'disabled' : ''}>
+          ${maxed ? 'Máx.' : capped ? 'Tope' : locked ? G.T('Necesita Repertorio') : payHtml(split.pp, split.coins)}</button>
           ${!editing && u.id === 'start' && lvl > 0 ? `<button class="btn small" data-start>Elegir: ${G.Moves.BY_ID[G.startMoveOf(upgDex)].name}</button>` : ''}
           ${!editing && u.id === 'start2' && lvl > 0 ? `<button class="btn small" data-start2>Elegir: ${pick2 ? G.Moves.BY_ID[pick2].name : G.T('Al azar')}</button>` : ''}
         </div>`;
@@ -1227,8 +1247,10 @@ G.MenuUI = (() => {
         const sv = G.DB.save, lv = G.DB.upgradesOf(upgDex), now = lv[u.id] || 0;
         if (now >= u.max || (u.needs && !lv[u.needs]) || G.Upgrades.spent(lv) >= G.Upgrades.capOf(upgDex)) { renderUpgrades(); return; }
         const price = G.Upgrades.cost(u.id, now);
-        if (sv.coins < price) { renderUpgrades(); return; }
-        sv.coins -= price;
+        const pay = G.Upgrades.splitCost(lv, price);          // primero Poképuntos, luego Pokémonedas
+        if (sv.coins < pay.coins) { renderUpgrades(); return; }
+        sv.coins -= pay.coins;
+        if (pay.pp > 0) lv._pp = G.Upgrades.ppUsed(lv) + pay.pp;
         lv[u.id] = now + 1;
         G.DB.commit(true);
         G.Audio.sfx('buy');

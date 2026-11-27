@@ -227,6 +227,10 @@ G.Icons = (() => {
     weatherrock: { pal: { y: '#7fb8ff', o: '#2a6fb0', w: '#e6f4ff', r: '#ffcb3d' }, rows: [
       '..kk....kk..', '..krk..krk..', '...krkkrk...', '....kkkk....', '...kyyyyk...', '..kywyyyok..',
       '..kyyooyok..', '..kyyooyok..', '..kyyyyyok..', '...kooook...', '....kkkk....', '............'] },
+    // Poképuntos (saldo fijo por Pokémon, mejora de entrenador)
+    ppoint: { pal: { b: '#4fb4ff', d: '#2a6fb0', w: '#e6f6ff' }, rows: [
+      '....kkkk....', '..kkbbbbkk..', '.kbbwwwbbdk.', 'kbbwbbbwbbdk', 'kbbwbbbwbbdk', 'kbbwwwwbbbdk',
+      'kbbwbbbbbbdk', 'kbbwbbbbbbdk', '.kbbbbbbbdk.', '.kdddbbdddk.', '..kkddddkk..', '....kkkk....'] },
     // ---------- medallas de logros (bronce, plata, oro) ----------
     medal1: { pal: { r: '#ff5f6d', q: '#b8283a', m: '#d08a4a', n: '#8a5226', w: '#ffd0a0', s: '#ffe8c8' }, rows: MEDAL },
     medal2: { pal: { r: '#4fb4ff', q: '#2a6fb0', m: '#c9d2de', n: '#7d8899', w: '#ffffff', s: '#ffffff' }, rows: MEDAL },

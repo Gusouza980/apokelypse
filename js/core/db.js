@@ -441,7 +441,8 @@ G.DB = (() => {
       const u = s.pupg[d];
       if (!u || typeof u !== 'object') { delete s.pupg[d]; continue; }
       for (const id of Object.keys(u)) {
-        if (!G.Upgrades.BY[id]) delete u[id];
+        if (id === '_pp') { const v = Math.max(0, Math.floor(+u[id] || 0)); if (v) u[id] = v; else delete u[id]; }   // Poképuntos usados
+        else if (!G.Upgrades.BY[id]) delete u[id];
         else u[id] = Math.min(G.Upgrades.BY[id].max, n(u[id]));
       }
     }

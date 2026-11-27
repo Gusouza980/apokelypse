@@ -110,6 +110,41 @@ G.Upgrades = (() => {
     return n;
   }
 
+  // ---------------- Poképuntos (PP) ----------------
+  // Saldo fijo POR POKÉMON (mejora de entrenador «Poképuntos»). Se gasta antes que las
+  // Pokémonedas. Lo ya usado vive en el saco de mejoras del Pokémon: save.pupg[dex]._pp.
+  // Al quitar un nivel, la parte pagada con PP vuelve entera al saldo y el resto da el 50 %.
+  const PP_MAX = 12000;
+  function ppPool() {
+    const t = G.Trainer && G.Trainer.current && G.Trainer.current();
+    return Math.max(0, Math.min(PP_MAX, Math.floor((t && t.ppPool) || 0)));
+  }
+  function ppUsed(bag) { return Math.max(0, Math.floor(+(bag && bag._pp) || 0)); }
+  function ppLeft(bag) { return Math.max(0, ppPool() - ppUsed(bag)); }
+  /** Cómo se paga un coste `c`: primero PP, el resto en Pokémonedas. */
+  function splitCost(bag, c) {
+    const pp = Math.min(c, ppLeft(bag));
+    return { pp, coins: c - pp };
+  }
+  /** Quitar un nivel de coste `c` con `used` PP gastados: { ppBack, coinBack }. */
+  function removeSplit(used, c) {
+    const ppBack = Math.min(Math.max(0, used), c);
+    return { ppBack, coinBack: Math.floor((c - ppBack) / 2) };
+  }
+  /** Reembolso de pasar de los niveles guardados (`bag`) al borrador `draft`: { ppBack, coinBack }. */
+  function respecRefund(bag, draft) {
+    let used = ppUsed(bag), ppBack = 0, coinBack = 0;
+    for (const u of LIST) {
+      const to = Math.max(0, Math.min(u.max, Math.floor(+(bag && bag[u.id]) || 0)));
+      const from = Math.max(0, Math.min(to, Math.floor(+(draft && draft[u.id]) || 0)));
+      for (let L = to - 1; L >= from; L--) {
+        const r = removeSplit(used, cost(u.id, L));
+        used -= r.ppBack; ppBack += r.ppBack; coinBack += r.coinBack;
+      }
+    }
+    return { ppBack, coinBack };
+  }
+
   /** Niveles comprados -> modificadores para G.Player. */
   function perks(levels = {}) {
     // Nunca por encima del máximo (una partida editada a mano no da más poder).
@@ -138,5 +173,6 @@ G.Upgrades = (() => {
     };
   }
 
-  return { LIST, BY, CAP, capOf, beatenOf, recordWin, cost, spent, invested, refundForLevel, refundInvested, perks };
+  return { LIST, BY, CAP, capOf, beatenOf, recordWin, cost, spent, invested, refundForLevel, refundInvested, perks,
+           ppPool, ppUsed, ppLeft, splitCost, removeSplit, respecRefund };
 })();

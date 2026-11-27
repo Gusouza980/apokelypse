@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-27', title: ['Poképuntos', 'Pokepoints'], new: [
+    ["Nueva mejora de entrenador: «Poképuntos». Da a cada Pokémon un saldo propio y fijo (+2000 por nivel, hasta 12000) para comprar sus mejoras. Se gasta antes que las Pokémonedas: puedes usar 2000 en Charmander y otros 2000 en Bulbasaur. Al quitar un nivel, lo pagado con Poképuntos vuelve entero a ese Pokémon y lo pagado con Pokémonedas se reembolsa al 50 %.",
+     "New trainer upgrade: \"Pokepoints\". It gives each Pokémon its own fixed balance (+2000 per level, up to 12000) to buy its upgrades. It is spent before PokéCoins: you can use 2000 on Charmander and another 2000 on Bulbasaur. When you remove a level, what you paid with Pokepoints returns in full to that Pokémon and what you paid with PokéCoins is refunded at 50%."],
+  ]},
   { d: '2026-11-26', title: ['Hasta 4 objetos y 39 objetos nuevos', 'Up to 4 items and 39 new items'], new: [
     ["Ahora puedes llevar hasta 4 objetos a la vez. La mejora de entrenador «Bolsillos de objeto» (Mejoras > Entrenador) añade un hueco por nivel, hasta 4. Con los huecos llenos, al coger otro eliges cuál sueltas, y la pausa muestra tus objetos.",
      "You can now carry up to 4 items at once. The trainer upgrade \"Item pockets\" (Upgrades > Trainer) adds one slot per level, up to 4. With all slots full, picking up another lets you choose which one to drop, and the pause screen shows your items."],
