@@ -453,6 +453,19 @@
       { t: '-20% recarga',                  m: { cd: 0.80 } },
       { t: '+1 pulso y +20% daño',          m: { count: 1, dmg: 1.20, spread: 1.3 } }
     ],
+    // Psíquico (27-11-2026)
+    wavelet: [
+      { t: '+1 onda',                       m: { count: 1, spread: 1.4 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+1 onda',                       m: { count: 1, spread: 1.2 } }
+    ],
+    mindnova: [
+      { t: '+2 proyectiles',                m: { count: 2 } },
+      { t: '+40% daño',                     m: { dmg: 1.40 } },
+      { t: '-20% recarga',                  m: { cd: 0.80 } },
+      { t: '+2 proyectiles',                m: { count: 2 } }
+    ],
     // Tierra (20-11-2026)
     mudnova: [
       { t: '+2 gotas',                      m: { count: 2 } },
@@ -637,7 +650,7 @@
   const NEED_NAME = { hp: 'Vigor', atk: 'Potencia', spd: 'Carrera', cd: 'Reflejos', def: 'Coraza',
                       rgn: 'Síntesis', mag: 'Imán', xp: 'Aprendizaje', area: 'Extensión', shots: 'Andanada',
                       syn_orbit: 'Órbita extra', syn_turret: 'Torreta extra', syn_multi: 'Ráfaga extra', syn_dash: 'Embiste', syn_vortex: 'Remolino extra',
-                      syn_grit: 'Aguante', syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia', syn_blaze: 'Incendio', syn_frenzy: 'Frenesí' };
+                      syn_grit: 'Aguante', syn_aura: 'Aura amplia', syn_mine: 'Campo minado', syn_meteor: 'Lluvia extra', syn_toxin: 'Virulencia', syn_blaze: 'Incendio', syn_frenzy: 'Frenesí', syn_mind: 'Mente abierta' };
   // Un movimiento al nivel máximo evoluciona; cada js/data/moves/<tipo>.js trae su tabla `evo`.
   const EVO = {};
   for (const t of TYPES) Object.assign(EVO, DEFS[t].evo);

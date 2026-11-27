@@ -10,6 +10,10 @@
  *
  * Terra: «Anclado» (root, cap 6, 4 s) alimenta la regla del tipo: groundMul = 1 + 0,05·k·acumulaciones (dressHit de combat.js).
  *   `root: n` del golpe = acumulaciones por golpe; `seismK: 2` = golpe sísmico (la regla vale el doble).
+ * Psíquico (docs/ataques/psiquico-fichas.md, «Mente Quebrada»): «Confusión» (conf, cap 6, 3,5 s) alimenta la regla del tipo:
+ *   psychicMul = 1 + 0,04·k·acumulaciones (dressHit de combat.js). `conf: n` del golpe = acumulaciones por golpe (0 = no siembra);
+ *   `reap: n` gasta hasta n acumulaciones (+12 % cada una); `mindK` = k (2 en golpes mentales pesados). Al LLEGAR a 6: Desvarío
+ *   (G.Combat.desvario, combat-psychic.js). `hitCtx` = { pl, m, dmg } del golpe que está aplicando la Confusión.
  * Dragão: «Herida» (wound, 4 s, não acumula). Só a aplicam os golpes com `wound` (combat-dragon.js); a regra do tipo
  * (dragonMul) lê o alvo como se tivesse perdido +25 % de vida a mais. Não entra em BY_TYPE (não passa pelo onHit).
  */
@@ -66,6 +70,8 @@ G.TypeStatus = (() => {
     { id: 'weak', pri: 20, bit: BIT.weak, field: 'weak' }
   ];
   let burstDepth = 0;
+  let hitCtx = null;          // Psíquico: { pl, m, dmg } del golpe que aplica la Confusión ahora (Desvarío lo lee)
+  let durAdd = 0;             // Psíquico: segundos extra de Confusión de este golpe (Masa Cósmica, Mente abierta)
 
   function typesOf(e) {
     return (e && (e.types || (e.mon && e.mon.types))) || [];
@@ -91,6 +97,7 @@ G.TypeStatus = (() => {
     e._shatterCd = 0;
     e._confStep = 0;
     e._confAng = 0;
+    e.desvT = 0; e._desvCd = 0; e._confHold = 0;
   }
 
   function applyLocal(e, key, stacks) {
@@ -100,7 +107,8 @@ G.TypeStatus = (() => {
     if (n <= 0) return;
     const prev = e[key] || 0;
     e[key] = Math.min(spec.cap, prev + n);
-    e[key + 'T'] = spec.dur;
+    e[key + 'T'] = spec.dur + (key === 'conf' ? durAdd : 0);
+    if (key === 'conf' && prev < spec.cap && e.conf >= spec.cap && G.Combat && G.Combat.desvario) G.Combat.desvario(e, hitCtx);
     if (key === 'para' && prev < spec.cap && e.para >= spec.cap && e.applyStun) {
       let dur = 0.28;
       if (e.boss || e.judge || e.finale) dur *= 0.35;
@@ -115,12 +123,23 @@ G.TypeStatus = (() => {
     if (key === 'shatter' && e.shatter >= spec.cap) tryShatter(e);
   }
 
-  function onHit(pl, e, m, stacks) {
+  function onHit(pl, e, m, stacks, ph) {
     if (!m || !e || e.dead || e.uid || m.kind === 'buff') return;
     const key = BY_TYPE[m.type];
     if (!key || !(stacks > 0)) return;
     const fn = e[APPLY[key]];
     if (!fn) return;
+    // Psíquico: `conf: n` = acumulaciones por golpe (por defecto 1; 0 no siembra); la vuelta del Psicocorte (ph.back) no siembra.
+    if (key === 'conf') {
+      const n = m.conf != null ? m.conf : 1;
+      if (!(n > 0) || (ph && ph.back && m.reapBack)) return;
+      stacks = stacks * n + (pl && G.Combat && G.Combat.confAdd ? G.Combat.confAdd(pl, stacks) : 0);
+      const prevCtx = hitCtx, prevDur = durAdd;
+      hitCtx = { pl, m, dmg: e._lastDmg || 0 };
+      durAdd = pl && G.Combat && G.Combat.confDurAdd ? G.Combat.confDurAdd(pl) : 0;
+      try { fn.call(e, stacks); } finally { hitCtx = prevCtx; durAdd = prevDur; }
+      return;
+    }
     // Tierra: `root: n` = acumulaciones de Anclado por golpe (por defecto 1); Chapoteo Lodo suma `rootAdd` por acumulación (combat-ground.js).
     if (key === 'root') stacks = stacks * (m.root > 0 ? m.root : 1) + (pl && G.Combat && G.Combat.rootAdd ? G.Combat.rootAdd(pl, stacks) : 0);
     fn.call(e, stacks);
@@ -153,6 +172,18 @@ G.TypeStatus = (() => {
   function groundMul(e, k = 1) {
     if (!e || !(e.root > 0)) return 1;
     return 1 + 0.05 * (k > 0 ? k : 1) * e.root;
+  }
+  /** Psíquico: daño × (1 + 0,04 × k × acumulaciones de Confusión). `k` = mindK del golpe (+ Masa Cósmica): normal ×1,24 máx., mental ×1,48. */
+  function psychicMul(e, k = 1) {
+    if (!e || !(e.conf > 0)) return 1;
+    return 1 + 0.04 * (k > 0 ? k : 1) * e.conf;
+  }
+  /** Psíquico: siembra `n` de Confusión con contexto de golpe (Desvarío necesita saber quién y con qué daño). */
+  function seedConf(e, n, ctx, dur) {
+    if (!e || e.dead || !(n > 0)) return;
+    const prevCtx = hitCtx, prevDur = durAdd;
+    hitCtx = ctx || null; durAdd = dur || 0;
+    try { e.applyConf(n); } finally { hitCtx = prevCtx; durAdd = prevDur; }
   }
   function soakElectricMul(e) {
     if (!e || !(e.soak > 0)) return 1;
@@ -204,6 +235,10 @@ G.TypeStatus = (() => {
   function confOff(e, dt) {
     if (!e || !(e.conf > 0)) return 0;
     e._confStep = (e._confStep || 0) - dt;
+    if (e.desvT > 0) {                          // Desvarío: dirección entera al azar cada 0,3 s
+      if (e._confStep <= 0) { e._confStep = 0.3; e._confAng = (Math.random() * 2 - 1) * Math.PI; }
+      return e._confAng || 0;
+    }
     if (e._confStep <= 0) {
       e._confStep = 0.35;
       const mag = 0.25 + 0.08 * e.conf;
@@ -258,6 +293,11 @@ G.TypeStatus = (() => {
   function tick(e, dt, pl) {
     if (!e || e.dead || e.remote || !(dt > 0)) return;
     if (e._shatterCd > 0) e._shatterCd -= dt;
+    if (e._desvCd > 0) e._desvCd -= dt;
+    if (e.desvT > 0 && G.Combat && G.Combat.desvTick) G.Combat.desvTick(e, dt);
+    // Psíquico: el reloj de la Confusión no corre en Desvarío ni dentro de Espacio Raro (_confHold)
+    if (e._confHold > 0) { e._confHold -= dt; if (e.conf > 0) e.confT += dt; }
+    else if (e.desvT > 0 && e.conf > 0) e.confT += dt;
     for (const k of KEYS) {
       if (!(e[k] > 0)) continue;
       e[k + 'T'] -= dt;
@@ -352,7 +392,7 @@ G.TypeStatus = (() => {
   return {
     BY_TYPE, NET, BIT, FIELD,
     init, clear: init, applyLocal, onHit, netCode, keyOfCode,
-    hasDot, ghostDotMul, dragonMul, groundMul, dragonLost, isWounded, soakElectricMul, atkRate, damageTakenMul,
+    hasDot, ghostDotMul, dragonMul, groundMul, psychicMul, seedConf, dragonLost, isWounded, soakElectricMul, atkRate, damageTakenMul,
     healMul, outgoingMul, knockMul, shieldAbsorbMul, shieldDurMul, slowAdd, confOff,
     noteDamage, tick, pack, drawOverlays
   };

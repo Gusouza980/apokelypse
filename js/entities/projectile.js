@@ -77,10 +77,12 @@ G.Projectiles = (() => {
           if (p.plantT > 0) p.plantT -= dt;
           if (!(p.plantT > 0)) {
             p.back = true; p.hits = new Set(); if (p.pierce0 != null) p.pierce = p.pierce0;
+            if (p.onTurn) { try { p.onTurn(p); } catch (err) { console.error('[Projectiles] onTurn', err); } }
             if (p.planted && p.onUproot) { try { p.onUproot(p); } catch (err) { console.error('[Projectiles] onUproot', err); } }
           }
         }
         if (p.back) {
+          if (p.onTrail) { p.trT = (p.trT || 0) - dt; if (p.trT <= 0) { p.trT = 0.09; try { p.onTrail(p); } catch (err) { console.error('[Projectiles] onTrail', err); } } }   // Psicocorte evolucionado
           const [dx, dy] = G.U.norm(o.x - p.x, o.y - p.y);
           p.vx = G.U.damp(p.vx, dx * p.bsp, 7, dt);
           p.vy = G.U.damp(p.vy, dy * p.bsp, 7, dt);
@@ -89,6 +91,24 @@ G.Projectiles = (() => {
             list.splice(i, 1); continue;
           }
         }
+      }
+
+      // Psíquico evolucionado (`spiral` s): el proyectil gira alrededor de su dueño y luego sale (onRelease fija su velocidad).
+      if (p.spiral > 0) {
+        const o = p.owner || player;
+        p.spiral -= dt; p.life += dt;
+        p.spA += 6 * dt;
+        const rr = 12 + 26 * (1 - Math.max(0, p.spiral) / p.spTot);
+        p.px = p.x; p.py = p.y;
+        p.x = o.x + Math.cos(p.spA) * rr; p.y = o.y + Math.sin(p.spA) * rr * 0.8;
+        if (p.spiral <= 0 && p.onRelease) { try { p.onRelease(p); } catch (err) { console.error('[Projectiles] onRelease', err); } }
+        continue;
+      }
+
+      // Confusión: `weave` = zigzag suave (invierte el giro `curl` cada 0,35 s; determinista, el fantasma coop lo repite igual).
+      if (p.weave) {
+        p.weaveT = (p.weaveT == null ? 0.175 : p.weaveT) - dt;
+        if (p.weaveT <= 0) { p.weaveT = 0.35; p.weaveS = -(p.weaveS || -1); p.curl = p.weaveS * 2.6; }
       }
 
       // Teledirigido: se pega a un objetivo y, si cae, busca otro.

@@ -226,6 +226,7 @@ G.FX = (() => {
       blue: !!fx.blue,                                  // Lanzallamas evoluído: núcleo azul
       beamBody: fx.beamBody !== false,
       track: fx.track || null,
+      focus: fx.focus || 0,                             // Psicorrayo: acúmulos de Confusión do alvo-foco (vfx-psychic.js, olho na ponta)
       seed: Math.random() * 100, team: teamFxActive()
     });
     if (!fx.noImpact) {

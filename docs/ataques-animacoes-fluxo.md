@@ -133,6 +133,18 @@ Se o comportamento **já existe** num `kind`, um golpe novo em geral **não prec
 
 ---
 
+## Psíquico (2026-11-27)
+
+Fio do tipo «Mente Quebrada» (fichas em [`docs/ataques/psiquico-fichas.md`](ataques/psiquico-fichas.md)): Confusión (`conf`, até 6 acúmulos) → Resonancia (dano ×(1 + 0,04·k·acúmulos), `G.TypeStatus.psychicMul`, aplicada em `dressHit`) → Cosecha (`reap`, gasta acúmulos: +12 % cada) → Desvarío (ao chegar a 6; `G.Combat.desvario`).
+
+- Código: [`js/systems/combat-psychic.js`](../js/systems/combat-psychic.js) (Desvarío, Cosecha, ecos, zonas, `confAdd`/`confDurAdd`, ganchos por `kind`) e [`js/entities/vfx-psychic.js`](../js/entities/vfx-psychic.js) (formas pixel, `FX.harvest/waveHit/psiWave/mistField/eyeMark/teleEcho/trickRoom/orbBurst…`, `PROJ_DRAW` de `confusion`, `mist-ball`, `psychic`, `psycho-cut`, `stored-power`, `BEAM_DRAW.mindray`). O combate chama o visual com guarda `G.FX.x && G.FX.x(...)`.
+- Estado: `conf`/`confT`, `desvT`, `_confHold` (Espacio Raro segura o relógio) em `type-status.js`; `seedConf(e, n, ctx, dur)` semeia Confusión com contexto de golpe.
+- Campos de golpe (catálogo em `moves/psychic.js`, lista completa no comentário de cabeçalho): `conf`, `reap`, `mindK`, `weave`, `split`, `mist*`, `spiral`, `focus`, `reapBack/backMul`, `equalize/pullBack`, `carry/loop/forceDesv`, `future/predict/fall`, `blink/invuln/echo*`, `mindZone/holdConf/zonePull/beat*`, `storedStacks/storedDmg/orbBurst`, `confAdd`, `mindAdd/confDur`.
+- Escadas novas: `wavelet` (Confusión) e `mindnova` (Psíquico). Golpes novos: `psyshock`, `future-sight`, `teleport`, `trick-room`, `stored-power`. Melhoria nova `syn_mind` («Mente abierta», `Player.mindOpen`). A conquista `evoAll` agora conta 64 golpes.
+- Cada cartão da página de preview alterna entre variantes (base, evolução, casos especiais).
+
+---
+
 ## Ordem de desenho na partida
 
 Em [`js/game.js`](../js/game.js) (`render`):
@@ -252,6 +264,7 @@ Páginas standalone (sem build):
 | [`tools/normal-ataques-preview.html`](../tools/normal-ataques-preview.html) | Normal (carrega só `vfx-normal.js`: mostra os desenhos, não a mecânica) |
 | [`tools/dragao-ataques-preview.html`](../tools/dragao-ataques-preview.html) | Dragão (carrega só `vfx-dragon.js`: desenhos, não a mecânica) |
 | [`tools/ground-ataques-preview.html`](../tools/ground-ataques-preview.html) | Terra (carrega `vfx-ground.js`: desenhos, não a mecânica) |
+| [`tools/psiquico-ataques-preview.html`](../tools/psiquico-ataques-preview.html) | Psíquico (carrega `vfx-psychic.js`: desenhos, não a mecânica) |
 | [`tools/vfx-preview.html`](../tools/vfx-preview.html) | Formas e pulso genérico |
 
 `vento-ataques-preview.html` carrega `vfx-flying.js` (só visual; não carrega `combat-flying.js`, então mostra os desenhos, não a mecânica). Mecânica de Voador: testar em `dev.html?dev`.
@@ -298,13 +311,14 @@ Ao adicionar vários golpes de um tipo, estender a página de preview correspond
 | [`js/data/moves/<tipo>.js`](../js/data/moves/) | Golpes de cada tipo, físicos, evolução própria |
 | [`js/data/moves.js`](../js/data/moves.js) | Motor: pool, escadas de nível, instância, evolução por `kind` |
 | [`js/systems/combat.js`](../js/systems/combat.js) | Motor: lógica por `kind`, campos, colisão |
-| [`js/systems/combat-<tipo>.js`](../js/systems/) | Código de combate próprio de um tipo (hoje `combat-grass.js`, `combat-flying.js`, `combat-poison.js`, `combat-steel.js`, `combat-normal.js`, `combat-dragon.js` e `combat-ground.js`) |
+| [`js/systems/combat-<tipo>.js`](../js/systems/) | Código de combate próprio de um tipo (hoje `combat-grass.js`, `combat-flying.js`, `combat-poison.js`, `combat-steel.js`, `combat-normal.js`, `combat-dragon.js`, `combat-ground.js` e `combat-psychic.js`) |
 | [`js/entities/vfx-poison.js`](../js/entities/vfx-poison.js) | Desenhos próprios do Veneno (`FX.badPoison/acidHiss`, `VFX.drawStatusBadPoison/drawStatusCorrode`, poça de lodo, púas); carregar depois de `vfx.js`/`fx.js` |
 | [`js/entities/vfx-flying.js`](../js/entities/vfx-flying.js) | Desenhos próprios do Voador (formas `feather/airblade/wisp`, `PROJ_DRAW.gust`, `FX.windWall/hurricane/braveAura/braveTrail/crossCut/featherBurst/toss`); carregar depois de `vfx.js`/`fx.js`; `combat-flying.js` chama via `G.FX` |
 | [`js/entities/vfx-normal.js`](../js/entities/vfx-normal.js) | Desenhos próprios do Normal (Revancha, Derribo, Gigaimpacto, boneco-isca, prisma, estrelas, triângulos, Explosión, palmada, punho); carregar depois de `vfx.js`/`fx.js`; `combat-normal.js` chama via `G.FX` |
 | [`js/entities/vfx-steel.js`](../js/entities/vfx-steel.js) | Desenhos próprios do Aço (`FX.steelClaw/gyroBall/steelRail/steelBed/ironHead/magnetStick/crush`, formas `gyroball/knuckle/helm`); carregar depois de `vfx.js`/`fx.js`; `combat-steel.js` chama via `G.FX` |
 | [`js/entities/vfx-dragon.js`](../js/entities/vfx-dragon.js) | Desenhos próprios do Dragão (`BEAM_DRAW.dragonflame`, formas `dbreath/scale/dracocomet`, `FX.dragonFork/dragonEmber/dragonClaw/dragonTail/rampage/dragonRoar/dracoComet/spaceRift/shed/frenzy`, `VFX.drawStatusWound`); carregar depois de `vfx-normal.js`; `combat-dragon.js` chama via `G.FX` |
 | [`js/entities/vfx-ground.js`](../js/entities/vfx-ground.js) | Desenhos próprios da Terra (`FX.terrain*`, poço de areia, estacas, broca, rocha, lasca, `FX.sandstorm`; carregar antes de `projectile.js`); `combat-ground.js` chama via `G.FX` |
+| [`js/entities/vfx-psychic.js`](../js/entities/vfx-psychic.js) | Desenhos próprios do Psíquico (ver seção Psíquico); carregar depois de `vfx.js`/`fx.js`; `combat-psychic.js` chama via `G.FX` |
 | [`js/entities/vfx.js`](../js/entities/vfx.js) | Shapes, paletas, `forMove`, desenhos especiais |
 | [`js/entities/fx.js`](../js/entities/fx.js) | Partículas, feixes, flashes |
 | [`js/entities/projectile.js`](../js/entities/projectile.js) | Projéteis/orbes voando |
@@ -314,4 +328,4 @@ Ao adicionar vários golpes de um tipo, estender a página de preview correspond
 
 ---
 
-*Última revisão: 2026-11-20 — ataques de terra (`vfx-ground.js`, `combat-ground.js`, preview `ground-ataques-preview.html`, `groundMul`/`seismK`/`terrain`); ataques de dragão (`vfx-dragon.js`, `combat-dragon.js`, preview `dragao-ataques-preview.html`, estado `wound`, `woundK`/`prey`); 2026-11-19 — ataques de normal (`vfx-normal.js`, `combat-normal.js`, preview `normal-ataques-preview.html`, `normalOnly`); ataques de aço (`vfx-steel.js`, `combat-steel.js`, preview `aco-ataques-preview.html`); antes: 2026-11-18 — ataques de água novos (`ladder`, `EVO_MODS_ID`, `vfx-water.js`); 2026-11-17 — inclui previews fogo/raio/inseto e famílias `jet`, `pulse`, `sweep`.*
+*Última revisão: 2026-11-27 — ataques de psíquico (`vfx-psychic.js`, `combat-psychic.js`, preview `psiquico-ataques-preview.html`, `psychicMul`/`reap`/`conf`, Desvarío); 2026-11-20 — ataques de terra (`vfx-ground.js`, `combat-ground.js`, preview `ground-ataques-preview.html`, `groundMul`/`seismK`/`terrain`); ataques de dragão (`vfx-dragon.js`, `combat-dragon.js`, preview `dragao-ataques-preview.html`, estado `wound`, `woundK`/`prey`); 2026-11-19 — ataques de normal (`vfx-normal.js`, `combat-normal.js`, preview `normal-ataques-preview.html`, `normalOnly`); ataques de aço (`vfx-steel.js`, `combat-steel.js`, preview `aco-ataques-preview.html`); antes: 2026-11-18 — ataques de água novos (`ladder`, `EVO_MODS_ID`, `vfx-water.js`); 2026-11-17 — inclui previews fogo/raio/inseto e famílias `jet`, `pulse`, `sweep`.*

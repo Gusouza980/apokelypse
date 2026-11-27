@@ -6,6 +6,21 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-11-27', title: ["Psíquico: Mente Quebrada", "Psychic: Broken Mind"], new: [
+    ["Los ataques psíquicos ahora trabajan juntos con la Confusión: cada golpe psíquico confunde (hasta 6 acumulaciones) y el daño psíquico sube un 4 % por acumulación (el doble en los golpes mentales pesados). Los golpes «Cosecha» gastan la Confusión para pegar un 12 % más por acumulación, y al llegar a 6 el enemigo entra en Desvarío: se mueve al azar y suelta una descarga mental.",
+     "Psychic attacks now work together through Confusion: every psychic hit confuses (up to 6 stacks) and psychic damage rises 4% per stack (double for heavy mental hits). \"Harvest\" hits spend Confusion to hit 12% harder per stack, and at 6 the enemy goes into Delirium: it moves at random and releases a mental blast."],
+    ["Cinco ataques de Psíquico nuevos: Psicochoque (una descarga que salta de enemigo en enemigo pasando la Confusión), Premonición (marca al enemigo más confuso y el golpe cae donde estará), Teletransporte (salto con un eco que atrae y confunde), Espacio Raro (una zona donde la Confusión no se acaba) y Poder Reserva (orbes que crecen con tus potenciadores).",
+     "Five new Psychic attacks: Psyshock (a blast that jumps from enemy to enemy, passing on Confusion), Future Sight (marks the most confused enemy and the hit lands where it will be), Teleport (a jump leaving an echo that pulls in and confuses), Trick Room (a zone where Confusion never runs out) and Stored Power (orbs that grow with your buffs)."],
+    ["Nueva mejora «Mente abierta» (hasta 2 veces) para los ataques psíquicos: la Confusión y el Desvarío duran 1 s más y el Desvarío pega un 30 % más.",
+     "New \"Open mind\" upgrade (up to 2 times) for psychic attacks: Confusion and Delirium last 1 s longer and Delirium hits 30% harder."]
+  ], chg: [
+    ["Confusión, Psicorrayo, Psíquico, Psicocorte, Paranormal y Bola Neblina se reformulan para encajar con la Confusión: la onda zigzaguea y atraviesa, el rayo apunta al más confuso, el estallido y las cuchillas gastan la Confusión, el pulso la reparte y la bola deja una niebla. Cambian también sus números de daño, recarga y cantidad.",
+     "Confusion, Psybeam, Psychic, Psycho Cut, Extrasensory and Mist Ball are reworked to fit Confusion: the wave zigzags and pierces, the beam aims at the most confused enemy, the burst and the blades spend Confusion, the pulse spreads it and the ball leaves a mist. Their damage, cooldown and count numbers change too."],
+    ["Los buffs Paz Mental y Masa Cósmica ahora potencian la Confusión: cada acumulación hace que confunda más a menudo, dure más y pegue más fuerte. Todos los ataques psíquicos tienen una evolución nueva en el nivel 5.",
+     "The Calm Mind and Cosmic Power buffs now boost Confusion: each stack makes it land more often, last longer and hit harder. Every psychic attack has a new level 5 evolution."],
+    ["El logro «Maestro de movimientos» pide ahora evolucionar 144 movimientos distintos.",
+     "The \"Move Master\" achievement now requires evolving 144 different moves."]
+  ]},
   { d: '2026-11-27', title: ["Evento Pacto", "Pact event"], new: [
     ["Nuevo evento «Pacto» (sólo en solitario): te ofrecen un objeto épico o legendario a cambio de una maldición de 75 s: recibes un 50 % más de daño, salen un 80 % más de salvajes o dos élites te persiguen. Si aceptas y resistes, el objeto cae a tus pies; si rechazas (o pulsas Esc), no pasa nada.",
      "New \"Pact\" event (solo only): you are offered an epic or legendary item in exchange for a 75 s curse: you take 50% more damage, 80% more wild Pokémon spawn, or two elites hunt you. If you accept and hold out, the item drops at your feet; if you decline (or press Esc), nothing happens."]
