@@ -3,7 +3,7 @@
 ## Contexto
 O evento do Koffing (Cresselia, skin Tóxico Aurora) acabou em 29/11. O próximo evento dá como prêmio a skin shiny **Aurora Boreal** (`gelo-aurora`) da linha do Charmander, já desenhada em `tools/charmander_gelo_linha.py` (4, 5, 6 e Mega Charizard X). A run segue o modelo do Koffing: só o Charmander, inimigos com vantagem contra fogo, boss lendário com vantagem (Suicune, o "Pokémon Aurora") e mapa inteiro tematizado, como o Vale da Lua Nova.
 
-Decisões do dono: **Suicune** · mapa **Tundra da Aurora** · arena, entrada e kit **novos** (como a Cresselia) · **qua 02/12 a dom 06/12, 23:59 (Brasília)**.
+Decisões do dono: **Suicune** · mapa **Tundra da Aurora** · arena, entrada e kit **novos** (como a Cresselia) · **seg 30/11 (antecipado pelo dono) a dom 06/12, 23:59 (Brasília)**.
 
 Hoje o evento está todo fixo no Koffing: constantes em `js/data/event-week.js`, regras e textos em `js/ui/menu.js:133-170`, `combat.js:263` (veneno/normal), `region-boss.js:118` (sempre `SPEC_CRESSELIA`), `moon-valley.js` (liga em qualquer run de evento). O primeiro passo é deixar isso dirigido por dados.
 

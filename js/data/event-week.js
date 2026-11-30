@@ -59,7 +59,7 @@ G.WeekEvent = (() => {
       resistType: 'fire',
       resistMul: 0.6,
       normalMul: 0.6,
-      from: '2026-12-02T00:00:00-03:00',
+      from: '2026-11-30T00:00:00-03:00',   // começa já (pedido do dono)
       until: '2026-12-06T23:59:59-03:00',
       title: 'Charmander contra Suicune',
       sub: 'Gana la skin Aurora Boreal de Charmander. Quedan {x}.',
