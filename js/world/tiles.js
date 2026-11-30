@@ -215,6 +215,11 @@ G.Tiles = (() => {
     // lírios, cristais, aurora) vem de systems/cresselia-fx.js; aqui só as cores de fundo e o layout.
     cresselia: { name: 'Lago de la Luna Nueva', layout: 'moon', floor: '#141d3a', wall: '#02040c', liquid: 'water', liq: '#0b1230', foam: '#9fe8ff', prop: 'rock',
                 leaf: '#195a52', trunk: '#141d3a', flowers: ['#7dffd8', '#ffa8d8', '#9ee8ff'], grass: '#103f44', rock: '#2b3a68',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    // Lago da Aurora Congelada (arena do Suicune, evento Charmander contra Suicune): o desenho de verdade
+    // (gelo em placas, margem de neve, seis pilares de gelo, aurora) vem de systems/aurora-lake-fx.js.
+    'aurora-lake': { name: 'Lago de la Aurora Helada', layout: 'aurora', floor: '#6f93c4', wall: '#0a1230', liquid: 'water', liq: '#1b2a5c', foam: '#cfe1f7', prop: 'rock',
+                leaf: '#9db8da', trunk: '#1b2a5c', flowers: ['#8fffc0', '#8fe8ff', '#b79aff'], grass: '#9db8da', rock: '#8fb6e6',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
@@ -292,13 +297,14 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('giratina')].name = ARENA_THEMES.giratina.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('stratos')].name = ARENA_THEMES.stratos.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('cresselia')].name = ARENA_THEMES.cresselia.name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('aurora-lake')].name = ARENA_THEMES['aurora-lake'].name;
 
   // ---------------- Valle de la Luna Nueva (evento semanal Koffing vs Cresselia) ----------------
   // Bioma extra, SEM índice fixo: se usa só na run do evento (G.MoonValley). Paleta azul-noite +
   // menta (opção A de docs/plans/2026-11-25-cenario-evento-lua-nova.md). `atlas` liga os props
   // e estampas do atlas PNG (js/world/moon-valley.js); sem atlas cai nesta mesma paleta pintada.
   const MOON = BIOMES.push({
-    name: 'Valle de la Luna Nueva', liquid: 'water', atlas: true,
+    name: 'Valle de la Luna Nueva', liquid: 'water', atlas: 'MoonValley',
     floor: ['#3b5384', '#41598d', '#354b79'], dirt: ['#4a4a86', '#434280', '#52528f'],
     speck: '#2c4068', light: '#6f8cc4', flowers: ['#eaf6ff', '#9ff3d2', '#d2b8ff'],
     wallTop: ['#7384ae', '#7d8eb8', '#6a7ba5'], wallLight: '#b9c8ee', wallEdge: '#1b2040',
@@ -306,6 +312,21 @@ G.Tiles = (() => {
     liq: '#2f78b4', liqDeep: '#245f95', foam: '#bfe9ff', shore: '#2b3d66',
     prop: 'tree', leaf: ['#4a4a92', '#6a68b8', '#9a96e0', '#c9f2e2'], trunk: ['#2f2a55', '#4a4380'],
     rock: ['#6f7cac', '#94a2d0', '#c4d0f2'], grass: ['#3f9b86', '#6fd0b0', '#b6f6dc']
+  }) - 1;
+
+  // ---------------- Tundra de la Aurora (evento semanal Charmander vs Suicune) ----------------
+  // Igual al valle: sin índice fijo, sólo en la run del evento (G.AuroraTundra). Paleta A de
+  // tools/cenario-tundra-preview.html (nieve azul-noche, hielo azul, lago helado claro). `atlas`
+  // nombra el módulo con pinos nevados, menhires de hielo y estampas (js/world/aurora-tundra.js).
+  const TUNDRA = BIOMES.push({
+    name: 'Tundra de la Aurora', liquid: 'water', atlas: 'AuroraTundra',
+    floor: ['#56698f', '#5c7097', '#4f6288'], dirt: ['#4a74a4', '#456d9c', '#5280ae'],
+    speck: '#43557a', light: '#8ea6cc', flowers: ['#ffffff', '#bff4ff', '#c6f7dc'],
+    wallTop: ['#c3d3ec', '#cddcf2', '#b6c8e4'], wallLight: '#f2f8ff', wallEdge: '#121c36',
+    wallFace: ['#4b78b2', '#416ca4'], wallFaceDark: '#29467a',
+    liq: '#6aa4d4', liqDeep: '#528cc0', foam: '#eaf7ff', shore: '#3a5684',
+    prop: 'tree', leaf: ['#1d3c48', '#2c5660', '#4b8084', '#e8f4ff'], trunk: ['#2a2438', '#40364e'],
+    rock: ['#7f9cc4', '#a8c4e6', '#e2eeff'], grass: ['#4c8894', '#84bac4', '#d8f2f6']
   }) - 1;
 
   // ---------------- utilidades de color / píxel ----------------
@@ -426,7 +447,7 @@ G.Tiles = (() => {
       }
     }
     const cv = P.canvas();
-    if (B.atlas && G.MoonValley) G.MoonValley.stamp(cv, tx0, ty0, n, at, seed);   // estampas de chão (só o vale)
+    if (B.atlas && G[B.atlas]) G[B.atlas].stamp(cv, tx0, ty0, n, at, seed);   // estampas de chão (biomas de evento)
     return cv;
   }
 
@@ -562,9 +583,10 @@ G.Tiles = (() => {
     const k = bi + '/' + type + '/' + variant;
     let cv = propCache.get(k);
     if (!cv) {
-      // Vale da Lua Nova: props do atlas. null = atlas ainda carregando (pinta sem guardar); false = falhou/sem arte (pintado em código, guardado).
-      if (BIOMES[bi].atlas && G.MoonValley) {
-        cv = G.MoonValley.prop(type, variant);
+      // Biomas de evento (vale, tundra): props do atlas. null = atlas ainda carregando (pinta sem guardar); false = falhou/sem arte (pintado em código, guardado).
+      const AM = BIOMES[bi].atlas && G[BIOMES[bi].atlas];
+      if (AM) {
+        cv = AM.prop(type, variant);
         if (cv) { propCache.set(k, cv); return cv; }
         if (cv === null) return PAINT[type](BIOMES[bi], variant);   // pendente: não guarda
       }
@@ -919,7 +941,7 @@ G.Tiles = (() => {
 
   function clearProps() { propCache.clear(); }
 
-  return { T, BIOMES, MOON, NORMAL, ARENA, ARENA_THEMES, ARENA_TYPES, paintChunk, propSprite, clearProps,
+  return { T, BIOMES, MOON, TUNDRA, NORMAL, ARENA, ARENA_THEMES, ARENA_TYPES, paintChunk, propSprite, clearProps,
            /** Índice de bioma de la arena de un tipo. */
            arenaBiome: type => ARENA + Math.max(0, ARENA_TYPES.indexOf(type)) };
 })();

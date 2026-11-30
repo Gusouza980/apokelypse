@@ -442,7 +442,7 @@ G.MegaCine = (() => {
     const dir = pl.anim ? pl.anim.dir : 0;
     const md = pl.megaStone ? pl.megaStone.dex : pl.dex;
     const vs = G.Sprites.packDrawScale(md, 'mega');
-    pl.anim = new G.Sprites.Animator(md, vs, pl.shiny, 'mega');
+    pl.anim = new G.Sprites.Animator(md, vs, pl.shiny, 'mega', pl.skin);
     pl.anim.dir = dir;
     pl.anim.play('Attack', { speed: 0.9 });
     if (pl.refreshMega) pl.refreshMega();
@@ -463,7 +463,8 @@ G.MegaCine = (() => {
     fx.reset();
     applyZoom();
     const md = player.megaStone ? player.megaStone.dex : player.dex;
-    G.Sprites.preload([md], 5000, player.shiny, G.Sprites.ANIMS, 'mega');
+    G.Sprites.preload([md], 5000, player.shiny, G.Sprites.ANIMS, 'mega',
+      G.Skins && G.Skins.hasMega && G.Skins.hasMega(player.skin, md) ? player.skin : undefined);
     G.Audio.sfx('evolve');
   }
 

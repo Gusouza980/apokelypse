@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurora Boreal — linha e Mega X</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 16px; background: #15151c; color: #e8e8f0; font: 14px system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 12px; color: #9a9ab0; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  button { background: #262633; color: inherit; border: 1px solid #3a3a4c; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button.on { background: #2f6fd0; border-color: #7bb0ff; }
+  .row { background: #1d1d28; border: 1px solid #2c2c3c; border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+  .row h2 { font-size: 15px; margin: 0; }
+  .row small { color: #9a9ab0; display: block; margin-bottom: 8px; }
+  .evo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .evo div { text-align: center; color: #9a9ab0; font-size: 12px; }
+  canvas { width: 100%; image-rendering: pixelated; border-radius: 6px; background: #10101a; display: block; }
+  body.light canvas { background: #cfd6e2; }
+</style>
+</head>
+<body>
+<h1>Aurora Boreal — linha evolutiva e Mega Charizard X</h1>
+<p class="sub">Cada linha mostra normal, shiny atual e Aurora Boreal. Animação, direção e fundo mudam em todos.</p>
+<div class="bar" id="anims"></div>
+<div class="bar" id="dirs"></div>
+<div class="bar"><button id="bg">Fundo escuro / claro</button></div>
+<div id="list"></div>
+<script>
+const GEO = {
+  4: { Idle:{w:32,h:40,d:[12,8,8,8]}, Walk:{w:32,h:32,d:[6,8,6,8]}, Attack:{w:64,h:64,d:[2,2,4,2,2,2,2,2,2,2,2]},
+       Shoot:{w:32,h:40,d:[2,2,2,2,2,2,2,2,2,2]}, Charge:{w:32,h:40,d:[2,2,2,2,2,2,2,2,2,2]}, Hurt:{w:48,h:56,d:[2,8]}, Faint:{w:32,h:32,d:[8,12,4,10]} },
+  5: { Idle:{w:32,h:56,d:[40,2,3,3,3,2]}, Walk:{w:24,h:32,d:[8,10,8,10]}, Attack:{w:72,h:80,d:[2,2,2,2,4,1,1,2,2,2,2,2,2,2]},
+       Shoot:{w:48,h:48,d:[2,2,4,1,1,2,2,2,2,2,2,2]}, Charge:{w:32,h:48,d:[2,2,2,2,2,2,2,2,2,2]}, Hurt:{w:48,h:64,d:[2,8]}, Faint:{w:40,h:32,d:[8,12,4,10]} },
+  6: { Idle:{w:40,h:48,d:[15,15,15,15]}, Walk:{w:40,h:48,d:[8,10,8,10]}, Attack:{w:80,h:88,d:[2,2,2,2,4,1,1,2,2,2,2,2,2,2]},
+       Shoot:{w:56,h:56,d:[4,6,2,2,2,2,2,2,2,2,2]}, Charge:{w:48,h:48,d:[2,2,2,2,2,2,2,2,2,2]}, Hurt:{w:64,h:64,d:[2,8]}, Faint:{w:48,h:48,d:[8,12,4,10]} },
+  "6m": { Idle:{w:48,h:56,d:[15,15,15,15]}, Walk:{w:48,h:56,d:[8,10,8,10]}, Attack:{w:88,h:96,d:[2,2,2,2,4,1,1,2,2,2,2,2,2,2]},
+       Shoot:{w:56,h:64,d:[4,6,2,2,2,2,2,2,2,2,2]}, Charge:{w:48,h:56,d:[2,2,2,2,2,2,2,2,2,2]}, Hurt:{w:64,h:64,d:[2,8]}, Faint:{w:64,h:64,d:[8,12]} }
+};
+const NAMES = { 4: 'Charmander', 5: 'Charmeleon', 6: 'Charizard', '6m': 'Mega Charizard X' };
+const DIR = { 4: '4', 5: '5', 6: '6', '6m': '6/mega' };
+const OUTD = { 4: '4', 5: '5', 6: '6', '6m': '6-mega' };
+const SCALE = { 4: 3, 5: 3, 6: 3, '6m': 3 };
+const COLS = [
+  ['Normal', d => '../assets/pokemon/' + DIR[d] + '/'],
+  ['Shiny atual', d => '../assets/pokemon/' + DIR[d] + '/s/'],
+  ['Aurora Boreal', d => 'out/charmander_gelo_linha/gelo-aurora/' + OUTD[d] + '/']
+];
+const SETS = [
+  { name: 'Mega Charizard X', small: 'preto vira azul-noite; barriga, pescoço e membrana da asa viram cortina de aurora; chamas e orbe do peito correm verde → ciano → violeta; olhos verde-aurora', d: '6m' },
+  { name: 'Charizard', small: 'asa inteira em cortina de aurora', d: 6 },
+  { name: 'Charmeleon', small: '', d: 5 },
+  { name: 'Charmander', small: '', d: 4 }
+];
+let anim = 'Idle', dir = 0;
+const imgs = {};
+function img(src) { if (!imgs[src]) { imgs[src] = new Image(); imgs[src].src = src; } return imgs[src]; }
+const list = document.getElementById('list');
+const cells = [];
+SETS.forEach(s => {
+  const r = document.createElement('div'); r.className = 'row';
+  r.innerHTML = '<h2>' + s.name + '</h2><small>' + s.small + '</small><div class="evo"></div>';
+  const evo = r.querySelector('.evo');
+  COLS.forEach(([label, base]) => {
+    const w = document.createElement('div');
+    w.innerHTML = '<canvas width="280" height="300"></canvas>' + label;
+    evo.appendChild(w);
+    cells.push({ d: s.d, base: base(s.d), cv: w.querySelector('canvas'), f: 0, t: 0 });
+  });
+  list.appendChild(r);
+});
+function mkBtns(id, items, cur, fn) {
+  const el = document.getElementById(id);
+  items.forEach(([v, label]) => {
+    const b = document.createElement('button'); b.textContent = label;
+    if (v === cur) b.classList.add('on');
+    b.onclick = () => { fn(v); [...el.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    el.appendChild(b);
+  });
+}
+mkBtns('anims', Object.keys(GEO[4]).map(k => [k, k]), anim, v => { anim = v; cells.forEach(c => { c.f = 0; c.t = 0; }); });
+mkBtns('dirs', ['Baixo', 'Baixo-dir', 'Direita', 'Cima-dir', 'Cima', 'Cima-esq', 'Esquerda', 'Baixo-esq'].map((n, i) => [i, n]), dir, v => dir = v);
+document.getElementById('bg').onclick = () => document.body.classList.toggle('light');
+function tick() {
+  for (const c of cells) {
+    const g = GEO[c.d][anim];
+    if (++c.t >= g.d[c.f] * 2.2) { c.t = 0; c.f = (c.f + 1) % g.d.length; }
+    const im = img(c.base + anim + '.png');
+    const ctx = c.cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, c.cv.width, c.cv.height);
+    if (!im.complete || !im.naturalWidth) continue;
+    const z = SCALE[c.d], w = g.w * z, h = g.h * z;
+    ctx.drawImage(im, c.f * g.w, dir * g.h, g.w, g.h, (c.cv.width - w) / 2, c.cv.height - h - 4, w, h);
+  }
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

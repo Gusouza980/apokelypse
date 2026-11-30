@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Entrada do Suicune (evento) — protótipo</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{--bg:#0a1230;--line:#2c4270;--txt:#e6f0fb;--dim:#9db8da}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:18px 18px 40px;max-width:1240px;margin:0 auto}
+h1{font-size:18px;margin:0 0 6px}
+p{color:var(--dim);font-size:13px;margin:0 0 10px;max-width:84ch}
+#status{color:#8fe8ff;min-height:1.4em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.bar button{background:#1b2a5c;color:var(--txt);border:1px solid var(--line);font:12px Silkscreen,system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
+.bar button:hover{background:#26397a}
+.bar label{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px}
+.stage{background:#02030a;border:1px solid var(--line);border-radius:12px;overflow:hidden;height:min(74vh,700px);position:relative}
+.stage canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#t{position:absolute;right:12px;bottom:8px;font-size:12px;color:#8fe8ff;opacity:.8}
+</style>
+</head>
+<body>
+<h1>Entrada do Suicune (evento) — protótipo</h1>
+<p>Lago da Aurora Congelada, entrada A, "A trilha do vento": a neblina cobre o lago, o vento norte a varre, a aurora desce em colunas até o gelo no aro norte, o gelo racha numa trilha até o centro, o Suicune corre por ela deixando anéis de gelo, para no centro, as fitas da crina abrem a aurora, os pilares cintilam e surge o título. Usa o <b>aurora-lake-fx.js</b> de verdade; o tempo 0 é logo após o teleporte (+3,5 s de prólogo no jogo). No console: <code>seek(t)</code>.</p>
+<p id="status">Carregando sprites…</p>
+<div class="bar">
+  <button type="button" id="b-restart">Recomeçar</button>
+  <button type="button" id="b-pause">Pausar</button>
+  <button type="button" data-seek="0.2">Neblina</button>
+  <button type="button" data-seek="1.2">Vento</button>
+  <button type="button" data-seek="3.0">Aurora desce</button>
+  <button type="button" data-seek="4.3">Toque</button>
+  <button type="button" data-seek="5.4">Rachadura</button>
+  <button type="button" data-seek="6.2">Corrida</button>
+  <button type="button" data-seek="7.3">Para</button>
+  <button type="button" data-seek="7.9">Fitas</button>
+  <button type="button" data-seek="9.0">Título</button>
+  <button type="button" data-seek="99">Luta</button>
+  <label><input type="checkbox" id="chk-loop"> Repetir</label>
+</div>
+<div class="stage"><canvas id="cv"></canvas><span id="t"></span></div>
+
+<script src="js/core/util.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script>
+/* Stubs mínimos do que o aurora-lake-fx.js pede ao jogo. */
+G.Settings = { get: () => false, fx: 1 };
+G.Tiles = { T: 16 };
+G.T = s => ({ 'Encarnación del Viento del Norte': 'Encarnação do Vento Norte' }[s] || s);
+const parts = [], rings = [];
+let flashA = 0, flashC = '#fff';
+G.FX = {
+  px(x, y, color, o = {}) { parts.push({ x, y, color, vx: o.vx || 0, vy: o.vy || 0, grav: o.grav || 0, drag: o.drag || 1, life: o.life || 0.4, t: 0, size: o.size || 1 }); },
+  ring(x, y, r0, r1, color, life, width) { rings.push({ x, y, r0, r1, color, life, t: 0, width: width || 3 }); },
+  burst() {}
+};
+G.Audio = { sfx() {} };
+G.Game = { flash(c, a) { flashC = c; flashA = Math.max(flashA, a || 0.3); } };
+G.Hazards = { all: () => [] };
+</script>
+<script src="js/core/sprites.js"></script>
+<script src="js/core/camera.js"></script>
+<script src="js/systems/aurora-lake-fx.js"></script>
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const status = document.getElementById('status'), tEl = document.getElementById('t');
+const FX = G.AuroraLakeFX, M = FX.M;
+const CENTER = { x: 0, y: 0 };
+const PLAYER_DEX = 4;       // Charmander
+let L = 0, prevL = 0, paused = false, last = performance.now(), ready = false, fightMode = false, dpr = 1;
+const player = new G.Sprites.Animator(PLAYER_DEX, 1);
+player.dir = 4; player.loop('Idle');
+
+function resize() {
+  const r = cv.getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  G.Camera.resize(r.width, r.height, dpr);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function begin() {
+  parts.length = rings.length = 0;
+  FX.stop();
+  FX.start(CENTER);
+  L = prevL = 0; fightMode = false;
+  const c = FX.camTarget(0);
+  G.Camera.x = c.x; G.Camera.y = c.y; G.Camera.setZoom(c.zoom);
+}
+/** Salta para t s da entrada (99 = luta). */
+function seek(t) {
+  if (t >= 99) { FX.final(); fightMode = true; L = 99; prevL = 99; return; }
+  fightMode = false;
+  FX.start(CENTER);
+  L = prevL = Math.max(0, t - 0.02);
+  FX.setLocal(L);
+}
+window.seek = seek;
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (ready && !paused) {
+    if (!fightMode) {
+      prevL = L; L += dt;
+      FX.setLocal(L);
+      FX.tick(prevL, L, dt);
+      if (L >= M.END + 0.8) {
+        if (document.getElementById('chk-loop').checked) begin(); else { FX.final(); fightMode = true; L = 99; }
+      }
+    }
+    player.update(dt);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.t += dt;
+      if (p.t > p.life) { parts.splice(i, 1); continue; }
+      p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    for (let i = rings.length - 1; i >= 0; i--) { rings[i].t += dt; if (rings[i].t > rings[i].life) rings.splice(i, 1); }
+    flashA = Math.max(0, flashA - dt * 1.4);
+  }
+  if (ready) draw(dt);
+  tEl.textContent = fightMode ? 'luta' : 't = ' + L.toFixed(2) + ' s';
+  requestAnimationFrame(frame);
+}
+
+const PY = 6.5 * 32;
+function draw(dt) {
+  const cam = G.Camera, k = cam.scale * cam.dpr;
+  const c = fightMode ? { x: CENTER.x, y: CENTER.y + PY - 60, zoom: 1 } : FX.camTarget(L);
+  cam.setZoom(c.zoom);
+  cam.x = G.U.damp(cam.x, c.x, 5, dt); cam.y = G.U.damp(cam.y, c.y, 5, dt);
+  cam.follow(cam.x, cam.y, dt);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.save();
+  ctx.scale(k, k); cam.apply(ctx);
+  FX.drawFloor(ctx);
+  const items = FX.drawables().map(d => ({ y: d.y, draw: d.draw }));
+  items.push({ y: CENTER.y + PY, draw: cx => player.draw(cx, CENTER.x, CENTER.y + PY) });
+  if (fightMode) items.push({ y: CENTER.y + 4, draw: cx => bossIdle.draw(cx, CENTER.x, CENTER.y) });
+  items.sort((a, b) => a.y - b.y);
+  for (const it of items) it.draw(ctx);
+  for (const p of parts) {
+    ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color;
+    ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size * 2, p.size * 2);
+  }
+  ctx.globalAlpha = 1;
+  for (const r of rings) {
+    const u = r.t / r.life, rr = r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - u, 2));
+    ctx.globalAlpha = (1 - u) * 0.8; ctx.strokeStyle = r.color; ctx.lineWidth = r.width;
+    ctx.beginPath(); ctx.ellipse(r.x, r.y, rr, rr * 0.82, 0, 0, 6.2832); ctx.stroke();
+  }
+  ctx.restore();
+  // espaço de tela como no jogo: transform = dpr, w/h em px CSS
+  ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+  const W = cam.w * cam.scale, H = cam.h * cam.scale;
+  FX.drawLight(ctx, W, H);
+  if (!fightMode) {
+    const bars = FX.bars(L);
+    if (bars > 0) {
+      const bh = Math.round(H * 0.11);
+      ctx.globalAlpha = bars; ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (flashA > 0.01) { ctx.globalAlpha = flashA; ctx.fillStyle = flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+
+const bossIdle = new G.Sprites.Animator(245, 2);
+bossIdle.loop('Idle');
+setInterval(() => bossIdle.update(0.05), 50);
+
+document.getElementById('b-restart').onclick = () => { begin(); paused = false; };
+document.getElementById('b-pause').onclick = e => { paused = !paused; e.target.textContent = paused ? 'Continuar' : 'Pausar'; };
+document.querySelectorAll('[data-seek]').forEach(b => b.onclick = () => seek(parseFloat(b.dataset.seek)));
+
+G.Sprites.preload([245, PLAYER_DEX], 12000);
+(function wait() {
+  begin(); ready = true; status.textContent = 'Pronto — use os botões (ou seek(t) no console) para saltar de um momento a outro.';
+  const q = new URLSearchParams(location.search).get('t');
+  if (q != null) { seek(parseFloat(q)); if (new URLSearchParams(location.search).has('pause')) paused = true; }
+})();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -32,6 +32,43 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Skin Tóxico Aurora conquistada!',
   'Tóxico Aurora':
     'Tóxico Aurora',
+  'Charmander contra Suicune':
+    'Charmander contra Suicune',
+  'Gana la skin Aurora Boreal de Charmander. Quedan {x}.':
+    'Ganhe a skin Aurora Boreal do Charmander. Faltam {x}.',
+  'Skin Aurora Boreal conseguida. Puedes volver a jugarlo hasta el domingo.':
+    'Skin Aurora Boreal conquistada. Você pode jogar de novo até domingo.',
+  '¡Skin Aurora Boreal conseguida!':
+    'Skin Aurora Boreal conquistada!',
+  'Sólo puedes llevar a Charmander.':
+    'Só dá para levar o Charmander.',
+  'Partida Normal en Johto: el jefe llega a los 10:00.':
+    'Partida Normal em Johto: o chefe chega aos 10:00.',
+  'Sólo salen Pokémon de tipo Agua, Tierra y Roca, que le ganan al fuego.':
+    'Só aparecem Pokémon do tipo Água, Terra e Pedra, que vencem o fogo.',
+  'Todos reciben un 40 % menos de daño de fuego.':
+    'Todos recebem 40% menos de dano de fogo.',
+  'El jefe es Suicune. Si lo vences ganas la skin Aurora Boreal (y Charmander shiny).':
+    'O chefe é o Suicune. Se você o vencer, ganha a skin Aurora Boreal (e o Charmander shiny).',
+  'Aurora Boreal':
+    'Aurora Boreal',
+  'Lago de la Aurora Helada':
+    'Lago da Aurora Congelada',
+  'Encarnación del Viento del Norte':
+    'Encarnação do Vento Norte',
+  'El viento se vuelve hielo':
+    'O vento vira gelo',
+  'El hielo se quiebra':
+    'O gelo se parte',
+  'Voy a apagar tu llama':
+    'Vou apagar a sua chama',
+  'Tundra de la Aurora':
+    'Tundra da Aurora',
+  "Nuevo evento semanal «Charmander contra Suicune» (del miércoles 2 al domingo 6 de diciembre, sólo en solitario): partida Normal en Johto sólo con Charmander, donde únicamente salen Pokémon de tipo Agua, Tierra y Roca, que reciben un 40 % menos de daño de fuego. Tus ataques normales pegan un 40 % menos y las mejoras de Pokémon no cuentan. El jefe llega a los 10:00.": "Novo evento semanal «Charmander contra Suicune» (de quarta, 2 de dezembro, a domingo, 6 de dezembro, só solo): partida Normal em Johto só com o Charmander, onde aparecem apenas Pokémon dos tipos Água, Terra e Pedra, que recebem 40% menos de dano de fogo. Seus ataques normais causam 40% menos de dano e as melhorias de Pokémon não contam. O chefe chega aos 10:00.",
+  "Mapa nuevo del evento, la Tundra de la Aurora: nieve azul de noche, pinos nevados, menhires de hielo, hierba escarchada, lagos helados, nieve que cae y una aurora verde, cian y violeta en el cielo.": "Mapa novo do evento, a Tundra da Aurora: neve azul à noite, pinheiros nevados, menires de gelo, capim com geada, lagos congelados, neve caindo e uma aurora verde, ciano e violeta no céu.",
+  "Suicune, Encarnación del Viento del Norte, es el jefe del evento: entra corriendo por una grieta en el hielo del Lago de la Aurora Helada y lucha en tres fases con Viento del Norte (ráfagas que dejan nieve que frena), Rayo Aurora (el haz se parte en dos al chocar con los pilares de hielo), Oleada Gélida (una onda que los pilares cortan), Hielo Fino (las placas del lago se hunden) y Purificación (círculos de agua pura que ralentizan tus recargas mientras estás dentro y lo curan un poco).": "Suicune, Encarnação do Vento Norte, é o chefe do evento: ele entra correndo por uma rachadura no gelo do Lago da Aurora Congelada e luta em três fases com Vento Norte (rajadas que deixam neve que desacelera), Raio Aurora (o feixe se divide em dois ao bater nos pilares de gelo), Onda Gélida (uma onda que os pilares cortam), Gelo Fino (as placas do lago afundam) e Purificação (círculos de água pura que deixam suas recargas mais lentas enquanto você está dentro e o curam um pouco).",
+  "Si vences a Suicune ganas la skin shiny Aurora Boreal para Charmander, Charmeleon y Charizard (también en Mega Charizard X), y Charmander shiny para poder lucirla: cuerpo azul noche y una llama que corre en verde, cian y violeta. Con la skin, tus ataques de fuego salen con los colores de la aurora.": "Se você vencer o Suicune, ganha a skin shiny Aurora Boreal para Charmander, Charmeleon e Charizard (também no Mega Charizard X), e o Charmander shiny para poder exibi-la: corpo azul-noite e uma chama que corre em verde, ciano e violeta. Com a skin, seus ataques de fogo saem com as cores da aurora.",
+  "Evento: Charmander contra Suicune": "Evento: Charmander contra Suicune",
   'Acero': 'Aço',
   'Agua': 'Água',
   'Bicho': 'Inseto',

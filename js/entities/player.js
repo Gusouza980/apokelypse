@@ -811,7 +811,8 @@ G.Player = class Player {
     if (m && !this.dead) {
       ctx.save();
       ctx.globalAlpha = 0.22;
-      const tint = this.form !== 'mega' && this.skin && G.Skins && G.Skins.attackTint(this.dex, this.skin, m.type);
+      const megaOk = this.form === 'mega' && this.skin && G.Skins && G.Skins.hasMega && G.Skins.hasMega(this.skin, this.dex);
+      const tint = (this.form !== 'mega' || megaOk) && this.skin && G.Skins && G.Skins.attackTint(this.dex, this.skin, m.type);
       ctx.strokeStyle = tint ? tint.color : G.U.TYPE_COLOR[m.type];
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(this.x, this.y, this.r * 1.5, this.r * 0.6, 0, 0, 6.2832); ctx.stroke();

@@ -38,7 +38,7 @@ G.MoonValley = (() => {
 
   function on() {
     const r = G.Tiers && G.Tiers.run;
-    return !!(r && G.WeekEvent && r.event === G.WeekEvent.ID);
+    return !!(r && r.event && G.WeekEvent && G.WeekEvent.running() && G.WeekEvent.cfg().biome === 'moon');
   }
   function startBiome() { return on() ? BI : 0; }
 

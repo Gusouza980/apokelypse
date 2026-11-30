@@ -147,6 +147,15 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Suicune (evento): lago congelado. Margem de neve na borda e seis pilares de gelo 2×2 (G.AuroraLakeFX desenha).
+      if (th.layout === 'aurora' && ad < arena.r - 0.5) {
+        if (ad >= arena.r - 1.5) return WALL;
+        const pillars = (G.AuroraLakeFX && G.AuroraLakeFX.pillarTiles) ? G.AuroraLakeFX.pillarTiles() : [];
+        for (const [px, py] of pillars) {
+          if (lx >= px && lx <= px + 1 && ly >= py && ly <= py + 1) return WALL;
+        }
+        return FLOOR;
+      }
       // Arceus: plataforma lisa e vazia, sem cobertura; o anel externo é o vazio (G.GenesisFX desenha tudo).
       if (th.layout === 'genesis' && ad < arena.r - 0.5) {
         if (ad >= arena.r - 1.5) return WALL;

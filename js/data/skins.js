@@ -60,11 +60,20 @@ G.Skins = (() => {
    * Ver tools/koffing_toxico_previews.py (modelo de como gerar as folhas). */
   // Aurora: roxo neon no meio da faixa rosa→verde da fumaça.
   const AURORA = ['#12041c', '#4a1a8c', '#b44bff', '#dfa6ff', '#f6e2ff'];
+  // Aurora Boreal (Charmander): contorno noturno, violeta, verde-ciano, claro, brilho.
+  const AURORA_ICE = ['#070a1c', '#5a23b8', '#2fd6b0', '#9cffe0', '#eafff8'];
   const SHINY_VARIANTS = [
     {
       id: 'toxico-aurora', name: 'Tóxico Aurora', shiny: true, dex: [109, 110],
       how: { via: 'event', id: 'koffing-cresselia' }, // vencer a Cresselia no evento semanal (js/data/event-week.js)
       colors: { 109: { poison: AURORA }, 110: { poison: AURORA } }
+    },
+    {
+      id: 'gelo-aurora', name: 'Aurora Boreal', shiny: true, dex: [4, 5, 6],
+      how: { via: 'event', id: 'charmander-suicune' }, // vencer o Suicune no evento semanal (js/data/event-week.js)
+      // Mega com a skin: assets/pokemon/{dex}/{id}/mega/s/ (tools/charmander_gelo_linha.py --apply).
+      mega: [6],
+      colors: { 4: { fire: AURORA_ICE }, 5: { fire: AURORA_ICE }, 6: { fire: AURORA_ICE } }
     }
   ];
   const BY = {};
@@ -77,6 +86,9 @@ G.Skins = (() => {
   function known(id) { return !!ID[id]; }
   /** Variante shiny: só vale com o Pokémon shiny. */
   function shinyOnly(id) { return !!(ID[id] && ID[id].shiny); }
+
+  /** Skin com folha própria da forma mega neste dex (campo `mega`). */
+  function hasMega(id, dex) { return !!(ID[id] && ID[id].mega && ID[id].mega.includes(dex | 0)); }
 
   /** Skins do dex. Com `shiny` informado, esconde as variantes quando o Pokémon não é shiny. */
   function of(dex, shiny) {
@@ -269,5 +281,5 @@ G.Skins = (() => {
     for (const d in older.skinPick || {}) if (!r.skinPick[d]) r.skinPick[d] = older.skinPick[d];
   }
 
-  return { of, known, shinyOnly, owns, selected, forRun, locked, select, grant, grantLine, backfillSave, attackTint, sanitize, mergeInto };
+  return { of, known, shinyOnly, hasMega, owns, selected, forRun, locked, select, grant, grantLine, backfillSave, attackTint, sanitize, mergeInto };
 })();

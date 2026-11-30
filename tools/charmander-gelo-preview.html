@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Charmander Gelo — previews</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 16px; background: #15151c; color: #e8e8f0; font: 14px system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 12px; color: #9a9ab0; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  button { background: #262633; color: inherit; border: 1px solid #3a3a4c; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button.on { background: #6a3fd0; border-color: #9a7bff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .card { background: #1d1d28; border: 1px solid #2c2c3c; border-radius: 10px; padding: 10px; text-align: center; }
+  .card canvas { width: 100%; image-rendering: pixelated; border-radius: 6px; background: #2a2a38; }
+  .card.dark canvas { background: #10100a; }
+  .card b { display: block; margin-top: 6px; }
+  .card small { color: #9a9ab0; }
+</style>
+</head>
+<body>
+<h1>Charmander de Gelo — 10 ideias de skin shiny</h1>
+<p class="sub">Dois primeiros cartões = normal e shiny atual, para comparar. Fundo claro/escuro e direção mudam em todos.</p>
+<div class="bar" id="anims"></div>
+<div class="bar" id="dirs"></div>
+<div class="bar"><button id="bg">Fundo escuro / claro</button></div>
+<div class="grid" id="grid"></div>
+<script>
+const GEO = {
+  Idle:   { w: 32, h: 40, n: 4,  d: [12,8,8,8] },
+  Walk:   { w: 32, h: 32, n: 4,  d: [6,8,6,8] },
+  Attack: { w: 64, h: 64, n: 11, d: [2,2,4,2,2,2,2,2,2,2,2] },
+  Shoot:  { w: 32, h: 40, n: 10, d: [2,2,2,2,2,2,2,2,2,2] },
+  Charge: { w: 32, h: 40, n: 10, d: [2,2,2,2,2,2,2,2,2,2] },
+  Hurt:   { w: 48, h: 56, n: 2,  d: [2,8] },
+  Faint:  { w: 32, h: 32, n: 4,  d: [8,12,4,10] }
+};
+const SETS = [
+  { name: 'Normal', small: 'referência', base: '../assets/pokemon/4/' },
+  { name: 'Shiny atual', small: 'referência', base: '../assets/pokemon/4/s/' },
+  { name: '1. Chama Glacial', small: 'azul-gelo, barriga de neve, fogo frio ciano com halo', base: 'out/charmander_gelo/gelo-glacial/' },
+  { name: '2. Cristal', small: 'corpo em facetas lapidadas, cauda vira cristal de gelo', base: 'out/charmander_gelo/gelo-cristal/' },
+  { name: '3. Aurora Boreal', small: 'azul-noite, chama aurora verde → ciano → violeta que corre', base: 'out/charmander_gelo/gelo-aurora/' },
+  { name: '4. Geada', small: 'azul profundo com geada subindo dos pés em pontas', base: 'out/charmander_gelo/gelo-geada/' },
+  { name: '5. Noite Polar', small: 'índigo com flocos de neve que piscam, chama prateada', base: 'out/charmander_gelo/gelo-noite/' },
+  { name: '6. Neve Polar', small: 'branco de neve, contorno marinho, chama azul viva', base: 'out/charmander_gelo/gelo-polar/' },
+  { name: '7. Iceberg', small: 'capa de neve na cabeça descendo até turquesa', base: 'out/charmander_gelo/gelo-iceberg/' },
+  { name: '8. Fogo-Frio Violeta', small: 'lavanda gelada, chama violeta/rosa que pulsa', base: 'out/charmander_gelo/gelo-violeta/' },
+  { name: '9. Gelo Negro', small: 'gelo escuro lustroso, borda ciano, reflexo que varre, chama prismática', base: 'out/charmander_gelo/gelo-negro/' },
+  { name: '10. Gelo Rachado', small: 'rachaduras de energia ciano que pulsam, chama azul profunda', base: 'out/charmander_gelo/gelo-rachado/' }
+];
+let anim = 'Idle', dir = 0, dark = true;
+const imgs = {};
+const grid = document.getElementById('grid');
+const cards = SETS.map(s => {
+  const c = document.createElement('div'); c.className = 'card dark';
+  c.innerHTML = '<canvas width="280" height="290"></canvas><b>' + s.name + '</b><small>' + s.small + '</small>';
+  grid.appendChild(c);
+  return { s, c, cv: c.querySelector('canvas'), f: 0, t: 0, last: '' };
+});
+function img(base, a) {
+  const k = base + a;
+  if (!imgs[k]) { imgs[k] = new Image(); imgs[k].src = base + a + '.png'; }
+  return imgs[k];
+}
+function mkBtns(id, list, cur, fn) {
+  const el = document.getElementById(id); el.innerHTML = '';
+  list.forEach(v => {
+    const b = document.createElement('button'); b.textContent = v[1];
+    b.onclick = () => { fn(v[0]); [...el.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    if (v[0] === cur) b.classList.add('on');
+    el.appendChild(b);
+  });
+}
+mkBtns('anims', Object.keys(GEO).map(k => [k, k]), anim, v => { anim = v; cards.forEach(c => { c.f = 0; c.t = 0; }); });
+mkBtns('dirs', ['Baixo', 'Baixo-dir', 'Direita', 'Cima-dir', 'Cima', 'Cima-esq', 'Esquerda', 'Baixo-esq'].map((n, i) => [i, n]), dir, v => dir = +v);
+document.getElementById('bg').onclick = () => { dark = !dark; cards.forEach(c => c.c.classList.toggle('dark', dark)); };
+function tick() {
+  const g = GEO[anim];
+  for (const c of cards) {
+    if (++c.t >= g.d[c.f] * 2.2) { c.t = 0; c.f = (c.f + 1) % g.n; }
+    const im = img(c.s.base, anim);
+    const ctx = c.cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, c.cv.width, c.cv.height);
+    if (!im.complete || !im.naturalWidth) continue;
+    const z = g.h > 56 ? 4 : 5, w = g.w * z, h = g.h * z;
+    // âncora no chão: todas as animações apoiam no mesmo ponto
+    ctx.drawImage(im, c.f * g.w, dir * g.h, g.w, g.h, (c.cv.width - w) / 2, c.cv.height - h - 6 - (g.h === 80 ? 0 : 0), w, h);
+  }
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

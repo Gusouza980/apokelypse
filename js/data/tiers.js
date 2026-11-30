@@ -153,9 +153,10 @@ G.Tiers = (() => {
   /** Empieza la run: `id` −1 = PvP (sin cap ni Sentencia de dificultad).
    *  `ultra` undefined = usar el interruptor local (solo). En coop llega boolean. */
   function begin(id, heat, hyper, region, ultra) {
-    // Evento semanal (solo): Normal, Sinnoh, sin Hyper/Ultra, jefe a los 10:00.
+    // Evento semanal (solo): Normal, región del evento, sin Hyper/Ultra, jefe a los 10:00.
     const ev = id >= 0 && G.WeekEvent && G.WeekEvent.take();
-    if (ev) { id = 1; heat = undefined; hyper = false; ultra = false; region = G.WeekEvent.REGION; }
+    const evc = ev && G.WeekEvent.EVENTS.find(e => e.id === ev);
+    if (evc) { id = 1; heat = undefined; hyper = false; ultra = false; region = evc.region; }
     if (id < 0) { run = Object.assign(blank(), { id: -1, pvp: true, region: 0 }); return run; }
     const d = LIST[G.U.clamp(id | 0, 0, 3)] || LIST[0];
     const perfLabOn = isDev() && wantPerfLab && hyper === undefined;
@@ -173,7 +174,7 @@ G.Tiers = (() => {
       spdMul: d.spdMul, atkMul: d.atkMul, xpMul: d.xpMul * (sprintOn ? 15 : 1), ticketMul: d.ticketMul,
       heat: d.id === 3 ? heatOf(heat) : {}, hyper: hyperOn, ultra: ultraOn, sprint: sprintOn, invasion: invasionOn, spriteLab: spriteLabOn, perfLab: perfLabOn, pvp: false
     };
-    if (ev) { run.event = G.WeekEvent.ID; run.finaleAt = G.WeekEvent.FINALE; run.sprint = false; }
+    if (evc) { run.event = evc.id; run.finaleAt = evc.finale; run.sprint = false; }
     return run;
   }
   function hyper() { return !!(run && run.hyper && !run.pvp); }

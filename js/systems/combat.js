@@ -42,7 +42,7 @@ G.Combat = (() => {
     }
 
     if (m.stkT > 0) { m.stkT -= dt; if (m.stkT <= 0) m.stk = 0; }     // Ladrón Espectral: acumulaciones
-    m.t -= dt;
+    m.t -= dt * (pl.dampMul > 0 && pl.dampMul < 1 ? pl.dampMul : 1);   // Purificación de Suicune (evento): recargas a la mitad
     if (m.t > 0) return;
     // El láser sigue en el aire: la recarga ya pudo llegar a cero, pero no
     // sale otro hasta que este se apaga. No se reinicia la recarga.
@@ -194,7 +194,9 @@ G.Combat = (() => {
   function castLook(pl, m) {
     const vis = G.VFX.forMove(m);
     const base = G.U.TYPE_COLOR[m.type] || '#ffffff';
-    const skin = pl && pl.form !== 'mega' && !pl.remote && pl.skin;
+    // Mega: só a skin que tem folha mega própria (gelo-aurora no Mega Charizard X) tinge.
+    const megaOk = pl && pl.form === 'mega' && pl.skin && G.Skins && G.Skins.hasMega && G.Skins.hasMega(pl.skin, pl.dex);
+    const skin = pl && (pl.form !== 'mega' || megaOk) && !pl.remote && pl.skin;
     const tint = skin && G.Skins && G.Skins.attackTint(pl.dex, skin, m.type);
     if (!tint) return { col: base, vis };
     vis.pal = tint.pal;
@@ -260,10 +262,7 @@ G.Combat = (() => {
   function typeK(type, e, pl) {
     if (pl && pl.gemType) type = pl.gemType;
     let k = typeMul(type, e, pl) * G.Weather.mult(type);
-    if (G.WeekEvent) {
-      if (type === 'poison') k *= G.WeekEvent.poisonMul(e);
-      else if (type === 'normal') k *= G.WeekEvent.normalMul();
-    }
+    if (G.WeekEvent) k *= G.WeekEvent.typeMul(type, e);   // evento semanal: tipo resistido y normales
     if (pl && type && pl.traitAtkType && pl.traitAtkType[type]) k *= (1 + pl.traitAtkType[type]);
     if (type) k *= G.Events.typeCurse(type, pl);                // evento Maldición: tu tipo principal pega menos
     if (pl && type && pl.buffs && pl.buffs.typeBoost && pl.buffs.typeBoost[type]) {

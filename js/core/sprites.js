@@ -4,6 +4,7 @@
  * Forma mega: assets/pokemon/{dex}/mega/ y G.MEGA_SPRITE (tools/fetch_mega_sprites.py).
  * Kyurem Blanco/Negro: assets/pokemon/646/white|black/ y G.KYUREM_FORM.
  * Skin del compañero (halloween): assets/pokemon/{dex}/halloween/ y halloween/s/.
+ * Mega con skin shiny (G.Skins.hasMega): assets/pokemon/{dex}/{skin}/mega/s/; si falta, mega shiny normal.
  * Misma geometría que el sprite base. Sólo la pide quien dibuja al jugador.
  *
  *   columnas = fotogramas · filas = 8 direcciones
@@ -193,12 +194,12 @@ G.Sprites = (() => {
     while ((sheets.size > HARD_SHEETS || totalBytes > BYTE_BUDGET * 1.35) && dropOldest()) { /* teto duro */ }
   }
 
-  function sheet(dex, anim, shiny = false, form) {
+  function sheet(dex, anim, shiny = false, form, megaSkin) {
     const m = metaForm(dex, form);
     shiny = shiny && !!(m && m.sh);
     const name = animName(dex, anim, shiny, form);
     if (!name) return null;
-    const sub = form === 'mega' ? 'mega/'
+    const sub = form === 'mega' ? (megaSkin && shiny ? megaSkin + '/mega/' : 'mega/')
       : SKIN_FORMS.has(form) ? form + '/'
       : ((dex | 0) === 646 && (form === 'white' || form === 'black') &&
          G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a) ? form + '/' : '';
@@ -239,17 +240,17 @@ G.Sprites = (() => {
   const ANIMS = ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'];
 
   /** Precarga animaciones de esos Pokémon. En mareas sólo Idle/Walk, a trozos. */
-  function preload(dexes, timeout = 8000, shiny = false, anims = ANIMS, form) {
+  function preload(dexes, timeout = 8000, shiny = false, anims = ANIMS, form, megaSkin) {
     const list = anims && anims.length ? anims : ANIMS;
     const jobs = [];
-    for (const d of dexes) for (const a of list) jobs.push([d, a, shiny, form]);
+    for (const d of dexes) for (const a of list) jobs.push([d, a, shiny, form, megaSkin]);
     const hs = [];
     let i = 0;
     const CHUNK = 10;
     function pump() {
       const end = Math.min(i + CHUNK, jobs.length);
       for (; i < end; i++) {
-        const s = sheet(jobs[i][0], jobs[i][1], jobs[i][2], jobs[i][3]);
+        const s = sheet(jobs[i][0], jobs[i][1], jobs[i][2], jobs[i][3], jobs[i][4]);
         if (s) hs.push(s);
       }
       if (i < jobs.length) requestAnimationFrame(pump);
@@ -304,12 +305,15 @@ G.Sprites = (() => {
    *                     a la de fondo hasta que termina
    */
   class Animator {
-    constructor(dex, scale = 1, shiny = false, form) {
+    /** skin: só com form 'mega' — skin shiny com folha mega própria (G.Skins.hasMega). */
+    constructor(dex, scale = 1, shiny = false, form, skin) {
       this.dex = dex;
       this.form = (form === 'mega' || SKIN_FORMS.has(form) ||
         ((dex | 0) === 646 && (form === 'white' || form === 'black'))) ? form : '';
       if (this.form && this.form !== 'mega' && !shiny && G.Skins && G.Skins.shinyOnly(this.form)) this.form = '';
       this.shiny = shiny && hasShiny(dex, this.form);
+      this.megaSkin = (this.form === 'mega' && this.shiny && skin && G.Skins && G.Skins.hasMega &&
+        G.Skins.shinyOnly(skin) && G.Skins.hasMega(skin, dex)) ? skin : '';
       this.scale = scale;
       this.base = 'Idle';
       this.cur = 'Idle';
@@ -384,14 +388,22 @@ G.Sprites = (() => {
       if (!opts) opts = {};
       let shiny = this.shiny;
       let m = animMeta(this.dex, this.cur, shiny, this.form);
-      const sheetKey = this.dex + '/' + (this.form || '') + '/' + this.cur + (shiny ? '/s' : '');
+      let msk = this.megaSkin;
+      const sheetKey = this.dex + '/' + (this.form || '') + (msk ? '+' + msk : '') + '/' + this.cur + (shiny ? '/s' : '');
       let s = this._sheetKey === sheetKey ? this._sheet : null;
       if (s && s.ready && s.img && !s.img.naturalWidth) markBroken(s);
       if (!s || s.failed || s.dropped) {
-        s = sheet(this.dex, this.cur, shiny, this.form);
+        s = sheet(this.dex, this.cur, shiny, this.form, msk);
         this._sheet = s; this._sheetKey = sheetKey;
       }
       if (s) s.at = performance.now();
+      if (msk && s && s.failed) {
+        // Falta a folha mega da skin: mega shiny normal.
+        msk = '';
+        s = sheet(this.dex, this.cur, shiny, this.form);
+        this._sheet = s; this._sheetKey = this.dex + '/' + (this.form || '') + '/' + this.cur + (shiny ? '/s' : '');
+        if (s) s.at = performance.now();
+      }
       if (this.form === 'mega' && shiny && s && s.failed) {
         shiny = false;
         m = animMeta(this.dex, this.cur, false, this.form);
@@ -402,7 +414,7 @@ G.Sprites = (() => {
       const k = PX * this.scale;
       if (s && !sheetOk(s)) {
         // Mientras carga esta animación, enseña Idle si ya está.
-        const idle = sheet(this.dex, 'Idle', shiny, this.form);
+        const idle = sheet(this.dex, 'Idle', shiny, this.form, msk);
         if (sheetOk(idle)) {
           s = idle;
           m = animMeta(this.dex, 'Idle', shiny, this.form);

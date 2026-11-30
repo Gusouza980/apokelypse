@@ -39,6 +39,13 @@ G.RegionBoss = (() => {
     title: 'CRESSELIA', place: 'Lago de la Luna Nueva',
     main: '#9ffbe0', shadow: '#0a1236', flash: '#eafff6', kit: 'cresselia'
   };
+  /* Evento semanal Charmander vs. Suicune: arena "Lago da Aurora Congelada" (systems/aurora-lake-fx.js).
+     Kit e números: docs/ataques/ficha-suicune-evento.md. Clone (fase 3): Swinub. */
+  const SPEC_SUICUNE_EVT = {
+    dex: 245, clone: 220, arena: 'aurora-lake', music: 'lugia', rage: 'lugiaRage',
+    title: 'SUICUNE', place: 'Lago de la Aurora Helada',
+    main: '#8fe8ff', shadow: '#0a1230', flash: '#e6f6ff', kit: 'suicune-evt'
+  };
   const T_DEFAULT = { TITLE: 0.8, FLASH: 3.2, PORT: 3.5, DESC: 4.0, LAND: 6.0, BACK: 7.0, END: 7.8 };
   /* Mewtwo: a linha do tempo mora em systems/lab-fx.js (G.LabFX.M, em segundos após o teletransporte). */
   const T_MEWTWO = G.LabFX.marks(3.5);
@@ -48,6 +55,8 @@ G.RegionBoss = (() => {
   const T_SKY = G.SkyFX.marks(3.5);
   /* Cresselia (evento): a linha do tempo mora em systems/cresselia-fx.js (G.CresseliaFX.M). */
   const T_MOON = G.CresseliaFX.marks(3.5);
+  /* Suicune (evento): a linha do tempo mora em systems/aurora-lake-fx.js (G.AuroraLakeFX.M). */
+  const T_SUI = G.AuroraLakeFX.marks(3.5);
   /* Arceus: a linha do tempo mora em systems/genesis-fx.js (G.GenesisFX.M, em segundos após o teletransporte). */
   const T_ARCEUS = G.GenesisFX.marks(3.5);
   /* Relógio do protótipo tools/unova-intro-preview.html + 3,5 s de teleporte. */
@@ -112,16 +121,21 @@ G.RegionBoss = (() => {
   const TS = () => G.Tiles.T * G.Sprites.PX;
   /** Run do evento semanal (a outra ponta do contrato: G.WeekEvent / run.event). */
   function isEventRun() {
-    return !!(G.WeekEvent && G.Tiers && G.Tiers.run && G.Tiers.run.event && G.Tiers.run.event === G.WeekEvent.ID);
+    return !!(G.WeekEvent && G.WeekEvent.running());
   }
+  /** Spec do jefe do evento (por kit): entrada forçada (`evt`) ou o kit do evento da run. */
+  const EVENT_SPECS = { cresselia: SPEC_CRESSELIA, 'suicune-evt': SPEC_SUICUNE_EVT };
+  function eventKit() { return evt || (isEventRun() && G.WeekEvent.cfg().bossKit) || ''; }
   function spec() {
-    if (evt || isEventRun()) return SPEC_CRESSELIA;
+    const ek = eventKit();
+    if (ek && EVENT_SPECS[ek]) return EVENT_SPECS[ek];
     const g = (G.Regions && G.Regions.genOfRun && G.Regions.genOfRun()) || 1;
     if (g === 3 && pick === 1) return SPEC_DEOXYS;
     return SPECS[g] || SPECS[1];
   }
   function bossName() {
     if (hasMoon()) return 'Cresselia';
+    if (hasSuicuneEvt()) return 'Suicune';
     if (hasTao()) {
       if (fusionForm === 'white' || fusionForm === 'black') return TAO[fusionForm].name;
       return 'Reshiram y Zekrom';
@@ -146,7 +160,7 @@ G.RegionBoss = (() => {
   let seenPhase = 1, winArmed = false, winT = 0, shinyFinale = false;
   let hits = new Map(), hitT = 0, samples = [];
   let T = T_DEFAULT;
-  let evt = false;                    // entrada do evento (Cresselia): startEvent() ou cfg.ev
+  let evt = false;                    // kit do jefe do evento ('cresselia'…): startEvent() ou cfg.ev
   let pick = 0;                       // Hoenn: 0 Rayquaza vence · 1 Deoxys vence (sorteado en start, viaja en cfg.v)
   let armyPreloaded = false;
   let act = 'entry', fusionForm = '', fuseAt = null, taoPair = null, fuseActor = null;
@@ -154,9 +168,10 @@ G.RegionBoss = (() => {
   function hasLab() { return spec().kit === 'mewtwo'; }
   function hasLake() { return spec().kit === 'lugia'; }
   function hasMoon() { return spec().kit === 'cresselia'; }
+  function hasSuicuneEvt() { return spec().kit === 'suicune-evt'; }
   /** Jefes con fúrias a 1/3 y 2/3 de vida (Mewtwo y Lugia). */
-  function hasFury() { return hasLab() || hasLake() || hasSky() || hasMoon() || hasSummit(); }
-  const furyTab = () => hasSummit() ? ARC_FURY : (hasLake() || hasMoon()) ? LUG_FURY : hasSky() ? HOENN_FURY : FURY;
+  function hasFury() { return hasLab() || hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit(); }
+  const furyTab = () => hasSummit() ? ARC_FURY : (hasLake() || hasMoon() || hasSuicuneEvt()) ? LUG_FURY : hasSky() ? HOENN_FURY : FURY;
   function hasRay() { return spec().kit === 'rayquaza'; }
   function hasSky() { return spec().kit === 'rayquaza' || spec().kit === 'deoxys'; }
   function hasDeoxys() { return spec().kit === 'deoxys'; }
@@ -165,7 +180,7 @@ G.RegionBoss = (() => {
   function shoreY() { return SHORE_TILES * TS(); }
   function spawnOffY() {
     if (hasLake()) return shoreY();
-    if (hasMoon()) return TS() * 6.5;
+    if (hasMoon() || hasSuicuneEvt()) return TS() * 6.5;
     if (hasSummit()) return TS() * 5.5;
     if (hasSky()) return STRIP_SOUTH;
     return TS() * 3;
@@ -190,6 +205,8 @@ G.RegionBoss = (() => {
     if (G.SeaFX) G.SeaFX.stop();
     if (G.SkyFX) G.SkyFX.stop();
     if (G.CresseliaFX) G.CresseliaFX.stop();
+    if (G.AuroraLakeFX) G.AuroraLakeFX.stop();
+    if (G.Game && G.Game.player) G.Game.player.dampMul = 1;
     if (G.GenesisFX) G.GenesisFX.stop();
     act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
     if (G.Camera) { if (G.Camera.setZoom) G.Camera.setZoom(1); else G.Camera.zoom = 1; }
@@ -218,7 +235,7 @@ G.RegionBoss = (() => {
   function start(force) {
     // El vencedor de la disputa de Hoenn se decide aquí, antes de que arranque la animación.
     const c = { tx: -7000 - Math.floor(Math.random() * 2000), ty: -7000 - Math.floor(Math.random() * 2000), v: force != null ? (force | 0) : (Math.random() < 0.5 ? 0 : 1) };
-    if (evt || isEventRun()) c.ev = 1;
+    if (EVENT_SPECS[eventKit()]) c.ev = eventKit();
     if (G.Coop.isHost || (G.Watch && G.Watch.hosting)) G.Coop.broadcast(['rb', c]);
     begin(c);
   }
@@ -227,19 +244,20 @@ G.RegionBoss = (() => {
     if (phase) return;
     cfg = c;
     pick = (c && c.v) | 0;
-    evt = !!(c && c.ev);
+    evt = !(c && c.ev) ? false : c.ev === 1 ? 'cresselia' : String(c.ev);
     phase = 'cine'; ct = 0; ported = landed = false;
     musicName = spec().music;
     const s = G.DB.save;
     canSkip = !!(s && s.stats && (s.stats.finale | 0) > 0) && authority();
     const sp = spec();
     act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
-    T = hasLab() ? T_MEWTWO : hasLake() ? T_LUGIA : hasMoon() ? T_MOON : hasSky() ? T_SKY : hasSummit() ? T_ARCEUS : hasTao() ? T_UNOVA : T_DEFAULT;
+    T = hasLab() ? T_MEWTWO : hasLake() ? T_LUGIA : hasMoon() ? T_MOON : hasSuicuneEvt() ? T_SUI : hasSky() ? T_SKY : hasSummit() ? T_ARCEUS : hasTao() ? T_UNOVA : T_DEFAULT;
     armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
     if (hasLab()) G.LabFX.prepare();
     if (hasLake()) G.SeaFX.prepare();
     if (hasMoon()) G.CresseliaFX.prepare();
+    if (hasSuicuneEvt()) G.AuroraLakeFX.prepare();
     if (hasSky()) {
       G.Sprites.preload([384, 386], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
       if (hasRay()) G.Sprites.preload([384], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt'], 'mega');
@@ -300,7 +318,7 @@ G.RegionBoss = (() => {
     center = { x: cfg.tx * ts + ts / 2, y: cfg.ty * ts + ts / 2 };
     const fromY = hasLab() ? PL_TO : spawnOffY();
     snapPlayers(fromY);
-    if (hasLab() || hasLake() || hasSky() || hasSummit() || hasMoon()) {
+    if (hasLab() || hasLake() || hasSky() || hasSummit() || hasMoon() || hasSuicuneEvt()) {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y;
@@ -323,6 +341,13 @@ G.RegionBoss = (() => {
       G.Camera.x = c0.x; G.Camera.y = c0.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c0.zoom); else G.Camera.zoom = c0.zoom;
       if (opts.quiet) G.CresseliaFX.setLocal(G.CresseliaFX.M.BACK);
+    }
+    if (hasSuicuneEvt()) {
+      G.AuroraLakeFX.start(center);
+      const c0 = G.AuroraLakeFX.camTarget(0);
+      G.Camera.x = c0.x; G.Camera.y = c0.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c0.zoom); else G.Camera.zoom = c0.zoom;
+      if (opts.quiet) G.AuroraLakeFX.setLocal(G.AuroraLakeFX.M.BACK);
     }
     if (hasSky()) {
       G.SkyFX.start(center, halloweenBoss(384), pick);
@@ -430,6 +455,7 @@ G.RegionBoss = (() => {
       if (hasLab()) G.LabFX.final();
       if (hasLake()) G.SeaFX.final();
       if (hasMoon()) G.CresseliaFX.final();
+      if (hasSuicuneEvt()) G.AuroraLakeFX.final();
       if (hasSummit()) G.GenesisFX.final();
       if (hasSky()) G.SkyFX.final();
       land(true);
@@ -492,9 +518,14 @@ G.RegionBoss = (() => {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
       G.CresseliaFX.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
     }
+    if (hasSuicuneEvt() && ported) {
+      snapPlayers(spawnOffY());
+      for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+      G.AuroraLakeFX.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
+    }
     if (hasTao() && ported && ct < T.BACK) tickTao(dt, at);
     if (ported && !landed) {
-      if ((hasLab() || hasLake() || hasSky() || hasMoon() || hasSummit()) && at(T.LAND)) landed = true;
+      if ((hasLab() || hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit()) && at(T.LAND)) landed = true;
       else if (!hasSky() && !hasSummit() && !hasTao() && at(T.LAND)) land();
     }
     let tx = pl.x, ty = pl.y;
@@ -522,6 +553,11 @@ G.RegionBoss = (() => {
       tx = c.x; ty = c.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
     }
+    if (hasSuicuneEvt() && ported) {
+      const c = G.AuroraLakeFX.camTarget(ct - T.PORT);
+      tx = c.x; ty = c.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
+    }
     if (hasSummit() && ported) {
       const c = G.GenesisFX.camTarget(ct - T.PORT);
       tx = c.x; ty = c.y;
@@ -533,7 +569,7 @@ G.RegionBoss = (() => {
       if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
     }
     if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
-    const follow = (hasTao() && act === 'fuse') ? 6 : (hasLab() || hasLake() || hasSky() || hasMoon() || hasSummit()) ? 4.5 : 2.2;
+    const follow = (hasTao() && act === 'fuse') ? 6 : (hasLab() || hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit()) ? 4.5 : 2.2;
     cam.x = G.U.damp(cam.x, tx, follow, dt); cam.y = G.U.damp(cam.y, ty, follow, dt);
     G.Camera.follow(cam.x, cam.y, dt);
     if (ct >= T.END) { cam = null; fight(); }
@@ -564,6 +600,7 @@ G.RegionBoss = (() => {
         if (hasLab()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Charge']); warm(G.LabFX); }
         if (hasLake()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.SeaFX); }
         if (hasMoon()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.CresseliaFX); }
+        if (hasSuicuneEvt()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.AuroraLakeFX); }
         if (hasSky()) {
           G.Sprites.preload([384, 386, 371, 605], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
           if (hasRay()) G.Sprites.preload([384], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt'], 'mega');
@@ -656,7 +693,7 @@ G.RegionBoss = (() => {
     e.q = [];
     e.finaleCd = 0.6;
     const sp = spec();
-    const kitType = sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'water' : sp.kit === 'arceus' ? 'normal' : 'psychic';
+    const kitType = sp.kit === 'rayquaza' ? 'dragon' : (sp.kit === 'lugia' || sp.kit === 'suicune-evt') ? 'water' : sp.kit === 'arceus' ? 'normal' : 'psychic';
     G.Camera.kick(1.0);
     G.Game.flash(next === 3 ? sp.flash : sp.main, 0.45);
     G.FX.ring(e.x, e.y, 10, 280, sp.main, 0.7, 8);
@@ -665,7 +702,7 @@ G.RegionBoss = (() => {
     const who = (e.tao && TAO[e.tao]) ? TAO[e.tao].name : bossName();
     if (next === 2) {
       if (!dragon) e.barrierT = 4;
-      G.Spawner.say(hasLake() ? 'El mar se agita alrededor de Lugia' : hasMoon() ? 'El lago se enciende de luz lunar' : hasSummit() ? 'Arceus invoca las Placas' : who + ' concentra su poder', 2.6, true);
+      G.Spawner.say(hasLake() ? 'El mar se agita alrededor de Lugia' : hasMoon() ? 'El lago se enciende de luz lunar' : hasSuicuneEvt() ? 'El viento se vuelve hielo' : hasSummit() ? 'Arceus invoca las Placas' : who + ' concentra su poder', 2.6, true);
     } else if (next === 3 && !dragon) {
       musicName = sp.rage;
       if (!hasRay()) G.Spawner.say(hasLake() ? 'Lugia desata la tormenta' : hasSummit() ? 'Arceus rompe el Primer Trazo' : bossName() + ' pierde el control', 2.8, true);
@@ -728,6 +765,7 @@ G.RegionBoss = (() => {
     if (!tg) { e.anim.loop('Idle'); return; }
     if (hasFury()) { trackPath(e, tg, dt); tickQueue(e, dt, tg); }
     if (hasMoon()) tickCresselia(e, dt);
+    if (hasSuicuneEvt()) tickSuicuneEvt(e, dt);
 
     touch(e, tg, dt);
     if (e.dash) { tickDash(e, dt); return; }
@@ -744,7 +782,7 @@ G.RegionBoss = (() => {
     else { chaseK = 1.12; }
 
     const spd = Math.max(70, (tg.spd || 100) * chaseK * D.spd) * (G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1)
-      * (hasLake() || hasSky() || hasMoon() || hasSummit() ? 1 + furyOf(e) * 0.12 : 1);
+      * (hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit() ? 1 + furyOf(e) * 0.12 : 1);
     e.x += dx * spd * dt * (chaseK < 0 ? -1 : 1);
     e.y += dy * spd * dt * (chaseK < 0 ? -1 : 1);
     if (e.finalePhase === 1 && dist >= 180 && dist <= 260) {
@@ -778,7 +816,7 @@ G.RegionBoss = (() => {
     const reflect = e.barrierT > 0;
     const pctD = reflect ? 0.06 : 0.08 * D.dmg * megaMul();
     const sp = spec();
-    tg.hurt(Math.max(1, tg.maxHp * pctD), sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'flying' : sp.kit === 'arceus' ? 'normal' : 'psychic', reflect, 'special');
+    tg.hurt(Math.max(1, tg.maxHp * pctD), sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'flying' : sp.kit === 'suicune-evt' ? SUI_TYPE : sp.kit === 'arceus' ? 'normal' : 'psychic', reflect, 'special');
     if (reflect) G.FX.ring(e.x, e.y, e.r, e.r * 3, sp.flash, 0.3, 3);
   }
 
@@ -806,7 +844,7 @@ G.RegionBoss = (() => {
     e.tp = null;
     if (after && tg) {
       if (sp.kit === 'rayquaza') dragonCut(e, tg);
-      else if (sp.kit === 'lugia') aeroCut(e, tg);
+      else if (sp.kit === 'lugia' || sp.kit === 'suicune-evt') aeroCut(e, tg);
       else if (sp.kit === 'arceus') goldCut(e, tg);
       else if (sp.kit === 'unova') beamAt(e, tg, e.tao === 'black' || e.tao === 'zekrom' ? 'electric' : e.tao === 'reshiram' ? 'fire' : 'ice', '#e8f4ff', 280, 28, 0.16);
       else psychoCut(e, tg);
@@ -827,6 +865,7 @@ G.RegionBoss = (() => {
     if (spec().kit === 'deoxys') { startDeoxys(e, tg, ph, n); return; }
     if (hasLab()) { startMewtwo(e, tg, ph, n); return; }
     if (hasMoon()) { startCresselia(e, tg, ph, n); return; }
+    if (hasSuicuneEvt()) { startSuicuneEvt(e, tg, ph); return; }
   }
 
   /* ============ Kit de Cresselia (evento Koffing vs Cresselia; solo, sin coop) ============
@@ -1082,6 +1121,294 @@ G.RegionBoss = (() => {
       later(e, 0.9 / FU.speed, (b, t) => pick(b, t, true));
     }
     e.finaleCd = CRES_CD[fury] * D.cd / FU.speed;
+  }
+
+  /* ============ Kit de Suicune (evento Charmander vs Suicune; solo, sin coop) ============
+   * Fase 1: viento, aurora, viento, oleada (orden fijo) · fase 2 suma hielo (abre la fase) ·
+   * fase 3 suma purif (abre la fase y vuelve cada ~4 golpes, mín. 14 s). Las fúrias barajan una bolsa (bagPick).
+   * Aprieta en espacio y ritmo, no en daño. Estado local en el jefe (como e.shr de Cresselia):
+   * e.snow (rastro de nieve), e.holes (placas), e.pure (círculos), e.waves (oleadas), e.gusts (avisos del viento).
+   * Ficha: docs/ataques/ficha-suicune-evento.md. Todo con fa/fw/fs y la tabla LUG_FURY. */
+  const SUI_TYPE = 'water';
+  const SUI_CD = [2.5, 1.8, 1.35];
+  const SUI_ROT = [['viento', 'aurora', 'viento', 'oleada'], ['viento', 'aurora', 'oleada', 'hielo'], ['viento', 'aurora', 'oleada', 'hielo']];
+  const SUI_NOCOMBO = ['oleada', 'purif'];
+  const SUI_COL = ['#8fffc0', '#8fe8ff', '#b79aff'];                      // faixas da aurora (verde, ciano, violeta)
+  const VIENTO = { n: [5, 7, 7], spread: [0.9, 1.2, 1.2], frac: 0.09, r: 11, life: 2.4, spd: 150, every: 0.25,
+                   snowR: [30, 30, 36], snowLife: [3, 3, 4], warn: 0.6, line: 0.3 };
+  const AURORA = { pct: 0.17, warn: 0.95, blink: 0.5, branch: [0.6, 0.75, 0.75], bwarn: 0.45, w: 56, blen: 520 };
+  const OLEADA = { n: [40, 40, 56], frac: 0.13, spd: 150, r: 9, warn: 0.8, safe: 0.25, again: 1.0, twist: 4.5 * Math.PI / 180, gap: 0.24, reach: 1500 };
+  const HIELO = { n: [14, 14, 18], under: 3, warn: 1.2, step: 0.15, pct: 0.14, hole: [5, 5, 6], wave2: 1.5, n2: 8 };
+  const PURE = { n: 3, r: 2.6, warn: 1.4, life: 6, damp: 0.5, residue: 0.6, rate: 0.007, heal: 0.04, every: 4, minGap: 14000 };
+  let suiId = 1;
+
+  function suiShot(e, x, y, ang, spd, frac, o) {
+    o = o || {};
+    return G.Projectiles.spawn({
+      x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      dmg: Math.round(boss_tgHp(e) * (frac + FU.plus * 0.5) * D.dmg * megaMul()),
+      r: (o.r || 8) * FU.area * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: o.life || 2.6,
+      friendly: false, color: o.color || spec().main, mtype: SUI_TYPE, cat: 'special',
+      vis: G.VFX.forType(o.vis || 'ice'), owner: e, slowPl: o.slow || 0
+    });
+  }
+  /** Rayo con patrón propio (h.sui: 'solid' | 'stripe' | 'dot'); `raw`: largo exacto (no crece con la fúria). */
+  function suiBeam(x, y, ang, len, w, delay, pctN, col, pat, raw) {
+    const h = G.Hazards.add({
+      kind: 'beam', x, y, angle: ang, len: raw ? len : fa(len), w: fa(w),
+      delay, type: SUI_TYPE, color: col, pct: pct(pctN + FU.plus), dmg: 1, boss: true
+    });
+    h.sui = pat;
+    return h;
+  }
+
+  /** Viento del Norte: leque de rajadas largas e lentas; cada uma solta neve que só lentifica. `short`: combo de 3. */
+  function suiViento(e, tg, short) {
+    const fury = furyOf(e), n = short ? 3 : VIENTO.n[fury], spread = short ? 0.5 : VIENTO.spread[fury], spd = fs(VIENTO.spd);
+    const fan = (b, t, shift) => {
+      const a0 = aimOf(b, t) + shift, ox = b.x, oy = b.y, angs = [];
+      for (let i = 0; i < n; i++) angs.push(a0 + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0));
+      const lines = b.gusts || (b.gusts = []);
+      for (const a of angs) lines.push({ x: ox, y: oy, ang: a, len: 260, t: 0, life: VIENTO.line });   // linha tracejada branca
+      later(b, VIENTO.line, bb => {
+        const list = bb.gustShots || (bb.gustShots = []);
+        for (const a of angs) list.push({ p: suiShot(bb, ox, oy, a, spd, VIENTO.frac, { r: VIENTO.r, life: VIENTO.life, color: '#e6f6ff' }), t: 0 });
+        bb.anim.play('Shoot');
+        G.Audio.sfx('whoosh');
+      });
+    };
+    if (short) { fan(e, tg, 0); return; }
+    e.anim.play('Charge', { speed: 1.3 });
+    lugHold(e, VIENTO.warn);
+    const t0 = VIENTO.warn - VIENTO.line;
+    later(e, t0, (b, t) => fan(b, t, 0));
+    if (fury === 1) later(e, t0 + 0.7 / FU.speed, (b, t) => fan(b, t, spread / (n - 1) / 2));   // segundo leque, meio passo ao lado
+    if (fury >= 2) later(e, t0 + 0.45 / FU.speed, (b, t) => fan(b, t, -spread * 0.4));         // leque cruzado
+  }
+
+  /** Um prisma: feixe do Suicune até o pilar; ao detonar, o gelo parte a luz em dois ramos (três na fase 3). */
+  function suiPrism(e, pil, delay0, fury) {
+    later(e, delay0, b => {
+      const wind = fw(AURORA.warn);
+      const ang = Math.atan2(pil.y - b.y, pil.x - b.x), d = Math.hypot(pil.x - b.x, pil.y - b.y);
+      suiBeam(b.x, b.y, ang, Math.max(40, d - pil.r * 0.9), AURORA.w, wind, AURORA.pct, SUI_COL[1], 'solid', true);
+      b.anim.play('Charge', { speed: 1.1 });
+      G.Audio.sfx('shimmer');
+      later(b, Math.max(0, wind - AURORA.blink), () => {                 // o pilar pisca e marca o chão
+        G.AuroraLakeFX.pulse(pil.i, AURORA.blink + 0.1);
+        ringNet(pil.x, pil.y + TS() * 0.6, TS() * 1.7, '#ffffff');
+      });
+      later(b, wind, () => {
+        const bw = fw(AURORA.bwarn), sp = AURORA.branch[fury];
+        const ox = pil.x + Math.cos(ang) * pil.r * 1.05, oy = pil.y + Math.sin(ang) * pil.r * 1.05;
+        suiBeam(ox, oy, ang - sp, AURORA.blen, AURORA.w * 0.85, bw, AURORA.pct, SUI_COL[0], 'stripe');
+        suiBeam(ox, oy, ang + sp, AURORA.blen, AURORA.w * 0.85, bw, AURORA.pct, SUI_COL[2], 'dot');
+        if (fury >= 2) suiBeam(ox, oy, ang, AURORA.blen, AURORA.w * 0.7, bw, AURORA.pct, SUI_COL[1], 'solid');
+        G.FX.burst(pil.x, pil.y - 30, '#e6f6ff', 10, 160);
+        if (G.Audio.suicuneChime) G.Audio.suicuneChime(0.8);
+      });
+    });
+  }
+  /** Rayo Aurora prismático: mira o pilar mais perto de ti; atrás dele (visto do Suicune) é seguro. */
+  function suiAurora(e, tg, short) {
+    const fury = furyOf(e), ps = G.AuroraLakeFX.pillars();
+    if (!ps.length) return;
+    const near = ps.slice().sort((a, b) => G.U.dist2(a.x, a.y, tg.x, tg.y) - G.U.dist2(b.x, b.y, tg.x, tg.y));
+    lugHold(e, 0.5);
+    if (short || fury === 0) suiPrism(e, near[0], 0, fury);
+    else if (fury === 1) { suiPrism(e, near[0], 0, 1); suiPrism(e, near[1], 0.8 / FU.speed, 1); }   // dois em sequência
+    else { suiPrism(e, near[0], 0, 2); suiPrism(e, near[1], 0, 2); }                                // dois ao mesmo tempo
+  }
+
+  /** Oleada Gélida: anel de projéteis a partir do Suicune; os pilares cortam a onda e deixam sombra segura. */
+  function suiOleada(e) {
+    const fury = furyOf(e), spd = fs(OLEADA.spd), ox = e.x, oy = e.y;
+    e.anim.play('Charge', { speed: 0.9 });
+    lugHold(e, OLEADA.warn + 0.3);
+    ringNet(ox, oy, 70, '#ffffff');                                       // o gelo do centro brilha
+    const waves = e.waves || (e.waves = []);
+    const a0 = Math.random() * 6.2832, gap = fury >= 2 ? Math.random() * 6.2832 : null;
+    const mk = (k, delay) => waves.push({
+      x: ox, y: oy, t: -delay, spd, r0: 26, life: OLEADA.reach / spd, n: OLEADA.n[fury], frac: OLEADA.frac, fired: false,
+      a0: a0 + k * OLEADA.twist, gap: gap == null ? null : gap + k * 1.1, gapW: OLEADA.gap
+    });
+    mk(0, OLEADA.warn);
+    if (fury >= 1) mk(1, OLEADA.warn + OLEADA.again / FU.speed);
+  }
+
+  /** Placas que racham e afundam: sempre fica um corredor de 3 tiles até o pilar ou a borda mais perto. */
+  function suiPlates(e, tg, n, fury) {
+    const all = G.AuroraLakeFX.plates(), ps = G.AuroraLakeFX.pillars();
+    if (!all.length) return;
+    const busy = new Set((e.holes || []).map(q => q.p));
+    let S = null, sd = Infinity;
+    for (const p of ps) { const d = G.U.dist(p.x, p.y, tg.x, tg.y); if (d < sd) { sd = d; S = { x: p.x, y: p.y }; } }
+    const R = (ARENA_R - 2) * TS(), dc = G.U.dist(center.x, center.y, tg.x, tg.y);
+    if (R - dc < sd) {
+      const k = dc > 1 ? R / dc : 0;
+      S = dc > 1 ? { x: center.x + (tg.x - center.x) * k, y: center.y + (tg.y - center.y) * k } : { x: center.x, y: center.y + R };
+    }
+    const lane = TS() * 1.5, steps = Math.max(1, Math.ceil(G.U.dist(tg.x, tg.y, S.x, S.y) / 16));
+    const inLane = q => {
+      for (let i = 0; i <= steps; i++) {
+        const x = tg.x + (S.x - tg.x) * i / steps, y = tg.y + (S.y - tg.y) * i / steps;
+        if (Math.abs(x - q.x) < q.h + lane && Math.abs(y - q.y) < q.h + lane) return true;
+      }
+      return false;
+    };
+    const own = all.find(q => Math.abs(tg.x - q.x) <= q.h && Math.abs(tg.y - q.y) <= q.h);
+    const free = all.filter(q => q !== own && !busy.has(q) && !inLane(q))
+      .sort((a, b) => G.U.dist2(a.x, a.y, tg.x, tg.y) - G.U.dist2(b.x, b.y, tg.x, tg.y));
+    const pick = (own && !busy.has(own) ? [own] : []).concat(free.slice(0, n - (own ? 1 : 0)));
+    pick.sort((a, b) => G.U.dist2(b.x, b.y, tg.x, tg.y) - G.U.dist2(a.x, a.y, tg.x, tg.y));   // as de baixo de ti afundam por último
+    const warn = Math.max(0.8, fw(HIELO.warn)), holes = e.holes || (e.holes = []);
+    pick.forEach((p, k) => holes.push({ id: suiId++, p, t: 0, sink: warn + k * HIELO.step, life: HIELO.hole[fury], hit: false }));
+  }
+  /** Hielo Fino: tira o chão. Apaga o rastro de neve; fase 3: segunda onda perto de onde foste parar. */
+  function suiHielo(e, tg) {
+    const fury = furyOf(e);
+    e.snow = [];
+    G.Spawner.say('El hielo se quiebra', 2, true);
+    e.anim.play('Charge', { speed: 0.8 });
+    lugHold(e, 0.6);
+    ringNet(e.x, e.y, 80, '#e6f6ff');
+    G.Audio.sfx('break');
+    suiPlates(e, tg, HIELO.n[fury], fury);
+    if (fury >= 2) later(e, HIELO.wave2, (b, t) => suiPlates(b, t, HIELO.n2, fury));
+  }
+
+  /** Purificación (Chama Abafada): círculos de água pura; dentro, tuas recargas correm à metade e o Suicune se cura. */
+  function suiPurif(e, tg) {
+    const r = sz(PURE.r * TS());
+    G.Spawner.say('Voy a apagar tu llama', 2.4, true);
+    if (G.Audio.suicunePurify) G.Audio.suicunePurify();
+    e.anim.play('Charge', { speed: 0.8 });
+    lugHold(e, 0.8);
+    const grp = { left: e.maxHp * PURE.heal }, a0 = Math.random() * 6.2832;
+    const pts = [{ x: tg.x + G.U.rand(-0.35, 0.35) * r, y: tg.y + G.U.rand(-0.3, 0.3) * r }];
+    for (let i = 1; i < PURE.n; i++) {
+      const a = a0 + i * 2.1, d = r * 2.3;
+      pts.push({ x: tg.x + Math.cos(a) * d, y: tg.y + Math.sin(a) * d * 0.8 });
+    }
+    e.pure = pts.map(p => { const q = clampArena(p.x, p.y); return { id: suiId++, x: q.x, y: q.y, r, t: 0, warn: PURE.warn, life: PURE.life, grp }; });
+    for (const c of e.pure) ringNet(c.x, c.y, r, '#ffffff');
+  }
+
+  const SUI_ATK = { viento: suiViento, aurora: suiAurora, oleada: suiOleada, hielo: suiHielo, purif: suiPurif };
+
+  /** Tick (cada frame, solo anfitrión): nieve, placas, oleadas, círculos de Purificación y la recarga abafada. */
+  function tickSuicuneEvt(e, dt) {
+    const pl = G.Game.player, alive = pl && !pl.dead;
+    const FXL = G.AuroraLakeFX, fury = furyOf(e);
+    FXL.setFury(fury);
+    if (e.gusts && e.gusts.length) {
+      for (const g of e.gusts) g.t += dt;
+      e.gusts = e.gusts.filter(g => g.t < g.life);
+    }
+    if (e.gustShots && e.gustShots.length) {                               // cada rajada solta neve a cada 0,25 s
+      const all = G.Projectiles.all(), snow = e.snow || (e.snow = []);
+      for (let i = e.gustShots.length - 1; i >= 0; i--) {
+        const s = e.gustShots[i];
+        s.t += dt;
+        if (s.t < VIENTO.every) continue;
+        s.t -= VIENTO.every;
+        if (s.p.t >= s.p.life || !all.includes(s.p)) { e.gustShots.splice(i, 1); continue; }
+        snow.push({ id: suiId++, x: s.p.x, y: s.p.y, r: sz(VIENTO.snowR[fury]), t: 0, life: VIENTO.snowLife[fury] });
+      }
+      if (snow.length > 90) snow.splice(0, snow.length - 90);
+    }
+    if (e.snow && e.snow.length) {
+      for (let i = e.snow.length - 1; i >= 0; i--) {
+        const s = e.snow[i];
+        s.t += dt;
+        if (s.t >= s.life) { e.snow.splice(i, 1); continue; }
+        if (alive && ((pl.x - s.x) / s.r) ** 2 + ((pl.y - s.y) / (s.r * 0.72)) ** 2 < 1) pl.slowT = Math.max(pl.slowT || 0, 0.25);
+      }
+    }
+    if (e.waves && e.waves.length) {
+      for (let i = e.waves.length - 1; i >= 0; i--) {
+        const w = e.waves[i];
+        w.t += dt;
+        if (!w.fired && w.t >= OLEADA.safe) {                             // inofensiva nos primeiros 0,25 s: só então nascem os projéteis
+          w.fired = true;
+          const R0 = w.r0 + w.spd * OLEADA.safe;
+          for (let k = 0; k < w.n; k++) {
+            const a = w.a0 + k * 6.2832 / w.n;
+            if (w.gap != null && Math.abs(((a - w.gap + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI) < w.gapW) continue;
+            suiShot(e, w.x + Math.cos(a) * R0, w.y + Math.sin(a) * R0, a, w.spd, w.frac, { r: OLEADA.r, life: (OLEADA.reach - R0) / w.spd, color: '#cfe1f7' });
+          }
+          e.anim.play('Attack', { speed: 1 });
+          G.Audio.sfx('burst');
+          G.Camera.kick(0.3);
+        }
+        if (w.t >= w.life) e.waves.splice(i, 1);
+      }
+    }
+    if (e.holes && e.holes.length) {
+      for (let i = e.holes.length - 1; i >= 0; i--) {
+        const q = e.holes[i], p = q.p;
+        q.t += dt;
+        const on = alive && Math.abs(pl.x - p.x) <= p.h && Math.abs(pl.y - p.y) <= p.h;
+        if (!q.hit && q.t >= q.sink) {
+          q.hit = true;
+          G.FX.burst(p.x, p.y, '#e6f6ff', 8, 140);
+          G.Audio.sfx('break');
+          if (on && !(G.Watch && G.Watch.viewing)) { pl.invuln = 0; pl.hurt(Math.max(1, pl.maxHp * pct(HIELO.pct)), SUI_TYPE); }
+        }
+        if (q.hit && on) pl.slowT = Math.max(pl.slowT || 0, 0.25);      // buraco de água gelada: só lentifica
+        if (q.hit && q.t - q.sink >= q.life) e.holes.splice(i, 1);
+      }
+    }
+    let inside = 0;
+    if (e.pure && e.pure.length) {
+      const ceil = healCeil(e);
+      for (let i = e.pure.length - 1; i >= 0; i--) {
+        const c = e.pure[i];
+        c.t += dt;
+        if (c.t >= c.warn + c.life) { e.pure.splice(i, 1); continue; }
+        if (c.t < c.warn || !alive) continue;
+        if (((pl.x - c.x) / c.r) ** 2 + ((pl.y - c.y) / (c.r * 0.75)) ** 2 >= 1) continue;
+        inside++;
+        if (!(e.barrierT > 0) && !e.dead && c.grp.left > 0 && e.hp < ceil) {
+          const h = Math.min(e.maxHp * PURE.rate * dt, c.grp.left, ceil - e.hp);
+          e.hp += h; c.grp.left -= h;
+        }
+      }
+    }
+    if (inside) e.dampT = PURE.residue;
+    else if (e.dampT > 0) e.dampT -= dt;
+    if (pl) pl.dampMul = e.dampT > 0 ? PURE.damp : 1;
+  }
+
+  /** Limpia el estado del kit (victoria o reinicio) y devuelve la recarga normal. */
+  function suiClear(e) {
+    if (e) { e.snow = e.holes = e.pure = e.waves = e.gusts = e.gustShots = null; e.dampT = 0; }
+    if (G.Game && G.Game.player) G.Game.player.dampMul = 1;
+  }
+
+  function drawSuiField(ctx) {
+    const b = boss;
+    if (!b || b.dead || phase !== 'fight') return;
+    G.AuroraLakeFX.drawField(ctx, { snow: b.snow, holes: b.holes, pure: b.pure, waves: b.waves, gusts: b.gusts, inPure: b.dampT > 0, pl: G.Game.player });
+  }
+
+  function startSuicuneEvt(e, tg, ph) {
+    const fury = furyOf(e);
+    const c = (e.sui && e.sui.ph === ph) ? e.sui : (e.sui = { ph, n: 0, since: 0, purAt: 0 });
+    c.n++;
+    const now = performance.now();
+    let key;
+    if (ph >= 3 && (c.n === 1 || (c.since >= PURE.every && now - c.purAt > PURE.minGap))) key = 'purif';
+    else if (ph === 2 && c.n === 1) key = 'hielo';
+    else key = bagPick(e, 'sui', SUI_ROT[fury], fury, c.n);
+    if (key === 'hielo' && e.holes && e.holes.length) key = 'aurora';    // nunca dos Hielo Fino a la vez: el corredor seguro tiene que existir
+    if (key === 'purif') { c.since = 0; c.purAt = now; } else c.since++;
+    SUI_ATK[key](e, tg);
+    if (fury >= 1 && !SUI_NOCOMBO.includes(key) && Math.random() < (fury >= 2 ? 0.7 : 0.35)) {
+      const pick = (key === 'hielo' || Math.random() < 0.5) ? suiAurora : suiViento;   // hielo no se encadena con viento
+      later(e, 0.9 / FU.speed, (b, t) => pick(b, t, true));
+    }
+    e.finaleCd = SUI_CD[fury] * D.cd / FU.speed;
   }
 
   /* ============ Kit de Mewtwo ============
@@ -2336,6 +2663,7 @@ G.RegionBoss = (() => {
       return;
     }
     if (e.shiny) shinyFinale = true;
+    if (hasSuicuneEvt()) suiClear(e);
     winArmed = true; winT = 1.05;
     const sp = spec();
     for (let i = 0; i < 4; i++) G.FX.ring(e.x, e.y, 12 + i * 16, 220 + i * 90, i % 2 ? sp.flash : sp.main, 0.55 + i * 0.12, 7 - i);
@@ -2444,6 +2772,15 @@ G.RegionBoss = (() => {
     }
     if (hasMoon() && ported) {
       const bars = G.CresseliaFX.bars(t - T.PORT);
+      if (bars > 0) {
+        const bh = Math.round(h * 0.11);
+        ctx.globalAlpha = bars;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
+      }
+    }
+    if (hasSuicuneEvt() && ported) {
+      const bars = G.AuroraLakeFX.bars(t - T.PORT);
       if (bars > 0) {
         const bh = Math.round(h * 0.11);
         ctx.globalAlpha = bars;
@@ -2566,10 +2903,15 @@ G.RegionBoss = (() => {
   }
 
   /* Laboratório (Mewtwo), Santuário das Correntes (Lugia), Estratosfera, Lago da Lua e Círculo da Origem (Arceus): piso, objetos e luz vêm do G.*FX, na cena e na luta. */
-  const fxOf = () => (hasLab() ? G.LabFX : hasLake() ? G.SeaFX : hasMoon() ? G.CresseliaFX : hasSky() ? G.SkyFX : hasSummit() ? G.GenesisFX : null);
+  const fxOf = () => (hasLab() ? G.LabFX : hasLake() ? G.SeaFX : hasMoon() ? G.CresseliaFX : hasSuicuneEvt() ? G.AuroraLakeFX : hasSky() ? G.SkyFX : hasSummit() ? G.GenesisFX : null);
   const fxOn = () => { const f = fxOf(); return !!phase && !!f && ported && f.active; };
   function drawables() { return fxOn() ? fxOf().drawables() : []; }
-  function drawFloor(ctx) { if (fxOn()) { fxOf().drawFloor(ctx); if (hasMoon()) drawShrines(ctx); } }
+  function drawFloor(ctx) {
+    if (!fxOn()) return;
+    fxOf().drawFloor(ctx);
+    if (hasMoon()) drawShrines(ctx);
+    if (hasSuicuneEvt()) drawSuiField(ctx);
+  }
   function drawLight(ctx, w, h) { if (fxOn()) fxOf().drawLight(ctx, w, h); }
 
   function drawAir(/* ctx */) {
@@ -2958,10 +3300,10 @@ G.RegionBoss = (() => {
     },
     /** Dev: `v` fuerza el vencedor de Hoenn (0 Rayquaza · 1 Deoxys). */
     debugStart(v) { if (!phase && authority() && G.Game && G.Game.player) start(v); },
-    /** Evento semanal: entrada da Cresselia (arena Lago da Lua Nova). Só host/autoridade. Ex.: G.RegionBoss.startEvent('cresselia'). */
+    /** Evento semanal: entrada do jefe do evento pelo kit. Só host/autoridade. Ex.: G.RegionBoss.startEvent('cresselia'). */
     startEvent(kind) {
-      if (kind !== 'cresselia' || phase || !authority() || !(G.Game && G.Game.player)) return false;
-      evt = true;
+      if (!EVENT_SPECS[kind] || phase || !authority() || !(G.Game && G.Game.player)) return false;
+      evt = kind;
       start();
       return true;
     },

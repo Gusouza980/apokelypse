@@ -129,7 +129,7 @@ G.MenuUI = (() => {
     G.InvitePop.refresh();
   }
 
-  /** Evento semanal (Koffing contra Cresselia): faixa no menu e janela com as regras. */
+  /** Evento semanal (G.WeekEvent.cfg()): faixa no menu e janela com as regras. */
   function paintWeekEvent() {
     const b = $('menu-week');
     if (!b) return;
@@ -137,9 +137,12 @@ G.MenuUI = (() => {
     const on = !!(W && W.active());
     b.hidden = !on;
     if (!on) return;
+    const c = W.cfg();
+    const title = $('menu-week-title');
+    if (title) title.textContent = G.T(c.title);
     $('menu-week-sub').textContent = W.claimed()
-      ? G.T('Skin Tóxico Aurora conseguida. Puedes volver a jugarlo hasta el domingo.')
-      : G.T('Gana la skin Tóxico Aurora de Koffing. Quedan {x}.').replace('{x}', W.leftText());
+      ? G.T(c.subDone)
+      : G.T(c.sub).replace('{x}', W.leftText());
     b.onclick = openWeekEvent;
   }
 
@@ -153,17 +156,10 @@ G.MenuUI = (() => {
       weekOverlay.addEventListener('click', e => { if (e.target === weekOverlay) weekOverlay.classList.add('hidden'); });
       document.body.appendChild(weekOverlay);
     }
-    const rules = [
-      'Sólo puedes llevar a Koffing.',
-      'Partida Normal en Sinnoh: la jefa llega a los 10:00.',
-      'Sólo salen Pokémon de tipo Tierra y Psíquico, que le ganan al veneno.',
-      'Todos reciben un 40 % menos de daño de veneno.',
-      'Tus ataques de tipo normal hacen un 40 % menos de daño.',
-      'Las mejoras de Pokémon no tienen efecto en esta partida.',
-      'La jefa es Cresselia. Si la vences ganas la skin Tóxico Aurora (y Koffing shiny).'
-    ];
+    const c = W.cfg();
+    const rules = c.rules;
     weekOverlay.innerHTML = `<div class="box dex-skin-modal week-modal" role="dialog" aria-modal="true">
-      <header class="row between"><h3>${G.T('Koffing contra Cresselia')}</h3>
+      <header class="row between"><h3>${G.T(c.title)}</h3>
         <button type="button" class="btn small ghost" id="week-close">${G.T('Cerrar')}</button></header>
       <p>${G.T('Evento hasta el domingo. Quedan {x}.').replace('{x}', W.leftText())}</p>
       <ul>${rules.map(r => `<li>${G.T(r)}</li>`).join('')}</ul>

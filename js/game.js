@@ -126,7 +126,7 @@ G.Game = (() => {
                   coop && coop.pvp ? false : (coop ? !!coop.hyper : undefined),
                   coop ? coop.region : undefined,
                   coop && coop.pvp ? false : (coop ? !!coop.ultra : undefined));
-    // Evento semanal: sólo Koffing (el de tu colección, o uno prestado si aún no lo tienes).
+    // Evento semanal: sólo el Pokémon del evento (el de tu colección, o uno prestado si aún no lo tienes).
     const weekRun = !!(G.WeekEvent && G.WeekEvent.running());
     if (weekRun) {
       mon = G.Mons ? G.Mons.monFor(G.WeekEvent.DEX) : G.DEX_BY[G.WeekEvent.DEX];
@@ -155,7 +155,7 @@ G.Game = (() => {
     G.Hazards.clear();
     runSeed = coop ? coop.seed : Math.floor(Math.random() * 1e6);
     G.World.reset(runSeed);
-    biome = G.MoonValley ? G.MoonValley.startBiome() : 0;   // evento semanal: cenário próprio
+    biome = (G.MoonValley ? G.MoonValley.startBiome() : 0) || (G.AuroraTundra ? G.AuroraTundra.startBiome() : 0);   // evento semanal: cenário próprio
     G.World.setBiome(biome, true);
     time = 0; pendingLevels = 0;
     runReal = performance.now(); tampered = !!(G.Tiers.sprint && G.Tiers.sprint());
@@ -197,7 +197,7 @@ G.Game = (() => {
     if (G.Traits) G.Traits.apply(pl, G.DB.traitsSel(mon.dex));
     if (G.Mastery) { G.Mastery.applyRun(pl); G.Mastery.beginRun(pl); }
     pl.snapshotLoad();
-    if (G.MoonValley && G.MoonValley.on()) G.World.warm(pl.x, pl.y, 1);   // evento: chunks do spawn já pintados
+    if ((G.MoonValley && G.MoonValley.on()) || (G.AuroraTundra && G.AuroraTundra.on())) G.World.warm(pl.x, pl.y, 1);   // evento: chunks do spawn já pintados
     if (G.Tiers.invasion && G.Tiers.invasion()) {
       pl.level = 40;
       pl.xp = 0;
@@ -1261,7 +1261,7 @@ G.Game = (() => {
     }
 
     const b = Math.floor(time / 240);
-    if (b !== biome && !(G.MoonValley && G.MoonValley.on()) && !G.Rift.inArena && !G.Rift.exclusive && !G.Judgment.active && !(G.RegionBoss && G.RegionBoss.active)) {
+    if (b !== biome && !(G.WeekEvent && G.WeekEvent.running()) && !G.Rift.inArena && !G.Rift.exclusive && !G.Judgment.active && !(G.RegionBoss && G.RegionBoss.active)) {
       biome = b;
       G.World.setBiome(b);
       G.Audio.sfx('biome');
@@ -1536,6 +1536,7 @@ G.Game = (() => {
     G.Diag.ph = 'draw.weather';
     G.Weather.draw(ctx, w, h, frameDt);
     if (G.MoonValley) G.MoonValley.draw(ctx, w, h, frameDt);   // evento: aurora + vaga-lumes (fx ≥ 1)
+    if (G.AuroraTundra) G.AuroraTundra.draw(ctx, w, h, frameDt);   // evento: aurora + neve caindo (fx ≥ 1)
     if (!vignetteGrad || vignetteW !== w || vignetteH !== h) {
       vignetteW = w; vignetteH = h;
       vignetteGrad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.78);
