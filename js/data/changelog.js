@@ -15,6 +15,9 @@ G.CHANGELOG = [
      "Suicune, Incarnation of the North Wind, is the event boss: it races in along a crack in the ice of the Frozen Aurora Lake and fights in three phases with North Wind (gusts that leave slowing snow), Aurora Beam (the beam splits in two when it hits the ice pillars), Icy Surge (a wave the pillars cut through), Thin Ice (the lake's plates sink) and Purification (pools of pure water that slow your cooldowns while you stand in them and heal it a little)."],
     ["Si vences a Suicune ganas la skin shiny Aurora Boreal para Charmander, Charmeleon y Charizard (también en Mega Charizard X), y Charmander shiny para poder lucirla: cuerpo azul noche y una llama que corre en verde, cian y violeta. Con la skin, tus ataques de fuego salen con los colores de la aurora.",
      "Beat Suicune to win the Aurora Borealis shiny skin for Charmander, Charmeleon and Charizard (Mega Charizard X too), plus shiny Charmander so you can show it off: a night-blue body and a flame that flows in green, cyan and violet. With the skin, your fire attacks take on the aurora's colors."]
+  ], chg: [
+    ["Nuevo aspecto shiny para Abra, Kadabra y Alakazam: pelaje plateado, marcas rojas y estrella y cucharas doradas.",
+     "New shiny look for Abra, Kadabra and Alakazam: silver fur, red markings and a golden star and spoons."]
   ]},
   { d: '2026-11-27', title: ["Psíquico: Mente Quebrada", "Psychic: Broken Mind"], new: [
     ["Los ataques psíquicos ahora trabajan juntos con la Confusión: cada golpe psíquico confunde (hasta 6 acumulaciones) y el daño psíquico sube un 4 % por acumulación (el doble en los golpes mentales pesados). Los golpes «Cosecha» gastan la Confusión para pegar un 12 % más por acumulación, y al llegar a 6 el enemigo entra en Desvarío: se mueve al azar y suelta una descarga mental.",
