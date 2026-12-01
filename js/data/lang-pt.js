@@ -91,6 +91,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Ascuas': 'Ember',
   'Lanzallamas': 'Flamethrower',
   'Giro Fuego': 'Fire Spin',
+  'Onda Ígnea evolucionada ya no hunde los FPS: recastearla quieto prolonga el espejismo existente en vez de apilar otra, y los destellos de avivar quemaduras quedan limitados.':
+    'A Onda Ígnea evoluída não derruba mais o FPS: recastá-la parado prolonga a miragem que já existe em vez de empilhar outra, e os clarões de avivar queimaduras agora têm limite.',
   'Onda Ígnea': 'Heat Wave',
   'Llamarada': 'Fire Blast',
   'Sofoco': 'Overheat',

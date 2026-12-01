@@ -345,7 +345,17 @@
     G.FX.burst(x, y, '#fff2a0', 8, 150);
     if (dmg != null && dmg > 0) G.FX.dmgText(x, y - (opt.bodyH || 28) - 6, Math.round(dmg), '#ff9a3c', true);
   }
+  // Onda Ígnea acerta dezenas de inimigos por vez: um clarão por inimigo (reinicia em vez de empilhar) e teto de 10 na tela.
+  const STOKE_MAX = 10;
   function stoke(e, y) {
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      if (o.k !== 'stoke') continue;
+      if (typeof e === 'object' && o.e === e) { if (o.t > 0.15) o.t = 0.15; return; }
+      n++;
+    }
+    if (n >= STOKE_MAX) return;
     if (typeof e === 'object') add({ k: 'stoke', e, life: 0.55, pal: y });
     else add({ k: 'stoke', x: e, y, bodyH: 30, life: 0.55 });
   }
@@ -360,7 +370,13 @@
     if (ex0) { ex0.left = left || 0.4; return ex0; }
     return add({ k: 'ring', owner, R, pal, left: left || 0.4, life: 9999 });
   }
-  function hazeZone(x, y, R, dur) { add({ k: 'haze', x, y, R, life: dur || 2.5 }); }
+  // Recastar parado no mesmo lugar prolonga a miragem que já existe em vez de empilhar outra (cada uma custa ~1000 retângulos por quadro).
+  function hazeZone(x, y, R, dur) {
+    for (const o of list) {
+      if (o.k === 'haze' && Math.abs(o.x - x) < 45 && Math.abs(o.y - y) < 45 && o.R <= R * 1.2 && o.R >= R * 0.8) { o.life = Math.max(o.life, o.t + (dur || 2.5)); o.R = R; return o; }
+    }
+    return add({ k: 'haze', x, y, R, life: dur || 2.5 });
+  }
   function wispLure(f, R) {
     const ex0 = list.find(o => o.k === 'lure' && o.f === f);
     if (ex0) { ex0.left = 0.35; return ex0; }

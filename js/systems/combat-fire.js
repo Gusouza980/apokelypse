@@ -273,6 +273,13 @@
   function hazeStart(pl, m, col, vis, ghost) {
     const R = rad(pl, m);
     if (G.FX.hazeZone) G.FX.hazeZone(pl.x, pl.y, R, 0.62 + (m.haze || 2.5));
+    // Recastar parado: prolonga o campo existente (1 tique/s) em vez de empilhar outro que soma queimaduras e custo.
+    for (const f of fields) {
+      if (f.kind === 'haze' && f.owner === pl && f.m.id === m.id && !f.ghost === !ghost && Math.abs(f.x - pl.x) < 45 && Math.abs(f.y - pl.y) < 45) {
+        f.life = Math.max(f.life, f.t + 0.62 + (m.haze || 2.5)); f.r = R;
+        return;
+      }
+    }
     fields.push({ kind: 'haze', fireGround: true, owner: pl, ghost: !!ghost, m, col, vis, x: pl.x, y: pl.y, t: 0, delay: 0.62,
                   life: 0.62 + (m.haze || 2.5), r: R, next: 0.62 + 0.5 });
   }

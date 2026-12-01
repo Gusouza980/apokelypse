@@ -17,7 +17,10 @@ G.CHANGELOG = [
      "Beat Suicune to win the Aurora Borealis shiny skin for Charmander, Charmeleon and Charizard (Mega Charizard X too), plus shiny Charmander so you can show it off: a night-blue body and a flame that flows in green, cyan and violet. With the skin, your fire attacks take on the aurora's colors."]
   ], chg: [
     ["Nuevo aspecto shiny para Abra, Kadabra y Alakazam: pelaje plateado, marcas rojas y estrella y cucharas doradas.",
-     "New shiny look for Abra, Kadabra and Alakazam: silver fur, red markings and a golden star and spoons."]
+     "New shiny look for Abra, Kadabra and Alakazam: silver fur, red markings and a golden star and spoons."],
+  ], fix: [
+    ["Onda Ígnea evolucionada ya no hunde los FPS: recastearla quieto prolonga el espejismo existente en vez de apilar otra, y los destellos de avivar quemaduras quedan limitados.",
+     "Evolved Heat Wave no longer tanks the FPS: recasting it while standing still extends the existing haze instead of stacking another, and the stoke flashes are now capped."]
   ]},
   { d: '2026-11-27', title: ["Psíquico: Mente Quebrada", "Psychic: Broken Mind"], new: [
     ["Los ataques psíquicos ahora trabajan juntos con la Confusión: cada golpe psíquico confunde (hasta 6 acumulaciones) y el daño psíquico sube un 4 % por acumulación (el doble en los golpes mentales pesados). Los golpes «Cosecha» gastan la Confusión para pegar un 12 % más por acumulación, y al llegar a 6 el enemigo entra en Desvarío: se mueve al azar y suelta una descarga mental.",
