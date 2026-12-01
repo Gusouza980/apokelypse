@@ -231,6 +231,9 @@ if (G.I18n.lang === 'en') G.I18n.add({
   '+10% eficiencia de ayudantes (ataques y potenciadores)': '+10% helper efficiency (attacks and buffs)',
   'Suerte de captura': 'Catch luck',
   '+2% de captura de ayudante': '+2% helper catch chance',
+  'Captura veloz': 'Quick catch',
+  '+20% velocidad de la animación de captura': '+20% capture animation speed',
+  'Te devolvimos las Pokémonedas gastadas en Instinto múltiple.': 'We refunded the PokéCoins you spent on Multi instinct.',
   'Ojo para ayudantes': 'Eye for helpers',
   '+3% hacia rareza mayor del ayudante': '+3% toward higher helper rarity',
   'Vínculos finos': 'Fine bonds',
@@ -1377,8 +1380,8 @@ if (G.I18n.lang === 'en') G.I18n.add({
     'A silver wind in a wide cone in front of you.',
   'Dos picotazos seguidos, primero a la izquierda y luego a la derecha.':
     'Two stings in a row, first to the left and then to the right.',
-  'Multi-golpe es la etiqueta de los ataques que pegan varias veces. Misil Aguja suelta esa cantidad de agujas seguidas en la misma dirección. Doble Aguijón pega siempre el mismo número de veces, alternando izquierda y derecha. Multigolpe (mejora del Pokémon) e Instinto múltiple (mejora de entrenador) suben el mínimo y el máximo.':
-    'Multi-hit is the tag for moves that strike several times. Pin Missile fires that many needles in a row, same direction. Twinneedle always hits the same number of times, alternating left and right. Multi-hit (Pokémon upgrade) and Multi instinct (trainer upgrade) raise the minimum and the maximum.',
+  'Multi-golpe es la etiqueta de los ataques que pegan varias veces. Misil Aguja suelta esa cantidad de agujas seguidas en la misma dirección. Doble Aguijón pega siempre el mismo número de veces, alternando izquierda y derecha. Multigolpe (mejora del Pokémon) sube el mínimo y el máximo.':
+    'Multi-hit is the tag for moves that strike several times. Pin Missile fires that many needles in a row, same direction. Twinneedle always hits the same number of times, alternating left and right. Multi-hit (Pokémon upgrade) raises the minimum and the maximum.',
   'Nuevos ataques bicho: Misil Aguja (varias agujas seguidas), Megacuerno (cornada), Viento Plata (cono plateado) y Doble Aguijón (izquierda y derecha). Los que pegan llevan Infestación.':
     'New Bug moves: Pin Missile (several needles in a row), Megahorn (horn thrust), Silver Wind (silver cone) and Twinneedle (left and right). Damaging ones carry Infestation.',
   'Multigolpe, en cada Pokémon, y Instinto múltiple, del entrenador, suben el mínimo y el máximo de los multi-golpe. De serie Misil Aguja pega de 2 a 5 veces y Doble Aguijón pega 2.':

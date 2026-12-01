@@ -451,10 +451,12 @@ G.RunAllies = (() => {
     const C = cine;
     if (!C) return;
     const R = Math.random;
-    C.slow = Math.max(0, C.slow - dtRaw);
-    const dt = dtRaw * (C.slow > 0 ? 0.25 : 1);
+    // La espera del botón de resultado no se acelera: sólo la Pokébola.
+    const spd = C.phase === 'result' ? 1 : (G.Trainer && G.Trainer.catchAnimMul ? G.Trainer.catchAnimMul() : 1);
+    C.slow = Math.max(0, C.slow - dtRaw * spd);
+    const dt = dtRaw * (C.slow > 0 ? 0.25 : 1) * spd;
     C.T += dt; C.t += dt;
-    C.shakeAmt = Math.max(0, C.shakeAmt - dtRaw * 2);
+    C.shakeAmt = Math.max(0, C.shakeAmt - dtRaw * 2 * spd);
     const e = C.enemy;
     if (e.anim) e.anim.update(dt);
     const F = C.flags;

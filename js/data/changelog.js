@@ -6,6 +6,13 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-12-01', title: ['Captura más rápida', 'Faster catches'], new: [
+    ['Nueva mejora de entrenador: «Captura veloz». Cada nivel acelera un 20 % la animación de la Pokébola (hasta 5, el doble de rápida), al capturar ayudantes y legendarios de grieta.',
+     'New trainer upgrade: "Quick catch". Each level speeds the Poké Ball animation by 20% (up to 5, twice as fast), when catching helpers and rift legendaries.']
+  ], chg: [
+    ['Instinto múltiple ya no está entre las mejoras de entrenador: subía el mínimo y el máximo de los multi-golpe, igual que Multigolpe de cada Pokémon. Si lo habías comprado, las Pokémonedas vuelven enteras.',
+     'Multi instinct is no longer a trainer upgrade: it raised the minimum and maximum of multi-hit moves, the same as each Pokémon\'s Multi-hit. If you had bought it, your PokéCoins come back in full.']
+  ]},
   { d: '2026-12-01', title: ["Corrección de Traits", "Traits fix"], fix: [
     ["Los Pokémon con más de un hueco de Trait ya guardan todas las elecciones: antes, al recargar, sólo se conservaba la del primer hueco.",
      "Pokémon with more than one Trait slot now keep every pick: before, only the first slot's pick survived a reload."],

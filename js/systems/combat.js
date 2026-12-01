@@ -306,9 +306,7 @@ G.Combat = (() => {
   }
 
   function multiBonus(pl) {
-    let n = pl && pl.multiAdd ? pl.multiAdd : 0;
-    if (G.Trainer && G.Trainer.run) n += G.Trainer.run.multiHit || 0;
-    return n;
+    return pl && pl.multiAdd ? pl.multiAdd : 0;
   }
   function rollHits(pl, m) {
     const bonus = multiBonus(pl);

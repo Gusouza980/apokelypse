@@ -22,6 +22,7 @@ G.Trainer = (() => {
     { id: 'start',  icon: 'coin',   name: 'Arranque',          unit: '+40 Pokémonedas al empezar',            max: 5, base: 1500, grow: 1.85 },
     { id: 'ally',      icon: 'bond',   name: 'Entrenamiento de ayudantes', unit: '+10% eficiencia de ayudantes (ataques y potenciadores)', max: 5, base: 1750, grow: 1.85 },
     { id: 'allycap',   icon: 'bond',   name: 'Suerte de captura',          unit: '+2% de captura de ayudante',                            max: 5, base: 1750, grow: 1.85 },
+    { id: 'catchspd',  icon: 'ball',   name: 'Captura veloz',              unit: '+20% velocidad de la animación de captura',             max: 5, base: 1800, grow: 1.85 },
     { id: 'allytier',  icon: 'shiny',  name: 'Ojo para ayudantes',         unit: '+3% hacia rareza mayor del ayudante',                   max: 5, base: 1900, grow: 1.85 },
     { id: 'allytrait', icon: 'ticket', name: 'Vínculos finos',             unit: '+3% hacia rareza mayor del vínculo',                    max: 5, base: 1900, grow: 1.85 },
     { id: 'gachaball', icon: 'ball4', name: 'Mano experta del gacha',     unit: '+3% hacia bola mejor en el gacha',                      max: 5, base: 1900, grow: 1.85 },
@@ -29,7 +30,6 @@ G.Trainer = (() => {
     { id: 'megabracelet', icon: 'bond',  name: 'Megapulsera', unit: 'Permite megaevolucionar si cumples el resto', max: 1, base: 10000, grow: 1 },
     { id: 'megaluck',     icon: 'shiny', name: 'Suerte de megapiedra', unit: '+0,16% de megapiedra al vencer la línea', max: 5, base: 2000, grow: 1.85 },
     { id: 'luck', icon: 'shiny', name: 'Suerte de rareza', unit: 'Más probabilidad de rarezas altas en las cartas de nivel', max: 5, base: 2600, grow: 1.9 },
-    { id: 'multihit', icon: 'shots', name: 'Instinto múltiple', unit: '+1 al mínimo y al máximo de multi-golpe', max: 3, base: 1800, grow: 1.85 },
     { id: 'slots', icon: 'bag', name: 'Bolsa grande', unit: '+1 hueco para ítems activos', max: 3, base: 3000, grow: 2.1 },
     { id: 'pokepoints', icon: 'ppoint', name: 'Poképuntos', unit: '+2000 Poképuntos por Pokémon (se gastan antes que las Pokémonedas)', max: 6, base: 3000, grow: 1.9 },
     { id: 'heldslots', icon: 'bag', name: 'Bolsillos de objeto', unit: '+1 hueco de objeto equipable', max: 3, base: 6000, grow: 2.2 },
@@ -69,7 +69,7 @@ G.Trainer = (() => {
       legCapture: L('legcap') * 0.05,
       megaBracelet: L('megabracelet'),
       megaDrop: L('megaluck') * 0.0016,
-      multiHit: L('multihit'),
+      catchSpeed: 1 + L('catchspd') * 0.20,
       luck: L('luck'),
       bagSlots: 3 + L('slots'),
       heldSlots: 1 + L('heldslots'),
@@ -93,8 +93,20 @@ G.Trainer = (() => {
     return Math.random() < ((run && run.cards4) || 0) ? 4 : 3;
   }
 
+  /**
+   * Multiplicador de la cinemática de Pokébola (1 = normal). Foto de la run.
+   * En cooperativo y al espectar se queda en 1 para que todos vean el mismo tiempo.
+   */
+  function catchAnimMul() {
+    if (!run) return 1;
+    if (G.Coop && G.Coop.active) return 1;
+    if (G.Watch && G.Watch.viewing) return 1;
+    const m = +run.catchSpeed;
+    return m > 1 ? m : 1;
+  }
+
   return {
-    LIST, BY, cost, perks, current, snapshot, cardCount,
+    LIST, BY, cost, perks, current, snapshot, cardCount, catchAnimMul,
     get run() { return run; },
     set run(v) { run = v; }
   };

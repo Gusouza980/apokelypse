@@ -799,8 +799,7 @@
     }
     let hits = '';
     if (m.hitsMax > 0) {
-      let bonus = pl && pl.multiAdd ? pl.multiAdd : 0;
-      if (G.Trainer && G.Trainer.run) bonus += G.Trainer.run.multiHit || 0;
+      const bonus = pl && pl.multiAdd ? pl.multiAdd : 0;
       const min = Math.max(1, Math.min(12, (m.hitsMin || 1) + bonus));
       const max = Math.max(min, Math.min(12, (m.hitsMax || min) + bonus));
       hits = min === max ? String(min) : min + '–' + max;

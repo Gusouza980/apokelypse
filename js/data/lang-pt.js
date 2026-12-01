@@ -91,6 +91,14 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Ascuas': 'Ember',
   'Lanzallamas': 'Flamethrower',
   'Giro Fuego': 'Fire Spin',
+  'Captura más rápida': 'Captura mais rápida',
+  'Nueva mejora de entrenador: «Captura veloz». Cada nivel acelera un 20 % la animación de la Pokébola (hasta 5, el doble de rápida), al capturar ayudantes y legendarios de grieta.':
+    'Nova melhoria de treinador: «Captura veloz». Cada nível acelera 20% a animação da Pokébola (até 5, o dobro de rápida), ao capturar ajudantes e lendários de fenda.',
+  'Instinto múltiple ya no está entre las mejoras de entrenador: subía el mínimo y el máximo de los multi-golpe, igual que Multigolpe de cada Pokémon. Si lo habías comprado, las Pokémonedas vuelven enteras.':
+    'Instinto múltiplo saiu das melhorias de treinador: ele subia o mínimo e o máximo dos multi-golpe, igual ao Multigolpe de cada Pokémon. Se você tinha comprado, as Pokémoedas voltam inteiras.',
+  'Captura veloz': 'Captura veloz',
+  '+20% velocidad de la animación de captura': '+20% de velocidade na animação de captura',
+  'Te devolvimos las Pokémonedas gastadas en Instinto múltiple.': 'Devolvemos as Pokémoedas gastas em Instinto múltiplo.',
   'Los Pokémon con más de un hueco de Trait ya guardan todas las elecciones: antes, al recargar, sólo se conservaba la del primer hueco.':
     'Pokémon com mais de um espaço de Trait agora guardam todas as escolhas: antes, ao recarregar, só a do primeiro espaço era mantida.',
   'Bomba Ácida ya no hunde los FPS: con muchos enemigos corroídos en pantalla, el humo de corrosión se dibuja más simple.':
@@ -3012,8 +3020,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
     'Um vento prateado num cone largo à sua frente.',
   'Dos picotazos seguidos, primero a la izquierda y luego a la derecha.':
     'Dois ferrões seguidos, primeiro à esquerda e depois à direita.',
-  'Multi-golpe es la etiqueta de los ataques que pegan varias veces. Misil Aguja suelta esa cantidad de agujas seguidas en la misma dirección. Doble Aguijón pega siempre el mismo número de veces, alternando izquierda y derecha. Multigolpe (mejora del Pokémon) e Instinto múltiple (mejora de entrenador) suben el mínimo y el máximo.':
-    'Multi-golpe é a etiqueta dos ataques que acertam várias vezes. Pin Missile solta essa quantidade de agulhas seguidas na mesma direção. Twinneedle acerta sempre o mesmo número de vezes, alternando esquerda e direita. Multigolpe (melhoria do Pokémon) e Instinto múltiplo (melhoria de treinador) sobem o mínimo e o máximo.',
+  'Multi-golpe es la etiqueta de los ataques que pegan varias veces. Misil Aguja suelta esa cantidad de agujas seguidas en la misma dirección. Doble Aguijón pega siempre el mismo número de veces, alternando izquierda y derecha. Multigolpe (mejora del Pokémon) sube el mínimo y el máximo.':
+    'Multi-golpe é a etiqueta dos ataques que acertam várias vezes. Pin Missile solta essa quantidade de agulhas seguidas na mesma direção. Twinneedle acerta sempre o mesmo número de vezes, alternando esquerda e direita. Multigolpe (melhoria do Pokémon) sobe o mínimo e o máximo.',
   'Nuevos ataques bicho: Misil Aguja (varias agujas seguidas), Megacuerno (cornada), Viento Plata (cono plateado) y Doble Aguijón (izquierda y derecha). Los que pegan llevan Infestación.':
     'Novos ataques inseto: Pin Missile (várias agulhas seguidas), Megahorn (chifrada), Silver Wind (cone prateado) e Twinneedle (esquerda e direita). Os que dão dano levam Infestação.',
   'Multigolpe, en cada Pokémon, y Instinto múltiple, del entrenador, suben el mínimo y el máximo de los multi-golpe. De serie Misil Aguja pega de 2 a 5 veces y Doble Aguijón pega 2.':

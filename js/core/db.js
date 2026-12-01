@@ -151,6 +151,7 @@ G.DB = (() => {
       endless30: false,       // llegó a la Sentencia al menos una vez en Endless (desbloquea Hyper)
       shotsRefund: false,     // Ráfaga recortada: se devolvieron los niveles viejos
       tupgRefund: false,      // Entrenador más caro: se devolvieron y se vaciaron las perks
+      tupgMultiGone: false,   // Instinto múltiple quitado del entrenador: niveles devueltos
       pupgTrainerMove: false, // Imán, Fortuna, Cambio y Veto pasaron al entrenador
       pbond: {},              // dex raíz -> segundos de vínculo (mega)
       mstones: {},            // dex mega -> { c,u,r,e,l -> cantidad }
@@ -183,6 +184,7 @@ G.DB = (() => {
     if (!s.legWipe) wipeLegendaries(s);
     refundShots(s);
     sanitize(s);
+    refundTrainerMultihit(s);
     refundTrainer(s);
     migratePupgToTrainer(s);
     migrateEvoRoots(s);
@@ -673,6 +675,40 @@ G.DB = (() => {
     }, 700);
   }
 
+  // Precios de Instinto múltiple (base 1800, ×1,85): nivel 1, 2 y 3.
+  const MULTIHIT_PAID = [1800, 3330, 6160];
+  function multihitPaid(bag) {
+    const n = Math.min(MULTIHIT_PAID.length, Math.max(0, Math.floor(+(bag && bag.multihit) || 0)));
+    let t = 0;
+    for (let i = 0; i < n; i++) t += MULTIHIT_PAID[i];
+    return t;
+  }
+
+  /**
+   * Instinto múltiple salió de las mejoras de entrenador: lo mismo ya lo hace
+   * Multigolpe en cada Pokémon. Se quita el nivel y se devuelve lo pagado, una
+   * sola vez. El crédito va al aparato `mhR` del ledger (al fusionar, el máximo).
+   */
+  function refundTrainerMultihit(s) {
+    if (!s) return;
+    const bag = (s.tupg && typeof s.tupg === 'object') ? s.tupg : null;
+    if (s.tupgMultiGone) {
+      if (bag) delete bag.multihit;
+      return;
+    }
+    const back = multihitPaid(bag);
+    if (bag) delete bag.multihit;
+    s.tupgMultiGone = true;
+    if (!back) return;
+    s.led = ledOf(s, DEV);
+    addTo(s.led, 'mhR', 'c', back);
+    s.coins = Math.max(0, ledSum(s.led, 'c'));
+    setTimeout(() => {
+      if (G.UI && G.UI.toast) G.UI.toast('Te devolvimos las Pokémonedas gastadas en Instinto múltiple.');
+      if (G.UI && G.UI.refreshCoins) G.UI.refreshCoins();
+    }, 700);
+  }
+
   function refundTrainer(s) {
     if (!s || s.tupgRefund) return;
     const OLD = {
@@ -832,6 +868,18 @@ G.DB = (() => {
     else if (newT) r.tupg = Object.assign({}, newer.tupg || {});
     else if (oldT) r.tupg = Object.assign({}, older.tupg || {});
     else r.tupg = maxTupg(newer.tupg, older.tupg);
+    // Instinto múltiple ya no existe. Si alguna copia aún tenía niveles sin
+    // devolver, el crédito de `mhR` sube hasta ese gasto (máximo, no suma).
+    const dueMh = Math.max(multihitPaid(newer.tupg), multihitPaid(older.tupg));
+    if (r.tupg) delete r.tupg.multihit;
+    r.tupgMultiGone = true;
+    if (dueMh && r.led) {
+      const cell = ((r.led.mhR = r.led.mhR || {}).c = r.led.mhR.c || [0, 0]);
+      if (num(cell[0]) < dueMh) {
+        cell[0] = dueMh;
+        curSet(r, 'c', Math.max(0, ledSum(r.led, 'c')));
+      }
+    }
     r.ptraitOwn = r.ptraitOwn || {};
     for (const d in older.ptraitOwn || {}) {
       r.ptraitOwn[d] = Object.assign({}, older.ptraitOwn[d], r.ptraitOwn[d]);

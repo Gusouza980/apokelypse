@@ -86,9 +86,12 @@ G.Rift = (() => {
   function tickLegCine(dt) {
     const C = legCine;
     if (!C || C.phase === 'done') return;
+    // El tope de seguridad y el cartel de resultado siguen en tiempo real.
+    const spd = C.phase === 'result' ? 1 : (G.Trainer && G.Trainer.catchAnimMul ? G.Trainer.catchAnimMul() : 1);
+    const adt = dt * spd;
     C.elapsed += dt;
     if (C.elapsed > 12) { confirmLegCapture(true); return; }
-    C.t += dt;
+    C.t += adt;
     if (C.phase === 'result') {
       if (C.t >= 6) { confirmLegCapture(true); return; }
       if (G.Input && (G.Input.tap('space') || G.Input.tap('enter'))) confirmLegCapture(false);
@@ -105,7 +108,7 @@ G.Rift = (() => {
       return;
     }
     if (C.phase === 'shake') {
-      C.shakeT += dt;
+      C.shakeT += adt;
       if (C.shakeT >= 0.55) {
         C.shakeT = 0;
         C.shakesDone++;
