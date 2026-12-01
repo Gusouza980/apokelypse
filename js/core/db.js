@@ -474,7 +474,7 @@ G.DB = (() => {
     } else s.ptraitOwn = {};
     if (s.ptraitSel && typeof s.ptraitSel === 'object') {
       for (const d of Object.keys(s.ptraitSel)) {
-        const nSlots = G.Traits ? G.Traits.slotsOf(d) : 1;
+        const nSlots = G.Mastery && G.Mastery.slotsOfSave ? G.Mastery.slotsOfSave(s, d) : (G.Traits ? G.Traits.slotsOf(d) : 1);
         const own = s.ptraitOwn[d] || {};
         const raw = Array.isArray(s.ptraitSel[d]) ? s.ptraitSel[d] : [];
         const a = [];

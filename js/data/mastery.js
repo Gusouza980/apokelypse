@@ -312,6 +312,16 @@ G.Mastery = (() => {
     return modsOf(p.types[0]).slots;
   }
 
+  /** Huecos de Trait según una partida concreta `s` (sanitize corre antes de que G.DB.save exista). */
+  function slotsOfSave(s, dex) {
+    const p = G.DEX_BY && G.DEX_BY[dex];
+    if (!p) return 1;
+    const lv = levelOfSave(s, p.types[0]);
+    let n = 1;
+    for (let i = 0; i < lv; i++) if (PERKS[i] && PERKS[i].slot) n++;
+    return n;
+  }
+
   function addBase(st, mon) {
     if (!st || !mon) return st;
     const m = blendedMods(mon);
@@ -550,7 +560,7 @@ G.Mastery = (() => {
   return {
     MAX, PERKS,
     NEED: 1500,
-    types, combatOn, of, level, xpOf, modsOf, perkAt, perkLabel, slotsOf,
+    types, combatOn, of, level, xpOf, modsOf, perkAt, perkLabel, slotsOf, slotsOfSave,
     progressMarks, blendedMods, typedMods, typed, seAgainst, medalNeedSec, secTypeOf,
     MAX_MEDALS, medalMul, medalsOf, nextNeed, mergeRec,
     addBase, evoNeed, killsOf, roster, totalLevels, medalCount,

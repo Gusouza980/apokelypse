@@ -6,6 +6,10 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-12-01', title: ["Corrección de Traits", "Traits fix"], fix: [
+    ["Los Pokémon con más de un hueco de Trait ya guardan todas las elecciones: antes, al recargar, sólo se conservaba la del primer hueco.",
+     "Pokémon with more than one Trait slot now keep every pick: before, only the first slot's pick survived a reload."]
+  ]},
   { d: '2026-11-30', title: ["Evento: Charmander contra Suicune", "Event: Charmander vs Suicune"], new: [
     ["Nuevo evento semanal «Charmander contra Suicune» (desde hoy hasta el domingo 6 de diciembre, sólo en solitario): partida Normal en Johto sólo con Charmander, donde únicamente salen Pokémon de tipo Agua, Tierra y Roca, que reciben un 40 % menos de daño de fuego. Tus ataques normales pegan un 40 % menos y las mejoras de Pokémon no cuentan. El jefe llega a los 10:00.",
      "New weekly event \"Charmander vs Suicune\" (from today until Sunday December 6, solo only): a Normal run in Johto with Charmander only, where only Water, Ground and Rock Pokémon spawn, and they take 40% less fire damage. Your normal attacks hit 40% weaker and Pokémon upgrades do not count. The boss arrives at 10:00."],
