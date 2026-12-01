@@ -320,18 +320,27 @@
   /** Fumacinha amarela subindo (e furinhos que brilham). */
   function drawStatusCorrode(ctx, x, y, time, opt) {
     const o = opt || {}, bh = o.bodyH || 28, r = o.r || 14;
-    ctx.save();
-    for (let i = 0; i < 4; i++) {
-      const ph = (time * 0.9 + i * 0.27) % 1;
+    // Bomba Ácida corroe a horda inteira: com muitos inimigos corroídos na tela o desenho encolhe (era ~7 chamadas de canvas por inimigo e por quadro).
+    const nowMs = performance.now();
+    if (nowMs - corFrameT > 4) { corFrameT = nowMs; corFrameN = 0; }
+    corFrameN++;
+    const crowd = corFrameN > 40, few = crowd ? (corFrameN > 90 ? 1 : 2) : (lowFx() ? 2 : 4);
+    const a0 = ctx.globalAlpha;
+    ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < few; i++) {
+      const ph = (time * 0.9 + i * (crowd ? 0.5 : 0.27)) % 1;
       const sx = x + Math.sin(i * 2.9 + time * 2) * (r * 0.7), sy = y + bh * 0.2 - ph * bh * 0.9;
-      drawDisc(ctx, sx, sy, (2.2 + ph * 3.6), (1 - ph) * 0.7, [AC[1], AC[3], AC[4]]);
+      const rc = Math.max(1, Math.round((2.2 + ph * 3.6) / PX)), cv = discCanvas(rc, AC[1], AC[3], AC[4]);
+      ctx.globalAlpha = a0 * (1 - ph) * 0.7;
+      ctx.drawImage(cv, Math.round(sx - cv.width * PX / 2), Math.round(sy - cv.height * PX / 2), cv.width * PX, cv.height * PX);
     }
-    for (let i = 0; i < 3; i++) {
+    ctx.globalAlpha = a0;
+    if (!crowd) for (let i = 0; i < 3; i++) {
       if (((time * 6 + i * 2.1) | 0) % 3) continue;
       blk(ctx, x + (H(i, (time * 6) | 0, 2) - 0.5) * r * 1.6, y + (H(i, (time * 6) | 0, 3) - 0.5) * bh * 0.8, AC[4], 1);
     }
-    ctx.restore();
   }
+  let corFrameT = 0, corFrameN = 0;
   VF.drawStatusBadPoison = drawStatusBadPoison;
   VF.drawStatusCorrode = drawStatusCorrode;
 

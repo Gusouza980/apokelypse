@@ -93,6 +93,8 @@ if (G.I18n.lang === 'pt') G.I18n.add({
   'Giro Fuego': 'Fire Spin',
   'Los Pokémon con más de un hueco de Trait ya guardan todas las elecciones: antes, al recargar, sólo se conservaba la del primer hueco.':
     'Pokémon com mais de um espaço de Trait agora guardam todas as escolhas: antes, ao recarregar, só a do primeiro espaço era mantida.',
+  'Bomba Ácida ya no hunde los FPS: con muchos enemigos corroídos en pantalla, el humo de corrosión se dibuja más simple.':
+    'A Bomba Ácida não derruba mais o FPS: com muitos inimigos corroídos na tela, a fumaça de corrosão é desenhada de forma mais simples.',
   'Onda Ígnea evolucionada ya no hunde los FPS: recastearla quieto prolonga el espejismo existente en vez de apilar otra, y los destellos de avivar quemaduras quedan limitados.':
     'A Onda Ígnea evoluída não derruba mais o FPS: recastá-la parado prolonga a miragem que já existe em vez de empilhar outra, e os clarões de avivar queimaduras agora têm limite.',
   'Onda Ígnea': 'Heat Wave',
