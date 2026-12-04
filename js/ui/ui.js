@@ -8,7 +8,7 @@
 G.UI = (() => {
   const $ = id => document.getElementById(id);
   const SCREENS = ['scr-login', 'scr-test', 'scr-result', 'scr-starters', 'scr-menu',
-                   'scr-dex', 'scr-upgrades', 'scr-shop', 'scr-mimikyu', 'scr-bag', 'scr-gacha', 'scr-mastery', 'scr-research', 'scr-levelup', 'scr-pause', 'scr-over',
+                   'scr-dex', 'scr-upgrades', 'scr-shop', 'scr-mimikyu', 'scr-delibird', 'scr-bag', 'scr-gacha', 'scr-mastery', 'scr-research', 'scr-levelup', 'scr-pause', 'scr-over',
                    'scr-nick', 'scr-friends', 'scr-lobby', 'scr-rank', 'scr-item', 'scr-goals', 'scr-bond', 'scr-mod', 'scr-diff', 'scr-ally', 'scr-tide', 'scr-ally-preview',
                    'scr-news', 'scr-wiki', 'scr-settings', 'scr-custom'];
 

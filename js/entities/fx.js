@@ -11,7 +11,7 @@ G.FX = (() => {
   // Topes según la calidad (Ajustes → Gráficos): bajo, medio, alto.
   const CAP_PARTS = [350, 800, 1400], CAP_SPRITES = [110, 210, 320], CAP_TEXTS = [25, 45, 70], DENS = [0.35, 0.65, 1];
   const q = () => G.Settings.fx;
-  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], arcBolts = [], pulses = [], horns = [], gusts = [], stings = [], ghostFx = [];
+  let parts = [], sprites = [], texts = [], rings = [], slashes = [], beams = [], arcBolts = [], pulses = [], horns = [], gusts = [], stings = [], ghostFx = [], customs = [];
   let teamFxDepth = 0;
 
   function teamFxActive() { return teamFxDepth > 0; }
@@ -19,15 +19,15 @@ G.FX = (() => {
   function popTeamFx() { if (teamFxDepth > 0) teamFxDepth--; }
   function fa(base, team) { return team ? G.Settings.skillAlpha(base) : base; }
 
-  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; arcBolts = []; pulses = []; horns = []; gusts = []; stings = []; ghostFx = []; teamFxDepth = 0; }
+  function clear() { parts = []; sprites = []; texts = []; rings = []; slashes = []; beams = []; arcBolts = []; pulses = []; horns = []; gusts = []; stings = []; ghostFx = []; customs = []; teamFxDepth = 0; }
 
   /** Só para páginas de preview: troca todas as listas de efeitos pelas de um cartão e devolve as anteriores. */
   function swapState(st) {
-    const old = { parts, sprites, texts, rings, slashes, beams, arcBolts, pulses, horns, gusts, stings, ghostFx };
+    const old = { parts, sprites, texts, rings, slashes, beams, arcBolts, pulses, horns, gusts, stings, ghostFx, customs };
     st = st || {};
     parts = st.parts || []; sprites = st.sprites || []; texts = st.texts || []; rings = st.rings || []; slashes = st.slashes || [];
     beams = st.beams || []; arcBolts = st.arcBolts || []; pulses = st.pulses || []; horns = st.horns || []; gusts = st.gusts || [];
-    stings = st.stings || []; ghostFx = st.ghostFx || [];
+    stings = st.stings || []; ghostFx = st.ghostFx || []; customs = st.customs || [];
     return old;
   }
 
@@ -100,6 +100,17 @@ G.FX = (() => {
     if ((typeof value === 'number' || /^-\d/.test(value)) && !G.Settings.get('dmgNumbers')) return;
     if (texts.length >= CAP_TEXTS[q()]) { if (!big) return; texts.shift(); }
     texts.push({ x: x + G.U.rand(-6, 6), y, vy: -46, t: 0, life: big ? 0.95 : 0.62, s: value, color, big });
+  }
+
+  /**
+   * Efecto a medida (p. ej. el vuelo del regalo del Amigo secreto): o = { life, step(o, dt, u), draw(ctx, o, u), end(o) }.
+   * u = t/life en [0,1]. step corre en update (aquí se sueltan partículas); end, una vez al acabar.
+   * Sin efectos a medida vivos no cuesta nada (lista vacía).
+   */
+  function custom(o) {
+    if (!o || customs.length >= 24) return;
+    o.t = 0; o.life = o.life || 0.5;
+    customs.push(o);
   }
 
   /** Anillo de onda (puntos de píxel). */
@@ -260,6 +271,13 @@ G.FX = (() => {
       t.t += dt;
       if (t.t >= t.life) { texts.splice(i, 1); continue; }
       t.y += t.vy * dt; t.vy *= 0.94;
+    }
+    for (let i = customs.length - 1; i >= 0; i--) {
+      const c = customs[i];
+      c.t += dt;
+      const u = Math.min(1, c.t / c.life);
+      if (c.step) c.step(c, dt, u);
+      if (c.t >= c.life) { customs.splice(i, 1); if (c.end) c.end(c); }
     }
     for (const arr of [rings, slashes, beams, arcBolts, pulses, horns, gusts, stings, ghostFx]) {
       for (let i = arr.length - 1; i >= 0; i--) {
@@ -491,11 +509,11 @@ G.FX = (() => {
       if (b.team && G.Settings.skillAlpha() <= 0) continue;
       const k = 1 - b.t / b.life;
       G.VFX.drawArcBolt(ctx, b.x0, b.y0, b.x1, b.y1, b.seed, frame, b.spread,
-        fa(k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33, b.team));
+        fa(k > 0.66 ? 1 : k > 0.33 ? 0.66 : 0.33, b.team), b.pal);
     }
     for (const p of pulses) {
       if (p.team && G.Settings.skillAlpha() <= 0) continue;
-      G.VFX.drawLightningPulse(ctx, p.x, p.y, p.t / p.life, p.maxR, fa(1, p.team));
+      G.VFX.drawLightningPulse(ctx, p.x, p.y, p.t / p.life, p.maxR, fa(1, p.team), p.pal);
     }
     for (const b of beams) drawBeam(ctx, b);
     for (const s of slashes) drawSlash(ctx, s);
@@ -562,6 +580,8 @@ G.FX = (() => {
       });
     }
 
+    for (const c of customs) if (c.draw) c.draw(ctx, c, Math.min(1, c.t / c.life));
+
     for (const g of ghostFx) {
       if (g.k !== 'lick' || (g.team && G.Settings.skillAlpha() <= 0)) continue;
       const u = (g.t - g.delay) / (g.life - g.delay);
@@ -592,7 +612,7 @@ G.FX = (() => {
     if (PF) { G.Perf.add('fxTxt', performance.now() - tP); G.Perf.count('texts', texts.length); }
   }
 
-  return { clear, swapState, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, mandibles, buzz, hexFlame, hexSpread, shadowRise, boneShatter, thiefBurst, vortexBlast, horn, gust, sting, beam, arcBolt, lightningPulse, update, draw,
+  return { clear, swapState, px, burst, spark, sp, twinkle, trail, dmgText, ring, slash, lick, mandibles, buzz, hexFlame, hexSpread, shadowRise, boneShatter, thiefBurst, vortexBlast, horn, gust, sting, beam, arcBolt, lightningPulse, custom, update, draw,
            pushTeamFx, popTeamFx, teamFxActive,
            get count() { return parts.length + sprites.length + texts.length; } };
 })();

@@ -127,6 +127,7 @@ G.Player = class Player {
     this.banned = new Set();                 // movimientos vetados en esta run (no vuelven a salir)
     this.coins = 0;            // monedas recogidas en esta run
     this.pumpkins = 0;         // calabazas del evento, en esta run (0 si no hay evento)
+    this.candy = 0;            // Bastões de Doce (evento de Natal), en esta run
     this.t1 = 0; this.t10 = 0; // tickets del gacha recogidos en esta run
     this.dmgDealt = 0;
     this.fxDmg = { burn: 0, poison: 0, contact: 0, infest: 0 };

@@ -13,6 +13,16 @@ G.GachaUI = (() => {
       '<img class="hw-pump a" src="assets/ui/abobora.png" alt="">' +
       '<img class="hw-pump b" src="assets/ui/abobora.png" alt="">' +
     '</div>';
+  // Navidad: pisca-pisca arriba, copos y un bastón de caramelo (css/season-natal.css).
+  const XM_DECO =
+    '<div class="xm-deco" aria-hidden="true">' +
+      '<i class="xm-lights"></i>' +
+      '<img class="xm-flake a" src="assets/ui/floco.png" alt="">' +
+      '<img class="xm-flake b" src="assets/ui/floco.png" alt="">' +
+      '<img class="xm-flake c" src="assets/ui/floco.png" alt="">' +
+      '<img class="xm-cane" src="assets/ui/bastao-doce.png" alt="">' +
+      '<i class="xm-snow"></i>' +
+    '</div>';
 
   function init() {
     $('pull-1').onclick = () => pull(1);
@@ -22,12 +32,13 @@ G.GachaUI = (() => {
 
     const banner = $('banner');
     if (banner && !banner.querySelector('.hw-deco')) banner.insertAdjacentHTML('afterbegin', HW_DECO);
+    if (banner && !banner.querySelector('.xm-deco')) banner.insertAdjacentHTML('afterbegin', XM_DECO);
 
     const tabs = $('gacha-gens');
     G.Gacha.BANNERS.forEach(b => {
       const key = String(G.Gacha.bannerKey(b));
       const t = document.createElement('button');
-      t.className = 'gen-tab' + (b.pool === 'ghost' ? ' gen-tab-hw' : '');
+      t.className = 'gen-tab' + (b.pool === 'ghost' ? ' gen-tab-hw' : b.pool === 'ice' ? ' gen-tab-xm' : '');
       t.dataset.gen = key;
       t.innerHTML = `<b>${b.name}</b><small>${b.gen ? 'Gen ' + b.gen : ''}</small>`;
       t.onclick = () => { cur = key; refresh(); };
@@ -45,9 +56,10 @@ G.GachaUI = (() => {
     const banner = G.Gacha.bannerOf(cur);
     const key = String(G.Gacha.bannerKey(banner));
     const hw = banner.pool === 'ghost';
+    const xm = banner.pool === 'ice';
     document.querySelectorAll('#gacha-gens .gen-tab').forEach(t => t.classList.toggle('on', t.dataset.gen === key));
     const screen = $('scr-gacha');
-    if (screen) screen.classList.toggle('gacha-hw', hw);
+    if (screen) { screen.classList.toggle('gacha-hw', hw); screen.classList.toggle('gacha-xm', xm); }
 
     G.Gacha.BANNERS.forEach(b => {
       const id = G.Gacha.bannerKey(b);
@@ -66,7 +78,8 @@ G.GachaUI = (() => {
     const shinies = shinyPool.filter(p => s.shiny && s.shiny[p.dex]).length;
     const card = $('banner');
     card.classList.toggle('banner-hw', hw);
-    if (hw) card.style.background = '';
+    card.classList.toggle('banner-xm', xm);
+    if (hw || xm) card.style.background = '';
     else {
       const [c1, c2, c3] = banner.color;
       card.style.background =
@@ -74,9 +87,12 @@ G.GachaUI = (() => {
          radial-gradient(circle at 15% 80%, rgba(196,123,255,.3), transparent 50%),
          linear-gradient(135deg, ${c1}, ${c2} 55%, ${c3})`;
     }
-    $('banner-title').textContent = banner.name + ' Misterioso';
+    $('banner-title').textContent = banner.title || (banner.name + ' Misterioso');
     $('banner-desc').textContent = hw
       ? G.I18n.f('En este banner sólo salen {x} formas iniciales de tipo Fantasma, como tipo principal o secundario. Los legendarios se capturan en las grietas. La probabilidad de shiny es un 15 % mayor ({x} por tirada).',
+        pool.length, G.Gacha.shinyPctLabel(key))
+      : xm
+      ? G.I18n.f('En este banner sólo salen {x} formas iniciales de tipo Hielo, como tipo principal o secundario. Los legendarios se capturan en las grietas. La probabilidad de shiny es un 15 % mayor ({x} por tirada).',
         pool.length, G.Gacha.shinyPctLabel(key))
       : 'En este banner salen ' + pool.length + ' formas iniciales. Los legendarios se capturan en las grietas.';
     const have = owned >= pool.length

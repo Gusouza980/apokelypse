@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apokelypse — prévia do menu de Natal</title>
+  <!-- Mesmo DOM do dev.html (topo, menu lateral, tela inicial, gacha) com o CSS de
+       verdade. Seletor embaixo: tema (Natal / Halloween / sem evento) e tela. -->
+  <link rel="preload" href="../assets/fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="../assets/fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/shell.css">
+  <link rel="stylesheet" href="../css/run.css">
+  <link rel="stylesheet" href="../css/season-halloween.css">
+  <link rel="stylesheet" href="../css/season-natal.css">
+  <link rel="stylesheet" href="../css/mobile.css">
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype'); font-weight: 400 550; }
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Silkscreen-Bold.ttf') format('truetype'); font-weight: 551 900; }
+    #app-shell { bottom: 34px; }
+    .picker {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; height: 34px;
+      display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; align-items: center;
+      padding: 0 10px; background: rgba(3, 7, 18, .96);
+      border-top: 1px solid rgba(244, 248, 255, .12);
+      font: 12px system-ui, sans-serif; color: #b9cbf0;
+    }
+    .picker button {
+      font: 12px system-ui, sans-serif; padding: 3px 10px; border-radius: 6px; cursor: pointer; flex: none;
+      background: #152a52; color: #eaf2ff; border: 1px solid rgba(244, 248, 255, .25);
+    }
+    .picker button.on { background: #e5343c; border-color: #ffe3e3; }
+    .picker span { margin: 0 2px 0 8px; flex: none; }
+    .fake-sprite { width: 96px; height: 96px; margin: 40px auto; background: #ffd23f; border-radius: 30% 30% 20% 20%;
+      box-shadow: inset -10px -10px 0 #e0a800, 0 6px 0 rgba(0,0,0,.3); }
+    #gacha-feat .fake-sprite { display: inline-block; margin: 10px 18px; width: 70px; height: 70px; background: #98d8d8; box-shadow: inset -8px -8px 0 #5fb0c0; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <div id="topbar" class="topbar shell-topbar">
+      <div class="pill"><span class="coin"></span><span>12.340</span></div>
+      <div class="pill">🎟 3 · ×10 1</div>
+      <div class="pill">Gustavo</div>
+      <button class="btn small ghost">Novidades</button>
+      <button class="btn small ghost">Wiki</button>
+      <button class="btn small ghost">Ajustes</button>
+      <button class="btn small ghost">Sair</button>
+    </div>
+    <div class="shell-body">
+      <nav id="shell-nav" class="shell-nav">
+        <div class="shell-brand"><img class="logo-img" src="../assets/logo.png" alt="Apokelypse" width="1599" height="510"></div>
+        <button type="button" class="shell-nav-item on" data-view="menu"><span class="mi-ico">●</span><span class="shell-nav-text"><span class="shell-lbl">Jogar</span><small class="shell-nav-sub"></small></span></button>
+        <button type="button" class="shell-nav-item"><span class="mi-ico">●</span><span class="shell-nav-text"><span class="shell-lbl">Pokémon</span><small class="shell-nav-sub">212 / 969</small></span></button>
+        <button type="button" class="shell-nav-item"><span class="mi-ico">●</span><span class="shell-nav-text"><span class="shell-lbl">Melhorias</span><small class="shell-nav-sub">Deixe cada run mais forte</small></span></button>
+        <button type="button" class="shell-nav-item"><span class="mi-ico">●</span><span class="shell-nav-text"><span class="shell-lbl">Maestria</span><small class="shell-nav-sub">12 / 540</small></span></button>
+        <button type="button" class="shell-nav-item" data-view="gacha"><span class="mi-ico">●</span><span class="shell-nav-text"><span class="shell-lbl">Gacha</span><small class="shell-nav-sub">9 regiões · Pokémon e shinies</small></span></button>
+        <button type="button" class="shell-nav-item"><span class="mi-ico">●</span><span class="shell-nav-text"><span class="shell-lbl">Loja Kecleon</span><small class="shell-nav-sub">Mentas, Cápsulas e MTs</small></span></button>
+        <button type="button" class="shell-nav-item"><span class="mi-ico">●</span><span class="shell-nav-text"><span class="shell-lbl">Missões</span><small class="shell-nav-sub">Missões, conquistas e perfil</small></span></button>
+      </nav>
+      <div id="shell-stage">
+        <section id="scr-menu" class="scr shell-view">
+          <div class="menu-bg" aria-hidden="true"><div class="menu-bg-dim"></div></div>
+          <div class="menu-home">
+            <div class="menu-left">
+              <div class="logo">
+                <img class="logo-img" src="../assets/logo.png" alt="Apokelypse" width="1599" height="510">
+                <div class="t2">Mundo Misterioso</div>
+              </div>
+              <div class="partner-card">
+                <div class="fake-sprite" id="menu-partner"></div>
+                <div class="nm">Pikachu</div>
+                <div class="lv">Elétrico ★★</div>
+              </div>
+            </div>
+            <aside class="menu-home-aside">
+              <button type="button" class="menu-event" id="menu-event">
+                <img src="../assets/ui/bastao-doce.png" alt="">
+                <p><b>Evento de Natal</b><span>Abra os presentes das partidas e junte Bastões de Doce. Em breve, a loja do Delibird!</span></p>
+              </button>
+              <button type="button" class="menu-week"><p><b>Charmander contra Suicune</b><span>Ganhe a skin Aurora Boreal do Charmander.</span></p></button>
+              <button type="button" class="btn gold menu-play-cta">Selecionar dificuldade</button>
+              <div class="shell-panel menu-stats-panel">Runs <b>42</b> · Melhor tempo <b>18:06</b><br>Melhor nível <b>37</b> · Derrotados <b>12.480</b></div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="scr-gacha" class="scr shell-view gacha-xm hidden">
+          <div class="shell-page gacha-page">
+            <header class="shell-page-head row between"><h2>Gacha</h2><button type="button" class="btn small ghost">Voltar</button></header>
+            <div class="gen-tabs" id="gacha-gens">
+              <button class="gen-tab gen-tab-xm on"><b>Natal</b><small>4/21</small></button>
+              <button class="gen-tab"><b>Kanto</b><small>12/79</small></button>
+              <button class="gen-tab"><b>Johto</b><small>3/62</small></button>
+              <button class="gen-tab"><b>Hoenn</b><small>0/77</small></button>
+            </div>
+            <div class="gacha2-split">
+              <div class="shell-pane gacha-pane-main">
+                <div class="banner banner-xm" id="banner">
+                  <div class="xm-deco" aria-hidden="true"><i class="xm-lights"></i><img class="xm-flake a" src="../assets/ui/floco.png" alt=""><img class="xm-flake b" src="../assets/ui/floco.png" alt=""><img class="xm-flake c" src="../assets/ui/floco.png" alt=""><img class="xm-cane" src="../assets/ui/bastao-doce.png" alt=""><i class="xm-snow"></i></div>
+                  <h3 id="banner-title">Natal Gelado</h3>
+                  <p id="banner-desc" style="margin:4px 0 6px">Neste banner saem só 21 formas iniciais do tipo Gelo, como tipo principal ou secundário. Os lendários se capturam nas fendas. A chance de shiny é 15 % maior (1.15% por puxada).</p>
+                  <p class="sub" style="margin:0">Você tem 4 de 21 · faltam 17</p>
+                  <div class="feat" id="gacha-feat"><span class="fake-sprite"></span><span class="fake-sprite"></span><span class="fake-sprite"></span></div>
+                </div>
+                <div class="row gacha-pull-row">
+                  <button type="button" class="btn grow">Puxar ×1 · 1</button>
+                  <button type="button" class="btn gold grow">Puxar ×10 · 10</button>
+                </div>
+              </div>
+              <div class="shell-pane gacha-pane-rates panel rates"><h3>Probabilidades</h3><div><span>Cada espécie do banner</span><span>1/21</span></div><div><span>Shiny</span><span>1.15%</span></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="picker">
+    <span>Tema</span>
+    <button type="button" data-theme="natal" class="on">Natal</button>
+    <button type="button" data-theme="halloween">Halloween</button>
+    <button type="button" data-theme="">Sem evento</button>
+    <span>Tela</span>
+    <button type="button" data-view="menu" class="on">Menu</button>
+    <button type="button" data-view="gacha">Gacha</button>
+  </div>
+
+  <script>
+    function setTheme(t) {
+      for (const x of ['halloween', 'natal']) {
+        document.documentElement.classList.toggle('season-' + x, t === x);
+        document.body.classList.toggle('season-' + x, t === x);
+      }
+    }
+    function setView(v) {
+      document.getElementById('scr-menu').classList.toggle('hidden', v !== 'menu');
+      document.getElementById('scr-gacha').classList.toggle('hidden', v !== 'gacha');
+      document.querySelectorAll('.picker [data-view]').forEach(x => x.classList.toggle('on', x.dataset.view === v));
+      document.querySelectorAll('.shell-nav-item').forEach(x => x.classList.toggle('on', x.dataset.view === v));
+    }
+    document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => {
+      document.querySelectorAll('[data-theme]').forEach(x => x.classList.toggle('on', x === b));
+      setTheme(b.dataset.theme);
+    });
+    document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+    const q = new URLSearchParams(location.search);
+    setTheme(q.has('theme') ? q.get('theme') : 'natal');
+    setView(q.get('view') || 'menu');
+  </script>
+</body>
+</html>

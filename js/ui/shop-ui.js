@@ -501,6 +501,8 @@ G.ShopUI = (() => {
     if (shop) shop.onclick = () => open();
     const mim = box.querySelector('[data-go-mimikyu]');
     if (mim) mim.onclick = () => { if (G.MimikyuUI) G.MimikyuUI.open(); };
+    const dlb = box.querySelector('[data-go-delibird]');
+    if (dlb) dlb.onclick = () => { if (G.DelibirdUI) G.DelibirdUI.open(); };
     box.querySelectorAll('[data-fuse]').forEach(b => {
       b.onclick = () => {
         const r = G.Mega.fuse(+b.dataset.fuse, b.dataset.tier);
@@ -638,8 +640,10 @@ G.ShopUI = (() => {
 
   function bagHtml() {
     const s = G.DB.save;
-    const showHw = !!(G.Season && G.Season.on()) || (s.pumpkins | 0) > 0;
+    const showHw = !!(G.Season && G.Season.is('halloween')) || (s.pumpkins | 0) > 0;
+    const showNat = !!(G.Season && G.Season.is('natal')) || (s.candy | 0) > 0;
     if (bagTab === 'halloween' && !showHw) bagTab = 'stones';
+    if (bagTab === 'natal' && !showNat) bagTab = 'stones';
     const items = G.Shop.ORDER.filter(id => G.Shop.count(id) > 0);
     const tms = Object.keys(s.tms || {}).filter(id => G.Moves.BY_ID[id] && s.tms[id] > 0).sort((a, b) => moveName(a).localeCompare(moveName(b)));
     const stones = [];
@@ -690,19 +694,28 @@ G.ShopUI = (() => {
     }
     if (!itemsHtml) itemsHtml = emptyShop;
     const pumpkins = s.pumpkins | 0;
-    const hwShop = G.Season && G.Season.on()
+    const hwShop = G.Season && G.Season.is('halloween')
       ? `<p class="sub center" style="margin:16px 0 0"><button type="button" class="btn gold" data-go-mimikyu>${PUMP_ICON} ${G.T('Tienda Mimikyu')}</button></p>`
       : '';
     const halloweenHtml = `<div class="upg">${row(PUMP_ICON, G.T('Calabazas guardadas'),
       G.T('Cambia calabazas por premios'), `<b class="gold">${pumpkins.toLocaleString(G.I18n.locale)}</b>`)}</div>${hwShop}`;
+    const CANDY_ICON = '<img src="assets/ui/bastao-doce.png" alt="" width="32" height="30" style="image-rendering:pixelated">';
+    const natShop = G.Season && G.Season.is('natal')
+      ? `<p class="sub center" style="margin:16px 0 0"><button type="button" class="btn gold" data-go-delibird>${CANDY_ICON} ${G.T('Tienda Delibird')}</button></p>`
+      : '';
+    const natalHtml = `<div class="upg">${row(CANDY_ICON, G.T('Bastones de caramelo guardados'),
+      G.T('Cambia bastones de caramelo por premios'), `<b class="gold">${(s.candy | 0).toLocaleString(G.I18n.locale)}</b>`)}</div>${natShop}`;
+    const natTab = showNat
+      ? `<button type="button" class="tab${bagTab === 'natal' ? ' on' : ''}" data-bag-tab="natal">${G.T('Navidad')}</button>`
+      : '';
     const hwTab = showHw
       ? `<button type="button" class="tab${bagTab === 'halloween' ? ' on' : ''}" data-bag-tab="halloween">${G.T('Halloween')}</button>`
       : '';
-    const body = bagTab === 'halloween' ? halloweenHtml : bagTab === 'perm' ? permHtml(s) : bagTab === 'items' ? itemsHtml : stonesHtml;
+    const body = bagTab === 'natal' ? natalHtml : bagTab === 'halloween' ? halloweenHtml : bagTab === 'perm' ? permHtml(s) : bagTab === 'items' ? itemsHtml : stonesHtml;
     return `<div class="tabs bag-tabs">
       <button type="button" class="tab${bagTab === 'stones' ? ' on' : ''}" data-bag-tab="stones">${G.T('Megapiedras')}</button>
       <button type="button" class="tab${bagTab === 'perm' ? ' on' : ''}" data-bag-tab="perm">${G.T('Permanentes')}</button>
-      <button type="button" class="tab${bagTab === 'items' ? ' on' : ''}" data-bag-tab="items">${G.T('Objetos')}</button>${hwTab}
+      <button type="button" class="tab${bagTab === 'items' ? ' on' : ''}" data-bag-tab="items">${G.T('Objetos')}</button>${natTab}${hwTab}
     </div>${body}`;
   }
 

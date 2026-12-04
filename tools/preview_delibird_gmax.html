@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Delibird Gigantamax — prévia</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{--bg:#0c1222;--card:#151d33;--line:#2a3858;--txt:#eef2fc;--dim:#9aa8cc;--acc:#e8c44a;--stage:#dfe8f2}
+body[data-bg="padrao"]{--stage:#3a4a60}
+body[data-bg="grama"]{--stage:#4f8a3c}
+body[data-bg="noite"]{--stage:#0a0e18}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:16px 16px 48px;max-width:1400px;margin:0 auto}
+h1{font-size:18px;margin:0 0 4px}
+h2{font-size:13px;margin:0 0 6px;color:var(--acc);font-weight:normal}
+p.sub{color:var(--dim);font-size:11px;margin:0 0 14px;max-width:110ch}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px;font-size:11px;color:var(--dim)}
+.bar .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.bar button{background:#1a2850;color:var(--txt);border:1px solid var(--line);font:11px Silkscreen,system-ui,sans-serif;padding:6px 9px;border-radius:7px;cursor:pointer}
+.bar button.on{background:#2a4a90;border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:14px}
+.scroll{max-width:100%;overflow-x:auto}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:var(--stage);border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:14px}
+.note{color:var(--dim);font-size:10px;margin-top:6px}
+</style>
+</head>
+<body data-bg="neve">
+<h1>Delibird Gigantamax (forma gmax)</h1>
+<p class="sub">Gerado por <code>tools/delibird_gmax_sprite.py --apply</code> em <code>assets/pokemon/225/gmax/</code> (+ <code>s/</code>), geometria em
+<code>js/data/gmax-forms.js</code> (<code>G.GMAX_FORM[225]</code>). Ficha: <code>docs/ataques/ficha-delibird-gmax.md</code> §1.
+Tempos de quadro do jogo (60 FPS). "Escala do jogo": 1 px de arte = 2 px de mundo × escala (Delibird normal na escala 1, Gmax na escala 3).</p>
+
+<div class="bar">
+  <div class="grp">Animação:
+    <button data-a="Idle" class="on">Idle</button><button data-a="Walk">Walk</button><button data-a="Attack">Attack</button>
+    <button data-a="Shoot">Shoot</button><button data-a="Charge">Charge</button><button data-a="Hurt">Hurt</button><button data-a="Faint">Faint</button>
+  </div>
+  <div class="grp">Cor:<button data-s="0" class="on">normal</button><button data-s="1">shiny</button></div>
+</div>
+<div class="bar">
+  <div class="grp">Direção:
+    <button data-dir="auto" class="on">girar</button>
+    <button data-dir="0">↓</button><button data-dir="1">↘</button><button data-dir="2">→</button><button data-dir="3">↗</button>
+    <button data-dir="4">↑</button><button data-dir="5">↖</button><button data-dir="6">←</button><button data-dir="7">↙</button>
+  </div>
+  <div class="grp">Fundo:<button data-bg="neve" class="on">neve</button><button data-bg="padrao">padrão</button><button data-bg="noite">noite</button><button data-bg="grama">grama</button></div>
+  <div class="grp">Zoom:<button data-z="1">1x</button><button data-z="2" class="on">2x</button><button data-z="3">3x</button></div>
+  <div class="grp">Quadros:<button data-p="0" class="on">animar</button><button data-p="1">pausar</button></div>
+  <div class="grp">Hitbox:<button data-h="0">não</button><button data-h="1" class="on">sim</button></div>
+</div>
+
+<div class="card">
+  <h2>Escala do jogo: Delibird normal (escala 1) · Delibird Gigantamax (escala 3)</h2>
+  <div class="scroll"><canvas id="game"></canvas></div>
+  <div class="note" id="hitnote"></div>
+</div>
+
+<div class="row">
+  <div class="card">
+    <h2>8 direções · original (arte 3x)</h2>
+    <div class="scroll"><canvas id="dirsO"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>8 direções · Gigantamax (arte 3x)</h2>
+    <div class="scroll"><canvas id="dirsG"></canvas></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 id="zt">Folha</h2>
+  <div class="scroll"><canvas id="zoom"></canvas></div>
+</div>
+
+<script>window.G = {};</script>
+<script src="../js/data/sprites-meta.js"></script>
+<script src="../js/data/gmax-forms.js"></script>
+<script>
+const DEX = 225, PX = 2;
+let anim = 'Idle', shiny = 0, dirMode = 'auto', zoom = 2, paused = false, hit = true, t = 0;
+const cache = {};
+function loadImg(src) {
+  return new Promise((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => err(src); i.src = src; });
+}
+function metaOf(form, a, s) {
+  const m = form === 'gmax' ? G.GMAX_FORM[DEX] : G.SPRITE_META[DEX];
+  return (s && m.sa && m.sa[a]) || m.a[a];
+}
+function sheet(form, a, s) {
+  const k = form + a + s;
+  if (!cache[k]) cache[k] = loadImg(`../assets/pokemon/${DEX}/${form ? form + '/' : ''}${s ? 's/' : ''}${a}.png`);
+  return cache[k];
+}
+function frameAt(d, tt, hold) {
+  const total = d.reduce((a, b) => a + b, 0);
+  let k = hold ? Math.min(tt, total - 1) : tt % total;
+  for (let i = 0; i < d.length; i++) { if (k < d[i]) return i; k -= d[i]; }
+  return 0;
+}
+/** Como G.Sprites: pés (ax, ay) no ponto (x, y), k px de mundo por px de arte. */
+function draw(ctx, img, m, dir, f, x, y, k, shadow) {
+  if (shadow != null) {
+    const rx = [5, 8, 12][shadow] * k;
+    ctx.fillStyle = 'rgba(0,0,0,.34)';
+    ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.42, 0, 0, 6.2832); ctx.fill();
+  }
+  ctx.drawImage(img, f * m.w, dir * m.h, m.w, m.h, Math.round(x - m.ax * k), Math.round(y - m.ay * k), m.w * k, m.h * k);
+}
+function prep(id, w, h) {
+  const c = document.getElementById(id);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  c.style.width = (w * zoom / 2) + 'px';
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, w, h);
+  return x;
+}
+let imgs = null;
+async function refresh() {
+  const [o, g] = await Promise.all([sheet('', anim, shiny), sheet('gmax', anim, shiny)]);
+  imgs = {o, g, mo: metaOf('', anim, shiny), mg: metaOf('gmax', anim, shiny)};
+  drawZoom();
+}
+function bodyRadius(m, scale) { return Math.min(26, Math.max(5, m.w * 0.22)) * PX * scale; }
+function tick() {
+  if (!paused) t++;
+  if (imgs) {
+    const dir = dirMode === 'auto' ? Math.floor(t / 150) % 8 : +dirMode;
+    const hold = anim === 'Faint';
+    const {o, g, mo, mg} = imgs;
+    const fo = frameAt(mo.d, t, hold), fg = frameAt(mg.d, t, hold);
+    // palco do jogo (2x: px de mundo dobrados para caber o zoom)
+    const W = 760, H = 420;
+    const x = prep('game', W, H);
+    const gy = 330;
+    draw(x, o, mo, dir, fo, 120, gy, PX * 1, G.SPRITE_META[DEX].s);
+    draw(x, g, mg, dir, fg, 430, gy, PX * 3, G.GMAX_FORM[DEX].s);
+    if (hit) {
+      const mi = G.GMAX_FORM[DEX].a.Idle, r = bodyRadius(mi, 3), bh = mi.ay * PX * 3;
+      x.strokeStyle = 'rgba(255,40,90,.9)'; x.lineWidth = 2;
+      x.beginPath(); x.arc(430, gy - r * 0.55, r, 0, 6.2832); x.stroke();
+      x.strokeStyle = 'rgba(40,120,255,.8)';
+      x.beginPath(); x.moveTo(600, gy); x.lineTo(600, gy - bh); x.stroke();
+      const mi0 = G.SPRITE_META[DEX].a.Idle, r0 = bodyRadius(mi0, 1);
+      x.strokeStyle = 'rgba(255,40,90,.9)';
+      x.beginPath(); x.arc(120, gy - r0 * 0.55, r0, 0, 6.2832); x.stroke();
+      document.getElementById('hitnote').textContent =
+        `Vermelho: bodyRadius(225, escala) do jogo (0,22 × largura do Idle × 2 × escala) — normal ${r0.toFixed(0)} px, Gmax ${r.toFixed(0)} px. ` +
+        `Azul: bodyHeight Gmax = ay × 2 × 3 = ${bh.toFixed(0)} px. Círculo desenhado só para referência (centro ~0,55 r acima dos pés).`;
+    }
+    x.fillStyle = 'rgba(0,0,0,.5)'; x.font = '12px system-ui';
+    x.fillText('normal · escala 1', 70, 400); x.fillText('Gigantamax · escala 3', 370, 400);
+    // 8 direções, arte 3x
+    for (const [id, img, m, f] of [['dirsO', o, mo, fo], ['dirsG', g, mg, fg]]) {
+      const cw = m.w * 3 + 6, ch = m.h * 3 + 6;
+      const d = prep(id, cw * 4, ch * 2);
+      for (let r = 0; r < 8; r++) draw(d, img, m, r, f, (r % 4) * cw + m.ax * 3 + 3, Math.floor(r / 4) * ch + m.ay * 3 + 3, 3);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+function drawZoom() {
+  const {o, g, mo, mg} = imgs;
+  document.getElementById('zt').textContent = `Folha ${anim}${shiny ? ' (shiny)' : ''}: original | Gigantamax (linhas = 8 direções; arte 3x)`;
+  const Z = 3, gap = 12;
+  const c = document.getElementById('zoom');
+  c.width = (o.width + g.width + gap) * Z; c.height = Math.max(o.height, g.height) * Z;
+  c.style.width = (c.width * zoom / 2) + 'px';
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  let ox = 0;
+  for (const [img, m] of [[o, mo], [g, mg]]) {
+    x.drawImage(img, ox, 0, img.width * Z, img.height * Z);
+    x.strokeStyle = 'rgba(0,0,0,.15)';
+    for (let i = 0; i <= m.n; i++) { x.beginPath(); x.moveTo(ox + i * m.w * Z + .5, 0); x.lineTo(ox + i * m.w * Z + .5, m.h * 8 * Z); x.stroke(); }
+    for (let j = 0; j <= 8; j++) { x.beginPath(); x.moveTo(ox, j * m.h * Z + .5); x.lineTo(ox + m.n * m.w * Z, j * m.h * Z + .5); x.stroke(); }
+    ox += (img.width + gap) * Z;
+  }
+}
+function group(attr, fn) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => {
+    document.querySelectorAll(`[data-${attr}]`).forEach(o => o.classList.toggle('on', o === b));
+    fn(b.dataset[attr]);
+  });
+}
+group('a', v => { anim = v; t = 0; refresh(); });
+group('s', v => { shiny = +v; refresh(); });
+group('dir', v => { dirMode = v; });
+group('bg', v => { document.body.dataset.bg = v; });
+group('z', v => { zoom = +v; if (imgs) drawZoom(); });
+group('p', v => { paused = v === '1'; });
+group('h', v => { hit = v === '1'; if (!hit) document.getElementById('hitnote').textContent = ''; });
+// ?a=Walk&s=1&dir=2&z=3&bg=noite&t=30
+const Q = new URLSearchParams(location.search);
+function press(a, v) { const b = document.querySelector(`[data-${a}="${v}"]`); if (b) b.click(); }
+refresh().then(() => {
+  for (const k of ['a', 's', 'dir', 'bg', 'z']) if (Q.has(k)) press(k, Q.get(k));
+  if (Q.has('t')) { t = +Q.get('t'); press('p', 1); }
+  requestAnimationFrame(tick);
+}).catch(e => { document.body.insertAdjacentText('beforeend', 'Erro: ' + e); });
+</script>
+</body>
+</html>

@@ -43,7 +43,7 @@ G.MimikyuUI = (() => {
     const g = GOODS.find(x => x.id === id);
     const s = G.DB && G.DB.save;
     if (!g || !s) return { ok: false };
-    if (!G.Season || !G.Season.on()) return { ok: false, error: 'La tienda está cerrada.' };
+    if (!G.Season || !G.Season.is('halloween')) return { ok: false, error: 'La tienda está cerrada.' };
     if (g.kind === 'skin' && ownedSkin(g.dex)) return { ok: false, error: 'Esa skin ya es tuya.' };
     if ((s.pumpkins | 0) < g.price) return { ok: false, error: 'No tienes calabazas suficientes.' };
     s.pumpkins = (s.pumpkins | 0) - g.price;
@@ -481,7 +481,7 @@ G.MimikyuUI = (() => {
   }
 
   function open() {
-    if (!G.Season || !G.Season.on()) { G.MenuUI.open(); return; }
+    if (!G.Season || !G.Season.is('halloween')) { G.MenuUI.open(); return; }
     G.UI.chrome(true);
     G.UI.show('scr-mimikyu');
     render();

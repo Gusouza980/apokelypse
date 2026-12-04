@@ -6,6 +6,25 @@
  * Cada línea en español y en inglés.
  */
 G.CHANGELOG = [
+  { d: '2026-12-04', title: ["Evento de Navidad", "Christmas event"], new: [
+    ["Llega la Navidad: el juego se viste de invierno. Mapa nevado con una aldea en el spawn, un pino gigante enfeitado, casitas con luces, muñecos de nieve, bastones de caramelo, nieve que cae, menú, barras y botones navideños, y villancicos de fondo.",
+     "Christmas is here: the game dresses up for winter. A snowy map with a village at the spawn, a giant decorated pine, little lit houses, snowmen, candy canes, falling snow, Christmas menu, bars and buttons, and carols in the background."],
+    ["Los enemigos sueltan regalos en las partidas (los élites y jefes, uno dorado). Al cogerlos te dan Bastones de caramelo, la moneda del evento, o un potenciador temporal: velocidad, ataque, defensa, regeneración o imán.",
+     "Enemies drop gifts during runs (elites and bosses drop a golden one). Picking one up gives you Candy Canes, the event currency, or a temporary boost: speed, attack, defense, regeneration or magnet."],
+    ["Nueva Tienda del Delibird: cambia Bastones de caramelo por tickets del gacha y por la skin de Navidad Pão de Mel, que se desbloquea para toda la línea Pichu, Pikachu y Raichu. Con la skin, los ataques eléctricos se tiñen de ámbar y azúcar.",
+     "New Delibird Shop: trade Candy Canes for gacha tickets and for the Pão de Mel Christmas skin, unlocked for the whole Pichu, Pikachu and Raichu line. With the skin, electric attacks turn amber and sugar."],
+    ["Nueva Run de Navidad (botón en el menú, siempre disponible durante el evento): partida Normal en solitario con el Pokémon que quieras. La Nevasca engorda con los minutos (más lentos, Hielo y Agua más fuertes). Enciende luces del árbol repartidas por el mapa y, con 5, llévaselas a Stantler, en el pueblo: sortea 3 regalos y eliges uno (objeto, ítem activo o 10 Bastones de caramelo). Se repite hasta el jefe, y cada victoria da 50 Bastones de caramelo, siempre.",
+     "New Christmas Run (button in the menu, always available during the event): a solo Normal run with any Pokémon you like. The Blizzard thickens as the minutes pass (everyone slower, Ice and Water stronger). Light the tree lights scattered around the map and, with 5, take them to Stantler in the village: it draws 3 gifts and you pick one (an item, an active item or 10 Candy Canes). It repeats until the boss, and every win gives 50 Candy Canes, every time."],
+    ["En la Run de Navidad, encender una luz del árbol lleva más tiempo (4 s) y, mientras lo haces, los enemigos van un 35 % más rápido y atacan un 35 % más rápido: ¡elige bien cuándo acercarte!",
+     "In the Christmas Run, lighting a tree light now takes longer (4 s) and, while you do it, enemies move 35% faster and attack 35% faster: choose your moment wisely!"],
+    ["El jefe de la Run de Navidad es Delibird Gigamax: empieza como un pajarillo ágil y a mitad de la pelea se transforma en una versión gigante con el saco lleno de regalos, que resiste Roca, Fuego, Eléctrico y Acero. Sus regalos pueden curarte… o explotar. Tres fases, el golpe G-Max «Presentón» y una arena navideña con intro propia.",
+     "The Christmas Run boss is Gigantamax Delibird: it starts as an agile little bird and halfway through the fight turns into a giant version with a sack full of gifts, which resists Rock, Fire, Electric and Steel. Its gifts can heal you… or explode. Three phases, the G-Max move \"Gift Giga\" and a Christmas arena with its own intro."],
+    ["Amigo secreto en cooperativo: el regalo que recoges va a un compañero al azar (sin decir quién) y tú te llevas unos Bastones de caramelo por darlo. Verás el regalo volar por el aire.",
+     "Secret Santa in co-op: the gift you pick up goes to a random teammate (without saying who) and you get some Candy Canes for giving it. You will see the gift fly through the air."]
+  ], chg: [
+    ["El evento de Halloween ha terminado: la Tienda Mimikyu se cierra. Las calabazas guardadas y las skins de Halloween que ya tenías siguen siendo tuyas.",
+     "The Halloween event is over: the Mimikyu Shop is closed. Your saved pumpkins and the Halloween skins you already own are still yours."]
+  ]},
   { d: '2026-12-01', title: ['Captura más rápida', 'Faster catches'], new: [
     ['Nueva mejora de entrenador: «Captura veloz». Cada nivel acelera un 20 % la animación de la Pokébola (hasta 5, el doble de rápida), al capturar ayudantes y legendarios de grieta.',
      'New trainer upgrade: "Quick catch". Each level speeds the Poké Ball animation by 20% (up to 5, twice as fast), when catching helpers and rift legendaries.']

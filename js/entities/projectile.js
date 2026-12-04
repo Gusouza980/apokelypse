@@ -244,9 +244,9 @@ G.Projectiles = (() => {
       if (mid === 'thunder-shock' || mid === 'electro-ball') {
         const alpha = p.friendly ? sk * a : a;
         if (mid === 'thunder-shock') {
-          G.VFX.drawThunderShock(ctx, p.x, p.y - L, Math.atan2(p.vy, p.vx), p.t, alpha);
+          G.VFX.drawThunderShock(ctx, p.x, p.y - L, Math.atan2(p.vy, p.vx), p.t, alpha, v.pal);
         } else {
-          G.VFX.drawElectroBall(ctx, p.x, p.y - L, p.t, p.vx, p.vy, alpha);
+          G.VFX.drawElectroBall(ctx, p.x, p.y - L, p.t, p.vx, p.vy, alpha, v.pal);
         }
         continue;
       }

@@ -634,20 +634,39 @@ G.HUD = (() => {
         const bw = Math.min(420, w - 80);
         const bx0 = (w - bw) / 2;
         const col = ent.tao === 'reshiram' ? '#ffb199' : ent.tao === 'zekrom' ? '#9ec4ff'
-          : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : C('boss', '#ffcb3d');
-        bar(ctx, bx0, y, bw, 12, ent.hp / ent.maxHp, col);
+          : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : ent.gmax ? '#ff4d6d' : C('boss', '#ffcb3d');
+        // Delibird Gigamax (Run de Navidad): barra "Dynamax" más alta, sólo visual (misma vida y portones).
+        const bh = ent.gmax ? 16 : 12;
+        if (ent.gmax) {
+          ctx.fillStyle = 'rgba(255,111,168,.45)';
+          ctx.fillRect(bx0 - 3, y - 3, bw + 6, bh + 6);
+        }
+        bar(ctx, bx0, y, bw, bh, ent.hp / ent.maxHp, col);
         const riftBoss = !!(ent.legend || (ent.boss && G.Rift && G.Rift.localIn && !ent.finale));
         const marks = ent.finale
           ? ((ent.gates && ent.gates.length === 1) ? ent.gates : [0.70, 0.35])
           : (riftBoss ? [0.70, 0.35] : []);
         ctx.fillStyle = '#f2e6ff';
-        for (const m of marks) ctx.fillRect(bx0 + bw * m - 1, y, 2, 12);
+        for (const m of marks) ctx.fillRect(bx0 + bw * m - 1, y, 2, bh);
         ctx.font = F(800, 10);
         ctx.save();
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#20160a';
+        ctx.fillStyle = ent.gmax ? '#2a0612' : '#20160a';
         const nm = G.T ? G.T(ent.name) : ent.name;
-        ctx.fillText(String(nm).toUpperCase(), w / 2, y + 10);
+        ctx.fillText(String(nm).toUpperCase(), w / 2, y + (ent.gmax ? 12 : 10));
+        if (ent.gmax) {
+          // Protección de energía Dynamax: resiste Roca, Fuego, Eléctrico y Acero (region-boss.js DEL_RESIST).
+          const ic = 12, types = ['rock', 'fire', 'electric', 'steel'];
+          ctx.font = F(700, 9);
+          ctx.textAlign = 'right';
+          const label = G.T ? G.T('Protección Dynamax') : 'Protección Dynamax';
+          const x1 = bx0 + bw - types.length * (ic + 2);
+          ctx.fillStyle = '#ffd0e0';
+          ctx.fillText(label, x1 - 4, y + bh + 13);
+          ctx.globalAlpha = 0.85;
+          types.forEach((t, i) => G.Icons.draw(ctx, 'type:' + t, x1 + i * (ic + 2), y + bh + 4, ic));
+          ctx.globalAlpha = 1;
+        }
         ctx.restore();
       };
       // Luta dupla da fenda (Latios e Latias): uma barra para cada um.

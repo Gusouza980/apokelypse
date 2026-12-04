@@ -457,6 +457,9 @@ G.Coop = (() => {
         if (api.bankTickets) api.bankTickets();
         G.Audio.sfx('shiny');
         break;
+      case 'gift': if (!local.dead && G.Season) G.Season.applyGift(local, { c: ev[1] | 0, b: ev[2] || '', gold: !!ev[3], secret: !!ev[4] }); break;
+      case 'gcd': if (G.Season) G.Season.giveBonus(local, !!ev[1]); break;
+      case 'gf': if (G.Season) G.Season.giftFlight(ev[1], ev[2], ev[3], ev[4], !!ev[5]); break;
       case 'tok':
         if (ev[1] === 'rrTok') local.rerollTok = (local.rerollTok || 0) + 1;
         else local.banTok = (local.banTok || 0) + 1;
@@ -552,6 +555,27 @@ G.Coop = (() => {
     else if (p.kind === 'ticket' || p.kind === 'ticket10') m.q.push(['tk', p.kind]);
   }
 
+  /**
+   * Anfitrión, Amigo secreto: `from` recogió un regalo y va para `to` (otro jugador vivo).
+   * `to` recibe el premio y `from` cobra su bonus; todos ven volar el regalo.
+   */
+  function secretGift(from, to, g) {
+    const gold = !!g.gold;
+    const sg = { c: g.c, b: g.b, gold, secret: true };
+    if (to === local) G.Season.applyGift(local, sg);
+    else { const m = mates.get(to.uid); if (m) m.q.push(['gift', g.c | 0, g.b || '', gold ? 1 : 0, 1]); }
+    if (from === local) G.Season.giveBonus(local, gold);
+    else { const m = mates.get(from.uid); if (m) m.q.push(['gcd', gold ? 1 : 0]); }
+    G.Season.giftFlight(from.x, from.y, to.x, to.y, gold);
+    emit(['gf', r1(from.x), r1(from.y), r1(to.x), r1(to.y), gold ? 1 : 0]);
+  }
+
+  /** Anfitrión: el regalo que ha cogido un compañero (se lo aplica él mismo al recibirlo). */
+  function giftTo(who, g) {
+    const m = mates.get(who.uid);
+    if (m) m.q.push(['gift', g.c | 0, g.b || '', g.gold ? 1 : 0]);
+  }
+
   function shinyCaught(e) { emit(['sh', e.dex]); }
 
   function applyMateEvo(uid, dex) {
@@ -643,7 +667,7 @@ G.Coop = (() => {
 
   return {
     ANIMS, COLORS, AT, begin, end, leave, tick, players, puppets, xpFactor, scaleRate, scaleHp, scaleDmg,
-    cast, hit, status, strikePlayer, hurtShown, enemyAdded, enemyGone, enemyShot, pickupAdded, pickupGone, say,
+    cast, hit, status, strikePlayer, hurtShown, enemyAdded, enemyGone, enemyShot, pickupAdded, pickupGone, giftTo, secretGift, say,
     propBroken, collected, shinyCaught, partnerEvo, levelStart, localPicked, over, holdStart, holdEnd, holdAll,
     setPvpArena(v) { pvpArena = !!v; },
     /** Anfitrión: evento para todos. Invitado: evento para el anfitrión. */

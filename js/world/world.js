@@ -156,6 +156,13 @@ G.World = (() => {
         }
         return FLOOR;
       }
+      // Delibird Gigamax (Run de Natal): praça nevada. Banco de neve na borda; tronco do pinheiro (3×2) e
+      // quatro postes (1 tile) bloqueiam. O desenho todo vem de G.XmasPlazaFX.
+      if (th.layout === 'xmas' && ad < arena.r - 0.5) {
+        if (ad >= arena.r - 1.5) return WALL;
+        if (G.XmasPlazaFX && G.XmasPlazaFX.isWall && G.XmasPlazaFX.isWall(lx, ly)) return WALL;
+        return FLOOR;
+      }
       // Arceus: plataforma lisa e vazia, sem cobertura; o anel externo é o vazio (G.GenesisFX desenha tudo).
       if (th.layout === 'genesis' && ad < arena.r - 0.5) {
         if (ad >= arena.r - 1.5) return WALL;
@@ -376,11 +383,23 @@ G.World = (() => {
   const arena_outer = () => (arena ? arena.r + 7 : 0);
 
   function placeProps(c) {
+    // Natal (G.Xmas): vila no spawn + vinhetas; os tiles que elas tomam ficam sem props comuns.
+    const xm = G.Xmas && G.Xmas.on() ? G.Xmas : null;
+    if (xm) {
+      const open = (tx, ty) => terrainRaw(tx, ty) === FLOOR && arenaDist(tx, ty) >= arena_outer() + 2;
+      for (const e of xm.place(c.cx, c.cy, N, seed, open)) {
+        const p = makeProp('xmas', e.tx, e.ty, e.v);
+        p.xk = e.k; p.ox = e.ox; p.r = e.r; p.solid = e.solid; p.hidden = e.hidden;
+        c.props.push(p);
+        if (p.solid) c.propAt.set(pk(e.tx, e.ty), p);
+      }
+    }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       if (c.terr[j * N + i] !== FLOOR) continue;
       const tx = c.cx * N + i, ty = c.cy * N + j;
       if (Math.hypot(tx, ty) < 7) continue;
       if (broken.has(tx + ',' + ty)) continue;
+      if (xm && xm.taken(tx, ty, seed)) continue;
 
       // Necesita suelo alrededor para no pegarse a paredes / agua.
       let open = true;
@@ -442,7 +461,8 @@ G.World = (() => {
     altar:    { solid: true,  hp: Infinity, r: 9 },
     spring:   { solid: false, hp: Infinity, r: 22, flat: true },
     bigchest: { solid: true,  hp: Infinity, r: 14 },
-    trap:     { solid: false, hp: Infinity, r: 9, flat: true }
+    trap:     { solid: false, hp: Infinity, r: 9, flat: true },
+    xmas:     { solid: false, hp: Infinity, r: 8 }      // enfeite de Natal (G.Xmas): sólido/raio vêm do enfeite
   };
   const SPECIAL = new Set(['altar', 'spring', 'bigchest', 'trap']);
 
@@ -661,7 +681,7 @@ G.World = (() => {
       c.props.splice(c.props.indexOf(p), 1);
       c.propAt.delete(pk(p.tx, p.ty));
     }
-    const B = G.Tiles.BIOMES[biome];
+    const B = G.Tiles.pal(biome);
     G.Audio.sfx(p.type === 'grass' ? 'grass' : p.type === 'chest' ? 'chest' : 'break');
     if (p.type === 'grass') {
       G.FX.burst(p.x, p.y - 6, B.grass[1], 6, 70);
@@ -887,7 +907,7 @@ G.World = (() => {
   }
 
   function fillChunk(ctx, cx, cy, bi) {
-    ctx.fillStyle = G.Tiles.BIOMES[bi].floor[0];
+    ctx.fillStyle = G.Tiles.pal(bi).floor[0];
     ctx.fillRect(cx * CW, cy * CW, CW + 1, CW + 1);
   }
 
@@ -929,7 +949,7 @@ G.World = (() => {
   /** Brillos animados sobre el agua / burbujas de la lava (y del veneno y la electricidad). */
   function drawLiquid(ctx, cam, t) {
     if (G.Settings && G.Settings.fx === 0) return;
-    const B = G.Tiles.BIOMES[biome];
+    const B = G.Tiles.pal(biome);
     const P = G.Sprites.PX;
     for (const [cx, cy] of visibleChunks(cam)) {
       const c = chunkData(cx, cy);
@@ -955,7 +975,7 @@ G.World = (() => {
   /** Props visibles, para mezclarlos en el orden por Y con las entidades. */
   function visibleProps(cam) {
     const out = [];
-    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre' || arena.th.layout === 'groudon' || arena.th.layout === 'regirock' || arena.th.layout === 'regice' || arena.th.layout === 'registeel' || arena.th.layout === 'lati' || arena.th.layout === 'jirachi' || arena.th.layout === 'xerneas' || arena.th.layout === 'yveltal' || arena.th.layout === 'dialga' || arena.th.layout === 'palkia' || arena.th.layout === 'regigigas' || arena.th.layout === 'giratina'));
+    const hideOutside = !!(arena && arena.th && (arena.th.layout === 'moltres' || arena.th.layout === 'zapdos' || arena.th.layout === 'articuno' || arena.th.layout === 'mew' || arena.th.layout === 'lab' || arena.th.layout === 'sea' || arena.th.layout === 'kyogre' || arena.th.layout === 'groudon' || arena.th.layout === 'regirock' || arena.th.layout === 'regice' || arena.th.layout === 'registeel' || arena.th.layout === 'lati' || arena.th.layout === 'jirachi' || arena.th.layout === 'xerneas' || arena.th.layout === 'yveltal' || arena.th.layout === 'dialga' || arena.th.layout === 'palkia' || arena.th.layout === 'regigigas' || arena.th.layout === 'giratina' || arena.th.layout === 'xmas'));
     for (const [cx, cy] of visibleChunks(cam, 60)) {
       for (const p of chunkData(cx, cy).props) {
         if (!cam.sees(p.x, p.y, 96)) continue;
@@ -968,6 +988,7 @@ G.World = (() => {
   }
 
   function drawProp(ctx, p, t) {
+    if (p.type === 'xmas') { G.Xmas.drawProp(ctx, p, t); return; }
     const P = G.Sprites.PX;
     const variant = p.type === 'grass' ? (Math.sin(t * 2.4 + p.wiggle) > 0.55 ? 1 : 0)
                   : p.type === 'tree' ? Math.floor(H(p.tx, p.ty, 51) * 6)

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mundo de Natal — preview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<!--
+  Preview estático do mundo natalino (G.Xmas, js/world/xmas.js). Molde: tools/cenario-tundra-preview.html.
+  NÃO é jogo: pinta com o G.Tiles.paintChunk REAL e o G.Xmas REAL (paleta, chão, atlas, vila, ambiente),
+  terreno com a mesma regra do world.js (clareira de 9 tiles + paredes/poças em volta), sprites de Pokémon,
+  gemas e projéteis de teste para julgar a legibilidade. Abrir pelo servidor local:
+    http://127.0.0.1:5599/tools/cenario-natal-preview.html
+  Parâmetros: ?bake=N (chunks medidos, padrão 24) · ?still (sem animação) · ?fx=0|1|2 (ambiente).
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #12151d; color: #dfe4f2; font: 14px/1.45 system-ui, sans-serif; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 6px; }
+  p.sub { margin: 0 0 14px; color: #9aa3bd; max-width: 1100px; }
+  section { margin: 0 0 26px; padding: 12px; border: 1px solid #2c3350; border-radius: 10px; background: #1a1d29; max-width: 1180px; }
+  canvas.scene { width: 1140px; max-width: 100%; height: auto; image-rendering: pixelated; border: 1px solid #000; display: block; }
+  .info { font-size: 12.5px; color: #b8c0da; margin-top: 8px; }
+  .ok { color: #8be59b; } .warn { color: #ffd479; } .bad { color: #ff8e8e; }
+  code { background: #0006; padding: 0 4px; border-radius: 3px; }
+  table { border-collapse: collapse; } td, th { padding: 1px 10px 1px 0; text-align: left; font-weight: normal; }
+</style>
+</head>
+<body>
+<h1>Mundo de Natal — vila do spawn, 3 regiões e ambiente</h1>
+<p class="sub">Cena 1: a vila natalina em volta do spawn (o jogador nasce no ✕), com o chão, a praça, os caminhos, o atlas
+  <code>assets/cenario/natal.png</code> e o ambiente (vinheta fria, luzes quentes, neve em 2 camadas). Cenas 2–4: o mapa
+  aberto em cada região (bosque nevado, gruta de gelo, vulcão com neve — a lava continua laranja) com vinhetas espalhadas e
+  a faixa de legibilidade (Pokémon, gemas de XP, projéteis, aviso). Números de custo no fim (deste navegador).</p>
+<div id="out"></div>
+
+<script src="js/core/util.js"></script>
+<script src="js/data/sprites-meta.js"></script>
+<script>
+  G.Sprites = G.Sprites || { PX: 2 };
+  let SEASON = 'natal';
+  G.Season = { is: id => id === SEASON, on: () => !!SEASON };
+  G.Settings = { fx: +(new URLSearchParams(location.search).get('fx') || 2) };
+  G.World = { biome: 0, arena: null };
+</script>
+<script src="js/world/tiles.js"></script>
+<script src="js/world/xmas.js"></script>
+<script>
+(() => {
+  const T = G.Tiles, N = 16, PX = 2, TS = 16 * PX, CW = N * TS;
+  const Q = new URLSearchParams(location.search);
+  const H = (x, y, s) => G.U.hash(x, y, s);
+  const SEED = 4242;
+
+  // ---------- terreno: mesma regra do world.js (ramo normal) ----------
+  function vnoise(x, y, s) {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = H(xi, yi, s), b = H(xi + 1, yi, s), c = H(xi, yi + 1, s), d = H(xi + 1, yi + 1, s);
+    return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+  }
+  const fbm = (x, y, s) => vnoise(x, y, s) * 0.65 + vnoise(x * 2.13 + 17, y * 2.13 - 9, s + 1) * 0.35;
+  function terr(tx, ty) {
+    const d = Math.hypot(tx, ty);
+    if (d < 9) return 'floor';
+    const ramp = Math.min(1, Math.max(0, (d - 9) / 8));
+    if (fbm(tx / 13, ty / 13, SEED + 101) < 0.04 + 0.23 * ramp) return 'liquid';
+    if (fbm(tx / 8, ty / 8, SEED + 202) > 1 - 0.27 * ramp) return 'wall';
+    return 'floor';
+  }
+  const dirtField = (gx, gy) => fbm(gx / (6 * 16), gy / (6 * 16), SEED + 303);
+  const open = (tx, ty) => terr(tx, ty) === 'floor';
+
+  // props comuns com a mesma regra do world.js (sem interativos), fora do que o Natal toma
+  function commonProps(tx0, ty0, tx1, ty1) {
+    const out = [];
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      if (!open(tx, ty) || Math.hypot(tx, ty) < 7) continue;
+      if (SEASON && G.Xmas.taken(tx, ty, SEED)) continue;
+      let o = true;
+      for (let b = -1; b <= 1 && o; b++) for (let a = -1; a <= 1; a++) if (!open(tx + a, ty + b)) { o = false; break; }
+      const h = H(tx, ty, SEED + 404), grove = fbm(tx / 10, ty / 10, SEED + 505) > 0.6;
+      let type = null;
+      if (o && h < (grove ? 0.07 : 0.006)) type = 'tree';
+      else if (o && h > 0.992) type = 'rock';
+      else if (fbm(tx / 5, ty / 5, SEED + 707) > 0.66 && H(tx, ty, SEED + 808) < 0.75) type = 'grass';
+      if (type) out.push({ type, tx, ty, x: tx * TS + TS / 2, y: ty * TS + TS - 4, r: type === 'rock' ? 12 : 13, wiggle: H(tx, ty, 9) * 6.28 });
+    }
+    return out;
+  }
+  function xmasProps(cx0, cy0, cx1, cy1) {
+    const out = [];
+    if (!SEASON) return out;
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+      for (const e of G.Xmas.place(cx, cy, N, SEED, open)) {
+        out.push({ type: 'xmas', xk: e.k, kind: e.v, tx: e.tx, ty: e.ty, ox: e.ox, r: e.r, solid: e.solid, hidden: e.hidden,
+          x: e.tx * TS + TS / 2, y: e.ty * TS + TS - 4, wiggle: H(e.tx, e.ty, 9) * 6.28 });
+      }
+    }
+    return out;
+  }
+
+  // ---------- sprites de teste ----------
+  const sheets = {};
+  function loadSheet(dex) {
+    return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'assets/pokemon/' + dex + '/Idle.png'; });
+  }
+  function drawMon(ctx, dex, x, y) {
+    const im = sheets[dex], m = G.SPRITE_META[dex]; if (!im || !m) return;
+    const a = m.a.Idle, w = a.w * PX, h = a.h * PX;
+    ctx.fillStyle = 'rgba(0,0,0,.34)';
+    ctx.beginPath(); ctx.ellipse(x, y, [5, 8, 12][m.s] * PX, [5, 8, 12][m.s] * PX * 0.42, 0, 0, 6.2832); ctx.fill();
+    ctx.drawImage(im, 0, 0, a.w, a.h, Math.round(x - a.ax * PX), Math.round(y - a.ay * PX), w, h);
+  }
+  function gem(ctx, x, y, col, glow, r) {
+    ctx.globalAlpha = 0.25; ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * 2, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath();
+    ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.3); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
+  }
+
+  function drawCommon(ctx, bi, p, t) {
+    const variant = p.type === 'grass' ? (Math.sin(t * 2.4 + p.wiggle) > 0.55 ? 1 : 0) : p.type === 'tree' ? Math.floor(H(p.tx, p.ty, 51) * 6) : 0;
+    const img = T.propSprite(bi, p.type, variant);
+    const w = img.width * PX, h = img.height * PX;
+    if (p.type !== 'grass') { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.1, p.r * 0.38, 0, 0, 6.2832); ctx.fill(); }
+    ctx.drawImage(img, Math.round(p.x - w / 2), Math.round(p.y - h + (p.type === 'grass' ? 4 : 2)), w, h);
+  }
+
+  // ---------- cena ----------
+  const scenes = [];
+  function scene(title, note, bi, view, opts = {}) {
+    const sec = document.createElement('section');
+    sec.innerHTML = '<h2></h2><canvas class="scene"></canvas><div class="info"></div>';
+    sec.querySelector('h2').textContent = title;
+    sec.querySelector('.info').innerHTML = note;
+    document.getElementById('out').appendChild(sec);
+    const cv = sec.querySelector('canvas');
+    cv.width = view.w; cv.height = view.h;
+    // chão pré-pintado (como o cache do world.js)
+    const cx0 = Math.floor(view.x / CW), cx1 = Math.floor((view.x + view.w) / CW);
+    const cy0 = Math.floor(view.y / CW), cy1 = Math.floor((view.y + view.h) / CW);
+    const S = { cv, bi, view, opts, chunks: [], props: [] };
+    const prevSeason = SEASON; SEASON = opts.noTheme ? null : 'natal';
+    G.World.biome = bi;
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+      S.chunks.push([cx, cy, T.paintChunk(cx, cy, N, terr, dirtField, bi, SEED)]);
+    }
+    const tx0 = Math.floor(view.x / TS) - 2, tx1 = Math.ceil((view.x + view.w) / TS) + 2;
+    const ty0 = Math.floor(view.y / TS) - 1, ty1 = Math.ceil((view.y + view.h) / TS) + 4;
+    S.props = commonProps(tx0, ty0, tx1, ty1).concat(xmasProps(cx0 - 1, cy0 - 1, cx1 + 1, cy1 + 1));
+    S.theme = SEASON;
+    SEASON = prevSeason;
+    scenes.push(S);
+    return S;
+  }
+
+  function render(S, t, dt) {
+    const { cv, view, bi } = S;
+    const ctx = cv.getContext('2d');
+    SEASON = S.theme; G.World.biome = bi;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.save();
+    ctx.translate(-view.x, -view.y);
+    for (const [cx, cy, img] of S.chunks) ctx.drawImage(img, cx * CW, cy * CW, CW + 1, CW + 1);
+    const items = S.props.map(p => ({ y: p.y, p }));
+    if (S.opts.mons) for (const m of S.opts.mons) items.push({ y: m[2], m });
+    items.sort((a, b) => a.y - b.y);
+    for (const it of items) {
+      ctx.save();
+      if (it.m) drawMon(ctx, it.m[0], it.m[1], it.m[2]);
+      else if (it.p.type === 'xmas') G.Xmas.drawProp(ctx, it.p, t);
+      else drawCommon(ctx, bi, it.p, t);
+      ctx.restore();
+    }
+    if (S.opts.legibility) {
+      const [lx, ly] = S.opts.legibility;
+      for (let i = 0; i < 7; i++) gem(ctx, lx + i * 26, ly, '#7fe0ff', '#2a8fd0', 4.5);
+      gem(ctx, lx + 190, ly, '#ffd95e', '#c08a10', 7);
+      const proj = [['#ff8a2a', 0], ['#fff35c', 30], ['#6fd0ff', 60], ['#ff4d4d', 90], ['#ffffff', 120], ['#b46cff', 150]];
+      for (const [c, dx] of proj) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(lx + dx, ly + 40, 6, 0, 6.2832); ctx.fill(); }
+      ctx.strokeStyle = '#ff4d4d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(lx + 90, ly + 100, 70, 26, 0, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,77,77,.22)'; ctx.fill();
+    }
+    if (S.opts.spawn) { ctx.strokeStyle = '#ff3355'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(6, 6); ctx.moveTo(6, -6); ctx.lineTo(-6, 6); ctx.stroke(); }
+    ctx.restore();
+    // ambiente em coordenadas de tela, câmera fake centrada na vista
+    G.Camera = { scale: 1, x: view.x + view.w / 2, y: view.y + view.h / 2, w: view.w, h: view.h, _sx: 0, _sy: 0,
+      left() { return this.x - this.w / 2; }, top() { return this.y - this.h / 2; } };
+    G.Xmas.draw(ctx, view.w, view.h, dt);
+  }
+
+  async function main() {
+    for (const d of [25, 4, 220, 215, 361, 87, 124]) sheets[d] = await loadSheet(d);
+    // espera o atlas
+    for (let i = 0; i < 100 && G.Xmas.ready !== 1 && G.Xmas.ready !== -1; i++) await new Promise(r => setTimeout(r, 30));
+
+    scene('1 · Vila natalina no spawn (bosque nevado)', 'Praça de pedra com o pinheiro gigante (luzes piscando), rua com 4 casinhas, postes com guirlanda, avenida com portais de bengala, bonecos de neve, trenó. O ✕ é onde o jogador nasce.',
+      0, { x: -580, y: -400, w: 1160, h: 720 }, { spawn: true, mons: [[25, 0, 6]] });
+    scene('2 · Mapa aberto — bosque nevado (região 1)', 'Vinhetas pequenas espalhadas (grupo por célula de 13 tiles), poças de gelo, neve acumulada ao pé dos paredões. Faixa de legibilidade embaixo.',
+      0, { x: 560, y: -1180, w: 1160, h: 620 }, { legibility: [900, -720], mons: [[220, 860, -800], [215, 1040, -780], [361, 1180, -810], [4, 950, -660]] });
+    scene('3 · Gruta de gelo (região 2)', 'Lilás-gelo, cristais gelados (pintados em código com a paleta), água turquesa.',
+      1, { x: 900, y: 700, w: 1160, h: 620 }, { legibility: [1300, 1180], mons: [[87, 1240, 1100], [124, 1420, 1120], [4, 1330, 1240]] });
+    scene('4 · Vulcão com neve (região 3)', 'Cinza quente com neve, árvores secas nevadas; a lava fica laranja (continua queimando).',
+      2, { x: 900, y: 700, w: 1160, h: 620 }, { legibility: [1300, 1180], mons: [[4, 1240, 1100], [25, 1420, 1120]] });
+    scene('5 · Ciclo depois dos 12 min (bioma 4 «Volcán Ígneo» da lista)', 'Paleta natalina do índice % 3 com a cor de líquido original (lava).',
+      4, { x: 900, y: 700, w: 1160, h: 620 }, {});
+    scene('6 · Sem o tema (Season id null) — referência', 'Mundo de sempre: nada do Natal é pintado nem colocado.',
+      0, { x: -580, y: -400, w: 1160, h: 720 }, { noTheme: true, spawn: true });
+
+    // ---------- custos ----------
+    const bake = Math.max(4, +(Q.get('bake') || 24));
+    const pctl = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; };
+    function measure(theme, bi, near) {
+      SEASON = theme; G.World.biome = bi;
+      const ts = [];
+      for (let k = -3; k < bake; k++) {
+        const cx = near ? (k % 4) - 2 : (k % 6) + 4, cy = near ? Math.floor(k / 4) % 2 - 1 : Math.floor(k / 6) + 6;
+        const t0 = performance.now();
+        T.paintChunk(cx, cy, N, terr, dirtField, bi, SEED + (near ? 0 : k));
+        if (k >= 0) ts.push(performance.now() - t0);
+      }
+      return { med: pctl(ts, 0.5), p95: pctl(ts, 0.95) };
+    }
+    const r = {};
+    r.baseOpen = measure(null, 0, false);
+    r.xmasOpen = measure('natal', 0, false);
+    r.xmasVillage = measure('natal', 0, true);
+    r.baseVillage = measure(null, 0, true);
+    // ambiente: 1920×1080 fora da tela, com 10 luzes
+    const off = document.createElement('canvas'); off.width = 1920; off.height = 1080;
+    const octx = off.getContext('2d');
+    SEASON = 'natal'; G.World.biome = 0;
+    G.Camera = { scale: 1.7, x: 0, y: 0, w: 1920 / 1.7, h: 1080 / 1.7, _sx: 0, _sy: 0, left() { return this.x - this.w / 2; }, top() { return this.y - this.h / 2; } };
+    const vp = scenes[0].props.filter(p => p.type === 'xmas' && !p.hidden).slice(0, 30);
+    const amb = {};
+    for (const fx of [1, 2]) {
+      G.Settings.fx = fx;
+      const ts = [];
+      for (let i = 0; i < 160; i++) {
+        for (const p of vp) { octx.save(); G.Xmas.drawProp(octx, p, 1000 + i * 0.016); octx.restore(); }
+        const t0 = performance.now();
+        G.Xmas.draw(octx, 1920, 1080, 0.016);
+        ts.push(performance.now() - t0);
+      }
+      octx.getImageData(0, 0, 1, 1);
+      amb[fx] = { med: pctl(ts.slice(20), 0.5), p95: pctl(ts.slice(20), 0.95) };
+    }
+    G.Settings.fx = +(Q.get('fx') || 2);
+    const f = n => n.toFixed(2);
+    const sec = document.createElement('section');
+    sec.innerHTML = '<h2>Custo (este navegador)</h2><table>' +
+      '<tr><th>bake paintChunk, mapa aberto</th><td>sem tema ' + f(r.baseOpen.med) + ' ms (p95 ' + f(r.baseOpen.p95) + ')</td><td>Natal ' + f(r.xmasOpen.med) + ' ms (p95 ' + f(r.xmasOpen.p95) + ')</td></tr>' +
+      '<tr><th>bake paintChunk, chunks da vila</th><td>sem tema ' + f(r.baseVillage.med) + ' ms (p95 ' + f(r.baseVillage.p95) + ')</td><td>Natal ' + f(r.xmasVillage.med) + ' ms (p95 ' + f(r.xmasVillage.p95) + ')</td></tr>' +
+      '<tr><th>ambiente G.Xmas.draw 1920×1080</th><td>fx 1: ' + f(amb[1].med) + ' ms (p95 ' + f(amb[1].p95) + ')</td><td>fx 2: ' + f(amb[2].med) + ' ms (p95 ' + f(amb[2].p95) + ')</td></tr></table>' +
+      '<div class="info">O tempo de CPU do draw não inclui o preenchimento da GPU (vinheta de tela cheia + brilhos aditivos); no jogo, ver <code>G.Perf.summary()</code> com ?dev.</div>';
+    document.getElementById('out').appendChild(sec);
+    window.__result = { bake: r, ambient: amb };
+
+    // animação (luzes piscando, neve)
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      for (const S of scenes) render(S, now / 1000, dt);
+      if (!Q.has('still')) requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    document.title += ' ✓';
+    document.body.dataset.ready = '1';
+  }
+  main();
+})();
+</script>
+</body>
+</html>

@@ -809,6 +809,9 @@ G.RunUI = (() => {
     }
     const winLine = winBits.length
       ? `<div style="grid-column:1/-1;text-align:center" class="gold">${winBits.join(' · ')}</div>` : '';
+    // Run de Navidad: luces encendidas (G.Tiers.end() llega después de este resumen).
+    const xr = G.XmasRun && G.XmasRun.running() && !r.pvp
+      ? Object.assign({ ic: G.XmasRun.orbIcon ? G.XmasRun.orbIcon() : '' }, G.XmasRun.state()) : null;
     $('over-stats').innerHTML = `
       ${r.diff ? `<div style="grid-column:1/-1"><span>Dificultad</span><b>${r.diff}</b></div>` : ''}
       <div><span>Tiempo</span><b>${G.U.mmss(r.time)}</b></div>
@@ -820,6 +823,10 @@ G.RunUI = (() => {
       <div style="grid-column:1/-1"><span>Pokémonedas ganadas</span>
         <b class="gold"><span class="coin"></span> +${r.coins}</b>
         <div style="font-size:12px;color:var(--muted)">${r.breakdown}</div></div>
+      ${r.candy ? `<div style="grid-column:1/-1"><span>${G.T('Bastones de caramelo guardados')}</span>
+        <b class="gold"><img src="assets/ui/bastao-doce.png" alt="" width="18" height="18" style="image-rendering:pixelated;vertical-align:-3px"> +${r.candy}</b></div>` : ''}
+      ${xr ? `<div style="grid-column:1/-1" translate="no"><span>${G.T('Luces del árbol')}</span>
+        <b class="gold">${xr.ic ? `<img src="${xr.ic}" alt="" width="18" height="18" style="image-rendering:pixelated;vertical-align:-3px"> ` : ''}${G.I18n.f('Entregas a Stantler: {x}', xr.delivered | 0)} · ${G.I18n.f('encendidas: {x}', xr.totalLit | 0)}</b></div>` : ''}
       ${r.pumpkins ? `<div style="grid-column:1/-1"><span>${G.T('Calabazas guardadas')}</span>
         <b class="gold"><img src="assets/ui/abobora.png" alt="" width="18" height="17" style="image-rendering:pixelated;vertical-align:-3px"> +${r.pumpkins}</b></div>` : ''}
       ${r.t1 || r.t10 ? `<div style="grid-column:1/-1"><span>Tickets del gacha</span><b>

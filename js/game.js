@@ -151,6 +151,7 @@ G.Game = (() => {
     G.Events.reset();
     if (G.RunAllies) G.RunAllies.reset();
     G.Weather.reset();
+    if (G.XmasRun) G.XmasRun.reset();
     G.Path.clear();
     G.Hazards.clear();
     runSeed = coop ? coop.seed : Math.floor(Math.random() * 1e6);
@@ -197,7 +198,7 @@ G.Game = (() => {
     if (G.Traits) G.Traits.apply(pl, G.DB.traitsSel(mon.dex));
     if (G.Mastery) { G.Mastery.applyRun(pl); G.Mastery.beginRun(pl); }
     pl.snapshotLoad();
-    if ((G.MoonValley && G.MoonValley.on()) || (G.AuroraTundra && G.AuroraTundra.on())) G.World.warm(pl.x, pl.y, 1);   // evento: chunks do spawn já pintados
+    if ((G.MoonValley && G.MoonValley.on()) || (G.AuroraTundra && G.AuroraTundra.on()) || (G.Xmas && G.Xmas.on())) G.World.warm(pl.x, pl.y, 1);   // evento/Natal: chunks do spawn já pintados
     if (G.Tiers.invasion && G.Tiers.invasion()) {
       pl.level = 40;
       pl.xp = 0;
@@ -450,6 +451,10 @@ G.Game = (() => {
     // Difícil: un ×10 extra al aguantar los 15 min ante Arceus.
     if (G.Tiers && G.Tiers.run && G.Tiers.run.id === 2) pl.t10++;
     if (G.WeekEvent) G.WeekEvent.reward();
+    if (G.XmasRun && G.XmasRun.running()) {
+      const n = G.XmasRun.reward(pl);
+      if (n) G.Spawner.say(G.I18n.f('¡Victoria! +{x} Bastones de caramelo', n), 4, true);
+    }
     G.Spawner.say('¡Victoria!', 3, true);
     if (G.Coop.active && G.Coop.isHost) G.Coop.over(Object.assign(summary(), { why: 'win' }));
     endRun(false);
@@ -470,7 +475,7 @@ G.Game = (() => {
       coinMul: (pl.coinMul || 1) * (G.Tiers.goldMul ? G.Tiers.goldMul() : 1),
       level: pl.level | 0, t1: pl.t1 | 0, t10: pl.t10 | 0,
       bankedT1: banked.t1 | 0, bankedT10: banked.t10 | 0,
-      pumpkins: pl.pumpkins | 0, dex: pl.dex | 0,
+      pumpkins: pl.pumpkins | 0, candy: pl.candy | 0, dex: pl.dex | 0,
       types: (pl.mon && pl.mon.types) ? pl.mon.types.slice() : [],
       group: !!(G.Coop && G.Coop.active), won: !!won, devTest: devTestNow(),
       sprint: !!(G.Tiers.sprint && G.Tiers.sprint()),
@@ -525,6 +530,8 @@ G.Game = (() => {
     save.tickets.t10 += Math.max(0, t10 - (snap.bankedT10 | 0));
     const pumpkins = snap.pumpkins | 0;
     if (pumpkins > 0) save.pumpkins = (save.pumpkins | 0) + pumpkins;
+    const candy = snap.candy | 0;
+    if (candy > 0) save.candy = (save.candy | 0) + candy;
     save.coins += coins;
     save.stats.runs = (save.stats.runs || 0) + 1;
     save.stats.totalKills = (save.stats.totalKills || 0) + (snap.kills | 0);
@@ -540,7 +547,7 @@ G.Game = (() => {
       banked = { t1, t10 };
     }
     if (!live && G.Progress && G.Progress.checkAch) G.Progress.checkAch();
-    return { ok: true, coins, parts, mul, record, t1, t10, pumpkins };
+    return { ok: true, coins, parts, mul, record, t1, t10, pumpkins, candy };
   }
 
   function redeemCheckpoint() {
@@ -591,9 +598,10 @@ G.Game = (() => {
     // Antes una excepción aquí dejaba la partida en 'over' sin pantalla y sin forma de salir.
     const tr = (tag, fn, dflt) => { try { return fn(); } catch (e) { G.Diag.err('endRun.' + tag, e); return dflt; } };
     if (won && !(G.Tiers.sprint && G.Tiers.sprint()) && !devTestRun) winInfo = tr('onWin', () => G.Tiers.onWin(), winInfo);
-    const pay = tr('payout', () => applyPayout(snap, { live: true }), { coins: 0, parts: {}, mul: 1, record: false, pumpkins: 0 });
+    const pay = tr('payout', () => applyPayout(snap, { live: true }), { coins: 0, parts: {}, mul: 1, record: false, pumpkins: 0, candy: 0 });
     const coins = pay.coins, parts = pay.parts, mul = pay.mul, record = pay.record;
     const bankedPumpkins = pay.pumpkins | 0;
+    const bankedCandy = pay.candy | 0;
     const judge = tr('judge', () => G.Judgment.summary(), null);
     const finale = tr('finale', () => G.RegionBoss && G.RegionBoss.summary ? G.RegionBoss.summary() : null, null);
     if (judge) tr('judgeEvt', () => G.Progress.event('judgeEnd', judge));
@@ -626,7 +634,7 @@ G.Game = (() => {
     if (sent) sent.then(b => { if (b && b.some(p => p !== 'a')) G.DB.commit(true); }).catch(() => {});
 
     try { G.RunUI.showOver({
-      dead, won, winInfo, time: ranked, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, pumpkins: bankedPumpkins, record, t1: pl.t1, t10: pl.t10, judge, finale,
+      dead, won, winInfo, time: ranked, level: pl.level, kills: pl.kills, bosses: pl.bosses, coins, pumpkins: bankedPumpkins, candy: bankedCandy, record, t1: pl.t1, t10: pl.t10, judge, finale,
       pvp: pvpOver, diff: G.Tiers.name(),
       moves: pl.moves, caught,
       allyCaptures: G.RunAllies ? G.RunAllies.caughtSummary() : [],
@@ -734,7 +742,7 @@ G.Game = (() => {
 
   // ---------------- recogida ----------------
 
-  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend', rrTok: 'confirm', banTok: 'select', active: 'click' };
+  const PICK_SFX = { xp: 'xp', xpBig: 'xp', coin: 'coin', heal: 'heal', bomb: 'break', magnet: 'confirm', ticket: 'shiny', ticket10: 'legend', item: 'legend', rrTok: 'confirm', banTok: 'select', active: 'click', gift: 'present' };
 
   /*
    * Cooperativo: la elección de objeto y las cartas de nivel no pueden taparse.
@@ -825,6 +833,16 @@ G.Game = (() => {
       const raw = p.value * (G.Coop.active ? G.Coop.xpFactor() : 1);
       pendingLevels += pl.gainXp(raw);
       if (G.RunAllies) G.RunAllies.onPlayerXp(raw * pl.xpMul);
+      return;
+    }
+    if (p.kind === 'gift') {
+      // El anfitrión tira el dado; quien lo coge recibe el premio (el invitado lo recibe por la red).
+      const g = G.Season.rollGift(p.value === 1);
+      // Amigo secreto: en cooperativo (no PvP) el regalo va a un compañero vivo al azar.
+      const mates = G.Coop.active && !G.Coop.pvp ? everyone().filter(o => o !== who && !o.dead) : [];
+      if (mates.length) G.Coop.secretGift(who, G.U.pick(mates), g);
+      else if (who === pl) G.Season.applyGift(pl, g);
+      else if (G.Coop.active) G.Coop.giftTo(who, g);
       return;
     }
     if (p.kind === 'coin') {
@@ -925,7 +943,7 @@ G.Game = (() => {
     }
     if (state === 'ui') {
       // Esc en una subpantalla del menú vuelve al menú.
-      if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-shop', 'scr-mimikyu', 'scr-bag', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals', 'scr-diff'].some(G.UI.isOpen)
+      if (G.Input.tap('escape') && !G.UI.isOpen('scr-profile') && ['scr-dex', 'scr-upgrades', 'scr-shop', 'scr-mimikyu', 'scr-delibird', 'scr-bag', 'scr-gacha', 'scr-friends', 'scr-rank', 'scr-goals', 'scr-diff'].some(G.UI.isOpen)
           && document.getElementById('pull-fx').classList.contains('hidden')) G.MenuUI.open();
       return;
     }
@@ -1325,6 +1343,7 @@ G.Game = (() => {
     if (G.RegionBoss) sf('regionboss', () => G.RegionBoss.update(dt, pl, time));
     sf('events', () => G.Events.update(dt, all, time));
     sf('weather', () => G.Weather.update(dt, time, pl));
+    if (G.XmasRun) sf('xmasrun', () => G.XmasRun.update(dt, time, pl));
     sf('grace', () => G.Grace.tick(dt));
     tProf = performance.now();
     sf('fx.update', () => G.FX.update(dt));
@@ -1523,6 +1542,7 @@ G.Game = (() => {
       G.Perf.time('prjD', () => layer('projectiles', () => G.Projectiles.draw(ctx)));
       layer('airfields', () => G.Combat.drawAirFields(ctx));
       G.Perf.time('fxD', () => layer('fx', () => G.FX.draw(ctx)));
+      if (G.XmasRun) layer('xmasrun', () => G.XmasRun.draw(ctx));   // Run de Navidad: luz del árbol
       profDrw = performance.now() - d0 - profMap;
       if (G.MegaCine) layer('megacine', () => G.MegaCine.draw(ctx));
       layer('judgment.air', () => G.Judgment.drawAir(ctx));
@@ -1537,6 +1557,7 @@ G.Game = (() => {
     G.Weather.draw(ctx, w, h, frameDt);
     if (G.MoonValley) G.MoonValley.draw(ctx, w, h, frameDt);   // evento: aurora + vaga-lumes (fx ≥ 1)
     if (G.AuroraTundra) G.AuroraTundra.draw(ctx, w, h, frameDt);   // evento: aurora + neve caindo (fx ≥ 1)
+    if (G.Xmas) G.Xmas.draw(ctx, w, h, frameDt);   // Natal: vinheta fria, luzes quentes, neve em 2 camadas (fx ≥ 1)
     if (!vignetteGrad || vignetteW !== w || vignetteH !== h) {
       vignetteW = w; vignetteH = h;
       vignetteGrad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.78);
@@ -1556,6 +1577,7 @@ G.Game = (() => {
     }
     if (G.RegionBoss && G.RegionBoss.drawLight) layer('region.light', () => G.RegionBoss.drawLight(ctx, w, h));
     if (G.RiftBoss && G.RiftBoss.drawOverlay) layer('rift.overlay', () => G.RiftBoss.drawOverlay(ctx, w, h));
+    if (G.XmasRun) layer('xmasrun.hud', () => G.XmasRun.drawHud(ctx, w, h));   // flecha hacia la luz fuera de pantalla
     G.Diag.ph = 'draw.hud';
     cv.classList.toggle('aim-manual', state === 'playing' && G.Settings.get('aim') === 'manual' && !(G.Touch && G.Touch.active));
     if (!G.Judgment.cinematic && !(G.RegionBoss && G.RegionBoss.cinematic) && !(G.Evolve && G.Evolve.cinematic) && !(G.MegaCine && G.MegaCine.cinematic) && !(G.Invasion && G.Invasion.cinematic)) G.HUD.draw(ctx, w, h, pl, st);
@@ -1668,6 +1690,7 @@ G.Game = (() => {
     if (G.RegionBoss) G.RegionBoss.reset();
     G.Events.reset();
     G.Weather.reset();
+    if (G.XmasRun) G.XmasRun.reset();
     G.Path.clear();
     G.Hazards.clear();
     runSeed = cfg.seed | 0;
@@ -1801,7 +1824,7 @@ G.Game = (() => {
   })();
 
   return {
-    init, startRun, everyone, levelXp, flash, hurtEdge, win: winRun,
+    init, startRun, everyone, levelXp, flash, hurtEdge, win: winRun, offerItem,
     /** Para pruebas: salta el reloj de la run. */
     debugTime(t) { tampered = true; time = t; },
     /** Para grabar vídeos: cámara lenta (0,5 = mitad de velocidad). */

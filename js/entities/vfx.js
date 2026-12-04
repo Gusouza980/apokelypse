@@ -1122,6 +1122,8 @@ G.VFX = (() => {
     for (let i = 0; i < add.length; i++) if (!cells.has(add[i])) cells.set(add[i], 1);
     add.length = 0;
   }
+  /** Paleta de skin (array de 5 hex) ou undefined → paintCells cai no amarelo elétrico. */
+  const skinCols = pal => (Array.isArray(pal) && pal.length >= 5 ? pal : undefined);
   function paintCells(ctx, cells, alpha, pal) {
     const cols = pal || PAL.electric;
     ctx.save();
@@ -1176,7 +1178,7 @@ G.VFX = (() => {
   }
 
   /** Raio angular entre dois pontos. spread < 1 aperta os galhos (Onda Trueno). */
-  function drawArcBolt(ctx, x0, y0, x1, y1, seed, frame, spread, alpha) {
+  function drawArcBolt(ctx, x0, y0, x1, y1, seed, frame, spread, alpha, pal) {
     const dx = x1 - x0, dy = y1 - y0;
     const len = Math.hypot(dx, dy) || 1;
     if (len < PX * 2) return;
@@ -1219,7 +1221,7 @@ G.VFX = (() => {
       ), false);
     }
     if (len >= 40) cellOutline(cells);
-    paintCells(ctx, cells, alpha);
+    paintCells(ctx, cells, alpha, skinCols(pal));
   }
 
   /** Descarga de céu: canal branco-azul, galhos em ângulo agudo, clarão no chão.
@@ -2330,7 +2332,7 @@ G.VFX = (() => {
   }
 
   /** Impactrueno: cabeça elétrica e cauda de raio para trás. */
-  function drawThunderShock(ctx, x, y, ang, time, alpha) {
+  function drawThunderShock(ctx, x, y, ang, time, alpha, pal) {
     const frame = Math.floor(time * 18);
     const ux = Math.cos(ang), uy = Math.sin(ang);
     const px = -uy, py = ux;
@@ -2365,11 +2367,11 @@ G.VFX = (() => {
       }
     }
     cellOutline(cells);
-    paintCells(ctx, cells, alpha);
+    paintCells(ctx, cells, alpha, skinCols(pal));
   }
 
   /** Bola Voltio: esfera de raio com núcleo branco e filamentos. */
-  function drawElectroBall(ctx, x, y, time, vx, vy, alpha) {
+  function drawElectroBall(ctx, x, y, time, vx, vy, alpha, pal) {
     const frame = Math.floor(time * 12);
     const RC = 6;
     const cells = new Map();
@@ -2409,11 +2411,11 @@ G.VFX = (() => {
       }
     }
     cellOutline(cells);
-    paintCells(ctx, cells, alpha);
+    paintCells(ctx, cells, alpha, skinCols(pal));
   }
 
   /** Chispazo: pulso de raios em 360°. t em [0,1]. Devolve o raio atual. */
-  function drawLightningPulse(ctx, x, y, t, maxR, alpha) {
+  function drawLightningPulse(ctx, x, y, t, maxR, alpha, pal) {
     t = G.U.clamp(t, 0, 1);
     const GROW = 0.68, FADE = 0.84;
     let grow, fade;
@@ -2461,7 +2463,7 @@ G.VFX = (() => {
     }
     cellOutline(cells);
     const a = alpha == null ? 1 : alpha;
-    paintCells(ctx, cells, a * (fade > 0.66 ? 1 : fade > 0.33 ? 0.66 : 0.33));
+    paintCells(ctx, cells, a * (fade > 0.66 ? 1 : fade > 0.33 ? 0.66 : 0.33), skinCols(pal));
     return R;
   }
 

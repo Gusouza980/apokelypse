@@ -442,5 +442,154 @@ G.MUSIC.haunt = {
   drums: { kick: 'o..o............', hat: '......o.........' }
 };
 
+/* ---------------- Navidad ----------------
+ * Suenan mientras G.Season está en natal (menú, run por bioma, tienda del Delibird y
+ * jefe del evento). Todo sintetizado; campanas, cascabeles de trineo ('sleigh') y pad.
+ * Melodías del dominio público: el estribillo de «Jingle Bells» (menú) y el primer verso de
+ * «Joy to the World» (tienda). El resto son piezas originales del juego en estilo villancico. */
+const NATAL_JINGLE = [
+  'E5:4 E5:4 E5:8', 'E5:4 E5:4 E5:8', 'E5:4 G5:4 C5:6 D5:2', 'E5:16',
+  'F5:4 F5:4 F5:6 F5:2', 'F5:4 E5:4 E5:4 E5:2 E5:2', 'E5:4 D5:4 D5:4 E5:4', 'D5:8 G5:8',
+  'E5:4 E5:4 E5:8', 'E5:4 E5:4 E5:8', 'E5:4 G5:4 C5:6 D5:2', 'E5:16',
+  'F5:4 F5:4 F5:6 F5:2', 'F5:4 E5:4 E5:4 E5:2 E5:2', 'G5:4 G5:4 F5:4 D5:4', 'C5:16'];
+
+// Menú: «Jingle Bells» tranquilo, con campanas y cascabeles.
+G.MUSIC.natal = {
+  bpm: 108, swing: 0.12,
+  chords: ['C', 'C', 'C', 'C', 'F', 'C', 'G', 'G', 'C', 'C', 'C', 'C', 'F', 'C', 'G', 'C'],
+  melody: [
+    { inst: 'bell', vel: 0.85, bars: NATAL_JINGLE },
+    { inst: 'flute', vel: 0.3, bars: NATAL_JINGLE }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 0.8, pattern: 'R.......F.......' },
+    { inst: 'pluck', octave: 4, vel: 0.35, pattern: '0.2.1.2.0.2.1.2.' },
+    { inst: 'pad', octave: 3, vel: 0.8, pattern: 'C---------------' }
+  ],
+  drums: { kick: 'x.......x.......', snare: '....o.......o...', sleigh: 'o.x.o.x.o.x.o.x.' }
+};
+
+// Run, bioma 0 (Bosque): villancico alegre en Sol mayor.
+G.MUSIC['natal-bosque'] = {
+  bpm: 126, swing: 0.1,
+  chords: ['G', 'Em', 'C', 'D', 'G', 'Em', 'C', 'D', 'C', 'D', 'G', 'Em', 'C', 'D', 'G', 'G'],
+  melody: [{ inst: 'bell', vel: 0.8, bars: [
+    'B4:4 D5:4 G5:4 D5:4', 'E5:6 D5:2 B4:4 G4:4', 'C5:4 E5:4 G5:4 E5:4', 'D5:6 C5:2 B4:4 A4:4',
+    'B4:4 D5:4 G5:4 B5:4', 'A5:6 G5:2 E5:4 G5:4', 'E5:4 G5:4 C6:6 B5:2', 'A5:8 F#5:4 D5:4',
+    'C6:4 B5:4 A5:4 G5:4', 'F#5:4 A5:4 D6:8', 'B5:4 G5:4 D5:4 G5:4', 'E5:6 G5:2 B5:8',
+    'C6:4 A5:4 E5:4 G5:4', 'F#5:4 A5:4 C6:4 A5:4', 'B5:8 G5:4 D5:4', 'G5:12 -:4'] }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 0.9, pattern: 'R...R...R...F...' },
+    { inst: 'pluck', octave: 4, vel: 0.5, pattern: '0.2.1.2.3.2.1.2.' },
+    { inst: 'pad', octave: 3, vel: 0.6, pattern: 'C-------C-------' }
+  ],
+  drums: { kick: 'x.......x.......', snare: '....o.......o...', sleigh: 'o.x.o.x.o.x.o.x.' }
+};
+
+// Run, bioma 1 (Gruta): gruta de hielo, lenta y cristalina, en Mi menor.
+G.MUSIC['natal-gruta'] = {
+  bpm: 84, swing: 0.08,
+  chords: ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B', 'C', 'D', 'Em', 'G', 'Am', 'Em', 'B', 'Em'],
+  melody: [{ inst: 'bell', vel: 0.8, bars: [
+    'B5:4 -:2 G5:2 E5:4 -:4', 'G5:4 -:2 E5:2 C5:4 -:4', 'D5:4 -:2 G5:2 B5:4 -:4', 'A5:4 -:2 F#5:2 D5:4 -:4',
+    'E6:6 D6:2 B5:4 G5:4', 'C6:6 B5:2 G5:4 E5:4', 'A5:4 C6:4 E6:8', 'D#6:6 F#6:2 B5:8',
+    'E6:4 -:2 C6:2 G5:8', 'F#6:4 -:2 D6:2 A5:8', 'G6:4 B5:4 E6:8', 'D6:8 B5:4 G5:4',
+    'C6:4 E6:4 A5:8', 'B5:4 G5:4 E5:8', 'F#5:8 D#5:4 B4:4', 'E5:16'] }],
+  parts: [
+    { inst: 'bass', octave: 2, useBass: true, vel: 0.7, pattern: 'R-------F-------' },
+    { inst: 'bell', octave: 4, vel: 0.4, pattern: '0.2.1.2.0.2.1.2.' },
+    { inst: 'pad', octave: 3, vel: 0.9, pattern: 'C---------------' }
+  ],
+  drums: { kick: 'o.......o.......', sleigh: '..o...o...o...o.' }
+};
+
+// Run, bioma 2 (Volcán): fuego y nieve, La menor con pulso.
+G.MUSIC['natal-volcan'] = {
+  bpm: 124, swing: 0.06,
+  chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E', 'Am', 'F', 'C', 'G', 'F', 'G', 'Am', 'E'],
+  melody: [{ inst: 'flute', vel: 0.9, bars: [
+    'A4:2 C5:2 E5:4 A5:4 E5:4', 'F5:4 A5:4 C6:4 A5:4', 'G5:4 E5:4 C5:4 E5:4', 'D5:4 G5:4 B5:4 G5:4',
+    'A5:4 C6:4 E6:4 C6:4', 'C6:6 A5:2 F5:8', 'D5:4 F5:4 A5:4 D6:4', 'E6:4 G#5:4 B5:8',
+    'A5:2 A5:2 C6:4 E6:4 C6:4', 'F6:4 E6:4 C6:8', 'E6:4 G6:4 E6:4 C6:4', 'D6:4 B5:4 G5:8',
+    'A5:4 C6:4 F6:8', 'G5:4 B5:4 D6:8', 'C6:8 A5:8', 'B5:4 G#5:4 E5:8'] },
+    { inst: 'bell', vel: 0.45, bars: [
+    'E6:2 -:2 E6:2 -:2 E6:2 -:2 E6:2 -:2', 'F6:2 -:2 F6:2 -:2 F6:2 -:2 F6:2 -:2', 'E6:2 -:2 E6:2 -:2 E6:2 -:2 E6:2 -:2', 'D6:2 -:2 D6:2 -:2 D6:2 -:2 D6:2 -:2',
+    'E6:2 -:2 E6:2 -:2 E6:2 -:2 E6:2 -:2', 'F6:2 -:2 F6:2 -:2 F6:2 -:2 F6:2 -:2', 'D6:2 -:2 D6:2 -:2 D6:2 -:2 D6:2 -:2', 'E6:2 -:2 E6:2 -:2 E6:2 -:2 E6:2 -:2',
+    'E6:2 -:2 E6:2 -:2 E6:2 -:2 E6:2 -:2', 'F6:2 -:2 F6:2 -:2 F6:2 -:2 F6:2 -:2', 'E6:2 -:2 E6:2 -:2 E6:2 -:2 E6:2 -:2', 'D6:2 -:2 D6:2 -:2 D6:2 -:2 D6:2 -:2',
+    'F6:2 -:2 F6:2 -:2 F6:2 -:2 F6:2 -:2', 'D6:2 -:2 D6:2 -:2 D6:2 -:2 D6:2 -:2', 'E6:2 -:2 E6:2 -:2 E6:2 -:2 E6:2 -:2', 'E6:2 -:2 E6:2 -:2 E6:2 -:2 E6:2 -:2'] }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 0.95, pattern: 'R.RRR.RRR.RRF.OF' },
+    { inst: 'pluck', octave: 4, vel: 0.45, pattern: '0.2.0.2.0.2.0.2.' },
+    { inst: 'pad', octave: 3, vel: 0.6, pattern: 'C-------C-------' }
+  ],
+  drums: { kick: 'X.....x.X.......', snare: '....X.......X...', sleigh: 'x.o.x.o.x.o.x.o.' }
+};
+
+// Tienda del Delibird: caja de música lenta con «Joy to the World» (dominio público).
+const NATAL_JOY = [
+  'C6:4 B5:6 A5:2 G5:4', 'F5:6 E5:2 D5:4 C5:4', 'D5:4 G5:4 B5:4 G5:4', 'E5:4 G5:4 C6:8',
+  'A5:4 C6:4 E6:4 C6:4', 'F5:4 A5:4 C6:8', 'D5:4 G5:4 B5:4 D6:4', 'C6:12 -:4'];
+G.MUSIC['natal-tienda'] = {
+  bpm: 76, swing: 0.1,
+  chords: ['C', 'F', 'G', 'C', 'Am', 'F', 'G', 'C', 'C', 'F', 'G', 'C', 'Am', 'F', 'G', 'C'],
+  melody: [
+    { inst: 'bell', vel: 0.8, bars: NATAL_JOY.concat(NATAL_JOY) },
+    { inst: 'flute', vel: 0.28, bars: ['-:16', '-:16', '-:16', '-:16', '-:16', '-:16', '-:16', '-:16'].concat(NATAL_JOY) }],
+  parts: [
+    { inst: 'bass', octave: 2, useBass: true, vel: 0.6, pattern: 'R-------F-------' },
+    { inst: 'bell', octave: 4, vel: 0.3, pattern: '0.1.2.1.0.1.2.1.' },
+    { inst: 'pad', octave: 3, vel: 0.8, pattern: 'C---------------' }
+  ],
+  drums: { sleigh: '..o.....o.......' }
+};
+
+// Jefe del evento (Delibird Gigamax, fatia 7): ostinato de campanas en Mi menor con tambores.
+G.MUSIC['natal-jefe'] = {
+  bpm: 138, swing: 0,
+  chords: ['Em', 'Em', 'C', 'D', 'Em', 'C', 'Am', 'B', 'Em', 'Em', 'C', 'D', 'Am', 'B', 'Em', 'B'],
+  melody: [
+    { inst: 'bell', vel: 0.7, bars: Array(16).fill('E5:2 D5:2 E5:2 B4:2 E5:2 D5:2 E5:2 B4:2') },
+    { inst: 'flute', vel: 0.85, bars: [
+      '-:16', '-:16', 'G5:4 E5:4 C5:4 E5:4', 'F#5:8 A5:8',
+      'B5:6 A5:2 G5:4 E5:4', 'E5:4 G5:4 C6:8', 'C6:4 B5:4 A5:4 E5:4', 'D#5:4 F#5:4 B5:8',
+      'E6:8 B5:8', 'G5:4 B5:4 E6:8', 'E6:4 G6:4 E6:4 C6:4', 'F#6:8 D6:8',
+      'C6:6 E6:2 A6:8', 'B5:4 D#6:4 F#6:8', 'E6:16', 'F#5:8 D#5:8'] }],
+  parts: [
+    { inst: 'bass', octave: 2, vel: 1, pattern: 'R.RRR.RRR.RRF.OF' },
+    { inst: 'pad', octave: 3, vel: 0.7, pattern: 'C-------C-------' }
+  ],
+  drums: { kick: 'X...X...X...X.x.', snare: '....X.......X...', sleigh: 'xoxoxoxoxoxoxoxo' }
+};
+
+// Jefe del evento, fase Gigamax: misma armonía que natal-jefe, bajo una octava más grave, flauta una octava arriba, 146 bpm.
+(() => {
+  const base = G.MUSIC['natal-jefe'];
+  const up = bars => bars.map(b => b.trim().split(/\s+/).map(tok => {
+    const [n, l] = tok.split(':');
+    if (n === '-') return tok;
+    const m = /^([A-G](?:#|b)?)(\d)$/.exec(n);
+    return m ? m[1] + (+m[2] + 1) + ':' + l : tok;
+  }).join(' '));
+  G.MUSIC['natal-jefe-gmax'] = {
+    bpm: 146, swing: 0,
+    chords: base.chords.slice(),
+    melody: [
+      base.melody[0],
+      { inst: 'flute', vel: 0.9, bars: up(base.melody[1].bars) }],
+    parts: [
+      { inst: 'bass', octave: 1, vel: 1, pattern: 'R.RRR.RRR.RRF.OF' },
+      { inst: 'pad', octave: 3, vel: 0.8, pattern: 'C---------------' }
+    ],
+    drums: { kick: 'X.x.X.x.X.x.X.x.', snare: '....X.......X...', sleigh: 'xoxoxoxoxoxoxoxo' }
+  };
+  // Fúria: la del Gigamax a 156 bpm, cascabeles dobles y caja en todas las corcheas.
+  G.MUSIC['natal-jefe-furia'] = Object.assign({}, G.MUSIC['natal-jefe-gmax'], {
+    bpm: 156,
+    drums: { kick: 'X.x.X.x.X.x.X.x.', snare: 'x.x.X.x.x.x.X.x.', sleigh: 'XxXxXxXxXxXxXxXx', hat: 'oxoxoxoxoxoxoxox' }
+  });
+})();
+
+/** Pistas de Navidad por bioma de la run (mismo orden que G.BIOME_MUSIC). */
+G.NATAL_BIOME_MUSIC = ['natal-bosque', 'natal-gruta', 'natal-volcan'];
+
 /** Tema de cada bioma durante la run. */
 G.BIOME_MUSIC = ['forest', 'cave', 'volcano'];

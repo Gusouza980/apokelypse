@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apokelypse — prévia da HUD de Natal</title>
+  <!-- Usa o CSS de verdade (style/shell/run + os dois temas) e a paleta de canvas de
+       js/data/season.js (G.Season.paint). O cenário é só um chão nevado de mentira:
+       o mundo de Natal de verdade tem a própria prévia. -->
+  <link rel="preload" href="../assets/fonts/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="../assets/fonts/Silkscreen-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/shell.css">
+  <link rel="stylesheet" href="../css/run.css">
+  <link rel="stylesheet" href="../css/season-halloween.css">
+  <link rel="stylesheet" href="../css/season-natal.css">
+  <link rel="stylesheet" href="../css/mobile.css">
+  <style>
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Silkscreen-Regular.ttf') format('truetype'); font-weight: 400 550; }
+    @font-face { font-family: 'Silkscreen'; src: url('../assets/fonts/Silkscreen-Bold.ttf') format('truetype'); font-weight: 551 900; }
+    body { overflow: hidden; }
+    .picker {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      padding: 6px 10px; background: rgba(3, 7, 18, .94);
+      border-top: 1px solid rgba(244, 248, 255, .12);
+      font: 12px system-ui, sans-serif; color: #b9cbf0;
+    }
+    .picker button {
+      font: 12px system-ui, sans-serif; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+      background: #152a52; color: #eaf2ff; border: 1px solid rgba(244, 248, 255, .25);
+    }
+    .picker button.on { background: #e5343c; border-color: #ffe3e3; }
+    .picker span { margin: 0 2px 0 8px; }
+    #scene { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; image-rendering: pixelated; }
+    #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 7; }
+    #run-chrome { bottom: 34px; }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <canvas id="hud"></canvas>
+
+  <div id="run-chrome" class="run-chrome" aria-hidden="true">
+    <div class="run-xp"><i id="run-xp-fill" style="width:62%"></i></div>
+    <div class="run-topbar">
+      <div class="run-topbar-left">
+        <span class="run-name">Pikachu</span>
+        <span class="run-lvl">Nv. 24</span>
+        <div class="run-hp"><i style="width:82%"></i><span>1840 / 2100</span></div>
+      </div>
+      <div class="run-topbar-center">
+        <span class="run-hyper">HYPER · </span>
+        <span class="run-meta">ALDEIA NEVADA · 847 DERROTADOS · 12.340 MOEDAS</span>
+      </div>
+      <div class="run-topbar-right">
+        <div class="run-wx">NEVE · 34s</div>
+        <div class="run-pump"><img src="../assets/ui/abobora.png" alt=""><span>12</span></div>
+        <div class="run-pump run-candy"><img src="../assets/ui/bastao-doce.png" alt=""><span>37</span></div>
+        <span class="run-clock">22:47</span>
+      </div>
+    </div>
+    <div id="run-boss" class="run-boss">
+      <div class="run-boss-bar"><i id="boss-fill" style="width:64%"></i><span class="run-boss-mark" style="left:70%"></span><span class="run-boss-mark" style="left:35%"></span><span class="run-boss-name">ARTICUNO</span></div>
+    </div>
+  </div>
+
+  <div class="picker">
+    <span>Tema</span>
+    <button type="button" data-theme="natal" class="on">Natal</button>
+    <button type="button" data-theme="halloween">Halloween</button>
+    <button type="button" data-theme="">Sem evento</button>
+    <span>Chão</span>
+    <button type="button" data-ground="snow" class="on">Neve</button>
+    <button type="button" data-ground="grass">Grama</button>
+    <span>Chefe</span>
+    <button type="button" data-boss="1" class="on">Com barra</button>
+    <button type="button" data-boss="0">Sem chefe</button>
+  </div>
+
+  <script>window.G = {};</script>
+  <script src="../js/data/season.js"></script>
+  <script>
+    // season.js decide o tema pelo id interno; aqui o seletor troca as classes à mão e a
+    // paleta de canvas é lida das mesmas tabelas (paint) imitando cada tema.
+    let theme = 'natal', ground = 'snow';
+    const HALLOWEEN_PROBE = ['allyFill', 'allyStroke', 'dockFill', 'dockStroke', 'dockTitle', 'slotFill', 'slotStroke',
+      'itemFill', 'itemStroke', 'pauseFill', 'pauseStroke', 'pauseMark', 'allyName', 'allyLvl', 'allyXp', 'allyLbl', 'hint', 'radar', 'bossGrad'];
+    const HW = {
+      allyFill: 'rgba(16,6,10,.84)', allyStroke: 'rgba(255,150,60,.6)', allyName: '#fff1e0', allyLvl: '#ffb020', allyXp: '#ff9a2e',
+      allyLbl: '#d7b59a', radar: 'rgba(255,154,46,.7)', hint: 'rgba(232,196,160,.6)', dockFill: 'rgba(22,8,12,.78)',
+      dockStroke: 'rgba(255,140,40,.38)', dockTitle: '#f0c49a', slotFill: 'rgba(12,6,10,.88)', slotStroke: 'rgba(255,160,70,.32)',
+      itemFill: 'rgba(48,22,8,.92)', itemStroke: '#ffb020', pauseFill: 'rgba(20,8,12,.82)', pauseStroke: '#e87820', pauseMark: '#ffe7c4',
+      bossGrad: 'linear-gradient(90deg,#ff7a18,#ffd56a)'
+    };
+    const DEF = {
+      allyFill: 'rgba(8,14,32,.78)', allyStroke: 'rgba(125,255,176,.45)', allyName: '#e8fff0', allyLvl: '#ffcb3d', allyXp: '#7dffb0',
+      allyLbl: '#8fa3c4', radar: 'rgba(255,210,63,.55)', hint: 'rgba(180,200,230,.55)', dockFill: 'rgba(8,12,22,.55)',
+      dockStroke: 'rgba(140,170,210,.16)', dockTitle: 'rgba(180,200,230,.78)', slotFill: 'rgba(10,16,28,.8)', slotStroke: 'rgba(140,170,210,.22)',
+      itemFill: 'rgba(40,30,10,.9)', itemStroke: '#ffd23f', pauseFill: 'rgba(10,16,28,.7)', pauseStroke: 'rgba(244,248,255,.8)', pauseMark: '#f4f8ff',
+      bossGrad: '#ffcb3d'
+    };
+    const C = (k) => theme === 'natal' ? G.Season.paint(k, DEF[k]) : theme === 'halloween' ? (HW[k] || DEF[k]) : DEF[k];
+
+    function setTheme(t) {
+      theme = t;
+      for (const x of ['halloween', 'natal']) {
+        document.documentElement.classList.toggle('season-' + x, t === x);
+        document.body.classList.toggle('season-' + x, t === x);
+      }
+      document.getElementById('boss-fill').style.background = C('bossGrad');
+      draw();
+    }
+
+    function rr(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    function drawScene() {
+      const c = document.getElementById('scene');
+      const w = c.width = Math.ceil(innerWidth / 3), h = c.height = Math.ceil(innerHeight / 3);
+      const ctx = c.getContext('2d');
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      ctx.fillStyle = ground === 'snow' ? '#dfe9f5' : '#2f6a2a'; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < w * h / 6; i++) {
+        ctx.fillStyle = ground === 'snow' ? (rnd() < .5 ? '#cddbee' : '#f2f7fd') : (rnd() < .5 ? '#285c24' : '#3a7a33');
+        ctx.fillRect(rnd() * w | 0, rnd() * h | 0, 1, 1);
+      }
+      for (let i = 0; i < 9; i++) {            // pinheirinhos
+        const x = rnd() * w | 0, y = rnd() * h | 0;
+        ctx.fillStyle = '#5a3a20'; ctx.fillRect(x + 4, y + 12, 2, 3);
+        for (let r = 0; r < 12; r++) { ctx.fillStyle = r % 4 === 0 && ground === 'snow' ? '#f4fbff' : '#1f6b3a'; ctx.fillRect(x + 5 - (r >> 1), y + r, (r >> 1) * 2 + 1, 1); }
+      }
+      ctx.fillStyle = '#ffd23f'; ctx.fillRect(w / 2 - 3, h / 2 - 4, 6, 7);   // "jogador"
+      ctx.fillStyle = '#1b1528'; ctx.fillRect(w / 2 - 3, h / 2 + 3, 6, 1);
+    }
+
+    function draw() {
+      const c = document.getElementById('hud');
+      const dpr = 1, w = c.width = innerWidth, h = c.height = innerHeight - 34;
+      c.style.height = h + 'px';
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      const F = (wgt, s) => `${wgt} ${s}px Silkscreen, system-ui`;
+      // aliado
+      const ax = 8, ay = 96, aw = 204, ah = 118;
+      rr(ctx, ax, ay, aw, ah, 10); ctx.fillStyle = C('allyFill'); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = C('allyStroke'); ctx.stroke();
+      ctx.font = F(800, 11); ctx.fillStyle = C('allyName'); ctx.textAlign = 'left'; ctx.fillText('Snorunt', ax + 8, ay + 15);
+      ctx.font = F(700, 11); ctx.fillStyle = C('allyLvl'); ctx.textAlign = 'right'; ctx.fillText('Nv. 21', ax + aw - 58, ay + 15);
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(ax + 66, ay + 22, aw - 74, 6);
+      ctx.fillStyle = C('allyXp'); ctx.fillRect(ax + 66, ay + 22, (aw - 74) * .6, 6);
+      ctx.textAlign = 'left'; ctx.fillStyle = C('allyLbl'); ctx.font = F(700, 11);
+      ctx.fillText('Ataques', ax + 66, ay + 44); ctx.fillText('Vínculos', ax + 66, ay + 80);
+      ctx.fillStyle = '#98d8d8'; ctx.fillRect(ax + 12, ay + 40, 44, 52);
+      // radar
+      ctx.beginPath(); ctx.arc(w - 60, h - 140, 40, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = C('radar'); ctx.stroke();
+      // dica
+      ctx.font = F(700, 10); ctx.textAlign = 'center'; ctx.fillStyle = C('hint');
+      ctx.fillText('WASD MOVER · F MIRA · T INVESTIDAS · ESC PAUSA', w / 2, h - 92);
+      // dock
+      const groups = [['Item', 1, 'item'], ['Ataques', 3], ['Potencializadores', 2], ['Melhorias', 3]];
+      const S = 44, pad = 6, gg = 8, top = 16;
+      const widths = groups.map(g => pad * 2 + g[1] * S + (g[1] - 1) * 4);
+      let x = (w - widths.reduce((a, b) => a + b, 0) - gg * (groups.length - 1)) / 2;
+      const y = h - (top + S + 8) - 8;
+      groups.forEach((g, gi) => {
+        const gw = widths[gi];
+        rr(ctx, x, y, gw, top + S + 8, 10); ctx.fillStyle = C('dockFill'); ctx.fill();
+        ctx.lineWidth = 1; ctx.strokeStyle = C('dockStroke'); ctx.stroke();
+        ctx.fillStyle = C('dockTitle'); ctx.font = F(700, 9); ctx.textAlign = 'center'; ctx.fillText(g[0], x + gw / 2, y + 11);
+        for (let i = 0; i < g[1]; i++) {
+          const sx = x + pad + i * (S + 4), sy = y + top;
+          rr(ctx, sx, sy, S, S, 9);
+          ctx.fillStyle = g[2] ? C('itemFill') : C('slotFill'); ctx.fill();
+          ctx.lineWidth = g[2] ? 2 : 1.2; ctx.strokeStyle = g[2] ? C('itemStroke') : C('slotStroke'); ctx.stroke();
+          ctx.fillStyle = ['#98d8d8', '#f8d030', '#f08030', '#78c850'][(gi + i) % 4];
+          ctx.fillRect(sx + 14, sy + 10, 16, 16);
+          ctx.font = F(700, 9); ctx.fillText((i + 1) + '/5', sx + S / 2, sy + S - 5);
+        }
+        x += gw + gg;
+      });
+      // pausa (toque)
+      rr(ctx, w - 50, 60, 40, 40, 10); ctx.fillStyle = C('pauseFill'); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = C('pauseStroke'); ctx.stroke();
+      ctx.fillStyle = C('pauseMark'); ctx.fillRect(w - 37, 71, 5, 18); ctx.fillRect(w - 28, 71, 5, 18);
+    }
+
+    document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => {
+      document.querySelectorAll('[data-theme]').forEach(x => x.classList.toggle('on', x === b));
+      setTheme(b.dataset.theme);
+    });
+    document.querySelectorAll('[data-ground]').forEach(b => b.onclick = () => {
+      document.querySelectorAll('[data-ground]').forEach(x => x.classList.toggle('on', x === b));
+      ground = b.dataset.ground; drawScene();
+    });
+    document.querySelectorAll('[data-boss]').forEach(b => b.onclick = () => {
+      document.querySelectorAll('[data-boss]').forEach(x => x.classList.toggle('on', x === b));
+      document.getElementById('run-boss').classList.toggle('hidden', b.dataset.boss === '0');
+    });
+    const q = new URLSearchParams(location.search);
+    if (q.get('ground')) ground = q.get('ground');
+    addEventListener('resize', () => { drawScene(); draw(); });
+    document.fonts.ready.then(() => { drawScene(); setTheme(q.has('theme') ? q.get('theme') : 'natal'); });
+  </script>
+</body>
+</html>

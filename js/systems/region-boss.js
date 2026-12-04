@@ -46,6 +46,16 @@ G.RegionBoss = (() => {
     title: 'SUICUNE', place: 'Lago de la Aurora Helada',
     main: '#8fe8ff', shadow: '#0a1230', flash: '#e6f6ff', kit: 'suicune-evt'
   };
+  /* Run de Navidad (G.XmasRun, run.xmas): Delibird Gigamax a los 10:00 en la "Plaza de la Nochebuena".
+     Kit, fases y números: docs/ataques/ficha-delibird-gmax.md. Clone (fase 3): Snorunt.
+     ARENA PROVISIONAL: tema 'xmas-plaza' mínimo en tiles.js (suelo de nieve liso). El dibujo de verdad
+     (árbol, farolas, casas, intro, aura Gigamax) lo pondrá systems/xmas-plaza-fx.js (G.XmasPlazaFX);
+     todos los ganchos están marcados con `sp.kit === 'delibird-gmax'` / hasDelibird() y miran si existe. */
+  const SPEC_DELIBIRD_GMAX = {
+    dex: 225, clone: 361, arena: 'xmas-plaza', music: 'natal-jefe', rage: 'natal-jefe-furia',
+    title: 'DELIBIRD', place: 'Plaza de la Nochebuena',
+    main: '#ff4d6d', shadow: '#1a0a14', flash: '#ffe6ee', kit: 'delibird-gmax'
+  };
   const T_DEFAULT = { TITLE: 0.8, FLASH: 3.2, PORT: 3.5, DESC: 4.0, LAND: 6.0, BACK: 7.0, END: 7.8 };
   /* Mewtwo: a linha do tempo mora em systems/lab-fx.js (G.LabFX.M, em segundos após o teletransporte). */
   const T_MEWTWO = G.LabFX.marks(3.5);
@@ -124,8 +134,10 @@ G.RegionBoss = (() => {
     return !!(G.WeekEvent && G.WeekEvent.running());
   }
   /** Spec do jefe do evento (por kit): entrada forçada (`evt`) ou o kit do evento da run. */
-  const EVENT_SPECS = { cresselia: SPEC_CRESSELIA, 'suicune-evt': SPEC_SUICUNE_EVT };
-  function eventKit() { return evt || (isEventRun() && G.WeekEvent.cfg().bossKit) || ''; }
+  const EVENT_SPECS = { cresselia: SPEC_CRESSELIA, 'suicune-evt': SPEC_SUICUNE_EVT, 'delibird-gmax': SPEC_DELIBIRD_GMAX };
+  /** Run de Navidad (G.Tiers.run.xmas): el jefe es Delibird Gigamax. */
+  function isXmasRun() { return !!(G.XmasRun && G.XmasRun.running()); }
+  function eventKit() { return evt || (isEventRun() && G.WeekEvent.cfg().bossKit) || (isXmasRun() && 'delibird-gmax') || ''; }
   function spec() {
     const ek = eventKit();
     if (ek && EVENT_SPECS[ek]) return EVENT_SPECS[ek];
@@ -136,6 +148,7 @@ G.RegionBoss = (() => {
   function bossName() {
     if (hasMoon()) return 'Cresselia';
     if (hasSuicuneEvt()) return 'Suicune';
+    if (hasDelibird()) return boss && boss.gmax ? 'Delibird Gigamax' : 'Delibird';
     if (hasTao()) {
       if (fusionForm === 'white' || fusionForm === 'black') return TAO[fusionForm].name;
       return 'Reshiram y Zekrom';
@@ -169,9 +182,10 @@ G.RegionBoss = (() => {
   function hasLake() { return spec().kit === 'lugia'; }
   function hasMoon() { return spec().kit === 'cresselia'; }
   function hasSuicuneEvt() { return spec().kit === 'suicune-evt'; }
-  /** Jefes con fúrias a 1/3 y 2/3 de vida (Mewtwo y Lugia). */
-  function hasFury() { return hasLab() || hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit(); }
-  const furyTab = () => hasSummit() ? ARC_FURY : (hasLake() || hasMoon() || hasSuicuneEvt()) ? LUG_FURY : hasSky() ? HOENN_FURY : FURY;
+  function hasDelibird() { return spec().kit === 'delibird-gmax'; }
+  /** Jefes con fúrias a 1/3 y 2/3 de vida (Mewtwo y Lugia). Delibird: e.gates 70/35. */
+  function hasFury() { return hasLab() || hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit() || hasDelibird(); }
+  const furyTab = () => hasSummit() ? ARC_FURY : (hasLake() || hasMoon() || hasSuicuneEvt() || hasDelibird()) ? LUG_FURY : hasSky() ? HOENN_FURY : FURY;
   function hasRay() { return spec().kit === 'rayquaza'; }
   function hasSky() { return spec().kit === 'rayquaza' || spec().kit === 'deoxys'; }
   function hasDeoxys() { return spec().kit === 'deoxys'; }
@@ -180,7 +194,7 @@ G.RegionBoss = (() => {
   function shoreY() { return SHORE_TILES * TS(); }
   function spawnOffY() {
     if (hasLake()) return shoreY();
-    if (hasMoon() || hasSuicuneEvt()) return TS() * 6.5;
+    if (hasMoon() || hasSuicuneEvt() || hasDelibird()) return TS() * 6.5;
     if (hasSummit()) return TS() * 5.5;
     if (hasSky()) return STRIP_SOUTH;
     return TS() * 3;
@@ -206,6 +220,7 @@ G.RegionBoss = (() => {
     if (G.SkyFX) G.SkyFX.stop();
     if (G.CresseliaFX) G.CresseliaFX.stop();
     if (G.AuroraLakeFX) G.AuroraLakeFX.stop();
+    if (G.XmasPlazaFX && G.XmasPlazaFX.stop) G.XmasPlazaFX.stop();   // delibird-gmax (agente visual)
     if (G.Game && G.Game.player) G.Game.player.dampMul = 1;
     if (G.GenesisFX) G.GenesisFX.stop();
     act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
@@ -251,13 +266,17 @@ G.RegionBoss = (() => {
     canSkip = !!(s && s.stats && (s.stats.finale | 0) > 0) && authority();
     const sp = spec();
     act = 'entry'; fusionForm = ''; fuseAt = null; taoPair = null; fuseActor = null;
-    T = hasLab() ? T_MEWTWO : hasLake() ? T_LUGIA : hasMoon() ? T_MOON : hasSuicuneEvt() ? T_SUI : hasSky() ? T_SKY : hasSummit() ? T_ARCEUS : hasTao() ? T_UNOVA : T_DEFAULT;
+    T = hasLab() ? T_MEWTWO : hasLake() ? T_LUGIA : hasMoon() ? T_MOON : hasSuicuneEvt() ? T_SUI : hasSky() ? T_SKY : hasSummit() ? T_ARCEUS : hasTao() ? T_UNOVA : hasDelibird() ? delMarks() : T_DEFAULT;
     armyPreloaded = true;
     G.Sprites.preload([sp.dex, sp.clone], 12000);
     if (hasLab()) G.LabFX.prepare();
     if (hasLake()) G.SeaFX.prepare();
     if (hasMoon()) G.CresseliaFX.prepare();
     if (hasSuicuneEvt()) G.AuroraLakeFX.prepare();
+    if (hasDelibird()) {
+      if (delFx()) delFx().prepare();
+      G.Sprites.preload([225], 12000, false, null, 'gmax');           // forma Gigamax (sprites.js: 'gmax'); sin ella, fallback
+    }
     if (hasSky()) {
       G.Sprites.preload([384, 386], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
       if (hasRay()) G.Sprites.preload([384], 12000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt'], 'mega');
@@ -318,7 +337,7 @@ G.RegionBoss = (() => {
     center = { x: cfg.tx * ts + ts / 2, y: cfg.ty * ts + ts / 2 };
     const fromY = hasLab() ? PL_TO : spawnOffY();
     snapPlayers(fromY);
-    if (hasLab() || hasLake() || hasSky() || hasSummit() || hasMoon() || hasSuicuneEvt()) {
+    if (hasLab() || hasLake() || hasSky() || hasSummit() || hasMoon() || hasSuicuneEvt() || hasDelibird()) {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
     }
     G.Camera.x = pl.x; G.Camera.y = pl.y;
@@ -348,6 +367,14 @@ G.RegionBoss = (() => {
       G.Camera.x = c0.x; G.Camera.y = c0.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c0.zoom); else G.Camera.zoom = c0.zoom;
       if (opts.quiet) G.AuroraLakeFX.setLocal(G.AuroraLakeFX.M.BACK);
+    }
+    if (hasDelibird() && delFx()) {                                   // delibird-gmax: intro del agente visual
+      const F = delFx();
+      F.start(center);
+      const c0 = F.camTarget(0);
+      G.Camera.x = c0.x; G.Camera.y = c0.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c0.zoom || 1); else G.Camera.zoom = c0.zoom || 1;
+      if (opts.quiet && F.setLocal && F.M) F.setLocal(F.M.BACK);
     }
     if (hasSky()) {
       G.SkyFX.start(center, halloweenBoss(384), pick);
@@ -421,7 +448,7 @@ G.RegionBoss = (() => {
   /** Skin de Halloween en el jefe de Kanto (Mewtwo), Johto (Lugia) y Hoenn (Rayquaza), solo con el evento activo. */
   function halloweenBoss(dex) {
     const d = dex | 0;
-    if ((d === 150 || d === 249 || d === 384) && G.Season && G.Season.on && G.Season.on()) return 'halloween';
+    if ((d === 150 || d === 249 || d === 384) && G.Season && G.Season.is && G.Season.is('halloween')) return 'halloween';
     return '';
   }
   function dressFinale(e) {
@@ -440,6 +467,7 @@ G.RegionBoss = (() => {
       shotDmg: 14, shotCd: 2.2, range: 260
     }, center.x, center.y, rollFinaleShiny(sp.dex));
     boss = e;
+    if (hasDelibird()) delSetup(e);
     return e;
   }
 
@@ -456,6 +484,7 @@ G.RegionBoss = (() => {
       if (hasLake()) G.SeaFX.final();
       if (hasMoon()) G.CresseliaFX.final();
       if (hasSuicuneEvt()) G.AuroraLakeFX.final();
+      if (hasDelibird() && delFx() && delFx().final) delFx().final();
       if (hasSummit()) G.GenesisFX.final();
       if (hasSky()) G.SkyFX.final();
       land(true);
@@ -469,7 +498,8 @@ G.RegionBoss = (() => {
       }
       if (hasLake()) G.Weather.force('rain', 3600, { quiet: true, full: true });
       const woke = boss && boss.shiny ? ' shiny' : '';
-      G.Spawner.say(hasTao() ? 'Reshiram y Zekrom han despertado' : bossName() + woke + ' ha despertado', 3, true);
+      if (hasDelibird()) G.Spawner.say('¡Jo, jo, jo! ¡Hora de repartir regalos!', 3, true);
+      else G.Spawner.say(hasTao() ? 'Reshiram y Zekrom han despertado' : bossName() + woke + ' ha despertado', 3, true);
     } else {
       musicName = spec().music;
       winArmed = false;
@@ -523,9 +553,15 @@ G.RegionBoss = (() => {
       for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
       G.AuroraLakeFX.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
     }
+    const dfx = hasDelibird() && ported ? delFx() : null;             // delibird-gmax: intro del agente visual (si existe)
+    if (hasDelibird() && ported) {
+      snapPlayers(spawnOffY());
+      for (const p of G.Game.everyone()) if (p.anim) p.anim.dir = 4;
+      if (dfx) dfx.tick(Math.max(0, prev - T.PORT), ct - T.PORT, dt);
+    }
     if (hasTao() && ported && ct < T.BACK) tickTao(dt, at);
     if (ported && !landed) {
-      if ((hasLab() || hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit()) && at(T.LAND)) landed = true;
+      if ((hasLab() || hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit() || dfx) && at(T.LAND)) landed = true;
       else if (!hasSky() && !hasSummit() && !hasTao() && at(T.LAND)) land();
     }
     let tx = pl.x, ty = pl.y;
@@ -558,6 +594,11 @@ G.RegionBoss = (() => {
       tx = c.x; ty = c.y;
       if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
     }
+    if (dfx) {
+      const c = dfx.camTarget(ct - T.PORT);
+      tx = c.x; ty = c.y;
+      if (G.Camera.setZoom) G.Camera.setZoom(c.zoom || 1); else G.Camera.zoom = c.zoom || 1;
+    }
     if (hasSummit() && ported) {
       const c = G.GenesisFX.camTarget(ct - T.PORT);
       tx = c.x; ty = c.y;
@@ -569,7 +610,7 @@ G.RegionBoss = (() => {
       if (G.Camera.setZoom) G.Camera.setZoom(c.zoom); else G.Camera.zoom = c.zoom;
     }
     if (!cam || at(T.PORT) || (ported && !cam.ported)) cam = { x: G.Camera.x, y: G.Camera.y, ported };
-    const follow = (hasTao() && act === 'fuse') ? 6 : (hasLab() || hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit()) ? 4.5 : 2.2;
+    const follow = (hasTao() && act === 'fuse') ? 6 : (hasLab() || hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit() || dfx) ? 4.5 : 2.2;
     cam.x = G.U.damp(cam.x, tx, follow, dt); cam.y = G.U.damp(cam.y, ty, follow, dt);
     G.Camera.follow(cam.x, cam.y, dt);
     if (ct >= T.END) { cam = null; fight(); }
@@ -601,6 +642,11 @@ G.RegionBoss = (() => {
         if (hasLake()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.SeaFX); }
         if (hasMoon()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.CresseliaFX); }
         if (hasSuicuneEvt()) { G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']); warm(G.AuroraLakeFX); }
+        if (hasDelibird()) {
+          G.Sprites.preload([spec().dex, spec().clone], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
+          G.Sprites.preload([225], 20000, false, null, 'gmax');
+          if (delFx()) warm(delFx());
+        }
         if (hasSky()) {
           G.Sprites.preload([384, 386, 371, 605], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge']);
           if (hasRay()) G.Sprites.preload([384], 20000, false, ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt'], 'mega');
@@ -693,20 +739,24 @@ G.RegionBoss = (() => {
     e.q = [];
     e.finaleCd = 0.6;
     const sp = spec();
-    const kitType = sp.kit === 'rayquaza' ? 'dragon' : (sp.kit === 'lugia' || sp.kit === 'suicune-evt') ? 'water' : sp.kit === 'arceus' ? 'normal' : 'psychic';
+    const kitType = sp.kit === 'rayquaza' ? 'dragon' : (sp.kit === 'lugia' || sp.kit === 'suicune-evt') ? 'water' : sp.kit === 'arceus' ? 'normal' : sp.kit === 'delibird-gmax' ? DEL_TYPE : 'psychic';
     G.Camera.kick(1.0);
     G.Game.flash(next === 3 ? sp.flash : sp.main, 0.45);
     G.FX.ring(e.x, e.y, 10, 280, sp.main, 0.7, 8);
     G.FX.burst(e.x, e.y - 16, next === 3 ? sp.flash : sp.main, 40, 280);
     const dragon = e.tao === 'reshiram' || e.tao === 'zekrom';
     const who = (e.tao && TAO[e.tao]) ? TAO[e.tao].name : bossName();
-    if (next === 2) {
+    if (sp.kit === 'delibird-gmax') delGateGift(e);                     // 1 regalo dorado (pickup gift) en cada portón
+    if (next === 2 && sp.kit === 'delibird-gmax') {
+      startGmax(e);                                                     // sin barrierT: el finaleLock de la transformación protege
+    } else if (next === 2) {
       if (!dragon) e.barrierT = 4;
       G.Spawner.say(hasLake() ? 'El mar se agita alrededor de Lugia' : hasMoon() ? 'El lago se enciende de luz lunar' : hasSuicuneEvt() ? 'El viento se vuelve hielo' : hasSummit() ? 'Arceus invoca las Placas' : who + ' concentra su poder', 2.6, true);
     } else if (next === 3 && !dragon) {
       musicName = sp.rage;
-      if (!hasRay()) G.Spawner.say(hasLake() ? 'Lugia desata la tormenta' : hasSummit() ? 'Arceus rompe el Primer Trazo' : bossName() + ' pierde el control', 2.8, true);
+      if (!hasRay()) G.Spawner.say(hasLake() ? 'Lugia desata la tormenta' : hasSummit() ? 'Arceus rompe el Primer Trazo' : hasDelibird() ? '¡El saco de Delibird se desborda!' : bossName() + ' pierde el control', 2.8, true);
       if (G.Hazards) G.Hazards.clear();
+      if (hasDelibird()) delClear(e, true);
       FU = furyTab()[hasFury() ? 2 : 0];
       if (hasRay()) { e.finaleLock = 2.4; startMegaCine(e); return; }
       G.Hazards.add({
@@ -737,6 +787,7 @@ G.RegionBoss = (() => {
     if (e.finaleLock > 0) amount *= 0.2;
     if (e.barrierT > 0) amount *= 0.4;
     if (e.mega) amount *= MEGA_TAKEN;
+    if (e.gmax && e._strike && DEL_RESIST[e._strike.type]) amount *= DEL_RESIST[e._strike.type];   // protección de energía Dynamax
     amount = Math.max(0, amount);
     if (e.finaleLock > 0) {
       const hold = holdFloor(e);
@@ -766,6 +817,11 @@ G.RegionBoss = (() => {
     if (hasFury()) { trackPath(e, tg, dt); tickQueue(e, dt, tg); }
     if (hasMoon()) tickCresselia(e, dt);
     if (hasSuicuneEvt()) tickSuicuneEvt(e, dt);
+    if (hasDelibird()) {
+      const st = tickDelibird(e, dt, tg);                               // 'hop' (en el aire) | 'xform' (gigamaxizando) | ''
+      if (st === 'hop') return;
+      if (st) { touch(e, tg, dt); return; }
+    }
 
     touch(e, tg, dt);
     if (e.dash) { tickDash(e, dt); return; }
@@ -781,8 +837,9 @@ G.RegionBoss = (() => {
     else if (e.finalePhase === 2) { chaseK = 1.0; }
     else { chaseK = 1.12; }
 
-    const spd = Math.max(70, (tg.spd || 100) * chaseK * D.spd) * (G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1)
+    let spd = Math.max(70, (tg.spd || 100) * chaseK * D.spd) * (G.Tiers && G.Tiers.ultraMoveMul ? G.Tiers.ultraMoveMul() : 1)
       * (hasLake() || hasSky() || hasMoon() || hasSuicuneEvt() || hasSummit() ? 1 + furyOf(e) * 0.12 : 1);
+    if (hasDelibird()) spd = e.gmax ? Math.max(DEL.gmaxMinSpd, spd * DEL.gmaxSpd[e.finalePhase >= 3 ? 1 : 0]) : spd * DEL.smallSpd;
     e.x += dx * spd * dt * (chaseK < 0 ? -1 : 1);
     e.y += dy * spd * dt * (chaseK < 0 ? -1 : 1);
     if (e.finalePhase === 1 && dist >= 180 && dist <= 260) {
@@ -791,6 +848,7 @@ G.RegionBoss = (() => {
     }
     e.anim.loop('Walk', Math.max(0.8, spd / 90));
 
+    if (e.gmax) e.finaleTp = 1e9;                                        // el Gigamax no se teletransporta
     e.finaleTp -= dt;
     e.finaleCd -= dt * (G.TypeStatus ? G.TypeStatus.atkRate(e) : 1) * (G.Tiers && G.Tiers.enemyAtkMul ? G.Tiers.enemyAtkMul() : 1);
     if (e.finalePhase === 3 && D.clone) {
@@ -816,7 +874,7 @@ G.RegionBoss = (() => {
     const reflect = e.barrierT > 0;
     const pctD = reflect ? 0.06 : 0.08 * D.dmg * megaMul();
     const sp = spec();
-    tg.hurt(Math.max(1, tg.maxHp * pctD), sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'flying' : sp.kit === 'suicune-evt' ? SUI_TYPE : sp.kit === 'arceus' ? 'normal' : 'psychic', reflect, 'special');
+    tg.hurt(Math.max(1, tg.maxHp * pctD), sp.kit === 'rayquaza' ? 'dragon' : sp.kit === 'lugia' ? 'flying' : sp.kit === 'suicune-evt' ? SUI_TYPE : sp.kit === 'arceus' ? 'normal' : sp.kit === 'delibird-gmax' ? DEL_TYPE : 'psychic', reflect, 'special');
     if (reflect) G.FX.ring(e.x, e.y, e.r, e.r * 3, sp.flash, 0.3, 3);
   }
 
@@ -846,6 +904,7 @@ G.RegionBoss = (() => {
       if (sp.kit === 'rayquaza') dragonCut(e, tg);
       else if (sp.kit === 'lugia' || sp.kit === 'suicune-evt') aeroCut(e, tg);
       else if (sp.kit === 'arceus') goldCut(e, tg);
+      else if (sp.kit === 'delibird-gmax') delCanto(e, tg);             // (no ocurre: el Gigamax no se teletransporta)
       else if (sp.kit === 'unova') beamAt(e, tg, e.tao === 'black' || e.tao === 'zekrom' ? 'electric' : e.tao === 'reshiram' ? 'fire' : 'ice', '#e8f4ff', 280, 28, 0.16);
       else psychoCut(e, tg);
     }
@@ -866,6 +925,7 @@ G.RegionBoss = (() => {
     if (hasLab()) { startMewtwo(e, tg, ph, n); return; }
     if (hasMoon()) { startCresselia(e, tg, ph, n); return; }
     if (hasSuicuneEvt()) { startSuicuneEvt(e, tg, ph); return; }
+    if (hasDelibird()) { startDelibird(e, tg, ph); return; }
   }
 
   /* ============ Kit de Cresselia (evento Koffing vs Cresselia; solo, sin coop) ============
@@ -1411,6 +1471,660 @@ G.RegionBoss = (() => {
     e.finaleCd = SUI_CD[fury] * D.cd / FU.speed;
   }
 
+  /* ============ Kit de Delibird Gigamax (Run de Navidad; solo, sin coop) ============
+   * Ficha aprobada: docs/ataques/ficha-delibird-gmax.md. Todo con fa/fw/fs y la tabla LUG_FURY; e.gates = 70/35.
+   * Fase 1 (100–70 %): Delibird pequeño (escala 1) y rápido: presente, pico, canto, presente (orden fijo).
+   * 70 %: se gigamaxiza en el mundo, sin pausa (~3,4 s con finaleLock): escala 1 → 3 y forma 'gmax' (sprites.js).
+   * Fase 2 (70–35 %): Gigamax lento: bolsa presente/alud/aplaste; gigarregalo (G-Max) abre y vuelve cada ~5 golpes (mín. 18 s).
+   * Fase 3 (35–0 %): + campanas (abre la fase); gigarregalo cada ~4 (mín. 15 s); Snorunt ayudantes (spawnClones).
+   * Mientras e.gmax: protección de energía (DEL_RESIST). Las cajas de cura NO son pickups 'gift' (sin farm de Bastones).
+   * Estado local en el jefe (sólo autoridad): e.gifts (cajas: bomba/cura/dorada), e.balls (bolas de nieve),
+   * e.bells (campanas), e.giga (cuadrícula del G-Max), e.flakes (nieve pesada), e.lines (avisos de línea),
+   * e.hop (salto del aplaste), e.xform (transformación). Dibujo provisional: drawDelField (gancho del agente visual dentro). */
+  const DEL_TYPE = 'ice';
+  const DEL_CD = [2.3, 2.1, 1.5];
+  const DEL_ROT = [['presente', 'pico', 'canto', 'presente'], ['presente', 'alud', 'aplaste'], ['presente', 'alud', 'aplaste', 'campanas']];
+  const DEL_NOCOMBO = ['gigarregalo', 'campanas', 'aplaste'];
+  /** Protección de energía Dynamax (sólo con e.gmax). Delibird es Hielo/Volador: Roca ×4, Fuego/Eléctrico/Acero ×2.
+   *  Con el factor: Roca ×4 → ×2; Fuego/Eléctrico/Acero ×2 → ×1,2. En la fase 1 (pequeño) vale la tabla normal. */
+  const DEL_RESIST = { rock: 0.5, fire: 0.6, electric: 0.6, steel: 0.6 };
+  const DEL = { hpMul: 1.1, hpFloorAt: 600, smallSpd: 1.15, gmaxSpd: [0.5, 0.6], gmaxMinSpd: 50, gmaxScale: 3, gmaxR: 46 };
+  const DEL_XF = { dur: 3.4, swap: 2.2, grow: 0.6, roar: 2.8, lift: 20 };
+  const PRESENTE = { n: [3, 5, 7], heal: [1, 2, 2], maxHeal: 2, fly: 0.8, fuse: 1.4, r: 1.8, pct: 0.14, cure: 0.06, life: 4 };
+  const PICO = { w: 46, over: 120, warn: 0.8, rewarn: 0.5, dur: 0.35, pct: 0.16, lead: 0.4 };
+  const CANTO = { n: 3, spread: 0.25, spd: 320, r: 7, frac: 0.08, line: 0.35, lead: 0.3, life: 2.2 };
+  const ALUD = { n: [3, 3, 5], lane: 84, warn: 1.0, spd: 170, r0: 14, r1: 40, reach: 900, pct: 0.16, wave2: 1.2, back: 450 };
+  const APLASTE = { up: 0.3, warn: 1.2, fall: 0.25, r: 3, pct: 0.20, lead: 0.5, lift: 700,
+                    radii: [[150], [150], [150, 240]], gap: 0.3, zr: 24, ring: 0.14, base: 0.35, step: 0.4, twist: 70 * Math.PI / 180 };
+  const CAMPANAS = { n: 3, dist: 5, warn: 1.0, every: 0.45, radii: [90, 170], gap: 0.25, zr: 20, pct: 0.15, base: 0.45, step: 0.4,
+                     twist: 60 * Math.PI / 180, life: 6, block: 24 };
+  const GIGA = { warn: 2.0, wave: 0.8, cell: 2, R: 9, gold: [3, 3, 2], goldMin: 3, goldMax: 5.5, pct: [0.18, 0.16, 0.18], cure: 0.10,
+                 snow: [6, 6, 8], flakeEvery: 0.9, flakeR: 26, flakeWarn: 0.8, flakePct: 0.12, flakeMax: 2,
+                 every: [5, 5, 4], minGap: [18, 18, 15], tree: 0.20 };
+  const PD = dt => (G.Tiers && G.Tiers.paceDt ? G.Tiers.paceDt(dt) : dt);
+
+  /** Módulo visual de la arena (agente visual): G.XmasPlazaFX con el contrato de los *-fx.js. Sin él, arena e intro provisionales. */
+  function delFx() {
+    const F = G.XmasPlazaFX;
+    return F && F.start && F.tick && F.camTarget && F.marks ? F : null;
+  }
+  function delMarks() { return delFx() ? delFx().marks(3.5) : T_DEFAULT; }
+
+  /** spawnBoss: vida (×1,1 sobre el piso de 10:00), portones 70/35 y Delibird pequeño (escala 1, no la de bossScale). */
+  function delSetup(e) {
+    const floor = 35 * DEL.hpFloorAt * D.hp;                         // 21 000 en Normal aunque se pruebe con finaleAt corto
+    const hp = Math.round(Math.max(bossHp(), floor) * DEL.hpMul) * (e.shiny ? 2 : 1);
+    e.maxHp = e.hp = hp;
+    e.gates = [0.70, 0.35];
+    e.scale = 1;
+    e.anim = new G.Sprites.Animator(225, 1, !!e.shiny, '');
+    e.r = G.Sprites.bodyRadius(225, 1);
+    e.bodyH = G.Sprites.bodyHeight(225, 1);
+    e.gmax = false; e.gmaxForm = false;
+    e.name = 'Delibird';
+    e.gifts = []; e.balls = []; e.bells = []; e.lines = []; e.flakes = []; e.giga = null; e.hop = null; e.xform = null;
+    if (e.shiny) G.Sprites.preload([225], 12000, true, null, 'gmax');
+  }
+
+  /** ¿La forma 'gmax' existe en sprites.js y su hoja ya cargó? Si no, se usa el 225 normal ampliado (fallback). */
+  function delGmaxReady(shiny) {
+    const probe = new G.Sprites.Animator(225, 1, false, 'gmax');
+    if (probe.form !== 'gmax') return false;
+    return G.Sprites.sheetOk(G.Sprites.sheet(225, 'Idle', !!shiny, 'gmax')) && G.Sprites.sheetOk(G.Sprites.sheet(225, 'Walk', !!shiny, 'gmax'));
+  }
+  /** Cambia el Animator a la forma Gigamax (o al fallback) con escala `sc`; devuelve la forma usada. */
+  function delGmaxAnim(e, sc) {
+    const dir = e.anim ? e.anim.dir : 0;
+    const form = delGmaxReady(e.shiny) ? 'gmax' : '';
+    e.anim = new G.Sprites.Animator(225, sc * G.Sprites.packDrawScale(225, form), !!e.shiny, form);
+    e.anim.dir = dir;
+    e.gmaxForm = e.anim.form === 'gmax';
+    return e.anim.form;
+  }
+  function delGmaxBody(e) {
+    const form = e.gmaxForm ? 'gmax' : '';
+    e.scale = DEL.gmaxScale;
+    e.r = Math.min(DEL.gmaxR, G.Sprites.bodyRadius(225, DEL.gmaxScale, form));
+    e.bodyH = G.Sprites.bodyHeight(225, DEL.gmaxScale, form);
+  }
+
+  /** 70 %: empieza la gigamaxización (en el mundo, sin pausa). La sigue tickDelibird (DEL_XF). */
+  function startGmax(e) {
+    delClear(e, true);
+    if (G.Hazards) G.Hazards.clear();
+    e.q = []; e.dash = null; e.tp = null; e.finaleCast = null;
+    e.finaleLock = DEL_XF.dur;
+    e.xform = { t: 0, s0: (e.anim && e.anim.scale) || 1, swapped: false, roared: false, beat: 0 };
+    if (e.anim) e.anim.play('Charge', { speed: 0.8 });
+    G.Spawner.say('¡Delibird se está gigamaxizando!', 2.6, true);
+    G.Audio.sfx('descend');
+    if (delFx() && delFx().gmaxStart) delFx().gmaxStart(e);           // gancho visual: columna, nubes Dynamax, halo
+    // Árbol completo ("Encender el árbol"): suelta un regalo dorado de cura (+20 %) al pie del árbol. No es pickup 'gift'.
+    const st = G.XmasRun && G.XmasRun.state ? G.XmasRun.state() : null;
+    if (st && st.treeDone) {
+      const spot = (delFx() && delFx().treeBase) ? delFx().treeBase() : clampArena(center.x, center.y - TS() * 6.5);
+      (e.gifts || (e.gifts = [])).push({ kind: 'gold', x: spot.x, y: spot.y, x0: spot.x, y0: spot.y - 260, t: 0, fly: 1.0,
+        cure: GIGA.tree, life: 14, grp: { left: 1 }, tree: true });
+    }
+  }
+
+  /** 1 regalo dorado (pickup 'gift', valor 1: Bastones + potenciador) a los pies del jefe en cada portón. */
+  function delGateGift(e) {
+    if (!G.Pickups || !G.Pickups.drop) return;
+    G.Pickups.drop('gift', e.x + G.U.rand(-14, 14), e.y + 18, 1);
+    G.FX.ring(e.x, e.y + 18, 6, 60, '#ffd23f', 0.5, 3);
+  }
+
+  function delShot(e, x, y, ang, spd, frac, o) {
+    o = o || {};
+    return G.Projectiles.spawn({
+      x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      dmg: Math.round(boss_tgHp(e) * (frac + FU.plus * 0.5) * D.dmg),
+      r: (o.r || 8) * FU.area * (G.Tiers && G.Tiers.attackAreaMul ? G.Tiers.attackAreaMul() : 1), life: o.life || 2.4,
+      friendly: false, color: o.color || '#cfe9ff', mtype: DEL_TYPE, cat: 'special',
+      vis: G.VFX.forType('ice'), owner: e, slowPl: o.slow || 0.6
+    });
+  }
+
+  /** Presente: cajas en arco; 2/3 bomba (zona de 1,8 tiles tras la mecha), 1/3 cura (6 %, máx. 2 por uso) dentro del radio de una bomba. */
+  function delPresente(e, tg, short) {
+    const fury = furyOf(e), n = short ? 3 : PRESENTE.n[fury], nh = Math.min(short ? 1 : PRESENTE.heal[fury], n - 1), nb = n - nh;
+    const fly = Math.max(0.6, PRESENTE.fly / Math.sqrt(FU.speed)), fuse = fw(PRESENTE.fuse), ts = TS();
+    const c = lead(tg, fly), a0 = Math.random() * 6.2832, grp = { left: PRESENTE.maxHeal }, boom = { hit: false };
+    const ox = e.x, oy = e.y - (e.bodyH || 30) * 0.6, list = e.gifts || (e.gifts = []), bombs = [];
+    for (let k = 0; k < nb; k++) {
+      const d = k === 0 ? G.U.rand(0, 0.4) * ts : G.U.rand(1.3, 2.5) * ts * (fury ? 1.15 : 1);
+      const a = a0 + (nb > 1 ? k * 6.2832 / (nb - 1) : 0) + G.U.rand(-0.3, 0.3);
+      const p = clampArena(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d * 0.85);
+      bombs.push(p);
+      list.push({ kind: 'bomb', x: p.x, y: p.y, x0: ox, y0: oy, t: -k * 0.06, fly, fuse, R: PRESENTE.r * ts, pct: PRESENTE.pct, boom });
+    }
+    for (let k = 0; k < nh; k++) {
+      const b = bombs[(1 + k * 2) % nb], a = Math.random() * 6.2832, d = G.U.rand(0.8, 1.2) * ts;
+      const p = clampArena(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d * 0.85);
+      list.push({ kind: 'cure', x: p.x, y: p.y, x0: ox, y0: oy, t: -(nb + k) * 0.06, fly, cure: PRESENTE.cure, life: PRESENTE.life, grp });
+    }
+    e.anim.play('Shoot', { speed: 1.2 });
+    if (!short) lugHold(e, 0.35);
+    G.Audio.sfx('whoosh');
+  }
+
+  /** Una pierna del Pico Taladro: franja rayada hasta 120 px detrás de ti y Delibird la recorre de verdad (sin rastro). */
+  function delPicoLeg(e, tg, wind, aimLead, then) {
+    const p = aimLead ? lead(tg, PICO.lead) : tg;
+    const ang = Math.atan2(p.y - e.y, p.x - e.x), len = G.U.dist(e.x, e.y, p.x, p.y) + PICO.over;
+    lugBeam(e.x, e.y, ang, len, PICO.w, wind, PICO.pct, 'flying', '#ffffff');
+    e.anim.dir = G.Sprites.dirFromAngle(ang);
+    e.anim.play('Charge', { speed: 1.4 });
+    holdCast(e, wind);
+    later(e, wind, b => {
+      b.dash = { x0: b.x, y0: b.y, ang, len: fa(len), t: 0, dur: PICO.dur, trail: 0, noTrail: true };
+      b.anim.play('Attack', { speed: 1.8 });
+      G.Audio.sfx('whoosh');
+      if (then) later(b, PICO.dur + 0.02, then);
+    });
+  }
+  /** Pico Taladro (fase 1): investida doble; la segunda se reapunta con lead(t, 0,4). */
+  function delPico(e, tg) {
+    delPicoLeg(e, tg, fw(PICO.warn), false, (b, t) => delPicoLeg(b, t, fw(PICO.rewarn), true, null));
+    return PICO.warn + PICO.rewarn;
+  }
+
+  /** Canto Helado (fase 1): línea punteada de 0,35 s y abanico de 3 esquirlas rápidas. */
+  function delCanto(e, tg) {
+    const p = lead(tg, CANTO.lead), a0 = Math.atan2(p.y - e.y, p.x - e.x), ox = e.x, oy = e.y;
+    const lines = e.lines || (e.lines = []);
+    for (let i = 0; i < CANTO.n; i++) {
+      const a = a0 + (i / (CANTO.n - 1) - 0.5) * CANTO.spread * 2;
+      lines.push({ x: ox, y: oy, ang: a, len: 300, w: 4, t: 0, life: CANTO.line, pat: 'dot' });
+    }
+    e.anim.play('Charge', { speed: 1.6 });
+    holdCast(e, CANTO.line + 0.1);
+    later(e, CANTO.line, b => {
+      for (let i = 0; i < CANTO.n; i++) {
+        const a = a0 + (i / (CANTO.n - 1) - 0.5) * CANTO.spread * 2;
+        delShot(b, ox, oy, a, fs(CANTO.spd), CANTO.frac, { r: CANTO.r, life: CANTO.life });
+      }
+      b.anim.play('Shoot', { speed: 1.4 });
+      G.Audio.sfx('shimmer');
+    });
+  }
+
+  /** Una oleada del Alud: carriles paralelos en la dirección `ang`, con un carril vacío al lado del tuyo. */
+  function delAludWave(e, tg, ang, back) {
+    const fury = furyOf(e), n = ALUD.n[fury], lane = fa(ALUD.lane), slots = n + 1;
+    const dx = Math.cos(ang), dy = Math.sin(ang), px = -dy, py = dx;
+    const me = 1 + Math.floor(Math.random() * (slots - 2));             // tu carril (nunca en el borde)
+    const gap = me + (Math.random() < 0.5 ? -1 : 1);
+    const ox = tg.x - dx * back, oy = tg.y - dy * back, wind = fw(ALUD.warn), lines = e.lines || (e.lines = []);
+    for (let k = 0; k < slots; k++) {
+      if (k === gap) continue;
+      const off = (k - me) * lane, sx = ox + px * off, sy = oy + py * off;
+      lines.push({ x: sx, y: sy, ang, len: ALUD.reach, w: fa(ALUD.r1) * 2, t: 0, life: wind, pat: 'dash' });
+      later(e, wind, b => (b.balls || (b.balls = [])).push({ x0: sx, y0: sy, x: sx, y: sy, dx, dy, d: 0, spd: fs(ALUD.spd),
+        r: fa(ALUD.r0), pct: pct(ALUD.pct + FU.plus), hit: false }));
+    }
+  }
+  /** Alud de Nieve (Gigamax): bolas que ruedan y crecen por carriles; fase 3: segunda oleada girada 90°. */
+  function delAlud(e, tg) {
+    e.anim.play('Charge', { speed: 0.8 });
+    lugHold(e, 0.6);
+    G.Camera.kick(0.5);
+    const ang = aimOf(e, tg), back = G.U.dist(e.x, e.y, tg.x, tg.y) + 40;
+    delAludWave(e, tg, ang, back);
+    if (furyOf(e) >= 2) {
+      const side = Math.random() < 0.5 ? 1 : -1;
+      later(e, ALUD.wave2 / FU.speed, (b, t) => delAludWave(b, t, ang + side * Math.PI / 2, ALUD.back));
+    }
+  }
+
+  /** Caída Gigamax: salta fuera de la pantalla, sombra bajo donde vas a estar y cae con un anillo de nieve con hueco. */
+  function delAplaste(e, tg) {
+    const p0 = lead(tg, APLASTE.lead), p = clampArena(p0.x, p0.y), at = APLASTE.up + fw(APLASTE.warn);
+    lugZone(p.x, p.y, APLASTE.r * TS(), at, APLASTE.pct, DEL_TYPE);
+    e.hop = { t: 0, at, x: p.x, y: p.y, moved: false };
+    e.anim.play('Charge', { speed: 1.2 });
+    G.Audio.sfx('whoosh');
+    G.FX.ring(e.x, e.y, 10, 90, '#ffffff', 0.4, 4);
+    return at;
+  }
+
+  /** Campanas Heladas (fase 3): tres campanas caen en triángulo; cada una toca dos ondas con hueco giratorio, en secuencia. */
+  function delCampanas(e, tg) {
+    const a0 = Math.random() * 6.2832, wind = fw(CAMPANAS.warn), list = e.bells || (e.bells = []);
+    for (let k = 0; k < CAMPANAS.n; k++) {
+      const a = a0 + k * 6.2832 / CAMPANAS.n;
+      const p = clampArena(tg.x + Math.cos(a) * CAMPANAS.dist * TS(), tg.y + Math.sin(a) * CAMPANAS.dist * TS() * 0.85);
+      list.push({ x: p.x, y: p.y, t: 0, land: wind, ring: wind + k * CAMPANAS.every / FU.speed, rung: false, landed: false,
+        life: wind + CAMPANAS.life, note: k });
+    }
+    e.anim.play('Shoot', { speed: 0.9 });
+    lugHold(e, 0.6);
+    G.Audio.sfx('toll');
+    return wind + CAMPANAS.n * CAMPANAS.every;
+  }
+
+  /** Gigarregalo (G-Max): cuadrícula en ajedrez alrededor de ti; las casillas blancas y luego las negras reciben regalos.
+   *  2–3 casillas doradas nunca: en ellas cae un regalo de cura (+10 %). Después, 6 s (8 s en fase 3) de nieve pesada. */
+  function delGigarregalo(e, tg) {
+    const fury = furyOf(e), ts = TS(), cell = GIGA.cell * ts, R = GIGA.R * ts, k = Math.ceil(R / cell);
+    const Rmax = (ARENA_R - 1.5) * ts, cells = [];
+    for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) {
+      const x = tg.x + i * cell, y = tg.y + j * cell;
+      if (Math.hypot(i * cell, j * cell) > R) continue;
+      if (G.U.dist(x, y, center.x, center.y) > Rmax) continue;
+      cells.push({ x, y, i, j, par: (i + j) & 1, gold: false });
+    }
+    // Casillas doradas: a ≥ 3 tiles de ti (hay que moverse) y separadas entre sí.
+    const cand = shuffle(cells.filter(c => { const d = Math.hypot(c.i * cell, c.j * cell); return d >= GIGA.goldMin * ts && d <= GIGA.goldMax * ts; }));
+    const gold = [];
+    for (const c of cand) {
+      if (gold.length >= GIGA.gold[fury]) break;
+      if (gold.some(g => Math.abs(g.i - c.i) + Math.abs(g.j - c.j) < 3)) continue;
+      c.gold = true; gold.push(c);
+    }
+    const t1 = fw(GIGA.warn), t2 = fw(GIGA.warn + GIGA.wave), t3 = fw(GIGA.warn + GIGA.wave * 2);
+    const waves = [{ at: t1, par: 0, shift: 0 }, { at: t2, par: 1, shift: 0 }];
+    if (fury >= 2) waves.push({ at: t3, par: 0, shift: ts });              // la tercera repite la primera desplazada 1 tile
+    const end = waves[waves.length - 1].at;
+    e.giga = { t: 0, cells, cell, waves, end, pct: pct(GIGA.pct[fury] + FU.plus), fury };
+    const grp = { left: gold.length };
+    for (const c of gold) {
+      (e.gifts || (e.gifts = [])).push({ kind: 'gold', x: c.x, y: c.y, x0: c.x, y0: c.y - 320, t: 0, fly: t1, cure: GIGA.cure, life: end - t1 + 2.5, grp });
+    }
+    G.Spawner.say('¡GIGARREGALO!', 2, true);
+    e.anim.play('Charge', { speed: 0.7 });
+    lugHold(e, 0.6);
+    G.Camera.kick(0.6);
+    G.Audio.sfx('toll');
+    if (delFx() && delFx().gmaxMove) delFx().gmaxMove(e, end);          // gancho visual: nubes Dynamax rojo vivo, velo
+    return end + 0.4;
+  }
+
+  const DEL_ATK = { presente: delPresente, pico: delPico, canto: delCanto, alud: delAlud, aplaste: delAplaste, campanas: delCampanas, gigarregalo: delGigarregalo };
+
+  function startDelibird(e, tg, ph) {
+    const fury = furyOf(e);
+    const c = (e.del && e.del.ph === ph) ? e.del : (e.del = { ph, n: 0, since: 0, gigaAt: -1e9 });
+    c.n++;
+    let key;
+    if (ph === 2 && c.n === 1) key = 'gigarregalo';
+    else if (ph >= 3 && c.n === 1) key = 'campanas';
+    else if (ph >= 2 && c.since >= GIGA.every[fury] && arenaT - c.gigaAt >= GIGA.minGap[fury]) key = 'gigarregalo';
+    else key = bagPick(e, 'del', DEL_ROT[fury], fury, c.n);
+    if (key === 'gigarregalo') { c.since = 0; c.gigaAt = arenaT; } else c.since++;
+    e.delLast = key;                                                    // (depuración / pruebas)
+    const extra = DEL_ATK[key](e, tg) || 0;
+    if (fury >= 1 && !DEL_NOCOMBO.includes(key) && Math.random() < (fury >= 2 ? 0.6 : 0.3)) {
+      later(e, 0.9 / FU.speed, (b, t) => delPresente(b, t, true));
+    }
+    // Los golpes largos (G-Max, campanas, caída) suman su duración a la recarga: nunca se pisan con el siguiente.
+    e.finaleCd = DEL_CD[fury] * D.cd / FU.speed + (key === 'gigarregalo' || key === 'campanas' || key === 'aplaste' ? extra : 0);
+  }
+
+  /** Tick (cada frame, sólo autoridad). Devuelve 'hop' (en el aire: ni toque ni movimiento), 'xform' (gigamaxizando) o ''. */
+  function tickDelibird(e, dt, tg) {
+    const pl = G.Game.player, alive = !!(pl && !pl.dead && !(G.Watch && G.Watch.viewing)), pd = PD(dt);
+    if (e.lines && e.lines.length) {
+      for (const l of e.lines) l.t += pd;
+      e.lines = e.lines.filter(l => l.t < l.life);
+    }
+    if (e.gifts && e.gifts.length) {
+      for (let i = e.gifts.length - 1; i >= 0; i--) {
+        const g = e.gifts[i];
+        g.t += pd;
+        if (!g.landed && g.t >= g.fly) {
+          g.landed = true;
+          G.FX.burst(g.x, g.y - 4, g.kind === 'bomb' ? '#ffffff' : '#ffe9a0', 5, 70);
+          if (g.kind === 'bomb') { g.Rf = fa(g.R); g.dmg = pct(g.pct + FU.plus); }   // radio y daño con la fúria del aterrizaje
+        }
+        if (!g.landed) continue;
+        if (g.kind === 'bomb') {
+          if (g.t >= g.fly + g.fuse) {
+            // Explota: como mucho UNA bomba de cada Presente te da (las zonas se solapan; sin esto, quieto = 5–7 golpes).
+            if (alive && !g.boom.hit && G.U.dist(pl.x, pl.y, g.x, g.y) < g.Rf + (pl.r || 12) * 0.6) {
+              g.boom.hit = true;
+              pl.hurt(Math.max(1, pl.maxHp * g.dmg), DEL_TYPE);
+            }
+            G.FX.ring(g.x, g.y, 6, g.Rf, '#ff6a7a', 0.35, 4);
+            G.FX.burst(g.x, g.y - 6, '#e5343c', 8, 180);
+            G.FX.burst(g.x, g.y - 6, '#2fb86a', 6, 150);
+            G.FX.burst(g.x, g.y - 6, '#ffd23f', 6, 160);
+            G.Audio.sfx('burst');
+            e.gifts.splice(i, 1);
+          }
+          continue;
+        }
+        if (alive && g.grp.left > 0 && G.U.dist(pl.x, pl.y, g.x, g.y) < (pl.r || 12) + 16) {
+          g.grp.left--;
+          const amt = pl.maxHp * g.cure;
+          pl.heal(amt);
+          G.FX.dmgText(pl.x, pl.y - (pl.bodyH || 16) - 6, '+' + Math.round(amt), '#7dffa8', true);
+          G.FX.ring(g.x, g.y, 6, 50, g.kind === 'gold' ? '#ffd23f' : '#7dffa8', 0.4, 3);
+          G.Audio.sfx('present');
+          e.gifts.splice(i, 1);
+          continue;
+        }
+        if (g.t >= g.fly + g.life || g.grp.left <= 0) e.gifts.splice(i, 1);
+      }
+    }
+    if (e.balls && e.balls.length) {
+      const blk = (delFx() && delFx().blockers) ? delFx().blockers() : [];
+      const edge = ARENA_R * TS() - 20;
+      for (let i = e.balls.length - 1; i >= 0; i--) {
+        const b = e.balls[i];
+        b.d += b.spd * dt;
+        b.x = b.x0 + b.dx * b.d; b.y = b.y0 + b.dy * b.d;
+        b.r = fa(ALUD.r0 + (ALUD.r1 - ALUD.r0) * Math.min(1, b.d / ALUD.reach));
+        if (!b.hit && alive && G.U.dist(pl.x, pl.y, b.x, b.y) < b.r + (pl.r || 12)) {
+          b.hit = true;
+          pl.hurt(Math.max(1, pl.maxHp * b.pct), DEL_TYPE);
+        }
+        let broke = b.d >= ALUD.reach;
+        if (!broke && b.d > 60 && G.U.dist(b.x, b.y, center.x, center.y) > edge - b.r * 0.5) broke = true;
+        if (!broke && b.d > 60 && G.World.isFree && !G.World.isFree(b.x, b.y, 6, true)) broke = true;
+        if (!broke) for (const o of blk) if (G.U.dist(b.x, b.y, o.x, o.y) < b.r + o.r) { broke = true; break; }
+        if (!broke && e.bells) for (const o of e.bells) if (o.landed && G.U.dist(b.x, b.y, o.x, o.y) < b.r + CAMPANAS.block) { broke = true; break; }
+        if (broke) {
+          G.FX.burst(b.x, b.y - b.r * 0.5, '#eaf2ff', 10, 160);
+          G.Audio.sfx('break');
+          e.balls.splice(i, 1);
+        }
+      }
+    }
+    if (e.bells && e.bells.length) {
+      for (let i = e.bells.length - 1; i >= 0; i--) {
+        const b = e.bells[i];
+        b.t += pd;
+        if (!b.landed && b.t >= b.land) {
+          b.landed = true;
+          G.FX.ring(b.x, b.y, 8, 70, '#ffd23f', 0.4, 4);
+          G.FX.burst(b.x, b.y - 10, '#eaf2ff', 8, 140);
+          G.Camera.kick(0.35);
+        }
+        if (!b.rung && b.t >= b.ring) {
+          b.rung = true; b.glow = 0.6;
+          ringWavesAt(b.x, b.y, { type: DEL_TYPE, radii: CAMPANAS.radii, gap: CAMPANAS.gap, r: CAMPANAS.zr, pctN: CAMPANAS.pct,
+            base: CAMPANAS.base, step: CAMPANAS.step, twist: CAMPANAS.twist });
+          G.Audio.sfx('toll');
+        }
+        if (b.glow > 0) b.glow -= dt;
+        if (b.t >= b.life) e.bells.splice(i, 1);
+      }
+    }
+    if (e.giga) {
+      const g = e.giga;
+      g.t += pd;
+      for (const w of g.waves) {
+        if (w.done || g.t < w.at) continue;
+        w.done = true;
+        const half = g.cell / 2;
+        let hit = false;
+        for (const c of g.cells) {
+          if (c.gold || c.par !== w.par) continue;
+          const x = c.x + w.shift, y = c.y + w.shift;
+          if (w.shift && g.cells.some(o => o.gold && Math.abs(o.x - x) < g.cell && Math.abs(o.y - y) < g.cell)) continue;   // nunca encima de una dorada
+          if (fxLv() >= 1 || (c.i + c.j) % 4 === 0) G.FX.burst(x, y - 6, (c.i & 1) ? '#e5343c' : '#2fb86a', 3, 110);
+          if (!hit && alive && Math.abs(pl.x - x) <= half && Math.abs(pl.y - y) <= half) hit = true;
+        }
+        if (hit) pl.hurt(Math.max(1, pl.maxHp * g.pct), DEL_TYPE);
+        G.Camera.kick(0.45);
+        G.Audio.sfx('burst');
+      }
+      if (g.t >= g.end + 0.3) {
+        e.giga = null;
+        e.snowT = GIGA.snow[furyOf(e)]; e.flakeT = 0.3;                  // efecto secundario G-Max: nieve pesada
+      }
+    }
+    if (e.snowT > 0) {
+      e.snowT -= dt; e.flakeT -= dt;
+      const now = arenaT;
+      e.flakes = (e.flakes || []).filter(f => f > now);
+      if (e.flakeT <= 0 && e.flakes.length < GIGA.flakeMax && alive) {
+        e.flakeT = GIGA.flakeEvery;
+        const p = lead(pl, 0.6), wind = fw(GIGA.flakeWarn);
+        lugZone(p.x + G.U.rand(-50, 50), p.y + G.U.rand(-40, 40), GIGA.flakeR, wind, GIGA.flakePct, DEL_TYPE);
+        e.flakes.push(now + wind);
+      }
+    }
+    if (e.gmax && !e.gmaxForm && !e.xform) {                            // la hoja 'gmax' llegó tarde: cambia en cuanto esté
+      e.formT = (e.formT || 0) - dt;
+      if (e.formT <= 0) { e.formT = 0.5; if (delGmaxReady(e.shiny)) { delGmaxAnim(e, DEL.gmaxScale); delGmaxBody(e); } }
+    }
+    if (delFx() && delFx().setFury) delFx().setFury(furyOf(e), !!e.gmax);
+    if (e.xform) return tickGmax(e, dt) ? 'xform' : '';
+    if (e.hop) {
+      const h = e.hop;
+      h.t += pd;
+      const fallAt = h.at - APLASTE.fall;
+      if (h.t < APLASTE.up) e.jumpLift = APLASTE.lift * smooth(h.t / APLASTE.up);
+      else if (h.t < fallAt) e.jumpLift = APLASTE.lift;
+      else {
+        if (!h.moved) { h.moved = true; e.x = h.x; e.y = h.y; }
+        e.jumpLift = APLASTE.lift * (1 - smooth((h.t - fallAt) / APLASTE.fall));
+      }
+      if (h.t >= h.at) {
+        e.hop = null; e.jumpLift = 0;
+        e.x = h.x; e.y = h.y;
+        G.Camera.kick(0.8);
+        G.Audio.sfx('quake');
+        G.FX.burst(e.x, e.y - 10, '#eaf2ff', 18, 240);
+        e.anim.play('Attack', { speed: 1.2 });
+        const fury = furyOf(e);
+        ringWavesAt(e.x, e.y, { type: DEL_TYPE, radii: APLASTE.radii[fury], gap: APLASTE.gap, r: APLASTE.zr, pctN: APLASTE.ring,
+          base: APLASTE.base, step: APLASTE.step, twist: APLASTE.twist });
+        return '';
+      }
+      return 'hop';
+    }
+    return '';
+  }
+
+  /** Gigamaxización (DEL_XF): energía, el saco se hincha, estallido + cambio de forma y escala 1 → 3, rugido. */
+  function tickGmax(e, dt) {
+    const x = e.xform, sp = spec();
+    x.t += dt;
+    const t = x.t;
+    e.jumpLift = t < DEL_XF.swap ? Math.min(DEL_XF.lift, t * 40) : DEL_XF.lift * Math.max(0, 1 - (t - DEL_XF.swap) / DEL_XF.grow);
+    if (!x.swapped) {
+      e.anim.loop('Charge');
+      x.beat -= dt;
+      if (x.beat <= 0) {                                                // provisional: anillos que convergen sobre el saco
+        x.beat = t < 1 ? 0.3 : 0.18;
+        G.FX.ring(e.x, e.y - 12, 120, 10, sp.main, 0.35, 3);
+        if (t > 1) G.Camera.kick(0.1 + (t - 1) * 0.15);
+      }
+      if (t >= DEL_XF.swap) {
+        x.swapped = true;
+        e.gmax = true;
+        e.name = 'Delibird Gigamax';
+        delGmaxAnim(e, x.s0);
+        G.Game.flash(sp.flash, 0.8);
+        G.Camera.kick(1.0);
+        for (let i = 0; i < 3; i++) G.FX.ring(e.x, e.y, 12 + i * 20, 240 + i * 120, i % 2 ? '#ffffff' : sp.main, 0.5 + i * 0.2, 7 - i);
+        G.FX.burst(e.x, e.y - 30, '#ffffff', 40, 320);
+        G.Audio.sfx('land');
+      }
+    } else if (t < DEL_XF.swap + DEL_XF.grow) {
+      const u = smooth((t - DEL_XF.swap) / DEL_XF.grow), vs = G.Sprites.packDrawScale(225, e.gmaxForm ? 'gmax' : '');
+      e.anim.scale = (x.s0 + (DEL.gmaxScale - x.s0) * u) * vs;
+    } else if (e.scale !== DEL.gmaxScale) {
+      e.anim.scale = DEL.gmaxScale * G.Sprites.packDrawScale(225, e.gmaxForm ? 'gmax' : '');
+      delGmaxBody(e);
+    }
+    if (!x.roared && t >= DEL_XF.roar) {
+      x.roared = true;
+      e.anim.play('Shoot', { speed: 0.8 });
+      musicName = 'natal-jefe-gmax';
+      G.Spawner.say('¡DELIBIRD GIGAMAX!', 1.6, true);
+      G.Audio.sfx('roar');
+    }
+    if (t >= DEL_XF.dur) {
+      e.xform = null; e.jumpLift = 0;
+      if (e.scale !== DEL.gmaxScale) { e.anim.scale = DEL.gmaxScale * G.Sprites.packDrawScale(225, e.gmaxForm ? 'gmax' : ''); delGmaxBody(e); }
+      e.finaleCd = 0.2;                                                // el Gigarregalo abre la fase 2
+      return false;
+    }
+    return true;
+  }
+
+  /** Limpia el estado del kit. `soft`: cambio de fase (deja la forma y la transformación en curso). */
+  function delClear(e, soft) {
+    if (!e) return;
+    e.gifts = []; e.balls = []; e.bells = []; e.lines = []; e.flakes = []; e.giga = null; e.snowT = 0;
+    if (e.hop) { e.x = e.hop.x; e.y = e.hop.y; }
+    e.hop = null; e.jumpLift = 0;
+    if (!soft) e.xform = null;
+  }
+
+  const fxLv = () => (G.Settings && G.Settings.fx != null ? G.Settings.fx : 2);
+
+  /** Dibujo PROVISIONAL del campo (mundo). El agente visual lo sustituye con G.XmasPlazaFX.drawField(ctx, estado). */
+  function drawDelField(ctx) {
+    const b = boss;
+    if (!b || b.dead || phase !== 'fight') return;
+    const st = { gifts: b.gifts, balls: b.balls, bells: b.bells, lines: b.lines, giga: b.giga, gmax: !!b.gmax, xform: b.xform, hop: b.hop, boss: b, pl: G.Game.player };
+    if (delFx() && delFx().drawField) { delFx().drawField(ctx, st); return; }
+    const now = performance.now() / 1000;
+    ctx.save();
+    if (b.lines) for (const l of b.lines) {
+      const k = 1 - l.t / l.life;
+      ctx.save();
+      ctx.translate(l.x, l.y); ctx.rotate(l.ang);
+      ctx.globalAlpha = 0.35 + 0.4 * k;
+      if (l.pat === 'dash') {
+        ctx.fillStyle = 'rgba(234,242,255,0.18)';
+        ctx.fillRect(0, -l.w / 2, l.len, l.w);
+        ctx.fillStyle = '#ffffff';
+        for (let s = 0; s < l.len; s += 36) { ctx.fillRect(s, -l.w / 2, 20, 3); ctx.fillRect(s, l.w / 2 - 3, 20, 3); }
+      } else {
+        ctx.fillStyle = '#ffffff';
+        for (let s = 10; s < l.len; s += 14) ctx.fillRect(s, -2, 4, 4);
+      }
+      ctx.restore();
+    }
+    if (b.giga) {
+      const g = b.giga, half = g.cell / 2, next = g.waves.find(w => !w.done);
+      for (const c of g.cells) {
+        const due = next && !c.gold && c.par === next.par;
+        ctx.globalAlpha = c.gold ? 0.55 : due ? 0.32 + 0.18 * Math.sin(now * 12) : 0.14;
+        ctx.fillStyle = c.gold ? '#ffd23f' : c.par ? '#2a1020' : '#ffffff';
+        ctx.fillRect(c.x - half + 2, c.y - half + 2, g.cell - 4, g.cell - 4);
+        ctx.globalAlpha = c.gold ? 1 : 0.5;
+        ctx.strokeStyle = c.gold ? '#ffd23f' : '#ffffff';
+        ctx.lineWidth = c.gold ? 3 : 1.5;
+        ctx.strokeRect(c.x - half + 2, c.y - half + 2, g.cell - 4, g.cell - 4);
+        if (c.gold) {                                                      // patrón de estrellas
+          ctx.fillStyle = '#fff6d2';
+          for (let s = 0; s < 4; s++) {
+            const sx = c.x - half / 2 + (s & 1) * half, sy = c.y - half / 2 + (s >> 1) * half;
+            ctx.fillRect(sx - 1, sy - 4, 2, 8); ctx.fillRect(sx - 4, sy - 1, 8, 2);
+          }
+        } else if (due) {                                                  // sombra del regalo que cae
+          const k = G.U.clamp(1 - (next.at - g.t) / 0.8, 0, 1);
+          ctx.globalAlpha = 0.25 + 0.35 * k;
+          ctx.fillStyle = '#000000';
+          ctx.beginPath(); ctx.ellipse(c.x, c.y, 6 + 12 * k, (6 + 12 * k) * 0.5, 0, 0, 6.2832); ctx.fill();
+        }
+      }
+    }
+    if (b.bells) for (const o of b.bells) {
+      if (!o.landed) {
+        const k = G.U.clamp(o.t / o.land, 0, 1), r = 30;
+        ctx.globalAlpha = 0.5;
+        for (let s = 0; s < 4; s++) {                                       // sombra en ajedrez
+          ctx.fillStyle = (s === 0 || s === 3) ? '#000000' : '#ffffff';
+          ctx.fillRect(o.x - r + (s & 1) * r, o.y - r * 0.5 + (s >> 1) * r * 0.5, r, r * 0.5);
+        }
+        ctx.globalAlpha = 1;
+        drawBell(ctx, o.x, o.y - (1 - k) * 320, 0);
+      } else drawBell(ctx, o.x, o.y, o.glow > 0 ? o.glow : 0);
+    }
+    if (b.gifts) for (const g of b.gifts) {                              // área de la bomba: relleno que crece + borde rayado blanco/rojo
+      if (g.kind !== 'bomb' || !g.landed || !g.Rf) continue;
+      const k = G.U.clamp((g.t - g.fly) / g.fuse, 0, 1);
+      ctx.globalAlpha = 0.14 + 0.22 * k;
+      ctx.fillStyle = '#e5343c';
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.Rf, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 8]);
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.Rf, 0, 6.2832); ctx.stroke();
+      ctx.lineDashOffset = 8;
+      ctx.strokeStyle = '#c22a34';
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.Rf, 0, 6.2832); ctx.stroke();
+      ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      ctx.globalAlpha = 0.5 + 0.5 * k;                                   // anillo interior que se cierra = la mecha
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(g.x, g.y, g.Rf * (1 - k), 0, 6.2832); ctx.stroke();
+    }
+    if (b.gifts) for (const g of b.gifts) {
+      const u = G.U.clamp(g.t / g.fly, 0, 1);
+      if (!g.landed) {
+        ctx.globalAlpha = 0.25 + 0.35 * u;                                // sombra de aterrizaje
+        ctx.fillStyle = g.kind === 'bomb' ? '#5a0a14' : '#0a3a1c';
+        ctx.beginPath(); ctx.ellipse(g.x, g.y, 6 + 6 * u, 3 + 3 * u, 0, 0, 6.2832); ctx.fill();
+        if (g.t < 0) continue;
+        const x = g.x0 + (g.x - g.x0) * u, y = g.y0 + (g.y - g.y0) * u - Math.sin(u * Math.PI) * 90;
+        ctx.globalAlpha = 1;
+        drawGiftBox(ctx, x, y, g.kind, now, 0);
+        continue;
+      }
+      ctx.globalAlpha = 1;
+      drawGiftBox(ctx, g.x, g.y, g.kind, now, g.kind === 'bomb' ? (g.t - g.fly) / g.fuse : 0);
+    }
+    if (b.balls) for (const o of b.balls) {
+      ctx.globalAlpha = 0.3; ctx.fillStyle = '#000000';
+      ctx.beginPath(); ctx.ellipse(o.x, o.y + o.r * 0.6, o.r, o.r * 0.35, 0, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillStyle = '#eaf2ff';
+      ctx.beginPath(); ctx.arc(o.x, o.y - o.r * 0.4, o.r, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#b9cbe6';
+      ctx.beginPath(); ctx.arc(o.x + o.r * 0.25, o.y - o.r * 0.2, o.r * 0.7, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(o.x, o.y - o.r * 0.4, o.r, 0, 6.2832); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  /** Caja provisional 14×14: bomba (cinta roja, borde rayado, mecha que parpadea) · cura (cinta verde + lazo dorado) · dorada. */
+  function drawGiftBox(ctx, x, y, kind, now, fuse) {
+    const s = 14, x0 = Math.round(x - s / 2), y0 = Math.round(y - s);
+    const body = kind === 'bomb' ? '#c22a34' : kind === 'gold' ? '#ffd23f' : '#2fb86a';
+    const rib = kind === 'bomb' ? '#ffffff' : kind === 'gold' ? '#e5343c' : '#ffd23f';
+    if (kind !== 'bomb') {
+      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(now * 6);
+      ctx.fillStyle = kind === 'gold' ? '#fff3b0' : '#c8ffd8';
+      ctx.beginPath(); ctx.arc(x, y - s / 2, 14, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = '#1a0a14'; ctx.fillRect(x0 - 1, y0 - 1, s + 2, s + 2);
+    ctx.fillStyle = body; ctx.fillRect(x0, y0, s, s);
+    ctx.fillStyle = rib; ctx.fillRect(x0 + 6, y0, 2, s); ctx.fillRect(x0, y0 + 6, s, 2);
+    ctx.fillRect(x0 + 3, y0 - 3, 3, 3); ctx.fillRect(x0 + 8, y0 - 3, 3, 3);
+    if (kind === 'bomb') {
+      const blink = Math.sin(now * (10 + 30 * Math.max(0, fuse))) > 0;
+      ctx.fillStyle = blink ? '#ffd23f' : '#ff6a3c';
+      ctx.fillRect(x0 + 6, y0 - 7, 2, 4);
+      if (blink) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x0 + 5, y0 - 9, 4, 2); }
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < s; i += 4) { ctx.fillRect(x0 + i, y0 + s, 2, 1); ctx.fillRect(x0 + i + 2, y0 - 1, 2, 1); }
+    }
+  }
+  function drawBell(ctx, x, y, glow) {
+    if (glow > 0) {
+      ctx.globalAlpha = Math.min(0.6, glow);
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath(); ctx.arc(x, y - 18, 34, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#7a4a06';
+    ctx.beginPath(); ctx.moveTo(x - 20, y); ctx.quadraticCurveTo(x - 16, y - 36, x, y - 38); ctx.quadraticCurveTo(x + 16, y - 36, x + 20, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath(); ctx.moveTo(x - 17, y - 2); ctx.quadraticCurveTo(x - 13, y - 33, x, y - 35); ctx.quadraticCurveTo(x + 13, y - 33, x + 17, y - 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d9800f'; ctx.fillRect(x - 20, y - 4, 40, 4);
+    ctx.fillStyle = '#7a4a06'; ctx.fillRect(x - 3, y, 6, 4);
+  }
+
   /* ============ Kit de Mewtwo ============
    * Rotación por fúria (fase 1/2/3). Todo se crea con fa/fw/fs, así cada fúria
    * agranda, acelera y endurece los ataques sin tocar Hazards ni la red. */
@@ -1887,7 +2601,7 @@ G.RegionBoss = (() => {
     e.x = d.x0 + Math.cos(d.ang) * d.len * u;
     e.y = d.y0 + Math.sin(d.ang) * d.len * u;
     d.trail -= dt;
-    if (d.trail <= 0) { d.trail = 0.11; lugZone(e.x, e.y, 48, fw(0.75), 0.16, hasSummit() ? 'normal' : hasDeoxys() ? 'psychic' : hasRay() ? 'dragon' : 'water'); }
+    if (d.trail <= 0 && !d.noTrail) { d.trail = 0.11; lugZone(e.x, e.y, 48, fw(0.75), 0.16, hasSummit() ? 'normal' : hasDeoxys() ? 'psychic' : hasRay() ? 'dragon' : 'water'); }
     if (u >= 1) { e.dash = null; ringNet(e.x, e.y, 50, spec().flash); }
   }
 
@@ -1969,7 +2683,9 @@ G.RegionBoss = (() => {
   }
 
   /** Ondas de zonas en anillos alrededor del jefe, con un hueco que gira entre anillos. o: {type, radii, gap, r, pctN, base, step, twist, vis} */
-  function ringWaves(e, o) {
+  function ringWaves(e, o) { ringWavesAt(e.x, e.y, o); }
+  /** Igual que ringWaves, con origen libre (Delibird: campanas y la caída del Gigamax). */
+  function ringWavesAt(x, y, o) {
     let gapA = Math.random() * 6.2832;
     o.radii.forEach((R, w) => {
       const zr = fa(o.r), n = Math.max(8, Math.round(6.2832 * R / (o.r * 1.5)));
@@ -1978,11 +2694,11 @@ G.RegionBoss = (() => {
         const a = i * 6.2832 / n;
         const da = Math.abs(((a - gapA + Math.PI) % 6.2832 + 6.2832) % 6.2832 - Math.PI);
         if (da < gapW) continue;
-        lugZone(e.x + Math.cos(a) * R, e.y + Math.sin(a) * R, o.r, d, o.pctN, o.type, o.vis);
+        lugZone(x + Math.cos(a) * R, y + Math.sin(a) * R, o.r, d, o.pctN, o.type, o.vis);
       }
       gapA += o.twist || 0;
     });
-    ringNet(e.x, e.y, o.radii[0], spec().main);
+    ringNet(x, y, o.radii[0], spec().main);
   }
 
   /** Hiper-rayo: rayo grueso a por ti (tres en fúria) y, enseguida, otro reapuntado a donde irás. */
@@ -2664,6 +3380,7 @@ G.RegionBoss = (() => {
     }
     if (e.shiny) shinyFinale = true;
     if (hasSuicuneEvt()) suiClear(e);
+    if (hasDelibird()) delClear(e);
     winArmed = true; winT = 1.05;
     const sp = spec();
     for (let i = 0; i < 4; i++) G.FX.ring(e.x, e.y, 12 + i * 16, 220 + i * 90, i % 2 ? sp.flash : sp.main, 0.55 + i * 0.12, 7 - i);
@@ -2788,6 +3505,15 @@ G.RegionBoss = (() => {
         ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
       }
     }
+    if (hasDelibird() && ported && delFx() && delFx().bars) {          // delibird-gmax: letterbox del agente visual
+      const bars = delFx().bars(t - T.PORT);
+      if (bars > 0) {
+        const bh = Math.round(h * 0.11);
+        ctx.globalAlpha = bars;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, bh); ctx.fillRect(0, h - bh, w, bh);
+      }
+    }
     if (hasSky() && ported) {
       const bars = G.SkyFX.bars(t - T.PORT);
       if (bars > 0) {
@@ -2850,6 +3576,11 @@ G.RegionBoss = (() => {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }
+    if (sp.kit === 'delibird-gmax' && e.giga && !(delFx() && delFx().drawVeil)) {   // velo rojo del G-Max (decoración; el aviso es la cuadrícula)
+      const k = G.U.clamp(e.giga.t / 0.4, 0, 1) * G.U.clamp((e.giga.end + 0.3 - e.giga.t) / 0.4, 0, 1);
+      ctx.fillStyle = `rgba(255,42,92,${((fxLv() >= 1 ? 0.3 : 0.15) * k).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
     for (const b of finales) {
       if (b.taoAura) {
         const camA = G.Camera;
@@ -2903,14 +3634,16 @@ G.RegionBoss = (() => {
   }
 
   /* Laboratório (Mewtwo), Santuário das Correntes (Lugia), Estratosfera, Lago da Lua e Círculo da Origem (Arceus): piso, objetos e luz vêm do G.*FX, na cena e na luta. */
-  const fxOf = () => (hasLab() ? G.LabFX : hasLake() ? G.SeaFX : hasMoon() ? G.CresseliaFX : hasSuicuneEvt() ? G.AuroraLakeFX : hasSky() ? G.SkyFX : hasSummit() ? G.GenesisFX : null);
+  const fxOf = () => (hasLab() ? G.LabFX : hasLake() ? G.SeaFX : hasMoon() ? G.CresseliaFX : hasSuicuneEvt() ? G.AuroraLakeFX : hasSky() ? G.SkyFX : hasSummit() ? G.GenesisFX : hasDelibird() ? delFx() : null);
   const fxOn = () => { const f = fxOf(); return !!phase && !!f && ported && f.active; };
   function drawables() { return fxOn() ? fxOf().drawables() : []; }
   function drawFloor(ctx) {
+    if (hasDelibird() && !fxOn()) { drawDelField(ctx); return; }     // delibird-gmax sin G.XmasPlazaFX: sólo el campo provisional
     if (!fxOn()) return;
     fxOf().drawFloor(ctx);
     if (hasMoon()) drawShrines(ctx);
     if (hasSuicuneEvt()) drawSuiField(ctx);
+    if (hasDelibird()) drawDelField(ctx);
   }
   function drawLight(ctx, w, h) { if (fxOn()) fxOf().drawLight(ctx, w, h); }
 

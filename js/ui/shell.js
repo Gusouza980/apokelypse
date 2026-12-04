@@ -10,7 +10,8 @@ G.Shell = (() => {
     ['research', 'research', 'Investigación'],
     ['gacha', 'ball4', 'Gacha'],
     ['shop', 'shop', 'Tienda Kecleon'],
-    ...(G.Season && G.Season.on() ? [['mimikyu', 'bag', 'Tienda Mimikyu']] : []),
+    ...(G.Season && G.Season.is('halloween') ? [['mimikyu', 'bag', 'Tienda Mimikyu']] : []),
+    ...(G.Season && G.Season.is('natal') ? [['delibird', 'bag', 'Tienda Delibird']] : []),
     ['bag', 'bag', 'Mochila'],
     ['custom', 'star', 'Personalización'],
     ['goals', 'medal3', 'Misiones'],
@@ -28,6 +29,7 @@ G.Shell = (() => {
     'scr-gacha': 'gacha',
     'scr-shop': 'shop',
     'scr-mimikyu': 'mimikyu',
+    'scr-delibird': 'delibird',
     'scr-bag': 'bag',
     'scr-custom': 'custom',
     'scr-goals': 'goals',
@@ -45,6 +47,7 @@ G.Shell = (() => {
     gacha: '9 regiones · Pokémon y shinies',
     shop: 'Mentas, Cápsulas y MT',
     mimikyu: 'Cambia calabazas por premios',
+    delibird: 'Cambia bastones de caramelo por premios',
     bag: 'Megapiedras, objetos permanentes y MT',
     custom: 'Efectos y estilo visual',
     goals: 'Misiones, logros y perfil',
@@ -79,7 +82,9 @@ G.Shell = (() => {
       const sub = NAV_SUB[go] ? G.T(NAV_SUB[go]) : '';
       const icoHtml = go === 'mimikyu'
         ? '<img class="mim-nav-ico" src="assets/ui/abobora.png" alt="">'
-        : G.Icons.html(ico, 22);
+        : go === 'delibird'
+          ? '<img class="mim-nav-ico" src="assets/ui/bastao-doce.png" alt="">'
+          : G.Icons.html(ico, 22);
       b.innerHTML = `<span class="mi-ico">${icoHtml}</span>
         <span class="shell-nav-text"><span class="shell-lbl">${G.T(label)}</span>
         <small class="shell-nav-sub" id="shell-sub-${go}">${sub}</small></span>`;

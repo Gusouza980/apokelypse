@@ -104,6 +104,7 @@ G.DB = (() => {
       updated: Date.now(),    // última modificación (para fusionar)
       coins: START_COINS,
       pumpkins: 0,            // calabazas del evento (se quedan al acabar; la tienda las gasta)
+      candy: 0,               // Bastões de Doce, moneda del evento de Natal (la tienda del Delibird las gasta)
       owned: {},              // dex -> { at, from: 'starter'|'gacha'|'wild', iv: { hp, atk, spd } }
       shiny: {},              // dex -> { at, from } — variantes shiny conseguidas
       partner: null,          // dex del Pokémon con el que juegas
@@ -340,6 +341,7 @@ G.DB = (() => {
     const n = v => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0);
     s.coins = n(s.coins);
     s.pumpkins = n(s.pumpkins);
+    s.candy = n(s.candy);
     s.tickets.t1 = n(s.tickets.t1);
     s.tickets.t10 = n(s.tickets.t10);
     if (!isObj(s.pitems)) s.pitems = {};
@@ -520,7 +522,8 @@ G.DB = (() => {
     c: [s => s.coins, (s, v) => { s.coins = v; }],
     t1: [s => s.tickets.t1, (s, v) => { s.tickets.t1 = v; }],
     t10: [s => s.tickets.t10, (s, v) => { s.tickets.t10 = v; }],
-    pk: [s => s.pumpkins | 0, (s, v) => { s.pumpkins = v; }]
+    pk: [s => s.pumpkins | 0, (s, v) => { s.pumpkins = v; }],
+    cd: [s => s.candy | 0, (s, v) => { s.candy = v; }]
   };
   const isCurKey = k => !!CUR[k] || /^b:[a-z0-9]{1,12}$/.test(k) || /^m:[a-z0-9-]{1,40}$/.test(k);
   const SUB = { b: 'bag', m: 'tms' };

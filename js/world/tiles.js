@@ -220,6 +220,12 @@ G.Tiles = (() => {
     // (gelo em placas, margem de neve, seis pilares de gelo, aurora) vem de systems/aurora-lake-fx.js.
     'aurora-lake': { name: 'Lago de la Aurora Helada', layout: 'aurora', floor: '#6f93c4', wall: '#0a1230', liquid: 'water', liq: '#1b2a5c', foam: '#cfe1f7', prop: 'rock',
                 leaf: '#9db8da', trunk: '#1b2a5c', flowers: ['#8fffc0', '#8fe8ff', '#b79aff'], grass: '#9db8da', rock: '#8fb6e6',
+                pools: 0, pillars: 0, props: {}, weather: null, clear: 0 },
+    // Praça da Noite Feliz (arena do Delibird Gigamax, Run de Natal): o desenho de verdade (praça de pedra,
+    // pinheiro gigante, postes, casas, céu) vem de systems/xmas-plaza-fx.js; world.js (layout 'xmas') faz
+    // do banco de neve, do tronco e dos postes paredes. Aqui só as cores de fundo (neve à noite, meio-tom).
+    'xmas-plaza': { name: 'Plaza de la Nochebuena', layout: 'xmas', floor: '#607298', wall: '#0b1430', liquid: 'water', liq: '#1d2a56', foam: '#eaf2ff', prop: 'rock',
+                leaf: '#2fb86a', trunk: '#4a2306', flowers: ['#e5343c', '#ffd23f', '#2fb86a'], grass: '#6c7fa3', rock: '#8a8f9e',
                 pools: 0, pillars: 0, props: {}, weather: null, clear: 0 }
   };
   const ARENA_TYPES = Object.keys(ARENA_THEMES);
@@ -298,6 +304,7 @@ G.Tiles = (() => {
   BIOMES[ARENA + ARENA_TYPES.indexOf('stratos')].name = ARENA_THEMES.stratos.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('cresselia')].name = ARENA_THEMES.cresselia.name;
   BIOMES[ARENA + ARENA_TYPES.indexOf('aurora-lake')].name = ARENA_THEMES['aurora-lake'].name;
+  BIOMES[ARENA + ARENA_TYPES.indexOf('xmas-plaza')].name = ARENA_THEMES['xmas-plaza'].name;
 
   // ---------------- Valle de la Luna Nueva (evento semanal Koffing vs Cresselia) ----------------
   // Bioma extra, SEM índice fixo: se usa só na run do evento (G.MoonValley). Paleta azul-noite +
@@ -408,8 +415,14 @@ G.Tiles = (() => {
     return C;
   }
 
+  /** Paleta efetiva do bioma: a de sempre, ou a natalina (G.Xmas) durante o Natal. */
+  function palOf(bi) {
+    const X = G.Xmas;
+    return (X && X.on() && X.biome(bi)) || BIOMES[bi];
+  }
+
   function paintChunk(cx, cy, n, at, dirtField, bi, seed = 0) {
-    const B = BIOMES[bi];
+    const B = palOf(bi);
     const P = Pix(n * T, n * T);
     const C = packPalette(B);
     let CR = null, CS = null;
@@ -446,6 +459,7 @@ G.Tiles = (() => {
         else if (kind === 'liquid') paintLiquid(P, col, ox, oy, tx, ty, at);
       }
     }
+    if (B.atlas && G[B.atlas] && G[B.atlas].paint) G[B.atlas].paint(P, tx0, ty0, n, at, seed);   // chão extra no buffer (Natal)
     const cv = P.canvas();
     if (B.atlas && G[B.atlas]) G[B.atlas].stamp(cv, tx0, ty0, n, at, seed);   // estampas de chão (biomas de evento)
     return cv;
@@ -578,19 +592,20 @@ G.Tiles = (() => {
   const propCache = new Map();          // "bioma/tipo/variante" -> canvas
 
   function propSprite(bi, type, variant = 0) {
+    const B = palOf(bi);
     // Cristal y árbol muerto no tienen siluetas: una sola pintura por bioma.
-    if (type === 'tree' && BIOMES[bi].prop !== 'tree' && BIOMES[bi].prop !== 'mewcrystal') variant = 0;
-    const k = bi + '/' + type + '/' + variant;
+    if (type === 'tree' && B.prop !== 'tree' && B.prop !== 'mewcrystal') variant = 0;
+    const k = (B === BIOMES[bi] ? '' : 'x') + bi + '/' + type + '/' + variant;
     let cv = propCache.get(k);
     if (!cv) {
-      // Biomas de evento (vale, tundra): props do atlas. null = atlas ainda carregando (pinta sem guardar); false = falhou/sem arte (pintado em código, guardado).
-      const AM = BIOMES[bi].atlas && G[BIOMES[bi].atlas];
+      // Biomas de evento (vale, tundra, Natal): props do atlas. null = atlas ainda carregando (pinta sem guardar); false = falhou/sem arte (pintado em código, guardado).
+      const AM = B.atlas && G[B.atlas];
       if (AM) {
-        cv = AM.prop(type, variant);
+        cv = AM.prop(type, variant, B);
         if (cv) { propCache.set(k, cv); return cv; }
-        if (cv === null) return PAINT[type](BIOMES[bi], variant);   // pendente: não guarda
+        if (cv === null) return PAINT[type](B, variant);   // pendente: não guarda
       }
-      cv = PAINT[type](BIOMES[bi], variant); propCache.set(k, cv);
+      cv = PAINT[type](B, variant); propCache.set(k, cv);
     }
     return cv;
   }
@@ -941,7 +956,7 @@ G.Tiles = (() => {
 
   function clearProps() { propCache.clear(); }
 
-  return { T, BIOMES, MOON, TUNDRA, NORMAL, ARENA, ARENA_THEMES, ARENA_TYPES, paintChunk, propSprite, clearProps,
+  return { T, BIOMES, MOON, TUNDRA, NORMAL, ARENA, ARENA_THEMES, ARENA_TYPES, paintChunk, propSprite, clearProps, pal: palOf, pack,
            /** Índice de bioma de la arena de un tipo. */
            arenaBiome: type => ARENA + Math.max(0, ARENA_TYPES.indexOf(type)) };
 })();

@@ -3,6 +3,7 @@
  * G.SPRITE_META (js/data/sprites-meta.js, generado por tools/fetch_sprites.py).
  * Forma mega: assets/pokemon/{dex}/mega/ y G.MEGA_SPRITE (tools/fetch_mega_sprites.py).
  * Kyurem Blanco/Negro: assets/pokemon/646/white|black/ y G.KYUREM_FORM.
+ * Gigantamax (form 'gmax'): assets/pokemon/{dex}/gmax/ (+ s/) y G.GMAX_FORM (tools/delibird_gmax_sprite.py).
  * Skin del compañero (halloween): assets/pokemon/{dex}/halloween/ y halloween/s/.
  * Mega con skin shiny (G.Skins.hasMega): assets/pokemon/{dex}/{skin}/mega/s/; si falta, mega shiny normal.
  * Misma geometría que el sprite base. Sólo la pide quien dibuja al jugador.
@@ -20,7 +21,9 @@ G.Sprites = (() => {
   const sheets = new Map();          // "dex[/mega]/Anim[/s]" -> {img, ready, failed}
   // Skin = qualquer id de G.Skins. As de variante shiny (shiny: true) só valem com o Pokémon shiny:
   // a folha fica em assets/pokemon/{dex}/{id}/s/ e não existe versão normal.
-  const SKIN_FORMS = { has: f => !!f && f !== 'mega' && !!(G.Skins && G.Skins.known(f)) };
+  const SKIN_FORMS = { has: f => !!f && f !== 'mega' && f !== 'gmax' && !!(G.Skins && G.Skins.known(f)) };
+  /** Forma Gigantamax com folha própria (G.GMAX_FORM). */
+  const isGmax = (dex, form) => form === 'gmax' && !!(G.GMAX_FORM && G.GMAX_FORM[dex]);
   const tag = document.querySelector('script[src*="app.min.js?v="]');
   const ASSET_V = tag ? (tag.getAttribute('src').match(/v=([0-9a-f]+)/) || [])[1] : '';
 
@@ -31,6 +34,7 @@ G.Sprites = (() => {
   function meta(dex) { return G.SPRITE_META[dex] || null; }
   function metaForm(dex, form) {
     if (form === 'mega' && G.MEGA_SPRITE && G.MEGA_SPRITE[dex]) return G.MEGA_SPRITE[dex];
+    if (isGmax(dex, form)) return G.GMAX_FORM[dex];
     if (SKIN_FORMS.has(form) && G.SKIN_SPRITE && G.SKIN_SPRITE[dex]) return G.SKIN_SPRITE[dex];
     if ((dex | 0) === 646 && (form === 'white' || form === 'black') &&
         G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a) return G.KYUREM_FORM[form];
@@ -200,6 +204,7 @@ G.Sprites = (() => {
     const name = animName(dex, anim, shiny, form);
     if (!name) return null;
     const sub = form === 'mega' ? (megaSkin && shiny ? megaSkin + '/mega/' : 'mega/')
+      : isGmax(dex, form) ? 'gmax/'
       : SKIN_FORMS.has(form) ? form + '/'
       : ((dex | 0) === 646 && (form === 'white' || form === 'black') &&
          G.KYUREM_FORM && G.KYUREM_FORM[form] && G.KYUREM_FORM[form].a) ? form + '/' : '';
@@ -308,9 +313,9 @@ G.Sprites = (() => {
     /** skin: só com form 'mega' — skin shiny com folha mega própria (G.Skins.hasMega). */
     constructor(dex, scale = 1, shiny = false, form, skin) {
       this.dex = dex;
-      this.form = (form === 'mega' || SKIN_FORMS.has(form) ||
+      this.form = (form === 'mega' || isGmax(dex, form) || SKIN_FORMS.has(form) ||
         ((dex | 0) === 646 && (form === 'white' || form === 'black'))) ? form : '';
-      if (this.form && this.form !== 'mega' && !shiny && G.Skins && G.Skins.shinyOnly(this.form)) this.form = '';
+      if (this.form && this.form !== 'mega' && this.form !== 'gmax' && !shiny && G.Skins && G.Skins.shinyOnly(this.form)) this.form = '';
       this.shiny = shiny && hasShiny(dex, this.form);
       this.megaSkin = (this.form === 'mega' && this.shiny && skin && G.Skins && G.Skins.hasMega &&
         G.Skins.shinyOnly(skin) && G.Skins.hasMega(skin, dex)) ? skin : '';

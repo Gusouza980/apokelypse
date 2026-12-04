@@ -243,6 +243,19 @@ G.Audio = (() => {
       g.gain.setValueAtTime(0.08 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
       noise(t, 0.05, g);
     },
+    // Cascabeles de trineo (Navidad): ráfaga corta de ruido agudo con tres resonancias.
+    sleigh(t, v, bus) {
+      for (let i = 0; i < 3; i++) {
+        const tt = t + i * 0.017;
+        const bp = filt('bandpass', 6200 + i * 950, 5, bus);
+        bye(bp, tt + 0.4);
+        const g = ctx.createGain(); g.connect(bp);
+        g.gain.setValueAtTime(0.0001, tt);
+        g.gain.linearRampToValueAtTime(0.055 * v, tt + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.001, tt + 0.15);
+        noise(tt, 0.16, g);
+      }
+    },
     shaker(t, v, bus) {
       const bp = filt('bandpass', 5200, 1.2, bus);
       bye(bp, t + 0.3);
@@ -466,6 +479,27 @@ G.Audio = (() => {
     },
     coin:    () => { tone('square', 1320, 1320, 0.05, 0.035); tone('square', 1760, 1760, 0.14, 0.035, 0.05); },
     heal:    () => arp('triangle', [523, 659, 784, 1047], 0.06, 0.18, 0.06),
+    // Navidad (se usan en lugar de xp / levelup mientras el tema natal está activo).
+    xpBell:  () => {
+      const now = ctx.currentTime;
+      xpCombo = now - xpT < 0.45 ? Math.min(xpCombo + 1, 24) : 0; xpT = now;
+      const pent = [0, 2, 4, 7, 9];
+      const st = pent[xpCombo % 5] + 12 * Math.floor(xpCombo / 5);
+      INST.bell(ctx.currentTime, 1319 * Math.pow(2, st / 12), 0.12, 0.45, sfxBus);
+    },
+    levelupNatal: () => {
+      arp('triangle', [523, 659, 784, 1047], 0.08, 0.16, 0.05);
+      [1319, 1568, 2093, 1760, 2637].forEach((f, i) => INST.bell(ctx.currentTime + 0.05 + i * 0.07, f, 0.3, 0.7, sfxBus));
+      // «Jo, jo, jo»: tres golpes graves que bajan de tono.
+      [0.18, 0.36, 0.54].forEach(at => { tone('sawtooth', 190, 120, 0.13, 0.05, at); tone('square', 380, 240, 0.1, 0.012, at); });
+    },
+    present: () => {                      // abrir un regalo: papel que se rasga + campanas + cascabeles
+      hiss(0.12, 0.08, 'bandpass', 2400, 5200);
+      [1568, 1976, 2349, 3136].forEach((f, i) => INST.bell(ctx.currentTime + 0.06 + i * 0.065, f, 0.28, 0.8, sfxBus));
+      for (let i = 0; i < 3; i++) INST.sleigh(ctx.currentTime + 0.05 + i * 0.07, 0.9, sfxBus);
+    },
+    jingle:  () => { for (let i = 0; i < 4; i++) INST.sleigh(ctx.currentTime + i * 0.05, 1, sfxBus); },
+    iceBreak: () => { hiss(0.14, 0.07, 'highpass', 5200, 8200); clank(2100, 0.18, 0.03); clank(3300, 0.12, 0.02, 0.02); },
     levelup: () => { arp('square', [523, 659, 784, 1047], 0.07, 0.14, 0.05); arp('triangle', [1047, 1319, 1568], 0.07, 0.3, 0.05); },
     evolve:  () => { arp('square', [392, 523, 659, 784, 988, 1175, 1568], 0.09, 0.22, 0.055); arp('triangle', [784, 988, 1319, 1760], 0.1, 0.4, 0.045); hiss(0.55, 0.08, 'bandpass', 900, 2800, 0, 1.2); },
     hurt:    () => { tone('square', 150, 70, 0.14, 0.06); hiss(0.1, 0.06, 'lowpass', 900); },
@@ -802,11 +836,14 @@ G.Audio = (() => {
   };
 
   // Separación mínima entre repeticiones del mismo efecto (ms).
-  const MIN_GAP = { labClink: 28, labBlip: 20, labDrain: 70, hit: 45, faint: 60, xp: 35, coin: 50, grass: 70, shot: 70, hover: 40, break: 60, judge: 80 };
+  const NATAL_SFX = { xp: 'xpBell', levelup: 'levelupNatal' };
+  const MIN_GAP = { xpBell: 35, present: 80, iceBreak: 50, labClink: 28, labBlip: 20, labDrain: 70, hit: 45, faint: 60, xp: 35, coin: 50, grass: 70, shot: 70, hover: 40, break: 60, judge: 80 };
 
   function sfx(name, opts) {
     if (!ctx || settings.muted || settings.sfx <= 0 || ctx.state !== 'running') return;
-    const fn = SFX[name];
+    // Navidad: campanitas en lugar del tintineo de XP y el «jo jo jo» al subir de nivel.
+    const nm = G.Season && G.Season.is && G.Season.is('natal') && NATAL_SFX[name];
+    const fn = SFX[nm || name];
     if (!fn) return;
     const now = performance.now();
     const key = name === 'shot' && opts ? 'shot' + opts.kind : name;

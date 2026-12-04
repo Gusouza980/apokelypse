@@ -157,6 +157,9 @@ G.Tiers = (() => {
     const ev = id >= 0 && G.WeekEvent && G.WeekEvent.take();
     const evc = ev && G.WeekEvent.EVENTS.find(e => e.id === ev);
     if (evc) { id = 1; heat = undefined; hyper = false; ultra = false; region = evc.region; }
+    // Run de Navidad (solo): Normal, sin Hyper/Ultra, región elegida, jefe a los 10:00.
+    const xm = !evc && id >= 0 && G.XmasRun && G.XmasRun.take();
+    if (xm) { id = 1; heat = undefined; hyper = false; ultra = false; region = undefined; }
     if (id < 0) { run = Object.assign(blank(), { id: -1, pvp: true, region: 0 }); return run; }
     const d = LIST[G.U.clamp(id | 0, 0, 3)] || LIST[0];
     const perfLabOn = isDev() && wantPerfLab && hyper === undefined;
@@ -175,6 +178,7 @@ G.Tiers = (() => {
       heat: d.id === 3 ? heatOf(heat) : {}, hyper: hyperOn, ultra: ultraOn, sprint: sprintOn, invasion: invasionOn, spriteLab: spriteLabOn, perfLab: perfLabOn, pvp: false
     };
     if (evc) { run.event = evc.id; run.finaleAt = evc.finale; run.sprint = false; }
+    if (xm) { run.xmas = true; run.finaleAt = 10 * 60; run.sprint = false; }
     return run;
   }
   function hyper() { return !!(run && run.hyper && !run.pvp); }
@@ -183,7 +187,7 @@ G.Tiers = (() => {
   function timeMul() { return ultra() ? 3 : hyper() ? 2 : 1; }
   function enemyCapMul() { return (ultra() || hyper()) ? 1.5 : 1; }
   function ultraMoveMul() { return ultra() ? 1.7 : 1; }
-  function enemyAtkMul() { return ultra() ? 2 : 1; }
+  function enemyAtkMul() { return (ultra() ? 2 : 1) * (G.XmasRun ? G.XmasRun.enemyAtkMul() : 1); }
   function attackAreaMul() { return ultra() ? 1.5 : 1; }
   /** Reloj de avisos y de la animación de soltar (no la cadencia entre ataques). */
   function paceDt(dt) { return dt * (ultra() ? 2 : 1); }

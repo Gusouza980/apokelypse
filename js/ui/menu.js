@@ -21,6 +21,8 @@ G.MenuUI = (() => {
   }
 
   function navigate(go) {
+    // La tienda del Delibird cambia la música del menú; al salir de ella vuelve la de siempre.
+    if (go !== 'delibird' && G.Game && G.Game.shellMusic) G.Audio.music(G.Game.shellMusic());
     if (go === 'play') open();
     else {
       menuBg(false);
@@ -31,6 +33,7 @@ G.MenuUI = (() => {
       else if (go === 'gacha') G.GachaUI.open();
       else if (go === 'shop') G.ShopUI.open();
       else if (go === 'mimikyu' && G.MimikyuUI) G.MimikyuUI.open();
+      else if (go === 'delibird' && G.DelibirdUI) G.DelibirdUI.open();
       else if (go === 'bag') G.ShopUI.openBag();
       else if (go === 'custom') G.CustomUI.open();
       else if (go === 'goals') G.GoalsUI.open();
@@ -62,13 +65,28 @@ G.MenuUI = (() => {
     G.UI.show('scr-menu');
     const eventBanner = $('menu-event');
     if (eventBanner) {
-      eventBanner.hidden = !(G.Season && G.Season.on());
+      const hwEvent = !!(G.Season && G.Season.is('halloween'));
+      const xmEvent = !!(G.Season && G.Season.is('natal'));
+      eventBanner.hidden = !(hwEvent || xmEvent);
+      if (xmEvent && eventBanner.dataset.theme !== 'natal') {
+        // El HTML trae el cartel de Halloween; en Navidad se cambia icono y texto una vez.
+        eventBanner.dataset.theme = 'natal';
+        eventBanner.innerHTML = '<img src="assets/ui/bastao-doce.png" alt="">' +
+          '<p><b>Evento de Navidad</b><span>Abre los regalos de las partidas y junta Bastones de caramelo. ¡Cámbialos en la tienda de Delibird!</span></p>';
+      }
       if (!eventBanner.dataset.bound) {
         eventBanner.dataset.bound = '1';
-        eventBanner.onclick = () => { if (G.MimikyuUI) G.MimikyuUI.open(); };
+        eventBanner.onclick = () => {
+          if (G.Season && G.Season.is('natal')) {
+            if (G.DelibirdUI) G.DelibirdUI.open();
+            return;
+          }
+          if (G.MimikyuUI) G.MimikyuUI.open();
+        };
       }
     }
     paintWeekEvent();
+    paintXmasRun();
     const skin = (G.Skins && G.Skins.selected(mon.dex)) || '';
     const ivPerfect = G.IVs && G.IVs.isPerfect(G.IVs.of(mon.dex));
     G.UI.sprite($('menu-partner'), mon.dex, { lively: true, scale: 4, hero: true, shiny, skin, ivPerfect });
@@ -171,6 +189,51 @@ G.MenuUI = (() => {
       weekOverlay.classList.add('hidden');
       menuBg(false);
       if (!W.start()) G.UI.toast(G.T('El evento no está disponible ahora'));
+    };
+  }
+
+  /** Run de Navidad (G.XmasRun): faixa no menu (só no Natal e fora de sala) e janela com as regras. */
+  function paintXmasRun() {
+    const b = $('menu-xrun');
+    if (!b) return;
+    const X = G.XmasRun;
+    const on = !!(X && G.Season && G.Season.is('natal') && !(G.Social && G.Social.room));
+    b.hidden = !on;
+    if (!on) return;
+    const ic = $('menu-xrun-ic');
+    if (ic && !ic.getAttribute('src') && X.orbIcon) ic.src = X.orbIcon();
+    $('menu-xrun-title').textContent = G.T('Run de Navidad');
+    $('menu-xrun-sub').textContent = G.T('Nevasca y luces del árbol. Con el Pokémon que quieras.');
+    $('menu-xrun-prize').innerHTML = '<img src="assets/ui/bastao-doce.png" alt="">' +
+      G.I18n.f('+{x} por victoria', X.WIN_CANDY);
+    b.onclick = openXmasRun;
+  }
+
+  let xrunOverlay = null;
+  function openXmasRun() {
+    const X = G.XmasRun;
+    if (!X || !X.active() || (G.Social && G.Social.room)) return;
+    if (!xrunOverlay) {
+      xrunOverlay = document.createElement('div');
+      xrunOverlay.className = 'dex-skin-overlay hidden';
+      xrunOverlay.addEventListener('click', e => { if (e.target === xrunOverlay) xrunOverlay.classList.add('hidden'); });
+      document.body.appendChild(xrunOverlay);
+    }
+    const ic = X.orbIcon ? X.orbIcon() : '';
+    xrunOverlay.innerHTML = `<div class="box dex-skin-modal week-modal xrun-modal" role="dialog" aria-modal="true" translate="no">
+      <header class="row between"><h3>${ic ? `<img src="${ic}" alt="" class="xrun-h-ic">` : ''}${G.T('Run de Navidad')}</h3>
+        <button type="button" class="btn small ghost" id="xrun-close">${G.T('Cerrar')}</button></header>
+      <div class="xrun-prize"><img src="assets/ui/bastao-doce.png" alt="">
+        <p><b>${G.I18n.f('+{x} Bastones de caramelo', X.WIN_CANDY)}</b><span>${G.T('por cada victoria, siempre')}</span></p></div>
+      <ul>${X.RULES.map(r => `<li>${G.T(r)}</li>`).join('')}</ul>
+      <button type="button" class="btn gold" id="xrun-go">${G.T('Jugar')}</button></div>`;
+    xrunOverlay.classList.remove('hidden');
+    xrunOverlay.querySelector('#xrun-close').onclick = () => { G.Audio.sfx('select'); xrunOverlay.classList.add('hidden'); };
+    xrunOverlay.querySelector('#xrun-go').onclick = () => {
+      G.Audio.sfx('confirm');
+      xrunOverlay.classList.add('hidden');
+      menuBg(false);
+      if (!X.start()) { menuBg(true); G.UI.toast(G.T('El evento no está disponible ahora')); }
     };
   }
 

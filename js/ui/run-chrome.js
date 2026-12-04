@@ -1,6 +1,6 @@
 /* ============ run-chrome.js — HUD R2 (topbar DOM sobre el canvas) ============ */
 G.RunChrome = (() => {
-  let root, xpFill, nameEl, lvlEl, hpFill, hpTxt, clockEl, metaEl, wxEl, hyperEl, bossWrap, bossFill, bossName, pumpEl, pumpN;
+  let root, xpFill, nameEl, lvlEl, hpFill, hpTxt, clockEl, metaEl, wxEl, hyperEl, bossWrap, bossFill, bossName, pumpEl, pumpN, candyEl, candyN, xmEl, xmN, xmSnow, xmIc, xmGo = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -22,6 +22,12 @@ G.RunChrome = (() => {
     bossName = $('run-boss-name');
     pumpEl = $('run-chrome-pump');
     pumpN = $('run-chrome-pump-n');
+    candyEl = $('run-chrome-candy');
+    candyN = $('run-chrome-candy-n');
+    xmEl = $('run-chrome-xmas');
+    xmN = $('run-chrome-xmas-n');
+    xmSnow = $('run-chrome-xmas-snow');
+    xmIc = $('run-chrome-xmas-ic');
   }
 
   function clockText(st) {
@@ -102,6 +108,32 @@ G.RunChrome = (() => {
     if (metaEl) setT(metaEl, metaLine(pl));
     if (pumpN) setT(pumpN, String(G.Season && G.Season.pumpkins ? G.Season.pumpkins(pl) : (pl.pumpkins | 0)));
     if (pumpEl && G.T) pumpEl.title = G.T('Calabazas de esta partida');
+    if (candyN) setT(candyN, String(G.Season && G.Season.candy ? G.Season.candy(pl) : (pl.candy | 0)));
+    if (candyEl && G.T) candyEl.title = G.T('Bastones de caramelo de esta partida');
+    // Run de Navidad: luces del árbol encendidas y nivel de la Nevasca.
+    if (xmEl) {
+      const XR = G.XmasRun, xr = !!(XR && XR.running());
+      xmEl.classList.toggle('hidden', !xr);
+      if (xr) {
+        const s = XR.state();
+        if (xmIc && !xmIc.src && XR.orbIcon) xmIc.src = XR.orbIcon();
+        setT(xmN, s.lit + '/' + s.goal);
+        // Con las 5 luces en la mano: destaca y pide llevárselas a Stantler.
+        if (!xmGo) {
+          xmGo = document.createElement('span');
+          xmGo.className = 'rx-go';
+          const lights = xmEl.querySelector('.rx-lights');
+          if (lights) lights.after(xmGo); else xmEl.appendChild(xmGo);
+        }
+        if (s.ready) setT(xmGo, G.T('¡Entrégalas!'));
+        xmEl.classList.toggle('done', !!s.ready);
+        xmEl.classList.toggle('hot', !s.ready && !!(s.light && s.light.p > 0));
+        setW(xmSnow, Math.round(s.snow * 100) + '%');
+        const tt = (s.ready ? G.T('¡Tienes las 5 luces! Llévaselas a Stantler, en el pueblo.') : G.T('Luces del árbol en tus manos')) +
+          ' · ' + G.T('Nevasca') + ' ' + Math.round(s.snow * 100) + '%';
+        if (xmEl.title !== tt) xmEl.title = tt;
+      }
+    }
 
     if (hyperEl) {
       const hyper = G.Tiers && G.Tiers.hyper && G.Tiers.hyper();
@@ -164,9 +196,27 @@ G.RunChrome = (() => {
             setW(fill, (G.U.clamp(ent.hp / ent.maxHp, 0, 1) * 100).toFixed(1) + '%');
             const bossGrad = G.Season && G.Season.paint && G.Season.paint('bossGrad', '');
             setBg(fill, ent.tao === 'reshiram' ? '#ffb199' : ent.tao === 'zekrom' ? '#9ec4ff'
-              : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : (bossGrad || '#ffcb3d'));
+              : ent.tao === 'white' ? '#f2f4ff' : ent.tao === 'black' ? '#9ec8ff' : ent.gmax ? '#ff4d6d' : (bossGrad || '#ffcb3d'));
           }
           if (name) setT(name, (G.T ? G.T(ent.name) : ent.name).toUpperCase());
+          // Delibird Gigamax (Run de Navidad): barra "Dynamax" más alta y rosada, sólo visual, y el aviso
+          // de la protección de energía (resiste Roca, Fuego, Eléctrico y Acero: region-boss.js DEL_RESIST).
+          const gk = ent.gmax ? 1 : 0;
+          if (bar._g !== gk) {
+            bar._g = gk;
+            bar.style.height = gk ? '16px' : '';
+            bar.style.boxShadow = gk ? '0 0 0 2px rgba(255,111,168,.55), 0 0 10px rgba(255,42,92,.45)' : '';
+            if (name) name.style.lineHeight = gk ? '16px' : '';
+            let hint = bossWrap.querySelector('.run-boss-gmax');
+            if (gk && !hint) {
+              hint = document.createElement('div');
+              hint.className = 'run-boss-gmax';
+              hint.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:3px;margin-top:4px;font-size:9px;font-weight:700;color:#ffd0e0;text-shadow:0 1px 0 #000';
+              hint.innerHTML = '<span style="margin-right:3px">' + (G.T ? G.T('Protección Dynamax') : 'Protección Dynamax') + '</span>' +
+                (G.Icons ? ['rock', 'fire', 'electric', 'steel'].map(t => G.Icons.html('type:' + t, 12)).join('') : '');
+              bossWrap.appendChild(hint);
+            } else if (!gk && hint) hint.remove();
+          }
           const marks = !ent.finale ? [] : (ent.gates && ent.gates.length === 1)
             ? [Math.round(ent.gates[0] * 100)] : [70, 35];
           // Las marcas sólo se rehacen si cambian (antes: borrar y crear nodos en cada fotograma).

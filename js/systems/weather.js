@@ -48,7 +48,8 @@ G.Weather = (() => {
   /** Multiplicador de daño de un ataque de este tipo con el clima actual. */
   function mult(type) {
     const d = def();
-    return d && d.mult[type] ? 1 + (d.mult[type] - 1) * level() : 1;
+    const base = d && d.mult[type] ? 1 + (d.mult[type] - 1) * level() : 1;
+    return G.XmasRun ? base * G.XmasRun.typeMul(type) : base;   // Run de Navidad: la Nevasca potencia Hielo y Agua
   }
 
   /** Intensidad 0..1 (entra y sale en 3 s). */
@@ -66,7 +67,8 @@ G.Weather = (() => {
   /** Factor de velocidad (nieve) para un Pokémon con estos tipos. */
   function speedFor(types) {
     const d = def();
-    return d && d.slow && !types.includes('ice') ? 1 - 0.1 * level() : 1;
+    const base = d && d.slow && !types.includes('ice') ? 1 - 0.1 * level() : 1;
+    return G.XmasRun ? base * G.XmasRun.speedMul(types) : base;   // Run de Navidad: Nevasca
   }
 
   function start(kind, dur, quiet) {
@@ -94,7 +96,7 @@ G.Weather = (() => {
     if (cur) {
       cur.t += dt;
       if (cur.t >= cur.dur) cur = null;
-    } else if (authority() && time > FROM && !(G.WeekEvent && G.WeekEvent.running()) && !G.Rift.inArena && !G.Judgment.active && !(G.RegionBoss && G.RegionBoss.active)) {
+    } else if (authority() && time > FROM && !(G.WeekEvent && G.WeekEvent.running()) && !(G.XmasRun && G.XmasRun.running()) && !G.Rift.inArena && !G.Judgment.active && !(G.RegionBoss && G.RegionBoss.active)) {
       checkT -= dt;
       if (checkT <= 0) {
         checkT = CHECK;

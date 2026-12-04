@@ -679,7 +679,7 @@
       }
 
       const slowCap = Math.min(0.85, this.slow + (G.TypeStatus ? G.TypeStatus.slowAdd(this) : 0));
-      const spd = this.spd * (1 - slowCap) * terrainMul * G.Weather.speedFor(this.types);
+      const spd = this.spd * (1 - slowCap) * terrainMul * G.Weather.speedFor(this.types) * (G.XmasRun ? G.XmasRun.enemySpeedMul() : 1);
       let [dx, dy] = G.U.norm(pl.x - this.x, pl.y - this.y);
       const dist = G.U.dist(this.x, this.y, pl.x, pl.y);
       // Duende del tesoro: huye de ti (en zigzag) en cuanto te acercas.

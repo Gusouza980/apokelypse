@@ -24,6 +24,8 @@ G.Skins = (() => {
   const SHEET_FLAME = ['#180608', '#701014', '#d22418', '#ff8450', '#ffb070'];
   // Dragão do Rayquaza zumbi (Éter): contorno, sombra violeta, ciano, claro, brilho.
   const ETHER_DRAGON = ['#100818', '#483060', '#60e8ff', '#c8f8ff', '#f4ffff'];
+  // Faísca de açúcar do Pão de Mel: contorno chocolate, caramelo, âmbar, mel claro, glacê.
+  const SUGAR_SPARK = ['#4a200c', '#b8621c', '#ffb43c', '#ffe4a6', '#fffaf0'];
   const LIST = [
     {
       id: 'halloween', name: 'Halloween', dex: [1, 2, 3, 4, 5, 6, 7, 8, 9, 81, 82, 92, 93, 94, 150, 249, 384, 462, 487],
@@ -49,6 +51,12 @@ G.Skins = (() => {
         462: { electric: NEON },
         487: { ghost: GHOST_FIRE, dragon: ETHER_DRAGON }
       }
+    },
+    {
+      // Evento de Natal (Loja do Delibird). Folhas em assets/pokemon/{dex}/pao-de-mel/ (+ s/);
+      // geradas por tools/natal_pao_de_mel_sprite.py --apply.
+      id: 'pao-de-mel', name: 'Pão de Mel', dex: [172, 25, 26],
+      colors: { 172: { electric: SUGAR_SPARK }, 25: { electric: SUGAR_SPARK }, 26: { electric: SUGAR_SPARK } }
     }
   ];
   /* ---- Variantes shiny ----

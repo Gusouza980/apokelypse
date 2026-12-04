@@ -24,8 +24,70 @@ G.Pickups = (() => {
     rrTok:    { color: '#5fe08a', glow: '#2f9a52', r: 7 },
     banTok:   { color: '#ff5f6d', glow: '#c23a4b', r: 7 },
     item:     { color: '#ffd23f', glow: '#c08a10', r: 9 },      // value = id del objeto
-    active:   { color: '#7ad7ff', glow: '#2a8fd0', r: 9 }       // value = id del ítem activo (data/actives.js)
+    active:   { color: '#7ad7ff', glow: '#2a8fd0', r: 9 },      // value = id del ítem activo (data/actives.js)
+    gift:     { color: '#e5483f', glow: '#ff8a6a', r: 8 }       // regalo de Natal; value 1 = dorado (élite/jefe)
   };
+
+  /* Presente de Natal: pixel art 10×10 desenhado a G.Sprites.PX por pixel de arte (20 px).
+   * k contorno · H/R/r caixa clara/média/escura · Y/y/o fita clara/média/escura. */
+  const GIFT_ART = [
+    '.kk....kk.',
+    'kYyk..kyok',
+    'kyYykkyyok',
+    '.kkyYyokk.',
+    'kkkkYykkkk',
+    'kHHRYyRRrk',
+    'kYYYYyyyok',
+    'kHRRYyRrrk',
+    'krrroorrrk',
+    'kkkkkkkkkk'
+  ];
+  const GIFT_PAL = {
+    normal: { k: '#1b1528', H: '#ff8a7e', R: '#e5343c', r: '#a0182c', Y: '#fff4b0', y: '#ffd23f', o: '#c08a10' },
+    gold:   { k: '#1b1528', H: '#fffbd0', R: '#ffe04a', r: '#d0961a', Y: '#ff8a7e', y: '#e5343c', o: '#a0182c' }
+  };
+  const giftCv = {};
+  function giftSprite(gold) {
+    const key = gold ? 'gold' : 'normal';
+    if (giftCv[key]) return giftCv[key];
+    const cv = document.createElement('canvas');
+    cv.width = GIFT_ART[0].length; cv.height = GIFT_ART.length;
+    const c = cv.getContext('2d'), pal = GIFT_PAL[key];
+    GIFT_ART.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (!pal[ch]) return;
+      c.fillStyle = pal[ch]; c.fillRect(x, y, 1, 1);
+    }));
+    return (giftCv[key] = cv);
+  }
+
+  /** Presente no chão: quica junto com os outros, dá uma sacudida de vez em quando; o dourado brilha. */
+  function drawGift(ctx, p, y) {
+    const PX = G.Sprites.PX, gold = p.value === 1;
+    const cv = giftSprite(gold), w = cv.width * PX, h = cv.height * PX;
+    const sec = p.t / 4, seed = ((p.id | 0) * 0.37) % 1;
+    // A cada ~2,6 s treme um pixel de arte para os lados durante 0,32 s (como quem chacoalha um presente).
+    const ph = (sec + seed * 2.6) % 2.6;
+    const shake = ph < 0.32 ? (Math.floor(ph / 0.08) % 2 ? PX : -PX) : 0;
+    const x0 = Math.round((p.x - w / 2) / PX) * PX + shake, y0 = Math.round((y - h / 2) / PX) * PX;
+    if (gold) {
+      // Halo dourado pulsando, para se ver de longe.
+      ctx.globalAlpha = 0.22 + Math.sin(sec * 3.2) * 0.08;
+      ctx.fillStyle = '#ffe14d';
+      ctx.beginPath(); ctx.arc(p.x, y, 17, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = p.hold ? 0.55 : 1;
+    const prev = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(cv, x0, y0, w, h);
+    ctx.imageSmoothingEnabled = prev;
+    ctx.globalAlpha = 1;
+    if (gold && G.Icons && G.Icons.twinkle) {
+      // Cintilar: uma estrela de pixels por vez, saltando entre os cantos da caixa.
+      const u = sec * 0.85 + seed, k = Math.floor(u) % 4;
+      const SPOT = [[-w / 2 + PX, -h / 2 + 4 * PX], [w / 2 - PX, -h / 2 + 5 * PX], [w / 2 - 2 * PX, h / 2 - PX], [-w / 2 + 2 * PX, h / 2 - 2 * PX]];
+      G.Icons.twinkle(ctx, x0 - shake + w / 2 + SPOT[k][0], y0 + h / 2 + SPOT[k][1], u % 1, PX / 2);
+    }
+  }
   /** Probabilidad de que un Pokémon normal suelte un ticket del gacha. */
   const BOSS_T10 = 1 / 5;               // ticket ×10 de un jefe normal
   const LEGEND_T10 = 1 / 12;            // ticket ×10 del legendario de la grieta
@@ -199,6 +261,9 @@ G.Pickups = (() => {
         ctx.beginPath(); ctx.ellipse(p.x, y, r * sx, r, 0, 0, 6.2832); ctx.fill();
         ctx.fillStyle = '#b8860b';
         ctx.beginPath(); ctx.ellipse(p.x, y, r * sx * 0.5, r * 0.5, 0, 0, 6.2832); ctx.fill();
+      } else if (p.kind === 'gift') {
+        drawGift(ctx, p, y);
+        continue;
       } else {
         // Baya, imán y bomba: su icono pixel art.
         const ICON = { heal: 'berry', magnet: 'magnet', bomb: 'bomb', ticket: 'ticket', ticket10: 'ticket10', rrTok: 'up', banTok: 'ban' };
@@ -234,5 +299,5 @@ G.Pickups = (() => {
     ctx.globalAlpha = 1;
   }
 
-  return { clear, all, dropXp, drop, update, draw, addRemote, removeId, pullAll, KIND, get count() { return list.length; } };
+  return { clear, all, dropXp, drop, update, draw, addRemote, removeId, pullAll, KIND, giftSprite, get count() { return list.length; } };
 })();

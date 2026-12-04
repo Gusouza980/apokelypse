@@ -1,8 +1,9 @@
 /* ============ gacha.js — un banner por generación ============
  * Lógica pura: no toca la interfaz. La pantalla está en ui/gacha-ui.js.
  *
- * 9 banners de región (Kanto ... Paldea) y uno de Halloween (sólo formas
- * iniciales de tipo Fantasma, principal o secundario; sin legendarios).
+ * 9 banners de región (Kanto ... Paldea) y uno de evento, sólo con el evento
+ * activo (G.Season): Halloween (formas iniciales de tipo Fantasma) o Navidad
+ * (tipo Hielo), principal o secundario; sin legendarios.
  * Cada forma inicial del banner tiene la misma probabilidad. Las estrellas
  * no cambian qué especie sale: sólo las Pokémonedas de un repetido.
  * Shiny: 1 de cada 100 tiradas sale en su versión shiny.
@@ -28,7 +29,7 @@ G.Gacha = (() => {
     return t.t1 >= n ? { t1: n, t10: 0 } : null;
   }
   const SHINY_RATE = 1 / 100;
-  /** Banner Halloween: 1,15× la probabilidad base de shiny (1 % → 1,15 %). */
+  /** Banner de evento (Halloween / Navidad): 1,15× la probabilidad base de shiny (1 % → 1,15 %). */
   const SHINY_HALLOWEEN_MULT = 1.15;
   const REFUND = { 1: 12, 2: 23, 3: 45, 4: 90, 5: 225 };
   let forceShiny = 0;           // para pruebas y vídeos: las N próximas salen shiny
@@ -55,8 +56,11 @@ G.Gacha = (() => {
     return 1;
   }
 
-  const BANNERS = [
-    { id: 'halloween', name: 'Halloween', pool: 'ghost', color: ['#241028', '#4c1d62', '#6a2a22'] },
+  // Banners de evento: `season` = tema de G.Season en el que aparecen; `pool` = tipo
+  // (principal o secundario) de las formas iniciales que salen.
+  const ALL_BANNERS = [
+    { id: 'halloween', name: 'Halloween', pool: 'ghost', season: 'halloween', color: ['#241028', '#4c1d62', '#6a2a22'] },
+    { id: 'natal', name: 'Navidad', title: 'Navidad Helada', pool: 'ice', season: 'natal', color: ['#0a1838', '#16306a', '#7a1420'] },
     { gen: 1, name: 'Kanto',   color: ['#3a1d6e', '#1b2f78', '#0f4d6e'] },
     { gen: 2, name: 'Johto',   color: ['#5a2a1a', '#7a3d1f', '#2d4a6e'] },
     { gen: 3, name: 'Hoenn',   color: ['#0f4d6e', '#1b6a5a', '#2a3d78'] },
@@ -68,15 +72,20 @@ G.Gacha = (() => {
     { gen: 9, name: 'Paldea',  color: ['#6a2a1a', '#4a1a5a', '#1a4a6a'] }
   ];
 
+  /** Banners a la vista: los de evento sólo con su tema activo (season.js carga después: se mira al usarlo). */
+  function activeBanners() {
+    return ALL_BANNERS.filter(b => !b.season || !!(G.Season && G.Season.is && G.Season.is(b.season)));
+  }
+
   function bannerKey(b) { return b.id != null ? b.id : b.gen; }
 
   function findBanner(id) {
     const key = String(id);
-    return BANNERS.find(b => String(bannerKey(b)) === key) || null;
+    return activeBanners().find(b => String(bannerKey(b)) === key) || null;
   }
 
   function bannerOf(id) {
-    return findBanner(id) || BANNERS.find(b => b.gen === 1);
+    return findBanner(id) || ALL_BANNERS.find(b => b.gen === 1);
   }
 
   /** Forma inicial jugable, con sprite y sin legendario. */
@@ -87,7 +96,7 @@ G.Gacha = (() => {
   function inBanner(p, id) {
     const b = findBanner(id);
     if (!b || !pullable(p)) return false;
-    if (b.pool === 'ghost') return !!(p.types && p.types.includes('ghost'));
+    if (b.pool) return !!(p.types && p.types.includes(b.pool));
     return p.gen === b.gen;
   }
 
@@ -125,7 +134,7 @@ G.Gacha = (() => {
   function shinyRate(id, save) {
     const s = save || (G.DB && G.DB.save);
     const b = findBanner(id);
-    const mult = b && b.pool === 'ghost' ? SHINY_HALLOWEEN_MULT : 1;
+    const mult = b && b.pool ? SHINY_HALLOWEEN_MULT : 1;
     const charm = (G.PItems && s) ? G.PItems.gachaMult(s, id) : 1;
     return SHINY_RATE * mult * charm;
   }
@@ -202,7 +211,8 @@ G.Gacha = (() => {
   }
 
   return { debugForceShiny(n = 1) { forceShiny = n; },
-           costOf, SHINY_RATE, SHINY_HALLOWEEN_MULT, REFUND, RARITY_NAME, RARITY_COLOR, BANNERS,
+           costOf, SHINY_RATE, SHINY_HALLOWEEN_MULT, REFUND, RARITY_NAME, RARITY_COLOR,
+           get BANNERS() { return activeBanners(); },
            IV_BALL_WEIGHTS, IV_BALL_NAME,
            bannerKey, bannerOf, inBanner, bannerList, pool, featured, shinyRate, shinyPctLabel, speciesOddsLabel,
            rollBallTier, pull };
