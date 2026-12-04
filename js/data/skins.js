@@ -62,6 +62,11 @@ G.Skins = (() => {
       // Evento de Natal (Loja do Delibird). Folhas em assets/pokemon/446/boneco-de-neve/ (+ s/);
       // geradas por tools/natal_munchlax_boneco_sprite.py --apply. Só o Munchlax (o Snorlax ainda não tem folhas).
       id: 'boneco-de-neve', name: 'Muñeco de nieve', dex: [446]
+    },
+    {
+      // Evento de Natal (Loja do Delibird). Folhas em assets/pokemon/{10,11,12}/sueter-natalino/ (+ s/);
+      // geradas por tools/natal_sueter_linha_sprite.py --apply.
+      id: 'sueter-natalino', name: 'Suéter navideño', dex: [10, 11, 12]
     }
   ];
   /* ---- Variantes shiny ----

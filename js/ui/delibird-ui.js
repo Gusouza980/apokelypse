@@ -2,7 +2,7 @@
  * Sólo existe mientras G.Season está en natal. Los Bastones de caramelo viven en
  * save.candy (libreta `cd`), igual que las monedas: gastarlos aquí no se pierde al fusionar.
  *   Tickets: el amarillo cuesta 8, el morado (×10) cuesta 70. Se pueden repetir.
- *   Skins de Navidad (Pão de Mel para Pichu, Pikachu y Raichu; Muñeco de nieve para Munchlax), una sola vez cada una.
+ *   Skins de Navidad (Pão de Mel para Pichu, Pikachu y Raichu; Muñeco de nieve para Munchlax; Suéter navideño para Caterpie, Metapod y Butterfree), una sola vez cada una.
  * La escena animada vive en G.DelibirdScene (js/ui/delibird-scene.js).
  */
 G.DelibirdUI = (() => {
@@ -11,7 +11,8 @@ G.DelibirdUI = (() => {
     { id: 't1', kind: 'ticket', ticket: 't1', n: 1, price: 8, icon: 'ticket', name: 'Ticket amarillo', desc: 'Una tirada del gacha.' },
     { id: 't10', kind: 'ticket', ticket: 't10', n: 1, price: 70, icon: 'ticket10', name: 'Ticket morado', desc: 'Diez tiradas del gacha.' },
     { id: 'skin25', kind: 'skin', dex: 25, skin: 'pao-de-mel', label: 'Pão de Mel', price: 300 },
-    { id: 'skin446', kind: 'skin', dex: 446, skin: 'boneco-de-neve', label: 'Muñeco de nieve', price: 300 }
+    { id: 'skin446', kind: 'skin', dex: 446, skin: 'boneco-de-neve', label: 'Muñeco de nieve', price: 300 },
+    { id: 'skin10', kind: 'skin', dex: 10, skin: 'sueter-natalino', label: 'Suéter navideño', price: 300 }
   ];
   const SKIN_DESC = 'Se desbloquea para toda la línea evolutiva.';
 

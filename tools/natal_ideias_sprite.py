@@ -32,6 +32,8 @@ POKES = {
     "caterpie": {"dex": 10, "w": 32, "h": 32, "nome": "Caterpie"},
     "snorlax": {"dex": 143, "w": 32, "h": 64, "nome": "Snorlax"},
     "munchlax": {"dex": 446, "w": 24, "h": 40, "nome": "Munchlax"},
+    "metapod": {"dex": 11, "w": 32, "h": 40, "nome": "Metapod"},
+    "butterfree": {"dex": 12, "w": 32, "h": 56, "nome": "Butterfree"},
 }
 
 K = (0, 0, 0)
@@ -644,11 +646,227 @@ def build_munchlax():
     return ideas
 
 
+# ==========================================================================
+# Linha do Caterpie: as mesmas 5 ideias, adaptadas a cada estágio.
+# Ids iguais aos do Caterpie, para o preview montar a linha por ideia.
+# ==========================================================================
+def body_px(im, region=None):
+    """Pixels opacos que não são contorno (opcional: região)."""
+    px = im.load()
+    return [(x, y) for y in range(im.height) for x in range(im.width)
+            if px[x, y][3] >= 128 and px[x, y][:3] != K and (region is None or region(x, y))]
+
+
+def fill(im, pts, col):
+    px = im.load()
+    c = hx(col)
+    for p in pts:
+        px[p] = (*c, 255)
+
+
+# Paletas compartilhadas com o Caterpie
+ANT = {"a": "#f4dcb0", "b": "#c49c68"}
+NOSE = {"r": "#ff2c3c", "s": "#a8102c", "w": "#ffc0c0"}
+SANTA = {"a": RED[0], "b": RED[1], "c": RED[2], "w": WHITE[0], "v": WHITE[1], "p": WHITE[0], "q": WHITE[1]}
+SWEATER_RED = ["#ec5a60", "#d8343c", "#8c1828"]
+SWEATER_GREEN = ["#5cc458", "#2c9048", "#1c5c38"]
+LIGHTS_GREEN = ["#a8d0a0", "#6ca478", "#3c7c48", "#1c4c2c"]
+BULBS = ["#ffe040", "#ff4048", "#40a0ff", "#5cdc60", "#ff70e0"]
+
+def sueter_frame(poke):
+    """Quadro 0 do Suéter Natalino pela receita da skin completa (natal_sueter_linha_sprite.py)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import natal_sueter_linha_sprite as sl
+    im = base_frame(poke)
+    px = im.load()
+    pm = {(x, y): px[x, y][:3] for y in range(im.height) for x in range(im.width) if px[x, y][3] >= 128}
+    body = sl.components(pm)[0]
+    out = sl.PAINT[sl.POKES[poke]](pm, body)
+    for p, col in out.items():
+        px[p] = (*col, 255)
+    return im
+
+
+# METAPOD (32x40) ----------------------------------------------------------
+#   e 39,135,0 escuro  b 95,183,39 médio  c 159,207,111 claro  d 215,239,167 claríssimo
+#   a 255,255,255 olhos. Ponta: linhas 7..13. Olhos: linhas 15..18. Base: até a linha 26.
+P_E, P_B, P_C, P_D, P_A = (39, 135, 0), (95, 183, 39), (159, 207, 111), (215, 239, 167), (255, 255, 255)
+
+
+def build_metapod():
+    ideas = []
+
+    # 1. Galhada de Rena: galhada saindo dos ombros da ponta, nariz vermelho
+    im = base_frame("metapod")
+    paint(im, 7, 9, [
+        "a.a............a.a",
+        "a.a............a.a",
+        ".aab..........baa.",
+        "...bb........bb...",
+    ], ANT)
+    paint(im, 15, 19, ["rw", "sr"], NOSE, ring=False)
+    ideas.append(("galhada-de-rena", "Galhada de Rena",
+                  "A galhada sai dos ombros da ponta do casulo, no mesmo desenho da do Caterpie, "
+                  "e o nariz vermelho fica logo abaixo dos olhos.",
+                  ["#c88850", "#f4dcb0", "#5fb727", "#ff2c3c"], im))
+
+    # 2. Meia de Natal: metade de baixo do casulo dentro da meia
+    im = base_frame("metapod")
+    px = im.load()
+    for (x, y) in body_px(im, lambda x, y: y >= 21):
+        px[x, y] = (*hx(RED[1] if x > 15 else RED[0]), 255)
+    paint(im, 9, 19, [
+        "KwwwvwwwvwwwK",
+        ".KwvwwwvwwwK.",
+    ], {"w": WHITE[0], "v": WHITE[1]}, ring=False)
+    fill(im, [(13, 22), (18, 24)], "#ffffff")
+    ideas.append(("meia-de-natal", "Meia de Natal",
+                  "O casulo pendurado dentro da meia vermelha, com a aba de pelo branco logo "
+                  "abaixo dos olhos e flocos bordados.",
+                  ["#e8343c", "#b81c34", "#ffffff", "#c8d4e8"], im))
+
+    # 3. Suéter Natalino: casulo de lã vermelha, faixa de zigue-zague branca e barra verde
+    # (revisado na skin completa: linha de zigue-zague limpa e barra canelada,
+    # mesma receita de tools/natal_sueter_linha_sprite.py)
+    im = sueter_frame("metapod")
+    ideas.append(("sueter-natalino", "Suéter Natalino",
+                  "O casulo vestido de suéter: lã vermelha em cima, linha de zigue-zague branca, "
+                  "barra verde de malha canelada embaixo e o floquinho de lã na ponta.",
+                  ["#d8343c", "#8c1828", "#ffffff", "#2c9048"], im))
+
+    # 4. Pisca-Pisca: casulo verde-fio, ponta acesa e lâmpadas em volta
+    im = base_frame("metapod")
+    recolor(im, {P_E: LIGHTS_GREEN[3], P_B: LIGHTS_GREEN[2], P_C: LIGHTS_GREEN[1], P_D: LIGHTS_GREEN[0]})
+    recolor(im, {hx(LIGHTS_GREEN[3]): "#e08c10", hx(LIGHTS_GREEN[2]): "#ffd030",
+                 hx(LIGHTS_GREEN[1]): "#fff8a0", hx(LIGHTS_GREEN[0]): "#fff8a0"},
+            region=lambda x, y: y <= 10)
+    for (x, y, c) in ((10, 11, BULBS[1]), (20, 11, BULBS[2]), (6, 15, BULBS[3]),
+                      (24, 15, BULBS[0]), (8, 20, BULBS[4]), (22, 20, BULBS[1])):
+        paint(im, x, y, ["w", "c"], {"w": "#ffffff", "c": c})
+    ideas.append(("pisca-pisca", "Pisca-Pisca",
+                  "O casulo verde-escuro enrolado no fio: a ponta acende como a cauda do Caterpie "
+                  "e seis lâmpadas coloridas saem pelos lados.",
+                  ["#3c7c48", "#ff4048", "#40a0ff", "#ffe040"], im))
+
+    # 5. Bom Velhinho: a ponta do casulo vira o gorro, a base vira a barba
+    im = base_frame("metapod")
+    recolor(im, {P_E: RED[2], P_B: RED[1], P_C: RED[0], P_D: "#ff7c80", P_A: "#ffb0b0"},
+            region=lambda x, y: y <= 13)
+    recolor(im, {P_E: WHITE[2], P_B: WHITE[1], P_C: WHITE[0], P_D: WHITE[0]},
+            region=lambda x, y: y >= 20)
+    paint(im, 9, 14, ["KwwwvwwwvwwwK"], {"w": WHITE[0], "v": WHITE[1]})   # aba: o anel fecha o contorno
+    paint(im, 14, 5, [".pp", "pqp"], SANTA)
+    ideas.append(("bom-velhinho", "Bom Velhinho",
+                  "A ponta do casulo já tem forma de gorro: vira vermelha com aba de pelo e pompom; "
+                  "a base pontuda vira a barbona branca por baixo dos olhos.",
+                  ["#e8343c", "#b81c34", "#ffffff", "#c8d4e8"], im))
+    return ideas
+
+
+# BUTTERFREE (32x56) -------------------------------------------------------
+#   asas: c 255,255,255 / b 215,223,223 / e 175,183,191 claras; desenho d 127,143,151 e a 71,103,111
+#   corpo/cabeça: a e d (x 13..18); olhos f 255,135,95 / g 215,63,0; mãos e pés h 127,207,255 / i 31,159,231
+#   antenas: linhas pretas de (12,6) e (19,6) até a cabeça (linha 15). Olhos: linhas 18-19.
+F_A, F_B, F_C, F_D, F_E = (71, 103, 111), (215, 223, 223), (255, 255, 255), (127, 143, 151), (175, 183, 191)
+
+
+def bf_wing(x, y):
+    return x <= 12 or x >= 19 or (y <= 15 and (x <= 13 or x >= 18))
+
+
+def build_butterfree():
+    ideas = []
+
+    # 1. Galhada de Rena: galhada na ponta das antenas, desenho das asas castanho, nariz vermelho
+    im = base_frame("butterfree")
+    recolor(im, {F_A: "#6c3c24", F_D: "#c88850"}, region=bf_wing)
+    paint(im, 8, 1, [
+        "a.a..",
+        "a.a..",
+        ".aab.",
+        "...b.",
+        "...bb",
+    ], ANT)
+    paint(im, 19, 1, [
+        "..a.a",
+        "..a.a",
+        ".baa.",
+        ".b...",
+        "bb...",
+    ], ANT)
+    paint(im, 15, 20, ["rw", "sr"], NOSE, ring=False)
+    ideas.append(("galhada-de-rena", "Galhada de Rena",
+                  "As antenas terminam em galhada, o desenho das asas fica castanho de rena e o "
+                  "nariz vermelho brilha no lugar da boca.",
+                  ["#c88850", "#6c3c24", "#f4dcb0", "#ff2c3c"], im))
+
+    # 2. Meia de Natal: cada asa é uma meia vermelha pendurada, com aba de pelo no alto
+    im = base_frame("butterfree")
+    recolor(im, {F_C: RED[0], F_B: RED[0], F_E: RED[1], F_D: RED[1], F_A: RED[2]}, region=bf_wing)
+    px = im.load()
+    for (x, y) in body_px(im, lambda x, y: bf_wing(x, y) and y <= 9):
+        px[x, y] = (*hx(WHITE[1] if y == 9 or x in (5, 26) else WHITE[0]), 255)
+    fill(im, [p for p in [(8, 13), (10, 17), (7, 20), (23, 13), (21, 17), (24, 20)]
+              if p in set(body_px(im))], "#ffffff")
+    ideas.append(("meia-de-natal", "Meia de Natal",
+                  "As duas asas viram meias de Natal penduradas: vermelhas, com a aba de pelo "
+                  "branco em cima e flocos bordados; o corpinho fica como é.",
+                  ["#e8343c", "#b81c34", "#ffffff", "#c8d4e8"], im))
+
+    # 3. Suéter Natalino: asas de lã vermelha com o desenho em verde e zigue-zague branco; tronco verde
+    im = sueter_frame("butterfree")
+    ideas.append(("sueter-natalino", "Suéter Natalino",
+                  "As asas viram o suéter: lã vermelha, o desenho delas em verde e uma linha de "
+                  "zigue-zague branca; o tronco fica verde como a barriga do Caterpie.",
+                  ["#d8343c", "#8c1828", "#2c9048", "#ffffff"], im))
+
+    # 4. Pisca-Pisca: asas verde-guirlanda com lâmpadas na borda, pontas das antenas acesas
+    im = base_frame("butterfree")
+    recolor(im, {F_C: LIGHTS_GREEN[1], F_B: LIGHTS_GREEN[1], F_E: LIGHTS_GREEN[2],
+                 F_D: LIGHTS_GREEN[2], F_A: LIGHTS_GREEN[3]}, region=bf_wing)
+    inside = set(body_px(im))
+    spots = [(8, 7), (5, 11), (5, 16), (8, 21), (23, 7), (26, 11), (26, 16), (23, 21)]
+    for i, (x, y) in enumerate(spots):
+        if (x, y) in inside and (x, y + 1) in inside:
+            fill(im, [(x, y)], "#ffffff")
+            fill(im, [(x, y + 1)], BULBS[i % len(BULBS)])
+    paint(im, 12, 4, ["w", "c"], {"w": "#fff8a0", "c": "#ffd030"})
+    paint(im, 19, 4, ["w", "c"], {"w": "#fff8a0", "c": "#ffd030"})
+    ideas.append(("pisca-pisca", "Pisca-Pisca",
+                  "As asas viram guirlanda verde com lâmpadas coloridas na borda e as pontas das "
+                  "antenas acendem, como a cauda do Caterpie e a ponta do Metapod.",
+                  ["#6ca478", "#3c7c48", "#ff4048", "#ffe040"], im))
+
+    # 5. Bom Velhinho: gorro na cabeça entre as antenas e barba sob os olhos
+    im = base_frame("butterfree")
+    paint(im, 12, 10, [
+        "......pp",
+        ".....cpq",
+        "....abc.",
+        "..aaabbc",
+        ".aaaaabc",
+        "wwwwwwwv",
+    ], SANTA)
+    paint(im, 13, 20, [
+        "vwwwwv",
+        "wwvvww",
+        "wvwwvw",
+        ".wwww.",
+        "..wv..",
+    ], {"w": WHITE[0], "v": WHITE[1]})
+    ideas.append(("bom-velhinho", "Bom Velhinho",
+                  "Gorro vermelho na cabeça, entre as antenas, e barba branca por baixo dos olhos "
+                  "vermelhos; as asas brancas ficam como a capa de neve.",
+                  ["#e8343c", "#b81c34", "#ffffff", "#c8d4e8"], im))
+    return ideas
+
+
 BUILDERS = {"celebi": build_celebi, "caterpie": build_caterpie, "snorlax": build_snorlax,
-            "munchlax": build_munchlax}
+            "munchlax": build_munchlax, "metapod": build_metapod, "butterfree": build_butterfree}
 
 # Região mostrada no preview (o quadro tem muito vazio embaixo).
-VIEW = {"celebi": (0, 0, 24, 32), "caterpie": (4, 0, 28, 25), "snorlax": (0, 0, 32, 41), "munchlax": (0, 0, 24, 26)}
+VIEW = {"celebi": (0, 0, 24, 32), "caterpie": (4, 0, 28, 25), "snorlax": (0, 0, 32, 41), "munchlax": (0, 0, 24, 26),
+        "metapod": (4, 0, 28, 30), "butterfree": (2, 0, 30, 30)}
 
 PAGE = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -682,11 +900,22 @@ p.sub{color:var(--dim);font-size:12px;margin:0 0 14px;max-width:95ch}
 .sw{display:flex;gap:4px;margin-top:auto}
 .sw i{width:16px;height:16px;border-radius:3px;border:1px solid #0006;display:block}
 .file{font:10px ui-monospace,monospace;color:#6c7aa0;word-break:break-all}
+.line{display:flex;flex-direction:column;gap:12px}
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.lcard.ref{border-style:dashed}
+.lcard h3{font:13px Silkscreen,system-ui,sans-serif;color:var(--acc);margin:0 0 8px;font-weight:normal}
+.lrow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.lstep{flex:1 1 220px;display:flex;flex-direction:column;gap:6px}
+.lstep .stage{min-height:150px}
+.lstep b{font:11px Silkscreen,system-ui,sans-serif;color:var(--txt);font-weight:normal}
+.lstep p{font-size:12px;color:var(--dim);margin:0}
+.arrow{align-self:center;font-size:20px;color:var(--acc)}
 </style>
 </head>
 <body data-bg="padrao">
-<h1>Ideias de skins de Natal: Celebi, Caterpie, Snorlax e Munchlax</h1>
-<p class="sub">5 ideias por Pokémon (Munchlax: só o Boneco de Neve), só o quadro 0 do Idle de frente, geradas por
+<h1>Ideias de skins de Natal: Celebi, linha do Caterpie, Snorlax e Munchlax</h1>
+<p class="sub">5 ideias por Pokémon (Munchlax: só o Boneco de Neve; Caterpie: cada ideia na linha
+Caterpie → Metapod → Butterfree), só o quadro 0 do Idle de frente, geradas por
 <code>tools/natal_ideias_sprite.py</code> a partir da folha original (mesmo tamanho de quadro).
 Ampliado em escala inteira; à direita de cada sprite, o tamanho real do jogo. Não estão no jogo.</p>
 <div class="bar">Fundo:
@@ -710,7 +939,43 @@ function draw() {
   }
 }
 const root = document.getElementById('root');
+const LINE = ['caterpie', 'metapod', 'butterfree'];
+function addStage(parent, p, id) {
+  const st = document.createElement('div'); st.className = 'stage';
+  const big = document.createElement('canvas'), small = document.createElement('canvas');
+  st.append(big, small); parent.appendChild(st);
+  const img = new Image(); img.onload = draw; img.src = 'natal-' + p.id + '/' + id + '.png';
+  imgs.push({img, big, small, view: p.view});
+}
+function lineSection() {
+  const ps = LINE.map(id => DATA.find(p => p.id === id));
+  const h = document.createElement('h2'); h.className = 'poke';
+  h.textContent = 'Linha do Caterpie: Caterpie (10) → Metapod (11) → Butterfree (12)';
+  root.appendChild(h);
+  const wrap = document.createElement('div'); wrap.className = 'line'; root.appendChild(wrap);
+  const ids = [{id: 'original', nome: 'Originais'}, ...ps[0].ideias.map(s => ({id: s.id, nome: s.nome}))];
+  for (const it of ids) {
+    const card = document.createElement('div'); card.className = 'lcard' + (it.id === 'original' ? ' ref' : '');
+    const t = document.createElement('h3'); t.textContent = it.nome; card.appendChild(t);
+    const row = document.createElement('div'); row.className = 'lrow'; card.appendChild(row);
+    ps.forEach((p, i) => {
+      if (i) { const a = document.createElement('div'); a.className = 'arrow'; a.textContent = '→'; row.appendChild(a); }
+      const step = document.createElement('div'); step.className = 'lstep'; row.appendChild(step);
+      addStage(step, p, it.id);
+      const s = p.ideias.find(q => q.id === it.id);
+      const b = document.createElement('b'); b.textContent = p.nome; step.appendChild(b);
+      const d = document.createElement('p');
+      d.textContent = s ? s.conceito : 'Quadro 0 do Idle do jogo.';
+      step.appendChild(d);
+      const f = document.createElement('div'); f.className = 'file';
+      f.textContent = 'tools/out/natal-' + p.id + '/' + it.id + '.png'; step.appendChild(f);
+    });
+    wrap.appendChild(card);
+  }
+}
 for (const p of DATA) {
+  if (p.id === 'metapod' || p.id === 'butterfree') continue;
+  if (p.id === 'caterpie') { lineSection(); continue; }
   const h = document.createElement('h2'); h.className = 'poke'; h.textContent = p.nome + ' (dex ' + p.dex + ', quadro ' + p.w + 'x' + p.h + ')';
   root.appendChild(h);
   const row = document.createElement('div'); row.className = 'row'; root.appendChild(row);
