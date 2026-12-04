@@ -81,6 +81,7 @@ G.Season = (() => {
   /** Música del bioma en partida: el mismo tema de suspense durante Halloween. */
   function runTrack(biome) {
     if (is('halloween')) return 'haunt';
+    if (is('natal') && G.XmasRun && G.XmasRun.running()) return 'natal-run';   // Run de Navidad: tema propio
     if (is('natal')) { const n = G.NATAL_BIOME_MUSIC; return n[(((biome | 0) % n.length) + n.length) % n.length]; }
     const b = biome | 0;
     return G.BIOME_MUSIC[((b % G.BIOME_MUSIC.length) + G.BIOME_MUSIC.length) % G.BIOME_MUSIC.length];

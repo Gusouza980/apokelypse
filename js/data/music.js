@@ -588,6 +588,41 @@ G.MUSIC['natal-jefe'] = {
   });
 })();
 
+// Run de Navidad: villancico a toda velocidad, eufórico y con peligro. 150 bpm, Mi menor que se abre a Sol mayor en la
+// parte B y se tensa en la C (Fa natural sobre Mi: frigio, y el dominante Si mayor). Cascabeles sin parar. 32 compases (~51 s).
+// Música original del juego (no es ninguna melodía conocida).
+(() => {
+  const A = [
+    'E5:2 G5:2 B5:2 G5:2 E6:4 B5:4', 'D6:2 B5:2 G5:2 B5:2 E5:8', 'C6:2 E6:2 G6:2 E6:2 C6:4 G5:4', 'A5:2 D6:2 F#6:2 D6:2 A5:4 F#5:4',
+    'E5:2 G5:2 B5:2 G5:2 E6:4 G6:4', 'F#6:2 E6:2 D6:2 B5:2 G5:4 B5:4', 'C6:4 E6:4 G6:4 E6:2 C6:2', 'D#6:2 F#6:2 B6:4 A6:2 F#6:2 D#6:4',
+    'E5:2 G5:2 B5:2 G5:2 E6:4 B5:4', 'G6:4 F#6:2 E6:2 D6:4 B5:4', 'C6:2 E6:2 G6:2 E6:2 C7:4 G6:4', 'A6:4 F#6:4 D6:4 A5:4',
+    'A5:2 C6:2 E6:2 C6:2 A6:4 E6:4', 'B5:2 D#6:2 F#6:2 D#6:2 B6:4 F#6:4', 'E6:4 G6:4 B6:4 G6:2 E6:2', 'B5:2 E6:2 G6:2 E6:2 B5:8'];
+  const B = [
+    'D6:2 D6:2 G6:4 D6:2 B5:2 G5:4', 'F#6:2 F#6:2 A6:4 F#6:2 D6:2 A5:4', 'G6:2 G6:2 B6:4 G6:2 E6:2 B5:4', 'E6:2 E6:2 G6:4 E6:2 C6:2 G5:4',
+    'D6:2 D6:2 G6:4 B6:4 D7:4', 'A6:2 A6:2 F#6:4 D6:4 A5:4', 'G6:4 E6:4 C6:4 E6:4', 'F#6:6 A6:2 D7:8'];
+  const C = [
+    'E5:2 B5:2 E5:2 B5:2 E5:2 B5:2 E5:2 B5:2', 'E5:2 B5:2 F6:2 B5:2 E5:2 B5:2 F6:2 B5:2', 'E6:2 F6:2 E6:2 B5:2 E6:2 F6:2 G6:2 F6:2', 'E6:4 B5:4 G5:4 B5:4',
+    'A5:2 C6:2 E6:2 C6:2 A5:2 C6:2 E6:2 A6:2', 'B5:2 D#6:2 F#6:2 B6:2 F#6:2 D#6:2 B5:2 F#5:2', 'E6:2 G6:2 B6:2 G6:2 E6:2 B5:2 G5:2 B5:2', 'F#6:2 D#6:2 B5:2 D#6:2 F#6:2 A6:2 B6:4'];
+  const rest = n => Array(n).fill('-:16');
+  const LEAD = A.concat(B, C);
+  G.MUSIC['natal-run'] = {
+    bpm: 150, swing: 0,
+    chords: ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'C', 'B', 'Em', 'Em', 'C', 'D', 'Am', 'B', 'Em', 'Em',
+             'G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D', 'Em', 'Em', 'Em', 'Em', 'Am', 'B', 'Em', 'B'],
+    melody: [
+      { inst: 'lead', vel: 0.95, bars: LEAD },
+      { inst: 'bell', vel: 0.55, bars: LEAD },
+      // la parte B suena más llena: flauta con la misma melodía
+      { inst: 'flute', vel: 0.55, bars: rest(16).concat(B, rest(8)) }],
+    parts: [
+      { inst: 'bass', octave: 2, vel: 1, pattern: 'R.RRR.RRR.RRF.OF' },
+      { inst: 'pluck', octave: 4, vel: 0.4, pattern: '0.2.0.2.0.2.0.2.' },
+      { inst: 'pad', octave: 3, vel: 0.6, pattern: 'C---------------' }
+    ],
+    drums: { kick: 'X...X...X...X...', snare: '....X.......X...', hat: 'xoxoxoxoxoxoxoxo', sleigh: 'o.x.o.x.o.x.o.xx' }
+  };
+})();
+
 /** Pistas de Navidad por bioma de la run (mismo orden que G.BIOME_MUSIC). */
 G.NATAL_BIOME_MUSIC = ['natal-bosque', 'natal-gruta', 'natal-volcan'];
 
