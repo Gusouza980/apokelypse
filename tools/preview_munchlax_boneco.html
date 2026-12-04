@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Munchlax Boneco de Neve</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{
+  --bg:#0c1222;--card:#151d33;--line:#2a3858;--txt:#eef2fc;--dim:#9aa8cc;--acc:#e8c44a;
+  --stage:#3a4a60;
+}
+body[data-bg="grama"]{--stage:#4f8a3c}
+body[data-bg="neve"]{--stage:#dfe8f2}
+body[data-bg="noite"]{--stage:#0a0e18}
+body[data-bg="areia"]{--stage:#d8b878}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 Silkscreen,system-ui,sans-serif}
+body{padding:16px 16px 48px;max-width:1400px;margin:0 auto}
+h1{font-size:18px;margin:0 0 4px}
+p.sub{color:var(--dim);font-size:11px;margin:0 0 14px;max-width:100ch}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:16px;font-size:11px;color:var(--dim)}
+.bar .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.bar button{background:#1a2850;color:var(--txt);border:1px solid var(--line);font:11px Silkscreen,system-ui,sans-serif;
+  padding:6px 9px;border-radius:7px;cursor:pointer}
+.bar button.on{background:#2a4a90;border-color:var(--acc)}
+.line{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;justify-content:center}
+.arrow{align-self:center;font-size:22px;color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 10px 12px;cursor:pointer}
+.card.sel{border-color:var(--acc)}
+.card h2{font-size:13px;margin:0 0 6px;color:var(--acc);font-weight:normal}
+.pair{display:grid;grid-template-columns:auto auto;gap:6px}
+.stage{background:var(--stage);border-radius:8px;position:relative;overflow:hidden}
+.stage span{position:absolute;left:6px;top:4px;font-size:9px;color:#fff;opacity:.8;text-shadow:0 1px 0 #000}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.dirs{margin-top:6px;background:var(--stage);border-radius:8px;position:relative}
+.dirs span{position:absolute;left:6px;top:4px;font-size:9px;color:#fff;opacity:.8;text-shadow:0 1px 0 #000}
+.zoomwrap{margin-top:22px}
+.zoomwrap h2{font-size:13px;margin:0 0 6px;color:var(--dim);font-weight:normal}
+.zoomscroll{max-width:100%;overflow-x:auto}
+#zoom{background:var(--stage);border-radius:10px}
+.group{margin-top:22px}
+.group h2{font-size:13px;margin:0 0 6px;color:var(--dim);font-weight:normal}
+#group{background:var(--stage);border-radius:10px;max-width:100%}
+</style>
+</head>
+<body data-bg="padrao">
+<h1>Boneco de Neve — Munchlax</h1>
+<p class="sub">Gerado por <code>tools/natal_munchlax_boneco_sprite.py</code> em <code>tools/out/natal-munchlax-boneco/</code>
+(com <code>--apply</code> também em <code>assets/pokemon/446/boneco-de-neve/</code> e <code>s/</code>; a prévia lê de <code>tools/out</code>).
+As 7 animações, 8 direções, tempos de quadro do jogo (60 FPS). Original à esquerda, skin à direita.
+A shiny da skin é a mesma arte (o jogo põe as faíscas por cima). Clique no card para ver todos os quadros ampliados lá embaixo.</p>
+
+<div class="bar">
+  <div class="grp">Animação:
+    <button data-a="Idle" class="on">Idle</button><button data-a="Walk">Walk</button><button data-a="Attack">Attack</button>
+    <button data-a="Shoot">Shoot</button><button data-a="Charge">Charge</button><button data-a="Hurt">Hurt</button><button data-a="Faint">Faint</button>
+  </div>
+  <div class="grp">Cor:
+    <button data-s="0" class="on">normal</button><button data-s="1">shiny</button>
+  </div>
+</div>
+<div class="bar">
+  <div class="grp">Direção:
+    <button data-dir="auto" class="on">girar</button>
+    <button data-dir="0">↓</button><button data-dir="1">↘</button><button data-dir="2">→</button><button data-dir="3">↗</button>
+    <button data-dir="4">↑</button><button data-dir="5">↖</button><button data-dir="6">←</button><button data-dir="7">↙</button>
+  </div>
+  <div class="grp">Fundo:
+    <button data-bg="padrao" class="on">padrão</button><button data-bg="grama">grama</button>
+    <button data-bg="neve">neve</button><button data-bg="noite">noite</button><button data-bg="areia">areia</button>
+  </div>
+  <div class="grp">Zoom:
+    <button data-z="2">2x</button><button data-z="3" class="on">3x</button><button data-z="4">4x</button><button data-z="6">6x</button>
+  </div>
+  <div class="grp">Quadros:
+    <button data-anim="0" class="on">animar</button><button data-anim="1">pausar</button>
+  </div>
+</div>
+
+<div class="line" id="line"></div>
+
+<div class="group">
+  <h2>Tamanho real 1x e 2x, como no chão do jogo</h2>
+  <canvas id="group"></canvas>
+</div>
+
+<div class="zoomwrap">
+  <h2 id="zoomTitle">Quadros</h2>
+  <div class="zoomscroll"><canvas id="zoom"></canvas></div>
+</div>
+
+<script>window.G = {};</script>
+<script src="../js/data/sprites-meta.js"></script>
+<script>
+const ANIMS = ['Idle', 'Walk', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Faint'];
+const SKIN_DIR = 'out/natal-munchlax-boneco/';
+const LINE = [{id: 'munchlax', nome: 'Munchlax', dex: 446}];
+const LW = 96, LH = 84, GX = 48, GY = 52;   // palco lógico e ponto do chão (o Attack avança até ~40 px)
+const DW = 64, DH = 70, DGY = 46;            // célula das 8 direções
+let dirMode = 'auto', zoom = 3, paused = false, selected = null, t = 0, anim = 'Idle', shiny = 0;
+const cards = [];
+
+function loadImg(src) {
+  return new Promise((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => err(src); i.src = src; });
+}
+function frameAt(d, tt, hold) {
+  const total = d.reduce((a, b) => a + b, 0);
+  let k = hold ? Math.min(tt % (total + 60), total - 1) : tt % total;
+  for (let i = 0; i < d.length; i++) { if (k < d[i]) return i; k -= d[i]; }
+  return 0;
+}
+/** Geometria como no jogo: a shiny pode ter folha própria (G.SPRITE_META "sa"). */
+function metaOf(dex, a, s) {
+  const m = G.SPRITE_META[dex];
+  return (s && m.sa && m.sa[a]) || m.a[a];
+}
+function drawFrame(ctx, img, m, dir, f, gx, gy, k = 1) {
+  ctx.fillStyle = 'rgba(0,0,0,.22)';
+  ctx.beginPath(); ctx.ellipse(gx, gy, 7 * k, 2.5 * k, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(img, f * m.w, dir * m.h, m.w, m.h,
+    gx - Math.floor(m.ax) * k, gy - Math.floor(m.ay) * k, m.w * k, m.h * k);
+}
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x];
+}
+function stage(parent, label) {
+  const d = document.createElement('div'); d.className = 'stage';
+  const sp = document.createElement('span'); sp.textContent = label; d.appendChild(sp);
+  const [c, x] = makeCanvas(LW, LH); d.appendChild(c); parent.appendChild(d);
+  return {c, x, sp};
+}
+function sizeCanvases() {
+  for (const k of cards) {
+    for (const s of k.stages) s.c.style.width = (LW * zoom) + 'px';
+    for (const s of k.dirs) s.c.style.width = (s.c.width * Math.max(1, Math.round(zoom / 2))) + 'px';
+  }
+  const g = document.getElementById('group');
+  g.style.width = (g.width * Math.max(1, Math.round(zoom / 2))) + 'px';
+}
+const sheetCache = {};
+function sheets(k) {
+  // [original, skin] da animação e cor atuais
+  const key = k.p.dex + anim + shiny;
+  if (!sheetCache[key]) {
+    const s = shiny ? 's/' : '';
+    sheetCache[key] = Promise.all([
+      loadImg(`../assets/pokemon/${k.p.dex}/${s}${anim}.png`),
+      loadImg(`${SKIN_DIR}${s}${anim}.png`)]);
+  }
+  return sheetCache[key];
+}
+async function refresh() {
+  for (const k of cards) {
+    [k.oImg, k.sImg] = await sheets(k);
+    k.m = metaOf(k.p.dex, anim, shiny);
+    k.stages[0].sp.textContent = 'original · ' + anim;
+    k.stages[1].sp.textContent = 'boneco de neve · ' + anim;
+  }
+  drawZoom();
+}
+
+async function main() {
+  const grid = document.getElementById('line');
+  for (const [i, p] of LINE.entries()) {
+    if (i) { const a = document.createElement('div'); a.className = 'arrow'; a.textContent = '→'; grid.appendChild(a); }
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<h2>${p.nome} Boneco de Neve <small style="color:var(--dim)">#${p.dex}</small></h2>`;
+    const pair = document.createElement('div'); pair.className = 'pair';
+    card.appendChild(pair);
+    const st = [stage(pair, 'original'), stage(pair, 'boneco de neve')];
+    const dirs = [];
+    for (const lab of ['8 direções · original', '8 direções · boneco de neve']) {
+      const wrap = document.createElement('div'); wrap.className = 'dirs';
+      wrap.innerHTML = `<span>${lab}</span>`;
+      const [c, x] = makeCanvas(4 * DW, 2 * DH); wrap.appendChild(c); card.appendChild(wrap);
+      dirs.push({c, x});
+    }
+    const k = {p, stages: st, dirs, card};
+    card.addEventListener('click', () => { selected = k; drawZoom(); });
+    grid.appendChild(card);
+    cards.push(k);
+  }
+  selected = cards[0];
+  await refresh();
+  sizeCanvases();
+  function tick() {
+    if (!paused) t++;
+    const dir = dirMode === 'auto' ? Math.floor(t / 120) % 8 : +dirMode;
+    const hold = anim === 'Faint';
+    for (const k of cards) {
+      if (!k.m) continue;
+      const f = frameAt(k.m.d, t, hold);
+      [k.oImg, k.sImg].forEach((img, j) => {
+        const s = k.stages[j];
+        s.x.clearRect(0, 0, LW, LH);
+        drawFrame(s.x, img, k.m, dir, f, GX, GY);
+        const d = k.dirs[j];
+        d.x.clearRect(0, 0, d.c.width, d.c.height);
+        for (let r = 0; r < 8; r++) drawFrame(d.x, img, k.m, r, f, (r % 4) * DW + DW / 2, Math.floor(r / 4) * DH + DGY);
+      });
+    }
+    drawGroup(dir);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function drawGroup(dir = 0) {
+  const c = document.getElementById('group');
+  if (!cards.length) return;
+  if (c.width !== 520) { c.width = 520; c.height = 150; }
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  x.clearRect(0, 0, c.width, c.height);
+  const hold = anim === 'Faint';
+  cards.forEach((k, i) => {
+    if (!k.m) return;
+    for (const [scale, gy, ox] of [[1, 56, 40], [2, 136, 190]]) {
+      drawFrame(x, k.sImg, k.m, dir, frameAt(k.m.d, t, hold), ox + i * 52 * scale, gy, scale);
+    }
+  });
+}
+
+function drawZoom() {
+  if (!selected || !selected.m) return;
+  const k = selected;
+  for (const c of cards) c.card.classList.toggle('sel', c === k);
+  document.getElementById('zoomTitle').textContent =
+    `Quadros — ${k.p.nome} ${anim}${shiny ? ' (shiny)' : ''}: original | boneco de neve (linhas = 8 direções)`;
+  const c = document.getElementById('zoom');
+  const Z = 3, gap = 10;
+  const list = [k.oImg, k.sImg];
+  const W = list.reduce((a, img) => a + img.width + gap, 0) * Z;
+  const H = Math.max(...list.map(img => img.height)) * Z;
+  c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  let ox = 0;
+  const m = k.m;
+  for (const img of list) {
+    x.drawImage(img, ox, 0, img.width * Z, img.height * Z);
+    x.strokeStyle = 'rgba(255,255,255,.12)';
+    for (let i = 0; i <= m.n; i++) { x.beginPath(); x.moveTo(ox + i * m.w * Z + .5, 0); x.lineTo(ox + i * m.w * Z + .5, m.h * 8 * Z); x.stroke(); }
+    for (let j = 0; j <= 8; j++) { x.beginPath(); x.moveTo(ox, j * m.h * Z + .5); x.lineTo(ox + m.n * m.w * Z, j * m.h * Z + .5); x.stroke(); }
+    ox += (img.width + gap) * Z;
+  }
+}
+
+function group(attr, fn) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => {
+    document.querySelectorAll(`[data-${attr}]`).forEach(o => o.classList.toggle('on', o === b));
+    fn(b.dataset[attr]);
+  });
+}
+group('a', v => { anim = v; t = 0; refresh(); });
+group('s', v => { shiny = +v; refresh(); });
+group('dir', v => { dirMode = v; });
+group('bg', v => { document.body.dataset.bg = v; });
+group('z', v => { zoom = +v; sizeCanvases(); });
+group('anim', v => { paused = v === '1'; });
+// Atalhos por URL (para conferência): ?a=Attack&s=1&z=6&dir=2&bg=neve&t=30
+const Q = new URLSearchParams(location.search);
+function press(attr, v) { const b = document.querySelector(`[data-${attr}="${v}"]`); if (b) b.click(); }
+main().then(() => {
+  if (Q.has('a')) press('a', Q.get('a'));
+  if (Q.has('s')) press('s', Q.get('s'));
+  if (Q.has('z')) press('z', Q.get('z'));
+  if (Q.has('dir')) press('dir', Q.get('dir'));
+  if (Q.has('bg')) press('bg', Q.get('bg'));
+  if (Q.has('t')) { t = +Q.get('t'); press('anim', 1); }
+  const k = cards.find(c => c.p.id === Q.get('sel'));
+  if (k) { selected = k; drawZoom(); }
+}).catch(e => { document.getElementById('line').textContent = 'Erro: ' + e; });
+</script>
+</body>
+</html>

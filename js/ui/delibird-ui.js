@@ -2,16 +2,16 @@
  * Sólo existe mientras G.Season está en natal. Los Bastones de caramelo viven en
  * save.candy (libreta `cd`), igual que las monedas: gastarlos aquí no se pierde al fusionar.
  *   Tickets: el amarillo cuesta 8, el morado (×10) cuesta 70. Se pueden repetir.
- *   Skin Pão de Mel (Pichu, Pikachu y Raichu), una sola vez y para toda la línea evolutiva.
+ *   Skins de Navidad (Pão de Mel para Pichu, Pikachu y Raichu; Muñeco de nieve para Munchlax), una sola vez cada una.
  * La escena animada vive en G.DelibirdScene (js/ui/delibird-scene.js).
  */
 G.DelibirdUI = (() => {
   const $ = G.UI.$;
-  const SKIN = 'pao-de-mel';
   const GOODS = [
     { id: 't1', kind: 'ticket', ticket: 't1', n: 1, price: 8, icon: 'ticket', name: 'Ticket amarillo', desc: 'Una tirada del gacha.' },
     { id: 't10', kind: 'ticket', ticket: 't10', n: 1, price: 70, icon: 'ticket10', name: 'Ticket morado', desc: 'Diez tiradas del gacha.' },
-    { id: 'skin25', kind: 'skin', dex: 25, price: 300 }
+    { id: 'skin25', kind: 'skin', dex: 25, skin: 'pao-de-mel', label: 'Pão de Mel', price: 300 },
+    { id: 'skin446', kind: 'skin', dex: 446, skin: 'boneco-de-neve', label: 'Muñeco de nieve', price: 300 }
   ];
   const SKIN_DESC = 'Se desbloquea para toda la línea evolutiva.';
 
@@ -20,20 +20,20 @@ G.DelibirdUI = (() => {
     return s ? (s.candy | 0) : 0;
   }
 
-  function ownedSkin(dex) { return !!(G.Skins && G.Skins.owns(dex, SKIN)); }
+  function ownedSkin(g) { return !!(G.Skins && G.Skins.owns(g.dex, g.skin)); }
 
   function buy(id) {
     const g = GOODS.find(x => x.id === id);
     const s = G.DB && G.DB.save;
     if (!g || !s) return { ok: false };
     if (!G.Season || !G.Season.is('natal')) return { ok: false, error: 'La tienda está cerrada.' };
-    if (g.kind === 'skin' && ownedSkin(g.dex)) return { ok: false, error: 'Esa skin ya es tuya.' };
+    if (g.kind === 'skin' && ownedSkin(g)) return { ok: false, error: 'Esa skin ya es tuya.' };
     if ((s.candy | 0) < g.price) return { ok: false, error: 'No tienes bastones de caramelo suficientes.' };
     s.candy = (s.candy | 0) - g.price;
     if (g.kind === 'ticket') {
       s.tickets = s.tickets || { t1: 0, t10: 0 };
       s.tickets[g.ticket] = (s.tickets[g.ticket] | 0) + g.n;
-    } else if (!G.Skins.grant(g.dex, SKIN)) {
+    } else if (!G.Skins.grant(g.dex, g.skin)) {
       s.candy = (s.candy | 0) + g.price;
       return { ok: false, error: 'La tienda está cerrada.' };
     }
@@ -60,12 +60,12 @@ G.DelibirdUI = (() => {
     }).join('');
     const skins = GOODS.filter(g => g.kind === 'skin').map(g => {
       const name = G.DEX_BY[g.dex] ? G.DEX_BY[g.dex].name : '';
-      const has = ownedSkin(g.dex);
+      const has = ownedSkin(g);
       const right = has
         ? `<button type="button" class="btn small ghost" disabled>${G.T('Ya la tienes')}</button>`
         : priceBtn(g, have < g.price);
-      return `<div class="dl-card${has ? ' owned' : ''}"><canvas data-dex="${g.dex}" data-owned="${has ? 1 : 0}" width="72" height="80"></canvas>
-        <div><b>${name} · Pão de Mel</b><div class="sub">${G.T('Skin de Navidad')}. ${G.T(SKIN_DESC)}</div></div>
+      return `<div class="dl-card${has ? ' owned' : ''}"><canvas data-dex="${g.dex}" data-skin="${g.skin}" data-owned="${has ? 1 : 0}" width="72" height="80"></canvas>
+        <div><b>${name} · ${G.T(g.label)}</b><div class="sub">${G.T('Skin de Navidad')}. ${G.T(SKIN_DESC)}</div></div>
         ${right}</div>`;
     }).join('');
     box.innerHTML = `<h3>${G.T('Tickets del gacha')}</h3><div class="dl-list">${ticket}</div>
@@ -74,7 +74,7 @@ G.DelibirdUI = (() => {
       const dex = +cv.dataset.dex;
       const has = cv.dataset.owned === '1';
       G.UI.sprite(cv, dex, has
-        ? { skin: SKIN, scale: 2, shadow: true, fit: true }
+        ? { skin: cv.dataset.skin, scale: 2, shadow: true, fit: true }
         : { scale: 2, silhouette: true, shadow: false, fit: true });
     });
     box.querySelectorAll('[data-buy]').forEach(b => {
