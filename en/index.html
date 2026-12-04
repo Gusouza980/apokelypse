@@ -78,6 +78,7 @@
 <link rel="stylesheet" href="css/shell.css">
 <link rel="stylesheet" href="css/run.css">
 <link rel="stylesheet" href="css/season-halloween.css">
+<link rel="stylesheet" href="css/season-natal.css">
 <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
@@ -98,6 +99,8 @@
     <div class="run-topbar-right">
       <div id="run-chrome-wx" class="run-wx hidden"></div>
       <div id="run-chrome-pump" class="run-pump"><img src="assets/ui/abobora.png" alt=""><span id="run-chrome-pump-n">0</span></div>
+      <div id="run-chrome-candy" class="run-pump run-candy"><img src="assets/ui/bastao-doce.png" alt=""><span id="run-chrome-candy-n">0</span></div>
+      <div id="run-chrome-xmas" class="run-xmas hidden"><span class="rx-lights"><img id="run-chrome-xmas-ic" alt=""><b id="run-chrome-xmas-n">0/5</b></span><span class="rx-snow"><img src="assets/ui/floco.png" alt=""><i><em id="run-chrome-xmas-snow"></em></i></span></div>
       <span id="run-chrome-clock" class="run-clock">0:00</span>
     </div>
   </div>
@@ -237,6 +240,11 @@
             <button type="button" class="menu-event" id="menu-event" hidden data-sfx="click">
               <img src="assets/ui/abobora.png" alt="">
               <p><b>Halloween</b><span>La Tienda Mimikyu cambia calabazas por premios, por tiempo limitado.</span></p>
+            </button>
+            <button type="button" class="menu-xrun" id="menu-xrun" hidden data-sfx="click" translate="no">
+              <img id="menu-xrun-ic" alt="">
+              <p><b id="menu-xrun-title">Run de Navidad</b><span id="menu-xrun-sub"></span></p>
+              <em id="menu-xrun-prize"></em>
             </button>
             <button type="button" class="menu-week" id="menu-week" hidden data-sfx="click">
               <p><b id="menu-week-title">Koffing contra Cresselia</b><span id="menu-week-sub"></span></p>
@@ -436,6 +444,30 @@
             <div class="shell-pane shop-pane-goods">
               <div id="shop-body"></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== Tienda Delibird (evento de Natal; se apaga con G.Season) ====== -->
+      <section id="scr-delibird" class="scr shell-view hidden">
+        <div class="shell-page dl-page">
+          <header class="shell-page-head row between">
+            <div>
+              <h2>Tienda Delibird</h2>
+              <p class="sub shell-page-desc">Cambia los bastones de caramelo que guardas por tickets. La skin de Navidad se compra una sola vez.</p>
+            </div>
+            <div class="row" style="gap:8px;align-items:center">
+              <div class="dl-wallet" id="dl-wallet"><img src="assets/ui/bastao-doce.png" alt=""><b id="dl-wallet-n">0</b></div>
+              <button type="button" class="btn small ghost" data-back>Volver</button>
+            </div>
+          </header>
+          <div class="dl-layout">
+            <div class="dl-stage">
+              <canvas id="dl-scene" class="dl-scene"></canvas>
+              <div class="dl-sign" id="dl-sign"><span>Tienda Delibird</span></div>
+              <div class="dl-bubble hide" id="dl-bubble"></div>
+            </div>
+            <div class="shell-pane dl-goods" id="dl-body"></div>
           </div>
         </div>
       </section>
@@ -934,6 +966,6 @@
 </section>
 
 <!-- datos generados -->
-<script defer src="js/app.min.js?v=aa5006f4da"></script>
+<script defer src="js/app.min.js?v=136a131fa0"></script>
 </body>
 </html>
