@@ -15,6 +15,8 @@ G.CHANGELOG = [
      "New Delibird Shop: trade Candy Canes for gacha tickets and for the Pão de Mel Christmas skin, unlocked for the whole Pichu, Pikachu and Raichu line. With the skin, electric attacks turn amber and sugar."],
     ["Nueva skin de Navidad en la Tienda del Delibird: Muñeco de nieve para Munchlax, con cartola y bufanda, para su Pokédex y las partidas.",
      "New Christmas skin in the Delibird Shop: Snowman for Munchlax, with a top hat and scarf, for its Pokédex and runs."],
+    ["La skin Muñeco de nieve de la Tienda del Delibird ahora también llega a Snorlax: al evolucionar a Munchlax con la skin, Snorlax conserva la cartola y la bufanda.",
+     "The Snowman skin from the Delibird Shop now reaches Snorlax too: when a Munchlax with the skin evolves, Snorlax keeps the top hat and scarf."],
     ["Nueva skin de Navidad en la Tienda del Delibird: Suéter navideño para Caterpie, con lana roja, verde y blanca, que se desbloquea para toda la línea Caterpie, Metapod y Butterfree.",
      "New Christmas skin in the Delibird Shop: Christmas Sweater for Caterpie, in red, green and white wool, unlocked for the whole Caterpie, Metapod and Butterfree line."],
     ["Nueva skin de Navidad legendaria en la Tienda del Delibird: Copo de nieve para Celebi, con cuerpo de cristal de hielo, alas de escarcha y un copo en la frente. Cuesta 1000 Bastones de caramelo.",
