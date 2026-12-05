@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shiny de Natal nas Linhas</title>
+<style>
+@font-face{font-family:Silkscreen;src:url('../assets/fonts/Silkscreen-Regular.ttf');font-display:swap}
+:root{--bg:#0c1222;--card:#151d33;--line:#2a3858;--txt:#eef2fc;--dim:#9aa8cc;--acc:#e8c44a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 system-ui,sans-serif}
+body{padding:16px 16px 48px;max-width:1600px;margin:0 auto}
+h1{font:18px Silkscreen,system-ui,sans-serif;margin:0 0 4px}
+h2.linha{font:15px Silkscreen,system-ui,sans-serif;color:var(--acc);margin:28px 0 4px}
+p.sub,p.frase{color:var(--dim);font-size:12px;margin:0 0 12px;max-width:110ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;font-size:12px;color:var(--dim)}
+.bar button{background:#1a2850;color:var(--txt);border:1px solid var(--line);font:11px Silkscreen,system-ui,sans-serif;padding:6px 9px;border-radius:7px;cursor:pointer}
+.bar button.on{background:#2a4a90;border-color:var(--acc)}
+.formas{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+.arrow{align-self:center;font-size:22px;color:var(--acc)}
+.forma{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;flex:1 1 300px;min-width:0}
+.forma h3{font:13px Silkscreen,system-ui,sans-serif;color:var(--txt);margin:0 0 8px;font-weight:normal}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.cell{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cell.pick{outline:2px solid var(--acc);outline-offset:3px;border-radius:8px}
+.cell b{font:10px Silkscreen,system-ui,sans-serif;color:var(--dim);font-weight:normal}
+.cell.pick b{color:var(--acc)}
+.stage{border-radius:8px;display:flex;align-items:flex-end;justify-content:center;gap:6px;padding:6px;min-height:90px;overflow:hidden}
+.stage.neve{background:#dfe8f2}
+.stage.noite{background:#0a0e18}
+.stage canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;max-width:100%;height:auto}
+.file{font:10px ui-monospace,monospace;color:#6c7aa0;word-break:break-all}
+</style>
+</head>
+<body>
+<h1>Shiny de Natal na linha evolutiva</h1>
+<p class="sub">Só o quadro 0 do Idle de frente, gerado por <code style="word-break:break-all">tools/natal_shiny_linhas_sprite.py</code>
+em <code style="word-break:break-all">tools/out/natal-shiny-linhas/</code>. Para cada forma: original, shiny original,
+skin normal e a skin shiny escolhida (destacada), cada uma sobre neve e sobre noite, ampliada e em tamanho real.</p>
+<div class="bar">Zoom: <button data-z="3">3x</button><button data-z="4" class="on">4x</button><button data-z="6">6x</button></div>
+<div id="root"></div>
+<script>
+let Z = 4;
+const imgs = [];
+function draw() {
+  for (const k of imgs) {
+    if (!k.img.complete || !k.img.naturalWidth) continue;
+    const [x0, y0, x1, y1] = k.view, w = x1 - x0, h = y1 - y0;
+    for (const [big, small] of k.pairs) {
+      big.width = w * Z; big.height = h * Z;
+      const c = big.getContext('2d'); c.imageSmoothingEnabled = false;
+      c.drawImage(k.img, x0, y0, w, h, 0, 0, w * Z, h * Z);
+      small.width = w; small.height = h;
+      small.getContext('2d').drawImage(k.img, x0, y0, w, h, 0, 0, w, h);
+    }
+  }
+}
+const CELLS = [['-original', 'original'], ['-original-shiny', 'shiny original'], ['-skin', 'skin normal'], ['', 'skin shiny']];
+fetch('out/natal-shiny-linhas/dados.json').then(r => r.json()).then(DATA => {
+  const root = document.getElementById('root');
+  for (const L of DATA) {
+    const h = document.createElement('h2'); h.className = 'linha';
+    h.textContent = `${L.skin} — shiny "${L.shiny}"`;
+    root.appendChild(h);
+    const p = document.createElement('p'); p.className = 'frase'; p.textContent = L.frase; root.appendChild(p);
+    const row = document.createElement('div'); row.className = 'formas'; root.appendChild(row);
+    L.formas.forEach((F, i) => {
+      if (i) { const a = document.createElement('div'); a.className = 'arrow'; a.textContent = '→'; row.appendChild(a); }
+      const box = document.createElement('div'); box.className = 'forma';
+      box.innerHTML = `<h3>${F.nome} <small style="color:var(--dim)">#${F.dex}</small></h3><div class="cells"></div>`;
+      const cells = box.querySelector('.cells');
+      for (const [suf, lab] of CELLS) {
+        const cell = document.createElement('div'); cell.className = 'cell' + (suf === '' ? ' pick' : '');
+        const file = `out/natal-shiny-linhas/${L.id}/${F.dex}${suf}.png`;
+        cell.innerHTML = `<b>${lab}</b><div class="stage neve"></div><div class="stage noite"></div><div class="file"></div>`;
+        cell.querySelector('.file').textContent = 'tools/' + file;
+        const pairs = [];
+        cell.querySelectorAll('.stage').forEach(st => {
+          const big = document.createElement('canvas'), small = document.createElement('canvas');
+          st.append(big, small); pairs.push([big, small]);
+        });
+        cells.appendChild(cell);
+        const img = new Image(); img.onload = draw; img.src = file;
+        imgs.push({img, pairs, view: F.view});
+      }
+      row.appendChild(box);
+    });
+  }
+}).catch(e => { document.getElementById('root').textContent = 'Erro: ' + e; });
+document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => {
+  Z = +b.dataset.z; draw();
+  document.querySelectorAll('[data-z]').forEach(o => o.classList.toggle('on', o === b));
+});
+</script>
+</body>
+</html>
