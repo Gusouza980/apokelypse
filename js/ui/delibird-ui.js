@@ -12,8 +12,12 @@ G.DelibirdUI = (() => {
     { id: 't10', kind: 'ticket', ticket: 't10', n: 1, price: 70, icon: 'ticket10', name: 'Ticket morado', desc: 'Diez tiradas del gacha.' },
     { id: 'skin25', kind: 'skin', dex: 25, skin: 'pao-de-mel', label: 'Pão de Mel', price: 300 },
     { id: 'skin446', kind: 'skin', dex: 446, skin: 'boneco-de-neve', label: 'Muñeco de nieve', price: 300 },
-    { id: 'skin10', kind: 'skin', dex: 10, skin: 'sueter-natalino', label: 'Suéter navideño', price: 300 }
+    { id: 'skin10', kind: 'skin', dex: 10, skin: 'sueter-natalino', label: 'Suéter navideño', price: 300 },
+    { id: 'skin251', kind: 'skin', dex: 251, skin: 'floco-de-neve', label: 'Copo de nieve', price: 1000, single: true }
   ];
+  // Em localhost (testes) as skins saem de graça; em produção o preço é o de sempre.
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|.*\.localhost)$/.test(location.hostname);
+  const priceOf = g => (LOCAL && g.kind === 'skin' ? 0 : g.price);
   const SKIN_DESC = 'Se desbloquea para toda la línea evolutiva.';
 
   function balance() {
@@ -29,13 +33,13 @@ G.DelibirdUI = (() => {
     if (!g || !s) return { ok: false };
     if (!G.Season || !G.Season.is('natal')) return { ok: false, error: 'La tienda está cerrada.' };
     if (g.kind === 'skin' && ownedSkin(g)) return { ok: false, error: 'Esa skin ya es tuya.' };
-    if ((s.candy | 0) < g.price) return { ok: false, error: 'No tienes bastones de caramelo suficientes.' };
-    s.candy = (s.candy | 0) - g.price;
+    if ((s.candy | 0) < priceOf(g)) return { ok: false, error: 'No tienes bastones de caramelo suficientes.' };
+    s.candy = (s.candy | 0) - priceOf(g);
     if (g.kind === 'ticket') {
       s.tickets = s.tickets || { t1: 0, t10: 0 };
       s.tickets[g.ticket] = (s.tickets[g.ticket] | 0) + g.n;
     } else if (!G.Skins.grant(g.dex, g.skin)) {
-      s.candy = (s.candy | 0) + g.price;
+      s.candy = (s.candy | 0) + priceOf(g);
       return { ok: false, error: 'La tienda está cerrada.' };
     }
     G.DB.commit(true);
@@ -43,7 +47,7 @@ G.DelibirdUI = (() => {
   }
 
   const priceBtn = (g, cant) => `<button type="button" class="btn small dl-buy" data-buy="${g.id}" data-sfx="none" ${cant ? 'disabled' : ''}>
-      <img src="assets/ui/bastao-doce.png" alt=""> ${g.price.toLocaleString(G.I18n.locale)}</button>`;
+      <img src="assets/ui/bastao-doce.png" alt=""> ${priceOf(g) ? priceOf(g).toLocaleString(G.I18n.locale) : G.T('Gratis')}</button>`;
 
   function render() {
     const box = $('dl-body');
@@ -57,16 +61,16 @@ G.DelibirdUI = (() => {
       const mine = (G.DB.save.tickets && G.DB.save.tickets[g.ticket]) | 0;
       return `<div class="dl-card"><div class="dl-ic">${G.Icons.html(g.icon, 32)}</div>
         <div><b>${G.T(g.name)}</b><div class="sub">${G.T(g.desc)}${mine ? ` <small class="gold">· ${G.I18n.f('tienes {x}', mine)}</small>` : ''}</div></div>
-        ${priceBtn(g, have < g.price)}</div>`;
+        ${priceBtn(g, have < priceOf(g))}</div>`;
     }).join('');
     const skins = GOODS.filter(g => g.kind === 'skin').map(g => {
       const name = G.DEX_BY[g.dex] ? G.DEX_BY[g.dex].name : '';
       const has = ownedSkin(g);
       const right = has
         ? `<button type="button" class="btn small ghost" disabled>${G.T('Ya la tienes')}</button>`
-        : priceBtn(g, have < g.price);
+        : priceBtn(g, have < priceOf(g));
       return `<div class="dl-card${has ? ' owned' : ''}"><canvas data-dex="${g.dex}" data-skin="${g.skin}" data-owned="${has ? 1 : 0}" width="72" height="80"></canvas>
-        <div><b>${name} · ${G.T(g.label)}</b><div class="sub">${G.T('Skin de Navidad')}. ${G.T(SKIN_DESC)}</div></div>
+        <div><b>${name} · ${G.T(g.label)}</b><div class="sub">${G.T('Skin de Navidad')}.${g.single ? '' : ' ' + G.T(SKIN_DESC)}</div></div>
         ${right}</div>`;
     }).join('');
     box.innerHTML = `<h3>${G.T('Tickets del gacha')}</h3><div class="dl-list">${ticket}</div>
