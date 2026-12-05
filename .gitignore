@@ -33,3 +33,6 @@ docs/CONTACTOS_CREADORES.md
 /android/app/release/
 /passkey
 /android/apokelypse-release.jks
+
+# Painel dev para operar contas de jogadores (só ?dev, só local; nunca em produção)
+/js/dev/

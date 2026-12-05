@@ -37,6 +37,15 @@ service cloud.firestore {
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ban', 'sus'])
         && request.resource.data.get('ban', false) is bool;
+      // O admin também pode SOMAR Bastões de Doce a um save (painel dev, js/dev/admin-ui.js,
+      // só local): muda apenas save.candy (só para cima), a libreta save.led e save.updated.
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['save', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.save.diff(resource.data.save).affectedKeys().hasOnly(['candy', 'led', 'updated'])
+        && request.resource.data.save.candy is number
+        && request.resource.data.save.candy > resource.data.save.get('candy', 0)
+        && request.resource.data.save.candy <= resource.data.save.get('candy', 0) + 100000;
     }
 
     function validSaveDoc() {
